@@ -196,6 +196,13 @@ public sealed class DomTreeTests
         Assert.Null(attr.OwnerElement);
         Assert.Equal("NotFoundError", new Action(() => a.Attributes.RemoveNamedItem("data-x")).Name());
         Assert.Contains("id", a.GetAttributeNames());
+
+        // A removed attribute's Attr object keeps the value it had.
+        a.SetAttribute("data-y", "kept");
+        var removed = a.GetAttributeNode("data-y")!;
+        a.RemoveAttribute("data-y");
+        Assert.Null(removed.OwnerElement);
+        Assert.Equal("kept", removed.Value);
     }
 
     [Fact]

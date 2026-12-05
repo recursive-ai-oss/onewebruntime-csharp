@@ -140,6 +140,7 @@ public partial class Element
     public virtual partial void RemoveAttribute(string qualifiedName)
     {
         ArgumentNullException.ThrowIfNull(qualifiedName);
+        KeepRemovedValue(qualifiedName);
         Run(() => MNode.RemoveAttribute(qualifiedName));
     }
 
@@ -157,6 +158,7 @@ public partial class Element
     public virtual partial bool ToggleAttribute(string qualifiedName, bool? force)
     {
         ArgumentNullException.ThrowIfNull(qualifiedName);
+        KeepRemovedValue(qualifiedName);
         return Run(() => MNode.ToggleAttribute(qualifiedName, force));
     }
 
@@ -187,6 +189,27 @@ public partial class Element
             }
         }
         return null;
+    }
+
+    // DOM §4.9 "remove an attribute": the Attr object outlives its removal and keeps the value it had, so record it before the attribute goes.
+    private void KeepRemovedValue(string qualifiedName)
+    {
+        if (AttrObjects is null)
+        {
+            return;
+        }
+        string lowered = MNode.Namespace == ElementNamespace.Html ? qualifiedName.ToLowerInvariantAscii() : qualifiedName;
+        foreach (var a in MNode.Attributes)
+        {
+            if (QualifiedName(a) == lowered)
+            {
+                if (AttrObjects.TryGetValue((a.Namespace, a.LocalName), out var existing))
+                {
+                    existing.Detach(a.Value);
+                }
+                return;
+            }
+        }
     }
 
     internal AttrImpl AttrFor(AttributeNamespace ns, string localName)
