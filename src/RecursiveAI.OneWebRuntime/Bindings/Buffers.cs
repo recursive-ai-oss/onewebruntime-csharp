@@ -1,147 +1,151 @@
 using System;
+using System.Buffers;
+using System.Runtime.InteropServices;
 using RecursiveAI.OneEcma;
 using RecursiveAI.OneWebRuntime.Hosting;
+using RecursiveAI.OneWebRuntime.Streams;
 
 namespace RecursiveAI.OneWebRuntime.Bindings;
 
 /// <summary>
-/// Buffer sources between script and C# (Web IDL 3.2.x "ArrayBuffer", "ArrayBufferView", "BufferSource"). C# sees the bytes as a
-/// <see cref="Memory{T}"/> of <see cref="byte"/>: an argument is a copy of the bytes the view or buffer covers at the moment of the call, a result
-/// becomes a new <c>ArrayBuffer</c> (or <c>Uint8Array</c> for a view type) holding the bytes.
+/// Buffer sources between script and C# (Web IDL §3.2.25 "ArrayBuffer", "ArrayBufferView", "BufferSource"; ECMA-262 §25.1 and §23.2). The
+/// bytes are reached through the script engine's buffer API, never through script.
 /// </summary>
 /// <remarks>
-/// Workaround: the script engine exposes no host access to the bytes of an <c>ArrayBuffer</c> yet, so the copy goes through two small helper
-/// functions per realm that move the bytes as a Latin-1 string. A host API for typed memory would make this a plain copy or an alias.
+/// Arguments of an <c>ArrayBuffer</c>, <c>SharedArrayBuffer</c> or <c>DataView</c> type are a copy of the bytes at the moment of the call (Web IDL
+/// "get a copy of the bytes held by the buffer source"). Arguments of a typed-array type, and buffer sources of a wide union (<see cref="ToView"/>),
+/// alias the script's bytes so a member that fills its argument (<c>crypto.getRandomValues</c>, <c>encodeInto</c>) writes into the caller's
+/// buffer; the memory is valid for the duration of the call and must not be kept. A detached buffer, and a view that is out of bounds, hold no
+/// bytes (Web IDL "get a copy of the bytes held by the buffer source", step 2; ECMA-262 IsViewOutOfBounds): they read as empty and are never an error.
 /// </remarks>
 internal static class Buffers
 {
-    private const string HelperSource = """
-        (function () {
-          const isView = ArrayBuffer.isView, AB = ArrayBuffer, U8 = Uint8Array, fromCode = String.fromCharCode;
-          const SAB = typeof SharedArrayBuffer === 'function' ? SharedArrayBuffer : null;
-          const isBuffer = v => v instanceof AB || (SAB !== null && v instanceof SAB);
-          return [
-            v => isView(v) || isBuffer(v),
-            v => {
-              const bytes = isView(v) ? new U8(v.buffer, v.byteOffset, v.byteLength) : isBuffer(v) ? new U8(v) : null;
-              if (bytes === null) { return undefined; }
-              let s = '';
-              for (let i = 0; i < bytes.length; i += 8192) { s += fromCode.apply(null, bytes.subarray(i, Math.min(i + 8192, bytes.length))); }
-              return s;
-            },
-            (s, view) => {
-              const u = new U8(s.length);
-              for (let i = 0; i < s.length; i++) { u[i] = s.charCodeAt(i); }
-              return view ? u : u.buffer;
-            },
-            (v, s) => {
-              const u = isView(v) ? new U8(v.buffer, v.byteOffset, v.byteLength) : new U8(v);
-              for (let i = 0; i < u.length; i++) { u[i] = s.charCodeAt(i); }
-            },
-          ];
-        })()
-        """;
+    private static JsObject? Source(JsValue v) => v.AsObject is { } o && JsRealm.IsBufferSource(o) ? o : null;
 
-    private static JsValue[] HelpersOf(WebRealm realm)
+    /// <summary>Whether the value is an <c>ArrayBuffer</c>, <c>SharedArrayBuffer</c>, typed array or <c>DataView</c>.</summary>
+    public static bool IsBufferSource(WebRealm realm, JsValue v)
     {
-        if (realm.BufferHelpers is { } existing)
-        {
-            return existing;
-        }
-        var list = realm.Js.Evaluate(HelperSource, "buffer helpers");
-        var helpers = new JsValue[4];
-        for (int i = 0; i < 4; i++)
-        {
-            helpers[i] = realm.Js.Get(list.AsObject!, i.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        }
-        realm.BufferHelpers = helpers;
-        return helpers;
+        _ = realm;
+        return Source(v) is not null;
     }
 
-    /// <summary>Whether the value is an <c>ArrayBuffer</c>, <c>SharedArrayBuffer</c> or a view over one.</summary>
-    public static bool IsBufferSource(WebRealm realm, JsValue v) =>
-        v.IsObject && realm.Js.Call(HelpersOf(realm)[0], JsValue.Undefined, v) is { IsBoolean: true, AsBoolean: true };
+    private static bool HasBytes(JsObject o) =>
+        !JsRealm.IsDetached(o) && (!(JsRealm.IsTypedArray(o) || JsRealm.IsDataView(o)) || !JsRealm.GetViewInfo(o).IsOutOfBounds);
 
-    /// <summary>The bytes of a buffer source value (a copy), or false when the value is not an <c>ArrayBuffer</c>, <c>SharedArrayBuffer</c> or view.</summary>
+    /// <summary>A copy of the bytes of a buffer source; false when the value is not one. Detached and out-of-bounds sources are empty.</summary>
     public static bool TryBytes(WebRealm realm, JsValue v, out byte[] bytes)
     {
-        var text = v.IsObject ? realm.Js.Call(HelpersOf(realm)[1], JsValue.Undefined, v) : JsValue.Undefined;
-        if (!text.IsString)
+        if (Source(v) is not { } o)
         {
             bytes = [];
             return false;
         }
-        string s = text.AsString;
-        bytes = new byte[s.Length];
-        for (int i = 0; i < bytes.Length; i++)
-        {
-            bytes[i] = (byte)s[i];
-        }
+
+        bytes = HasBytes(o) ? realm.Js.GetBytes(o).ToArray() : [];
         return true;
     }
 
-    /// <summary>Converts a buffer source argument to its bytes (a copy).</summary>
+    /// <summary>Converts a buffer source argument to a copy of its bytes.</summary>
     /// <exception cref="JsException">The value is not a buffer source: a <c>TypeError</c> naming the member and argument.</exception>
-    public static Memory<byte> ToBytes(in Arg a, JsValue v)
+    public static Memory<byte> ToBytes(in Arg a, JsValue v) =>
+        TryBytes(a.Realm, v, out byte[] bytes) ? bytes : throw a.Fail("an ArrayBuffer or ArrayBufferView", v);
+
+    /// <summary>An <c>ArrayBuffer</c> argument: not a view and not shared (Web IDL §3.2.25 ArrayBuffer, step 2).</summary>
+    public static Memory<byte> ToArrayBuffer(in Arg a, JsValue v) =>
+        Source(v) is { } o && JsRealm.IsArrayBuffer(o) ? ToBytes(a, v) : throw a.Fail("an ArrayBuffer", v);
+
+    /// <summary>A <c>SharedArrayBuffer</c> argument.</summary>
+    public static Memory<byte> ToSharedArrayBuffer(in Arg a, JsValue v) =>
+        Source(v) is { } o && JsRealm.IsSharedArrayBuffer(o) ? ToBytes(a, v) : throw a.Fail("a SharedArrayBuffer", v);
+
+    /// <summary>A <c>DataView</c> argument.</summary>
+    public static Memory<byte> ToDataView(in Arg a, JsValue v) =>
+        Source(v) is { } o && JsRealm.IsDataView(o) ? ToBytes(a, v) : throw a.Fail("a DataView", v);
+
+    /// <summary>
+    /// A typed-array argument of one element type: the script's own bytes (an alias, no copy), as <see cref="Memory{T}"/> of the element type.
+    /// A view of another element type, or anything else, is a <c>TypeError</c>.
+    /// </summary>
+    public static Memory<T> ToTyped<T>(in Arg a, JsValue v, JsTypedArrayKind kind) where T : unmanaged
     {
-        var realm = a.Realm;
-        var text = v.IsObject ? realm.Js.Call(HelpersOf(realm)[1], JsValue.Undefined, v) : JsValue.Undefined;
-        if (!text.IsString)
+        if (Source(v) is not { } o || !JsRealm.IsTypedArray(o) || JsRealm.GetViewInfo(o).Kind != kind)
         {
-            throw a.Fail("an ArrayBuffer or ArrayBufferView", v);
+            throw a.Fail("a " + kind, v);
         }
-        string s = text.AsString;
-        var bytes = new byte[s.Length];
-        for (int i = 0; i < bytes.Length; i++)
+
+        if (!HasBytes(o))
         {
-            bytes[i] = (byte)s[i];
+            return Memory<T>.Empty;
         }
-        return bytes;
+
+        Memory<byte> bytes = a.Realm.Js.GetWritableMemory(o);
+        if (typeof(T) == typeof(byte))
+        {
+            return (Memory<T>)(object)bytes;
+        }
+
+        return new ReinterpretedMemory<T>(bytes).Memory;
     }
 
     /// <summary>
-    /// Converts a <c>Uint8Array</c> argument that the operation may write into (Web IDL 3.2.26: a view the callee changes, such as
-    /// <c>TextEncoder.encodeInto</c>'s destination): the bytes are a copy, written back to the script view when the member returns.
+    /// A buffer source inside a wide union (<c>object</c> in C#): a <see cref="ByteView"/> over the script's own array when the engine's block is an
+    /// array, else over a copy. <see cref="ByteView.IsIntegerTypedArray"/> tells <c>getRandomValues</c> what the script passed.
     /// </summary>
-    public static Memory<byte> ToWritableBytes(in Arg a, JsValue v)
+    public static ByteView ToView(WebRealm realm, JsObject o)
     {
-        Memory<byte> bytes = ToBytes(a, v);
-        (a.Realm.WriteBacks ??= []).Add((v, bytes));
-        return bytes;
-    }
-
-    /// <summary>Writes the pending copies back into their script views (see <see cref="ToWritableBytes"/>).</summary>
-    public static void FlushWriteBacks(WebRealm realm)
-    {
-        var pending = realm.WriteBacks;
-        if (pending is null)
+        var source = JsValue.FromObject(o);
+        var info = JsRealm.IsTypedArray(o) || JsRealm.IsDataView(o) ? JsRealm.GetViewInfo(o) : default;
+        bool integer = JsRealm.IsTypedArray(o) && info.Kind is not (JsTypedArrayKind.Float16Array or JsTypedArrayKind.Float32Array or JsTypedArrayKind.Float64Array);
+        int elementSize = JsRealm.IsTypedArray(o) ? info.ElementSize : 1;
+        if (!HasBytes(o))
         {
-            return;
+            return new ByteView([], 0, 0, elementSize) { IsIntegerTypedArray = integer, Source = source };
         }
 
-        realm.WriteBacks = null;
-        foreach (var (target, bytes) in pending)
+        Memory<byte> memory = realm.Js.GetWritableMemory(o);
+        if (MemoryMarshal.TryGetArray((ReadOnlyMemory<byte>)memory, out ArraySegment<byte> seg) && seg.Array is { } array)
         {
-            var span = bytes.Span;
-            var chars = new char[span.Length];
-            for (int i = 0; i < chars.Length; i++)
-            {
-                chars[i] = (char)span[i];
-            }
-
-            realm.Js.Call(HelpersOf(realm)[3], JsValue.Undefined, target, JsValue.FromString(new string(chars)));
+            return new ByteView(array, seg.Offset, seg.Count, elementSize) { IsIntegerTypedArray = integer, Source = source };
         }
+
+        byte[] copy = memory.ToArray();
+        return new ByteView(copy, 0, copy.Length, elementSize) { IsIntegerTypedArray = integer, Source = source };
     }
 
-    /// <summary>Converts bytes to a new <c>ArrayBuffer</c> (or, when <paramref name="view"/> is set, a <c>Uint8Array</c>).</summary>
+    /// <summary>Converts bytes to a new <c>ArrayBuffer</c> (or, when <paramref name="view"/> is set, a <c>Uint8Array</c> over one).</summary>
     public static JsValue FromBytes(WebRealm realm, ReadOnlyMemory<byte> bytes, bool view)
     {
-        var span = bytes.Span;
-        var chars = new char[span.Length];
-        for (int i = 0; i < chars.Length; i++)
+        JsObject buffer = realm.Js.NewArrayBuffer(bytes.Span);
+        return JsValue.FromObject(view ? realm.Js.NewTypedArray(JsTypedArrayKind.Uint8Array, buffer) : buffer);
+    }
+
+    /// <summary>Converts elements to a new typed array of <paramref name="kind"/>.</summary>
+    public static JsValue FromTyped<T>(WebRealm realm, ReadOnlyMemory<T> elements, JsTypedArrayKind kind) where T : unmanaged
+    {
+        // The span covers exactly elements.Length * sizeof(T) bytes of memory the caller handed us.
+        ReadOnlySpan<byte> raw = MemoryMarshal.AsBytes(elements.Span);
+        JsObject buffer = realm.Js.NewArrayBuffer(raw);
+        return JsValue.FromObject(realm.Js.NewTypedArray(kind, buffer));
+    }
+
+    /// <summary>Memory of element type <typeparamref name="T"/> over the same bytes as a block of bytes.</summary>
+    private sealed class ReinterpretedMemory<T> : MemoryManager<T> where T : unmanaged
+    {
+        private readonly Memory<byte> _bytes;
+
+        public ReinterpretedMemory(Memory<byte> bytes) => _bytes = bytes;
+
+        // Cast keeps within the same bytes: the length is the byte length divided by the element size, which a typed array always divides evenly.
+        public override Span<T> GetSpan() => MemoryMarshal.Cast<byte, T>(_bytes.Span);
+
+        public override MemoryHandle Pin(int elementIndex = 0) => throw new NotSupportedException();
+
+        public override void Unpin()
         {
-            chars[i] = (char)span[i];
         }
-        return realm.Js.Call(HelpersOf(realm)[2], JsValue.Undefined, JsValue.FromString(new string(chars)), JsValue.FromBoolean(view));
+
+        protected override void Dispose(bool disposing)
+        {
+        }
     }
 }

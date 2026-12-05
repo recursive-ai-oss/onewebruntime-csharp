@@ -100,7 +100,7 @@ public partial class EventTarget
         }
         try
         {
-            return DispatchCore(@event.Inner, ctx?.EventHooks);
+            return DispatchCore(@event.Inner, ctx?.EventHooks ?? Hosting.HtmlEventLoop.Running?.ReportingHooks);
         }
         catch (OneHtmlDomException ex)
         {

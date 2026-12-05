@@ -34,7 +34,6 @@ internal static class TouchEventJs
         Binder.Attribute(realm, iface, "ctrlKey", self => Out.Bool(((TouchEvent)self.Target).CtrlKey), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "shiftKey", self => Out.Bool(((TouchEvent)self.Target).ShiftKey), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getModifierState", 1, (self, args) => Op_getModifierState(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        global::RecursiveAI.OneWebRuntime.Dom.EventJs.InstallUnforgeable(realm, iface);
         return iface;
     }
 

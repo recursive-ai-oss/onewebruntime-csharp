@@ -26,7 +26,6 @@ internal static class PageSwapEventJs
         });
         created = iface;
         Binder.Attribute(realm, iface, "activation", self => (((PageSwapEvent)self.Target).Activation is { } x1 ? Out.Platform(realm, x1) : JsValue.Null), null, JsExtendedAttributes.None);
-        global::RecursiveAI.OneWebRuntime.Dom.EventJs.InstallUnforgeable(realm, iface);
         return iface;
     }
 

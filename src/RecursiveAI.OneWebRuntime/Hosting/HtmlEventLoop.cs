@@ -99,6 +99,19 @@ public sealed class HtmlEventLoop : IEventLoop
     /// <summary>The number of tasks that have started running; a task and the checkpoint after it share one value.</summary>
     public long TasksRun { get; private set; }
 
+    /// <summary>
+    /// How long, in real time, one task with its microtask checkpoint and commit may run before the loop stops the script, as a browser does
+    /// with an unresponsive page (HTML §8.1.7.3 says nothing about it). A timer thread then interrupts the script engine: the running script
+    /// ends with a stop script cannot catch, the loop drops the microtasks still queued, reports the stop to the console and the
+    /// <see cref="ExceptionObserver"/> without firing an <c>error</c> event (a handler could run away again), and carries on with the next task.
+    /// <see cref="TimeSpan.Zero"/> (the default) turns the watchdog off. Real time, not the host clock: a manual clock does not move while script runs.
+    /// Set it before the page runs; reading and writing it is for the loop thread.
+    /// </summary>
+    public TimeSpan ScriptTimeout { get; set; }
+
+    /// <summary>How many times the watchdog (or the engine's termination) has stopped script since the loop was made.</summary>
+    public long ScriptStops { get; private set; }
+
     /// <summary>The number of tasks waiting in all queues.</summary>
     public int PendingTasks
     {
@@ -130,6 +143,83 @@ public sealed class HtmlEventLoop : IEventLoop
     }
 
     private ScriptEngine? _engine;
+
+    /// <summary>Event hooks that report a listener's exception through <see cref="ReportException"/> (HTML "report the exception"): for event targets that have no document to take hooks from.</summary>
+    internal EventHostHooks ReportingHooks => _reportingHooks ??= new ReportingEventHooks(this);
+
+    private EventHostHooks? _reportingHooks;
+
+    private sealed class ReportingEventHooks(HtmlEventLoop loop) : EventHostHooks
+    {
+        public override void ReportException(Exception exception, DomEvent e, EventTargetRef currentTarget) =>
+            loop.ReportException(ErrorReport.FromException(exception));
+    }
+
+    // The watchdog. The timer thread and the loop thread meet only under _watchLock, so a late tick can neither interrupt the next task nor
+    // leave an interrupt pending after the run finished.
+    private readonly object _watchLock = new();
+    private Timer? _watchdog;
+    private bool _armed;
+    private bool _fired;
+
+    private bool ArmWatchdog()
+    {
+        if (ScriptTimeout <= TimeSpan.Zero || _engine is null)
+        {
+            return false;
+        }
+        lock (_watchLock)
+        {
+            if (_armed)
+            {
+                return false;
+            }
+            _armed = true;
+            _fired = false;
+            _watchdog ??= new Timer(static s => ((HtmlEventLoop)s!).OnWatchdogTick(), this, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+            _watchdog.Change(ScriptTimeout, Timeout.InfiniteTimeSpan);
+        }
+        return true;
+    }
+
+    private void OnWatchdogTick()
+    {
+        lock (_watchLock)
+        {
+            if (_armed && !_fired)
+            {
+                _fired = true;
+                _engine!.Interrupt();
+            }
+        }
+    }
+
+    private void DisarmWatchdog()
+    {
+        lock (_watchLock)
+        {
+            _armed = false;
+            _watchdog!.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+            if (_fired)
+            {
+                // The run ended before the stop check that would have consumed the request: withdraw it so it does not end an unrelated task.
+                _fired = false;
+                _engine!.ClearInterrupt();
+            }
+        }
+    }
+
+    private static bool IsScriptStop(Exception? e)
+    {
+        for (int depth = 0; e is not null && depth < 16; depth++, e = e.InnerException)
+        {
+            if (e is JsLimitException { Kind: LimitKind.Terminated })
+            {
+                return true;
+            }
+        }
+        return false;
+    }
 
     /// <summary>HostEnqueuePromiseJob: appends an engine job to the microtask queue, behind everything queued before it.</summary>
     /// <param name="job">The job; run exactly once, on the loop thread.</param>
@@ -228,6 +318,16 @@ public sealed class HtmlEventLoop : IEventLoop
     public void ReportException(ErrorReport report)
     {
         ArgumentNullException.ThrowIfNull(report);
+        if (IsScriptStop(report.Exception))
+        {
+            // An unresponsive-script stop: the engine ended the run and script cannot see it, so no error event; the jobs the stopped run
+            // queued would carry on the same runaway chain, so they go (the engine's contract for a host that owns the queue).
+            ScriptStops++;
+            _microtasks.Clear();
+            Console.Write(new ConsoleMessage(ConsoleLevel.Error, "Script stopped: " + report.Message, [report.Message], report.Source, report.Line, report.Column, report.Stack));
+            ExceptionObserver?.Invoke(report);
+            return;
+        }
         // HTML §8.1.4.6 step 3: an error while reporting an error is not fired again ("in error reporting mode").
         bool handled = false;
         if (!_reporting && GlobalTarget is { } target)
@@ -353,6 +453,7 @@ public sealed class HtmlEventLoop : IEventLoop
         }
         CurrentTimerNestingLevel = nesting;
         TasksRun++;
+        bool watched = ArmWatchdog();
         SynchronizationContext? previous = SynchronizationContext.Current;
         SynchronizationContext.SetSynchronizationContext(_context);
         IsRunningTask = true;
@@ -372,6 +473,10 @@ public sealed class HtmlEventLoop : IEventLoop
         }
         finally
         {
+            if (watched)
+            {
+                DisarmWatchdog();
+            }
             IsRunningTask = false;
             CurrentTimerNestingLevel = 0;
             s_running = outer;
@@ -415,10 +520,21 @@ public sealed class HtmlEventLoop : IEventLoop
         }
         bool had = _commitDue;
         using IDisposable? scope = Environment is null ? null : WebContext.Enter(Environment);
-        _microtasks.PerformCheckpoint();
-        if (had || _commitDue)
+        bool watched = ArmWatchdog();
+        try
         {
-            Commit();
+            _microtasks.PerformCheckpoint();
+            if (had || _commitDue)
+            {
+                Commit();
+            }
+        }
+        finally
+        {
+            if (watched)
+            {
+                DisarmWatchdog();
+            }
         }
     }
 

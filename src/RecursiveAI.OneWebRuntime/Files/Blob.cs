@@ -112,6 +112,9 @@ public partial class Blob
                     case ArraySegment<byte> seg:
                         ms.Write(seg);
                         break;
+                    case Streams.ByteView view:
+                        ms.Write(view.Memory.Span);
+                        break;
                     default:
                         throw WebErrors.TypeError("Blob: a blob part must be a string, a Blob or byte memory, not " + part.GetType().Name);
                 }
@@ -209,7 +212,17 @@ public partial class Blob
         // §3.1: the promise settles from a queued task on the file reading task source.
         // Completed inside a loop task, so continuations run there too: a script promise made from this task settles before the clock moves on.
         TaskCompletionSource<T> tcs = new(TaskCreationOptions.None);
-        WebContext.Current.QueueTask(TaskSource.FileReading, () => tcs.SetResult(read()));
+        WebContext.Current.QueueTask(TaskSource.FileReading, () =>
+        {
+            try
+            {
+                tcs.SetResult(read());
+            }
+            catch (Exception e) when (e is not OutOfMemoryException)
+            {
+                tcs.SetException(e);
+            }
+        });
         return tcs.Task;
     }
 }

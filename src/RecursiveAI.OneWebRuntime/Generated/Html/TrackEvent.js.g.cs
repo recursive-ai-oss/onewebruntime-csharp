@@ -26,7 +26,6 @@ internal static class TrackEventJs
         });
         created = iface;
         Binder.Attribute(realm, iface, "track", self => (((TrackEvent)self.Target).Track is { } x1 ? JsUnions.O22(realm, x1) : JsValue.Null), null, JsExtendedAttributes.None);
-        global::RecursiveAI.OneWebRuntime.Dom.EventJs.InstallUnforgeable(realm, iface);
         return iface;
     }
 

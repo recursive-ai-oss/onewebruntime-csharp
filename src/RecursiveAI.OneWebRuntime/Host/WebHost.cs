@@ -26,6 +26,12 @@ public sealed class WebHost
     /// <summary>Where console output goes. Default <see cref="DiscardConsole"/>.</summary>
     public IConsoleSink Console { get; init; } = DiscardConsole.Instance;
 
+    /// <summary>
+    /// The longest one task with its microtask checkpoint may run, in real time, before the page's script is stopped (see <see cref="Hosting.HtmlEventLoop.ScriptTimeout"/>).
+    /// Default <see cref="TimeSpan.Zero"/>: no watchdog.
+    /// </summary>
+    public TimeSpan ScriptTimeout { get; init; }
+
     /// <summary>How permissions are asked. Default <see cref="DenyPermissions"/>.</summary>
     public IPermissionPrompt Permissions { get; init; } = DenyPermissions.Instance;
 

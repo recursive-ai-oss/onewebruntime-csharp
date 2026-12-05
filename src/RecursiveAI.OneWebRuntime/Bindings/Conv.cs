@@ -286,7 +286,8 @@ internal static class Conv
 
     /// <summary>A conversion the bindings do not generate yet: a TypeError naming what is missing.</summary>
     /// <summary>A union wider than the generated ones is passed as an object; null and undefined arrive as null.</summary>
-    public static object WideUnion(in Arg a, JsValue v) => Any(a, v)!;
+    public static object WideUnion(in Arg a, JsValue v) =>
+        v.AsObject is { } o && JsRealm.IsBufferSource(o) ? Buffers.ToView(a.Realm, o) : Any(a, v)!;
 
     /// <summary>
     /// <c>(BufferSource or Blob or USVString)</c> (File API §3.1): a Blob stays itself, an ArrayBuffer or view becomes its bytes, anything else

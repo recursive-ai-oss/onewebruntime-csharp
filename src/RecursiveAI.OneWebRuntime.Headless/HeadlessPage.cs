@@ -33,6 +33,11 @@ public enum StopReason
     StepBudget,
     /// <summary>The virtual time limit passed with work still waiting (an interval, an endless animation).</summary>
     TimeLimit,
+    /// <summary>
+    /// Script ran longer than <see cref="HeadlessOptions.ScriptTimeout"/> without a task or microtask checkpoint returning, and was stopped (a
+    /// <c>while (true) {}</c>, a promise job that queues itself). The stop is reported to the console; the page is usable and the next run carries on.
+    /// </summary>
+    ScriptTimeout,
 }
 
 /// <summary>The outcome of a run.</summary>
@@ -99,6 +104,7 @@ public sealed class HeadlessPage : IDisposable
             Scheduler = Clock,
             SynchronizationContext = _sync,
             Console = options.Console ?? _recording!,
+            ScriptTimeout = options.ScriptTimeout,
             Media = media,
             Layout = _layout,
         };
@@ -391,10 +397,16 @@ public sealed class HeadlessPage : IDisposable
         long steps = 0;
         long budget = _options.StepBudget;
         double interval = _options.FrameIntervalMilliseconds;
+        long stops = _context.Loop.ScriptStops;
+        int graceMs = 250;
         while (true)
         {
             while (_sync.RunNext())
             {
+                if (_context.Loop.ScriptStops != stops)
+                {
+                    return new RunResult(StopReason.ScriptTimeout, steps + 1, Clock.MonotonicMilliseconds - start);
+                }
                 if (++steps > budget)
                 {
                     return new RunResult(StopReason.StepBudget, steps, Clock.MonotonicMilliseconds - start);
@@ -404,7 +416,7 @@ public sealed class HeadlessPage : IDisposable
             {
                 return new RunResult(StopReason.Condition, steps, Clock.MonotonicMilliseconds - start);
             }
-            if (WaitForExternalOperations())
+            if (WaitForExternalOperations(ref graceMs))
             {
                 continue;
             }
@@ -443,13 +455,18 @@ public sealed class HeadlessPage : IDisposable
             {
                 RenderingUpdateAt(next);
             }
+            if (_context.Loop.ScriptStops != stops)
+            {
+                return new RunResult(StopReason.ScriptTimeout, steps, Clock.MonotonicMilliseconds - start);
+            }
         }
     }
 
     // The clock moves on whenever nothing is queued, but work that has already finished elsewhere may be on its way to the queue: a continuation
-    // that hopped to the thread pool, or an operation the loop counts as in flight. Without a wait every timer overtakes it and the run depends
-    // on machine load, so the page waits in real time, briefly and boundedly, until the pool is quiet and nothing is counted.
-    private bool WaitForExternalOperations()
+    // that hopped to the thread pool, or an operation the loop counts as in flight (HtmlEventLoop.ExternalOperations, which includes the tasks
+    // handed to script). Without a wait every timer overtakes it and the run depends on machine load, so the page waits in real time, boundedly
+    // (at most 250 ms in all per run, so a promise that never settles costs a fixed amount), until the pool is quiet and nothing is counted.
+    private bool WaitForExternalOperations(ref int graceMs)
     {
         if (_sync.Pending > 0)
         {
@@ -457,8 +474,10 @@ public sealed class HeadlessPage : IDisposable
         }
 
         HtmlEventLoop loop = _context.Loop;
-        long deadline = Stopwatch.GetTimestamp() + Stopwatch.Frequency / 5;
+        long began = Stopwatch.GetTimestamp();
+        long deadline = began + Stopwatch.Frequency / 1000 * Math.Max(graceMs, 0);
         int quiet = 0;
+        bool result = false;
         while (quiet < 2)
         {
             ThreadPool.GetMaxThreads(out int maxWorkers, out _);
@@ -466,7 +485,8 @@ public sealed class HeadlessPage : IDisposable
             bool busy = loop.ExternalOperations > 0 || ThreadPool.PendingWorkItemCount > 0 || maxWorkers - availableWorkers > 0;
             if (_sync.Pending > 0)
             {
-                return true;
+                result = true;
+                break;
             }
 
             if (!busy)
@@ -478,14 +498,15 @@ public sealed class HeadlessPage : IDisposable
                 quiet = 0;
                 if (Stopwatch.GetTimestamp() > deadline)
                 {
-                    return false;
+                    break;
                 }
             }
 
             Thread.Sleep(0);
         }
 
-        return _sync.Pending > 0;
+        graceMs -= (int)((Stopwatch.GetTimestamp() - began) * 1000 / Stopwatch.Frequency);
+        return result || _sync.Pending > 0;
     }
 
     private void RenderingUpdateAt(double at)
@@ -505,6 +526,7 @@ public sealed class HeadlessPage : IDisposable
     // Runs what is queued without moving the clock; with a condition, requires it to hold once the queue is empty.
     private void Drain(Func<bool>? until)
     {
+        int drainGrace = 250;
         while (true)
         {
             while (_sync.RunNext())
@@ -512,7 +534,7 @@ public sealed class HeadlessPage : IDisposable
             }
 
             // A resolver answer may still be on its way back from the thread pool; wait for it (bounded) before calling the condition unmet.
-            if (until is null || until() || !WaitForExternalOperations())
+            if (until is null || until() || !WaitForExternalOperations(ref drainGrace))
             {
                 break;
             }

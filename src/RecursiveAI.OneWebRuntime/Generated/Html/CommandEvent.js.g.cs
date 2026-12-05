@@ -27,7 +27,6 @@ internal static class CommandEventJs
         created = iface;
         Binder.Attribute(realm, iface, "source", self => (((CommandEvent)self.Target).Source is { } x1 ? Out.Platform(realm, x1) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "command", self => Out.Str(((CommandEvent)self.Target).Command), null, JsExtendedAttributes.None);
-        global::RecursiveAI.OneWebRuntime.Dom.EventJs.InstallUnforgeable(realm, iface);
         return iface;
     }
 

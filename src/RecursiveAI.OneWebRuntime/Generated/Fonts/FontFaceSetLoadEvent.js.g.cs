@@ -26,7 +26,6 @@ internal static class FontFaceSetLoadEventJs
         });
         created = iface;
         Binder.Attribute(realm, iface, "fontfaces", self => Out.Array(realm, ((FontFaceSetLoadEvent)self.Target).Fontfaces, static (WebRealm r, FontFace x) => Out.Platform(r, x)), null, JsExtendedAttributes.None);
-        global::RecursiveAI.OneWebRuntime.Dom.EventJs.InstallUnforgeable(realm, iface);
         return iface;
     }
 

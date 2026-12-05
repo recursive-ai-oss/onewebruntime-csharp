@@ -22,7 +22,7 @@ internal static class Binder
                 {
                     return body(self, args);
                 }
-                catch (Exception e) when (promise || e is not JsException)
+                catch (Exception e) when (e is not JsLimitException && (promise || e is not JsException))
                 {
                     if (promise)
                     {
@@ -43,7 +43,7 @@ internal static class Binder
                 {
                     return getter(self);
                 }
-                catch (Exception e) when (promise || e is not JsException)
+                catch (Exception e) when (e is not JsLimitException && (promise || e is not JsException))
                 {
                     if (promise)
                     {
@@ -59,7 +59,7 @@ internal static class Binder
                 {
                     setter(self, value);
                 }
-                catch (Exception e) when (e is not JsException)
+                catch (Exception e) when (e is not (JsException or JsLimitException))
                 {
                     throw ErrorMap.Map(realm, e) ?? Rethrow(e);
                 }
@@ -77,7 +77,7 @@ internal static class Binder
                 {
                     return body(self, args);
                 }
-                catch (Exception e) when (promise || e is not JsException)
+                catch (Exception e) when (e is not JsLimitException && (promise || e is not JsException))
                 {
                     if (promise)
                     {
@@ -98,7 +98,7 @@ internal static class Binder
                 {
                     return body(self, args);
                 }
-                catch (Exception e) when (promise || e is not JsException)
+                catch (Exception e) when (e is not JsLimitException && (promise || e is not JsException))
                 {
                     if (promise)
                     {
@@ -132,11 +132,6 @@ internal static class Binder
 
         public void Dispose()
         {
-            if (_realm.WriteBacks is not null)
-            {
-                Buffers.FlushWriteBacks(_realm);
-            }
-
             _ambient?.Dispose();
             _reactions?.Leave();
         }
@@ -156,7 +151,7 @@ internal static class Binder
         {
             return body(realm, iface, args, newTarget);
         }
-        catch (Exception e) when (e is not JsException)
+        catch (Exception e) when (e is not (JsException or JsLimitException))
         {
             throw ErrorMap.Map(realm, e) ?? Rethrow(e);
         }
@@ -170,7 +165,7 @@ internal static class Binder
         {
             return body();
         }
-        catch (Exception e) when (e is not JsException)
+        catch (Exception e) when (e is not (JsException or JsLimitException))
         {
             throw ErrorMap.Map(realm, e) ?? Rethrow(e);
         }

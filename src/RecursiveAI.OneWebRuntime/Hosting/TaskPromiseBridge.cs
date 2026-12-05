@@ -115,6 +115,12 @@ public sealed class TaskPromiseBridge : IPromiseBridge
     }
 
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<Task, JsPromise> _shared = new();
+    /// <summary>
+    /// How many tasks handed to script are not yet settled and queued back on the loop; the same counter as <see cref="HtmlEventLoop.ExternalOperations"/>,
+    /// which also counts other pool work. A host that decides the page is idle uses it to give a task that has just finished on another thread
+    /// a moment to post its settlement, instead of stopping with the promise still pending.
+    /// </summary>
+    public int InFlight => _loop.ExternalOperations;
 
     private JsValue Start(WebRealm realm, Task task, Func<Task, JsValue> result, TaskSource source, IAbortSignalSource? signal)
     {
@@ -161,14 +167,9 @@ public sealed class TaskPromiseBridge : IPromiseBridge
                 TaskScheduler.Default);
             return promise.Value;
         }
-        // A task that has already finished reaches the loop through a continuation that may hop threads: the loop counts it so a host
-        // clock does not move on before the settling task is queued.
-        bool counted = task.IsCompleted;
-        if (counted)
-        {
-            _loop.BeginExternal();
-        }
-
+        // Every task handed to script is counted on the loop until its settlement is queued, so a host clock does not move on while a result
+        // that has just finished on another thread is on its way back (the one in-flight counter hosts consult).
+        _loop.BeginExternal();
         _ = task.ContinueWith(
             (t, _) =>
             {
@@ -178,10 +179,7 @@ public sealed class TaskPromiseBridge : IPromiseBridge
                 }
                 finally
                 {
-                    if (counted)
-                    {
-                        _loop.EndExternal();
-                    }
+                    _loop.EndExternal();
                 }
             },
             null,

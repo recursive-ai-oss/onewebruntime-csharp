@@ -23,7 +23,7 @@ internal static class ReadableStreamBYOBRequestJs
             Parent = parent,
         });
         created = iface;
-        Binder.Attribute(realm, iface, "view", self => (((ReadableStreamBYOBRequest)self.Target).View is { } x1 ? Buffers.FromBytes(realm, x1, true) : JsValue.Null), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "view", self => (((ReadableStreamBYOBRequest)self.Target).View is { } x1 ? Buffers.FromTyped<byte>(realm, x1, JsTypedArrayKind.Uint8Array) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "respond", 1, (self, args) => Op_respond(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "respondWithNewView", 1, (self, args) => Op_respondWithNewView(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;

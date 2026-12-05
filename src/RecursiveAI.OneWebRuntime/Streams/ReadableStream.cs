@@ -54,6 +54,12 @@ internal sealed class ByteView
 
     internal int ElementSize { get; }
 
+    /// <summary>False when script gave an <c>ArrayBuffer</c>, a <c>DataView</c> or a floating-point typed array (what <c>crypto.getRandomValues</c> refuses).</summary>
+    internal bool IsIntegerTypedArray { get; init; } = true;
+
+    /// <summary>The script object this view stands for, when it came from script, so a member that returns its argument returns that very object.</summary>
+    internal RecursiveAI.OneEcma.JsValue? Source { get; init; }
+
     internal Memory<byte> Memory => Buffer.AsMemory(ByteOffset, ByteLength);
 
     /// <summary>
