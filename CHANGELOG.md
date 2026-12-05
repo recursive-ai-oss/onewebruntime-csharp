@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- Layout queries, scrolling and observers (CSSOM View, Geometry Interfaces, Resize Observer, Intersection Observer): `getBoundingClientRect`, `getClientRects`, the offset, client and scroll metrics, `scroll*`, `scrollIntoView`, `checkVisibility`, the `Window` viewport, scroll and screen members, `elementFromPoint`, `elementsFromPoint` and `caretPositionFromPoint`, `DOMRect`, `DOMRectList`, scroll and `scrollend` events in the rendering update, and `ResizeObserver` and `IntersectionObserver` with their loop. A document asks its `ILayoutProvider` (`WebHost.Layout`); the new package `RecursiveAI.OneWebRuntime.Layout` provides one over OneRender, so apps that do not lay out do not take OneRender. Documents without a provider answer as documents that are not rendered. See `docs/layout.md`.
+- `ScriptingContext.DocumentObject`: the `Document` platform object of the tree.
+- `tools/Oracle` `layout` command: layout-query numbers from the C# API against Chrome for Testing's script values on a fixture (`testdata/oracle/layout-queries`).
 - Repository skeleton: the four packages, the Web IDL tool, tests, fuzz and benchmark projects, and the NativeAOT and browser-wasm smoke apps.
 - `RecursiveAI.OneWebRuntime.Build`: `<JsPackage>` items (and an existing `package.json`) are resolved from the npm registry at build time with a deterministic lock file, integrity-checked tarballs, CommonJS to ES module conversion, an import map with scopes and an embedded asset archive; offline and locked modes; declaration files and custom-elements manifests extracted for the proxy generator (see `docs/npm-build.md`).
 - `RecursiveAI.OneWebRuntime.Assets.EmbeddedAssetArchive`: reads the embedded archive so a host can serve the packages and the import map.

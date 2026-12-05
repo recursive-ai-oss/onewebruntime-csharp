@@ -119,6 +119,14 @@ public partial class Range : NodeRange
     public override partial string ToString();
     public override partial string ToString() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Range.ToString");
 
+    /// <summary>The IDL operation <c>getClientRects</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMRectList GetClientRects();
+    public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMRectList GetClientRects() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Range.GetClientRects");
+
+    /// <summary>The IDL operation <c>getBoundingClientRect</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMRect GetBoundingClientRect();
+    public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMRect GetBoundingClientRect() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Range.GetBoundingClientRect");
+
     /// <summary>Overload of <c>collapse</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void Collapse() => Collapse(false);
 

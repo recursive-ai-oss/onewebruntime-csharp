@@ -53,35 +53,27 @@ public partial class Element : Node
 
     /// <summary>The IDL attribute <c>scrollTop</c>.</summary>
     public virtual partial double ScrollTop { get; set; }
-    public virtual partial double ScrollTop { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.ScrollTop"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.ScrollTop"); }
 
     /// <summary>The IDL attribute <c>scrollLeft</c>.</summary>
     public virtual partial double ScrollLeft { get; set; }
-    public virtual partial double ScrollLeft { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.ScrollLeft"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.ScrollLeft"); }
 
     /// <summary>The IDL attribute <c>scrollWidth</c> (read-only).</summary>
     public virtual partial int ScrollWidth { get; }
-    public virtual partial int ScrollWidth => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.ScrollWidth");
 
     /// <summary>The IDL attribute <c>scrollHeight</c> (read-only).</summary>
     public virtual partial int ScrollHeight { get; }
-    public virtual partial int ScrollHeight => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.ScrollHeight");
 
     /// <summary>The IDL attribute <c>clientTop</c> (read-only).</summary>
     public virtual partial int ClientTop { get; }
-    public virtual partial int ClientTop => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.ClientTop");
 
     /// <summary>The IDL attribute <c>clientLeft</c> (read-only).</summary>
     public virtual partial int ClientLeft { get; }
-    public virtual partial int ClientLeft => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.ClientLeft");
 
     /// <summary>The IDL attribute <c>clientWidth</c> (read-only).</summary>
     public virtual partial int ClientWidth { get; }
-    public virtual partial int ClientWidth => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.ClientWidth");
 
     /// <summary>The IDL attribute <c>clientHeight</c> (read-only).</summary>
     public virtual partial int ClientHeight { get; }
-    public virtual partial int ClientHeight => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.ClientHeight");
 
     /// <summary>The IDL attribute <c>currentCSSZoom</c> (read-only).</summary>
     public virtual partial double CurrentCSSZoom { get; }
@@ -185,37 +177,35 @@ public partial class Element : Node
     public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.ContainerQueryList MatchContainer(string query);
     public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.ContainerQueryList MatchContainer(string query) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.MatchContainer");
 
+    /// <summary>The IDL operation <c>getClientRects</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMRectList GetClientRects();
+
+    /// <summary>The IDL operation <c>getBoundingClientRect</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMRect GetBoundingClientRect();
+
     /// <summary>The IDL operation <c>checkVisibility</c>.</summary>
     public virtual partial bool CheckVisibility(global::RecursiveAI.OneWebRuntime.Cssom.CheckVisibilityOptions? options);
-    public virtual partial bool CheckVisibility(global::RecursiveAI.OneWebRuntime.Cssom.CheckVisibilityOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.CheckVisibility");
 
     /// <summary>The IDL operation <c>scrollIntoView</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> ScrollIntoView(RecursiveAI.OneWebRuntime.Union<bool, global::RecursiveAI.OneWebRuntime.Cssom.ScrollIntoViewOptions>? arg);
-    public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> ScrollIntoView(RecursiveAI.OneWebRuntime.Union<bool, global::RecursiveAI.OneWebRuntime.Cssom.ScrollIntoViewOptions>? arg) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.ScrollIntoView");
 
     /// <summary>The IDL operation <c>scroll</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> Scroll(global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptions? options);
-    public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> Scroll(global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.Scroll");
 
     /// <summary>The IDL operation <c>scroll</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> Scroll(double x, double y);
-    public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> Scroll(double x, double y) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.Scroll");
 
     /// <summary>The IDL operation <c>scrollTo</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> ScrollTo(global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptions? options);
-    public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> ScrollTo(global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.ScrollTo");
 
     /// <summary>The IDL operation <c>scrollTo</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> ScrollTo(double x, double y);
-    public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> ScrollTo(double x, double y) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.ScrollTo");
 
     /// <summary>The IDL operation <c>scrollBy</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> ScrollBy(global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptions? options);
-    public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> ScrollBy(global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.ScrollBy");
 
     /// <summary>The IDL operation <c>scrollBy</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> ScrollBy(double x, double y);
-    public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> ScrollBy(double x, double y) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.ScrollBy");
 
     /// <summary>The IDL operation <c>setHTML</c>.</summary>
     public virtual partial void SetHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options);
@@ -243,6 +233,10 @@ public partial class Element : Node
 
     /// <summary>The IDL operation <c>getHTML</c>.</summary>
     public virtual partial string GetHTML(global::RecursiveAI.OneWebRuntime.Html.GetHTMLOptions? options);
+
+    /// <summary>The IDL operation <c>getBoxQuads</c>.</summary>
+    public virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Geometry.DOMQuad> GetBoxQuads(global::RecursiveAI.OneWebRuntime.Cssom.BoxQuadOptions? options);
+    public virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Geometry.DOMQuad> GetBoxQuads(global::RecursiveAI.OneWebRuntime.Cssom.BoxQuadOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.GetBoxQuads");
 
     /// <summary>The IDL operation <c>prepend</c>.</summary>
     public virtual partial void Prepend(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<Node, string>> nodes);
@@ -337,6 +331,9 @@ public partial class Element : Node
 
     /// <summary>Overload of <c>getHTML</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public string GetHTML() => GetHTML(default(global::RecursiveAI.OneWebRuntime.Html.GetHTMLOptions?));
+
+    /// <summary>Overload of <c>getBoxQuads</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Geometry.DOMQuad> GetBoxQuads() => GetBoxQuads(default(global::RecursiveAI.OneWebRuntime.Cssom.BoxQuadOptions?));
 
     /// <summary>Overload of <c>prepend</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void Prepend() => Prepend([]);
