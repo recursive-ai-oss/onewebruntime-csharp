@@ -91,6 +91,8 @@ export function facts(id) {
     domLines: view.contentDOM.querySelectorAll(".cm-line").length,
     gutters: [...(view.dom.querySelector(".cm-lineNumbers")?.textContent.split("\n") ?? [])].slice(0, 3),
     errors: window.__errors.length,
+    // What a click position maps to depends on these: the width of a character, the line height and where the text starts.
+    metrics: [view.defaultCharacterWidth, view.defaultLineHeight, Math.round(view.contentDOM.getBoundingClientRect().left * 100) / 100],
     matchingBracket: view.dom.querySelectorAll(".cm-matchingBracket").length,
   };
 }
