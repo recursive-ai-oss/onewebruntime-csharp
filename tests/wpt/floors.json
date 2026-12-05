@@ -112,7 +112,7 @@
     },
     "html/dom": {
       "filesFullyPassing": 130,
-      "subtestsPassed": 64037
+      "subtestsPassed": 64039
     },
     "html/infrastructure/safe-passing-of-structured-data": {
       "filesFullyPassing": 0,
@@ -128,7 +128,7 @@
     },
     "html/semantics/interactive-elements": {
       "filesFullyPassing": 42,
-      "subtestsPassed": 368
+      "subtestsPassed": 371
     },
     "html/semantics/popovers": {
       "filesFullyPassing": 36,
@@ -143,8 +143,8 @@
       "subtestsPassed": 4
     },
     "html/webappapis": {
-      "filesFullyPassing": 130,
-      "subtestsPassed": 690
+      "filesFullyPassing": 139,
+      "subtestsPassed": 725
     },
     "html/webappapis/dynamic-markup-insertion": {
       "filesFullyPassing": 73,

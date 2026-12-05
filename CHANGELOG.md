@@ -10,6 +10,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- A script element that a running script creates and inserts while the parser waits for a script is no longer treated as parser-inserted, so its fetch, `load` and `error` happen; script fetches count as outstanding work for the headless host's idle check.
 - Dialogs: removing `open` by script runs the closing cleanup and queues `close`; `showModal()` ignores a dialog that `beforetoggle` opened, removed or made a showing popover; `method=dialog` submission sets `returnValue` only from a `value` attribute (image buttons give `0,0`). `tabIndex` is -1 for a second `summary` and for a focus-delegating host.
 - `innerText` getter: the rendered text collection steps (HTML §3.2.7) over computed styles: block and `p` line breaks, `br`, table cell tabs and row breaks, CSS white-space collapsing across text and atomic inlines, `text-transform`, closed `details`, replaced elements and `select` content.
 - HTML semantics: `Document.URL` follows the loaded address; clamped and limited reflection rules; popover and modal state fed to selectors and layout, light dismiss, close requests and `closedby` on dialogs; legacy document colour attributes; Web IDL union conversion of any object through the string member.

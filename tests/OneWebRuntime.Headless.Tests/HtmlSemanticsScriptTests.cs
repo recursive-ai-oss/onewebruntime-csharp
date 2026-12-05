@@ -165,4 +165,29 @@ public sealed class HtmlSemanticsScriptTests
             """);
         Assert.Equal("0 -1 -1", log);
     }
+
+    [Fact]
+    public void Script_inserted_by_script_reports_its_fetch_result_while_the_page_runs()
+    {
+        var files = new MapResolver();
+        files.Add("/ok.js", "console.log('ran');");
+        using HeadlessPage page = Pages.Open(files, """
+            <!doctype html><body><script>
+            const i = document.createElement('script'); i.textContent = "console.log('inline')"; document.body.appendChild(i);
+            for (const src of ['/ok.js', '/missing.js']) {
+              const s = document.createElement('script');
+              s.onload = () => console.log('load ' + src);
+              s.onerror = () => console.log('error ' + src);
+              s.src = src;
+              document.body.appendChild(s);
+            }
+            </script>
+            """);
+        page.RunUntilIdle();
+        var log = page.Console.Select(m => m.Text).ToList();
+        Assert.Contains("inline", log);
+        Assert.Contains("ran", log);
+        Assert.Contains("load /ok.js", log);
+        Assert.Contains("error /missing.js", log);
+    }
 }
