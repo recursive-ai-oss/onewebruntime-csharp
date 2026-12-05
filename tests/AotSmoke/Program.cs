@@ -84,6 +84,13 @@ internal static class Program
             return 1;
         }
 
+        string? failure = WebApiSmoke.Run();
+        if (failure is not null)
+        {
+            Console.Error.WriteLine(failure);
+            return 1;
+        }
+
         Console.WriteLine("ok");
         return 0;
     }

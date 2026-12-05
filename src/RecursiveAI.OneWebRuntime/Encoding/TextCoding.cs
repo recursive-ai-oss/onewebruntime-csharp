@@ -17,7 +17,7 @@ internal static class BufferSources
             ReadOnlyMemory<byte> rm => rm,
             ArraySegment<byte> s => s,
             Streams.ByteView v => v.Memory,
-            _ => throw new WebApiException(WebErrorKind.TypeError, member + ": the argument must be an ArrayBuffer or an ArrayBufferView"),
+            _ => throw WebErrors.TypeError(member + ": the argument must be an ArrayBuffer or an ArrayBufferView"),
         };
     }
 }
@@ -114,7 +114,7 @@ public partial class TextDecoder
         WebEncoding? enc = WebEncoding.ForLabel(label);
         if (enc is null || enc.Kind == "replacement")
         {
-            throw new WebApiException(WebErrorKind.RangeError, "TextDecoder: the label \"" + label + "\" is not a supported encoding", "RangeError");
+            throw WebErrors.RangeError("TextDecoder: the label \"" + label + "\" is not a supported encoding");
         }
 
         _encoding = enc;
@@ -151,7 +151,7 @@ public partial class TextDecoder
         {
             _decoder.Run(bytes.Span, !_doNotFlush, _fatal, sb);
         }
-        catch (WebApiException)
+        catch (ArgumentException)
         {
             _decoder = null;
             _doNotFlush = false;

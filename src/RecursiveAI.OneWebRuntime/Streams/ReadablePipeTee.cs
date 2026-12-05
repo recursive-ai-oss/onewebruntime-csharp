@@ -599,7 +599,7 @@ public partial class ReadableStream
         }
         else if (WritableStream.CloseQueuedOrInFlight(dest) || dest.State == WritableState.Closed)
         {
-            WebApiException destClosed = StreamOps.TypeError("the destination stream closed before the source finished");
+            Exception destClosed = StreamOps.TypeError("the destination stream closed before the source finished");
             if (!preventCancel)
             {
                 ShutdownWithAction(() => CancelStream(source, destClosed), true, destClosed);
@@ -615,7 +615,7 @@ public partial class ReadableStream
         writer.ClosedPromise.UponRejection(_ => ShutdownForDestError());
         writer.ClosedPromise.UponFulfillment(_ =>
         {
-            WebApiException destClosed = StreamOps.TypeError("the destination stream closed before the source finished");
+            Exception destClosed = StreamOps.TypeError("the destination stream closed before the source finished");
             if (!preventCancel)
             {
                 ShutdownWithAction(() => CancelStream(source, destClosed), true, destClosed);
