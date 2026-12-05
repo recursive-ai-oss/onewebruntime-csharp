@@ -38,4 +38,26 @@ public sealed class D3ShapeTests
         Assert.Contains("Attr(string name, global::System.Func<double, double, global::RecursiveAI.OneWebRuntime.Union<string, double>> value)", s);
         Assert.Contains("Attr(string name, global::RecursiveAI.OneWebRuntime.Union<string, double, global::System.Func<", s);
     }
+    [Fact]
+    public void A_callback_parameter_typed_as_an_array_like_is_a_list()
+    {
+        string s = Generate("export declare class Sel { each(f: (this: Element, d: number, i: number, nodes: ArrayLike<Element>) => void): this; }");
+        Assert.Contains("IReadOnlyList<global::RecursiveAI.OneWebRuntime.Dom.Element>", s);
+        Assert.DoesNotContain("ArrayLike", s);
+    }
+
+    [Fact]
+    public void A_callback_parameter_named_event_without_a_type_is_the_platform_event()
+    {
+        string s = Generate("export declare class Sel { on(name: string, listener: (event: any) => void): this; }");
+        Assert.Contains("global::System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event> listener", s);
+    }
+
+    [Fact]
+    public void An_optional_union_parameter_gets_no_delegate_only_overload_so_a_call_without_it_is_not_ambiguous()
+    {
+        string s = Generate("export declare class Chart { update(mode?: string | ((m: number) => string)): void; }");
+        Assert.DoesNotContain("Update(global::System.Func<", s);
+        Assert.Contains("Update(global::RecursiveAI.OneWebRuntime.Union<string, global::System.Func<", s);
+    }
 }
