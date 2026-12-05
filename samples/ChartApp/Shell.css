@@ -1,0 +1,4 @@
+.page { box-sizing: border-box; padding: 16px 20px; font-family: sans-serif; font-size: 14px; color: #09090b; background: #fafafa; min-height: 100vh; }
+.charts { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+.box { position: relative; width: 330px; height: 230px; background: #ffffff; }
+.status { margin: 12px 0 0; color: #52525b; }
