@@ -1,0 +1,17 @@
+{
+ "name": "img-no-palette",
+ "root": ".",
+ "page": "index.html",
+ "viewport": {
+  "width": 1280,
+  "height": 800,
+  "dpr": 1
+ },
+ "steps": [
+  {
+   "op": "eval",
+   "label": "sizes",
+   "expr": "window.__r()"
+  }
+ ]
+}

@@ -27,13 +27,158 @@ internal static class CssStrings
             return value.Raw.ToString().Trim();
         }
 
-        string text = Normalize(CssSerializer.Serialize(value).Trim(), TakesLength(property));
+        string text = ZeroUnits(property, Normalize(CssSerializer.Serialize(value).Trim(), TakesLength(property)));
         if (IsSingleIdent(text) && KeywordsOnly(property))
         {
             text = text.ToLowerInvariant();
         }
 
         return text;
+    }
+
+    // Observed in Chrome: a number that is not whole is written with at most six significant digits ("serialize a CSS component value" gives the
+    // shortest form that round-trips; Chrome rounds it first), so 892.8125000000001 is 892.812 and 32.38963984375 is 32.3896. A whole number, and a
+    // number whose rounded form would need an exponent, keep their digits.
+    private static string LimitDigits(string number)
+    {
+        int significant = 0;
+        bool seenNonZero = false;
+        foreach (char c in number)
+        {
+            if (char.IsAsciiDigit(c) && (seenNonZero || c != '0'))
+            {
+                seenNonZero = true;
+                significant++;
+            }
+            else if (c is 'e' or 'E')
+            {
+                return number;
+            }
+        }
+
+        if (significant <= 6 || number.IndexOf('.', StringComparison.Ordinal) < 0 || !double.TryParse(number, NumberStyles.Float, CultureInfo.InvariantCulture, out double v))
+        {
+            return number;
+        }
+
+        string rounded = v.ToString("G6", CultureInfo.InvariantCulture);
+        if (rounded.Contains('E', StringComparison.Ordinal))
+        {
+            return number;
+        }
+
+        // A number written without a leading zero (".5") keeps that form in the input only; the output is the plain one.
+        return rounded;
+    }
+
+    // A bare zero where only a length (or an angle) can stand is written with its unit: inside the shadows' lengths, the flex basis and the
+    // arguments of the translate, perspective, rotate and skew functions (CSS Values 4 "serialize a CSS component value": a dimension is number
+    // and unit; a unitless zero is only the parsing shorthand).
+    private static string ZeroUnits(string property, string text)
+    {
+        switch (property)
+        {
+            case "box-shadow" or "text-shadow":
+                return MapTopLevelZeros(text, "px", allowAt: _ => true);
+            case "flex":
+                {
+                    string[] parts = text.Split(' ');
+                    if (parts.Length == 3 && parts[2] == "0")
+                    {
+                        parts[2] = "0px";
+                        return string.Join(' ', parts);
+                    }
+
+                    return text;
+                }
+            case "transform" or "-webkit-transform":
+                return TransformFunctionZeros(text);
+            case "translate":
+                return MapTopLevelZeros(text, "px", allowAt: _ => true);
+            default:
+                return text;
+        }
+    }
+
+    private static string MapTopLevelZeros(string text, string unit, Func<int, bool> allowAt)
+    {
+        var sb = new StringBuilder(text.Length + 8);
+        int depth = 0, index = 0;
+        for (int i = 0; i < text.Length; i++)
+        {
+            char c = text[i];
+            if (c == '(')
+            {
+                depth++;
+            }
+            else if (c == ')')
+            {
+                depth--;
+            }
+            else if (c == ',')
+            {
+                index = 0;
+            }
+
+            bool start = i == 0 || text[i - 1] == ' ';
+            if (depth == 0 && c == '0' && start && (i + 1 >= text.Length || text[i + 1] is ' ' or ','))
+            {
+                sb.Append(allowAt(index) ? "0" + unit : "0");
+                index++;
+                continue;
+            }
+
+            if (depth == 0 && c == ' ')
+            {
+                index++;
+            }
+
+            sb.Append(c);
+        }
+
+        return sb.ToString();
+    }
+
+    private static string TransformFunctionZeros(string text)
+    {
+        var sb = new StringBuilder(text.Length + 8);
+        int i = 0;
+        while (i < text.Length)
+        {
+            int open = text.IndexOf('(', i);
+            if (open < 0)
+            {
+                break;
+            }
+
+            int nameStart = open;
+            while (nameStart > i && (char.IsAsciiLetterOrDigit(text[nameStart - 1]) || text[nameStart - 1] == '-'))
+            {
+                nameStart--;
+            }
+
+            string name = text.Substring(nameStart, open - nameStart).ToLowerInvariant();
+            int close = text.IndexOf(')', open);
+            if (close < 0)
+            {
+                break;
+            }
+
+            string args = text.Substring(open + 1, close - open - 1);
+            string unit = name switch
+            {
+                "translate" or "translatex" or "translatey" or "translatez" or "translate3d" or "perspective" => "px",
+                "rotate" or "rotatex" or "rotatey" or "rotatez" or "skew" or "skewx" or "skewy" => "deg",
+                _ => "",
+            };
+            sb.Append(text, i, open + 1 - i);
+            sb.Append(unit.Length == 0 || args.Contains('(', StringComparison.Ordinal) ? args : MapTopLevelZeros(args.Replace(",", ", ").Replace(",  ", ", "), unit, _ => true));
+            sb.Append(')');
+            i = close + 1;
+        }
+
+        sb.Append(text, i, text.Length - i);
+        return sb.ToString();
     }
 
     // A property that takes lengths and no plain numbers shows a bare 0 as 0px.
@@ -174,7 +319,7 @@ internal static class CssStrings
                     }
                 }
 
-                string number = text.Substring(i, j - i);
+                string number = LimitDigits(text.Substring(i, j - i));
                 int u = j;
                 while (u < text.Length && char.IsAsciiLetter(text[u]))
                 {

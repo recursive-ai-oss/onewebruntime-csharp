@@ -1,0 +1,3 @@
+A GIF with no colour table at all (one 1x1 frame whose data says transparent), used by a component page as a placeholder photo. Chrome's page is 82 px taller than ours because of it: our decoder rejects the file, so the image is broken and the alt text lays out inline (18 px), where Chrome has a 100 px box (the `height` attribute).
+
+Run with `Oracle trace run --trace testdata/oracle/img-no-palette/trace.json` on Chrome and with `--engine headless`; print the `sizes` entry. The cases: i1 and i2 the placeholder in light DOM, i3 slotted into a shadow root with `width: 100%`, i4 a broken image with width and height attributes and alt text, i5 a normal 1x1 GIF for control.
