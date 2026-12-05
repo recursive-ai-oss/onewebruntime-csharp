@@ -51,7 +51,8 @@
   </Target>
 
   <!-- Opt in with <SvelteComponent Include="app/**/*.svelte" /> (and <SvelteComponent Include="app/**/*.svelte.js" /> for rune modules), plus a
-       <JsPackage Include="svelte" /> that supplies both the compiler and the runtime the compiled files import. Metadata: CustomElement, Dev, Runes, Namespace. -->
+       <JsPackage Include="svelte" /> that supplies both the compiler and the runtime the compiled files import. Metadata: CustomElement, Dev, Runes, Namespace.
+       SvelteDev defaults to true when JsPackageEnvironment is development (the compiler's development checks). Output is cached by content hash under owr-npm/svelte/. -->
   <Target Name="OwrCompileSvelte"
           DependsOnTargets="_OwrRunNpm"
           BeforeTargets="AssignTargetPaths"
@@ -60,33 +61,6 @@
     <PropertyGroup>
       <SvelteDev Condition="'$(SvelteDev)' == ''">$([System.String]::Equals('$(JsPackageEnvironment)', 'development'))</SvelteDev>
     </PropertyGroup>
-    <CompileSvelte Components="@(SvelteComponent)"
-                   ArchivePath="$(OwrNpmOutputDirectory)assets.zip"
-                   OutputDirectory="$(OwrNpmOutputDirectory)svelte/"
-                   BaseUrlPath="$(JsPackageBasePath)"
-                   LogicalPrefix="$(SvelteLogicalPrefix)"
-                   Dev="$(SvelteDev)">
-      <Output TaskParameter="CompiledFiles" ItemName="_OwrCompiledSvelte" />
-      <Output TaskParameter="ManifestPath" PropertyName="_OwrSvelteManifest" />
-      <Output TaskParameter="PackageIndexPath" PropertyName="_OwrSvelteIndex" />
-      <Output TaskParameter="DeclarationPath" PropertyName="_OwrSvelteDeclaration" />
-    </CompileSvelte>
-    <ItemGroup>
-      <EmbeddedResource Include="@(_OwrCompiledSvelte)" LogicalName="%(LogicalName)" WithCulture="false" Type="Non-Resx" />
-      <JsPackageManifest Include="$(_OwrSvelteManifest)" Condition="'$(_OwrSvelteManifest)' != ''" />
-      <JsPackageIndex Include="$(_OwrSvelteIndex)" Condition="'$(_OwrSvelteIndex)' != ''" />
-      <JsPackageDeclaration Include="$(_OwrSvelteDeclaration)" Condition="'$(_OwrSvelteDeclaration)' != ''" />
-    </ItemGroup>
-  </Target>
-
-  <!-- Opt in with <SvelteComponent Include="app/**/*.svelte" /> (and app/**/*.svelte.js for rune modules), next to a <JsPackage Include="svelte" /> that supplies
-       the compiler and the runtime the compiled files import. Item metadata: CustomElement, Dev, Runes, Namespace. SvelteDev=true turns on the compiler's
-       development checks for every component. Output is cached by content hash under owr-npm/svelte/. -->
-  <Target Name="OwrCompileSvelte"
-          DependsOnTargets="_OwrRunNpm"
-          BeforeTargets="AssignTargetPaths"
-          AfterTargets="OwrResolveJsPackages"
-          Condition="'@(SvelteComponent)' != ''">
     <CompileSvelte Components="@(SvelteComponent)"
                    ArchivePath="$(OwrNpmOutputDirectory)assets.zip"
                    OutputDirectory="$(OwrNpmOutputDirectory)svelte/"

@@ -191,6 +191,33 @@ if (assets.TryGet(request.Url, out EmbeddedAsset file))    // answer a request f
 | `OWRN060` | warning | The lock file could not be used and was regenerated. |
 | `OWRN061` | error | Locked mode and the lock file does not cover the request. |
 
+## Svelte components
+
+Svelte components are source that needs compiling, and there is no Node. The build compiles them with Svelte's own compiler (`svelte/compiler`), which runs on OneEcma, read out of the same archive the `svelte` package was embedded in:
+
+```xml
+<ItemGroup>
+  <JsPackage Include="svelte" Version="5.60.2" />
+  <SvelteComponent Include="js/app/**/*.svelte" Exclude="js/app/Ticker.svelte" />
+  <SvelteComponent Include="js/app/Ticker.svelte" CustomElement="true" />
+  <SvelteComponent Include="js/app/**/*.svelte.js" />    <!-- rune modules: compiled with compileModule -->
+</ItemGroup>
+```
+
+- A component is served as `app/<Name>.svelte` (content type `text/javascript`), so `import App from "./App.svelte"` works as written; a rune module keeps its name.
+- Metadata: `CustomElement` (a custom element; the component must have `<svelte:options customElement="tag" />`), `Dev`, `Runes`, `Namespace`. `SvelteDev` (default: true when `JsPackageEnvironment` is `development`) turns on the compiler's development checks.
+- Output is cached by the hash of the source, the compiler version and the script that drives it, under `owr-npm/svelte/`; the first compile of a build loads the compiler (about a second), each component then takes tens of milliseconds.
+- For each custom-element component the step also writes a `custom-elements.json`, a declaration file and a package index (tag, props from `$props()`, exported functions, `new CustomEvent` names), so the generator makes a typed element proxy without a hand-written manifest.
+- The compiler is part of the `svelte` package and is embedded with it (about 2.6 MB of JavaScript the page never loads).
+
+| Code | Severity | Meaning |
+|---|---|---|
+| `OWRS001` | error | The build has no `svelte` package: add a `JsPackage` item. |
+| `OWRS002` | error | The build task assembly lacks its Svelte entry script. |
+| `OWRS100` | warning | A compiler warning (its own code and message follow). |
+| `OWRS101` | error | The compiler rejected the source (its code and message follow, at the source position). |
+| `OWRS102` | error | `CustomElement` is set but the component has no `<svelte:options customElement="tag" />`. |
+
 ## Trying it
 
 `tests/NpmSample` asks for lit, react, react-dom, Shoelace, date-fns and zod. It is not in the solution because it needs the registry on a cold cache:
