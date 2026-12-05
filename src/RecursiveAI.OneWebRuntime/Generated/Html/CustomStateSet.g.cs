@@ -20,15 +20,12 @@ public partial class CustomStateSet : RecursiveAI.OneWebRuntime.PlatformObject, 
 
     /// <summary>The number of values (IDL <c>size</c>).</summary>
     public virtual partial uint Size { get; }
-    public virtual partial uint Size => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CustomStateSet.Size");
 
     /// <summary>Whether the set has the value (IDL <c>has</c>).</summary>
     public virtual partial bool Has(string value);
-    public virtual partial bool Has(string value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CustomStateSet.Has");
 
     /// <summary>The values (IDL <c>values()</c>).</summary>
     public virtual partial System.Collections.Generic.IEnumerable<string> Values();
-    public virtual partial System.Collections.Generic.IEnumerable<string> Values() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CustomStateSet.Values");
 
     /// <summary>The values (IDL <c>keys()</c>).</summary>
     public System.Collections.Generic.IEnumerable<string> Keys() => Values();
@@ -59,13 +56,10 @@ public partial class CustomStateSet : RecursiveAI.OneWebRuntime.PlatformObject, 
 
     /// <summary>Adds the value (IDL <c>add</c>).</summary>
     public virtual partial CustomStateSet Add(string value);
-    public virtual partial CustomStateSet Add(string value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CustomStateSet.Add");
 
     /// <summary>Removes the value (IDL <c>delete</c>).</summary>
     public virtual partial bool Delete(string value);
-    public virtual partial bool Delete(string value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CustomStateSet.Delete");
 
     /// <summary>Removes every value (IDL <c>clear</c>).</summary>
     public virtual partial void Clear();
-    public virtual partial void Clear() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CustomStateSet.Clear");
 }

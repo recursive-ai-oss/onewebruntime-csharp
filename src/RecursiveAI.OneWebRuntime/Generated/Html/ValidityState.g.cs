@@ -20,45 +20,34 @@ public partial class ValidityState : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>valueMissing</c> (read-only).</summary>
     public virtual partial bool ValueMissing { get; }
-    public virtual partial bool ValueMissing => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ValidityState.ValueMissing");
 
     /// <summary>The IDL attribute <c>typeMismatch</c> (read-only).</summary>
     public virtual partial bool TypeMismatch { get; }
-    public virtual partial bool TypeMismatch => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ValidityState.TypeMismatch");
 
     /// <summary>The IDL attribute <c>patternMismatch</c> (read-only).</summary>
     public virtual partial bool PatternMismatch { get; }
-    public virtual partial bool PatternMismatch => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ValidityState.PatternMismatch");
 
     /// <summary>The IDL attribute <c>tooLong</c> (read-only).</summary>
     public virtual partial bool TooLong { get; }
-    public virtual partial bool TooLong => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ValidityState.TooLong");
 
     /// <summary>The IDL attribute <c>tooShort</c> (read-only).</summary>
     public virtual partial bool TooShort { get; }
-    public virtual partial bool TooShort => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ValidityState.TooShort");
 
     /// <summary>The IDL attribute <c>rangeUnderflow</c> (read-only).</summary>
     public virtual partial bool RangeUnderflow { get; }
-    public virtual partial bool RangeUnderflow => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ValidityState.RangeUnderflow");
 
     /// <summary>The IDL attribute <c>rangeOverflow</c> (read-only).</summary>
     public virtual partial bool RangeOverflow { get; }
-    public virtual partial bool RangeOverflow => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ValidityState.RangeOverflow");
 
     /// <summary>The IDL attribute <c>stepMismatch</c> (read-only).</summary>
     public virtual partial bool StepMismatch { get; }
-    public virtual partial bool StepMismatch => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ValidityState.StepMismatch");
 
     /// <summary>The IDL attribute <c>badInput</c> (read-only).</summary>
     public virtual partial bool BadInput { get; }
-    public virtual partial bool BadInput => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ValidityState.BadInput");
 
     /// <summary>The IDL attribute <c>customError</c> (read-only).</summary>
     public virtual partial bool CustomError { get; }
-    public virtual partial bool CustomError => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ValidityState.CustomError");
 
     /// <summary>The IDL attribute <c>valid</c> (read-only).</summary>
     public virtual partial bool Valid { get; }
-    public virtual partial bool Valid => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ValidityState.Valid");
 }

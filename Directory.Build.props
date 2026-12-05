@@ -21,4 +21,10 @@
     <ArtifactsPath Condition="'$(ONEWEBRUNTIME_ARTIFACTS)' != ''">$([MSBuild]::EnsureTrailingSlash('$(ONEWEBRUNTIME_ARTIFACTS)'))</ArtifactsPath>
     <ArtifactsPath Condition="'$(ONEWEBRUNTIME_ARTIFACTS)' == ''">$(MSBuildThisFileDirectory)artifacts/</ArtifactsPath>
   </PropertyGroup>
+
+
+  <!-- Preview builds of the family libraries come from local folders listed in OWR_PREVIEW_FEED (semicolon separated) until they are on nuget.org. -->
+  <PropertyGroup Label="Preview feeds" Condition="'$(OWR_PREVIEW_FEED)' != ''">
+    <RestoreAdditionalProjectSources>$(OWR_PREVIEW_FEED)</RestoreAdditionalProjectSources>
+  </PropertyGroup>
 </Project>

@@ -657,7 +657,6 @@ public partial class HTMLElement : global::RecursiveAI.OneWebRuntime.Dom.Element
 
     /// <summary>The IDL operation <c>attachInternals</c>.</summary>
     public virtual partial ElementInternals AttachInternals();
-    public virtual partial ElementInternals AttachInternals() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLElement.AttachInternals");
 
     /// <summary>The IDL operation <c>showPopover</c>.</summary>
     public virtual partial void ShowPopover(ShowPopoverOptions? options);
