@@ -55,7 +55,7 @@ internal static class NodeFilterJs
 
         public ushort AcceptNode(Node node)
         {
-            var result = callback.Invoke(JsValue.Undefined, Out.Platform(realm, node));
+            var result = realm.InvokeCallback(callback, JsValue.Undefined, Out.Platform(realm, node));
             return Conv.UShort(new Arg(realm, "NodeFilter.AcceptNode", "", "return value"), result);
         }
     }

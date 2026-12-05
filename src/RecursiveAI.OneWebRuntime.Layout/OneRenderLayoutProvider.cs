@@ -50,6 +50,13 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
     /// <summary>The host's media environment to keep in step with the viewport; null leaves it alone.</summary>
     public MediaEnvironment? Media { get; init; }
 
+    /// <summary>
+    /// A page the host already made over the document, to lay the document out with instead of making one: the host keeps owning it (its
+    /// size, scale, painting and input) and the provider follows it. The page must follow the same <c>MutableDocument</c> the provider is
+    /// made for (<see cref="InteractivePage.MutableDocument"/>). Default: the factory makes the page.
+    /// </summary>
+    public InteractivePage? ExistingPage { get; init; }
+
     /// <summary>The provider made last, so a host can paint it and feed it input through <see cref="OneRenderLayoutProvider.Page"/>.</summary>
     public OneRenderLayoutProvider? Current { get; private set; }
 
@@ -61,6 +68,17 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(documentUrl);
+        if (ExistingPage is { } existing)
+        {
+            if (!ReferenceEquals(existing.MutableDocument, document))
+            {
+                throw new ArgumentException("The existing page does not follow this document: make it with InteractivePage.Create(MutableDocument, ...) over the document the web page is attached to.", nameof(document));
+            }
+            var adopted = new OneRenderLayoutProvider(existing, Media);
+            Current = adopted;
+            Created?.Invoke(adopted);
+            return adopted;
+        }
         var options = new HtmlPageOptions(Fonts ?? FontProviders.CreateDefault())
         {
             ViewportWidth = ViewportWidth,

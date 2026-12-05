@@ -39,7 +39,7 @@ internal static class NavigationPrecommitHandlerJs
 
         public System.Threading.Tasks.Task Invoke(NavigationPrecommitController controller)
         {
-            callback.Invoke(JsValue.Undefined, Out.Platform(realm, controller));
+            realm.InvokeCallback(callback, JsValue.Undefined, Out.Platform(realm, controller));
             throw new System.NotSupportedException("Promise results of callbacks are not supported yet.");
         }
     }

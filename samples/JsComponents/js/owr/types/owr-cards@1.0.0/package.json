@@ -1,0 +1,9 @@
+{
+  "name": "owr-cards",
+  "version": "1.0.0",
+  "description": "A small Lit component for the JsComponents sample.",
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "types": "index.d.ts",
+  "customElements": "custom-elements.json"
+}

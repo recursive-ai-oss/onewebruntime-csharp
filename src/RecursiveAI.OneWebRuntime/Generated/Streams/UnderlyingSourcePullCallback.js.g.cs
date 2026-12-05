@@ -39,7 +39,7 @@ internal static class UnderlyingSourcePullCallbackJs
 
         public System.Threading.Tasks.Task Invoke(RecursiveAI.OneWebRuntime.Union<ReadableStreamDefaultController, ReadableByteStreamController> controller)
         {
-            callback.Invoke(JsValue.Undefined, JsUnions.O2(realm, controller));
+            realm.InvokeCallback(callback, JsValue.Undefined, JsUnions.O2(realm, controller));
             throw new System.NotSupportedException("Promise results of callbacks are not supported yet.");
         }
     }

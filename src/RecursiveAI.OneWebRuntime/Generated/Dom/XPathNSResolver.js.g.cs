@@ -33,7 +33,7 @@ internal static class XPathNSResolverJs
 
         public string? LookupNamespaceURI(string? prefix)
         {
-            var result = callback.Invoke(JsValue.Undefined, (prefix is { } x1 ? Out.Str(x1) : JsValue.Null));
+            var result = realm.InvokeCallback(callback, JsValue.Undefined, (prefix is { } x1 ? Out.Str(x1) : JsValue.Null));
             return (result.IsNullish ? default(string?) : (string?)Conv.DomString(new Arg(realm, "XPathNSResolver.LookupNamespaceURI", "", "return value"), result));
         }
     }

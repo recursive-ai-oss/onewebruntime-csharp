@@ -1,0 +1,36 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>JavaScript components</title>
+<script type="importmap">
+/*IMPORTMAP*/
+</script>
+<style>
+html, body { margin: 0; }
+/*SHELL-CSS*/
+</style>
+</head>
+<body>
+<main class="page">
+  <h1 class="title">JavaScript components</h1>
+  <p class="sub">A Lit component and a vanilla custom element from npm, inside a OneApp window.</p>
+  <div id="stage"><!--STAGE--></div>
+  <p class="status" id="status">starting</p>
+</main>
+<script>
+// What the sample's C# does in the window, written in JavaScript so Chrome runs the same page: the heading follows the text field,
+// and the status line follows the elements' events.
+const card = document.getElementById("card");
+const tabs = document.getElementById("tabs");
+const status = document.getElementById("status");
+document.getElementById("name").addEventListener("input", (e) => { card.heading = e.target.value; });
+card.addEventListener("count-change", (e) => { status.textContent = "count: " + e.detail.current; });
+tabs.addEventListener("tab-container-changed", (e) => { status.textContent = "tab: " + e.tabIndex; });
+
+/*FACTS*/
+/*RECORD*/
+</script>
+<script type="module" src="/app/main.js"></script>
+</body>
+</html>

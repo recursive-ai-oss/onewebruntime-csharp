@@ -68,7 +68,7 @@ internal sealed class ScriptWorld
 
     public List<string> Log { get; } = [];
 
-    public string Eval(string source) => Engine.ToDisplayString(Engine.Evaluate(source));
+    public string Eval(string source) => Context.Enter(() => Engine.ToDisplayString(Engine.Evaluate(source)));
 }
 
 public sealed class ScriptCustomElementTests
