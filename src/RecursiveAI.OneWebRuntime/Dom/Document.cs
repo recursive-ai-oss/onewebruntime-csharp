@@ -350,11 +350,11 @@ public partial class ShadowRoot
     /// <summary><c>innerHTML</c> of a shadow root: the serialization of its children; setting parses in the host's context..</summary>
     protected virtual partial string InnerHTMLCore
     {
-        get => Doc.SerializeChildren(MNode);
+        get => Run(() => MarkupFragments.SerializeChildren(Doc, MNode));
         set
         {
             ArgumentNullException.ThrowIfNull(value);
-            Run(() => MNode.SetInnerHtml(value));
+            Run(() => MarkupFragments.SetInner(Doc, MNode, value));
         }
     }
 }

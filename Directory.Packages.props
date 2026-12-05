@@ -3,7 +3,7 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
   <ItemGroup Label="Family libraries (nuget.org)">
-    <PackageVersion Include="RecursiveAI.OneHtml" Version="1.8.0-preview.3" />
+    <PackageVersion Include="RecursiveAI.OneHtml" Version="1.8.0-preview.4" />
     <PackageVersion Include="RecursiveAI.OneRender" Version="1.7.0-preview.5" />
     <PackageVersion Include="RecursiveAI.OneRender.Image" Version="1.7.0-preview.5" />
     <PackageVersion Include="RecursiveAI.OneEcma" Version="1.2.0-preview.7" />

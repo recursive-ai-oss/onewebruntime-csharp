@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using RecursiveAI.OneHtml.Css;
 using RecursiveAI.OneHtml.Events;
 using RecursiveAI.OneHtml.Mutation;
+using RecursiveAI.OneHtml.Selectors;
 using RecursiveAI.OneWebRuntime.Dom;
 using RecursiveAI.OneWebRuntime.Host;
 using RecursiveAI.OneWebRuntime.Hosting;
@@ -27,7 +28,7 @@ namespace RecursiveAI.OneWebRuntime.Cssom;
 /// element and its text stay the same. A <c>link</c> element starts its fetch from the insertion hook.</para>
 /// <para><b>CSSOM edits reach the cascade through the same commit model.</b> A constructed sheet is handed to OneHtml as a
 /// <see cref="ConstructedStyleSheet"/> value each time it changes; a <c>style</c> element's sheet writes its serialization back as the
-/// element's text (Workaround: OneHtml has no per-element sheet override, so the edit is visible in <c>textContent</c>); a <c>link</c>
+/// element's own sheet (<c>MutableNode.OwnSheet</c>, CSSOM §6.1), which changes neither its text nor its attributes; a <c>link</c>
 /// sheet's text is what the cascade's resolver serves for that URL. The commit that follows restyles.</para>
 /// <para>Threading: event-loop thread only.</para>
 /// </remarks>
@@ -47,6 +48,15 @@ internal sealed class StyleHost : MutationHooks, IDisposable
 
         public bool Failed { get; set; }
 
+        /// <summary>The disabled content attribute as last seen; the sheet's flag follows it only when the attribute changes.</summary>
+        public bool AttributeDisabled { get; set; }
+
+        /// <summary>The text a CSSOM edit gave a style element's sheet, or null while the sheet is as parsed.</summary>
+        public string? Edit { get; set; }
+
+        /// <summary>The disabled flag last handed to OneHtml through the element's own sheet.</summary>
+        public bool PushedDisabled { get; set; }
+
         public bool Loading { get; set; }
 
         public CSSStyleSheet? Sheet { get; set; }
@@ -65,6 +75,7 @@ internal sealed class StyleHost : MutationHooks, IDisposable
     private WorkingSnapshot? _snapshot;
     private DocumentStyles? _styles;
     private MediaFeatures _stylesMedia = MediaFeatures.Default;
+    private FormStateOverrides _stylesForm = FormStateOverrides.Empty;
     private bool _mediaStepRegistered;
 
     public StyleHost(DomHost host)
@@ -198,6 +209,14 @@ internal sealed class StyleHost : MutationHooks, IDisposable
             e.Sheet.OwnerElementCore = null;
             e.Sheet.Host = null;
             e.Sheet = null;
+            MutableNode node = e.Node;
+            if ((e.Edit is not null || e.PushedDisabled) && !node.IsStale)
+            {
+                node.OwnSheet = null;
+            }
+
+            e.Edit = null;
+            e.PushedDisabled = false;
         }
     }
 
@@ -243,6 +262,7 @@ internal sealed class StyleHost : MutationHooks, IDisposable
         seen.Add(key);
         string media = n.GetAttribute("media") ?? string.Empty;
         bool disabled = n.HasAttribute("disabled");
+        bool created = false;
         Element? owner = _host.Wrap(n) as Element;
         if (owner is null)
         {
@@ -273,6 +293,7 @@ internal sealed class StyleHost : MutationHooks, IDisposable
                     e.Text = text;
                     e.Media = media;
                     e.Sheet = CSSStyleSheet.CreateOwned(this, owner, text, media, url, n.GetAttribute("title"));
+                    created = true;
                 }
             }
             else
@@ -295,13 +316,24 @@ internal sealed class StyleHost : MutationHooks, IDisposable
                 e.Text = text;
                 e.Media = media;
                 e.Sheet = CSSStyleSheet.CreateOwned(this, owner, text, media, null, n.GetAttribute("title"));
+                created = true;
             }
         }
 
         if (e.Sheet is not null)
         {
             LoadImports(e.Sheet, 0, []);
-            e.Sheet.DisabledCore = disabled;
+            if (created || disabled != e.AttributeDisabled)
+            {
+                // The attribute is the initial state of sheet.disabled; after that the sheet's own flag lives on the element's sheet.
+                e.AttributeDisabled = disabled;
+                e.Sheet.DisabledCore = disabled;
+                if (!created && (e.PushedDisabled || e.Edit is not null))
+                {
+                    PushOwnSheet(e, disabled);
+                }
+            }
+
             list.Add(e.Sheet);
         }
     }
@@ -333,24 +365,6 @@ internal sealed class StyleHost : MutationHooks, IDisposable
                 return;
             }
 
-            MutableNode node = owner.MNode;
-            bool disabledNow = node.HasAttribute("disabled");
-            if (disabledNow != sheet.DisabledCore)
-            {
-                // Workaround: OneHtml has no sheet-level disabled flag for tree sheets; the content attribute carries it.
-                Node.Run(() =>
-                {
-                    if (sheet.DisabledCore)
-                    {
-                        node.SetAttribute("disabled", string.Empty);
-                    }
-                    else
-                    {
-                        node.RemoveAttribute("disabled");
-                    }
-                });
-            }
-
             string text = sheet.Serialize();
             LoadImports(sheet, 0, []);
             if (e.IsLink)
@@ -363,10 +377,16 @@ internal sealed class StyleHost : MutationHooks, IDisposable
                     _host.Loop?.NoteWork();
                 }
             }
-            else if (!string.Equals(e.Text, text, StringComparison.Ordinal))
+            else if (!string.Equals(e.Edit ?? e.Text, text, StringComparison.Ordinal))
             {
-                e.Text = text;
-                Node.Run(() => node.SetTextContent(text));
+                e.Edit = text;
+                PushOwnSheet(e, sheet.DisabledCore);
+                return;
+            }
+
+            if (sheet.DisabledCore != e.PushedDisabled)
+            {
+                PushOwnSheet(e, sheet.DisabledCore);
             }
 
             return;
@@ -391,6 +411,22 @@ internal sealed class StyleHost : MutationHooks, IDisposable
         }
     }
 
+    /// <summary>Hands the element's sheet state to OneHtml: the edited text of a <c>style</c> and the <c>disabled</c> flag (CSSOM §6.1), without touching the element's text or attributes.</summary>
+    private static void PushOwnSheet(Entry e, bool disabled)
+    {
+        MutableNode node = e.Node;
+        if (node.IsStale)
+        {
+            return;
+        }
+
+        e.PushedDisabled = disabled;
+        ElementSheet? own = e.Edit is null && !disabled
+            ? null
+            : new ElementSheet(e.Edit is null ? null : new StylesheetResource(e.Edit), disabled);
+        Node.Run(() => node.OwnSheet = own);
+    }
+
     // ---- adopted style sheets ----
 
     /// <summary>The <c>adoptedStyleSheets</c> list of a document or shadow root, created on first use.</summary>
@@ -408,7 +444,20 @@ internal sealed class StyleHost : MutationHooks, IDisposable
     public DomHost DomHost => _host;
 
     /// <summary>Names registered with <c>CSS.registerProperty</c>.</summary>
-    public Dictionary<string, PropertyDefinition> Registrations { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, RegisteredProperty> Registrations { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Records a registration (Properties and Values API §3.1 step 6) and makes the cascade start again from it.</summary>
+    /// <exception cref="DomException"><c>InvalidModificationError</c> when the name is already registered.</exception>
+    public void Register(RegisteredProperty property)
+    {
+        if (!Registrations.TryAdd(property.Name, property))
+        {
+            throw new RecursiveAI.OneWebRuntime.Dom.DomException("The property is already registered.", "InvalidModificationError");
+        }
+
+        _resources++;
+        _host.Loop?.NoteWork();
+    }
 
     // ---- links ----
 
@@ -616,8 +665,16 @@ internal sealed class StyleHost : MutationHooks, IDisposable
         Sync();
         snapshot = _host.Snapshot();
         MediaFeatures media = Features;
+        // Checkedness, values and the other state of form controls are not edits; the cascade reads them from the document's form state (HTML §4.10.5.4).
+        FormStateOverrides form = _host.Document.GetFormStateOverrides(snapshot);
         if (_styles is not null && _snapshot is not null && _snapshot.Version == snapshot.Version && _stylesResources == _resources)
         {
+            if (!form.Equals(_stylesForm))
+            {
+                _styles = _styles.WithContext(_styles.Context.WithFormState(form));
+                _stylesForm = form;
+            }
+
             if (!ReferenceEquals(_stylesMedia, media) && !_stylesMedia.Equals(media))
             {
                 _styles = _styles.WithContext(_styles.Context.WithMedia(media));
@@ -628,6 +685,11 @@ internal sealed class StyleHost : MutationHooks, IDisposable
         }
 
         StyleContext context = StyleContext.Default.WithMedia(media);
+        if (Registrations.Count > 0)
+        {
+            context = context.WithRegisteredProperties(new List<RegisteredProperty>(Registrations.Values));
+        }
+
         if (_styles is not null && _snapshot is not null && _stylesResources == _resources && _stylesMedia.Equals(media))
         {
             try
@@ -635,6 +697,12 @@ internal sealed class StyleHost : MutationHooks, IDisposable
                 DocumentChanges changes = _host.Document.ChangesSince(_snapshot);
                 _styles = _styles.Restyle(changes, _snapshot, snapshot).Styles;
                 _snapshot = snapshot;
+                if (!form.Equals(_stylesForm))
+                {
+                    _styles = _styles.WithContext(_styles.Context.WithFormState(form));
+                    _stylesForm = form;
+                }
+
                 return _styles;
             }
             catch (ArgumentException)
@@ -648,6 +716,8 @@ internal sealed class StyleHost : MutationHooks, IDisposable
             BaseUrl = _host.DocumentUrl?.AbsoluteUri,
             Resolver = url => _linkText.TryGetValue(url, out string? t) ? new StylesheetResource(t) : null,
         });
+        context = context.WithFormState(form);
+        _stylesForm = form;
         _styles = DocumentStyles.Create(snapshot.Document, context, options);
         _snapshot = snapshot;
         _stylesResources = _resources;
@@ -724,8 +794,7 @@ internal sealed class StyleHost : MutationHooks, IDisposable
                 return v;
             }
 
-            // CSS Properties and Values §2.1: a registered property that no declaration sets computes to its initial value.
-            return Registrations.TryGetValue(name, out PropertyDefinition? reg) ? reg.InitialValue?.Trim() ?? string.Empty : string.Empty;
+            return string.Empty;
         }
 
         if (!PropertyTable.TryGet(name, out PropertyInfo? info))

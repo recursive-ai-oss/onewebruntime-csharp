@@ -249,9 +249,6 @@ internal sealed class HtmlHooks(DomHost owner) : MutationHooks
             case "multiple" or "size" when element.LocalName == "select" && owner.TryGetObject(element, out var so) && so is HTMLSelectElement select:
                 select.SelectednessChanged();
                 break;
-            case "checked" when element.LocalName == "input" && owner.TryGetObject(element, out var io) && io is HTMLInputElement input:
-                input.CheckedAttributeChanged(value is not null, ScriptWriteDepth > 0);
-                break;
             case "type" when element.LocalName == "input":
                 owner.Invokers.Register(element);
                 break;

@@ -17,11 +17,6 @@ internal sealed partial class DomHost
     /// <summary>The parser driver of the document, for <c>document.write</c>; null for a document that has no script environment.</summary>
     internal Func<Html.DocumentParser>? ParserSource { get; set; }
 
-    /// <summary>HTML §8.4.2 "document open" steps 9 and 10: erase the event listeners of the document's nodes. The mutable layer offers no erase-all call, so listeners stay (a known deviation).</summary>
-    internal static void EraseListeners()
-    {
-    }
-
     /// <summary>Where <c>document.currentScript</c> comes from: the script element whose classic script is running; set by the script environment.</summary>
     internal Func<MutableNode>? CurrentScriptSource { get; set; }
 
