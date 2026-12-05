@@ -376,15 +376,23 @@ public interface IInputLayout
     /// <summary>Takes focus away from the focused element (<c>blur()</c>).</summary>
     void Blur();
 
-    /// <summary>The value of a text control as the editing state holds it now, or null when the element is not an editable text control.</summary>
+    /// <summary>
+    /// The committed value of a text control as the editing state holds it now, or null when the element is not an editable text control. During an
+    /// IME composition it leaves out the preedit (see <see cref="GetValueWithPreedit"/>).
+    /// </summary>
     /// <param name="control">An <c>input</c> or <c>textarea</c>.</param>
     string? GetTextValue(MutableNode control);
 
-    /// <summary>
-    /// True while an IME composition is in progress in the focused control. The value of the control is then the committed text with the preedit
-    /// shown in place, which is not the control's value yet (UI Events §5.7): the platform leaves the element's value alone until the commit. Default false.
-    /// </summary>
+    /// <summary>True while an IME composition is in progress in the focused control (UI Events §5.7). Default false.</summary>
     bool IsComposing => false;
+
+    /// <summary>
+    /// The text a user sees in a control while an IME composition is in progress in it: the committed text with the preedit in place. That is what
+    /// <c>value</c> reads during the composition; the control's value as a form submits it stays the committed text until the commit. Default: null.
+    /// </summary>
+    /// <param name="control">An <c>input</c> or <c>textarea</c>.</param>
+    /// <returns>The text, or null when no composition is in progress in the control.</returns>
+    string? GetValueWithPreedit(MutableNode control) => null;
 
     /// <summary>The value the user gave an <c>input type=range</c> by key or pointer (HTML §4.10.5.1.13), as the renderer holds it; null when the element is not a range control or the provider has no model of it. Default: null.</summary>
     /// <param name="control">An <c>input</c> element.</param>
@@ -405,6 +413,32 @@ public interface IInputLayout
     /// <param name="start">The smaller offset.</param>
     /// <param name="end">The larger offset.</param>
     bool TryGetTextSelection(MutableNode control, out int start, out int end);
+
+    /// <summary>
+    /// The document's selection as the renderer holds it, which is where typing in an editing host goes (HTML §6.8). A press, a key or an edit moves it.
+    /// Default: none.
+    /// </summary>
+    /// <param name="anchorNode">The node the selection starts in.</param>
+    /// <param name="anchorOffset">The offset in it (UTF-16 units in character data, a child index otherwise).</param>
+    /// <param name="focusNode">The node it ends in.</param>
+    /// <param name="focusOffset">The offset in it.</param>
+    /// <returns>False when the renderer holds no selection.</returns>
+    bool TryGetDocumentSelection(out MutableNode anchorNode, out int anchorOffset, out MutableNode focusNode, out int focusOffset)
+    {
+        anchorNode = focusNode = default;
+        anchorOffset = focusOffset = 0;
+        return false;
+    }
+
+    /// <summary>
+    /// Gives the renderer the selection the platform holds (<c>Selection</c>), so that it types and deletes there. A null anchor removes the selection.
+    /// A point the renderer cannot hold (inside a shadow tree) leaves its selection as it was. Default: nothing.
+    /// </summary>
+    /// <param name="anchorNode">The node the selection starts in, or the null node for none.</param>
+    /// <param name="anchorOffset">The offset in it.</param>
+    /// <param name="focusNode">The node it ends in.</param>
+    /// <param name="focusOffset">The offset in it.</param>
+    void SetDocumentSelection(MutableNode anchorNode, int anchorOffset, MutableNode focusNode, int focusOffset) { }
 
     /// <summary>Sets the selection of a text control (<c>setSelectionRange</c>).</summary>
     /// <param name="control">An <c>input</c> or <c>textarea</c>.</param>

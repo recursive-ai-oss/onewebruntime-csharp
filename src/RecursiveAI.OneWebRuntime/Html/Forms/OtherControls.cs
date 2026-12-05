@@ -42,7 +42,7 @@ public partial class HTMLTextAreaElement
     /// <summary>Implements <c>value</c>: the raw value with line breaks normalized to LF.</summary>
     public virtual partial string Value
     {
-        get => NormalizeNewlines(RawValue);
+        get => NormalizeNewlines(TextControlSync.Shown(this, RawValue));
         set
         {
             ArgumentNullException.ThrowIfNull(value);

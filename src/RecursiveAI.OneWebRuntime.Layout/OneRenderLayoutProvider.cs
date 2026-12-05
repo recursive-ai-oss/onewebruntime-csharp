@@ -525,20 +525,7 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     }
 
     /// <inheritdoc/>
-    public int DispatchPendingScrollEvents()
-    {
-        try
-        {
-            return _page.DispatchPendingScrollEvents();
-        }
-        catch (ArgumentException)
-        {
-            // Workaround: onerender: a scroll queued for an element is held as a node of the page's numbering at the time, and edits that rebuilt the page before the
-            // rendering step make it a node of an older numbering ("The target belongs to another document"). The renderer drops the rest of the batch and the
-            // exception would end the whole rendering update, including the animation frame callbacks an editor measures in. The events of that batch are lost.
-            return 0;
-        }
-    }
+    public int DispatchPendingScrollEvents() => _page.DispatchPendingScrollEvents();
 
     /// <inheritdoc/>
     public int PendingScrollEventCount => _page.PendingScrollEventCount;
@@ -751,7 +738,14 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     {
         Sync();
         Node n = _page.NodeOfEventNode(control);
-        return n.IsNull || !_page.GetSelection(n, out _, out _) ? null : _page.GetValue(n);
+        return n.IsNull || !_page.GetSelection(n, out _, out _) ? null : _page.GetCommittedValue(n);
+    }
+
+    /// <inheritdoc/>
+    public string? GetValueWithPreedit(MutableNode control)
+    {
+        Node n = _page.NodeOfEventNode(control);
+        return n.IsNull || !_page.TryGetPreeditRange(n, out _, out _) ? null : _page.GetValue(n);
     }
 
     /// <inheritdoc/>
@@ -796,6 +790,27 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
         if (!n.IsNull)
         {
             _page.SetSelection(n, start, end);
+        }
+    }
+
+    /// <inheritdoc/>
+    public bool TryGetDocumentSelection(out MutableNode anchorNode, out int anchorOffset, out MutableNode focusNode, out int focusOffset)
+    {
+        // No Sync: this is read while the renderer is dispatching the input that moved the selection, and it holds the selection already.
+        return _page.TryGetMutableSelection(out anchorNode, out anchorOffset, out focusNode, out focusOffset);
+    }
+
+    /// <inheritdoc/>
+    public void SetDocumentSelection(MutableNode anchorNode, int anchorOffset, MutableNode focusNode, int focusOffset)
+    {
+        Sync();
+        if (anchorNode.IsNull || focusNode.IsNull)
+        {
+            _ = _page.RemoveSelection();
+        }
+        else
+        {
+            _ = _page.SetBaseAndExtent(anchorNode, anchorOffset, focusNode, focusOffset);
         }
     }
 
