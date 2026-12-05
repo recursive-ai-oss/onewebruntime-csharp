@@ -30,6 +30,7 @@ internal static class CSSKeyframesRuleJs
         Binder.Operation(realm, iface, "appendRule", 1, (self, args) => Op_appendRule(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "deleteRule", 1, (self, args) => Op_deleteRule(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "findRule", 1, (self, args) => Op_findRule(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        ScriptValues.ArrayIterator(realm, iface.Prototype);
         return iface;
     }
 

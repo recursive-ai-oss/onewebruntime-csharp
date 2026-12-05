@@ -50,6 +50,7 @@ internal static class HTMLSelectElementJs
         Binder.Operation(realm, iface, "reportValidity", 0, (self, args) => Op_reportValidity(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "setCustomValidity", 1, (self, args) => Op_setCustomValidity(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "showPicker", 0, (self, args) => Op_showPicker(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        ScriptValues.ArrayIterator(realm, iface.Prototype);
         return iface;
     }
 
