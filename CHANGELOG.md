@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- CSS Typed OM Level 1: `CSSStyleValue` and its numeric, keyword, unparsed, transform, colour and image classes, `CSS.px` and the other unit factories, `attributeStyleMap`, `CSSStyleRule.styleMap` and `computedStyleMap()`, with reification and serialization; see `docs/typed-om.md`.
 - `RecursiveAI.OneWebRuntime.Layout`: `WebPage.Attach` attaches the web platform to a host's `InteractivePage` and its `MutableDocument` (one `Document` and `Window` over the host's tree, the event loop on the host's context, layout answered from the host's page, a frame hook and a change callback); nothing is created until script is first used. See `docs/embedding.md`.
 - Typed proxies run: property and method access, `Task` results, C# events for script events with typed `Detail`, record arguments and results, element classes picked by tag (`JsElement`), identity both ways. Generated proxies carry `JsName` (script name or event type), `JsSlot` (named slots) and `IJsTextProperties.TrySetPropertyFromText`.
 - Script callbacks the platform calls (listeners, observers) count as script entries: the microtask checkpoint runs when the outermost script returns, and never while script is running below a C# frame.

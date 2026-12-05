@@ -602,7 +602,7 @@ internal static class TypedValues
                 CSSNumericValue? n = NumericOf(cv, computed);
                 if (n is not null && AcceptsNumeric(name, syntax))
                 {
-                    return n;
+                    return computed ? ClampComputed(name, n, syntax) : n;
                 }
 
                 return new CSSStyleValue(itemText);
@@ -623,7 +623,7 @@ internal static class TypedValues
                 CSSNumericValue? n = NumericOf(cv, computed);
                 if (n is not null && AcceptsNumeric(name, syntax))
                 {
-                    return n;
+                    return computed ? ClampComputed(name, n, syntax) : n;
                 }
 
                 return new CSSStyleValue(itemText);
@@ -680,6 +680,52 @@ internal static class TypedValues
         "linear-gradient" or "radial-gradient" or "conic-gradient" or "repeating-linear-gradient" or "repeating-radial-gradient" or "repeating-conic-gradient"
         or "image-set" or "-webkit-image-set" or "cross-fade" or "element" or "image" or "url" or "src" or "paint" or "-webkit-gradient"
         or "-webkit-linear-gradient" or "-webkit-radial-gradient";
+
+    private static readonly HashSet<string> NonNegative = new(StringComparer.Ordinal)
+    {
+        "width", "height", "min-width", "min-height", "max-width", "max-height", "block-size", "inline-size", "min-block-size", "min-inline-size",
+        "max-block-size", "max-inline-size", "flex-basis", "background-size", "grid-auto-columns", "grid-auto-rows", "grid-template-columns",
+        "grid-template-rows", "animation-iteration-count", "padding-top", "padding-right", "padding-bottom", "padding-left", "padding-block",
+        "padding-inline", "padding-block-start", "padding-block-end", "padding-inline-start", "padding-inline-end",
+    };
+
+    private static readonly HashSet<string> UnitInterval = new(StringComparer.Ordinal)
+    {
+        "fill-opacity", "stroke-opacity", "flood-opacity", "stop-opacity", "shape-image-threshold",
+    };
+
+    private static readonly HashSet<string> Integers = new(StringComparer.Ordinal) { "order", "z-index", "orphans", "widows", "column-count" };
+
+    /// <summary>
+    /// CSS Values 4 §10.9 and the property definitions: a computed number is clamped to the range its grammar allows (so a negative result of a
+    /// non-negative grammar is zero), opacity-like properties take a percentage as a number, and integer properties round.
+    /// </summary>
+    private static CSSNumericValue ClampComputed(string name, CSSNumericValue n, string syntax)
+    {
+        if (n is not CSSUnitValue u)
+        {
+            return n;
+        }
+
+        if (UnitInterval.Contains(name) && u.Unit is "number" or "percent")
+        {
+            double v = u.Unit == "percent" ? u.Value / 100 : u.Value;
+            return new CSSUnitValue(Math.Clamp(v, 0, 1), "number");
+        }
+
+        if (Integers.Contains(name) && u.Unit == "number")
+        {
+            double r = Math.Round(u.Value, MidpointRounding.AwayFromZero);
+            return new CSSUnitValue(name is "orphans" or "widows" or "column-count" ? Math.Max(1, r) : r, "number");
+        }
+
+        if (u.Value < 0 && (NonNegative.Contains(name) || syntax.Contains("[0,∞]", StringComparison.Ordinal)))
+        {
+            return new CSSUnitValue(0, u.Unit);
+        }
+
+        return n;
+    }
 
     /// <summary>Whether a property's grammar can hold numbers, percentages or dimensions, so a lone numeric token reifies as a numeric value.</summary>
     private static bool AcceptsNumeric(string name, string syntax) =>
