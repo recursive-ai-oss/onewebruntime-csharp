@@ -41,7 +41,7 @@ internal static class FetchEngine
     {
         try
         {
-            FetchResponseData response = await MainFetchAsync(context, request, controller).ConfigureAwait(false);
+            FetchResponseData response = await context.OnLoop(MainFetchAsync(context, request, controller)).ConfigureAwait(false);
             return response;
         }
         catch (OperationCanceledException) when (controller.IsAborted)
@@ -94,7 +94,7 @@ internal static class FetchEngine
                 tainting = "cors";
             }
 
-            FetchResponseData response = await SchemeFetchAsync(context, request, controller).ConfigureAwait(false);
+            FetchResponseData response = await context.OnLoop(SchemeFetchAsync(context, request, controller)).ConfigureAwait(false);
             if (response.IsNetworkError)
             {
                 return response;
@@ -163,7 +163,7 @@ internal static class FetchEngine
                 }
             }
 
-            return await FinishAsync(request, response, tainting).ConfigureAwait(false);
+            return await context.OnLoop(FinishAsync(request, response, tainting)).ConfigureAwait(false);
         }
     }
 
@@ -188,7 +188,7 @@ internal static class FetchEngine
             byte[] bytes;
             try
             {
-                bytes = filtered.Body is null ? [] : await ReadBoundedAsync(filtered.Body).ConfigureAwait(false);
+                bytes = filtered.Body is null ? [] : await WebContext.Current.OnLoop(ReadBoundedAsync(filtered.Body)).ConfigureAwait(false);
             }
             catch (Exception e) when (e is ArgumentException or StreamRejectedException or IOException)
             {
@@ -208,7 +208,7 @@ internal static class FetchEngine
 
     private static async Task<byte[]> ReadBoundedAsync(FetchBody body)
     {
-        byte[] bytes = await body.ReadAllAsync().ConfigureAwait(false);
+        byte[] bytes = await WebContext.Current.OnLoop(body.ReadAllAsync()).ConfigureAwait(false);
         if (bytes.LongLength > MaxIntegrityBytes)
         {
             throw WebErrors.RangeError("The body is too large to check its integrity");
@@ -276,7 +276,7 @@ internal static class FetchEngine
             case "data":
                 return DataFetch(request);
             default:
-                return await HttpFetchAsync(context, request, controller).ConfigureAwait(false);
+                return await context.OnLoop(HttpFetchAsync(context, request, controller)).ConfigureAwait(false);
         }
     }
 

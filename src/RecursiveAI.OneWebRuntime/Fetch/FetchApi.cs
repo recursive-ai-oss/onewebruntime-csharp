@@ -49,7 +49,7 @@ internal static class FetchApi
         {
             // The fetch runs "in parallel": its first step is a networking task, so the promise never settles inside the call to fetch().
             await context.SwitchToLoopAsync().ConfigureAwait(false);
-            FetchResponseData response = await FetchEngine.FetchAsync(context, data, controller).ConfigureAwait(false);
+            FetchResponseData response = await context.OnLoop(FetchEngine.FetchAsync(context, data, controller)).ConfigureAwait(false);
             if (controller.IsAborted)
             {
                 completion.TrySetException(ReasonException(controller.Reason));

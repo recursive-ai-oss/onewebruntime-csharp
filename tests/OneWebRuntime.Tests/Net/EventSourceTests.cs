@@ -233,7 +233,7 @@ public sealed class EventSourceTests
         h.Resolver.Text("https://app.test/404", "no", "text/event-stream", 404);
         var notFound = new EventSource("https://app.test/404");
         List<string> notFoundLog = Record(notFound);
-        h.PumpUntil(() => notFound.ReadyState == EventSource.Closed);
+        h.PumpUntil(() => notFoundLog.Count == 1);
         Assert.Equal(["error:2"], notFoundLog);
 
         h.Resolver.Text("https://app.test/html", "<p>", "text/html");

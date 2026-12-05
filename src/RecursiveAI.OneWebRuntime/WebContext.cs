@@ -147,13 +147,28 @@ internal sealed class WebContext
     }
 
     /// <summary>
-    /// Reads one chunk and continues on the event loop. Stream state is touched only on the loop thread, so a loop that reads a body chunk by
-    /// chunk must come back to the loop after every read: an awaited task that completes under the loop's synchronization context resumes
-    /// its awaiter on a pool thread.
+    /// Reads one chunk and continues on the event loop (see <see cref="OnLoop{T}"/>).
     /// </summary>
     internal LoopTask<Streams.ReadableStreamReadResult> ReadOnLoop(Streams.ReadableStreamDefaultReader reader) => new(this, reader.Read());
 
-    /// <summary>Awaits a task and resumes in a loop task (see <see cref="SwitchToLoopAsync"/>); the result or exception is the task's.</summary>
+    /// <summary>
+    /// Awaits an engine task and resumes in a loop task. A task that completes on a thread that has a synchronization context (every loop
+    /// task does) does not run its awaiters inline: they go to the thread pool, so the code after any <c>await</c> of an async engine method
+    /// that finished inside a loop task would run off the loop. Awaiting through here puts that code back on the loop. With no
+    /// synchronization context current (a synchronous XHR, which blocks the loop thread) it awaits plainly.
+    /// </summary>
+    internal LoopTask<T> OnLoop<T>(System.Threading.Tasks.Task<T> task) => new(this, task);
+
+    /// <summary>The non-generic form of <see cref="OnLoop{T}"/>.</summary>
+    internal LoopTask<bool> OnLoop(System.Threading.Tasks.Task task) => new(this, WaitAsBool(task));
+
+    private static async System.Threading.Tasks.Task<bool> WaitAsBool(System.Threading.Tasks.Task task)
+    {
+        await task.ConfigureAwait(false);
+        return true;
+    }
+
+    /// <summary>Awaits a task and resumes in a loop task; the result or exception is the task's.</summary>
     internal readonly struct LoopTask<T>(WebContext context, System.Threading.Tasks.Task<T> task) : System.Runtime.CompilerServices.ICriticalNotifyCompletion
     {
         /// <summary>Awaiter protocol: always false, the continuation is a queued task.</summary>
@@ -172,6 +187,12 @@ internal sealed class WebContext
         public void OnCompleted(Action continuation)
         {
             WebContext c = context;
+            if (SynchronizationContext.Current is null)
+            {
+                task.ConfigureAwait(false).GetAwaiter().UnsafeOnCompleted(continuation);
+                return;
+            }
+
             task.ConfigureAwait(false).GetAwaiter().UnsafeOnCompleted(() => c.QueueTask(TaskSource.Networking, () =>
             {
                 using (Enter(c))
