@@ -20,7 +20,6 @@ public partial class CanvasPattern : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL operation <c>setTransform</c>.</summary>
     public virtual partial void SetTransform(global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix2DInit? transform);
-    public virtual partial void SetTransform(global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix2DInit? transform) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasPattern.SetTransform");
 
     /// <summary>Overload of <c>setTransform</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void SetTransform() => SetTransform(default(global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix2DInit?));

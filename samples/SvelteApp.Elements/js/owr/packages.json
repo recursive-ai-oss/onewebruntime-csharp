@@ -1,0 +1,12 @@
+{
+  "packages": [
+    {
+      "name": "owr-svelte-app",
+      "version": "1.0.0",
+      "root": true,
+      "directory": "types/owr-svelte-app@1.0.0",
+      "types": "index.d.ts",
+      "declarations": []
+    }
+  ]
+}

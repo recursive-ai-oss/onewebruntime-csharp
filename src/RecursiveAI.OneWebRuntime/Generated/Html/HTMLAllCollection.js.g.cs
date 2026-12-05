@@ -65,7 +65,7 @@ internal static class HTMLAllCollectionJs
             try
             {
                 var item = ((HTMLAllCollection)self.Target)[name];
-                value = (item is { } x1 ? JsUnions.O6(realm, x1) : JsValue.Null);
+                value = (item is { } x1 ? JsUnions.O8(realm, x1) : JsValue.Null);
             }
             catch (System.Collections.Generic.KeyNotFoundException)
             {
@@ -93,7 +93,7 @@ internal static class HTMLAllCollectionJs
             case 1:
             {
             var a0 = new Arg(realm, "HTMLAllCollection.NamedItem", "NamedItem(string name)", "name");
-            return (target.NamedItem(Conv.DomString(a0, args[0])) is { } x2 ? JsUnions.O6(realm, x2) : JsValue.Null);
+            return (target.NamedItem(Conv.DomString(a0, args[0])) is { } x2 ? JsUnions.O8(realm, x2) : JsValue.Null);
             }
             default:
                 throw Binder.TooFew("HTMLAllCollection.NamedItem", "NamedItem(string name)", 1, n);
@@ -109,12 +109,12 @@ internal static class HTMLAllCollectionJs
         {
             case 0:
             {
-            return (target.Item() is { } x3 ? JsUnions.O6(realm, x3) : JsValue.Null);
+            return (target.Item() is { } x3 ? JsUnions.O8(realm, x3) : JsValue.Null);
             }
             case 1:
             {
             var a0 = new Arg(realm, "HTMLAllCollection.Item", "Item(string? nameOrIndex)", "nameOrIndex");
-            return (target.Item((args[0].IsUndefined ? default(string?) : Conv.DomString(a0, args[0]))) is { } x4 ? JsUnions.O6(realm, x4) : JsValue.Null);
+            return (target.Item((args[0].IsUndefined ? default(string?) : Conv.DomString(a0, args[0]))) is { } x4 ? JsUnions.O8(realm, x4) : JsValue.Null);
             }
             default:
                 throw Binder.TooFew("HTMLAllCollection.Item", "Item(string? nameOrIndex)", 0, n);

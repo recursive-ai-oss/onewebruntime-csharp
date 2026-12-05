@@ -17,6 +17,7 @@ using RecursiveAI.OneHtml.Events;
 using DomEvent = RecursiveAI.OneHtml.Events.DomEvent;
 using EventDispatcher = RecursiveAI.OneHtml.Events.EventDispatcher;
 using RecursiveAI.OneHtml.Mutation;
+using RecursiveAI.OneWebRuntime.Headless;
 using RecursiveAI.OneWebRuntime.Host;
 using RecursiveAI.OneWebRuntime.Hosting;
 using RecursiveAI.OneWebRuntime.Html;
@@ -81,6 +82,8 @@ public sealed class OwrEnginePage : IEnginePage
     private MutableDocument? _document;
 
     private readonly OneRenderLayoutFactory _layout;
+    private readonly OneImageCanvasHost _canvasHost = new();
+    private readonly CanvasOverlay _canvases = new();
 
     internal OwrEnginePage(PageSpec spec, TimeSpan timeout, List<string> console, ScrollbarMode scrollbars)
     {
@@ -93,6 +96,9 @@ public sealed class OwrEnginePage : IEnginePage
             Fonts = FontProviders.CreateDefault(),
             Scrollbars = scrollbars,
         };
+        // The canvas host an app would wire: OneImage drawing with the page's fonts; canvases reach captures through the headless overlay.
+        _layout.Created += _canvasHost.UseFontsOf;
+        _canvasHost.CanvasChanged += _canvases.Changed;
         _spec = spec;
         _timeout = timeout;
         _console = console;
@@ -116,6 +122,7 @@ public sealed class OwrEnginePage : IEnginePage
             SynchronizationContext = _pump,
             Console = new ListConsole(_console),
             Layout = _layout,
+            Canvas = _canvasHost,
         };
         ResourceResponse? first = await _spec.Resources.ResolveAsync(_spec.PathAndQuery, cancellationToken).ConfigureAwait(false);
         if (first is null || first.Status >= 400)
@@ -320,6 +327,7 @@ public sealed class OwrEnginePage : IEnginePage
             int w = (int)Math.Ceiling(_spec.Width * dpr);
             int h = (int)Math.Ceiling(_spec.Height * dpr);
             RgbaImage image = DisplayListRasterizer.Render(list, w, h, new RasterOptions { DevicePixelRatio = (float)dpr, Background = PaintColor.White }, cancellationToken);
+            _canvases.Apply(image, dpr); // Workaround: onerender canvas hook
             result = new PixelBuffer(image.Width, image.Height, image.Pixels);
         });
         return Task.FromResult(result!);

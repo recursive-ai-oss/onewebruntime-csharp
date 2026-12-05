@@ -318,6 +318,9 @@ internal sealed class HtmlHooks(DomHost owner) : MutationHooks
         }
         switch (localName)
         {
+            case "width" or "height" when element.LocalName == "canvas" && owner.Wrap(element) is HTMLCanvasElement canvas:
+                canvas.SizeAttributeChanged();
+                break;
             case "open" when element.LocalName == "dialog" && (oldValue is null) != (value is null) && owner.Wrap(element) is HTMLDialogElement dlg:
                 dlg.OpenChanged(value is not null);
                 break;

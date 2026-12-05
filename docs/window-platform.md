@@ -52,8 +52,8 @@ bound too; see `typed-om.md`.
   `getBoxQuads` on elements, text nodes and the document. `margin` boxes report the border box (the layout seam has no margins), and
   `Range.getClientRects` covers ranges that select whole elements only (no text geometry yet). `fromFloat32Array` and `toFloat32Array` work from
   C# only.
-- `HTMLCanvasElement.width`/`height` reflect their attributes (default 300x150). `getContext` is absent: a canvas has no drawing surface yet, so
-  script that feature-detects it sees what a browser without canvas sees.
+- `HTMLCanvasElement.width`/`height` reflect their attributes (default 300x150). `getContext` returns null until the host sets `WebHost.Canvas`
+  (see `canvas.md`), as in a browser that cannot make the context.
 - Not supported on purpose, feature-detectable: `document.startViewTransition`, `Highlight` and `CSS.highlights`.
 - `HTMLImageElement` loads images when the host sets `WebHost.ImageDecoder`; see `images.md`. Without a decoder `IImageSource` answers and `load`/`error` do not fire.
 

@@ -1,0 +1,10 @@
+{
+  "name": "canvas",
+  "page": "index.html",
+  "viewport": { "width": 240, "height": 160, "dpr": 1 },
+  "steps": [
+    { "op": "eval", "label": "facts", "expr": "window.facts" },
+    { "op": "eval", "label": "size", "expr": "[document.getElementById('c').width, document.getElementById('c').height]" },
+    { "op": "snapshot", "label": "shapes gradients transforms shadow clip xor text", "observe": { "rects": ["#c"] }, "pixels": true }
+  ]
+}

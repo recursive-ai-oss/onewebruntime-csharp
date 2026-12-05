@@ -1,0 +1,28 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Svelte</title>
+<script type="importmap">
+/*IMPORTMAP*/
+</script>
+<style>
+html, body { margin: 0; }
+/*SHELL-CSS*/
+</style>
+</head>
+<body>
+<main class="page">
+  <div id="root"></div>
+  <div id="csharp-root"></div>
+  <owr-svelte-counter id="ce" label="Clicks" step="2"></owr-svelte-counter>
+  <p class="status" id="status">starting</p>
+</main>
+<script>
+/*FACTS*/
+// The page's facts once the timers that follow an interaction have run (the C# tour settles the window's loop the same way).
+window.__factsSoon = () => new Promise((resolve) => setTimeout(() => resolve(window.__facts()), 30));
+</script>
+<script type="module" src="/app/main.js"></script>
+</body>
+</html>

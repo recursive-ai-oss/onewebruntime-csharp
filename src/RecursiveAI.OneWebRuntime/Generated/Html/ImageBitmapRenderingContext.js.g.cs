@@ -23,7 +23,7 @@ internal static class ImageBitmapRenderingContextJs
             Parent = parent,
         });
         created = iface;
-        Binder.Attribute(realm, iface, "canvas", self => JsUnions.O13(realm, ((ImageBitmapRenderingContext)self.Target).Canvas), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "canvas", self => JsUnions.O16(realm, ((ImageBitmapRenderingContext)self.Target).Canvas), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "transferFromImageBitmap", 1, (self, args) => Op_transferFromImageBitmap(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
     }

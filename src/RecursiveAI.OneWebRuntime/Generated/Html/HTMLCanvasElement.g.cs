@@ -60,17 +60,20 @@ public partial class HTMLCanvasElement : HTMLElement
     /// <summary>The behaviour of <c>Height</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial uint HeightCore { get; set; }
 
+    /// <summary>The IDL operation <c>getContext</c>.</summary>
+    public virtual partial RecursiveAI.OneWebRuntime.Union<CanvasRenderingContext2D, ImageBitmapRenderingContext>? GetContext(string contextId, object? options);
+
     /// <summary>The IDL operation <c>toDataURL</c>.</summary>
     public virtual partial string ToDataURL(string type, object? quality);
-    public virtual partial string ToDataURL(string type, object? quality) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLCanvasElement.ToDataURL");
 
     /// <summary>The IDL operation <c>toBlob</c>.</summary>
     public virtual partial void ToBlob(BlobCallback callback, string type, object? quality);
-    public virtual partial void ToBlob(BlobCallback callback, string type, object? quality) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLCanvasElement.ToBlob");
 
     /// <summary>The IDL operation <c>transferControlToOffscreen</c>.</summary>
     public virtual partial OffscreenCanvas TransferControlToOffscreen();
-    public virtual partial OffscreenCanvas TransferControlToOffscreen() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLCanvasElement.TransferControlToOffscreen");
+
+    /// <summary>Overload of <c>getContext</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public RecursiveAI.OneWebRuntime.Union<CanvasRenderingContext2D, ImageBitmapRenderingContext>? GetContext(string contextId) => GetContext(contextId, null);
 
     /// <summary>Overload of <c>toDataURL</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public string ToDataURL() => ToDataURL("image/png", default(object?));

@@ -223,6 +223,7 @@ internal static class WindowJs
         Binder.Operation(realm, iface, "setInterval", 1, (self, args) => Op_setInterval(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "clearInterval", 0, (self, args) => Op_clearInterval(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "queueMicrotask", 1, (self, args) => Op_queueMicrotask(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "createImageBitmap", 1, (self, args) => Op_createImageBitmap(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, promise: true);
         Binder.Operation(realm, iface, "structuredClone", 1, (self, args) => Op_structuredClone(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "fetch", 1, (self, args) => Op_fetch(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, promise: true);
         Binder.Operation(realm, iface, "requestAnimationFrame", 1, (self, args) => Op_requestAnimationFrame(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
@@ -712,13 +713,13 @@ internal static class WindowJs
             case 1:
             {
             var a0 = new Arg(realm, "Window.FetchLater", "FetchLater(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input, global::RecursiveAI.OneWebRuntime.Fetch.DeferredRequestInit? init)", "input");
-            return Out.Platform(realm, target.FetchLater(JsUnions.U4(a0, args[0])));
+            return Out.Platform(realm, target.FetchLater(JsUnions.U6(a0, args[0])));
             }
             case 2:
             {
             var a0 = new Arg(realm, "Window.FetchLater", "FetchLater(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input, global::RecursiveAI.OneWebRuntime.Fetch.DeferredRequestInit? init)", "input");
             var a1 = new Arg(realm, "Window.FetchLater", "FetchLater(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input, global::RecursiveAI.OneWebRuntime.Fetch.DeferredRequestInit? init)", "init");
-            return Out.Platform(realm, target.FetchLater(JsUnions.U4(a0, args[0]), (args[1].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Fetch.DeferredRequestInit?) : global::RecursiveAI.OneWebRuntime.Fetch.DeferredRequestInitJs.FromJs(a1, args[1]))));
+            return Out.Platform(realm, target.FetchLater(JsUnions.U6(a0, args[0]), (args[1].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Fetch.DeferredRequestInit?) : global::RecursiveAI.OneWebRuntime.Fetch.DeferredRequestInitJs.FromJs(a1, args[1]))));
             }
             default:
                 throw Binder.TooFew("Window.FetchLater", "FetchLater(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input, global::RecursiveAI.OneWebRuntime.Fetch.DeferredRequestInit? init)", 1, n);
@@ -883,7 +884,7 @@ internal static class WindowJs
             case 1:
             {
             var a0 = new Arg(realm, "Window.SetTimeout", "SetTimeout(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler, int timeout, params System.Collections.Generic.IReadOnlyList<object?> arguments)", "handler");
-            return Out.Number(target.SetTimeout(JsUnions.U3(a0, args[0])));
+            return Out.Number(target.SetTimeout(JsUnions.U4(a0, args[0])));
             }
             case 2:
             {
@@ -894,7 +895,7 @@ internal static class WindowJs
             {
                 rest.Add(Conv.Any(new Arg(realm, "Window.SetTimeout", "SetTimeout(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler, int timeout, params System.Collections.Generic.IReadOnlyList<object?> arguments)", "arguments").Item(i - 2), args[i]));
             }
-            return Out.Number(target.SetTimeout(JsUnions.U3(a0, args[0]), (args[1].IsUndefined ? (int)0 : Conv.Long(a1, args[1])), rest));
+            return Out.Number(target.SetTimeout(JsUnions.U4(a0, args[0]), (args[1].IsUndefined ? (int)0 : Conv.Long(a1, args[1])), rest));
             }
             case >= 3:
             {
@@ -905,7 +906,7 @@ internal static class WindowJs
             {
                 rest.Add(Conv.Any(new Arg(realm, "Window.SetTimeout", "SetTimeout(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler, int timeout, params System.Collections.Generic.IReadOnlyList<object?> arguments)", "arguments").Item(i - 2), args[i]));
             }
-            return Out.Number(target.SetTimeout(JsUnions.U3(a0, args[0]), (args[1].IsUndefined ? (int)0 : Conv.Long(a1, args[1])), rest));
+            return Out.Number(target.SetTimeout(JsUnions.U4(a0, args[0]), (args[1].IsUndefined ? (int)0 : Conv.Long(a1, args[1])), rest));
             }
             default:
                 throw Binder.TooFew("Window.SetTimeout", "SetTimeout(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler, int timeout, params System.Collections.Generic.IReadOnlyList<object?> arguments)", 1, n);
@@ -945,7 +946,7 @@ internal static class WindowJs
             case 1:
             {
             var a0 = new Arg(realm, "Window.SetInterval", "SetInterval(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler, int timeout, params System.Collections.Generic.IReadOnlyList<object?> arguments)", "handler");
-            return Out.Number(target.SetInterval(JsUnions.U3(a0, args[0])));
+            return Out.Number(target.SetInterval(JsUnions.U4(a0, args[0])));
             }
             case 2:
             {
@@ -956,7 +957,7 @@ internal static class WindowJs
             {
                 rest.Add(Conv.Any(new Arg(realm, "Window.SetInterval", "SetInterval(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler, int timeout, params System.Collections.Generic.IReadOnlyList<object?> arguments)", "arguments").Item(i - 2), args[i]));
             }
-            return Out.Number(target.SetInterval(JsUnions.U3(a0, args[0]), (args[1].IsUndefined ? (int)0 : Conv.Long(a1, args[1])), rest));
+            return Out.Number(target.SetInterval(JsUnions.U4(a0, args[0]), (args[1].IsUndefined ? (int)0 : Conv.Long(a1, args[1])), rest));
             }
             case >= 3:
             {
@@ -967,7 +968,7 @@ internal static class WindowJs
             {
                 rest.Add(Conv.Any(new Arg(realm, "Window.SetInterval", "SetInterval(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler, int timeout, params System.Collections.Generic.IReadOnlyList<object?> arguments)", "arguments").Item(i - 2), args[i]));
             }
-            return Out.Number(target.SetInterval(JsUnions.U3(a0, args[0]), (args[1].IsUndefined ? (int)0 : Conv.Long(a1, args[1])), rest));
+            return Out.Number(target.SetInterval(JsUnions.U4(a0, args[0]), (args[1].IsUndefined ? (int)0 : Conv.Long(a1, args[1])), rest));
             }
             default:
                 throw Binder.TooFew("Window.SetInterval", "SetInterval(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler, int timeout, params System.Collections.Generic.IReadOnlyList<object?> arguments)", 1, n);
@@ -1016,6 +1017,49 @@ internal static class WindowJs
         }
     }
 
+    private static JsValue Op_createImageBitmap(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (Window)self!.Target;
+        int n = args.Length;
+        if (n > 6) { n = 6; }
+        if (n < 1) { throw Binder.TooFew("Window.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, ImageBitmapOptions? options)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "Window.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, ImageBitmapOptions? options)", "image");
+            return Out.Promise(realm, target.CreateImageBitmap(JsUnions.U5(a0, args[0])), static (WebRealm r, ImageBitmap x) => Out.Platform(r, x));
+            }
+            case 2:
+            {
+            var a0 = new Arg(realm, "Window.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, ImageBitmapOptions? options)", "image");
+            var a1 = new Arg(realm, "Window.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, ImageBitmapOptions? options)", "options");
+            return Out.Promise(realm, target.CreateImageBitmap(JsUnions.U5(a0, args[0]), (args[1].IsUndefined ? default(ImageBitmapOptions?) : ImageBitmapOptionsJs.FromJs(a1, args[1]))), static (WebRealm r, ImageBitmap x) => Out.Platform(r, x));
+            }
+            case 5:
+            {
+            var a0 = new Arg(realm, "Window.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, int sx, int sy, int sw, int sh, ImageBitmapOptions? options)", "image");
+            var a1 = new Arg(realm, "Window.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, int sx, int sy, int sw, int sh, ImageBitmapOptions? options)", "sx");
+            var a2 = new Arg(realm, "Window.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, int sx, int sy, int sw, int sh, ImageBitmapOptions? options)", "sy");
+            var a3 = new Arg(realm, "Window.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, int sx, int sy, int sw, int sh, ImageBitmapOptions? options)", "sw");
+            var a4 = new Arg(realm, "Window.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, int sx, int sy, int sw, int sh, ImageBitmapOptions? options)", "sh");
+            return Out.Promise(realm, target.CreateImageBitmap(JsUnions.U5(a0, args[0]), Conv.Long(a1, args[1]), Conv.Long(a2, args[2]), Conv.Long(a3, args[3]), Conv.Long(a4, args[4])), static (WebRealm r, ImageBitmap x) => Out.Platform(r, x));
+            }
+            case 6:
+            {
+            var a0 = new Arg(realm, "Window.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, int sx, int sy, int sw, int sh, ImageBitmapOptions? options)", "image");
+            var a1 = new Arg(realm, "Window.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, int sx, int sy, int sw, int sh, ImageBitmapOptions? options)", "sx");
+            var a2 = new Arg(realm, "Window.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, int sx, int sy, int sw, int sh, ImageBitmapOptions? options)", "sy");
+            var a3 = new Arg(realm, "Window.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, int sx, int sy, int sw, int sh, ImageBitmapOptions? options)", "sw");
+            var a4 = new Arg(realm, "Window.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, int sx, int sy, int sw, int sh, ImageBitmapOptions? options)", "sh");
+            var a5 = new Arg(realm, "Window.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, int sx, int sy, int sw, int sh, ImageBitmapOptions? options)", "options");
+            return Out.Promise(realm, target.CreateImageBitmap(JsUnions.U5(a0, args[0]), Conv.Long(a1, args[1]), Conv.Long(a2, args[2]), Conv.Long(a3, args[3]), Conv.Long(a4, args[4]), (args[5].IsUndefined ? default(ImageBitmapOptions?) : ImageBitmapOptionsJs.FromJs(a5, args[5]))), static (WebRealm r, ImageBitmap x) => Out.Platform(r, x));
+            }
+            default:
+                throw Binder.TooFew("Window.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, ImageBitmapOptions? options)", 1, n);
+        }
+    }
+
     private static JsValue Op_structuredClone(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
     {
         var target = (Window)self!.Target;
@@ -1051,13 +1095,13 @@ internal static class WindowJs
             case 1:
             {
             var a0 = new Arg(realm, "Window.Fetch", "Fetch(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input, global::RecursiveAI.OneWebRuntime.Fetch.RequestInit? init)", "input");
-            return Out.Promise(realm, target.Fetch(JsUnions.U4(a0, args[0])), static (WebRealm r, global::RecursiveAI.OneWebRuntime.Fetch.Response x) => Out.Platform(r, x));
+            return Out.Promise(realm, target.Fetch(JsUnions.U6(a0, args[0])), static (WebRealm r, global::RecursiveAI.OneWebRuntime.Fetch.Response x) => Out.Platform(r, x));
             }
             case 2:
             {
             var a0 = new Arg(realm, "Window.Fetch", "Fetch(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input, global::RecursiveAI.OneWebRuntime.Fetch.RequestInit? init)", "input");
             var a1 = new Arg(realm, "Window.Fetch", "Fetch(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input, global::RecursiveAI.OneWebRuntime.Fetch.RequestInit? init)", "init");
-            return Out.Promise(realm, target.Fetch(JsUnions.U4(a0, args[0]), (args[1].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Fetch.RequestInit?) : global::RecursiveAI.OneWebRuntime.Fetch.RequestInitJs.FromJs(a1, args[1]))), static (WebRealm r, global::RecursiveAI.OneWebRuntime.Fetch.Response x) => Out.Platform(r, x));
+            return Out.Promise(realm, target.Fetch(JsUnions.U6(a0, args[0]), (args[1].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Fetch.RequestInit?) : global::RecursiveAI.OneWebRuntime.Fetch.RequestInitJs.FromJs(a1, args[1]))), static (WebRealm r, global::RecursiveAI.OneWebRuntime.Fetch.Response x) => Out.Platform(r, x));
             }
             default:
                 throw Binder.TooFew("Window.Fetch", "Fetch(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input, global::RecursiveAI.OneWebRuntime.Fetch.RequestInit? init)", 1, n);

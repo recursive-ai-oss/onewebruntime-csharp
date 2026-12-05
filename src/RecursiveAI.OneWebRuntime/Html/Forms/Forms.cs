@@ -39,6 +39,12 @@ internal static class Forms
             return null;
         }
         var n = e.MNode;
+        // Built-in listed elements: the library implements HTML §4.10.18.3 (connected-only form attribute, reference targets).
+        if (IsListedName(e.LocalName) && IsHtml(n))
+        {
+            var owner = n.FormOwner;
+            return owner.IsNull ? null : e.Ctx.Wrap(owner) as HTMLFormElement;
+        }
         var attr = n.GetAttribute("form");
         // HTML §4.10.18.3 "reset the form owner": the form attribute counts only while the element is connected; otherwise the nearest ancestor form.
         if (attr is not null && n.IsConnected)

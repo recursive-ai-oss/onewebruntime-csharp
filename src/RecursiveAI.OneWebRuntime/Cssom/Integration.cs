@@ -19,6 +19,7 @@ namespace RecursiveAI.OneWebRuntime.Cssom
         private readonly StyleHost _host;
         private readonly MutableNode _root;
         private readonly List<CSSStyleSheet> _items = [];
+        private ConstructedStyleSheet[] _pushed = [];
 
         public AdoptedList(StyleHost host, MutableNode root)
         {
@@ -44,6 +45,40 @@ namespace RecursiveAI.OneWebRuntime.Cssom
             sheet.Host ??= _host;
         }
 
+        /// <summary>
+        /// Takes up what the cascade holds when it differs from what this list last handed over: a declarative shadow root adopts sheets by
+        /// specifier, and the library swaps a stand-in for the sheet once it arrives.
+        /// </summary>
+        private void Sync()
+        {
+            if (_root.IsStale)
+            {
+                return;
+            }
+
+            IReadOnlyList<ConstructedStyleSheet> current = _root.AdoptedStyleSheets;
+            bool same = current.Count == _pushed.Length;
+            for (int i = 0; same && i < _pushed.Length; i++)
+            {
+                same = ReferenceEquals(current[i], _pushed[i]);
+            }
+
+            if (same)
+            {
+                return;
+            }
+
+            var next = new ConstructedStyleSheet[current.Count];
+            _items.Clear();
+            for (int i = 0; i < next.Length; i++)
+            {
+                next[i] = current[i];
+                _items.Add(CSSStyleSheet.WrapConstructed(_host, current[i]));
+            }
+
+            _pushed = next;
+        }
+
         /// <summary>Hands the current list to the cascade.</summary>
         public void Push()
         {
@@ -58,6 +93,7 @@ namespace RecursiveAI.OneWebRuntime.Cssom
                 sheets[i] = _items[i].AsConstructed();
             }
 
+            _pushed = sheets;
             _root.AdoptedStyleSheets = sheets;
             _host.DomHost.Loop?.NoteWork();
         }
@@ -66,6 +102,7 @@ namespace RecursiveAI.OneWebRuntime.Cssom
         public void Assign(IEnumerable<CSSStyleSheet> value)
         {
             ArgumentNullException.ThrowIfNull(value);
+            Sync();
             var next = new List<CSSStyleSheet>(value);
             foreach (CSSStyleSheet s in next)
             {
@@ -79,21 +116,34 @@ namespace RecursiveAI.OneWebRuntime.Cssom
 
         public CSSStyleSheet this[int index]
         {
-            get => _items[index];
+            get
+            {
+                Sync();
+                return _items[index];
+            }
             set
             {
+                Sync();
                 Check(value);
                 _items[index] = value;
                 Push();
             }
         }
 
-        public int Count => _items.Count;
+        public int Count
+        {
+            get
+            {
+                Sync();
+                return _items.Count;
+            }
+        }
 
         public bool IsReadOnly => false;
 
         public void Add(CSSStyleSheet item)
         {
+            Sync();
             Check(item);
             _items.Add(item);
             Push();
@@ -101,20 +151,38 @@ namespace RecursiveAI.OneWebRuntime.Cssom
 
         public void Clear()
         {
+            Sync();
             _items.Clear();
             Push();
         }
 
-        public bool Contains(CSSStyleSheet item) => _items.Contains(item);
+        public bool Contains(CSSStyleSheet item)
+        {
+            Sync();
+            return _items.Contains(item);
+        }
 
-        public void CopyTo(CSSStyleSheet[] array, int arrayIndex) => _items.CopyTo(array, arrayIndex);
+        public void CopyTo(CSSStyleSheet[] array, int arrayIndex)
+        {
+            Sync();
+            _items.CopyTo(array, arrayIndex);
+        }
 
-        public IEnumerator<CSSStyleSheet> GetEnumerator() => _items.GetEnumerator();
+        public IEnumerator<CSSStyleSheet> GetEnumerator()
+        {
+            Sync();
+            return _items.GetEnumerator();
+        }
 
-        public int IndexOf(CSSStyleSheet item) => _items.IndexOf(item);
+        public int IndexOf(CSSStyleSheet item)
+        {
+            Sync();
+            return _items.IndexOf(item);
+        }
 
         public void Insert(int index, CSSStyleSheet item)
         {
+            Sync();
             Check(item);
             _items.Insert(index, item);
             Push();
@@ -122,6 +190,7 @@ namespace RecursiveAI.OneWebRuntime.Cssom
 
         public bool Remove(CSSStyleSheet item)
         {
+            Sync();
             bool removed = _items.Remove(item);
             if (removed)
             {
@@ -133,6 +202,7 @@ namespace RecursiveAI.OneWebRuntime.Cssom
 
         public void RemoveAt(int index)
         {
+            Sync();
             _items.RemoveAt(index);
             Push();
         }

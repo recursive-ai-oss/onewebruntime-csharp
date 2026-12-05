@@ -763,6 +763,13 @@ internal sealed partial class SurfaceEmitter
         {
             string conv = C(a.Type, "value", "new Arg(realm, " + CsString(member) + ", " + CsString(csName + " { set; }") + ", " + CsString(a.Name) + ")");
             setter = isStatic ? "null" : "(self, value) => " + recv + "." + csName + " = " + conv;
+            if (!isStatic && member.Contains("RenderingContext2D", StringComparison.Ordinal) && _model.Enums.ContainsKey(_model.ResolveTypedefs(a.Type).Name))
+            {
+                // HTML §4.12.5.1: the enumerated attributes of the 2D context ignore a value that is not one of theirs instead of throwing.
+                string en = Qualify(_model.ResolveTypedefs(a.Type).Name);
+                string arg = "new Arg(realm, " + CsString(member) + ", " + CsString(csName + " { set; }") + ", " + CsString(a.Name) + ")";
+                setter = "(self, value) => { if (Conv.TryEnum<" + en + ">(" + arg + ", value, " + en + "Extensions.TryParse, out var parsed)) { " + recv + "." + csName + " = parsed; } }";
+            }
         }
         else if (a.GetExtAttr("PutForwards") is { Value: { } forwarded })
         {
@@ -1079,7 +1086,9 @@ internal sealed partial class SurfaceEmitter
         string paramDecl = string.Join(", ", ps.Select(p => _types.Map(p.Type) + " " + Naming.ParameterName(p.Name)));
         string outs = OutArgs(ps);
         var ret = _model.ResolveTypedefs(op.ReturnType);
-        string call = "realm.InvokeCallback(callback, JsValue.Undefined" + (ps.Count > 0 ? ", " + outs : "") + ")";
+        // DOM 2.10 "inner invoke", step 2.10: a listener that is a function is called with the event's currentTarget as its this value.
+        string thisValue = T == "EventListener" && ps.Count == 1 ? "realm.Wrap(" + Naming.ParameterName(ps[0].Name) + ".CurrentTarget)" : "JsValue.Undefined";
+        string call = "realm.InvokeCallback(callback, " + thisValue + (ps.Count > 0 ? ", " + outs : "") + ")";
         sb.Append("    internal static ").Append(T).Append("? FromJs(in Arg a, JsValue v, bool nullable)\n    {\n        var callback = Conv.CallbackInterface(a, v, ").Append(CsString(op.Name!)).Append(", nullable);\n        if (callback is null)\n        {\n            return null;\n        }\n        var realm = a.Realm;\n        return realm.CallbackAdapter(callback.ScriptObject, ").Append(CsString(T)).Append(", () => new Adapter(realm, callback));\n    }\n\n");
         sb.Append("    internal static JsValue ToJs(WebRealm realm, ").Append(T).Append(" value) => value is IScriptCallable adapter && adapter.Realm == realm\n        ? JsValue.FromObject(adapter.ScriptObject)\n        : throw new System.NotSupportedException(\"A C# implementation of ").Append(T).Append(" cannot be handed to script yet.\");\n\n");
         sb.Append("    private sealed class Adapter(WebRealm realm, JsCallback callback) : IScriptCallable, ").Append(T).Append("\n    {\n        public WebRealm Realm => realm;\n\n        public JsObject ScriptObject => callback.ScriptObject;\n\n        public ").Append(_types.Map(op.ReturnType)).Append(' ').Append(opName).Append('(').Append(paramDecl).Append(")\n        {\n");

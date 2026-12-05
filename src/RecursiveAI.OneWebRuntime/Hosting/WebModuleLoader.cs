@@ -167,6 +167,33 @@ public sealed class WebModuleLoader : IModuleLoader
         return new ValueTask<ModuleScript>(task.WaitAsync(cancellationToken));
     }
 
+    /// <summary>
+    /// Puts a module of the given type in the module map when it is not there yet and returns its fetch (HTML "fetch a single module script").
+    /// Used by <c>modulepreload</c> and by declarative adopted style sheets; a later import of the same URL and type shares the result.
+    /// </summary>
+    /// <param name="url">The module's URL.</param>
+    /// <param name="type">The module type.</param>
+    /// <param name="referrer">The referrer of the request.</param>
+    /// <param name="started">True when this call began the fetch, false when the module map already had it.</param>
+    internal Task<ModuleScript> StartFetch(Uri url, ModuleType type, Uri referrer, out bool started)
+    {
+        Uri bare = WithoutFragment(url);
+        var key = (bare.AbsoluteUri, type);
+        started = false;
+        if (!_map.TryGetValue(key, out Task<ModuleScript>? task))
+        {
+            started = true;
+            var attributes = new List<KeyValuePair<string, string>>();
+            if (type == ModuleType.Css)
+            {
+                attributes.Add(new KeyValuePair<string, string>("type", "css"));
+            }
+            task = FetchCoreAsync(new ModuleRequest(bare, type, attributes), referrer, new ModuleFetchOptions());
+            _map[key] = task;
+        }
+        return task;
+    }
+
     private async Task<ModuleScript> FetchCoreAsync(ModuleRequest request, Uri referrer, ModuleFetchOptions options)
     {
         try

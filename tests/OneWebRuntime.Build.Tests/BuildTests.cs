@@ -485,7 +485,9 @@ public sealed class BuildTests : IDisposable
         var reg = new FakeRegistry();
         reg.Add("lib", "1.2.3", new Dictionary<string, string> { ["index.js"] = "export const x = 1;", ["style.css"] = "a{}", ["font.woff2"] = "F" }, manifestExtra: "\"type\":\"module\",\"exports\":{\".\":\"./index.js\",\"./style.css\":\"./style.css\",\"./font\":\"./font.woff2\"}");
         NpmBuildResult r = await NpmBuild.RunAsync(Options(reg, packages: ("lib", "1.2.3")));
-        using EmbeddedAssetArchive a = EmbeddedAssetArchive.FromStream(File.OpenRead(r.ArchivePath!));
+        // FromStream copies the bytes and leaves the stream to its caller: close the file before the test directory is deleted.
+        using FileStream file = File.OpenRead(r.ArchivePath!);
+        using EmbeddedAssetArchive a = EmbeddedAssetArchive.FromStream(file);
         Assert.Equal("/_npm/", a.BasePath);
         Assert.Equal(r.ImportMapJson, a.ImportMapJson);
         Assert.True(a.TryGet("/_npm/lib@1.2.3/index.js?v=1#x", out EmbeddedAsset js));

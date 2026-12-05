@@ -1,0 +1,67 @@
+# Canvas 2D
+
+HTML §4.12.5 (the canvas element and its 2D context), the `OffscreenCanvas` that a window can make, `ImageBitmap` and `createImageBitmap`
+(§8.10), and Geometry Interfaces' `DOMMatrix` for `getTransform`/`setTransform`.
+
+## One implementation, a rasterizer seam
+
+All context behaviour (state stack, transforms, path algorithms, style parsing and serialization, `ImageData`, `drawImage` source rules,
+errors) is `Canvas2DEngine` in `RecursiveAI.OneWebRuntime` (`Html/Canvas`). `CanvasRenderingContext2D` and `OffscreenCanvasRenderingContext2D`
+are the generated surface forwarding to it, so both contexts, C# and script, run the same code.
+
+Pixels are not made in the core. `ICanvasHost` (`OneWebRuntime.Host`, set as `WebHost.Canvas`) creates `ICanvasSurface` bitmaps and does
+the drawing, text layout, image decoding and encoding. With no host `getContext('2d')` returns null and a canvas that the page lays out
+stays an empty replaced element; the core references no rasterizer, so a C#-only app does not grow.
+
+`RecursiveAI.OneWebRuntime.Layout` has `OneImageCanvasHost`: fills, strokes, gradients and patterns, shadows, the compositing and blend
+operators, clipping and PNG/JPEG encoding on OneImage; text is shaped with OneRender's `TextShaper` and font catalog and its glyph outlines
+are filled, so `measureText` agrees with layout. `UseFontsOf(layout)` makes canvas text use the document's fonts, `@font-face` included;
+`HeadlessPage` does that.
+
+Paths are kept in device space, as the specification has it, and handed to the surface in user space through the inverse transform.
+
+## Showing a canvas in a page
+
+The renderer has no public hook for a canvas bitmap yet, so `HeadlessPage.Capture` composites each canvas over the captured image
+(`CanvasOverlay`, marked as a workaround in the source and meant to go when the renderer paints canvas bitmaps itself).
+
+## Deviations and limits
+
+- `filter` is stored and serialized but not applied; `CanvasFilter` and layers (`beginLayer`/`endLayer`) do not exist.
+- Colour spaces and pixel formats other than sRGB `unorm8` are accepted and treated as sRGB; `float16` `ImageData` round-trips through
+  8-bit pixels.
+- Shadow blur is a Gaussian with sigma = blur / 2 over a canvas-sized layer. A shadow of a pattern-filled shape is not offset with the pattern.
+- Clearing operators (`source-in`, `destination-in`, `copy`, ...) draw the shape on a layer and composite the layer over the clip.
+- `getContext` options given as a script object are ignored; only a C# settings object is honoured.
+- `ctx.fillStyle = {r, g, b}` colour objects, `color-mix()` and relative colours are not serialized as the colour functions they came as.
+- Text: the em box splits the font size in the ratio of the font's ascent to descent; hanging and ideographic baselines come from
+  0.8 of the ascent and the descent (no OpenType BASE table yet). Not done: `getIndexFromOffset`, `getSelectionRects`,
+  `getActualBoundingBox`, `getTextClusters` and `fillTextCluster` (tentative in the specification), `fontVariantCaps`,
+  variation selectors, `fontKerning` effects, `lang` dependent shaping, `{bogus}` family serialization.
+- An `HTMLImageElement` source goes through `ICanvasHost.GetImage`; `OneImageCanvasHost` has no image pipeline behind it yet, so such an
+  image counts as not fully decodable (`drawImage` draws nothing, `createPattern` returns null).
+- Wide strokes of arcs wider than their radius (`path.arc.shape.*`) come out wrong in OneImage's stroker.
+
+## Comparison with Chrome
+
+`testdata/oracle/canvas/run-compare.sh <work>` runs the fixture page on Chrome for Testing and on the engine (`oracle trace run --engine owr`, which
+wires `OneImageCanvasHost` as an app would), compares the facts the page computes, and diffs the capture; `WPT=1` adds the canvas web-platform-tests
+against the floors. Observed: every pixel read agrees except two gradient reads that differ by one level (Chrome dithers gradients, OneImage does
+not); the capture differs on about 11% of pixels, from gradient dithering, anti-aliased edges and glyph rasterization (largest channel delta 41).
+Solid fills, the shadow, the clip and the xor hole match.
+
+## web-platform-tests
+
+`html/canvas/element` and `html/canvas/offscreen`, fetched with `tools/Oracle/fetch/fetch-wpt.sh html/canvas images fonts`; floors per
+subdirectory in `tests/wpt/floors.json`; counts in `wpt-status.md`. Remaining failures by reason, outside `manual/` and wide-gamut:
+
+| Reason | Subtests |
+|---|---|
+| tentative text APIs (`getIndexFromOffset`, `getSelectionRects`, `getActualBoundingBox`, `getTextClusters`) | ~170 |
+| layers and filters (`beginLayer`, `CanvasFilter`, `filter` not applied) | ~50 |
+| canvas `width`/`height` attribute parsing as HTML dimension values in layout (computed style `width`) | 16 |
+| `fillStyle` colour objects, `color-mix()`, relative colours | ~20 |
+| arcs scaled or wider than their radius stroked wrongly by the rasterizer | ~14 |
+| text details (spacing/ font serialization, caps, kerning, variation selectors, `lang`, rtl bounds, ideographic baseline) | ~25 |
+| `img` sources (loading pipeline), SVG images (timeouts) | ~10 |
+| colour-type conversions between display-p3 and sRGB | 4 |

@@ -71,6 +71,9 @@ public sealed class WebHost
     /// </summary>
     public IImageDecoder? ImageDecoder { get; init; }
 
+    /// <summary>The rasterizer behind <c>canvas</c> and <c>OffscreenCanvas</c>. Default none: <c>getContext("2d")</c> answers null, as in a browser without canvas support.</summary>
+    public ICanvasHost? Canvas { get; init; }
+
     /// <summary>What the page around the document knows: visibility, referrer, rendering-dependent focusability, focus movement and text layout.</summary>
     public IPageHost Page { get; init; } = DefaultPageHost.Instance;
 

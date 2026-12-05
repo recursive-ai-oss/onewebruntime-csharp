@@ -99,6 +99,9 @@ internal sealed partial class DomHost : IDisposable
 
     private Cssom.StyleHost? _styles;
 
+    /// <summary>Called for a connected <c>link</c> whose <c>rel</c> has <c>modulepreload</c>; set by the script environment, which owns the module map.</summary>
+    internal Action<MutableNode>? ModulePreload { get; set; }
+
     /// <summary>The document's address: the base of relative style sheet URLs. Null until the host that owns the document sets it.</summary>
     internal Uri? DocumentUrl { get; set; }
 

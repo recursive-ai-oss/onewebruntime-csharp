@@ -100,9 +100,53 @@ internal sealed class StructuredSerializer
     private static byte[]? BackingArray(Memory<byte> m) =>
         System.Runtime.InteropServices.MemoryMarshal.TryGetArray((ReadOnlyMemory<byte>)m, out ArraySegment<byte> seg) ? seg.Array : null;
 
-    /// <summary>Serializes one value.</summary>
+    /// <summary>Serializes one value. Containers are walked with an explicit work stack, so the depth of the graph never uses the thread's stack.</summary>
     internal SerializedValue Serialize(object? value, int depth = 0)
     {
+        SerializedValue root = Begin(value, depth, out Frame? first);
+        if (first is null)
+        {
+            return root;
+        }
+
+        List<Frame> stack = [first];
+        while (stack.Count > 0)
+        {
+            Frame f = stack[^1];
+            if (f.Next == f.Items.Count)
+            {
+                stack.RemoveAt(stack.Count - 1);
+                continue;
+            }
+
+            object? child = f.Items[f.Next++];
+            SerializedValue record = Begin(child, f.Depth + 1, out Frame? nested);
+            f.Accept(record);
+            if (nested is not null)
+            {
+                stack.Add(nested);
+            }
+        }
+
+        return root;
+    }
+
+    /// <summary>One container being filled: the children still to visit, in the order the record lists them, and where each finished child goes.</summary>
+    private sealed class Frame(int depth, List<object?> items, Action<SerializedValue> accept)
+    {
+        internal int Depth { get; } = depth;
+
+        internal List<object?> Items { get; } = items;
+
+        internal int Next;
+
+        internal void Accept(SerializedValue child) => accept(child);
+    }
+
+    /// <summary>Serializes a leaf, or registers a container's record and returns the frame that fills it.</summary>
+    private SerializedValue Begin(object? value, int depth, out Frame? frame)
+    {
+        frame = null;
         if (depth > MaxDepth)
         {
             throw Error("The value is nested too deeply to be cloned");
@@ -166,11 +210,16 @@ internal sealed class StructuredSerializer
                     List<KeyValuePair<string, SerializedValue>> props = [];
                     SerializedObject record = new(props);
                     _memory[value] = record;
+                    List<object?> items = new(obj.Count);
+                    List<string> keys = new(obj.Count);
                     foreach (KeyValuePair<string, object?> kv in obj)
                     {
-                        props.Add(new KeyValuePair<string, SerializedValue>(kv.Key, Serialize(kv.Value, depth + 1)));
+                        keys.Add(kv.Key);
+                        items.Add(kv.Value);
                     }
 
+                    int n = 0;
+                    frame = new Frame(depth, items, v => props.Add(new KeyValuePair<string, SerializedValue>(keys[n++], v)));
                     return record;
                 }
 
@@ -179,24 +228,35 @@ internal sealed class StructuredSerializer
                     List<KeyValuePair<SerializedValue, SerializedValue>> entries = [];
                     SerializedMap record = new(entries);
                     _memory[value] = record;
+                    List<object?> items = new(map.Count * 2);
                     foreach (KeyValuePair<object, object?> kv in map)
                     {
-                        entries.Add(new KeyValuePair<SerializedValue, SerializedValue>(Serialize(kv.Key, depth + 1), Serialize(kv.Value, depth + 1)));
+                        items.Add(kv.Key);
+                        items.Add(kv.Value);
                     }
 
+                    SerializedValue? pendingKey = null;
+                    frame = new Frame(depth, items, v =>
+                    {
+                        if (pendingKey is null)
+                        {
+                            pendingKey = v;
+                        }
+                        else
+                        {
+                            entries.Add(new KeyValuePair<SerializedValue, SerializedValue>(pendingKey, v));
+                            pendingKey = null;
+                        }
+                    });
                     return record;
                 }
 
             case ISet<object?> set:
                 {
-                    List<SerializedValue> items = [];
-                    SerializedSet record = new(items);
+                    List<SerializedValue> items_ = [];
+                    SerializedSet record = new(items_);
                     _memory[value] = record;
-                    foreach (object? item in set)
-                    {
-                        items.Add(Serialize(item, depth + 1));
-                    }
-
+                    frame = new Frame(depth, [.. set], items_.Add);
                     return record;
                 }
 
@@ -205,11 +265,14 @@ internal sealed class StructuredSerializer
                     List<KeyValuePair<string, SerializedValue>> props = [];
                     SerializedArray record = new(list.Count, props);
                     _memory[value] = record;
+                    List<object?> items = new(list.Count);
                     for (int i = 0; i < list.Count; i++)
                     {
-                        props.Add(new KeyValuePair<string, SerializedValue>(i.ToString(System.Globalization.CultureInfo.InvariantCulture), Serialize(list[i], depth + 1)));
+                        items.Add(list[i]);
                     }
 
+                    int n = 0;
+                    frame = new Frame(depth, items, v => props.Add(new KeyValuePair<string, SerializedValue>((n++).ToString(System.Globalization.CultureInfo.InvariantCulture), v)));
                     return record;
                 }
 
@@ -252,9 +315,50 @@ internal sealed class StructuredDeserializer
         _ports = ports;
     }
 
-    /// <summary>Deserializes one record.</summary>
+    /// <summary>Deserializes one record. Containers are filled with an explicit work stack, so the depth of the record never uses the thread's stack.</summary>
     internal object? Deserialize(SerializedValue record)
     {
+        object? root = Begin(record, out Frame? first);
+        if (first is null)
+        {
+            return root;
+        }
+
+        List<Frame> stack = [first];
+        while (stack.Count > 0)
+        {
+            Frame f = stack[^1];
+            if (f.Next == f.Items.Count)
+            {
+                stack.RemoveAt(stack.Count - 1);
+                continue;
+            }
+
+            object? child = Begin(f.Items[f.Next++], out Frame? nested);
+            f.Accept(child);
+            if (nested is not null)
+            {
+                stack.Add(nested);
+            }
+        }
+
+        return root;
+    }
+
+    /// <summary>One container being filled: the records still to rebuild, in order, and where each rebuilt value goes.</summary>
+    private sealed class Frame(List<SerializedValue> items, Action<object?> accept)
+    {
+        internal List<SerializedValue> Items { get; } = items;
+
+        internal int Next;
+
+        internal void Accept(object? child) => accept(child);
+    }
+
+    /// <summary>Rebuilds a leaf, or creates a container, remembers it and returns the frame that fills it.</summary>
+    private object? Begin(SerializedValue record, out Frame? frame)
+    {
+        frame = null;
         if (record is SerializedPrimitive p)
         {
             return p.Value;
@@ -296,11 +400,14 @@ internal sealed class StructuredDeserializer
                 {
                     Dictionary<string, object?> obj = [];
                     _memory[record] = obj;
+                    List<SerializedValue> items = new(o.Properties.Count);
                     foreach (KeyValuePair<string, SerializedValue> kv in o.Properties)
                     {
-                        obj[kv.Key] = Deserialize(kv.Value);
+                        items.Add(kv.Value);
                     }
 
+                    int n = 0;
+                    frame = new Frame(items, v => obj[o.Properties[n++].Key] = v);
                     return obj;
                 }
 
@@ -313,14 +420,21 @@ internal sealed class StructuredDeserializer
                         list.Add(null);
                     }
 
+                    List<SerializedValue> items = new(a.Properties.Count);
                     foreach (KeyValuePair<string, SerializedValue> kv in a.Properties)
                     {
-                        if (int.TryParse(kv.Key, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int index) && index < list.Count)
-                        {
-                            list[index] = Deserialize(kv.Value);
-                        }
+                        items.Add(kv.Value);
                     }
 
+                    int n = 0;
+                    frame = new Frame(items, v =>
+                    {
+                        string key = a.Properties[n++].Key;
+                        if (int.TryParse(key, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int index) && index < list.Count)
+                        {
+                            list[index] = v;
+                        }
+                    });
                     return list;
                 }
 
@@ -328,11 +442,28 @@ internal sealed class StructuredDeserializer
                 {
                     Dictionary<object, object?> map = [];
                     _memory[record] = map;
+                    List<SerializedValue> items = new(m.Entries.Count * 2);
                     foreach (KeyValuePair<SerializedValue, SerializedValue> kv in m.Entries)
                     {
-                        map[Deserialize(kv.Key) ?? NullKey.Instance] = Deserialize(kv.Value);
+                        items.Add(kv.Key);
+                        items.Add(kv.Value);
                     }
 
+                    object? pendingKey = null;
+                    bool haveKey = false;
+                    frame = new Frame(items, v =>
+                    {
+                        if (!haveKey)
+                        {
+                            pendingKey = v;
+                            haveKey = true;
+                        }
+                        else
+                        {
+                            map[pendingKey ?? NullKey.Instance] = v;
+                            haveKey = false;
+                        }
+                    });
                     return map;
                 }
 
@@ -340,11 +471,7 @@ internal sealed class StructuredDeserializer
                 {
                     HashSet<object?> set = [];
                     _memory[record] = set;
-                    foreach (SerializedValue item in s.Items)
-                    {
-                        set.Add(Deserialize(item));
-                    }
-
+                    frame = new Frame([.. s.Items], v => set.Add(v));
                     return set;
                 }
 

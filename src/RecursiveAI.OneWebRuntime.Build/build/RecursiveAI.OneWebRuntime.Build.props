@@ -16,5 +16,8 @@
     <JsPackageEnvironment Condition="'$(JsPackageEnvironment)' == ''">development</JsPackageEnvironment>
     <JsPackageOffline Condition="'$(JsPackageOffline)' == ''">false</JsPackageOffline>
     <JsPackageLocked Condition="'$(JsPackageLocked)' == ''">false</JsPackageLocked>
+    <JsPackageBasePath Condition="'$(JsPackageBasePath)' == ''">/_npm/</JsPackageBasePath>
+    <SvelteLogicalPrefix Condition="'$(SvelteLogicalPrefix)' == ''">app/</SvelteLogicalPrefix>
+    <SvelteDev Condition="'$(SvelteDev)' == ''">false</SvelteDev>
   </PropertyGroup>
 </Project>
