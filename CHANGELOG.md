@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- OneApp adapter: the window's font catalog now resolves generic families and the packaged aliases (`monospace`, Courier New, Arial, ...); before, `monospace` text was set in a proportional face, which halved the character width editors measure.
+
 ### Added
 
 - `RecursiveAI.OneWebRuntime.Browser`: the web API over the real DOM in `browser-wasm`. The same public surface, generated from the same Web IDL (`IdlGen surface --backend browser`), forwards every member to the page through a small bridge; platform objects keep one C# instance per page object; listeners, dictionaries, `Promise` ↔ `Task`, `AbortSignal.Token`, script, module and import map loading, and the typed proxies of the proxy generator work over the page. `tests/PlatformTests` is test source that runs on the engine and in the browser; `tests/BrowserTests` and `tools/browser-tests/run.py` run it in headless Chrome for Testing. See docs/browser.md.

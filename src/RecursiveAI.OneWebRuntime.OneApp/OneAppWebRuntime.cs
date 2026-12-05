@@ -184,11 +184,28 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
     {
         ArgumentNullException.ThrowIfNull(page);
         _page = page;
+        MapGenericFamilies(page);
         Bitmaps.Attach(page);
         if (_web is { HasPage: false } web)
         {
             web.AttachPage(page);
         }
+    }
+
+    // Workaround: OneApp the window's font catalog is made without family aliases, so generic keywords and names such as Arial and Courier New fall to
+    // the first packaged face (a proportional font for `monospace`). Give it the packaged aliases, as OneRender.Image's default provider has.
+    private static void MapGenericFamilies(InteractivePage page)
+    {
+        if (page.Page.Options.Fonts is OneRender.Text.TextFontProvider { Catalog: { Aliases: null } catalog })
+        {
+            catalog.Aliases = new PackagedAliases();
+            catalog.SetGenericFamily(OneRender.Text.GenericFamily.Monospace, "Liberation Mono");
+        }
+    }
+
+    private sealed class PackagedAliases : OneRender.Text.IFontFamilyAliases
+    {
+        public bool TryResolve(ReadOnlySpan<char> name, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? family) => OneRender.Fonts.DefaultFonts.TryResolveFamily(name, out family);
     }
 
     /// <summary>
