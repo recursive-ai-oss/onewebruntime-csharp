@@ -74,8 +74,9 @@ public static class StreamAdapters
             return promise;
         }
 
+        context.BeginExternal();
         read.ContinueWith(
-            t => context.QueueTask(TaskSource.Networking, () =>
+            t => context.QueueTaskEnding(TaskSource.Networking, () =>
             {
                 try
                 {

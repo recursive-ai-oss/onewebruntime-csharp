@@ -115,13 +115,12 @@ public sealed class TaskPromiseBridge : IPromiseBridge
     }
 
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<Task, JsPromise> _shared = new();
-    private int _inFlight;
-
     /// <summary>
-    /// How many tasks handed to script are not yet settled and queued back on the loop. A host that decides the page is idle uses it to give a
-    /// task that has just finished on another thread a moment to post its settlement, instead of stopping with the promise still pending.
+    /// How many tasks handed to script are not yet settled and queued back on the loop; the same counter as <see cref="HtmlEventLoop.ExternalOperations"/>,
+    /// which also counts other pool work. A host that decides the page is idle uses it to give a task that has just finished on another thread
+    /// a moment to post its settlement, instead of stopping with the promise still pending.
     /// </summary>
-    public int InFlight => Volatile.Read(ref _inFlight);
+    public int InFlight => _loop.ExternalOperations;
 
     private JsValue Start(WebRealm realm, Task task, Func<Task, JsValue> result, TaskSource source, IAbortSignalSource? signal)
     {
@@ -130,9 +129,27 @@ public sealed class TaskPromiseBridge : IPromiseBridge
         {
             return existing.Value;
         }
+        bool fromStream = Streams.StreamPromise.TryGetOrigin(task, out Streams.StreamPromise? origin);
+        if (fromStream && _shared.TryGetValue(task, out JsPromise? sameStreamPromise))
+        {
+            // The same stream promise (a reader's closed) is the same script promise each time it is read.
+            return sameStreamPromise.Value;
+        }
+
         JsPromise promise = realm.Js.NewPromise();
         // Stack stitching across the await: the script stack at the call is entered again when the promise settles.
         AsyncStackContext stack = realm.Js.Engine.CaptureAsyncContext();
+        if (fromStream)
+        {
+            _shared.Add(task, promise);
+            // The task stands for a Streams Standard promise: the script promise settles in the reaction job that settles it, in the
+            // standard's order, instead of a loop task later (which would let timers and other tasks run in between).
+            origin!.React(
+                _ => Settle(realm, promise, task, result, stack, signal),
+                _ => Settle(realm, promise, task, result, stack, signal));
+            return promise.Value;
+        }
+
         if (immediate)
         {
             // The operation settles its promise inside the call or the task that completes it (HTML 4.13.4 whenDefined): reactions
@@ -150,12 +167,20 @@ public sealed class TaskPromiseBridge : IPromiseBridge
                 TaskScheduler.Default);
             return promise.Value;
         }
-        Interlocked.Increment(ref _inFlight);
+        // Every task handed to script is counted on the loop until its settlement is queued, so a host clock does not move on while a result
+        // that has just finished on another thread is on its way back (the one in-flight counter hosts consult).
+        _loop.BeginExternal();
         _ = task.ContinueWith(
             (t, _) =>
             {
-                _loop.QueueTask(source, () => Settle(realm, promise, t, result, stack, signal));
-                Interlocked.Decrement(ref _inFlight);
+                try
+                {
+                    _loop.QueueTask(source, () => Settle(realm, promise, t, result, stack, signal));
+                }
+                finally
+                {
+                    _loop.EndExternal();
+                }
             },
             null,
             CancellationToken.None,
@@ -194,7 +219,13 @@ public sealed class TaskPromiseBridge : IPromiseBridge
         {
             inner = agg.InnerExceptions[0];
         }
-        return inner is Dom.DomException && Bindings.ErrorMap.Map(realm, inner) is { } mapped
+        if (inner is Streams.StreamRejectedException stream)
+        {
+            // A stream rejected with a value that is not an error (Streams §5: any reason): script sees that value.
+            return Bindings.Out.Any(realm, stream.Reason);
+        }
+
+        return inner is Dom.DomException or ArgumentException && Bindings.ErrorMap.Map(realm, inner) is { } mapped
             ? mapped.Value
             : ToScriptError(realm.Js, exception, signal);
     }

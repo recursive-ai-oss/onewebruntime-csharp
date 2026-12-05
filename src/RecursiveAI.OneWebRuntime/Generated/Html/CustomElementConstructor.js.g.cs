@@ -10,7 +10,7 @@ namespace RecursiveAI.OneWebRuntime.Html;
 
 internal static class CustomElementConstructorJs
 {
-    internal static CustomElementConstructor? FromJs(in Arg a, JsValue v, bool nullable)
+    internal static CustomElementConstructor? FromJs(in Arg a, JsValue v, bool nullable, JsValue? thisValue = null)
     {
         var callback = Conv.CallbackFunction(a, v, nullable);
         if (callback is null)
@@ -18,7 +18,12 @@ internal static class CustomElementConstructorJs
             return null;
         }
         var realm = a.Realm;
-        return realm.CallbackAdapter(callback.ScriptObject, "CustomElementConstructor", () => new Adapter(realm, callback)).Invoke;
+        // A callback read from a dictionary the spec says to invoke with that dictionary as this (Streams) is not shared between objects.
+        if (thisValue is { } boundThis)
+        {
+            return new Adapter(realm, callback, boundThis).Invoke;
+        }
+        return realm.CallbackAdapter(callback.ScriptObject, "CustomElementConstructor", () => new Adapter(realm, callback, JsValue.Undefined)).Invoke;
     }
 
     internal static JsValue ToJs(WebRealm realm, CustomElementConstructor value)
@@ -28,13 +33,14 @@ internal static class CustomElementConstructorJs
             return JsValue.FromObject(adapter.ScriptObject);
         }
 
-        return JsValue.FromObject(realm.Js.NewFunction("CustomElementConstructor", 0, (thisValue, args) =>
+        // One script function per delegate and realm, so `strategy.size === strategy.size` and two strategies share it.
+        return realm.NativeCallback(value, () => JsValue.FromObject(realm.Js.NewFunction("CustomElementConstructor", 0, (thisValue, args) =>
         {
             return Out.Platform(realm, value());
-        }));
+        })));
     }
 
-    private sealed class Adapter(WebRealm realm, JsCallback callback) : IScriptCallable
+    private sealed class Adapter(WebRealm realm, JsCallback callback, JsValue thisValue) : IScriptCallable
     {
         public WebRealm Realm => realm;
 
@@ -42,7 +48,7 @@ internal static class CustomElementConstructorJs
 
         public HTMLElement Invoke()
         {
-            var result = realm.InvokeCallback(callback, JsValue.Undefined);
+            var result = realm.InvokeCallback(callback, thisValue);
             return Conv.Interface<HTMLElement>(new Arg(realm, "CustomElementConstructor", "", "return value"), result, HTMLElementJs.Brand);
         }
     }

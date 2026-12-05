@@ -66,6 +66,9 @@ internal sealed class MicrotaskQueue : IMicrotasks
             return;
         }
         _performing = true;
+        // A checkpoint can start where no task is running (the end of a listener the window's input dispatched): the jobs still run in their
+        // document's settings object, so a relative URL in a fetch from a promise job resolves against the document.
+        using IDisposable? environment = _loop.Environment is { } settings ? WebContext.Enter(settings) : null;
         // Continuations of C# awaits that captured the loop's context run inline in the job that completed them.
         SynchronizationContext? previous = SynchronizationContext.Current;
         SynchronizationContext.SetSynchronizationContext(_loop.Context);

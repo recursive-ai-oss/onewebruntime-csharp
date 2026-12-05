@@ -273,7 +273,7 @@ internal sealed partial class ProxyMapper
         }
         foreach (var f in functions)
             AddFacadeFunction(facade, spec, exportName, (FunctionDeclaration)f.Node, f.Scope);
-        if (variable != null && !hasClass && !hasInterface)
+        if (variable != null && !hasClass && !hasInterface && !TryAddFacadeCallable(facade, spec, exportName, (VariableDeclaration)variable.Node, variable.Scope))
             AddFacadeVariable(facade, spec, exportName, (VariableDeclaration)variable.Node, variable.Scope);
         if (sym.Namespaces.Count > 0 && !hasClass && !hasInterface && !hasType)
             AddFacadeNamespace(facade, spec, exportName, sym);
@@ -288,6 +288,68 @@ internal sealed partial class ProxyMapper
         m.JsName = exportName == "default" ? "default" : exportName;
         m.Module = spec;
         AddMember(facade, m, "function '" + f.Name + "'");
+    }
+
+    /// <summary>
+    /// A constant whose type is a function type, or an interface that has nothing but call signatures (<c>declare const createApp: CreateAppFunction&lt;Element&gt;</c>),
+    /// is a function of the module: it becomes static methods of the facade, one per signature, named after the export, with the interface's type
+    /// parameters bound to the arguments written at the declaration. A script function cannot be converted to a delegate, so a delegate-typed property would fail to read.
+    /// </summary>
+    private bool TryAddFacadeCallable(CsDecl facade, string spec, string exportName, VariableDeclaration v, Scope scope)
+    {
+        var ctx = new TypeCtx { Scope = scope, Hint = facade.Name + Names.Pascal(v.Name), ThisType = JsValueText };
+        var signatures = new List<(List<TypeParameter> TypeParameters, List<Parameter> Parameters, TsType? Return, string? Doc, TypeCtx Context)>();
+        if (v.Type is FunctionType ft && !ft.IsConstructor)
+        {
+            signatures.Add((ft.TypeParameters, ft.Parameters, ft.Return, v.Doc, ctx));
+        }
+        else if (v.Type is TypeReference r && !(r.Name.Count == 1 && ctx.Env.ContainsKey(r.Name[0])))
+        {
+            var sym = ResolveTypeEntity(scope, r.Name);
+            Declaration? decl = sym is null ? null : sym.Declarations.Count == 1 ? sym.Declarations[0] : null;
+            List<TypeParameter> declared;
+            List<(List<TypeParameter>, List<Parameter>, TsType?, string?)> found = new();
+            if (decl?.Node is InterfaceDeclaration iface && iface.Extends.Count == 0 && iface.Members.Count > 0 && iface.Members.All(m => m.Kind == MemberKind.CallSignature))
+            {
+                declared = iface.TypeParameters;
+                foreach (var m in iface.Members) found.Add((m.TypeParameters, m.Parameters, m.Type, m.Doc));
+            }
+            else if (decl?.Node is TypeAliasDeclaration { Type: FunctionType { IsConstructor: false } fn } alias)
+            {
+                declared = alias.TypeParameters;
+                found.Add((fn.TypeParameters, fn.Parameters, fn.Return, alias.Doc));
+            }
+            else
+            {
+                return false;
+            }
+            var local = new TypeCtx { Scope = decl!.Scope, Hint = ctx.Hint, ThisType = JsValueText, Depth = ctx.Depth };
+            for (int i = 0; i < declared.Count; i++)
+            {
+                var tp = declared[i];
+                if (i < r.Arguments.Count) local.Env[tp.Name] = MapType(r.Arguments[i], ctx);
+                else if (tp.Default != null) local.Env[tp.Name] = MapType(tp.Default, local);
+                else return false;
+            }
+            foreach (var (typeParameters, parameters, ret, doc) in found)
+            {
+                signatures.Add((typeParameters, parameters, ret, doc ?? v.Doc, local));
+            }
+        }
+        else
+        {
+            return false;
+        }
+        foreach (var (typeParameters, parameters, ret, doc, context) in signatures)
+        {
+            var m = BuildMethod(facade, exportName == "default" ? v.Name : exportName, typeParameters, parameters, ret, context, doc, null);
+            if (m == null) continue;
+            m.Static = true;
+            m.JsName = exportName;
+            m.Module = spec;
+            AddMember(facade, m, "function '" + v.Name + "'");
+        }
+        return true;
     }
 
     private void AddFacadeVariable(CsDecl facade, string spec, string exportName, VariableDeclaration v, Scope scope)

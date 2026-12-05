@@ -57,7 +57,7 @@ public partial class IDBFactory
     /// <returns>A task that completes on the document's event loop.</returns>
     public virtual partial Task<IReadOnlyList<IDBDatabaseInfo>> Databases()
     {
-        var tcs = new TaskCompletionSource<IReadOnlyList<IDBDatabaseInfo>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var tcs = new TaskCompletionSource<IReadOnlyList<IDBDatabaseInfo>>(TaskCreationOptions.None);
         var ctx = Context;
         ctx.Client.QueueDatabaseTask(() =>
         {

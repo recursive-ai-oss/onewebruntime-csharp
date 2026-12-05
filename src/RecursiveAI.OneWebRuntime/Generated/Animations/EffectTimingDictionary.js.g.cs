@@ -21,7 +21,6 @@ internal static class EffectTimingJs
         var m5 = Conv.Member(a, v, "fill");
         var m6 = Conv.Member(a, v, "iterationStart");
         var m7 = Conv.Member(a, v, "iterations");
-        var m8 = Conv.Member(a, v, "playbackRate");
         return new EffectTiming
         {
             Delay = m0.IsUndefined ? default(double?) : (double?)Conv.Double(a.Sub("delay"), m0),
@@ -32,7 +31,6 @@ internal static class EffectTimingJs
             Fill = m5.IsUndefined ? FillMode.Auto : Conv.Enum<FillMode>(a.Sub("fill"), m5, FillModeExtensions.TryParse, "FillMode"),
             IterationStart = m6.IsUndefined ? (double)0.0 : Conv.Double(a.Sub("iterationStart"), m6),
             Iterations = m7.IsUndefined ? (double)1.0 : Conv.UnrestrictedDouble(a.Sub("iterations"), m7),
-            PlaybackRate = m8.IsUndefined ? (double)1.0 : Conv.Double(a.Sub("playbackRate"), m8),
         };
     }
 
@@ -53,7 +51,6 @@ internal static class EffectTimingJs
         realm.Js.DefineData(obj, "fill", Out.Str(FillModeExtensions.ToIdlString(value.Fill)));
         realm.Js.DefineData(obj, "iterationStart", Out.Number(value.IterationStart));
         realm.Js.DefineData(obj, "iterations", Out.Number(value.Iterations));
-        realm.Js.DefineData(obj, "playbackRate", Out.Number(value.PlaybackRate));
         return JsValue.FromObject(obj);
     }
 }

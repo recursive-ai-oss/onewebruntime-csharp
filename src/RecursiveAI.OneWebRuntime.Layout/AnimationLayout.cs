@@ -22,10 +22,58 @@ public sealed partial class OneRenderLayoutProvider : IAnimationLayout, IFontLay
     double IAnimationLayout.TimelineTime(double origin) => _page.AnimationTime - origin;
 
     /// <inheritdoc/>
-    AnimationHandle IAnimationLayout.Animate(MutableNode target, IReadOnlyList<KeyframeData> keyframes, TimingData timing, CompositeOperation composite, double timelineOrigin, bool play)
+    AnimationHandle IAnimationLayout.Animate(MutableNode target, string? pseudoElement, IReadOnlyList<KeyframeData> keyframes, TimingData timing, CompositeOperation composite, double timelineOrigin, bool play)
     {
-        PageTimeline timeline = timelineOrigin == 0 ? _page.DocumentTimeline : _page.CreateTimeline(timelineOrigin);
-        return Guard(() => HandleOf(_page.Animate(target, ToModel(keyframes), ToModel(timing), ToModel(composite), timeline, play)));
+        PageTimeline timeline = TimelineOf(timelineOrigin);
+        return Guard(() => HandleOf(_page.Animate(_page.NodeOf(target), PseudoOf(pseudoElement), ToModel(keyframes), ToModel(timing), ToModel(composite), timeline, play)));
+    }
+
+    private PageTimeline TimelineOf(double origin) => origin == 0 ? _page.DocumentTimeline : _page.CreateTimeline(origin);
+
+    // The generated boxes the renderer animates; null or empty is the element itself.
+    private static PseudoElementTarget PseudoOf(string? pseudoElement) => pseudoElement switch
+    {
+        null or "" => PseudoElementTarget.None,
+        "::before" => PseudoElementTarget.Before,
+        "::after" => PseudoElementTarget.After,
+        _ => throw new RecursiveAI.OneWebRuntime.Dom.DomException("Only ::before and ::after can be animated.", "NotSupportedError"),
+    };
+
+    /// <inheritdoc/>
+    IReadOnlyList<AnimationHandle> IAnimationLayout.GetPseudoElementAnimations(MutableNode target, string pseudoElement)
+    {
+        var result = new List<AnimationHandle>();
+        foreach (PageAnimation a in _page.GetAnimations(target, true))
+        {
+            if (a.Target is { IsNull: false } n && _page.MutableNodeOf(n) == target && PseudoName(a.PseudoElement) == pseudoElement)
+            {
+                result.Add(HandleOf(a));
+            }
+        }
+        return result;
+    }
+
+    private static string? PseudoName(PseudoElementTarget p) => p switch { PseudoElementTarget.Before => "::before", PseudoElementTarget.After => "::after", _ => null };
+
+    /// <inheritdoc/>
+    string? IAnimationLayout.GetAnimatedValue(MutableNode element, string? pseudoElement, string property)
+    {
+        PseudoElementTarget pseudo;
+        switch (pseudoElement?.TrimStart(':').ToLowerInvariant())
+        {
+            case null or "":
+                pseudo = PseudoElementTarget.None;
+                break;
+            case "before":
+                pseudo = PseudoElementTarget.Before;
+                break;
+            case "after":
+                pseudo = PseudoElementTarget.After;
+                break;
+            default:
+                return null;
+        }
+        return _page.GetAnimatedValue(element, property, pseudo);
     }
 
     /// <inheritdoc/>
@@ -151,7 +199,35 @@ public sealed partial class OneRenderLayoutProvider : IAnimationLayout, IFontLay
 
         public override MutableNode? Target => a.Target is { } n ? page.MutableNodeOf(n) : null;
 
-        public override double TimelineOrigin => a.Timeline.OriginTime;
+        public override string? PseudoElement => PseudoName(a.PseudoElement);
+
+        public override void SetTarget(MutableNode? target, string? pseudoElement)
+        {
+            try
+            {
+                Guard(() => a.SetTarget(target is { } t ? page.NodeOf(t) : default, PseudoOf(pseudoElement)));
+            }
+            catch (ArgumentException e)
+            {
+                throw new RecursiveAI.OneWebRuntime.Dom.DomException(e.Message, "NotSupportedError");
+            }
+        }
+
+        public override double TimelineOrigin
+        {
+            get => a.Timeline.OriginTime;
+            set
+            {
+                try
+                {
+                    Guard(() => a.Timeline = value == 0 ? page.DocumentTimeline : page.CreateTimeline(value));
+                }
+                catch (ArgumentException e)
+                {
+                    throw new RecursiveAI.OneWebRuntime.Dom.DomException(e.Message, "NotSupportedError");
+                }
+            }
+        }
 
         public override double CurrentTime
         {
@@ -197,8 +273,7 @@ public sealed partial class OneRenderLayoutProvider : IAnimationLayout, IFontLay
 
         public override void Persist() => Guard(a.Persist);
 
-        // The renderer has no commitStyles() yet (animation-model docs, "Not implemented").
-        public override void CommitStyles() => throw new RecursiveAI.OneWebRuntime.Dom.DomException("commitStyles() is not supported by this renderer yet.", "NotSupportedError");
+        public override IReadOnlyList<KeyValuePair<string, string>> ComputeCommitStyles() => Guard(a.ComputeCommitStyles);
 
         public override TimingData GetTiming() => FromModel(a.GetTiming());
 
@@ -305,6 +380,9 @@ public sealed partial class OneRenderLayoutProvider : IAnimationLayout, IFontLay
             seen[key] = seen.TryGetValue(key, out int n) ? n + 1 : 0;
             key += "#" + seen[key];
         }
-        return new PageFontFaceData(key, f.Family, f.Style, f.Weight, f.Stretch, f.UnicodeRange, f.Display.ToString().ToLowerInvariant(), (FontLoadState)(int)f.Status);
+        // The descriptors as the rule wrote them (CSS Font Loading 3 §2.1), not the renderer's normalized forms.
+        string D(string name) => f.GetDescriptorText(name) ?? "normal";
+        return new PageFontFaceData(key, f.Family, D("font-style"), D("font-weight"), D("font-stretch"), D("unicode-range"), f.GetDescriptorText("font-display") ?? "auto", (FontLoadState)(int)f.Status,
+            new FontDescriptorTexts(D("ascent-override"), D("descent-override"), D("line-gap-override"), D("font-feature-settings"), D("font-variation-settings")));
     }
 }

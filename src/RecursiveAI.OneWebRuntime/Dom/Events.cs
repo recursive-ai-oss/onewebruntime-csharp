@@ -426,7 +426,11 @@ public partial class AbortSignal : IDisposable
     internal void AddAlgorithm(Action algorithm) => _algorithms.Add(algorithm);
 
     /// <summary>Implements <c>AbortSignal.abort(reason)</c>: a signal that is already aborted, with the reason as given.</summary>
-    public static partial AbortSignal Abort(object? reason) => AbortedWith(reason ?? new DomException("signal is aborted without reason", "AbortError"), DomHost.Current);
+    public static partial AbortSignal Abort(object? reason) => AbortedWith(AbortReason(reason), DomHost.Current);
+
+    // DOM §3.2: no reason given means an AbortError; script's null (NullKey) is a reason like any other.
+    internal static object? AbortReason(object? reason) =>
+        reason is Html.NullKey ? null : reason ?? new DomException("signal is aborted without reason", "AbortError");
 
     /// <summary>The already aborted signal with the default <c>AbortError</c> reason.</summary>
     internal static AbortSignal AbortedByDefault(DomHost? context = null) =>
@@ -571,5 +575,5 @@ public partial class AbortController
     public virtual partial AbortSignal Signal => _signal;
 
     /// <summary>Implements <c>abort(reason)</c>; without a reason, or with null, the reason is an <c>AbortError</c>. (A script binding passes a JS undefined as null.)</summary>
-    public virtual partial void Abort(object? reason) => _signal.SignalAbort(reason ?? new DomException("signal is aborted without reason", "AbortError"));
+    public virtual partial void Abort(object? reason) => _signal.SignalAbort(AbortSignal.AbortReason(reason));
 }

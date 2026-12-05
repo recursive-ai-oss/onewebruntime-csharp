@@ -10,7 +10,7 @@ namespace RecursiveAI.OneWebRuntime.Observers;
 
 internal static class ResizeObserverCallbackJs
 {
-    internal static ResizeObserverCallback? FromJs(in Arg a, JsValue v, bool nullable)
+    internal static ResizeObserverCallback? FromJs(in Arg a, JsValue v, bool nullable, JsValue? thisValue = null)
     {
         var callback = Conv.CallbackFunction(a, v, nullable);
         if (callback is null)
@@ -18,7 +18,12 @@ internal static class ResizeObserverCallbackJs
             return null;
         }
         var realm = a.Realm;
-        return realm.CallbackAdapter(callback.ScriptObject, "ResizeObserverCallback", () => new Adapter(realm, callback)).Invoke;
+        // A callback read from a dictionary the spec says to invoke with that dictionary as this (Streams) is not shared between objects.
+        if (thisValue is { } boundThis)
+        {
+            return new Adapter(realm, callback, boundThis).Invoke;
+        }
+        return realm.CallbackAdapter(callback.ScriptObject, "ResizeObserverCallback", () => new Adapter(realm, callback, JsValue.Undefined)).Invoke;
     }
 
     internal static JsValue ToJs(WebRealm realm, ResizeObserverCallback value)
@@ -28,14 +33,15 @@ internal static class ResizeObserverCallbackJs
             return JsValue.FromObject(adapter.ScriptObject);
         }
 
-        return JsValue.FromObject(realm.Js.NewFunction("ResizeObserverCallback", 2, (thisValue, args) =>
+        // One script function per delegate and realm, so `strategy.size === strategy.size` and two strategies share it.
+        return realm.NativeCallback(value, () => JsValue.FromObject(realm.Js.NewFunction("ResizeObserverCallback", 2, (thisValue, args) =>
         {
             value(Conv.Sequence(new Arg(realm, "ResizeObserverCallback", "", "entries"), (args.Length > 0 ? args[0] : JsValue.Undefined), static (Arg ea, JsValue ev) => Conv.Interface<ResizeObserverEntry>(ea, ev, ResizeObserverEntryJs.Brand)), Conv.Interface<ResizeObserver>(new Arg(realm, "ResizeObserverCallback", "", "observer"), (args.Length > 1 ? args[1] : JsValue.Undefined), ResizeObserverJs.Brand));
             return JsValue.Undefined;
-        }));
+        })));
     }
 
-    private sealed class Adapter(WebRealm realm, JsCallback callback) : IScriptCallable
+    private sealed class Adapter(WebRealm realm, JsCallback callback, JsValue thisValue) : IScriptCallable
     {
         public WebRealm Realm => realm;
 
@@ -43,7 +49,7 @@ internal static class ResizeObserverCallbackJs
 
         public void Invoke(System.Collections.Generic.IReadOnlyList<ResizeObserverEntry> entries, ResizeObserver observer)
         {
-            realm.InvokeCallback(callback, JsValue.Undefined, Out.Array(realm, entries, static (WebRealm r, ResizeObserverEntry x) => Out.Platform(r, x)), Out.Platform(realm, observer));
+            realm.InvokeCallback(callback, thisValue, Out.Array(realm, entries, static (WebRealm r, ResizeObserverEntry x) => Out.Platform(r, x)), Out.Platform(realm, observer));
         }
     }
 }

@@ -20,11 +20,11 @@ internal static class UnderlyingSinkJs
         var m4 = Conv.Member(a, v, "write");
         return new UnderlyingSink
         {
-            Abort = m0.IsUndefined ? default(UnderlyingSinkAbortCallback?) : (UnderlyingSinkAbortCallback?)UnderlyingSinkAbortCallbackJs.FromJs(a.Sub("abort"), m0, false)!,
-            Close = m1.IsUndefined ? default(UnderlyingSinkCloseCallback?) : (UnderlyingSinkCloseCallback?)UnderlyingSinkCloseCallbackJs.FromJs(a.Sub("close"), m1, false)!,
-            Start = m2.IsUndefined ? default(UnderlyingSinkStartCallback?) : (UnderlyingSinkStartCallback?)UnderlyingSinkStartCallbackJs.FromJs(a.Sub("start"), m2, false)!,
+            Abort = m0.IsUndefined ? default(UnderlyingSinkAbortCallback?) : (UnderlyingSinkAbortCallback?)UnderlyingSinkAbortCallbackJs.FromJs(a.Sub("abort"), m0, false, v)!,
+            Close = m1.IsUndefined ? default(UnderlyingSinkCloseCallback?) : (UnderlyingSinkCloseCallback?)UnderlyingSinkCloseCallbackJs.FromJs(a.Sub("close"), m1, false, v)!,
+            Start = m2.IsUndefined ? default(UnderlyingSinkStartCallback?) : (UnderlyingSinkStartCallback?)UnderlyingSinkStartCallbackJs.FromJs(a.Sub("start"), m2, false, v)!,
             Type = m3.IsUndefined ? default(object?) : Conv.Any(a.Sub("type"), m3),
-            Write = m4.IsUndefined ? default(UnderlyingSinkWriteCallback?) : (UnderlyingSinkWriteCallback?)UnderlyingSinkWriteCallbackJs.FromJs(a.Sub("write"), m4, false)!,
+            Write = m4.IsUndefined ? default(UnderlyingSinkWriteCallback?) : (UnderlyingSinkWriteCallback?)UnderlyingSinkWriteCallbackJs.FromJs(a.Sub("write"), m4, false, v)!,
         };
     }
 

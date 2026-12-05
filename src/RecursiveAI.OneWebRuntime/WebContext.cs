@@ -71,6 +71,9 @@ internal sealed class WebContext
     /// <summary>The current thread's context; a fallback one is created on first use.</summary>
     internal static WebContext Current => s_current ??= new WebContext();
 
+    /// <summary>The context entered on this thread, or null when none is (a pool thread, for one).</summary>
+    internal static WebContext? Entered => s_current;
+
     /// <summary>A context that queues every task until <see cref="Drain"/> runs it, for deterministic tests and hosts that pump by hand.</summary>
     internal static WebContext CreateManual(string origin = "null") => new(null, origin, manual: true);
 
@@ -80,6 +83,22 @@ internal sealed class WebContext
         WebContext? previous = s_current;
         s_current = context;
         return new Scope(previous);
+    }
+
+    /// <summary>Counts an operation whose continuation will queue a task (see <see cref="Hosting.HtmlEventLoop.ExternalOperations"/>); call <see cref="QueueTaskEnding"/> from it.</summary>
+    internal void BeginExternal() => (Loop as Hosting.HtmlEventLoop)?.BeginExternal();
+
+    /// <summary>Queues a task for an operation counted by <see cref="BeginExternal"/>, then ends the count (in that order, so the work is never invisible).</summary>
+    internal void QueueTaskEnding(TaskSource source, Action steps)
+    {
+        try
+        {
+            QueueTask(source, steps);
+        }
+        finally
+        {
+            (Loop as Hosting.HtmlEventLoop)?.EndExternal();
+        }
     }
 
     /// <summary>Queues a task on the given task source.</summary>
@@ -196,13 +215,44 @@ internal sealed class WebContext
                 return;
             }
 
-            task.ConfigureAwait(false).GetAwaiter().UnsafeOnCompleted(() => c.QueueTask(TaskSource.Networking, () =>
+            if (Streams.StreamPromise.TryGetOrigin(task, out Streams.StreamPromise? origin))
             {
-                using (Enter(c))
+                // A stream operation: continue from the reaction job that settles it (on the loop thread), not after a thread-pool hop.
+                Action<object?> resume = _ => c.QueueTask(TaskSource.Networking, () =>
                 {
-                    continuation();
+                    using (Enter(c))
+                    {
+                        continuation();
+                    }
+                });
+                origin!.React(resume, resume);
+                return;
+            }
+
+            bool hops = task.IsCompleted;
+            if (hops)
+            {
+                c.BeginExternal();
+            }
+
+            task.ConfigureAwait(false).GetAwaiter().UnsafeOnCompleted(() =>
+            {
+                Action queued = () =>
+                {
+                    using (Enter(c))
+                    {
+                        continuation();
+                    }
+                };
+                if (hops)
+                {
+                    c.QueueTaskEnding(TaskSource.Networking, queued);
                 }
-            }));
+                else
+                {
+                    c.QueueTask(TaskSource.Networking, queued);
+                }
+            });
         }
 
         /// <inheritdoc />

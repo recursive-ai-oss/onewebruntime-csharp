@@ -117,8 +117,17 @@ public abstract class AnimationHandle
     /// <summary>The effect's target element, or null.</summary>
     public abstract MutableNode? Target { get; }
 
+    /// <summary>The generated box the effect targets, <c>::before</c> or <c>::after</c>; null for the element itself.</summary>
+    public abstract string? PseudoElement { get; }
+
+    /// <summary>Sets the element and generated box the effect targets (<c>effect.target</c> with <c>effect.pseudoElement</c>); a null target leaves the animation without one.</summary>
+    /// <param name="target">The element, or null.</param>
+    /// <param name="pseudoElement"><c>::before</c>, <c>::after</c> or null.</param>
+    /// <exception cref="DomException"><c>NotSupportedError</c> for a CSS animation or transition.</exception>
+    public abstract void SetTarget(MutableNode? target, string? pseudoElement);
+
     /// <summary>The origin time of the animation's timeline in milliseconds.</summary>
-    public abstract double TimelineOrigin { get; }
+    public abstract double TimelineOrigin { get; set; }
 
     /// <summary>The current time in milliseconds, NaN when unresolved. Setting follows §4.4.4.</summary>
     public abstract double CurrentTime { get; set; }
@@ -163,8 +172,12 @@ public abstract class AnimationHandle
     /// <summary>Keeps the animation from being removed by replacement (§4.4.16).</summary>
     public abstract void Persist();
 
-    /// <summary>Writes the effect's value as inline style (§6.4 <c>commitStyles()</c>).</summary>
-    public abstract void CommitStyles();
+    /// <summary>
+    /// What <c>commitStyles()</c> writes into the target's inline style (Web Animations 1 §6.4): property names (hyphenated) and values as CSS text,
+    /// computed from the effect stack at the current time. The caller writes them.
+    /// </summary>
+    /// <exception cref="DomException"><c>InvalidStateError</c> when the target is not being rendered.</exception>
+    public abstract IReadOnlyList<KeyValuePair<string, string>> ComputeCommitStyles();
 
     /// <summary>The effect's timing.</summary>
     public abstract TimingData GetTiming();
@@ -197,18 +210,30 @@ public interface IAnimationLayout
 
     /// <summary>Makes an animation of <paramref name="target"/> (<c>element.animate()</c>, or <c>new Animation(effect)</c> when <paramref name="play"/> is false).</summary>
     /// <param name="target">The element.</param>
+    /// <param name="pseudoElement"><c>::before</c> or <c>::after</c> to animate that generated box, null for the element.</param>
     /// <param name="keyframes">The keyframes.</param>
     /// <param name="timing">The timing.</param>
     /// <param name="composite">The effect's composite operation.</param>
     /// <param name="timelineOrigin">The origin of the timeline in milliseconds.</param>
     /// <param name="play">Whether to start playing.</param>
     /// <exception cref="ArgumentException">Invalid keyframes or timing.</exception>
-    AnimationHandle Animate(MutableNode target, IReadOnlyList<KeyframeData> keyframes, TimingData timing, CompositeOperation composite, double timelineOrigin, bool play);
+    AnimationHandle Animate(MutableNode target, string? pseudoElement, IReadOnlyList<KeyframeData> keyframes, TimingData timing, CompositeOperation composite, double timelineOrigin, bool play);
 
     /// <summary>The relevant animations (Web Animations 1 §4.5.6) of the document, or of <paramref name="target"/> (and its descendants with <paramref name="subtree"/>), in composite order.</summary>
     /// <param name="target">The element, or null for the whole document.</param>
     /// <param name="subtree">Whether descendants count.</param>
     IReadOnlyList<AnimationHandle> GetAnimations(MutableNode? target, bool subtree);
+
+    /// <summary>The animations whose effect targets the generated box <paramref name="pseudoElement"/> (<c>::before</c> or <c>::after</c>) of <paramref name="target"/>, in composite order.</summary>
+    /// <param name="target">The element.</param>
+    /// <param name="pseudoElement">The generated box.</param>
+    IReadOnlyList<AnimationHandle> GetPseudoElementAnimations(MutableNode target, string pseudoElement);
+
+    /// <summary>The value an animation or transition gives a property of an element (or its generated box) now, as the resolved value; null when none drives it.</summary>
+    /// <param name="element">The element.</param>
+    /// <param name="pseudoElement">The generated box or null.</param>
+    /// <param name="property">A longhand property name.</param>
+    string? GetAnimatedValue(MutableNode element, string? pseudoElement, string property);
 
     /// <summary>Takes the next notification, in the order of §4.4.18.1; false when none is waiting.</summary>
     /// <param name="notification">The notification.</param>
@@ -241,7 +266,16 @@ public enum FontLoadState
 /// <param name="UnicodeRange">The <c>unicode-range</c> descriptor.</param>
 /// <param name="Display">The <c>font-display</c> descriptor.</param>
 /// <param name="State">The load state.</param>
-public sealed record PageFontFaceData(string Key, string Family, string Style, string Weight, string Stretch, string UnicodeRange, string Display, FontLoadState State);
+/// <param name="Overrides">Further descriptors as the rule wrote them: ascent-override, descent-override, line-gap-override, font-feature-settings, font-variation-settings; null for the initial values.</param>
+public sealed record PageFontFaceData(string Key, string Family, string Style, string Weight, string Stretch, string UnicodeRange, string Display, FontLoadState State, FontDescriptorTexts? Overrides = null);
+
+/// <summary>The descriptors of a face's rule that <see cref="PageFontFaceData"/> does not carry as members.</summary>
+/// <param name="AscentOverride">The <c>ascent-override</c> text.</param>
+/// <param name="DescentOverride">The <c>descent-override</c> text.</param>
+/// <param name="LineGapOverride">The <c>line-gap-override</c> text.</param>
+/// <param name="FeatureSettings">The <c>font-feature-settings</c> text.</param>
+/// <param name="VariationSettings">The <c>font-variation-settings</c> text.</param>
+public sealed record FontDescriptorTexts(string AscentOverride, string DescentOverride, string LineGapOverride, string FeatureSettings, string VariationSettings);
 
 /// <summary>What changed about the page's declared faces.</summary>
 public enum FontFaceChangeKind

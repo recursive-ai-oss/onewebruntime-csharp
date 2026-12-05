@@ -12,5 +12,6 @@
   <ItemGroup>
     <ProjectReference Include="../../samples/JsComponents/JsComponents.csproj" />
     <ProjectReference Include="../../samples/ReactApp/ReactApp.csproj" />
+    <ProjectReference Include="../../samples/VueApp/VueApp.csproj" />
   </ItemGroup>
 </Project>
