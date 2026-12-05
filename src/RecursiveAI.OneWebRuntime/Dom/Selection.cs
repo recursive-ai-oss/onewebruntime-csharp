@@ -28,6 +28,13 @@ public partial class Selection
     private SelectionDirection _direction;
     private bool _scheduled;
 
+    // True from a change the platform made (a script, or a live range following an edit) until the renderer that edits the document has been told: it
+    // keeps the caret of an editing host, so it must hold the same selection before it types at it.
+    private bool _toRenderer;
+
+    /// <summary>True while the platform's selection is being handed to the renderer, whose echo of it is not a change.</summary>
+    internal bool IsPushing { get; private set; }
+
     internal Selection(Document document)
         : this()
     {
@@ -394,7 +401,7 @@ public partial class Selection
 
     private static uint NodeLength(Node node) => (uint)DomAlgorithms.Length(node.MNode);
 
-    private void SetRange(Range? range, SelectionDirection direction)
+    private void SetRange(Range? range, SelectionDirection direction, bool notify = true)
     {
         if (!ReferenceEquals(_range, range))
         {
@@ -409,12 +416,20 @@ public partial class Selection
             }
         }
         _direction = direction;
-        RangeChanged();
+        if (notify)
+        {
+            RangeChanged();
+        }
+        else
+        {
+            _toRenderer = false;
+        }
     }
 
     /// <summary>Selection API §6.2.1: schedules one <c>selectionchange</c> event at the document, however many changes come before it runs.</summary>
     internal void RangeChanged()
     {
+        _toRenderer = true;
         if (_scheduled)
         {
             return;
@@ -435,6 +450,70 @@ public partial class Selection
         {
             FireSelectionChange();
         }
+    }
+
+    /// <summary>
+    /// Tells the renderer that edits editing hosts about a selection the platform changed since it last agreed with it (HTML §6.8 editing host: typing
+    /// goes to the selection). Called before trusted keyboard, composition and text input is interpreted. Does nothing when nothing changed or no
+    /// renderer edits the document.
+    /// </summary>
+    internal void PushToRenderer()
+    {
+        if (!_toRenderer || _document.Ctx.CreatedInputLayout is not { } layout)
+        {
+            return;
+        }
+        _toRenderer = false;
+        // The renderer fires selectionchange for what it is given; script has been told of this change already.
+        IsPushing = true;
+        try
+        {
+            if (IsEmptyOrDetached)
+            {
+                layout.SetDocumentSelection(default, 0, default, 0);
+            }
+            else if (Anchor is { } a && Focus is { } f)
+            {
+                layout.SetDocumentSelection(a.Node.MNode, (int)a.Offset, f.Node.MNode, (int)f.Offset);
+            }
+        }
+        finally
+        {
+            IsPushing = false;
+        }
+    }
+
+    /// <summary>
+    /// Takes the selection the renderer holds after a user edit or movement (a caret placed by a press, moved by a key, or left after typing) into this
+    /// selection without scheduling <c>selectionchange</c>: the renderer fires that event itself. Does nothing when the renderer holds no selection.
+    /// </summary>
+    internal void PullFromRenderer()
+    {
+        if (_toRenderer || _document.Ctx.CreatedInputLayout is not { } layout
+            || !layout.TryGetDocumentSelection(out var an, out int ao, out var fn, out int fo)
+            || _document.Ctx.Wrap(an) is not { } anchor || _document.Ctx.Wrap(fn) is not { } focus)
+        {
+            return;
+        }
+        if (!IsEmptyOrDetached && Anchor is { } a && Focus is { } f
+            && ReferenceEquals(a.Node, anchor) && a.Offset == (uint)ao && ReferenceEquals(f.Node, focus) && f.Offset == (uint)fo)
+        {
+            _toRenderer = false;
+            return;
+        }
+        var range = new Range(_document);
+        int order = Range.ComparePoints(anchor, (uint)ao, focus, (uint)fo);
+        if (order <= 0)
+        {
+            range.SetStart(anchor, (uint)ao);
+            range.SetEnd(focus, (uint)fo);
+        }
+        else
+        {
+            range.SetStart(focus, (uint)fo);
+            range.SetEnd(anchor, (uint)ao);
+        }
+        SetRange(range, order > 0 ? SelectionDirection.Backwards : SelectionDirection.Forwards, notify: false);
     }
 }
 

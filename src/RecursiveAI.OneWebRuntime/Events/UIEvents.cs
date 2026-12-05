@@ -900,6 +900,9 @@ public partial class InputEvent
     /// <summary>Implements <c>dataTransfer</c>: null; paste and drop carry their text in <c>data</c> for text controls.</summary>
     public virtual partial DataTransfer? DataTransfer => _dataTransfer;
 
-    /// <summary>Implements <c>getTargetRanges()</c>: the ranges given at construction; text controls have none.</summary>
+    // The ranges of an edit the renderer makes in an editing host: it does not report them, so the bridge gives the selection it replaces.
+    internal void SetTargetRanges(IReadOnlyList<StaticRange> ranges) => _targetRanges = ranges;
+
+    /// <summary>Implements <c>getTargetRanges()</c>: the ranges given at construction, or for an edit in an editing host the selection it replaces; text controls have none.</summary>
     public virtual partial IReadOnlyList<StaticRange> GetTargetRanges() => _targetRanges;
 }

@@ -39,6 +39,14 @@ internal sealed partial class InputBridge
         "compositionstart", "compositionupdate", "compositionend",
     ];
 
+    // Editing hosts (HTML §6.8): the renderer holds the caret and edits the DOM at it. The platform's Selection is told before input the renderer
+    // interprets, and reads the renderer's selection back once it has moved it.
+    private static readonly string[] s_selectionSync =
+    [
+        "pointerdown", "mousedown", "keydown", "keypress", "compositionstart", "compositionupdate", "beforeinput", "copy", "cut", "paste",
+        "input", "selectionchange", "keyup", "compositionend", "pointerup", "mouseup", "click",
+    ];
+
     // Touch Events: the renderer fires these after the pointer event of the same contact, native to the page. The platform object of each is made
     // here, before any page listener, so its touches name the elements they started on.
     private static readonly string[] s_touchTypes = ["touchstart", "touchmove", "touchend", "touchcancel"];
@@ -66,7 +74,10 @@ internal sealed partial class InputBridge
         }
         window.AddEventListener("input", OnInput, options);
         window.AddEventListener("keydown", OnKeyDownDefaultAction, new H.ListenerOptions { Capture = false, Passive = true });
-        window.AddEventListener("keypress", OnKeyPressDefaultAction, new H.ListenerOptions { Capture = false });
+        foreach (string type in s_selectionSync)
+        {
+            window.AddEventListener(type, OnSelectionSync, options);
+        }
     }
 
     // The renderer reuses one event object per kind of input. A listener that keeps an event must not see it change when the next input
@@ -243,6 +254,53 @@ internal sealed partial class InputBridge
     }
 
     // ---- text editing ----
+
+    private void OnSelectionSync(H.DomEvent e)
+    {
+        if (!e.IsTrusted || _host.DocumentObject.GetSelection() is not { } selection)
+        {
+            return;
+        }
+        if (selection.IsPushing)
+        {
+            if (e.Type == "selectionchange")
+            {
+                e.StopImmediatePropagation();
+            }
+            return;
+        }
+        switch (e.Type)
+        {
+            case "pointerdown" or "mousedown" or "keydown" or "keypress" or "compositionstart" or "compositionupdate" or "beforeinput" or "copy" or "cut" or "paste":
+                selection.PushToRenderer();
+                if (e is H.InputEvent { Type: "beforeinput" } before)
+                {
+                    SetTargetRanges(before, selection);
+                }
+                break;
+            default:
+                selection.PullFromRenderer();
+                break;
+        }
+    }
+
+    // Input Events §5.1.2 getTargetRanges(): the range an edit at an editing host replaces. The renderer reports none, so it is the selection, for the
+    // edits that replace or insert at it; a delete with a collapsed selection removes something the platform does not know the extent of.
+    private void SetTargetRanges(H.InputEvent e, Selection selection)
+    {
+        H.EventTargetRef[] path = e.ComposedPath();
+        if (path.Length == 0 || !path[0].IsNode || _host.Wrap(path[0].Node) is not HTMLElement target || target is HTMLInputElement or HTMLTextAreaElement
+            || e.InputType.StartsWith("insertComposition", StringComparison.Ordinal)
+            || selection.RangeCount == 0 || selection.GetRangeAt(0) is not { } range
+            || (range.Collapsed && e.InputType.StartsWith("delete", StringComparison.Ordinal)))
+        {
+            return;
+        }
+        if (Event.For(e, _host) is InputEvent wrapper)
+        {
+            wrapper.SetTargetRanges([new StaticRange(new StaticRangeInit { StartContainer = range.StartContainer, StartOffset = range.StartOffset, EndContainer = range.EndContainer, EndOffset = range.EndOffset })]);
+        }
+    }
 
     private void OnInput(H.DomEvent e)
     {

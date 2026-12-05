@@ -14,7 +14,7 @@
 - **Presentation attributes.** The style engine does not yet apply SVG presentation attributes, so the geometry reads `font-size`, `font-family`, `font-weight`, `font-style`, `text-anchor`, `fill-rule`, `stroke`, `stroke-width` and `display` through `SvgGeometry.Computed`, which lets the attribute count as an author rule of specificity zero (a style rule that declares a different value wins). `getComputedStyle` itself does not see them.
 - **Not live.** Items of an `SVGPointList` are `DOMPoint`s and the base value of an `SVGAnimatedRect` is a `DOMRect`: changing one does not write the attribute; the list's own methods do.
 - **Not modelled.** CSS `transform` on SVG elements in the CTM, `use` shadow trees, markers and clipping in `getBBox`, line caps and joins in `isPointInStroke`, per-character `x`/`y`/`rotate` lists and `tspan` positions in text metrics, `SVGMarkerElement.orientType` and the SVG elements of the filter IDL file (not in the generated tier), `SVGPathSegment` objects as plain dictionaries in `setPathData`, SMIL.
-- **Inline SVG is drawn and hit-tested by the layout engine as one replaced element.** Pointer and wheel events from the window go to the outermost `svg`, not to the shapes inside it; `elementFromPoint` finds the `svg`. Text inside an inline `svg` is not drawn there yet.
+- **Inline SVG hit testing.** `elementFromPoint` and the pointer events of a window reach the shape under the point (`pointer-events` honoured), the outermost `svg` where no shape is hit (`SvgHitTests`).
 
 ## web-platform-tests
 

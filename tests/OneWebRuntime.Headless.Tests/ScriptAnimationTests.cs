@@ -230,7 +230,7 @@ Promise.all([
         Assert.Equal(new byte[] { 0, 255, 0 }, image.Pixels.AsSpan(o, 3).ToArray());
     }
 
-    [Theory(Skip = "The renderer does not take width and height of an svg rect from CSS (SVG 2 geometry properties); Material's checkbox mark is made that way.")]
+    [Theory]
     [InlineData("<rect style='width:20px;height:20px;fill:#00ff00'/>", "css width and height on an svg rect")]
     [InlineData("<rect width='20' height='20' style='fill:#00ff00;transform:scaleY(-1) translate(0px,-20px)'/>", "css transform on an svg rect")]
     [InlineData("<rect style='width:10px;height:20px;fill:#00ff00;transform:translate(5px,0px) rotate(0deg)'/>", "css geometry with a transform")]
@@ -255,7 +255,7 @@ Promise.all([
         Assert.NotEqual(255, image.Pixels[right]);
     }
 
-    [Theory(Skip = "A transition or script change to a transform given with percentages (scaleX(50%)) does not end at the new value in the renderer; Material's linear progress bar sets its width this way.")]
+    [Theory]
     [InlineData("scaleX(50%)", "none")]
     [InlineData("scaleX(0.5)", "none")]
     [InlineData("scaleX(50%)", "scaleX(100%)")]

@@ -3,6 +3,7 @@ using RecursiveAI.OneWebRuntime.Dom;
 using RecursiveAI.OneWebRuntime.Events;
 using RecursiveAI.OneWebRuntime.Geometry;
 using RecursiveAI.OneWebRuntime.Html;
+using RecursiveAI.OneWebRuntime.Layout;
 using Xunit;
 
 namespace RecursiveAI.OneWebRuntime.Tests;
@@ -123,5 +124,104 @@ public sealed class ContentEditableInputTests
         Assert.Equal(5u, field.SelectionEnd);
         env.Do(i => i.TypeText("n"));
         Assert.Equal("n", field.Value);
+    }
+
+    private sealed class MemoryClipboard : OneRender.Interaction.ITextClipboard
+    {
+        public string? Text { get; set; }
+
+        public string? GetText() => Text;
+
+        public void SetText(string text) => Text = text;
+    }
+
+    [Fact]
+    public void Backspace_and_Delete_remove_a_character_with_beforeinput_and_input_of_their_type()
+    {
+        var (env, ed, selection) = Start();
+        var types = new List<string>();
+        ed.On("beforeinput", e => types.Add("before:" + ((InputEvent)e).InputType));
+        ed.On("input", e => types.Add("input:" + ((InputEvent)e).InputType));
+        env.Do(i => i.PressKey("Backspace"));
+        Assert.Equal("bc", ed.TextContent);
+        Assert.Equal(0u, selection.FocusOffset);
+        env.Do(i => i.PressKey("Delete"));
+        Assert.Equal("c", ed.TextContent);
+        Assert.Equal(["before:deleteContentBackward", "input:deleteContentBackward", "before:deleteContentForward", "input:deleteContentForward"], types);
+    }
+
+    [Fact]
+    public void Enter_splits_the_line_and_the_caret_follows_into_the_new_block()
+    {
+        var (env, ed, selection) = Start();
+        string? type = null;
+        ed.On("beforeinput", e => type = ((InputEvent)e).InputType);
+        env.Do(i => i.PressKey("Enter"));
+        Assert.Equal("insertParagraph", type);
+        Assert.Equal("abc", ed.TextContent);
+        Assert.True(ed.ChildNodes.Length >= 2, ed.InnerHTML);
+        env.Do(i => i.TypeText("Z"));
+        Assert.Contains("Zbc", ed.InnerHTML);
+        Assert.NotNull(selection.FocusNode);
+    }
+
+    [Fact]
+    public void Moving_the_caret_with_keys_is_seen_through_the_selection_api()
+    {
+        var (env, ed, selection) = Start();
+        env.Do(i => i.PressKey("ArrowRight"));
+        Assert.Same(ed.FirstChild, selection.FocusNode);
+        Assert.Equal(2u, selection.FocusOffset);
+        env.Do(i => i.PressKey("ArrowLeft", InputModifiers.Shift));
+        Assert.Equal((2u, 1u), (selection.AnchorOffset, selection.FocusOffset));
+        Assert.False(selection.IsCollapsed);
+    }
+
+    [Fact]
+    public void A_script_that_moves_the_selection_in_beforeinput_is_obeyed_and_the_target_range_is_the_replaced_text()
+    {
+        var (env, ed, selection) = Start();
+        selection.SetBaseAndExtent(ed.FirstChild!, 0, ed.FirstChild!, 2);
+        StaticRange? target = null;
+        ed.On("beforeinput", e => target = ((InputEvent)e).GetTargetRanges() is { Count: 1 } r ? r[0] : null);
+        env.Do(i => i.TypeText("Z"));
+        Assert.NotNull(target);
+        Assert.Equal((0u, 2u), (target!.StartOffset, target.EndOffset));
+        Assert.Equal("Zc", ed.TextContent);
+    }
+
+    [Fact]
+    public void Paste_inserts_the_clipboard_text_and_a_composition_shows_its_preedit_in_the_host()
+    {
+        var (env, ed, selection) = Start();
+        env.Env.Factory.Current!.Page.Clipboard = new MemoryClipboard { Text = "PQ" };
+        string? type = null;
+        ed.On("beforeinput", e => type = ((InputEvent)e).InputType);
+        env.Do(i => i.PressKey("v", InputModifiers.Control));
+        Assert.Equal("insertFromPaste", type);
+        Assert.Equal("aPQbc", ed.TextContent);
+
+        env.Do(i => i.BeginComposition());
+        env.Do(i => i.UpdateComposition("ni"));
+        Assert.True(env.Input.IsComposing);
+        Assert.Equal("aPQnibc", ed.TextContent);
+        env.Do(i => i.CommitComposition("你"));
+        Assert.False(env.Input.IsComposing);
+        Assert.Equal("aPQ你bc", ed.TextContent);
+        Assert.NotNull(selection.FocusNode);
+    }
+
+    [Fact]
+    public void One_selectionchange_follows_a_script_change_and_a_key_that_moves_the_caret()
+    {
+        var (env, ed, selection) = Start();
+        env.Do(_ => { });
+        int count = 0;
+        env.Document.On("selectionchange", _ => count++);
+        env.Do(_ => selection.Collapse(ed.FirstChild, 2));
+        int afterScript = count;
+        env.Do(i => i.PressKey("ArrowLeft"));
+        Assert.Equal(1, afterScript);
+        Assert.Equal(afterScript + 1, count);
     }
 }
