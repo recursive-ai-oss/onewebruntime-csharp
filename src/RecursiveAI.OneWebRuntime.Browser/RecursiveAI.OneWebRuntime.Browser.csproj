@@ -1,15 +1,21 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <!-- net10.0 carries the shared API surface; net10.0-browser is the target the browser-wasm backend compiles for. -->
-    <TargetFramework></TargetFramework>
-    <TargetFrameworks>net10.0;net10.0-browser</TargetFrameworks>
-    <Description>The OneWebRuntime web API over the browser's real DOM: the same C# types as RecursiveAI.OneWebRuntime, implemented with JSImport and JSExport in browser-wasm.</Description>
+    <!-- The page's own DOM can only be reached from browser-wasm, so this is the one target. -->
+    <TargetFramework>net10.0-browser</TargetFramework>
+    <Description>The OneWebRuntime web API over the browser's real DOM: the same C# types and member names as RecursiveAI.OneWebRuntime, implemented with JSImport in browser-wasm.</Description>
     <PackageTags>web;dom;browser;wasm;webassembly;blazor;javascript</PackageTags>
+    <!-- Names that the web platform spells this way (an interface called Event, an argument called string). -->
+    <NoWarn>$(NoWarn);CA1716;CA1711;CA1720</NoWarn>
+    <!-- The JSImport source generator writes marshalling code that needs unsafe blocks; nothing hand-written here uses them. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../RecursiveAI.OneWebRuntime/RecursiveAI.OneWebRuntime.csproj" />
+    <!-- The web API surface is generated from the same Web IDL as the engine's (tools/IdlGen with the browser backend option). -->
+    <!-- Types with no behaviour of their own are shared with the engine as source, so a union or an exception is the same shape in both. -->
+    <Compile Include="../RecursiveAI.OneWebRuntime/Union.cs;../RecursiveAI.OneWebRuntime/InheritanceToken.cs;../RecursiveAI.OneWebRuntime/PlatformMemberNotImplementedException.cs;../RecursiveAI.OneWebRuntime/Dom/EventTargetExtensions.cs" LinkBase="Shared" />
+    <EmbeddedResource Include="Runtime/owr-bridge.js" LogicalName="RecursiveAI.OneWebRuntime.Browser.owr-bridge.js" />
   </ItemGroup>
 
 </Project>

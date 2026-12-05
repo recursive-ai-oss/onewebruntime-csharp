@@ -51,14 +51,18 @@ internal static class Program
             return 1;
         }
         var implemented = ImplementedScanner.ScanDirectory(src);
-        var emitter = new SurfaceEmitter(model, files, implemented);
+        bool browser = Arg(args, "--backend") == "browser";
+        var emitter = new SurfaceEmitter(model, files, implemented, browser);
         emitter.Emit();
         var output = new SortedDictionary<string, string>(emitter.Output, StringComparer.Ordinal)
         {
             ["COVERAGE.md"] = Coverage(emitter),
             ["dropped.txt"] = string.Join('\n', emitter.Dropped.Order(StringComparer.Ordinal)) + "\n",
-            ["binding-gaps.txt"] = string.Join('\n', emitter.BindingGaps.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)) + "\n",
         };
+        if (!browser)
+        {
+            output["binding-gaps.txt"] = string.Join('\n', emitter.BindingGaps.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)) + "\n";
+        }
         string outDir = Path.Combine(src, "Generated");
         var stale = new List<string>();
         int changed = 0;

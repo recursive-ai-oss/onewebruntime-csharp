@@ -33,6 +33,10 @@ internal sealed partial class SurfaceEmitter
 
     private void AddJs(string ns, string name, string source, string body)
     {
+        if (_browser)
+        {
+            return;
+        }
         string group = ns.Substring(ns.LastIndexOf('.') + 1);
         _groupSource.TryAdd(ns, source);
         Output[group + "/" + name + ".js.g.cs"] = Header(source) + Usings + "\nnamespace " + ns + ";\n\n" + body;

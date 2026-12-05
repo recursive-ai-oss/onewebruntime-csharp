@@ -1,0 +1,103 @@
+// The bridge module of the browser backend. Every web API call from C# arrives here as (page object, member name, arguments);
+// the page does the work with its own objects, so Web IDL conversions (WebIDL §3.2) are the browser's.
+
+let dispatcher = null;
+const known = new Set();
+const ids = new WeakMap();
+let nextId = 1;
+
+export function setDispatcher(fn) { dispatcher = fn; }
+export function setKnown(names) { for (const n of names) known.add(n); }
+
+// A stable number per page object, so one object has one C# instance even when the runtime hands out a new proxy for it.
+export function idOf(o) {
+  let id = ids.get(o);
+  if (id === undefined) { id = nextId++; ids.set(o, id); }
+  return id;
+}
+
+// The nearest interface the C# side knows, found along the prototype chain (a custom element class from script reports HTMLElement).
+export function typeName(o) {
+  for (let p = Object.getPrototypeOf(o); p !== null; p = Object.getPrototypeOf(p)) {
+    if (!Object.prototype.hasOwnProperty.call(p, 'constructor')) continue;
+    const c = p.constructor;
+    if (typeof c === 'function' && known.has(c.name) && globalThis[c.name] === c) return c.name;
+  }
+  return null;
+}
+
+// The tag name of a custom element (a name with a dash), which is how a typed proxy class is chosen for it.
+export function tagName(o) {
+  const n = o.localName;
+  return typeof n === 'string' && n.includes('-') ? n : null;
+}
+
+// A trailing null is an absent optional argument: Web IDL converts undefined to null for a nullable type, so dropping it changes nothing.
+function trim(a) {
+  let n = a.length;
+  while (n > 0 && (a[n - 1] === null || a[n - 1] === undefined)) n--;
+  return n === a.length ? a : a.slice(0, n);
+}
+
+export function global(name) { return globalThis[name]; }
+export function arrayOf(items) { return items; }
+export function newObject() { return {}; }
+export function construct(name, a) { return new globalThis[name](...trim(a)); }
+export function get(o, n) { return o[n]; }
+export function getStrings(o, n) { return Array.from(o[n]); }
+export function getObjects(o, n) { return Array.from(o[n]); }
+export function set(o, n, v) { o[n] = v; }
+export function invoke(o, n, a) { return o[n](...trim(a)); }
+export function invokeVoid(o, n, a) { o[n](...trim(a)); }
+export function invokeStrings(o, n, a) { return Array.from(o[n](...trim(a))); }
+export function invokeObjects(o, n, a) { return Array.from(o[n](...trim(a))); }
+export async function invokeAsync(o, n, a) { return await o[n](...trim(a)); }
+export async function invokeVoidAsync(o, n, a) { await o[n](...trim(a)); }
+export function call(f, a) { return f(...a); }
+
+// A page function that calls back into C# with the id the C# side gave it.
+// Only two arguments cross (events, observer records and animation frames need no more). The dispatcher takes objects, so a number, string or
+// boolean travels in a one-property wrapper and its kind (0 object or null, 1 number, 2 string, 3 boolean) travels in the low bits of the id.
+function kind(x) {
+  switch (typeof x) {
+    case 'number': return 1;
+    case 'string': return 2;
+    case 'boolean': return 3;
+    default: return 0;
+  }
+}
+function box(x) { return kind(x) === 0 ? (x ?? null) : { v: x }; }
+export function makeFunction(id) {
+  return (a0, a1) => dispatcher((id << 4) | kind(a0) | (kind(a1) << 2), box(a0), box(a1));
+}
+
+export function importModule(specifier) { return import(specifier); }
+
+export function addImportMap(json) {
+  const s = document.createElement('script');
+  s.type = 'importmap';
+  s.textContent = json;
+  document.head.appendChild(s);
+}
+
+// Adds a script element and settles when it has run (classic or module, inline or from a URL), or rejects when it fails to load.
+export function addScript(source, isModule, isUrl) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    if (isModule) s.type = 'module';
+    s.addEventListener('error', () => reject(new Error('The script failed to load: ' + (isUrl ? source : 'inline'))), { once: true });
+    if (isUrl) {
+      s.addEventListener('load', () => resolve(), { once: true });
+      s.src = source;
+      document.head.appendChild(s);
+    } else {
+      s.textContent = source;
+      document.head.appendChild(s);
+      // An inline script has no load event; module scripts run after the current task, classic ones already ran.
+      setTimeout(resolve, 0);
+    }
+  });
+}
+
+// Settles after the page's microtasks and the next task, which is when a framework's scheduled update has happened.
+export function whenSettled() { return new Promise((r) => setTimeout(r, 0)); }

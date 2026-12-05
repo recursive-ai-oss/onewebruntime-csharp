@@ -1,0 +1,335 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+
+namespace RecursiveAI.OneWebRuntime.IdlGen;
+
+/// <summary>
+/// The browser backend's face of the generator: the same public surface, with the bodies of attributes, operations and constructors
+/// forwarding to the page's real objects through the runtime's <c>Js</c> class. A member whose types the forwarding cannot carry yet
+/// keeps the not-implemented body, and a member the backend's hand-written code implements is left to it, exactly as for the engine's surface.
+/// </summary>
+internal sealed partial class SurfaceEmitter
+{
+    private const string JsClass = "global::RecursiveAI.OneWebRuntime.Js";
+
+    private readonly bool _browser;
+    private readonly SortedDictionary<string, List<(string Js, string Cs)>> _registry = new(StringComparer.Ordinal);
+
+    private enum BKind
+    {
+        Void,
+        String,
+        Bool,
+        Num,
+        Obj,
+        Enum,
+        Any,
+        ListString,
+        ListObj,
+        Unsupported,
+    }
+
+    private readonly record struct BType(BKind Kind, string Cs, bool Nullable);
+
+    // Which forwarding applies to a type: Web IDL §3.2 conversions between ECMAScript values and IDL values are done by the page; what the
+    // C# side needs is only the C# type of the result.
+    private BType Classify(IdlType type)
+    {
+        var t = _model.ResolveTypedefs(type);
+        switch (t.Kind)
+        {
+            case IdlTypeKind.Named:
+                if (t.Name == "undefined")
+                {
+                    return new(BKind.Void, "void", false);
+                }
+                if (s_stringNames.Contains(t.Name))
+                {
+                    return new(BKind.String, "string", t.Nullable);
+                }
+                if (t.Name == "boolean")
+                {
+                    return new(BKind.Bool, "bool", t.Nullable);
+                }
+                if (s_numericNames.Contains(t.Name))
+                {
+                    return new(BKind.Num, _types.Map(t with { Nullable = false }), t.Nullable);
+                }
+                if (t.Name is "any" or "object")
+                {
+                    return new(BKind.Any, "object?", t.Name == "any" || t.Nullable);
+                }
+                if (t.Name == "WindowProxy")
+                {
+                    return new(BKind.Obj, Qualify("Window"), t.Nullable);
+                }
+                if (_model.Enums.ContainsKey(t.Name) && _typeNamespace.ContainsKey(t.Name))
+                {
+                    return new(BKind.Enum, Qualify(t.Name), t.Nullable);
+                }
+                if (_model.Interfaces.TryGetValue(t.Name, out var iface) && !iface.IsCallback && _typeNamespace.ContainsKey(t.Name))
+                {
+                    return new(BKind.Obj, Qualify(Naming.TypeName(t.Name)), t.Nullable);
+                }
+                return new(BKind.Unsupported, "", false);
+            case IdlTypeKind.Generic when t.Name is "sequence" or "FrozenArray":
+                var inner = Classify(t.Arguments[0]);
+                if (inner.Nullable)
+                {
+                    return new(BKind.Unsupported, "", false);
+                }
+                return inner.Kind switch
+                {
+                    BKind.String => new(BKind.ListString, "string", t.Nullable),
+                    BKind.Obj => new(BKind.ListObj, inner.Cs, t.Nullable),
+                    _ => new(BKind.Unsupported, "", false),
+                };
+            case IdlTypeKind.Union:
+                // A union that collapses to one C# type (Trusted Types leave only the string) is that type.
+                var members = _types.UnionMemberTypes(t);
+                return members.Count == 1 && members[0] == "string" ? new(BKind.String, "string", t.Nullable || t.Arguments.Any(a => a.Nullable)) : new(BKind.Unsupported, "", false);
+            default:
+                return new(BKind.Unsupported, "", false);
+        }
+    }
+
+    // The C# expression turning the raw script result `raw` into the declared type; null when the type has no forwarding.
+    private static string? FromRaw(BType t, string raw)
+    {
+        switch (t.Kind)
+        {
+            case BKind.String:
+                return t.Nullable ? JsClass + ".ToStringOrNull(" + raw + ")" : JsClass + ".ToStr(" + raw + ")";
+            case BKind.Bool:
+                return t.Nullable ? JsClass + ".ToBoolOrNull(" + raw + ")" : JsClass + ".ToBool(" + raw + ")";
+            case BKind.Num:
+                return t.Nullable
+                    ? "(" + JsClass + ".ToDoubleOrNull(" + raw + ") is { } __d ? (" + t.Cs + "?)(" + t.Cs + ")__d : null)"
+                    : "(" + t.Cs + ")" + JsClass + ".ToDouble(" + raw + ")";
+            case BKind.Enum:
+                string ext = t.Cs + "Extensions";
+                return t.Nullable
+                    ? "(" + JsClass + ".ToStringOrNull(" + raw + ") is { } __s && " + ext + ".TryParse(__s, out var __e) ? (" + t.Cs + "?)__e : null)"
+                    : "(" + JsClass + ".ToStringOrNull(" + raw + ") is { } __s && " + ext + ".TryParse(__s, out var __e) ? __e : default)";
+            case BKind.Obj:
+                return t.Nullable ? JsClass + ".ToObject<" + t.Cs + ">(" + raw + ")" : JsClass + ".ToObjectNotNull<" + t.Cs + ">(" + raw + ")";
+            case BKind.Any:
+                return t.Nullable ? JsClass + ".ToAny(" + raw + ")" : JsClass + ".ToAny(" + raw + ")!";
+            default:
+                return null;
+        }
+    }
+
+    // The C# expression for an argument the call passes on; null when the argument's type cannot be passed.
+    private string? ArgExpr(IdlType type, string name, string declaredType)
+    {
+        var t = _model.ResolveTypedefs(type);
+        if (t.Kind == IdlTypeKind.Union)
+        {
+            return JsClass + ".Arg(" + name + ")";
+        }
+        var k = Classify(t);
+        switch (k.Kind)
+        {
+            case BKind.String:
+            case BKind.Bool:
+            case BKind.Num:
+            case BKind.Obj:
+            case BKind.Any:
+                return JsClass + ".Arg(" + name + ")";
+            case BKind.Enum:
+                string ext = Qualify(_model.ResolveTypedefs(type).Name) + "Extensions.ToIdlString";
+                return declaredType.EndsWith('?') ? JsClass + ".Arg(" + name + " is { } __v" + name + " ? " + ext + "(__v" + name + ") : null)" : JsClass + ".Arg(" + ext + "(" + name + "))";
+            case BKind.ListString:
+            case BKind.ListObj:
+                return JsClass + ".ArgList(" + name + ")";
+            default:
+                // A dictionary: the generated class writes its members (see EmitDictionary); anything else is not passed on.
+                if (t.Kind == IdlTypeKind.Named && _typeNamespace.ContainsKey(t.Name)
+                    && (_model.Dictionaries.ContainsKey(t.Name) || _model.Callbacks.ContainsKey(t.Name) || (_model.Interfaces.TryGetValue(t.Name, out var ci) && ci.IsCallback)))
+                {
+                    // A dictionary writes its members; a callback becomes a page function that calls back (the runtime knows which delegates).
+                    return JsClass + ".Arg(" + name + ")";
+                }
+                return null;
+        }
+    }
+
+    private string? ArgsArray(IReadOnlyList<IdlArgument> args)
+    {
+        if (args.Count == 0)
+        {
+            return "global::System.Array.Empty<object?>()";
+        }
+        var parts = new List<string>();
+        string? rest = null;
+        foreach (var a in args)
+        {
+            string decl = ParamDecl(a, false, out _);
+            string declaredType = decl[..decl.LastIndexOf(' ')];
+            if (a.Variadic)
+            {
+                // Web IDL §3.2.5: the rest of the arguments follow the fixed ones, each converted like a single argument.
+                rest = Naming.ParameterName(a.Name);
+                continue;
+            }
+            string? e = ArgExpr(a.Type, Naming.ParameterName(a.Name), declaredType);
+            if (e is null)
+            {
+                return null;
+            }
+            parts.Add(e);
+        }
+        string fixedArgs = "new object?[] { " + string.Join(", ", parts) + " }";
+        return rest is null ? fixedArgs : JsClass + ".ArgsWithRest(" + fixedArgs + ", " + rest + ")";
+    }
+
+    private static string TargetOf(string iface, bool isStatic) => isStatic ? JsClass + ".Global(" + CsString(iface) + ")" : "this";
+
+    // The body expression of a read of an attribute, or null.
+    private string? BrowserGet(Ctx c, IdlAttribute a)
+    {
+        var t = Classify(a.Type);
+        string target = TargetOf(c.Iface.Name, a.IsStatic);
+        string name = CsString(a.Name);
+        switch (t.Kind)
+        {
+            case BKind.ListString:
+                return JsClass + ".GetStrings(" + target + ", " + name + ")";
+            case BKind.ListObj:
+                return JsClass + ".GetObjects<" + t.Cs + ">(" + target + ", " + name + ")";
+            default:
+                return FromRaw(t, JsClass + ".Get(" + target + ", " + name + ")");
+        }
+    }
+
+    private string? BrowserSet(Ctx c, IdlAttribute a, string typeText)
+    {
+        string? arg = ArgExpr(a.Type, "value", typeText);
+        if (arg is null || Classify(a.Type).Kind is BKind.ListString or BKind.ListObj)
+        {
+            return null;
+        }
+        return JsClass + ".Set(" + TargetOf(c.Iface.Name, a.IsStatic) + ", " + CsString(a.Name) + ", " + arg + ")";
+    }
+
+    // The body expression of an operation, or null.
+    private string? BrowserCall(Ctx c, IdlOperation op, string ret)
+    {
+        if (op.Name is null)
+        {
+            return null;
+        }
+        string? args = ArgsArray(op.Arguments);
+        if (args is null)
+        {
+            return null;
+        }
+        string target = TargetOf(c.Iface.Name, op.IsStatic);
+        string name = CsString(op.Name);
+        var rt = _model.ResolveTypedefs(op.ReturnType);
+        if (rt.Kind == IdlTypeKind.Generic && rt.Name == "Promise")
+        {
+            var inner = Classify(rt.Arguments[0]);
+            if (inner.Kind == BKind.Void)
+            {
+                return JsClass + ".InvokeVoidAsync(" + target + ", " + name + ", " + args + ")";
+            }
+            string? conv = FromRaw(inner, "__r");
+            return conv is null ? null : JsClass + ".Then(" + JsClass + ".InvokeAsync(" + target + ", " + name + ", " + args + "), static __r => " + conv + ")";
+        }
+        var t = Classify(rt);
+        switch (t.Kind)
+        {
+            case BKind.Void:
+                return JsClass + ".InvokeVoid(" + target + ", " + name + ", " + args + ")";
+            case BKind.ListString:
+                return JsClass + ".InvokeStrings(" + target + ", " + name + ", " + args + ")";
+            case BKind.ListObj:
+                return JsClass + ".InvokeObjects<" + t.Cs + ">(" + target + ", " + name + ", " + args + ")";
+            default:
+                return FromRaw(t, JsClass + ".Invoke(" + target + ", " + name + ", " + args + ")");
+        }
+    }
+
+    private string? BrowserConstruct(Ctx c, IdlConstructor ctor)
+    {
+        string? args = ArgsArray(ctor.Arguments);
+        return args is null ? null : JsClass + ".Construct(this, " + CsString(c.Iface.Name) + ", " + args + ");";
+    }
+
+    // The factory the runtime registry calls to make the C# object for a page object of this interface (it does not run the IDL constructor).
+    private string BrowserFactory(IdlInterface iface)
+    {
+        bool token = HasZeroArgConstructor(iface);
+        return "    internal static global::RecursiveAI.OneWebRuntime.PlatformObject OwrCreate" + iface.Name + "() => new " + iface.Name + (token ? "(default(global::RecursiveAI.OneWebRuntime.InheritanceToken))" : "()") + ";\n\n";
+    }
+
+    private void RegisterBrowserType(string ns, IdlInterface iface) =>
+        (_registry.TryGetValue(ns, out var l) ? l : _registry[ns] = []).Add((iface.Name, "global::" + ns + "." + Naming.TypeName(iface.Name) + ".OwrCreate" + iface.Name));
+
+    // The members a dictionary writes into the object a call passes: every member whose type the runtime can pass.
+    private string BrowserDictionaryMembers(IdlDictionary d, string parent)
+    {
+        var sb = new StringBuilder();
+        sb.Append("\n    internal ").Append(parent.Length == 0 ? "virtual" : "override").Append(" void WriteMembers(global::RecursiveAI.OneWebRuntime.JsBag bag)\n    {\n");
+        if (parent.Length != 0)
+        {
+            sb.Append("        base.WriteMembers(bag);\n");
+        }
+        if (_dictMembers.TryGetValue(d.Name, out var members))
+        {
+            foreach (var m in members)
+            {
+                string cs = _dictNames[d.Name][m];
+                string typeText = m.Required ? _types.Map(m.Type) : TypeTextOf(m);
+                string? arg = ArgExpr(m.Type, cs, typeText);
+                if (arg is not null)
+                {
+                    sb.Append("        bag.Set(").Append(CsString(m.Name)).Append(", ").Append(arg).Append(");\n");
+                }
+            }
+        }
+        sb.Append("    }\n");
+        if (parent.Length == 0)
+        {
+            sb.Append("\n    void global::RecursiveAI.OneWebRuntime.IJsDictionary.WriteTo(global::RecursiveAI.OneWebRuntime.JsBag bag) => WriteMembers(bag);\n");
+        }
+        return sb.ToString();
+    }
+
+    private string TypeTextOf(IdlDictionaryMember m)
+    {
+        ValueSpec(m.Type, m.Default, false, out string typeText, out _);
+        return typeText;
+    }
+
+    private void EmitBrowserRegistry()
+    {
+        foreach (var (ns, list) in _registry)
+        {
+            string group = ns[(ns.LastIndexOf('.') + 1)..];
+            var sb = new StringBuilder();
+            sb.Append("// <auto-generated>\n// Generated by tools/IdlGen. Do not edit: change the IDL snapshot or the generator.\n// </auto-generated>\n#nullable enable\n\nnamespace RecursiveAI.OneWebRuntime;\n\n");
+            sb.Append("/// <summary>The page object factories of the <c>").Append(group).Append("</c> spec group.</summary>\ninternal static partial class Registry\n{\n");
+            sb.Append("    /// <summary>Tells the runtime how to make the C# object for each interface of the group.</summary>\n    internal static void Register").Append(group).Append("()\n    {\n");
+            foreach (var (js, cs) in list.OrderBy(x => x.Js, StringComparer.Ordinal))
+            {
+                sb.Append("        ").Append(JsClass).Append(".Register(").Append(CsString(js)).Append(", ").Append(cs).Append(");\n");
+            }
+            sb.Append("    }\n}\n");
+            Output[group + "/Registry." + group + ".g.cs"] = sb.ToString();
+        }
+        var all = new StringBuilder();
+        all.Append("// <auto-generated>\n// Generated by tools/IdlGen. Do not edit: change the IDL snapshot or the generator.\n// </auto-generated>\n#nullable enable\n\nnamespace RecursiveAI.OneWebRuntime;\n\n");
+        all.Append("internal static partial class Registry\n{\n    /// <summary>Registers the page object factories of every generated spec group.</summary>\n    internal static void RegisterAll()\n    {\n");
+        foreach (string ns in _registry.Keys)
+        {
+            all.Append("        Register").Append(ns[(ns.LastIndexOf('.') + 1)..]).Append("();\n");
+        }
+        all.Append("    }\n}\n");
+        Output["Registry.All.g.cs"] = all.ToString();
+    }
+}
