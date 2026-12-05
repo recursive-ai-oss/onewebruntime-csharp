@@ -42,6 +42,10 @@ internal static class AnimationEventInitJs
         {
             realm.Js.DefineData(obj, "animation", Out.Platform(realm, m0));
         }
+        else
+        {
+            realm.Js.DefineData(obj, "animation", JsValue.Null);
+        }
         realm.Js.DefineData(obj, "animationName", Out.Str(value.AnimationName));
         realm.Js.DefineData(obj, "elapsedTime", Out.Number(value.ElapsedTime));
         realm.Js.DefineData(obj, "pseudoElement", Out.Str(value.PseudoElement));

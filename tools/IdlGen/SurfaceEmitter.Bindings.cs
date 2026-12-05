@@ -728,6 +728,11 @@ internal sealed partial class SurfaceEmitter
         }
         string get = OutExpr(a.Type, recv + "." + csName, "realm");
         bool promise = _model.ResolveTypedefs(a.Type).Name == "Promise";
+        if (promise && !isStatic && a.IsReadonly && get.StartsWith("Out.Promise(realm, ", StringComparison.Ordinal))
+        {
+            // Web IDL 3.7.6: a readonly promise attribute returns the same object on every read until the platform replaces its promise.
+            get = "Out.CachedPromise(realm, self.Target, " + CsString(a.Name) + ", " + get["Out.Promise(realm, ".Length..];
+        }
         string setter = "null";
         if (!a.IsReadonly)
         {
@@ -1193,6 +1198,11 @@ internal sealed partial class SurfaceEmitter
                 {
                     string tmp = "m" + Naming.Invariant(k++);
                     sb.Append("        if (").Append(access).Append(" is { } ").Append(tmp).Append(")\n        {\n            realm.Js.DefineData(obj, ").Append(CsString(m.Name)).Append(", ").Append(OutExpr(plain, tmp, "realm")).Append(");\n        }\n");
+                    // A member of nullable IDL type is present as null; one that is merely optional is left out when the C# value is absent.
+                    if (m.Type.Nullable || _model.ResolveTypedefs(m.Type).Nullable)
+                    {
+                        sb.Append("        else\n        {\n            realm.Js.DefineData(obj, ").Append(CsString(m.Name)).Append(", JsValue.Null);\n        }\n");
+                    }
                 }
                 else
                 {

@@ -13,7 +13,7 @@ Counts per spec group namespace. Members are the generated members (attributes, 
 | RecursiveAI.OneWebRuntime.Events | 9 | 9 | 0 | 0 | 0 | 188 | 2 |
 | RecursiveAI.OneWebRuntime.Fetch | 11 | 5 | 10 | 0 | 0 | 174 | 3 |
 | RecursiveAI.OneWebRuntime.Files | 5 | 2 | 1 | 0 | 0 | 49 | 5 |
-| RecursiveAI.OneWebRuntime.Fonts | 8 | 2 | 2 | 0 | 0 | 81 | 19 |
+| RecursiveAI.OneWebRuntime.Fonts | 8 | 2 | 2 | 0 | 0 | 82 | 19 |
 | RecursiveAI.OneWebRuntime.Geometry | 8 | 5 | 0 | 0 | 0 | 239 | 91 |
 | RecursiveAI.OneWebRuntime.Html | 163 | 52 | 34 | 10 | 0 | 1914 | 530 |
 | RecursiveAI.OneWebRuntime.IndexedDb | 12 | 6 | 4 | 0 | 0 | 139 | 0 |

@@ -39,10 +39,11 @@ internal static class FontFaceJs
         Binder.Attribute(realm, iface, "lineGapOverride", self => Out.Str(((FontFace)self.Target).LineGapOverride), (self, value) => ((FontFace)self.Target).LineGapOverride = Conv.DomString(new Arg(realm, "FontFace.LineGapOverride", "LineGapOverride { set; }", "lineGapOverride"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "sizeAdjust", self => Out.Str(((FontFace)self.Target).SizeAdjust), (self, value) => ((FontFace)self.Target).SizeAdjust = Conv.DomString(new Arg(realm, "FontFace.SizeAdjust", "SizeAdjust { set; }", "sizeAdjust"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "status", self => Out.Str(FontFaceLoadStatusExtensions.ToIdlString(((FontFace)self.Target).Status)), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "loaded", self => Out.Promise(realm, ((FontFace)self.Target).Loaded, static (WebRealm r, FontFace x) => Out.Platform(r, x)), null, JsExtendedAttributes.None, promise: true);
+        Binder.Attribute(realm, iface, "loaded", self => Out.CachedPromise(realm, self.Target, "loaded", ((FontFace)self.Target).Loaded, static (WebRealm r, FontFace x) => Out.Platform(r, x)), null, JsExtendedAttributes.None, promise: true);
         Binder.Attribute(realm, iface, "features", self => Out.Platform(realm, ((FontFace)self.Target).Features), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "variations", self => Out.Platform(realm, ((FontFace)self.Target).Variations), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "palettes", self => Out.Platform(realm, ((FontFace)self.Target).Palettes), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "stretch", self => Out.Str(((FontFace)self.Target).Stretch), (self, value) => ((FontFace)self.Target).Stretch = Conv.DomString(new Arg(realm, "FontFace.Stretch", "Stretch { set; }", "stretch"), value), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "load", 0, (self, args) => Op_load(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, promise: true);
         return iface;
     }

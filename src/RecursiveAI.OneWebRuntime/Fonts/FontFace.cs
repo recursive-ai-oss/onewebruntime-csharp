@@ -496,6 +496,13 @@ public partial class FontFace
         set => _width = Set(value, FontSyntax.ValidStretch);
     }
 
+    /// <summary>Implements <c>stretch</c>, the alias of <see cref="Width"/> that sets the same descriptor.</summary>
+    public virtual partial string Stretch
+    {
+        get => Width;
+        set => Width = value;
+    }
+
     /// <summary>Implements <c>unicodeRange</c>.</summary>
     public virtual partial string UnicodeRange
     {

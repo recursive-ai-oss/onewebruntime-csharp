@@ -44,17 +44,33 @@ internal static class StorageEventInitJs
         {
             realm.Js.DefineData(obj, "key", Out.Str(m0));
         }
+        else
+        {
+            realm.Js.DefineData(obj, "key", JsValue.Null);
+        }
         if (value.NewValue is { } m1)
         {
             realm.Js.DefineData(obj, "newValue", Out.Str(m1));
+        }
+        else
+        {
+            realm.Js.DefineData(obj, "newValue", JsValue.Null);
         }
         if (value.OldValue is { } m2)
         {
             realm.Js.DefineData(obj, "oldValue", Out.Str(m2));
         }
+        else
+        {
+            realm.Js.DefineData(obj, "oldValue", JsValue.Null);
+        }
         if (value.StorageArea is { } m3)
         {
             realm.Js.DefineData(obj, "storageArea", Out.Platform(realm, m3));
+        }
+        else
+        {
+            realm.Js.DefineData(obj, "storageArea", JsValue.Null);
         }
         realm.Js.DefineData(obj, "url", Out.Str(value.Url));
         return JsValue.FromObject(obj);

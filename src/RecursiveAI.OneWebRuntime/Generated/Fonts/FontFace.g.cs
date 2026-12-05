@@ -75,6 +75,9 @@ public partial class FontFace : RecursiveAI.OneWebRuntime.PlatformObject
     public virtual partial FontFacePalettes Palettes { get; }
     public virtual partial FontFacePalettes Palettes => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("FontFace.Palettes");
 
+    /// <summary>The IDL attribute <c>stretch</c>.</summary>
+    public virtual partial string Stretch { get; set; }
+
     /// <summary>The IDL operation <c>load</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<FontFace> Load();
 

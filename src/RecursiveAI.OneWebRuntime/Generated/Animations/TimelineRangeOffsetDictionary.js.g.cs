@@ -27,6 +27,10 @@ internal static class TimelineRangeOffsetJs
         {
             realm.Js.DefineData(obj, "rangeName", Out.Str(m0));
         }
+        else
+        {
+            realm.Js.DefineData(obj, "rangeName", JsValue.Null);
+        }
         return JsValue.FromObject(obj);
     }
 }

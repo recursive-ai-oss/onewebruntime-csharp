@@ -74,6 +74,10 @@ internal static class ComputedEffectTimingJs
         {
             realm.Js.DefineData(obj, "currentIteration", Out.Number(m3));
         }
+        else
+        {
+            realm.Js.DefineData(obj, "currentIteration", JsValue.Null);
+        }
         if (value.EndTime is { } m4)
         {
             realm.Js.DefineData(obj, "endTime", Out.Number(m4));
@@ -82,9 +86,17 @@ internal static class ComputedEffectTimingJs
         {
             realm.Js.DefineData(obj, "localTime", Out.Number(m5));
         }
+        else
+        {
+            realm.Js.DefineData(obj, "localTime", JsValue.Null);
+        }
         if (value.Progress is { } m6)
         {
             realm.Js.DefineData(obj, "progress", Out.Number(m6));
+        }
+        else
+        {
+            realm.Js.DefineData(obj, "progress", JsValue.Null);
         }
         if (value.StartTime is { } m7)
         {

@@ -38,9 +38,17 @@ internal static class AnimationPlaybackEventInitJs
         {
             realm.Js.DefineData(obj, "currentTime", Out.Number(m0));
         }
+        else
+        {
+            realm.Js.DefineData(obj, "currentTime", JsValue.Null);
+        }
         if (value.TimelineTime is { } m1)
         {
             realm.Js.DefineData(obj, "timelineTime", Out.Number(m1));
+        }
+        else
+        {
+            realm.Js.DefineData(obj, "timelineTime", JsValue.Null);
         }
         return JsValue.FromObject(obj);
     }

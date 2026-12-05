@@ -70,10 +70,18 @@ internal static class KeyframeAnimationOptionsJs
         {
             realm.Js.DefineData(obj, "pseudoElement", Out.Str(m2));
         }
+        else
+        {
+            realm.Js.DefineData(obj, "pseudoElement", JsValue.Null);
+        }
         realm.Js.DefineData(obj, "id", Out.Str(value.Id));
         if (value.Timeline is { } m3)
         {
             realm.Js.DefineData(obj, "timeline", Out.Platform(realm, m3));
+        }
+        else
+        {
+            realm.Js.DefineData(obj, "timeline", JsValue.Null);
         }
         return JsValue.FromObject(obj);
     }

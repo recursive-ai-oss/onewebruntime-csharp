@@ -66,6 +66,10 @@ internal static class KeyframeEffectOptionsJs
         {
             realm.Js.DefineData(obj, "pseudoElement", Out.Str(m2));
         }
+        else
+        {
+            realm.Js.DefineData(obj, "pseudoElement", JsValue.Null);
+        }
         return JsValue.FromObject(obj);
     }
 }

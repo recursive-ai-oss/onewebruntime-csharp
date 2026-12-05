@@ -58,4 +58,19 @@ const f = new FontFace('X', 'url(x.ttf)');
 console.log(f.status, f.family, f.weight);", 50);
         Assert.Equal("true true loaded 0|SyntaxError|unloaded X normal|ready true", log);
     }
+
+    [Fact]
+    public void Promise_attributes_are_the_same_object_until_replaced_nullable_members_are_null_and_stretch_aliases_width()
+    {
+        string log = Run(@"
+const a = document.getElementById('a').animate({opacity: ['0', '1']}, 1000);
+console.log(a.ready === a.ready, a.finished === a.finished, document.fonts.ready === document.fonts.ready);
+const t = new KeyframeEffect(null, {opacity: ['0', '1']}, 100).getComputedTiming();
+console.log(t.localTime === null, t.progress === null, t.currentIteration === null, 'localTime' in t);
+const f = new FontFace('X', 'url(x.ttf)', {stretch: 'condensed'});
+console.log(f.width, f.stretch);
+f.stretch = 'expanded';
+console.log(f.width);", 50);
+        Assert.Equal("true true true|true true true true|condensed condensed|expanded", log);
+    }
 }
