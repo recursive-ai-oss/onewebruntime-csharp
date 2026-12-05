@@ -10,12 +10,13 @@ Totals include sub-directories. "Other" is timeout, crash or harness error.
 
 | Directory | files | harness OK | fully passing | subtests | passed | failed | other |
 |---|---|---|---|---|---|---|---|
-| dom/nodes | 389 | 309 | 190 | 9910 | 8178 | 976 | 756 |
-| dom/events | 202 | 98 | 68 | 630 | 432 | 129 | 69 |
-| dom/ranges | 69 | 64 | 36 | 44710 | 40276 | 258 | 4176 |
-| dom/traversal | 18 | 15 | 10 | 1603 | 1531 | 71 | 1 |
-| custom-elements/registries | 40 | 35 | 12 | 2366 | 264 | 2097 | 5 |
-| html/webappapis/dynamic-markup-insertion | 159 | 101 | 66 | 327 | 68 | 117 | 142 |
+| dom/nodes | 389 | 333 | 226 | 9955 | 8292 | 915 | 748 |
+| dom/events | 202 | 163 | 99 | 713 | 503 | 146 | 64 |
+| dom/ranges | 69 | 64 | 37 | 44715 | 40286 | 253 | 4176 |
+| dom/traversal | 18 | 16 | 13 | 1606 | 1596 | 9 | 1 |
+| custom-elements | 193 | 170 | 91 | 4200 | 3274 | 783 | 143 |
+| shadow-dom | 313 | 267 | 109 | 15276 | 14424 | 813 | 39 |
+| html/webappapis/dynamic-markup-insertion | 159 | 101 | 73 | 329 | 86 | 88 | 155 |
 | html/semantics/scripting-1 | 504 | 334 | 107 | 2624 | 788 | 1490 | 346 |
 
 ## Why the rest fails
@@ -42,7 +43,7 @@ By subtests, from each run's first failure message.
 | `Element.moveBefore` | ~47 |
 | `Document.createEvent` interface list | ~41 |
 
-**custom-elements/registries:** `valid-custom-element-names.html` is 1975 subtests, 1863 of them failing: names the test calls valid (for instance `a-` followed by a control character) that `CustomElementNames.IsValid` rejects. Whether Chrome accepts them is not settled; it needs a trace against Chrome before the check changes. The rest: `Document.customElementRegistry` in iframes (~117), `initialize()` of nodes of other documents and null-registry cases that need document-level registries (~80, OneHtml's next preview has them), adoption of scoped registries across documents (11), and a scoped definition affecting shadow roots in other documents (file error).
+**custom-elements** (the failures are mostly in `registries/`): `valid-custom-element-names.html` is 1975 subtests, 1863 of them failing: names the test calls valid (for instance `a-` followed by a control character) that `CustomElementNames.IsValid` rejects. Whether Chrome accepts them is not settled; it needs a trace against Chrome before the check changes. The rest: `Document.customElementRegistry` in iframes (~117), `initialize()` of nodes of other documents and null-registry cases that need document-level registries (~80, OneHtml's next preview has them), adoption of scoped registries across documents (11), and a scoped definition affecting shadow roots in other documents (file error).
 
 **html/webappapis/dynamic-markup-insertion:** iframes and `document.open` of other documents (the 142 "other" are timeouts), `setHTMLUnsafe`/`parseHTMLUnsafe` (not implemented), `Document.open` doctype and quirks tests.
 
