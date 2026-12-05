@@ -36,3 +36,9 @@ page wires it (`HeadlessOptions.LoadImages`, default true).
 - A store answers a missed lookup forever, so a host whose store cannot read the bytes at layout time shows the image only after the next rebuild.
 - `blob:` URLs, `image-set()`, `referrerpolicy`, `fetchpriority` and `HTMLImageElement.x/y` are not handled yet.
 - Waiting on OneRender: per-element image address (so layout follows `srcset`/`<picture>`) and a late-arrival invalidate (an image decoded after layout asked the store).
+
+## Layout follows the choice (pending OneRender)
+
+The element's chosen address and the late-arrival rebuild reach OneRender through the layout adapter only: `ImageHost` already knows the
+per-element `currentSrc` and calls the decoder when bytes arrive, so the adapter needs to answer the engine's per-element source lookup from
+that table and ask the live page to rebuild when an image becomes available. Nothing in the core changes.
