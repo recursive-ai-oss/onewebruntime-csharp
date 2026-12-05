@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>shadow click</title>
+<style>
+  body { margin: 0; font: 16px sans-serif; background: #fff; }
+  #host-note { padding: 8px; color: #333; }
+</style>
+<p id="host-note">A click on the button inside the shadow root:</p>
+<click-counter id="counter"></click-counter>
+<script>
+  class ClickCounter extends HTMLElement {
+    #count = 0;
+    constructor() {
+      super();
+      const root = this.attachShadow({ mode: 'open' });
+      root.innerHTML = '<style>:host{display:block;margin:8px}button{display:block;width:160px;height:40px;font:16px sans-serif;background:#cde;border:2px solid #246;border-radius:6px}</style>' +
+        '<button part="button">Clicked <span id="n">0</span> times</button>';
+      root.querySelector('button').addEventListener('click', () => {
+        this.#count++;
+        root.getElementById('n').textContent = String(this.#count);
+        owrLog('counter', { count: this.#count });
+        this.dispatchEvent(new CustomEvent('counted', { detail: this.#count, bubbles: true, composed: true }));
+      });
+    }
+  }
+  customElements.define('click-counter', ClickCounter);
+  // What a user-level observer sees: the document gets the click retargeted to the host, the host gets its own event.
+  owrRecord(document, ['click', 'counted'], { capture: true, label: 'doc-capture' });
+  owrRecord(document.getElementById('counter'), ['click', 'counted'], { label: 'host' });
+  owrRecord(document.getElementById('counter').shadowRoot.querySelector('button'), ['click', 'pointerdown', 'mousedown', 'mouseup', 'pointerup'], { label: 'button' });
+</script>

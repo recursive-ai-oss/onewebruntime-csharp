@@ -1,0 +1,15 @@
+{
+  "name": "shadow-click",
+  "page": "index.html",
+  "viewport": { "width": 480, "height": 240, "dpr": 1 },
+  "steps": [
+    { "op": "snapshot", "label": "initial", "pixels": true,
+      "observe": { "dom": true, "events": true, "rects": ["click-counter", "click-counter >>> button"],
+                   "styles": [{ "target": "click-counter >>> button", "props": ["display", "width", "background-color", "border-top-left-radius"] }] } },
+    { "op": "click", "target": "click-counter >>> button" },
+    { "op": "click", "target": "click-counter >>> button" },
+    { "op": "eval", "label": "count text", "expr": "document.getElementById('counter').shadowRoot.getElementById('n').textContent" },
+    { "op": "snapshot", "label": "after two clicks", "pixels": true,
+      "observe": { "dom": true, "events": true, "rects": ["click-counter >>> button"] } }
+  ]
+}
