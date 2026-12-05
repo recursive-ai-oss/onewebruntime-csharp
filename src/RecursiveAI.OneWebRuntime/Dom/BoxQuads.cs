@@ -59,9 +59,9 @@ public partial class Document
 public partial class Range
 {
     /// <summary>
-    /// Implements <c>getClientRects()</c> (CSSOM View §10): the border boxes of the elements the range selects whole, and the line fragments of the
-    /// characters of its text nodes it covers, in tree order. A collapsed range inside text gives one empty-width rectangle at its position.
-    /// Without a layout provider that measures text only the elements' boxes are reported.
+    /// Implements <c>getClientRects()</c> (CSSOM View §10.1): the border boxes of the elements the range selects whole and one rectangle per line for the
+    /// characters of its text nodes it covers; a collapsed range inside text gives one rectangle without width. A layout provider that cannot measure text
+    /// reports the selected elements' boxes only.
     /// </summary>
     public virtual partial DOMRectList GetClientRects()
     {
@@ -69,26 +69,22 @@ public partial class Range
         if (Ctx.Layout is { } p)
         {
             var raw = new List<LayoutRect>();
-            foreach (Node n in SelectedElementsAndText())
+            if (p.TryGetRangeClientRects(StartContainer.MNode, (int)StartOffset, EndContainer.MNode, (int)EndOffset, raw))
             {
-                if (n is Element e)
-                {
-                    p.GetClientRects(e.MNode, raw);
-                }
-                else if (n is Text t)
-                {
-                    int length = (int)t.Length;
-                    int start = ReferenceEquals(n, StartContainer) ? (int)StartOffset : 0;
-                    int end = ReferenceEquals(n, EndContainer) ? (int)EndOffset : length;
-                    p.GetTextRects(t.MNode, start, end, raw);
-                }
-                else
-                {
-                    continue;
-                }
                 foreach (LayoutRect r in raw)
                 {
                     rects.Add(DOMRect.From(r));
+                }
+            }
+            else
+            {
+                foreach (Node n in SelectedElements())
+                {
+                    p.GetClientRects(((Element)n).MNode, raw);
+                    foreach (LayoutRect r in raw)
+                    {
+                        rects.Add(DOMRect.From(r));
+                    }
                 }
             }
         }
@@ -115,26 +111,15 @@ public partial class Range
         return new DOMRect(left, top, right - left, bottom - top);
     }
 
-    // In tree order: the elements the range contains entirely, and the text nodes it touches (a text node holding a boundary, or lying between them).
-    private IEnumerable<Node> SelectedElementsAndText()
+    // The elements the range contains entirely, in tree order.
+    private IEnumerable<Node> SelectedElements()
     {
         var root = RangeRoot;
-        var scope = Ctx.Wrap(CommonAncestorContainer.MNode) is { } common ? common.MNode : root;
-        // A range inside one text node is that node alone: the walk must not scan the document for it.
-        if (StartContainer is Text single && ReferenceEquals(StartContainer, EndContainer))
-        {
-            yield return single;
-            yield break;
-        }
-        for (var n = scope; !n.IsNull; n = DomAlgorithms.Following(n, scope))
+        for (var n = root; !n.IsNull; n = DomAlgorithms.Following(n, root))
         {
             if (n.Kind == NodeKind.Element && Contained(n))
             {
                 yield return Ctx.Wrap(n)!;
-            }
-            else if (n.Kind == NodeKind.Text && Ctx.Wrap(n) is Text text && (ReferenceEquals(text, StartContainer) || ReferenceEquals(text, EndContainer) || Contained(n)))
-            {
-                yield return text;
             }
         }
     }

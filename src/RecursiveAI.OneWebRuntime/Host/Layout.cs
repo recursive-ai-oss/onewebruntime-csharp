@@ -169,14 +169,21 @@ public interface ILayoutProvider : IDisposable
     void GetClientRects(MutableNode element, List<LayoutRect> into);
 
     /// <summary>
-    /// The rectangles of the characters <paramref name="start"/> to <paramref name="end"/> of a text node, one per line fragment they fall on (CSSOM View §10
-    /// <c>Range.getClientRects()</c>). A collapsed range gives one empty-width rectangle at its position. A provider that cannot measure text reports none.
+    /// The rectangles of a range (CSSOM View §10.1 <c>Range.getClientRects()</c>): for each element the range wholly selects, its client rects, and for each
+    /// text node it covers, one rectangle per line for the characters inside it; a collapsed range in text gives one rectangle without width. A provider that
+    /// cannot answer returns false and the platform reports the rectangles of the selected elements only.
     /// </summary>
-    /// <param name="text">The text node.</param>
-    /// <param name="start">First UTF-16 offset of the node's data.</param>
-    /// <param name="end">Offset after the last character; equal to <paramref name="start"/> for a position.</param>
+    /// <param name="startNode">The range's start container.</param>
+    /// <param name="startOffset">The start offset.</param>
+    /// <param name="endNode">The range's end container.</param>
+    /// <param name="endOffset">The end offset.</param>
     /// <param name="into">Receives the rectangles in the viewport; it is cleared first.</param>
-    void GetTextRects(MutableNode text, int start, int end, List<LayoutRect> into) => into.Clear();
+    /// <returns>True when the provider measured the range (an empty result is an answer).</returns>
+    bool TryGetRangeClientRects(MutableNode startNode, int startOffset, MutableNode endNode, int endOffset, List<LayoutRect> into)
+    {
+        into.Clear();
+        return false;
+    }
 
     /// <summary><c>getBoundingClientRect()</c>: the union of the client rects, ignoring empty ones unless all are empty; all zero without a box.</summary>
     /// <param name="element">The element.</param>

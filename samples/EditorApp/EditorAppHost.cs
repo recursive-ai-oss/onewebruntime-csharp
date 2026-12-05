@@ -252,7 +252,7 @@ public sealed class EditorAppHost : IDisposable
     }
 
     /// <summary>Draws the window with the rasterizer.</summary>
-    public CapturedFrame Capture() => Runtime.PaintCanvases(_host.CaptureRasterized());
+    public CapturedFrame Capture() => _host.CaptureRasterized();
 
     /// <inheritdoc />
     public void Dispose()

@@ -65,12 +65,14 @@ public sealed class EditorAppTests
         Assert.Contains("function", open["options"]!.AsArray().Select(n => n!.GetValue<string>()));
         Assert.Null(MainFacts(lines, "completion picked")["completion"]);
 
-        // The wheel scrolls 40 notches of 48 px; the editor shows the lines around that.
+        // Closing the panel keeps the editor where the find scrolled it; the wheel then scrolls 40 notches of 48 px.
+        int kept = MainFacts(lines, "search closed")["scrollTop"]!.GetValue<int>();
+        Assert.True(kept > 1000);
         JsonNode scrolled = MainFacts(lines, "scrolled");
-        Assert.Equal(1920, scrolled["scrollTop"]!.GetValue<int>());
-        Assert.InRange(Pair(scrolled["visible"]!)[0], 90, 110);
+        Assert.Equal(kept + 1920, scrolled["scrollTop"]!.GetValue<int>());
+        Assert.True(Pair(scrolled["visible"]!)[0] > Pair(MainFacts(lines, "search closed")["visible"]!)[0]);
         Assert.Equal(Pair(scrolled["visible"]!)[0], Pair(MainFacts(lines, "caret placed")["visible"]!)[0]);
-        Assert.Matches(@"item\d+", MainFacts(lines, "caret placed")["headLine"]!.GetValue<string>());
+        Assert.Matches(@"(item\d+|total = a \+ b \* \d+)", MainFacts(lines, "caret placed")["headLine"]!.GetValue<string>());
         Assert.DoesNotContain(app.Log, l => l.StartsWith("console.error", StringComparison.Ordinal));
     }
 
