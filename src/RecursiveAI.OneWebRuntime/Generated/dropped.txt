@@ -29,14 +29,9 @@ CanvasRenderingContext2D.createPattern: type VideoFrame is outside the generated
 CanvasRenderingContext2D.drawImage: type VideoFrame is outside the generated groups
 CanvasRenderingContext2D.drawImage: type VideoFrame is outside the generated groups
 CanvasRenderingContext2D.drawImage: type VideoFrame is outside the generated groups
-ComputedEffectTiming.activeDuration: type CSSNumericValue is outside the generated groups
-ComputedEffectTiming.endTime: type CSSNumericValue is outside the generated groups
-ComputedEffectTiming.localTime: type CSSNumericValue is outside the generated groups
-ComputedEffectTiming.startTime: type CSSNumericValue is outside the generated groups
 Document.convertPointFromNode: type CSSPseudoElement is outside the generated groups
 Document.convertQuadFromNode: type CSSPseudoElement is outside the generated groups
 Document.convertRectFromNode: type CSSPseudoElement is outside the generated groups
-EffectTiming.duration: type CSSNumericValue is outside the generated groups
 Element.convertPointFromNode: type CSSPseudoElement is outside the generated groups
 Element.convertQuadFromNode: type CSSPseudoElement is outside the generated groups
 Element.convertRectFromNode: type CSSPseudoElement is outside the generated groups

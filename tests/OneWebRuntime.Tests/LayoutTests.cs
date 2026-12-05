@@ -739,4 +739,35 @@ public sealed class LayoutEngineIntegrationTests
         Assert.Equal("10px", cs.GetPropertyValue("height"));
         Assert.Equal("auto", env.Window.GetComputedStyle(env.Id("none")).GetPropertyValue("width"));
     }
+
+    // CSSOM §9: a definite inset resolves to itself, also where the box is over-constrained or its containing block is not the viewport.
+    [Fact]
+    public void A_definite_inset_resolves_to_itself_when_the_box_is_over_constrained_or_contained_by_a_transform()
+    {
+        var env = new LayoutEnv("""
+            <!doctype html><html><head><style>html,body{margin:0}
+            #rel{position:relative;top:1px;bottom:3px;left:2px;right:4px;width:10px;height:10px}
+            #box{position:absolute;transform:scale(1);margin:50px;padding:20px;width:100px;height:100px}
+            #fix{position:fixed;top:1px;left:2px;bottom:3px;right:4px}
+            </style></head><body><div id=rel></div><div id=box><div id=fix></div></div></body></html>
+            """);
+        CSSStyleDeclaration rel = env.Window.GetComputedStyle(env.Id("rel"));
+        Assert.Equal(["1px", "2px", "3px", "4px"], [rel.GetPropertyValue("top"), rel.GetPropertyValue("left"), rel.GetPropertyValue("bottom"), rel.GetPropertyValue("right")]);
+        CSSStyleDeclaration fix = env.Window.GetComputedStyle(env.Id("fix"));
+        Assert.Equal(["1px", "2px", "3px", "4px"], [fix.GetPropertyValue("top"), fix.GetPropertyValue("left"), fix.GetPropertyValue("bottom"), fix.GetPropertyValue("right")]);
+    }
+
+    [Fact]
+    public void An_auto_or_percentage_inset_of_a_positioned_box_resolves_to_pixels_from_layout()
+    {
+        var env = new LayoutEnv("""
+            <!doctype html><html><head><style>html,body{margin:0}
+            #c{position:relative;width:200px;height:100px;margin:10px}
+            #a{position:absolute;width:20px;height:20px;left:50%;top:auto}
+            </style></head><body><div id=c><div id=a></div></div></body></html>
+            """);
+        CSSStyleDeclaration cs = env.Window.GetComputedStyle(env.Id("a"));
+        Assert.Equal("100px", cs.GetPropertyValue("left"));
+        Assert.Equal("0px", cs.GetPropertyValue("top"));
+    }
 }

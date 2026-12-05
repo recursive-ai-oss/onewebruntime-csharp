@@ -16,6 +16,69 @@ internal static class CSSJs
         Binder.NamespaceOperation(realm, ns, "escape", 1, (self, args) => Op_escape(realm, args));
         Binder.NamespaceOperation(realm, ns, "supports", 1, (self, args) => Op_supports(realm, args));
         Binder.NamespaceOperation(realm, ns, "registerProperty", 1, (self, args) => Op_registerProperty(realm, args));
+        Binder.NamespaceOperation(realm, ns, "number", 1, (self, args) => Op_number(realm, args));
+        Binder.NamespaceOperation(realm, ns, "percent", 1, (self, args) => Op_percent(realm, args));
+        Binder.NamespaceOperation(realm, ns, "cap", 1, (self, args) => Op_cap(realm, args));
+        Binder.NamespaceOperation(realm, ns, "ch", 1, (self, args) => Op_ch(realm, args));
+        Binder.NamespaceOperation(realm, ns, "em", 1, (self, args) => Op_em(realm, args));
+        Binder.NamespaceOperation(realm, ns, "ex", 1, (self, args) => Op_ex(realm, args));
+        Binder.NamespaceOperation(realm, ns, "ic", 1, (self, args) => Op_ic(realm, args));
+        Binder.NamespaceOperation(realm, ns, "lh", 1, (self, args) => Op_lh(realm, args));
+        Binder.NamespaceOperation(realm, ns, "rcap", 1, (self, args) => Op_rcap(realm, args));
+        Binder.NamespaceOperation(realm, ns, "rch", 1, (self, args) => Op_rch(realm, args));
+        Binder.NamespaceOperation(realm, ns, "rem", 1, (self, args) => Op_rem(realm, args));
+        Binder.NamespaceOperation(realm, ns, "rex", 1, (self, args) => Op_rex(realm, args));
+        Binder.NamespaceOperation(realm, ns, "ric", 1, (self, args) => Op_ric(realm, args));
+        Binder.NamespaceOperation(realm, ns, "rlh", 1, (self, args) => Op_rlh(realm, args));
+        Binder.NamespaceOperation(realm, ns, "vw", 1, (self, args) => Op_vw(realm, args));
+        Binder.NamespaceOperation(realm, ns, "vh", 1, (self, args) => Op_vh(realm, args));
+        Binder.NamespaceOperation(realm, ns, "vi", 1, (self, args) => Op_vi(realm, args));
+        Binder.NamespaceOperation(realm, ns, "vb", 1, (self, args) => Op_vb(realm, args));
+        Binder.NamespaceOperation(realm, ns, "vmin", 1, (self, args) => Op_vmin(realm, args));
+        Binder.NamespaceOperation(realm, ns, "vmax", 1, (self, args) => Op_vmax(realm, args));
+        Binder.NamespaceOperation(realm, ns, "svw", 1, (self, args) => Op_svw(realm, args));
+        Binder.NamespaceOperation(realm, ns, "svh", 1, (self, args) => Op_svh(realm, args));
+        Binder.NamespaceOperation(realm, ns, "svi", 1, (self, args) => Op_svi(realm, args));
+        Binder.NamespaceOperation(realm, ns, "svb", 1, (self, args) => Op_svb(realm, args));
+        Binder.NamespaceOperation(realm, ns, "svmin", 1, (self, args) => Op_svmin(realm, args));
+        Binder.NamespaceOperation(realm, ns, "svmax", 1, (self, args) => Op_svmax(realm, args));
+        Binder.NamespaceOperation(realm, ns, "lvw", 1, (self, args) => Op_lvw(realm, args));
+        Binder.NamespaceOperation(realm, ns, "lvh", 1, (self, args) => Op_lvh(realm, args));
+        Binder.NamespaceOperation(realm, ns, "lvi", 1, (self, args) => Op_lvi(realm, args));
+        Binder.NamespaceOperation(realm, ns, "lvb", 1, (self, args) => Op_lvb(realm, args));
+        Binder.NamespaceOperation(realm, ns, "lvmin", 1, (self, args) => Op_lvmin(realm, args));
+        Binder.NamespaceOperation(realm, ns, "lvmax", 1, (self, args) => Op_lvmax(realm, args));
+        Binder.NamespaceOperation(realm, ns, "dvw", 1, (self, args) => Op_dvw(realm, args));
+        Binder.NamespaceOperation(realm, ns, "dvh", 1, (self, args) => Op_dvh(realm, args));
+        Binder.NamespaceOperation(realm, ns, "dvi", 1, (self, args) => Op_dvi(realm, args));
+        Binder.NamespaceOperation(realm, ns, "dvb", 1, (self, args) => Op_dvb(realm, args));
+        Binder.NamespaceOperation(realm, ns, "dvmin", 1, (self, args) => Op_dvmin(realm, args));
+        Binder.NamespaceOperation(realm, ns, "dvmax", 1, (self, args) => Op_dvmax(realm, args));
+        Binder.NamespaceOperation(realm, ns, "cqw", 1, (self, args) => Op_cqw(realm, args));
+        Binder.NamespaceOperation(realm, ns, "cqh", 1, (self, args) => Op_cqh(realm, args));
+        Binder.NamespaceOperation(realm, ns, "cqi", 1, (self, args) => Op_cqi(realm, args));
+        Binder.NamespaceOperation(realm, ns, "cqb", 1, (self, args) => Op_cqb(realm, args));
+        Binder.NamespaceOperation(realm, ns, "cqmin", 1, (self, args) => Op_cqmin(realm, args));
+        Binder.NamespaceOperation(realm, ns, "cqmax", 1, (self, args) => Op_cqmax(realm, args));
+        Binder.NamespaceOperation(realm, ns, "cm", 1, (self, args) => Op_cm(realm, args));
+        Binder.NamespaceOperation(realm, ns, "mm", 1, (self, args) => Op_mm(realm, args));
+        Binder.NamespaceOperation(realm, ns, "Q", 1, (self, args) => Op_Q(realm, args));
+        Binder.NamespaceOperation(realm, ns, "in", 1, (self, args) => Op_in(realm, args));
+        Binder.NamespaceOperation(realm, ns, "pt", 1, (self, args) => Op_pt(realm, args));
+        Binder.NamespaceOperation(realm, ns, "pc", 1, (self, args) => Op_pc(realm, args));
+        Binder.NamespaceOperation(realm, ns, "px", 1, (self, args) => Op_px(realm, args));
+        Binder.NamespaceOperation(realm, ns, "deg", 1, (self, args) => Op_deg(realm, args));
+        Binder.NamespaceOperation(realm, ns, "grad", 1, (self, args) => Op_grad(realm, args));
+        Binder.NamespaceOperation(realm, ns, "rad", 1, (self, args) => Op_rad(realm, args));
+        Binder.NamespaceOperation(realm, ns, "turn", 1, (self, args) => Op_turn(realm, args));
+        Binder.NamespaceOperation(realm, ns, "s", 1, (self, args) => Op_s(realm, args));
+        Binder.NamespaceOperation(realm, ns, "ms", 1, (self, args) => Op_ms(realm, args));
+        Binder.NamespaceOperation(realm, ns, "Hz", 1, (self, args) => Op_Hz(realm, args));
+        Binder.NamespaceOperation(realm, ns, "kHz", 1, (self, args) => Op_kHz(realm, args));
+        Binder.NamespaceOperation(realm, ns, "dpi", 1, (self, args) => Op_dpi(realm, args));
+        Binder.NamespaceOperation(realm, ns, "dpcm", 1, (self, args) => Op_dpcm(realm, args));
+        Binder.NamespaceOperation(realm, ns, "dppx", 1, (self, args) => Op_dppx(realm, args));
+        Binder.NamespaceOperation(realm, ns, "fr", 1, (self, args) => Op_fr(realm, args));
     }
 
     private static JsValue Op_escape(WebRealm realm, System.ReadOnlySpan<JsValue> args)
@@ -73,6 +136,1077 @@ internal static class CSSJs
             }
             default:
                 throw Binder.TooFew("CSS.RegisterProperty", "RegisterProperty(PropertyDefinition definition)", 1, n);
+        }
+    }
+
+    private static JsValue Op_number(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Number", "Number(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Number", "Number(double value)", "value");
+            return Out.Platform(realm, CSS.Number(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Number", "Number(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_percent(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Percent", "Percent(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Percent", "Percent(double value)", "value");
+            return Out.Platform(realm, CSS.Percent(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Percent", "Percent(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_cap(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Cap", "Cap(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Cap", "Cap(double value)", "value");
+            return Out.Platform(realm, CSS.Cap(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Cap", "Cap(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_ch(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Ch", "Ch(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Ch", "Ch(double value)", "value");
+            return Out.Platform(realm, CSS.Ch(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Ch", "Ch(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_em(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Em", "Em(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Em", "Em(double value)", "value");
+            return Out.Platform(realm, CSS.Em(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Em", "Em(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_ex(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Ex", "Ex(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Ex", "Ex(double value)", "value");
+            return Out.Platform(realm, CSS.Ex(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Ex", "Ex(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_ic(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Ic", "Ic(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Ic", "Ic(double value)", "value");
+            return Out.Platform(realm, CSS.Ic(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Ic", "Ic(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_lh(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Lh", "Lh(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Lh", "Lh(double value)", "value");
+            return Out.Platform(realm, CSS.Lh(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Lh", "Lh(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_rcap(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Rcap", "Rcap(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Rcap", "Rcap(double value)", "value");
+            return Out.Platform(realm, CSS.Rcap(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Rcap", "Rcap(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_rch(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Rch", "Rch(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Rch", "Rch(double value)", "value");
+            return Out.Platform(realm, CSS.Rch(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Rch", "Rch(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_rem(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Rem", "Rem(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Rem", "Rem(double value)", "value");
+            return Out.Platform(realm, CSS.Rem(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Rem", "Rem(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_rex(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Rex", "Rex(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Rex", "Rex(double value)", "value");
+            return Out.Platform(realm, CSS.Rex(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Rex", "Rex(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_ric(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Ric", "Ric(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Ric", "Ric(double value)", "value");
+            return Out.Platform(realm, CSS.Ric(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Ric", "Ric(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_rlh(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Rlh", "Rlh(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Rlh", "Rlh(double value)", "value");
+            return Out.Platform(realm, CSS.Rlh(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Rlh", "Rlh(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_vw(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Vw", "Vw(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Vw", "Vw(double value)", "value");
+            return Out.Platform(realm, CSS.Vw(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Vw", "Vw(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_vh(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Vh", "Vh(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Vh", "Vh(double value)", "value");
+            return Out.Platform(realm, CSS.Vh(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Vh", "Vh(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_vi(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Vi", "Vi(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Vi", "Vi(double value)", "value");
+            return Out.Platform(realm, CSS.Vi(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Vi", "Vi(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_vb(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Vb", "Vb(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Vb", "Vb(double value)", "value");
+            return Out.Platform(realm, CSS.Vb(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Vb", "Vb(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_vmin(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Vmin", "Vmin(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Vmin", "Vmin(double value)", "value");
+            return Out.Platform(realm, CSS.Vmin(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Vmin", "Vmin(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_vmax(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Vmax", "Vmax(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Vmax", "Vmax(double value)", "value");
+            return Out.Platform(realm, CSS.Vmax(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Vmax", "Vmax(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_svw(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Svw", "Svw(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Svw", "Svw(double value)", "value");
+            return Out.Platform(realm, CSS.Svw(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Svw", "Svw(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_svh(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Svh", "Svh(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Svh", "Svh(double value)", "value");
+            return Out.Platform(realm, CSS.Svh(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Svh", "Svh(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_svi(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Svi", "Svi(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Svi", "Svi(double value)", "value");
+            return Out.Platform(realm, CSS.Svi(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Svi", "Svi(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_svb(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Svb", "Svb(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Svb", "Svb(double value)", "value");
+            return Out.Platform(realm, CSS.Svb(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Svb", "Svb(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_svmin(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Svmin", "Svmin(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Svmin", "Svmin(double value)", "value");
+            return Out.Platform(realm, CSS.Svmin(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Svmin", "Svmin(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_svmax(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Svmax", "Svmax(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Svmax", "Svmax(double value)", "value");
+            return Out.Platform(realm, CSS.Svmax(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Svmax", "Svmax(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_lvw(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Lvw", "Lvw(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Lvw", "Lvw(double value)", "value");
+            return Out.Platform(realm, CSS.Lvw(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Lvw", "Lvw(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_lvh(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Lvh", "Lvh(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Lvh", "Lvh(double value)", "value");
+            return Out.Platform(realm, CSS.Lvh(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Lvh", "Lvh(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_lvi(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Lvi", "Lvi(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Lvi", "Lvi(double value)", "value");
+            return Out.Platform(realm, CSS.Lvi(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Lvi", "Lvi(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_lvb(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Lvb", "Lvb(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Lvb", "Lvb(double value)", "value");
+            return Out.Platform(realm, CSS.Lvb(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Lvb", "Lvb(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_lvmin(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Lvmin", "Lvmin(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Lvmin", "Lvmin(double value)", "value");
+            return Out.Platform(realm, CSS.Lvmin(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Lvmin", "Lvmin(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_lvmax(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Lvmax", "Lvmax(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Lvmax", "Lvmax(double value)", "value");
+            return Out.Platform(realm, CSS.Lvmax(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Lvmax", "Lvmax(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_dvw(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Dvw", "Dvw(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Dvw", "Dvw(double value)", "value");
+            return Out.Platform(realm, CSS.Dvw(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Dvw", "Dvw(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_dvh(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Dvh", "Dvh(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Dvh", "Dvh(double value)", "value");
+            return Out.Platform(realm, CSS.Dvh(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Dvh", "Dvh(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_dvi(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Dvi", "Dvi(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Dvi", "Dvi(double value)", "value");
+            return Out.Platform(realm, CSS.Dvi(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Dvi", "Dvi(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_dvb(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Dvb", "Dvb(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Dvb", "Dvb(double value)", "value");
+            return Out.Platform(realm, CSS.Dvb(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Dvb", "Dvb(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_dvmin(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Dvmin", "Dvmin(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Dvmin", "Dvmin(double value)", "value");
+            return Out.Platform(realm, CSS.Dvmin(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Dvmin", "Dvmin(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_dvmax(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Dvmax", "Dvmax(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Dvmax", "Dvmax(double value)", "value");
+            return Out.Platform(realm, CSS.Dvmax(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Dvmax", "Dvmax(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_cqw(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Cqw", "Cqw(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Cqw", "Cqw(double value)", "value");
+            return Out.Platform(realm, CSS.Cqw(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Cqw", "Cqw(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_cqh(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Cqh", "Cqh(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Cqh", "Cqh(double value)", "value");
+            return Out.Platform(realm, CSS.Cqh(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Cqh", "Cqh(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_cqi(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Cqi", "Cqi(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Cqi", "Cqi(double value)", "value");
+            return Out.Platform(realm, CSS.Cqi(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Cqi", "Cqi(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_cqb(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Cqb", "Cqb(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Cqb", "Cqb(double value)", "value");
+            return Out.Platform(realm, CSS.Cqb(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Cqb", "Cqb(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_cqmin(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Cqmin", "Cqmin(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Cqmin", "Cqmin(double value)", "value");
+            return Out.Platform(realm, CSS.Cqmin(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Cqmin", "Cqmin(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_cqmax(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Cqmax", "Cqmax(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Cqmax", "Cqmax(double value)", "value");
+            return Out.Platform(realm, CSS.Cqmax(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Cqmax", "Cqmax(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_cm(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Cm", "Cm(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Cm", "Cm(double value)", "value");
+            return Out.Platform(realm, CSS.Cm(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Cm", "Cm(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_mm(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Mm", "Mm(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Mm", "Mm(double value)", "value");
+            return Out.Platform(realm, CSS.Mm(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Mm", "Mm(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_Q(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Q", "Q(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Q", "Q(double value)", "value");
+            return Out.Platform(realm, CSS.Q(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Q", "Q(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_in(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.In", "In(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.In", "In(double value)", "value");
+            return Out.Platform(realm, CSS.In(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.In", "In(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_pt(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Pt", "Pt(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Pt", "Pt(double value)", "value");
+            return Out.Platform(realm, CSS.Pt(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Pt", "Pt(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_pc(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Pc", "Pc(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Pc", "Pc(double value)", "value");
+            return Out.Platform(realm, CSS.Pc(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Pc", "Pc(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_px(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Px", "Px(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Px", "Px(double value)", "value");
+            return Out.Platform(realm, CSS.Px(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Px", "Px(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_deg(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Deg", "Deg(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Deg", "Deg(double value)", "value");
+            return Out.Platform(realm, CSS.Deg(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Deg", "Deg(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_grad(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Grad", "Grad(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Grad", "Grad(double value)", "value");
+            return Out.Platform(realm, CSS.Grad(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Grad", "Grad(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_rad(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Rad", "Rad(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Rad", "Rad(double value)", "value");
+            return Out.Platform(realm, CSS.Rad(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Rad", "Rad(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_turn(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Turn", "Turn(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Turn", "Turn(double value)", "value");
+            return Out.Platform(realm, CSS.Turn(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Turn", "Turn(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_s(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.S", "S(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.S", "S(double value)", "value");
+            return Out.Platform(realm, CSS.S(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.S", "S(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_ms(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Ms", "Ms(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Ms", "Ms(double value)", "value");
+            return Out.Platform(realm, CSS.Ms(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Ms", "Ms(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_Hz(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Hz", "Hz(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Hz", "Hz(double value)", "value");
+            return Out.Platform(realm, CSS.Hz(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Hz", "Hz(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_kHz(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.KHz", "KHz(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.KHz", "KHz(double value)", "value");
+            return Out.Platform(realm, CSS.KHz(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.KHz", "KHz(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_dpi(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Dpi", "Dpi(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Dpi", "Dpi(double value)", "value");
+            return Out.Platform(realm, CSS.Dpi(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Dpi", "Dpi(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_dpcm(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Dpcm", "Dpcm(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Dpcm", "Dpcm(double value)", "value");
+            return Out.Platform(realm, CSS.Dpcm(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Dpcm", "Dpcm(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_dppx(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Dppx", "Dppx(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Dppx", "Dppx(double value)", "value");
+            return Out.Platform(realm, CSS.Dppx(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Dppx", "Dppx(double value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_fr(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Fr", "Fr(double value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Fr", "Fr(double value)", "value");
+            return Out.Platform(realm, CSS.Fr(Conv.Double(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Fr", "Fr(double value)", 1, n);
         }
     }
 }

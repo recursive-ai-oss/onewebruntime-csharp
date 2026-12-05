@@ -30,7 +30,7 @@
     <PackageId>$(MSBuildProjectName)</PackageId>
     <IsPackable>true</IsPackable>
     <!-- The one place the package version lives. All packages of the library ship with the same version. -->
-    <Version>0.1.0-preview.2</Version>
+    <Version>0.1.0-preview.3</Version>
     <Authors>Recursive AI, LLC</Authors>
     <Company>Recursive AI, LLC</Company>
     <Copyright>Copyright (c) Recursive AI, LLC</Copyright>

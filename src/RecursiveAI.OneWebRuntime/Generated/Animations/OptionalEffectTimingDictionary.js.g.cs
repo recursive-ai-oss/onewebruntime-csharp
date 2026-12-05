@@ -26,7 +26,7 @@ internal static class OptionalEffectTimingJs
         {
             Delay = m0.IsUndefined ? default(double?) : (double?)Conv.Double(a.Sub("delay"), m0),
             Direction = m1.IsUndefined ? default(PlaybackDirection?) : (PlaybackDirection?)Conv.Enum<PlaybackDirection>(a.Sub("direction"), m1, PlaybackDirectionExtensions.TryParse, "PlaybackDirection"),
-            Duration = m2.IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<double, string>?) : (RecursiveAI.OneWebRuntime.Union<double, string>?)JsUnions.U5(a.Sub("duration"), m2),
+            Duration = m2.IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<double, string>?) : (RecursiveAI.OneWebRuntime.Union<double, string>?)JsUnions.U7(a.Sub("duration"), m2),
             Easing = m3.IsUndefined ? default(string?) : (string?)Conv.DomString(a.Sub("easing"), m3),
             EndDelay = m4.IsUndefined ? default(double?) : (double?)Conv.Double(a.Sub("endDelay"), m4),
             Fill = m5.IsUndefined ? default(FillMode?) : (FillMode?)Conv.Enum<FillMode>(a.Sub("fill"), m5, FillModeExtensions.TryParse, "FillMode"),
@@ -49,7 +49,7 @@ internal static class OptionalEffectTimingJs
         }
         if (value.Duration is { } m2)
         {
-            realm.Js.DefineData(obj, "duration", JsUnions.O5(realm, m2));
+            realm.Js.DefineData(obj, "duration", JsUnions.O7(realm, m2));
         }
         if (value.Easing is { } m3)
         {

@@ -1,8 +1,8 @@
 name: ci
 
+# Private repository: every run costs paid minutes. Tests run on self-hosted test machines that post commit statuses matrix/<job> and matrix.
 on:
-  push:
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read

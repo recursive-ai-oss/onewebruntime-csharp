@@ -10,6 +10,42 @@
       "filesFullyPassing": 14,
       "subtestsPassed": 504
     },
+    "css/css-typed-om": {
+      "filesFullyPassing": 266,
+      "subtestsPassed": 12054
+    },
+    "css/css-typed-om/stylevalue-normalization": {
+      "filesFullyPassing": 3,
+      "subtestsPassed": 52
+    },
+    "css/css-typed-om/stylevalue-objects": {
+      "filesFullyPassing": 4,
+      "subtestsPassed": 21
+    },
+    "css/css-typed-om/stylevalue-serialization": {
+      "filesFullyPassing": 4,
+      "subtestsPassed": 58
+    },
+    "css/css-typed-om/stylevalue-subclasses": {
+      "filesFullyPassing": 25,
+      "subtestsPassed": 392
+    },
+    "css/css-typed-om/the-stylepropertymap/computed": {
+      "filesFullyPassing": 9,
+      "subtestsPassed": 41
+    },
+    "css/css-typed-om/the-stylepropertymap/declared": {
+      "filesFullyPassing": 14,
+      "subtestsPassed": 94
+    },
+    "css/css-typed-om/the-stylepropertymap/inline": {
+      "filesFullyPassing": 13,
+      "subtestsPassed": 96
+    },
+    "css/css-typed-om/the-stylepropertymap/properties": {
+      "filesFullyPassing": 172,
+      "subtestsPassed": 10953
+    },
     "css/cssom": {
       "filesFullyPassing": 135,
       "subtestsPassed": 2518

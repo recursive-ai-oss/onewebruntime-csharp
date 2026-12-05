@@ -25,6 +25,7 @@ internal static class CSSStyleRuleJs
         created = iface;
         Binder.Attribute(realm, iface, "selectorText", self => Out.Str(((CSSStyleRule)self.Target).SelectorText), (self, value) => ((CSSStyleRule)self.Target).SelectorText = Conv.DomString(new Arg(realm, "CSSStyleRule.SelectorText", "SelectorText { set; }", "selectorText"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "style", self => Out.Platform(realm, ((CSSStyleRule)self.Target).Style), (self, value) => { var target = Out.Platform(realm, ((CSSStyleRule)self.Target).Style); if (target.AsObject is { } forwardTo) { realm.Js.Set(forwardTo, "cssText", value); } }, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "styleMap", self => Out.Platform(realm, ((CSSStyleRule)self.Target).StyleMap), null, JsExtendedAttributes.None);
         return iface;
     }
 }

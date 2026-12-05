@@ -1,6 +1,19 @@
 <main class="page">
   <h1 class="title">JavaScript components</h1>
   <p class="sub">A Lit component and a vanilla custom element from npm, inside a OneApp window.</p>
-  <div id="stage"></div>
-  <p class="status" id="status">starting</p>
+  <div id="stage">
+    <owr-counter-card ref="{Card}" id="card" heading="{Heading}" theme="{Theme}" step="2" on:count-change="OnCountChange">
+      <p id="note">Body slot</p>
+    </owr-counter-card>
+    <tab-container ref="{Tabs}" id="tabs" on:tab-container-changed="OnTabChanged" on:tab-container-change="OnTabChange">
+      <button type="button" id="tab-one" role="tab" aria-selected="true">Overview</button>
+      <button type="button" id="tab-two" role="tab" tabindex="-1">Details</button>
+      <button type="button" id="tab-three" role="tab" tabindex="-1">Notes</button>
+      <div role="tabpanel" aria-labelledby="tab-one"><p>First panel</p></div>
+      <div role="tabpanel" aria-labelledby="tab-two" hidden><p>Second panel</p></div>
+      <div role="tabpanel" aria-labelledby="tab-three" hidden><ul id="notes"><li>alpha</li><li>beta</li></ul></div>
+    </tab-container>
+    <label id="name-row">Heading <input id="name" type="text" placeholder="Type a heading" bind:value="Typed"></label>
+  </div>
+  <p class="status" id="status">{Status}</p>
 </main>

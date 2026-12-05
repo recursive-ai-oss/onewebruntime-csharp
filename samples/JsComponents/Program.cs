@@ -41,6 +41,14 @@ if (headless || capture is not null)
     {
         app.Capture().SavePng(Path.Combine(capture, "2-after-tour.png"));
     }
+    foreach (string line in Tour.RunGreeting(app))
+    {
+        Console.WriteLine(line);
+    }
+    if (capture is not null)
+    {
+        app.Capture().SavePng(Path.Combine(capture, "3-greeting.png"));
+    }
     return 0;
 }
 
