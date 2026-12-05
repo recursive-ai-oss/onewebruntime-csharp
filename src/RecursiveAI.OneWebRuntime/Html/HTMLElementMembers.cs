@@ -243,7 +243,7 @@ public partial class HTMLElement
     /// </summary>
     protected virtual partial string InnerTextCore
     {
-        get => Ctx.Seams.Page.RenderedText(this) ?? TextContent ?? string.Empty;
+        get => Ctx.Seams.Page.RenderedText(this) ?? InnerTextCollection.Collect(this) ?? TextContent ?? string.Empty;
         set => ReplaceWithTextAndBreaks(this, value);
     }
 
