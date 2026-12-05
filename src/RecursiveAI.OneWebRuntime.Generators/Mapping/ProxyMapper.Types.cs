@@ -285,7 +285,7 @@ internal sealed partial class ProxyMapper
                 var sym = ResolveTypeEntity(ctx.Scope, r.Name);
                 if (sym == null || sym.Declarations.Count == 0 || !sym.Declarations.All(d => d.Node is InterfaceDeclaration || d.Node is ClassDeclaration || d.Node is TypeAliasDeclaration ta && ta.Type is ObjectType)) return false;
                 var leaf = new List<MemberSource>();
-                GatherSources(sym, r.Arguments, ctx, leaf, 0);
+                GatherSources(sym, r.Arguments, captured, leaf, 0);
                 leaves.Add(leaf);
                 return true;
             }
@@ -322,6 +322,9 @@ internal sealed partial class ProxyMapper
         foreach (var name in ctx.Env.Keys.OrderBy(n => n, StringComparer.Ordinal))
             if (UsesName(x, name)) used.Add(name);
         var captured = ctx.Clone();
+        // Rule: the record is generic over the parameters it uses and its members are typed with those parameters; the arguments of this first use
+        // (an exported alias is first mapped with its defaults) only make the text of this reference, built below from ctx.
+        foreach (string n in used) captured.Env[n] = CsT.Of(n);
         if (!_declByKey.TryGetValue(x, out var decl))
         {
             foreach (var part in real)
@@ -335,7 +338,7 @@ internal sealed partial class ProxyMapper
                 {
                     var sym = ResolveTypeEntity(ctx.Scope, r.Name);
                     if (sym == null || !sym.Declarations.All(d => d.Node is InterfaceDeclaration || d.Node is ClassDeclaration || d.Node is TypeAliasDeclaration ta && ta.Type is ObjectType) || sym.Declarations.Count == 0) return Fb("intersection type");
-                    GatherSources(sym, r.Arguments, ctx, sources, 0);
+                    GatherSources(sym, r.Arguments, captured, sources, 0);
                 }
                 else if (part is ConditionalType cp)
                 {

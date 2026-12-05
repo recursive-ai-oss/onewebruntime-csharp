@@ -547,6 +547,9 @@ internal sealed partial class ProxyMapper
             var pt = MapType(ptype, local, true);
             local.Hint = savedHint;
             if (pt.IsVoid || pt.IsNullish) pt = Fb("parameter of type void or null");
+            // Rule: a parameter of type `Record<string, any>` stands for any object (Svelte's `unmount(component: Record<string, any>)` takes what
+            // `mount` returned), so a script object is accepted as well as a dictionary.
+            if (pt.Text == s_anyRecordText) pt = new CsT { Text = "global::RecursiveAI.OneWebRuntime.Union<" + s_anyRecordText + ", " + JsValueText + ">" };
             bool optional = p.Optional;
             if (optional) sawOptional = true;
             else if (sawOptional && !p.Rest) { optional = true; } // C# requires optional parameters last
@@ -573,6 +576,8 @@ internal sealed partial class ProxyMapper
         }
         return m;
     }
+
+    private static readonly string s_anyRecordText = "global::System.Collections.Generic.IReadOnlyDictionary<string, " + JsValueText + ">";
 
     private TsType LiftAnyArguments(TsType t, TypeCtx scopeCtx, CsDecl owner, List<string> tpNames, ref TypeCtx local, TypeCtx original)
     {

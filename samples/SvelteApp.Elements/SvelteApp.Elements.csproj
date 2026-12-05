@@ -31,7 +31,7 @@
     <!-- The app's own module is not on npm: its declarations go to the proxy generator the same way a resolved package's do. -->
     <JsPackageDeclaration Include="js/owr/types/**/*.d.ts" />
     <JsPackageIndex Include="js/owr/packages.json" />
-    <JsPackageOptions Include="owr-svelte-app" ProxyNamespace="SvelteApp.Components" ProxyFacade="AppModule" />
+    <JsPackageOptions Include="owr-svelte-app" ProxyNamespace="SvelteApp.Svelte" ProxyFacade="AppModule" />
   </ItemGroup>
 
   <ItemGroup>

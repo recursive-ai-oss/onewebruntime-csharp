@@ -51,7 +51,7 @@ public sealed class SvelteAppHost : IDisposable
     {
         var log = new List<string>();
         var shell = new Shell();
-        var web = new OneAppWebRuntime(new OneAppWebRuntimeOptions { Url = BaseUrl, Assets = typeof(SvelteApp.Components.AppModule).Assembly, Console = new LogConsole(log) });
+        var web = new OneAppWebRuntime(new OneAppWebRuntimeOptions { Url = BaseUrl, Assets = typeof(SvelteApp.Svelte.AppModule).Assembly, Console = new LogConsole(log) });
         AppHost host = new AppOptions(shell)
         {
             Title = "Svelte",
