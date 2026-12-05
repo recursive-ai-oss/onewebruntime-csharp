@@ -15,8 +15,9 @@ internal static class Program
     private const string Usage = """
         oracle: Chrome for Testing traces and pixels, and the web-platform-tests runner.
 
-          trace run     --trace <file.json> --out <dir> [chrome options]     run a trace on Chrome; writes <name>.log.json and captures
+          trace run     --trace <file.json> --out <dir> [--engine owr] [chrome options]   run a trace on Chrome (or on our engine with --engine owr); writes <name>.log.json and captures
           trace compare <expected.log.json> <actual.log.json> [--tolerance <px>]   step-by-step diff; exit 1 when they diverge
+          capture       --root <dir> --page </path> --viewport <W>x<H> [--dpr <n>] [--move <x>,<y>] --out <prefix>   our engine only: PNG of the page (and after a pointer move)
           pixeldiff     <expected.png> <actual.png> [--out <diff.png>] [--threshold <0..255>]   exit 1 when pixels differ
           wpt discover  --wpt <checkout> --dir <area> [--dir <area> ...] [--json <file>]
           wpt run       --wpt <checkout> --dir <area> [--dir ...] --out <report.json> [--filter <text>] [--limit <n>] [chrome options]
@@ -38,6 +39,7 @@ internal static class Program
             {
                 ("trace", "run") => await TraceRun(a, cts.Token).ConfigureAwait(false),
                 ("trace", "compare") => TraceCompare(a),
+                ("capture", _) => await CaptureCommand(a, cts.Token).ConfigureAwait(false),
                 ("pixeldiff", _) => PixelDiffCommand(a),
                 ("wpt", "discover") => WptDiscover(a),
                 ("wpt", "run") => await WptRun(a, cts.Token).ConfigureAwait(false),
@@ -74,11 +76,14 @@ internal static class Program
     {
         Trace trace = Trace.Load(a.Req("--trace"));
         string outDir = a.Req("--out");
-        await using ChromeAdapter chrome = await StartChrome(a, ct).ConfigureAwait(false);
-        TraceLog log = await TraceRunner.RunAsync(trace, chrome, outDir, ct).ConfigureAwait(false);
+        // --engine owr runs the trace on our engine instead of Chrome for Testing.
+        IEngineAdapter engine = a.Opt("--engine") == "owr" ? new OwrEngineAdapter() : await StartChrome(a, ct).ConfigureAwait(false);
+        await using IEngineAdapter adapter = engine;
+        TraceLog log = await TraceRunner.RunAsync(trace, adapter, outDir, ct).ConfigureAwait(false);
         string file = Path.Combine(outDir, trace.Name + ".log.json");
         log.Save(file);
-        Console.Out.WriteLine($"{log.Entries.Count} steps on {chrome.Name} -> {file}");
+        Console.Out.WriteLine($"{log.Entries.Count} steps on {adapter.Name} -> {file}");
+        if (adapter is OwrEngineAdapter owr && owr.Console.Count > 0) { File.WriteAllLines(Path.Combine(outDir, trace.Name + ".console.txt"), owr.Console); }
         return log.Entries.Any(e => e?["error"] is not null) ? 1 : 0;
     }
 
@@ -89,6 +94,31 @@ internal static class Program
         List<Divergence> d = Comparator.Compare(TraceLog.Load(p[0]), TraceLog.Load(p[1]), o);
         Console.Out.WriteLine(Comparator.Format(d));
         return d.Count == 0 ? 0 : 1;
+    }
+
+    // Opens a page on our engine, optionally moves the pointer, and writes the viewport as PNGs: <out>.initial.png and <out>.moved.png.
+    // For pages whose script needs bindings the engine does not have yet, so the trace runner's observations cannot run.
+    private static async Task<int> CaptureCommand(Args a, CancellationToken ct)
+    {
+        string[] size = a.Req("--viewport").Split('x');
+        int w = int.Parse(size[0], System.Globalization.CultureInfo.InvariantCulture), h = int.Parse(size[1], System.Globalization.CultureInfo.InvariantCulture);
+        double dpr = double.Parse(a.Opt("--dpr") ?? "1", System.Globalization.CultureInfo.InvariantCulture);
+        PageSpec spec = new(new DirectoryResolver(a.Req("--root")), a.Req("--page"), w, h, dpr, []);
+        string prefix = a.Req("--out");
+        await using OwrEngineAdapter engine = new();
+        IEnginePage page = await engine.OpenPageAsync(spec, ct).ConfigureAwait(false);
+        await using (page.ConfigureAwait(false))
+        {
+            File.WriteAllBytes(prefix + ".initial.png", Png.Encode(await page.CaptureAsync(ct).ConfigureAwait(false)));
+            if (a.Opt("--move") is string m)
+            {
+                string[] xy = m.Split(',');
+                await page.DispatchAsync(new MouseInput(MouseKind.Move, double.Parse(xy[0], System.Globalization.CultureInfo.InvariantCulture), double.Parse(xy[1], System.Globalization.CultureInfo.InvariantCulture), 0, 0, 0, Modifiers.None), ct).ConfigureAwait(false);
+                File.WriteAllBytes(prefix + ".moved.png", Png.Encode(await page.CaptureAsync(ct).ConfigureAwait(false)));
+            }
+        }
+        foreach (string line in engine.Console) { Console.Error.WriteLine(line); }
+        return 0;
     }
 
     private static int PixelDiffCommand(Args a)
@@ -175,7 +205,7 @@ internal sealed class Args
     // Arguments that are not options or option values, after the first `skip` words.
     internal List<string> Positional(int skip)
     {
-        string[] withValue = ["--out", "--threshold", "--tolerance", "--trace", "--wpt", "--dir", "--json", "--chrome", "--driver", "--fontconfig", "--work", "--filter", "--limit", "--report", "--floors"];
+        string[] withValue = ["--out", "--root", "--page", "--viewport", "--dpr", "--move", "--threshold", "--tolerance", "--engine", "--trace", "--wpt", "--dir", "--json", "--chrome", "--driver", "--fontconfig", "--work", "--filter", "--limit", "--report", "--floors"];
         List<string> r = [];
         for (int i = skip; i < Words.Length; i++)
         {

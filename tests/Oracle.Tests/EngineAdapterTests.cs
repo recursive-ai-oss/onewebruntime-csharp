@@ -1,4 +1,7 @@
 using System.Collections.Generic;
+using RecursiveAI.OneHtml;
+using RecursiveAI.OneHtml.Events;
+using RecursiveAI.OneHtml.Mutation;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -25,7 +28,7 @@ public sealed class EngineAdapterTests
     }
 
     private static async Task<IEnginePage> Open(Files files, params string[] init) =>
-        await new OwrEngineAdapter().OpenPageAsync(new PageSpec(files, "/page.html", 800, 600, 1, init), CancellationToken.None);
+        await new OwrEngineAdapter().OpenPageAsync(new PageSpec(files, "/page.html", 200, 120, 1, init), CancellationToken.None);
 
     [Fact]
     public async Task Init_inline_and_external_scripts_run_in_document_order_then_deferred()
@@ -52,11 +55,64 @@ public sealed class EngineAdapterTests
         await Assert.ThrowsAsync<PageScriptException>(() => page.EvaluateAsync("Promise.reject(new Error('no'))", CancellationToken.None));
     }
 
+    private const string Boxes = "<!doctype html><html><head><style>html,body{margin:0}#r{width:100px;height:50px;background:#f00}#g{width:100px;height:50px;background:#0a0}</style></head><body><div id=r></div><div id=g></div></body></html>";
+
+    private static MutableNode ById(OwrEnginePage page, string id)
+    {
+        var stack = new Stack<MutableNode>();
+        stack.Push(page.Context.Document!.Root);
+        while (stack.Count > 0)
+        {
+            MutableNode n = stack.Pop();
+            if (n.Kind == NodeKind.Element && n.GetAttribute("id") == id)
+            {
+                return n;
+            }
+            for (MutableNode c = n.FirstChild; !c.IsNull; c = c.NextSibling)
+            {
+                stack.Push(c);
+            }
+        }
+        return default;
+    }
+
+    private static byte[] Px(PixelBuffer b, int x, int y) => b.Rgba[(((y * b.Width) + x) * 4)..(((y * b.Width) + x) * 4 + 4)];
+
     [Fact]
-    public async Task A_missing_page_and_unwired_input_are_reported()
+    public async Task A_capture_shows_the_laid_out_page_at_the_viewport_size()
+    {
+        await using var page = await Open(new Files().Add("/page.html", Boxes));
+        PixelBuffer shot = await page.CaptureAsync(CancellationToken.None);
+        Assert.Equal((200, 120), (shot.Width, shot.Height));
+        Assert.Equal(new byte[] { 255, 0, 0, 255 }, Px(shot, 10, 10));
+        Assert.Equal(new byte[] { 0, 170, 0, 255 }, Px(shot, 10, 70));
+        Assert.Equal(new byte[] { 255, 255, 255, 255 }, Px(shot, 150, 10));
+    }
+
+    [Fact]
+    public async Task Pointer_input_hits_the_element_under_it_and_reaches_its_listeners_in_ui_events_order()
+    {
+        await using var raw = await Open(new Files().Add("/page.html", Boxes));
+        var page = (OwrEnginePage)raw;
+        var log = new List<string>();
+        MutableNode red = ById(page, "r");
+        MutableNode green = ById(page, "g");
+        foreach (string type in new[] { "pointermove", "mousemove", "pointerdown", "mousedown", "pointerup", "mouseup", "click" })
+        {
+            string t = type;
+            red.AddEventListener(t, _ => log.Add("red:" + t));
+            green.AddEventListener(t, _ => log.Add("green:" + t));
+        }
+        await page.DispatchAsync(new MouseInput(MouseKind.Move, 10, 10, 0, 0, 0, Modifiers.None), CancellationToken.None);
+        await page.DispatchAsync(new MouseInput(MouseKind.Down, 10, 10, 0, 1, 1, Modifiers.None), CancellationToken.None);
+        await page.DispatchAsync(new MouseInput(MouseKind.Up, 10, 10, 0, 0, 1, Modifiers.None), CancellationToken.None);
+        await page.DispatchAsync(new MouseInput(MouseKind.Down, 10, 70, 0, 1, 1, Modifiers.None), CancellationToken.None);
+        Assert.Equal(["red:pointermove", "red:mousemove", "red:pointerdown", "red:mousedown", "red:pointerup", "red:mouseup", "red:click", "green:pointerdown", "green:mousedown"], log);
+    }
+
+    [Fact]
+    public async Task A_missing_page_is_reported()
     {
         await Assert.ThrowsAsync<PageScriptException>(() => Open(new Files()));
-        await using var page = await Open(new Files().Add("/page.html", "<body></body>"));
-        await Assert.ThrowsAsync<System.NotSupportedException>(() => page.CaptureAsync(CancellationToken.None));
     }
 }
