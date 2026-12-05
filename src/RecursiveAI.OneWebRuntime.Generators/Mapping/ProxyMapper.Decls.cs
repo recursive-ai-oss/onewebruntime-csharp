@@ -196,7 +196,7 @@ internal sealed partial class ProxyMapper
         if (!_declByKey.TryGetValue(sym, out var decl))
         {
             if (_result.Types.Count >= _options.MaxTypes) return Fb("type limit reached");
-            decl = new CsDecl { Name = AllocateTypeName(sym.Name) };
+            decl = new CsDecl { Name = AllocateTypeName(sym.Name, sym) };
             foreach (var tp in tps) if (!IsErased(tp)) decl.TypeParams.Add(GenericNameFor(sym, tp.Name));
             _declByKey[sym] = decl;
             _result.Types.Add(decl);

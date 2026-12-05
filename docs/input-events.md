@@ -89,7 +89,7 @@ gesture for scrolling only while a non-passive listener is on the path. The brid
 **IME composition.** The renderer fires `compositionupdate` and then `beforeinput` and `input` of each update, and keeps the preedit apart from
 the value: the element's `value` changes at the commit, and `InputBridge` does not read the field while `IsComposing`.
 
-Not done: `DragEvent` input, pointer lock.
+Drag and drop runs on these mouse events (`docs/clipboard.md`). Not done: `touch-action`, `pointerrawupdate`, pointer lock.
 
 ## web-platform-tests
 
@@ -109,7 +109,7 @@ Not done: `DragEvent` input, pointer lock.
 - **`touch-action`.** The renderer exposes no `touch-action`; the property is not parsed (`parsing/touch-action-*` also need `css/support`, which the fetch script does not take) and scrolling by touch is not driven.
 - **`click()` and keyboard clicks.** The synthetic `click` of `HTMLElement.click()` and of keyboard activation is a `MouseEvent`; Chrome fires a `PointerEvent` with `pointerId` -1 and an empty `pointerType`. OneHtml makes that event.
 - **Boundary events after removing or re-appending the last-over target** (`pointerevent_after_target_*`, `mouse_boundary_events_after_*`): the renderer does not yet fire the boundary events a removal implies at the next move.
-- **`pointerrawupdate`**, `pointerlock`, `DragEvent` (constructor), drag interaction, `TextEvent` and the `textInput` files, image maps, `SVG` elements made by `createElementNS` (they are plain `Element`s, so `onpointerdown` is `undefined`).
+- **`pointerrawupdate`**, `pointerlock`, `TextEvent` and the `textInput` files, image maps, `SVG` elements made by `createElementNS` (they are plain `Element`s, so `onpointerdown` is `undefined`).
 - **Timing.** `mousemove-action-interpolation` needs intermediate pointer positions during an action with a duration; the driver moves in one step.
 
 Floors only rise (`oracle wpt floors check`).

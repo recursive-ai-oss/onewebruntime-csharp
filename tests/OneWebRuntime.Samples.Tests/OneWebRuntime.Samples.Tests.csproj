@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Drives the samples headless, from C# through the generated proxies: JsComponents (a Lit component and a vanilla custom element) ReactApp (a React application, and React components rendered from C#) SolidApp (a Solid application, and Solid components and a signal driven from C#), VueApp, MaterialApp (Material Web components), ChartApp (Chart.js charts and a chart made from C#), SvelteApp (a Svelte application compiled during the build, and Svelte components mounted from C#), and D3App (d3 charts drawn by a page and from C#). -->
+  <!-- Drives the samples headless, from C# through the generated proxies: JsComponents (a Lit component and a vanilla custom element) ReactApp (a React application, and React components rendered from C#) SolidApp (a Solid application, and Solid components and a signal driven from C#), VueApp, MaterialApp (Material Web components), ChartApp (Chart.js charts and a chart made from C#), SvelteApp (a Svelte application compiled during the build, and Svelte components mounted from C#), D3App (d3 charts drawn by a page and from C#), and UtilitiesApp (a booking form with date-fns and Zod, and both libraries called from C#). -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsTestProject>true</IsTestProject>
@@ -18,6 +18,8 @@
     <ProjectReference Include="../../samples/SolidApp/SolidApp.csproj" />
     <ProjectReference Include="../../samples/SvelteApp/SvelteApp.csproj" />
     <ProjectReference Include="../../samples/VueApp/VueApp.csproj" />
+    <ProjectReference Include="../../samples/UtilitiesApp/UtilitiesApp.csproj" />
+    <ProjectReference Include="../../samples/UtilitiesApp/UtilitiesApp.csproj" />
     <ProjectReference Include="../../samples/RouterApp/RouterApp.csproj" />
   </ItemGroup>
 </Project>

@@ -26,6 +26,15 @@ public partial class Navigator
 
     private NavigatorInfo Info => Context.Host.Navigator;
 
+    private Clipboard.Clipboard? _clipboard;
+    private UserActivation? _userActivation;
+
+    /// <summary><c>navigator.clipboard</c> (Clipboard API §7): the host's clipboard, behind the permission and user activation checks.</summary>
+    public virtual partial Clipboard.Clipboard Clipboard => _clipboard ??= new Clipboard.Clipboard(Context);
+
+    /// <summary><c>navigator.userActivation</c> (HTML §6.4.5): whether the user has interacted with the page lately or ever.</summary>
+    public virtual partial UserActivation UserActivation => _userActivation ??= new UserActivation(Context.Dom!.Activation);
+
     /// <summary><c>navigator.storage</c>: persistence and quota of the origin's storage.</summary>
     public virtual partial StorageManager Storage => Context.DocumentStorage.Manager;
 

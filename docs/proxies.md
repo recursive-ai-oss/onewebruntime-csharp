@@ -114,7 +114,7 @@ Every call goes through the realm, so arguments convert by the rules of the web 
 | `T[]`, `ReadonlyArray<T>`, tuples up to 7, `Iterable<T>` | `IReadOnlyList<T>`, a value tuple, `IEnumerable<T>` |
 | `Set<T>`, `Map<K,V>`, `Record<K,V>`, `{ [k: string]: V }` | `IReadOnlySet<T>`, `IReadOnlyDictionary<K,V>` (keys `string` or `double`) |
 | `Promise<T>`, `PromiseLike<T>`, `Awaited<T>` | `Task<T>` (`Task` for `void`), the awaited type |
-| `Date`, `Error`, typed arrays, `ArrayBuffer`, `BufferSource` | `DateTimeOffset`, `Exception`, `Memory<T>` |
+| `Date`, `Error`, typed arrays, `ArrayBuffer`, `BufferSource` | `DateTimeOffset`, `Exception`, `Memory<T>`; a `Date` converts to and from `DateTimeOffset` and `DateTime` as an instant (`docs/utilities.md`) |
 | function types and callbacks (up to 16 parameters) | `Func<…>` / `Action<…>` |
 | `T \| undefined`, `T \| null`, optional members | `T?` (nullable) |
 | union of string literals | an enum with a spec-string map (`<Name>Js.ToJs` / `FromJs`) at the top of a member; `string` nested deeper |
@@ -134,6 +134,10 @@ Every call goes through the realm, so arguments convert by the rules of the web 
 | platform types (`HTMLElement`, `Event`, `AbortSignal`, …) | the generated web API type of that name |
 
 `Stats` of a run (types, members, typed, with `JsValue`, skipped, elements) are reported by `OWR010`.
+
+## Packages in one namespace
+
+Packages that generate into one namespace share the types they have in common. A declaration keeps one C# name across them: the name the first package gave it, found by its enclosing namespaces and its name as written (`_ZodType` and `ZodType` are two declarations that both read `ZodType`, so the second gets `ZodType2` in every package). A name another package gave to a different declaration is never reused, and a type is written once, by the first package that reaches it. Types with no declaration of their own (an inline object type, a string union) are shared by name.
 
 ## Types computed from a type parameter
 

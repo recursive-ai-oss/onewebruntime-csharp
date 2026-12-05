@@ -20,25 +20,19 @@ public partial class DataTransferItemList : RecursiveAI.OneWebRuntime.PlatformOb
 
     /// <summary>The IDL attribute <c>length</c> (read-only).</summary>
     public virtual partial uint Length { get; }
-    public virtual partial uint Length => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DataTransferItemList.Length");
 
     /// <summary>The IDL operation <c>add</c>.</summary>
     public virtual partial DataTransferItem? Add(string data, string type);
-    public virtual partial DataTransferItem? Add(string data, string type) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DataTransferItemList.Add");
 
     /// <summary>The IDL operation <c>add</c>.</summary>
     public virtual partial DataTransferItem? Add(global::RecursiveAI.OneWebRuntime.Files.File data);
-    public virtual partial DataTransferItem? Add(global::RecursiveAI.OneWebRuntime.Files.File data) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DataTransferItemList.Add");
 
     /// <summary>The IDL operation <c>remove</c>.</summary>
     public virtual partial void Remove(uint index);
-    public virtual partial void Remove(uint index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DataTransferItemList.Remove");
 
     /// <summary>The IDL operation <c>clear</c>.</summary>
     public virtual partial void Clear();
-    public virtual partial void Clear() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DataTransferItemList.Clear");
 
     /// <summary>The indexed property accessor.</summary>
     public virtual partial DataTransferItem this[uint index] { get; }
-    public virtual partial DataTransferItem this[uint index] { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DataTransferItemList.this"); }
 }

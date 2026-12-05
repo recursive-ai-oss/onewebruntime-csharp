@@ -20,9 +20,7 @@ public partial class UserActivation : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>hasBeenActive</c> (read-only).</summary>
     public virtual partial bool HasBeenActive { get; }
-    public virtual partial bool HasBeenActive => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("UserActivation.HasBeenActive");
 
     /// <summary>The IDL attribute <c>isActive</c> (read-only).</summary>
     public virtual partial bool IsActive { get; }
-    public virtual partial bool IsActive => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("UserActivation.IsActive");
 }

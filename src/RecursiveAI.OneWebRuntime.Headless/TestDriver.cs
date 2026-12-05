@@ -353,6 +353,28 @@ public class PageTestDriver : ITestDriver
     }
 
     /// <inheritdoc/>
+    public virtual Task SetPermissionAsync(string name, string state)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        ArgumentNullException.ThrowIfNull(state);
+        if (_page.PermissionStore is not { } store)
+        {
+            throw new NotSupportedException("set_permission() needs the page's own permission store; the options named another.");
+        }
+
+        store.Set(name, state switch
+        {
+            "granted" => RecursiveAI.OneWebRuntime.Host.PermissionState.Granted,
+            "prompt" => RecursiveAI.OneWebRuntime.Host.PermissionState.Prompt,
+            _ => RecursiveAI.OneWebRuntime.Host.PermissionState.Denied,
+        });
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc/>
+    public virtual Task BlessAsync(string intent) => OnUserTask(() => _page.Script.NotifyUserActivation());
+
+    /// <inheritdoc/>
     public virtual Task ClickAsync(Element element, double x, double y)
     {
         ArgumentNullException.ThrowIfNull(element);

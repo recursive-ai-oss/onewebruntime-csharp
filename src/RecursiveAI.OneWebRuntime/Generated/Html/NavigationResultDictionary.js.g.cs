@@ -17,8 +17,8 @@ internal static class NavigationResultJs
         var m1 = Conv.Member(a, v, "finished");
         return new NavigationResult
         {
-            Committed = m0.IsUndefined ? default(System.Threading.Tasks.Task<NavigationHistoryEntry>?) : (System.Threading.Tasks.Task<NavigationHistoryEntry>?)Conv.Unsupported<System.Threading.Tasks.Task<NavigationHistoryEntry>>(a.Sub("committed"), m0, "Promise"),
-            Finished = m1.IsUndefined ? default(System.Threading.Tasks.Task<NavigationHistoryEntry>?) : (System.Threading.Tasks.Task<NavigationHistoryEntry>?)Conv.Unsupported<System.Threading.Tasks.Task<NavigationHistoryEntry>>(a.Sub("finished"), m1, "Promise"),
+            Committed = m0.IsUndefined ? default(System.Threading.Tasks.Task<NavigationHistoryEntry>?) : (System.Threading.Tasks.Task<NavigationHistoryEntry>?)Conv.Promise(a.Sub("committed"), m0, static (Arg ea, JsValue ev) => Conv.Interface<NavigationHistoryEntry>(ea, ev, NavigationHistoryEntryJs.Brand)),
+            Finished = m1.IsUndefined ? default(System.Threading.Tasks.Task<NavigationHistoryEntry>?) : (System.Threading.Tasks.Task<NavigationHistoryEntry>?)Conv.Promise(a.Sub("finished"), m1, static (Arg ea, JsValue ev) => Conv.Interface<NavigationHistoryEntry>(ea, ev, NavigationHistoryEntryJs.Brand)),
         };
     }
 

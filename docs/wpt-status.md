@@ -385,3 +385,14 @@ Why the rest fails:
   `JsLimitException` for the recursive-construction test, the UTF-16 BOM scripts, module `import.meta.url` with a fragment, blob/data
   module imports in a worker.
 
+
+## `clipboard-apis` and `html/editing/dnd`
+
+Run with `oracle wpt run --engine owr`; the runner's pages have an in-memory clipboard and a permission store that `test_driver.set_permission` sets, and `test_driver.bless` gives the page transient activation. Before the Clipboard API and drag and drop were implemented every member threw not-implemented, so these directories passed only what needs no API (the idlharness-free `clipboard-item` constructor checks aside). Details in `docs/clipboard.md`.
+
+| Directory | files | harness OK | fully passing | subtests | passed | failed | other |
+|---|---|---|---|---|---|---|---|
+| clipboard-apis | 48 | 41 | 24 | 160 | 101 | 25 | 34 |
+| html/editing/dnd | 195 | 173 | 135 | 322 | 268 | 46 | 8 |
+
+What fails, by reason: tests that load an iframe or open a window (`detached-iframe`, the `images` tests that drop into an iframe, `drop`, cross-origin drags: website tier); `clipboardchange` and the stale or cached `getType()` checks (tentative); `clipboard-copy-selection-line-break` (the selection's text with line breaks); text selection, canvas and image drags that need a drag image or a hit-tested non-element source; `dropzone`; `idlharness` (needs `WebIDLParser.js`).

@@ -1260,7 +1260,6 @@ public partial class Document : Node
 
     /// <summary>The behaviour of <c>ExecCommand</c>, called inside the custom element reactions bracket.</summary>
     protected virtual partial bool ExecCommandCore(string commandId, bool showUI, string value);
-    protected virtual partial bool ExecCommandCore(string commandId, bool showUI, string value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.ExecCommand");
 
     /// <summary>The IDL operation <c>queryCommandEnabled</c>.</summary>
     public virtual partial bool QueryCommandEnabled(string commandId);

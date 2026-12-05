@@ -820,7 +820,7 @@ internal sealed partial class ProxyMapper
     {
         if (!_declByKey.TryGetValue(sym, out var decl))
         {
-            decl = new CsDecl { Kind = CsKind.Enum, Name = AllocateTypeName(sym.Name), Doc = Names.DocSummary(enm.Doc) };
+            decl = new CsDecl { Kind = CsKind.Enum, Name = AllocateTypeName(sym.Name, sym), Doc = Names.DocSummary(enm.Doc) };
             _declByKey[sym] = decl;
             _result.Types.Add(decl);
             bool anyString = enm.Members.Any(m => m.StringValue != null);

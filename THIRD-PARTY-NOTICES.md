@@ -172,3 +172,10 @@ Fetched at build time from the npm registry at the versions and integrity values
 
 - **chart.js** (4.6.2): Copyright (c) 2014-2024 Chart.js Contributors.
 - **@kurkle/color** (0.6.6): Copyright (c) 2018-2024 Jukka Kurkela.
+
+## npm packages the booking-form sample runs (`samples/UtilitiesApp.Elements/`)
+
+Fetched at build time from the npm registry at the versions and integrity values in `samples/UtilitiesApp.Elements/onewebruntime.lock.json`, converted and embedded in the sample's assembly; the proxy generator reads their declarations at build time. They are inputs to the sample and are not part of the library's packages. Each is under the MIT License (the text above), with these notices:
+
+- **date-fns** (4.4.0): Copyright (c) 2021 Sasha Koss and Lesha Koss https://kossnocorp.mit-license.org
+- **zod** (4.6.7): Copyright (c) 2025 Colin McDonnell

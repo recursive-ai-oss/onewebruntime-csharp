@@ -183,6 +183,8 @@ public sealed class TestHarnessRun : IDisposable
             ResolverWaitMilliseconds = options.ResolverWaitMilliseconds,
             InitScripts = options.InitScripts,
             FrameIntervalMilliseconds = options.FrameIntervalMilliseconds,
+            Clipboard = options.Clipboard,
+            Permissions = options.Permissions,
             BeforeScripts = page =>
             {
                 run = new TestHarnessRun(page, harness);

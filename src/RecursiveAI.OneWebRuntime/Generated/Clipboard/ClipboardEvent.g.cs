@@ -20,7 +20,6 @@ public partial class ClipboardEvent : global::RecursiveAI.OneWebRuntime.Dom.Even
 
     /// <summary>The IDL attribute <c>clipboardData</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.DataTransfer? ClipboardData { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Html.DataTransfer? ClipboardData => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ClipboardEvent.ClipboardData");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public ClipboardEvent(string type, ClipboardEventInit? eventInitDict) : this()
@@ -29,10 +28,6 @@ public partial class ClipboardEvent : global::RecursiveAI.OneWebRuntime.Dom.Even
     }
 
     private partial void Construct(string type, ClipboardEventInit? eventInitDict);
-    private partial void Construct(string type, ClipboardEventInit? eventInitDict)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ClipboardEvent constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public ClipboardEvent(string type) : this(type, default(ClipboardEventInit?))

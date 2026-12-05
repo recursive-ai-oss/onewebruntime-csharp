@@ -94,6 +94,18 @@ internal sealed partial class DomHost : IDisposable
     /// <summary>The window of the document, the <c>view</c> of the UI events the platform raises; null for a document without one.</summary>
     internal Html.Window? DefaultView { get; set; }
 
+    /// <summary>The script environment of the document, for steps that queue tasks on its event loop; null for a document without one.</summary>
+    internal Hosting.ScriptingContext? Scripting { get; set; }
+
+    private Html.UserActivationState? _activation;
+    private Html.DragDropController? _dragDrop;
+
+    /// <summary>The window's user activation (HTML §6.4.3), set by activation triggering input and read by the APIs that need a user gesture.</summary>
+    internal Html.UserActivationState Activation => _activation ??= new Html.UserActivationState(() => Seams.Clock.MonotonicMilliseconds);
+
+    /// <summary>The drag-and-drop processing model of the document (HTML §6.11), driven by trusted mouse events and by the host's file drops.</summary>
+    internal Html.DragDropController DragDrop => _dragDrop ??= new Html.DragDropController(this);
+
     /// <summary>Listens for trusted input at the window once a renderer exists; null before.</summary>
     internal Events.InputBridge? InputBridge { get; set; }
 
