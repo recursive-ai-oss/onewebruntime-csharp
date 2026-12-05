@@ -135,9 +135,14 @@ public sealed class EncodingAndFilesTests
     public async Task Blob_urls_resolve_until_revoked_through_the_resolver_seam()
     {
         var ctx = WebContext.CreateManual("https://example.com");
-        using var scope = WebContext.Enter(ctx);
-        var blob = new Blob(["data"], new BlobPropertyBag { Type = "text/plain" });
-        string url = Url.URL.CreateObjectURL(blob);
+        string url;
+        // The scope is per thread: it must not stay entered across an await, which may resume on another thread and leave this one with a manual context.
+        using (WebContext.Enter(ctx))
+        {
+            var blob = new Blob(["data"], new BlobPropertyBag { Type = "text/plain" });
+            url = Url.URL.CreateObjectURL(blob);
+        }
+
         Assert.StartsWith("blob:https://example.com/", url);
         var resolver = new BlobUrlResolver(ctx.BlobUrls, Host.DenyAllResolver.Instance);
         using (Host.ResourceResponse r = await resolver.FetchAsync(new Host.ResourceRequest(new Uri(url), Host.ResourceKind.Fetch), default))

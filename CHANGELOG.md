@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- A fallback `WebContext` queues to the synchronization context current at the time, and a context scope disposed on another thread no longer overwrites that thread's context (an async method that entered a scope and resumed elsewhere left a manual context behind, which hung later tests).
+- `fetch-wpt.sh` always fetches `css/support`, which the `css/` tests need.
 - OneHtml 1.8.0: the form owner of built-in controls comes from the library (`form` attribute only while connected, reference targets), a declarative template on a host with a shadow root stays an ordinary template, parsed XML documents have the custom element registry, and `slot.assign()` accepts nodes of another document. Form controls compute with Chrome's user-agent style and `light-dark()` follows `color-scheme`.
 - A `data:` URL for a script, module or sheet is decoded in place (Fetch "scheme fetch") and never reaches the resolver.
 - `DOMStringMap` (`dataset`): the indexer throws `KeyNotFoundException` for a name that is not a supported property name, so script sees `undefined` and `in` is false; `ol.type` reflects as a plain string.

@@ -119,7 +119,10 @@ internal sealed class WebContext
             return;
         }
 
-        SynchronizationContext? sync = _sync ?? SynchronizationContext.Current;
+        // A thread that has a synchronization context queues to that one: it is the thread's own loop. The context remembered at creation is for
+        // pool threads, which have none. A fallback context outlives the test or call that made it (it is per thread), and the context it
+        // remembered may belong to work that has ended, so preferring it would post tasks that never run.
+        SynchronizationContext? sync = SynchronizationContext.Current ?? _sync;
         if (sync is not null)
         {
             sync.Post(static state => ((Action)state!)(), steps);
@@ -285,6 +288,16 @@ internal sealed class WebContext
 
     private sealed class Scope(WebContext? previous) : IDisposable
     {
-        public void Dispose() => s_current = previous;
+        private readonly int _thread = Environment.CurrentManagedThreadId;
+
+        // The current context is per thread. A scope disposed on another thread (an async method that entered it and resumed elsewhere) must not
+        // overwrite that thread's context with one that was current on this one.
+        public void Dispose()
+        {
+            if (Environment.CurrentManagedThreadId == _thread)
+            {
+                s_current = previous;
+            }
+        }
     }
 }
