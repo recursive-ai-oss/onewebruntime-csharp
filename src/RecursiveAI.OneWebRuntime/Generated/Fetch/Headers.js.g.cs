@@ -21,7 +21,7 @@ internal static class HeadersJs
         var iface = js.DefineInterface(new JsInterfaceDefinition("Headers", Brand)
         {
             Parent = parent,
-            Constructor = (args, newTarget) => Construct(realm, created!, args, newTarget),
+            Constructor = (args, newTarget) => Binder.Construct(realm, created!, args, newTarget, ConstructCore),
             ConstructorLength = 0,
         });
         created = iface;
@@ -33,15 +33,11 @@ internal static class HeadersJs
         Binder.Operation(realm, iface, "set", 2, (self, args) => Op_set(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         iface.PairIterable((JsHostObject self, int index, out JsValue key, out JsValue value) =>
         {
-            int i = 0;
-            foreach (var pair in (Headers)self.Target)
+            if (PairCursor<string, string>.At((Headers)self.Target, index, out var pair))
             {
-                if (i++ == index)
-                {
-                    key = Out.Str(pair.Key);
-                    value = Out.Str(pair.Value);
-                    return true;
-                }
+                key = Out.Str(pair.Key);
+                value = Out.Str(pair.Value);
+                return true;
             }
             key = default;
             value = default;
@@ -50,7 +46,7 @@ internal static class HeadersJs
         return iface;
     }
 
-    private static JsValue Construct(WebRealm realm, JsInterface iface, System.ReadOnlySpan<JsValue> args, JsObject newTarget)
+    private static JsValue ConstructCore(WebRealm realm, JsInterface iface, System.ReadOnlySpan<JsValue> args, JsObject newTarget)
     {
         // Web IDL 3.7.1: the object is created from the arguments, with the prototype of new.target.
         int n = args.Length;

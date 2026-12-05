@@ -20,11 +20,12 @@ internal sealed class IdbContext : IIdbEventDispatcher
     /// <param name="loop">The document's event loop.</param>
     /// <param name="backend">The backend of the document's storage key.</param>
     /// <param name="hooks">Where a listener's exception is reported (the loop's error reporting); null drops them.</param>
-    public IdbContext(IEventLoop loop, IdbBackend backend, EventHostHooks? hooks)
+    /// <param name="values">How script values are cloned, keyed and read; null for plain C# values.</param>
+    public IdbContext(IEventLoop loop, IdbBackend backend, EventHostHooks? hooks, IIdbValueModel? values = null)
     {
         Backend = backend;
         _hooks = hooks ?? new EventHostHooks();
-        Client = new IdbClient(loop, this, IdbValueModels.Current);
+        Client = new IdbClient(loop, this, values ?? IdbValueModels.Current);
     }
 
     /// <summary>The engine client.</summary>
@@ -99,7 +100,7 @@ internal static class IdbValueModels
     /// The model engine clients use. The realm's structured-clone model replaces this one when the document has script; C# callers
     /// store plain values (see <see cref="PlainValueModel"/>).
     /// </summary>
-    public static IIdbValueModel Current => PlainValueModel.Instance;
+    public static IIdbValueModel Current => WebContext.Current.IdbValueModel ?? PlainValueModel.Instance;
 }
 
 /// <summary>Turns the engine's <see cref="DomError"/> into what public members throw and what <c>error</c> properties return.</summary>

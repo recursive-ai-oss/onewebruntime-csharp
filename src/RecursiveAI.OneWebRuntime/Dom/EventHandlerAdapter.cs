@@ -80,9 +80,14 @@ public static class EventHandlerAdapter
             map[type] = listener;
             listener.Callback = callback;
             target.AddEventListener(type, listener);
+            target.HandlerAttributeSet(type);
             return;
         }
         listener.Callback = callback;
+        if (callback is not null)
+        {
+            target.HandlerAttributeSet(type);
+        }
     }
 
     private sealed class DelegateListener(Action<Event> handler) : EventListener

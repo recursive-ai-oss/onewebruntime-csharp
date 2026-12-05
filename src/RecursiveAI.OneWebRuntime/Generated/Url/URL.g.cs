@@ -66,6 +66,9 @@ public partial class URL : RecursiveAI.OneWebRuntime.PlatformObject
     /// <summary>The IDL operation <c>toJSON</c>.</summary>
     public virtual partial string ToJSON();
 
+    /// <summary>The IDL operation <c>createObjectURL</c> (static).</summary>
+    public static partial string CreateObjectURL(global::RecursiveAI.OneWebRuntime.Files.Blob obj);
+
     /// <summary>The IDL operation <c>revokeObjectURL</c> (static).</summary>
     public static partial void RevokeObjectURL(string url);
 
