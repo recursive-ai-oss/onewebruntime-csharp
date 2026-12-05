@@ -20,25 +20,19 @@ public partial class Screen : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>availWidth</c> (read-only).</summary>
     public virtual partial int AvailWidth { get; }
-    public virtual partial int AvailWidth => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Screen.AvailWidth");
 
     /// <summary>The IDL attribute <c>availHeight</c> (read-only).</summary>
     public virtual partial int AvailHeight { get; }
-    public virtual partial int AvailHeight => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Screen.AvailHeight");
 
     /// <summary>The IDL attribute <c>width</c> (read-only).</summary>
     public virtual partial int Width { get; }
-    public virtual partial int Width => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Screen.Width");
 
     /// <summary>The IDL attribute <c>height</c> (read-only).</summary>
     public virtual partial int Height { get; }
-    public virtual partial int Height => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Screen.Height");
 
     /// <summary>The IDL attribute <c>colorDepth</c> (read-only).</summary>
     public virtual partial uint ColorDepth { get; }
-    public virtual partial uint ColorDepth => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Screen.ColorDepth");
 
     /// <summary>The IDL attribute <c>pixelDepth</c> (read-only).</summary>
     public virtual partial uint PixelDepth { get; }
-    public virtual partial uint PixelDepth => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Screen.PixelDepth");
 }

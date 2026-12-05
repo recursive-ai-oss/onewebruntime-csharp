@@ -47,6 +47,16 @@ public sealed class ScriptingContext
             ?? throw new InvalidOperationException("A document with script needs a SynchronizationContext: set WebHost.SynchronizationContext or create the environment on a thread that has one.");
         IScheduler scheduler = host.Scheduler ?? new SystemScheduler(host.Clock);
         Loop = new HtmlEventLoop(context, host.Console);
+        Environment = new WebContext(Loop, WebContext.OriginOf(documentUrl))
+        {
+            BaseUrl = documentUrl,
+            Resolver = host.Resolver,
+            Scheduler = scheduler,
+            Clock = host.Clock,
+            Seams = host,
+        };
+        Loop.Environment = Environment;
+        using IDisposable environmentScope = WebContext.Enter(Environment);
         GlobalEventTarget = new WindowTarget();
         WindowObject = new Window(this);
         Loop.GlobalTarget = GlobalEventTarget;
@@ -115,6 +125,9 @@ public sealed class ScriptingContext
         }
     }
 
+    /// <summary>The settings object of the document: its origin, base URL and the host seams the network APIs use.</summary>
+    internal WebContext Environment { get; }
+
     /// <summary>The document's event loop.</summary>
     public HtmlEventLoop Loop { get; }
 
@@ -135,6 +148,9 @@ public sealed class ScriptingContext
 
     /// <summary>The document's mutable tree, when it has one.</summary>
     public MutableDocument? Document { get; }
+
+    /// <summary>The <c>Document</c> platform object of the tree, or null when there is none: the C# face of <c>document</c>, with the same identity script sees.</summary>
+    public Dom.Document? DocumentObject => Dom?.Wrap(Document!.Root) as Dom.Document;
 
     /// <summary>The DOM behaviour of the document (node objects, custom elements), or null when there is no document tree.</summary>
     internal Dom.DomHost? Dom { get; }
@@ -195,6 +211,7 @@ public sealed class ScriptingContext
     internal T Enter<T>(Func<T> entry)
     {
         _scriptDepth++;
+        using IDisposable scope = WebContext.Enter(Environment);
         try
         {
             return entry();

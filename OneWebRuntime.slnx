@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/RecursiveAI.OneWebRuntime/RecursiveAI.OneWebRuntime.csproj" />
     <Project Path="src/RecursiveAI.OneWebRuntime.Headless/RecursiveAI.OneWebRuntime.Headless.csproj" />
+    <Project Path="src/RecursiveAI.OneWebRuntime.Layout/RecursiveAI.OneWebRuntime.Layout.csproj" />
     <Project Path="src/RecursiveAI.OneWebRuntime.Browser/RecursiveAI.OneWebRuntime.Browser.csproj" />
     <Project Path="src/RecursiveAI.OneWebRuntime.Generators/RecursiveAI.OneWebRuntime.Generators.csproj" />
     <Project Path="src/RecursiveAI.OneWebRuntime.Build/RecursiveAI.OneWebRuntime.Build.csproj" />
@@ -15,6 +16,7 @@
     <Project Path="tests/IdlGen.Tests/IdlGen.Tests.csproj" />
     <Project Path="tests/Oracle.Tests/Oracle.Tests.csproj" />
     <Project Path="tests/AotSmoke/AotSmoke.csproj" />
+    <Project Path="tests/AotSmokeLayout/AotSmokeLayout.csproj" />
     <Project Path="tests/WasmSmoke/WasmSmoke.csproj" />
   </Folder>
   <Folder Name="/tools/">

@@ -20,15 +20,12 @@ public partial class ProgressEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
 
     /// <summary>The IDL attribute <c>lengthComputable</c> (read-only).</summary>
     public virtual partial bool LengthComputable { get; }
-    public virtual partial bool LengthComputable => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ProgressEvent.LengthComputable");
 
     /// <summary>The IDL attribute <c>loaded</c> (read-only).</summary>
     public virtual partial double Loaded { get; }
-    public virtual partial double Loaded => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ProgressEvent.Loaded");
 
     /// <summary>The IDL attribute <c>total</c> (read-only).</summary>
     public virtual partial double Total { get; }
-    public virtual partial double Total => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ProgressEvent.Total");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public ProgressEvent(string type, ProgressEventInit? eventInitDict) : this()
@@ -37,8 +34,4 @@ public partial class ProgressEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
     }
 
     private partial void Construct(string type, ProgressEventInit? eventInitDict);
-    private partial void Construct(string type, ProgressEventInit? eventInitDict)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ProgressEvent constructor");
-    }
 }

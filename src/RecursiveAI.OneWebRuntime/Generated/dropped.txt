@@ -26,15 +26,10 @@ CSSPageDescriptors.margin-right: dashed alias of the camel-cased attribute; reac
 CSSPageDescriptors.margin-top: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
 CSSPageDescriptors.page-orientation: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
 CSSTransition: parent Animation is outside the generated groups; the class derives from PlatformObject
-CanvasPattern.setTransform: type DOMMatrix2DInit is outside the generated groups
 CanvasRenderingContext2D.createPattern: type SVGImageElement is outside the generated groups
 CanvasRenderingContext2D.drawImage: type SVGImageElement is outside the generated groups
 CanvasRenderingContext2D.drawImage: type SVGImageElement is outside the generated groups
 CanvasRenderingContext2D.drawImage: type SVGImageElement is outside the generated groups
-CanvasRenderingContext2D.getTransform: type DOMMatrix is outside the generated groups
-CanvasRenderingContext2D.roundRect: type DOMPointInit is outside the generated groups
-CanvasRenderingContext2D.setTransform: type DOMMatrix2DInit is outside the generated groups
-CaretPosition.getClientRect: type DOMRect is outside the generated groups
 CharacterData.afterHTMLUnsafe: type TrustedHTML is outside the generated groups
 CharacterData.beforeHTMLUnsafe: type TrustedHTML is outside the generated groups
 CharacterData.replaceWithHTMLUnsafe: type TrustedHTML is outside the generated groups
@@ -42,11 +37,10 @@ CharacterData.streamAfterHTMLUnsafe: type TrustedHTMLParserOptions is outside th
 CharacterData.streamBeforeHTMLUnsafe: type TrustedHTMLParserOptions is outside the generated groups
 CharacterData.streamReplaceWithHTMLUnsafe: type TrustedHTMLParserOptions is outside the generated groups
 DOMParser.parseFromString: type TrustedHTML is outside the generated groups
-Document.convertPointFromNode: type DOMPointInit is outside the generated groups
-Document.convertQuadFromNode: type DOMQuadInit is outside the generated groups
-Document.convertRectFromNode: type DOMRectReadOnly is outside the generated groups
+Document.convertPointFromNode: type CSSPseudoElement is outside the generated groups
+Document.convertQuadFromNode: type CSSPseudoElement is outside the generated groups
+Document.convertRectFromNode: type CSSPseudoElement is outside the generated groups
 Document.currentScript: type SVGScriptElement is outside the generated groups
-Document.getBoxQuads: type DOMQuad is outside the generated groups
 Document.onerror: handler type OnErrorEventHandler has no C# event
 Document.parseHTMLUnsafe: type TrustedHTML is outside the generated groups
 Document.write: type TrustedHTML is outside the generated groups
@@ -55,12 +49,9 @@ DragEvent: parent MouseEvent is outside the generated groups; the class derives 
 Element.afterHTMLUnsafe: type TrustedHTML is outside the generated groups
 Element.appendHTMLUnsafe: type TrustedHTML is outside the generated groups
 Element.beforeHTMLUnsafe: type TrustedHTML is outside the generated groups
-Element.convertPointFromNode: type DOMPointInit is outside the generated groups
-Element.convertQuadFromNode: type DOMQuadInit is outside the generated groups
-Element.convertRectFromNode: type DOMRectReadOnly is outside the generated groups
-Element.getBoundingClientRect: type DOMRect is outside the generated groups
-Element.getBoxQuads: type DOMQuad is outside the generated groups
-Element.getClientRects: type DOMRectList is outside the generated groups
+Element.convertPointFromNode: type CSSPseudoElement is outside the generated groups
+Element.convertQuadFromNode: type CSSPseudoElement is outside the generated groups
+Element.convertRectFromNode: type CSSPseudoElement is outside the generated groups
 Element.innerHTML: type TrustedHTML is outside the generated groups
 Element.insertAdjacentHTML: type TrustedHTML is outside the generated groups
 Element.outerHTML: type TrustedHTML is outside the generated groups
@@ -93,18 +84,15 @@ OffscreenCanvasRenderingContext2D.createPattern: type SVGImageElement is outside
 OffscreenCanvasRenderingContext2D.drawImage: type SVGImageElement is outside the generated groups
 OffscreenCanvasRenderingContext2D.drawImage: type SVGImageElement is outside the generated groups
 OffscreenCanvasRenderingContext2D.drawImage: type SVGImageElement is outside the generated groups
-OffscreenCanvasRenderingContext2D.getTransform: type DOMMatrix is outside the generated groups
-OffscreenCanvasRenderingContext2D.roundRect: type DOMPointInit is outside the generated groups
-OffscreenCanvasRenderingContext2D.setTransform: type DOMMatrix2DInit is outside the generated groups
 PageRevealEvent.viewTransition: type ViewTransition is outside the generated groups
 PageRevealEventInit.viewTransition: type ViewTransition is outside the generated groups
 PageSwapEvent.viewTransition: type ViewTransition is outside the generated groups
 PageSwapEventInit.viewTransition: type ViewTransition is outside the generated groups
-Path2D.addPath: type DOMMatrix2DInit is outside the generated groups
-Path2D.roundRect: type DOMPointInit is outside the generated groups
 Range.createContextualFragment: type TrustedHTML is outside the generated groups
-Range.getBoundingClientRect: type DOMRect is outside the generated groups
-Range.getClientRects: type DOMRectList is outside the generated groups
+Request.referrerPolicy: type ReferrerPolicy is outside the generated groups
+RequestInit.privateToken: type PrivateToken is outside the generated groups
+RequestInit.referrerPolicy: type ReferrerPolicy is outside the generated groups
+RequestInit.targetAddressSpace: type IPAddressSpace is outside the generated groups
 ShadowRoot.appendHTMLUnsafe: type TrustedHTML is outside the generated groups
 ShadowRoot.innerHTML: type TrustedHTML is outside the generated groups
 ShadowRoot.prependHTMLUnsafe: type TrustedHTML is outside the generated groups
@@ -114,10 +102,9 @@ ShadowRoot.streamHTMLUnsafe: type TrustedHTMLParserOptions is outside the genera
 ShadowRoot.streamPrependHTMLUnsafe: type TrustedHTMLParserOptions is outside the generated groups
 SharedWorker.constructor: type TrustedScriptURL is outside the generated groups
 SharedWorkerOptions.sameSiteCookies: type SameSiteCookiesType is outside the generated groups
-Text.convertPointFromNode: type DOMPointInit is outside the generated groups
-Text.convertQuadFromNode: type DOMQuadInit is outside the generated groups
-Text.convertRectFromNode: type DOMRectReadOnly is outside the generated groups
-Text.getBoxQuads: type DOMQuad is outside the generated groups
+Text.convertPointFromNode: type CSSPseudoElement is outside the generated groups
+Text.convertQuadFromNode: type CSSPseudoElement is outside the generated groups
+Text.convertRectFromNode: type CSSPseudoElement is outside the generated groups
 URL.createObjectURL: type MediaSource is outside the generated groups
 VisibilityStateEntry: parent PerformanceEntry is outside the generated groups; the class derives from PlatformObject
 Window.createImageBitmap: type SVGImageElement is outside the generated groups
@@ -133,5 +120,3 @@ WorkerGlobalScope.importScripts: type TrustedScriptURL is outside the generated 
 WorkerGlobalScope.onerror: handler type OnErrorEventHandler has no C# event
 WorkerGlobalScope.setInterval: type TrustedScript is outside the generated groups
 WorkerGlobalScope.setTimeout: type TrustedScript is outside the generated groups
-WorkerOptions.credentials: type RequestCredentials is outside the generated groups
-WorkletOptions.credentials: type RequestCredentials is outside the generated groups

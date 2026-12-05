@@ -17,6 +17,7 @@ internal static class Program
 
           trace run     --trace <file.json> --out <dir> [--engine owr] [chrome options]   run a trace on Chrome (or on our engine with --engine owr); writes <name>.log.json and captures
           trace compare <expected.log.json> <actual.log.json> [--tolerance <px>]   step-by-step diff; exit 1 when they diverge
+          layout        --probe <probe.json> --out <dir> [--owr-only] [--tolerance <px>] [chrome options]   layout-query numbers from the C# API against Chrome for Testing's script values on one fixture; exit 1 on any difference
           capture       --root <dir> --page </path> --viewport <W>x<H> [--dpr <n>] [--move <x>,<y>] --out <prefix>   our engine only: PNG of the page (and after a pointer move)
           pixeldiff     <expected.png> <actual.png> [--out <diff.png>] [--threshold <0..255>]   exit 1 when pixels differ
           wpt discover  --wpt <checkout> --dir <area> [--dir <area> ...] [--json <file>]
@@ -39,6 +40,7 @@ internal static class Program
             {
                 ("trace", "run") => await TraceRun(a, cts.Token).ConfigureAwait(false),
                 ("trace", "compare") => TraceCompare(a),
+                ("layout", _) => await LayoutCommand(a, cts.Token).ConfigureAwait(false),
                 ("capture", _) => await CaptureCommand(a, cts.Token).ConfigureAwait(false),
                 ("pixeldiff", _) => PixelDiffCommand(a),
                 ("wpt", "discover") => WptDiscover(a),
@@ -85,6 +87,14 @@ internal static class Program
         Console.Out.WriteLine($"{log.Entries.Count} steps on {adapter.Name} -> {file}");
         if (adapter is OwrEngineAdapter owr && owr.Console.Count > 0) { File.WriteAllLines(Path.Combine(outDir, trace.Name + ".console.txt"), owr.Console); }
         return log.Entries.Any(e => e?["error"] is not null) ? 1 : 0;
+    }
+
+    private static async Task<int> LayoutCommand(Args a, CancellationToken ct)
+    {
+        double tolerance = a.Opt("--tolerance") is string t ? double.Parse(t, System.Globalization.CultureInfo.InvariantCulture) : 0.01;
+        ChromeAdapter? chrome = a.Flag("--owr-only") ? null : await StartChrome(a, ct).ConfigureAwait(false);
+        await using ChromeAdapter? _ = chrome;
+        return await LayoutProbe.RunAsync(a.Req("--probe"), a.Req("--out"), chrome, tolerance, ct).ConfigureAwait(false);
     }
 
     private static int TraceCompare(Args a)

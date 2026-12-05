@@ -20,19 +20,15 @@ public partial class MessageEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
 
     /// <summary>The IDL attribute <c>data</c> (read-only).</summary>
     public virtual partial object? Data { get; }
-    public virtual partial object? Data => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MessageEvent.Data");
 
     /// <summary>The IDL attribute <c>origin</c> (read-only).</summary>
     public virtual partial string Origin { get; }
-    public virtual partial string Origin => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MessageEvent.Origin");
 
     /// <summary>The IDL attribute <c>lastEventId</c> (read-only).</summary>
     public virtual partial string LastEventId { get; }
-    public virtual partial string LastEventId => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MessageEvent.LastEventId");
 
     /// <summary>The IDL attribute <c>ports</c> (read-only).</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<MessagePort> Ports { get; }
-    public virtual partial System.Collections.Generic.IReadOnlyList<MessagePort> Ports => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MessageEvent.Ports");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public MessageEvent(string type, MessageEventInit? eventInitDict) : this()
@@ -41,8 +37,4 @@ public partial class MessageEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
     }
 
     private partial void Construct(string type, MessageEventInit? eventInitDict);
-    private partial void Construct(string type, MessageEventInit? eventInitDict)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MessageEvent constructor");
-    }
 }

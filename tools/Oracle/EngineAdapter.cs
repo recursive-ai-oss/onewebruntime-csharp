@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using OneRender;
 using OneRender.Image;
+using OneRender.Layout;
 using OneRender.Interaction;
 using OneRender.Painting;
 using RecursiveAI.OneEcma;
@@ -19,6 +20,7 @@ using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneWebRuntime.Host;
 using RecursiveAI.OneWebRuntime.Hosting;
 using RecursiveAI.OneWebRuntime.Html;
+using RecursiveAI.OneWebRuntime.Layout;
 using HostResolver = RecursiveAI.OneWebRuntime.Host.IResourceResolver;
 using HostRequest = RecursiveAI.OneWebRuntime.Host.ResourceRequest;
 using HostResponse = RecursiveAI.OneWebRuntime.Host.ResourceResponse;
@@ -49,6 +51,9 @@ public sealed class OwrEngineAdapter : IEngineAdapter
     /// <summary>How long one call may take before it gives up, covering script that never settles; the default is ten seconds.</summary>
     public TimeSpan CallTimeout { get; init; } = TimeSpan.FromSeconds(10);
 
+    /// <summary>The scroll bars layout reserves room for; Chrome for Testing runs without any, so layout comparisons use <see cref="ScrollbarMode.Hidden"/>. Default classic bars.</summary>
+    public ScrollbarMode Scrollbars { get; init; } = ScrollbarMode.Classic;
+
     /// <summary>Messages the page wrote to the console, in order, as <c>level: text</c>.</summary>
     public List<string> Console { get; } = [];
 
@@ -56,7 +61,7 @@ public sealed class OwrEngineAdapter : IEngineAdapter
     public async Task<IEnginePage> OpenPageAsync(PageSpec spec, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(spec);
-        var page = new OwrEnginePage(spec, CallTimeout, Console);
+        var page = new OwrEnginePage(spec, CallTimeout, Console, Scrollbars);
         await page.LoadAsync(cancellationToken).ConfigureAwait(false);
         return page;
     }
@@ -75,8 +80,19 @@ public sealed class OwrEnginePage : IEnginePage
     private ScriptingContext? _context;
     private MutableDocument? _document;
 
-    internal OwrEnginePage(PageSpec spec, TimeSpan timeout, List<string> console)
+    private readonly OneRenderLayoutFactory _layout;
+
+    internal OwrEnginePage(PageSpec spec, TimeSpan timeout, List<string> console, ScrollbarMode scrollbars)
     {
+        _layout = new OneRenderLayoutFactory
+        {
+            ViewportWidth = spec.Width,
+            ViewportHeight = spec.Height,
+            DevicePixelRatio = spec.DevicePixelRatio,
+            StylesheetBytes = LoadSync,
+            Fonts = FontProviders.CreateDefault(),
+            Scrollbars = scrollbars,
+        };
         _spec = spec;
         _timeout = timeout;
         _console = console;
@@ -93,6 +109,7 @@ public sealed class OwrEnginePage : IEnginePage
             Resolver = resolver,
             SynchronizationContext = _pump,
             Console = new ListConsole(_console),
+            Layout = _layout,
         };
         ResourceResponse? first = await _spec.Resources.ResolveAsync(_spec.PathAndQuery, cancellationToken).ConfigureAwait(false);
         if (first is null || first.Status >= 400)
@@ -201,27 +218,32 @@ public sealed class OwrEnginePage : IEnginePage
 
     // ---- input and captures, through onerender's interactive page over the document ----
 
-    private InteractivePage? _view;
     private double _inputTime;
 
-    // The page is made on first use, so a trace that only reads script state never pays for style and layout.
+    // The layout provider makes the page on first use, so a trace that only reads script state never pays for style and layout; the
+    // adapter then paints and feeds input through the same page the document's layout queries use.
     private InteractivePage View()
     {
-        if (_view is not null)
+        if (_layout.Current is null)
         {
-            return _view;
+            _ = Context.DocumentObject!.DocumentElement!.GetBoundingClientRect();
         }
-        var options = new HtmlPageOptions(FontProviders.CreateDefault())
-        {
-            ViewportWidth = _spec.Width,
-            ViewportHeight = _spec.Height,
-            DevicePixelRatio = _spec.DevicePixelRatio,
-            BaseUrl = OwrEngineAdapter.Origin + _spec.PathAndQuery,
-            StylesheetBytes = LoadSync,
-        };
-        _view = InteractivePage.Create(_document!, options);
-        return _view;
+        return _layout.Current!.Page;
     }
+
+    /// <summary>Runs <paramref name="steps"/> as a task on the page's event loop and returns what it returns: for tests and tools that drive the C# API of the page's document.</summary>
+    /// <typeparam name="T">The result type.</typeparam>
+    /// <param name="steps">The steps.</param>
+    public T RunOnLoop<T>(Func<T> steps)
+    {
+        ArgumentNullException.ThrowIfNull(steps);
+        T result = default!;
+        OnLoop(() => result = steps());
+        return result;
+    }
+
+    /// <summary>The page's document, the C# face of <c>document</c>.</summary>
+    public RecursiveAI.OneWebRuntime.Dom.Document Document => Context.DocumentObject!;
 
     // Style sheets are read while the page is built, which is a synchronous step; the oracle's resolvers answer from memory or disk.
     private byte[]? LoadSync(string url)
