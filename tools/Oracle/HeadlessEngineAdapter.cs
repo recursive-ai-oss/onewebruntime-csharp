@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using RecursiveAI.OneWebRuntime.ConsoleApi;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
@@ -61,6 +63,17 @@ public sealed class HeadlessEngineAdapter : IEngineAdapter
                 StopReason.StepBudget => "step budget reached (the page keeps producing work)",
                 _ => r.Reason.ToString(),
             };
+            if (r.Reason != StopReason.Condition)
+            {
+                // What the page said before it stopped is the quickest way to see why it never reported.
+                var said = page.UncaughtErrors.Take(2).Select(e => "uncaught: " + e.Message + " (" + e.Source + ":" + e.Line + ")")
+                    .Concat(page.Console.Where(m => m.Level == ConsoleLevel.Error).Take(2).Select(m => "console: " + m.Text));
+                string text = string.Join(" | ", said);
+                if (text.Length > 0)
+                {
+                    reason += "; " + (text.Length > 300 ? text[..300] : text);
+                }
+            }
             return r.Reason == StopReason.Condition;
         }
 
