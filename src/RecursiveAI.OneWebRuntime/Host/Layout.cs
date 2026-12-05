@@ -388,6 +388,14 @@ public interface IInputLayout
     /// <param name="selectedIndex">The index of the selected option among its options in tree order, -1 for none.</param>
     void SetSelectedIndex(MutableNode select, int selectedIndex) { }
 
+    /// <summary>
+    /// Script changed whether an option of a <c>select</c> with <c>multiple</c> is selected (HTML §4.10.10 <c>option.selected</c>, §4.10.7 selectedness): the
+    /// provider draws the list box with the new state. Default: nothing to draw.
+    /// </summary>
+    /// <param name="option">The <c>option</c> element.</param>
+    /// <param name="selected">Its selectedness.</param>
+    void SetOptionSelected(MutableNode option, bool selected) { }
+
     /// <summary>Asks for a pointer to be captured by an element (Pointer Events §10.1). Capture takes effect before the pointer's next event. A provider with no pointer model reports no effect.</summary>
     /// <param name="pointerId">The pointer's id; 1 is the mouse.</param>
     /// <param name="element">The element that will capture.</param>

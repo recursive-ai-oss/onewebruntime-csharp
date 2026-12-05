@@ -83,7 +83,7 @@ public sealed class OwrEnginePage : IEnginePage
 
     private readonly OneRenderLayoutFactory _layout;
     private readonly OneImageCanvasHost _canvasHost = new();
-    private readonly CanvasOverlay _canvases = new();
+    private readonly CanvasBitmaps _canvases = new(new ImageStore(_ => null));
 
     internal OwrEnginePage(PageSpec spec, TimeSpan timeout, List<string> console, ScrollbarMode scrollbars)
     {
@@ -93,12 +93,14 @@ public sealed class OwrEnginePage : IEnginePage
             ViewportHeight = spec.Height,
             DevicePixelRatio = spec.DevicePixelRatio,
             StylesheetBytes = LoadSync,
+            Canvases = _canvases,
             Fonts = FontProviders.CreateDefault(),
             Scrollbars = scrollbars,
         };
-        // The canvas host an app would wire: OneImage drawing with the page's fonts; canvases reach captures through the headless overlay.
+        // The canvas host an app would wire: OneImage drawing with the page's fonts; the page paints their bitmaps itself.
         _layout.Created += _canvasHost.UseFontsOf;
         _canvasHost.CanvasChanged += _canvases.Changed;
+        _canvasHost.CanvasCleared += _canvases.Cleared;
         _spec = spec;
         _timeout = timeout;
         _console = console;
@@ -326,8 +328,7 @@ public sealed class OwrEnginePage : IEnginePage
             double dpr = _spec.DevicePixelRatio;
             int w = (int)Math.Ceiling(_spec.Width * dpr);
             int h = (int)Math.Ceiling(_spec.Height * dpr);
-            RgbaImage image = DisplayListRasterizer.Render(list, w, h, new RasterOptions { DevicePixelRatio = (float)dpr, Background = PaintColor.White }, cancellationToken);
-            _canvases.Apply(image, dpr); // Workaround: onerender canvas hook
+            RgbaImage image = DisplayListRasterizer.Render(list, w, h, new RasterOptions { DevicePixelRatio = (float)dpr, Background = PaintColor.White, Images = _canvases }, cancellationToken);
             result = new PixelBuffer(image.Width, image.Height, image.Pixels);
         });
         return Task.FromResult(result!);

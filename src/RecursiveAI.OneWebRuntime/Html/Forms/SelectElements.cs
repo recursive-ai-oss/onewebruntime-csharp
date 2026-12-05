@@ -102,13 +102,24 @@ public partial class HTMLSelectElement
     internal void SelectednessChanged() => _needsNormalize = true;
 
     // What script set is part of how the control is drawn: tell the renderer's page (HTML §4.10.7), if one draws this document yet. A multiple
-    // select keeps its own per-option state and has no single index to give.
+    // select has no single index to give, so each option's selectedness goes by itself.
     internal void PushSelectedIndex()
     {
         MirrorSelectedness();
-        if (!HasAttribute("multiple") && Ctx.CreatedInputLayout is { } layout)
+        if (Ctx.CreatedInputLayout is not { } layout)
+        {
+            return;
+        }
+
+        if (!HasAttribute("multiple"))
         {
             layout.SetSelectedIndex(MNode, SelectedIndexCore);
+            return;
+        }
+
+        foreach (HTMLOptionElement o in OptionList())
+        {
+            layout.SetOptionSelected(o.MNode, o.RawSelected);
         }
     }
 

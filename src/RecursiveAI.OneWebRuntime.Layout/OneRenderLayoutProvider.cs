@@ -47,6 +47,13 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
     /// <summary>Where images and the natural sizes of replaced elements come from (<c>background-image</c>, <c>img</c>); paint with the same store as the image resolver. Default: no images.</summary>
     public OneRender.Image.ImageStore? Images { get; init; }
 
+    /// <summary>
+    /// The images of the page including the bitmaps of its canvases; it replaces <see cref="Images"/> (set neither, or the same store) and the page asks it for
+    /// every <c>canvas</c> it lays out. Paint with the same instance as the rasterizer's image resolver. Ignored for <see cref="ExistingPage"/>: a page the host
+    /// made has the host's own image source. Default: canvases show nothing.
+    /// </summary>
+    public CanvasBitmaps? Canvases { get; init; }
+
     /// <summary>The fonts text is measured and drawn with. Default: the faces packaged with OneRender.</summary>
     public IFontProvider? Fonts { get; init; }
 
@@ -104,10 +111,12 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
             BaseUrl = documentUrl.IsAbsoluteUri && documentUrl.Scheme != "about" ? documentUrl.AbsoluteUri : null,
             StylesheetBytes = StylesheetBytes,
             Scrollbars = Scrollbars,
-            Images = Images,
-            Replaced = Images,
+            Images = Canvases ?? (OneRender.Painting.IImageSource?)Images,
+            Replaced = Canvases?.Images ?? Images,
         };
-        var provider = new OneRenderLayoutProvider(InteractivePage.Create(document, options), Media, fonts);
+        InteractivePage page = InteractivePage.Create(document, options);
+        Canvases?.Attach(page);
+        var provider = new OneRenderLayoutProvider(page, Media, fonts);
         provider.ScreenOffsetX = ScreenOffsetX;
         provider.ScreenOffsetY = ScreenOffsetY;
         Current = provider;
@@ -286,8 +295,23 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     /// <inheritdoc/>
     public void SetSelectedIndex(MutableNode select, int selectedIndex) => _selectedIndexes[select] = selectedIndex;
 
+    private readonly Dictionary<MutableNode, bool> _optionSelectedness = [];
+
+    /// <inheritdoc/>
+    public void SetOptionSelected(MutableNode option, bool selected) => _optionSelectedness[option] = selected;
+
     private void ApplySelectedIndexes()
     {
+        if (_optionSelectedness.Count > 0)
+        {
+            foreach (KeyValuePair<MutableNode, bool> pair in _optionSelectedness)
+            {
+                _page.SetOptionSelected(_page.NodeOf(pair.Key), pair.Value);
+            }
+
+            _optionSelectedness.Clear();
+        }
+
         if (_selectedIndexes.Count == 0)
         {
             return;

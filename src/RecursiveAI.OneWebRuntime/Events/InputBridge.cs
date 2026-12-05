@@ -39,6 +39,10 @@ internal sealed partial class InputBridge
         "compositionstart", "compositionupdate", "compositionend",
     ];
 
+    // Touch Events: the renderer fires these after the pointer event of the same contact, native to the page. The platform object of each is made
+    // here, before any page listener, so its touches name the elements they started on.
+    private static readonly string[] s_touchTypes = ["touchstart", "touchmove", "touchend", "touchcancel"];
+
     internal InputBridge(DomHost host)
     {
         _host = host;
@@ -46,7 +50,8 @@ internal sealed partial class InputBridge
         {
             return;
         }
-        var options = new H.ListenerOptions { Capture = true, Passive = false };
+        // Passive: these only observe, so a wheel or touch listener of the bridge must not make the renderer hold scrolling for a page that has none (DOM §2.7).
+        var options = new H.ListenerOptions { Capture = true, Passive = true };
         foreach (string type in s_pointerTypes)
         {
             window.AddEventListener(type, OnPointerOrMouse, options);
@@ -55,8 +60,12 @@ internal sealed partial class InputBridge
         {
             window.AddEventListener(type, OnTrustedUi, options);
         }
+        foreach (string type in s_touchTypes)
+        {
+            window.AddEventListener(type, OnTouch, options);
+        }
         window.AddEventListener("input", OnInput, options);
-        window.AddEventListener("keydown", OnKeyDownDefaultAction, new H.ListenerOptions { Capture = false, Passive = false });
+        window.AddEventListener("keydown", OnKeyDownDefaultAction, new H.ListenerOptions { Capture = false, Passive = true });
     }
 
     // The renderer reuses one event object per kind of input. A listener that keeps an event must not see it change when the next input
@@ -82,10 +91,6 @@ internal sealed partial class InputBridge
         }
         Fresh(e);
         string type = e.Type;
-        if (TouchSequence(e, type))
-        {
-            return;
-        }
         if (type is "pointerdown" or "pointerup")
         {
             // HTML §6.12.? "light dismiss open popovers": runs as the event reaches the window, before any listener of the page.
@@ -104,6 +109,15 @@ internal sealed partial class InputBridge
         if (type is "pointermove" or "mousemove" && Event.For(e, _host) is MouseEvent wrapper)
         {
             wrapper.SetMovement(_moveX, _moveY);
+        }
+    }
+
+    private void OnTouch(H.DomEvent e)
+    {
+        if (e.IsTrusted && e is H.TouchEvent)
+        {
+            Fresh(e);
+            ((TouchEvent)Event.For(e, _host)).AdoptPoints(_host);
         }
     }
 
