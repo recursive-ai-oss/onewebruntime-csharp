@@ -224,10 +224,10 @@ public partial class HTMLInputElement
         set => SetAttribute("autocomplete", value);
     }
 
-    /// <summary>Implements <c>formAction</c>: the resolved <c>formaction</c> URL, empty when absent.</summary>
+    /// <summary>Implements <c>formAction</c>: the resolved <c>formaction</c> URL, the document URL when absent or empty (HTML §4.10.18.6).</summary>
     protected virtual partial string FormActionCore
     {
-        get => Reflect.GetUrl(this, "formaction");
+        get => string.IsNullOrEmpty(GetAttribute("formaction")) ? NodeDocument.URL : Reflect.GetUrl(this, "formaction");
         set => SetAttribute("formaction", value);
     }
 

@@ -121,7 +121,7 @@ public partial class HTMLMediaElement : HTMLElement
 
     /// <summary>The behaviour of <c>Preload</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string PreloadCore { get; set; }
-    protected virtual partial string PreloadCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetEnumerated(this, "preload", ["none", "metadata", "auto"], [("", "auto")], "", "metadata")!; set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "preload", value); }
+    protected virtual partial string PreloadCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetEnumerated(this, "preload", ["none", "metadata", "auto"], [("", "auto")], "metadata", "metadata")!; set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "preload", value); }
 
     /// <summary>The IDL attribute <c>buffered</c> (read-only).</summary>
     public virtual partial TimeRanges Buffered { get; }
@@ -287,7 +287,7 @@ public partial class HTMLMediaElement : HTMLElement
 
     /// <summary>The behaviour of <c>Loading</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string LoadingCore { get; set; }
-    protected virtual partial string LoadingCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMediaElement.Loading"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMediaElement.Loading"); }
+    protected virtual partial string LoadingCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetEnumerated(this, "loading", ["lazy", "eager"], null, "eager", "eager")!; set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "loading", value); }
 
     /// <summary>The IDL attribute <c>audioTracks</c> (read-only).</summary>
     public virtual partial AudioTrackList AudioTracks { get; }

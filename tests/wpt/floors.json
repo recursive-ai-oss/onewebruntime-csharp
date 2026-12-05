@@ -106,13 +106,33 @@
       "filesFullyPassing": 37,
       "subtestsPassed": 11492
     },
+    "html/browsers/the-window-object": {
+      "filesFullyPassing": 10,
+      "subtestsPassed": 270
+    },
+    "html/dom": {
+      "filesFullyPassing": 130,
+      "subtestsPassed": 64039
+    },
     "html/infrastructure/safe-passing-of-structured-data": {
       "filesFullyPassing": 0,
       "subtestsPassed": 15
     },
+    "html/interaction": {
+      "filesFullyPassing": 63,
+      "subtestsPassed": 353
+    },
     "html/semantics/forms": {
       "filesFullyPassing": 236,
       "subtestsPassed": 3569
+    },
+    "html/semantics/interactive-elements": {
+      "filesFullyPassing": 42,
+      "subtestsPassed": 371
+    },
+    "html/semantics/popovers": {
+      "filesFullyPassing": 36,
+      "subtestsPassed": 3761
     },
     "html/semantics/scripting-1/the-template-element": {
       "filesFullyPassing": 11,
@@ -121,6 +141,10 @@
     "html/user-activation": {
       "filesFullyPassing": 1,
       "subtestsPassed": 4
+    },
+    "html/webappapis": {
+      "filesFullyPassing": 139,
+      "subtestsPassed": 725
     },
     "html/webappapis/dynamic-markup-insertion": {
       "filesFullyPassing": 73,

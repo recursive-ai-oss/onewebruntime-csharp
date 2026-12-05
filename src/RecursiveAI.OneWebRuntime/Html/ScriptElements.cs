@@ -371,9 +371,21 @@ public sealed class ScriptElements : MutationHooks
             Mode = st.CrossOrigin.Length == 0 ? "no-cors" : "cors",
             Credentials = st.CrossOrigin == "use-credentials" ? "include" : "same-origin",
         };
+        // The fetch counts as an external operation until its result task is queued, so a host that decides the page is idle waits for it.
+        _loop.BeginExternal();
         Task<FetchedText> fetch = ScriptFetcher.FetchTextAsync(_context.Realm.Host.Resolver, request, CancellationToken.None).AsTask();
         _ = fetch.ContinueWith(
-            (task, _) => _loop.QueueTask(TaskSource.Networking, () => OnClassicFetched(st, task)),
+            (task, _) =>
+            {
+                try
+                {
+                    _loop.QueueTask(TaskSource.Networking, () => OnClassicFetched(st, task));
+                }
+                finally
+                {
+                    _loop.EndExternal();
+                }
+            },
             null,
             CancellationToken.None,
             TaskContinuationOptions.ExecuteSynchronously,
@@ -442,12 +454,17 @@ public sealed class ScriptElements : MutationHooks
         MutableNode previous = CurrentScript;
         CurrentScript = st.Node.GetRootNode().IsShadowRoot ? default : st.Node;
         ScriptNestingLevel++;
+        // HTML §4.12.1.1: a script element is parser-inserted only when the parser itself inserts it; one that a running script creates and
+        // inserts, even while the parser waits for that script, is not.
+        int depth = ParserDepth;
+        ParserDepth = 0;
         try
         {
             _context.RunClassicScript(text, name);
         }
         finally
         {
+            ParserDepth = depth;
             ScriptNestingLevel--;
             CurrentScript = previous;
         }

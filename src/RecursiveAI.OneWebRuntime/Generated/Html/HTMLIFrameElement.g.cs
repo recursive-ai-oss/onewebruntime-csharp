@@ -60,7 +60,6 @@ public partial class HTMLIFrameElement : HTMLElement
 
     /// <summary>The behaviour of <c>Srcdoc</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string SrcdocCore { get; set; }
-    protected virtual partial string SrcdocCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Srcdoc"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Srcdoc"); }
 
     /// <summary>The IDL attribute <c>name</c>.</summary>
     public string Name

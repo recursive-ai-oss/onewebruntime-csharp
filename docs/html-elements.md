@@ -27,7 +27,7 @@ Form-control state (value, dirty flags, checkedness, selectedness, selection ran
 
 - **Checkedness.** OneHtml's activation toggles checkboxes and radio groups through the `checked` attribute. The input's `checked` property is separate state, so an attribute change made outside script writes (script depth zero) is treated as a user toggle. Observable deviation: `getAttribute("checked")` changes after a user click. Marked in `HTMLInputElement.CheckedAttributeChanged`.
 - **Submit validation.** OneHtml fires `submit` before it calls the host's submit hook, so interactive validation cannot run before the event. Marked in `HTMLFormElement.SubmitAfterSubmitEvent`.
-- **`:valid`, `:invalid`, `:user-valid`, `:user-invalid`, `:popover-open`, `:modal`** are not fed to the selector layer yet: the mutable layer has no state kinds for them (and treats `:popover-open` as never matching). The state is readable from the objects (`ValidityState`, popover and dialog state).
+- **`:popover-open` and `:modal`** are fed to the mutable layer as form-state kinds when a popover shows or hides and when a dialog becomes modal, so selectors and the renderer's `[popover]:not(:popover-open)` rule see them. **`:valid`, `:invalid`, `:user-valid` and `:user-invalid`** are not fed: the state is readable from the objects (`ValidityState`).
 
 ## Dialog and popover
 

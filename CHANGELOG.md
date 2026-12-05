@@ -4,10 +4,18 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- `DOMStringMap` (`dataset`): the indexer throws `KeyNotFoundException` for a name that is not a supported property name, so script sees `undefined` and `in` is false; `ol.type` reflects as a plain string.
+
 ### Added
 
 - Sample `samples/SolidApp`: a Solid 2 application from npm in a OneApp window, written with the tagged-template runtime `@solidjs/html` (signals, memos, a store, keyed and non-keyed lists, `Show`, `Switch`, a portal, a `Loading` boundary over an async memo that calls `fetch`, an `Errored` boundary, context, controlled inputs, delegated events); C# renders Solid components through proxies generated from `solid-js` and `@solidjs/web`, owns a signal and receives callbacks as delegates. See `docs/solid.md`.
 - `.Generators`: a script function converts to a C# `Func`/`Action` and a script array to a value tuple (`JsConversions`, registered by the generated code before it converts a result of that type; no reflection); a constructor signature's type parameter is the class's own; a derived indexer hides the inherited one; an element type that holds an array of itself through an interface (the JSX `Element` shape) is a script value.
+- A script element that a running script creates and inserts while the parser waits for a script is no longer treated as parser-inserted, so its fetch, `load` and `error` happen; script fetches count as outstanding work for the headless host's idle check.
+- Dialogs: removing `open` by script runs the closing cleanup and queues `close`; `showModal()` ignores a dialog that `beforetoggle` opened, removed or made a showing popover; `method=dialog` submission sets `returnValue` only from a `value` attribute (image buttons give `0,0`). `tabIndex` is -1 for a second `summary` and for a focus-delegating host.
+- `innerText` getter: the rendered text collection steps (HTML §3.2.7) over computed styles: block and `p` line breaks, `br`, table cell tabs and row breaks, CSS white-space collapsing across text and atomic inlines, `text-transform`, closed `details`, replaced elements and `select` content.
+- HTML semantics: `Document.URL` follows the loaded address; clamped and limited reflection rules; popover and modal state fed to selectors and layout, light dismiss, close requests and `closedby` on dialogs; legacy document colour attributes; Web IDL union conversion of any object through the string member.
 - Web Animations over OneRender 1.7.0-preview.7: animated values in `getComputedStyle`, `commitStyles()`, replaceable effect, timeline and target of a running animation, `::before`/`::after` targets for `animate()`, `KeyframeEffect` and `getAnimations({pseudoElement})`, and `FontFace` descriptors as the `@font-face` rule wrote them. `getTiming()` no longer has `playbackRate` (as in Chrome).
 - Sample `samples/VueApp`: a Vue 3.5 application (full browser build with the runtime template compiler, development and production builds) in a OneApp window, covering `v-model` on every form control, keyed lists, `Teleport`, `Transition`, `KeepAlive`, `Suspense`, `provide`/`inject`, error boundaries, event modifiers and `nextTick` ordering; C# creates, mounts, updates and unmounts Vue applications through the proxies generated from Vue's own declarations.
 - Proxy generator: a constant whose type is a function (`declare const createApp: CreateAppFunction<Element>`) is a static method of the module facade, one per call signature, instead of a delegate-typed property that script functions cannot be read as. `JsRecord.ToProperties()` passes a typed options class where a `Record<string, unknown>` is expected. Callbacks of up to sixteen parameters.
