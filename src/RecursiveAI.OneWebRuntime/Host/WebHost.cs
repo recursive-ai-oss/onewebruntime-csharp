@@ -71,6 +71,12 @@ public sealed class WebHost
     /// <summary>Image state and decoding for <c>img</c> elements. The default has no image loaded.</summary>
     public IImageSource Images { get; init; } = NoImages.Instance;
 
+    /// <summary>
+    /// Decodes the images <c>img</c> elements fetch through <see cref="Resolver"/>. Default none: images are not loaded and <see cref="Images"/> answers.
+    /// With a decoder, <c>img</c> elements load, fire <c>load</c> or <c>error</c>, delay the document's load event and report their natural size.
+    /// </summary>
+    public IImageDecoder? ImageDecoder { get; init; }
+
     /// <summary>The rasterizer behind <c>canvas</c> and <c>OffscreenCanvas</c>. Default none: <c>getContext("2d")</c> answers null, as in a browser without canvas support.</summary>
     public ICanvasHost? Canvas { get; init; }
 

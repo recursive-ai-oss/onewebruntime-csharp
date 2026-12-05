@@ -278,6 +278,10 @@
       "filesFullyPassing": 63,
       "subtestsPassed": 353
     },
+    "html/semantics/embedded-content/the-img-element": {
+      "filesFullyPassing": 48,
+      "subtestsPassed": 725
+    },
     "html/semantics/forms": {
       "filesFullyPassing": 245,
       "subtestsPassed": 3619

@@ -322,6 +322,18 @@ the thread pool is idle. Without the wait, timers overtook settlements and resul
 
 Two fixes found by the runs: an omitted IndexedDB `key` argument is absent (not the key `undefined`), and the WPT fetch script now also fetches `dom/constants.js` and `dom/common.js`.
 
+## `<img>`: html/semantics/embedded-content/the-img-element
+
+Revision `ffc4686d`, headless runner, local run (82 files in the directory, 117 with sub-directories). Final run: **48 files fully passing, 724 / 1183 subtests**
+(floor in `tests/wpt/floors.json`). Before this work images never loaded, so every test waiting for `load`/`error` timed out; the run was not repeated on the old code.
+
+Why the rest fails:
+
+- `sizes/*` tests that need the laid-out width (`sizes="auto"`) and the broken-image box tests still fail; `current-pixel-density` needs re-measuring after the per-element source lookup.
+- SVG images have no natural size from the decoder (`naturalWidth-naturalHeight-width-height`, `image-decode-svg`, about 200 subtests).
+- `sizes="auto"` needs the laid-out width of a lazy image; `display: none` and lazy-loading `load`-never-fires tests need the lazy gate to consult layout visibility.
+- `drawImage` of an `img` into a canvas (the canvas host reads the image through the layout store; see canvas.md), `adoption.html` (second document with its own loader), `list-of-available-images-matching.https.html` (needs the server).
+
 ## Canvas 2D: `html/canvas/element` and `html/canvas/offscreen`
 
 Run with `fetch-wpt.sh html/canvas images fonts` fetched. Files fully passing / subtests passed, outside `manual/`, wide-gamut and `video`; every

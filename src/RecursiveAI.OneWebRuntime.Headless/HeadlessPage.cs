@@ -89,8 +89,10 @@ public sealed class HeadlessPage : IDisposable
         _images = new ImageStore(u => LoadSync(u, ResourceKind.Image), url.AbsoluteUri);
         _canvases = new CanvasBitmaps(_images);
         var media = new MediaEnvironment();
+        var imageDecoder = options.LoadImages ? new OneRenderImageDecoder(_images) : null;
         _layout = new OneRenderLayoutFactory
         {
+            ImageDecoder = imageDecoder,
             ViewportWidth = options.Width,
             ViewportHeight = options.Height,
             DevicePixelRatio = options.DevicePixelRatio,
@@ -120,6 +122,7 @@ public sealed class HeadlessPage : IDisposable
             ScriptTimeout = options.ScriptTimeout,
             Media = media,
             Layout = _layout,
+            ImageDecoder = imageDecoder,
         };
         // The document is built by the incremental parser as the page loads, so scripts see it grow (HTML §13.2).
         _html = html;

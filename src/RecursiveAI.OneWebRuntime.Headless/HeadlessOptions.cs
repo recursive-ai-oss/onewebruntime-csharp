@@ -61,4 +61,10 @@ public sealed class HeadlessOptions
     /// <see cref="InitScripts"/>) runs: the place to attach C# listeners, define host objects or set up a test driver. Default none.
     /// </summary>
     public Action<HeadlessPage>? BeforeScripts { get; init; }
+
+    /// <summary>
+    /// Whether <c>img</c> elements load: they fetch through <see cref="Resolver"/>, decode, fire <c>load</c> or <c>error</c> and delay the document's
+    /// load event. Default true. False keeps images unloaded for script (they still paint when the resolver serves them).
+    /// </summary>
+    public bool LoadImages { get; init; } = true;
 }
