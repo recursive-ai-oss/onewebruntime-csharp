@@ -19,6 +19,24 @@ public partial class HTMLBRElement : HTMLElement
     }
 
     /// <summary>The IDL attribute <c>clear</c>.</summary>
-    public virtual partial string Clear { get; set; }
-    public virtual partial string Clear { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "clear"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "clear", value); }
+    public string Clear
+    {
+        get => ClearCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                ClearCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Clear</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string ClearCore { get; set; }
+    protected virtual partial string ClearCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "clear"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "clear", value); }
 }

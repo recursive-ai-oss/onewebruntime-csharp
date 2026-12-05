@@ -19,16 +19,62 @@ public partial class HTMLOptionsCollection : global::RecursiveAI.OneWebRuntime.D
     }
 
     /// <summary>The IDL attribute <c>selectedIndex</c>.</summary>
-    public virtual partial int SelectedIndex { get; set; }
-    public virtual partial int SelectedIndex { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptionsCollection.SelectedIndex"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptionsCollection.SelectedIndex"); }
+    public int SelectedIndex
+    {
+        get => SelectedIndexCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                SelectedIndexCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>SelectedIndex</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial int SelectedIndexCore { get; set; }
+    protected virtual partial int SelectedIndexCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptionsCollection.SelectedIndex"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptionsCollection.SelectedIndex"); }
 
     /// <summary>The IDL operation <c>add</c>.</summary>
-    public virtual partial void Add(RecursiveAI.OneWebRuntime.Union<HTMLOptionElement, HTMLOptGroupElement> element, RecursiveAI.OneWebRuntime.Union<HTMLElement, int>? before);
-    public virtual partial void Add(RecursiveAI.OneWebRuntime.Union<HTMLOptionElement, HTMLOptGroupElement> element, RecursiveAI.OneWebRuntime.Union<HTMLElement, int>? before) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptionsCollection.Add");
+    public void Add(RecursiveAI.OneWebRuntime.Union<HTMLOptionElement, HTMLOptGroupElement> element, RecursiveAI.OneWebRuntime.Union<HTMLElement, int>? before)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            AddCore(element, before);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>Add</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void AddCore(RecursiveAI.OneWebRuntime.Union<HTMLOptionElement, HTMLOptGroupElement> element, RecursiveAI.OneWebRuntime.Union<HTMLElement, int>? before);
+    protected virtual partial void AddCore(RecursiveAI.OneWebRuntime.Union<HTMLOptionElement, HTMLOptGroupElement> element, RecursiveAI.OneWebRuntime.Union<HTMLElement, int>? before) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptionsCollection.Add");
 
     /// <summary>The IDL operation <c>remove</c>.</summary>
-    public virtual partial void Remove(int index);
-    public virtual partial void Remove(int index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptionsCollection.Remove");
+    public void Remove(int index)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            RemoveCore(index);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>Remove</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void RemoveCore(int index);
+    protected virtual partial void RemoveCore(int index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptionsCollection.Remove");
 
     /// <summary>Overload of <c>add</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void Add(RecursiveAI.OneWebRuntime.Union<HTMLOptionElement, HTMLOptGroupElement> element) => Add(element, null);

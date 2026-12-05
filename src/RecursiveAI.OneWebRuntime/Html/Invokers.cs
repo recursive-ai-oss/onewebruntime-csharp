@@ -136,7 +136,7 @@ internal sealed class InvokerActivation(DomHost owner) : ActivationBehavior
                 d.ShowModal();
                 break;
             case "close" when t is HTMLDialogElement d && d.HasAttribute("open"):
-                d.Close_(null);
+                d.Close(null);
                 break;
             case "request-close" when t is HTMLDialogElement d && d.HasAttribute("open"):
                 d.RequestClose(null);

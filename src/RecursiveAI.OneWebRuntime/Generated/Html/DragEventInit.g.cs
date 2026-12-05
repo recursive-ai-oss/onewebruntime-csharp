@@ -6,7 +6,7 @@
 namespace RecursiveAI.OneWebRuntime.Html;
 
 /// <summary>The Web IDL dictionary <c>DragEventInit</c>. Members are set when the object is created.</summary>
-public partial class DragEventInit
+public partial class DragEventInit : global::RecursiveAI.OneWebRuntime.Events.MouseEventInit
 {
     /// <summary>The dictionary member <c>dataTransfer</c>.</summary>
     public DataTransfer? DataTransfer { get; init; } = null;

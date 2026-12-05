@@ -19,10 +19,46 @@ public partial class HTMLLIElement : HTMLElement
     }
 
     /// <summary>The IDL attribute <c>value</c>.</summary>
-    public virtual partial int Value { get; set; }
-    public virtual partial int Value { get => (int)global::RecursiveAI.OneWebRuntime.Html.Reflect.GetInteger(this, "value", 0L, -2147483648L, 2147483647L, global::RecursiveAI.OneWebRuntime.Html.Limit.Signed); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetInteger(this, "value", value, 0L, -2147483648L, 2147483647L, global::RecursiveAI.OneWebRuntime.Html.Limit.Signed); }
+    public int Value
+    {
+        get => ValueCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                ValueCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Value</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial int ValueCore { get; set; }
+    protected virtual partial int ValueCore { get => (int)global::RecursiveAI.OneWebRuntime.Html.Reflect.GetInteger(this, "value", 0L, -2147483648L, 2147483647L, global::RecursiveAI.OneWebRuntime.Html.Limit.Signed); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetInteger(this, "value", value, 0L, -2147483648L, 2147483647L, global::RecursiveAI.OneWebRuntime.Html.Limit.Signed); }
 
     /// <summary>The IDL attribute <c>type</c>.</summary>
-    public virtual partial string Type { get; set; }
-    public virtual partial string Type { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "type"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "type", value); }
+    public string Type
+    {
+        get => TypeCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                TypeCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Type</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string TypeCore { get; set; }
+    protected virtual partial string TypeCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "type"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "type", value); }
 }

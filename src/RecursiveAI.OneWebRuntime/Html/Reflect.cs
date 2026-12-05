@@ -211,7 +211,7 @@ internal static class Reflect
     }
 
     /// <summary>The setter of an integer attribute.</summary>
-    /// <exception cref="WebDomException"><c>IndexSizeError</c> for a negative value of a non-negative attribute and for zero of a positive one.</exception>
+    /// <exception cref="DomException"><c>IndexSizeError</c> for a negative value of a non-negative attribute and for zero of a positive one.</exception>
     public static void SetInteger(Element e, string attr, long value, long def, long min, long max, Limit limit)
     {
         switch (limit)
@@ -219,14 +219,14 @@ internal static class Reflect
             case Limit.NonNegative:
                 if (value < 0)
                 {
-                    throw new WebDomException("The value provided (" + value.ToString(CultureInfo.InvariantCulture) + ") is negative.", "IndexSizeError");
+                    throw new DomException("The value provided (" + value.ToString(CultureInfo.InvariantCulture) + ") is negative.", "IndexSizeError");
                 }
                 break;
             case Limit.Positive:
             case Limit.PositiveWithFallback:
                 if (value <= 0)
                 {
-                    throw new WebDomException("The value provided (" + value.ToString(CultureInfo.InvariantCulture) + ") is not positive.", "IndexSizeError");
+                    throw new DomException("The value provided (" + value.ToString(CultureInfo.InvariantCulture) + ") is not positive.", "IndexSizeError");
                 }
                 break;
             case Limit.Clamped:
@@ -322,12 +322,12 @@ internal static class Reflect
     }
 
     /// <summary>The setter of a double attribute.</summary>
-    /// <exception cref="WebDomException"><c>IndexSizeError</c> for a non-positive value of a positive attribute.</exception>
+    /// <exception cref="DomException"><c>IndexSizeError</c> for a non-positive value of a positive attribute.</exception>
     public static void SetDouble(Element e, string attr, double value, Limit limit)
     {
         if (limit == Limit.Positive && value <= 0)
         {
-            throw new WebDomException("The value provided is not positive.", "IndexSizeError");
+            throw new DomException("The value provided is not positive.", "IndexSizeError");
         }
         e.SetAttribute(attr, NumberToString(value));
     }

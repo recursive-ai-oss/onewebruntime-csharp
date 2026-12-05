@@ -27,7 +27,7 @@ Our record tree stays the in-memory form for C#-only values, where no engine exi
 
 ## Errors
 
-Behaviour code raises the platform's own exception types through `WebErrors`: a script `TypeError` is an `ArgumentException`, a `RangeError` an `ArgumentOutOfRangeException`, a `DOMException` the DOM unit's `WebDomException`. `WebErrors.Dom` is the one place that constructs the DOM exception, so the public exception type changes there. Rejected stream promises carry the reason in `StreamRejectedException` when the reason is not an exception.
+Behaviour code raises the platform's own exception types through `WebErrors`: a script `TypeError` is an `ArgumentException`, a `RangeError` an `ArgumentOutOfRangeException`, a `DOMException` `Dom.DomException`. `WebErrors.Dom` is the one place that constructs the DOM exception, so the public exception type changes there. Rejected stream promises carry the reason in `StreamRejectedException` when the reason is not an exception.
 
 ## Threading
 

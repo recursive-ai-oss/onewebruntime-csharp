@@ -89,7 +89,7 @@ public sealed class StoragePlatformTests
         IDBDatabase? db = null;
         var open = p.Window.IndexedDB.Open("app", 1);
         Assert.Equal(IDBRequestReadyState.Pending, open.ReadyState);
-        Assert.Throws<WebDomException>(() => open.Result);
+        Assert.Throws<DomException>(() => open.Result);
         open.Upgradeneeded += e =>
         {
             var ev = Assert.IsType<IDBVersionChangeEvent>(e);
@@ -179,7 +179,7 @@ public sealed class StoragePlatformTests
         var dup = s.Add("b", 1.0);
         dup.ErrorEvent += e => log.Add("request error " + dup.Error!.Name + " bubbles=" + e.Bubbles);
         tx.Complete += _ => log.Add("complete");
-        tx.Abort += _ => log.Add("abort");
+        tx.AbortEvent += _ => log.Add("abort");
         p.Run();
         Assert.Equal(
             [
@@ -206,7 +206,7 @@ public sealed class StoragePlatformTests
         p.Run();
 
         var tx = db!.Transaction(new Union<string, IReadOnlyList<string>>("s"), IDBTransactionMode.Readwrite);
-        tx.Abort += _ => log.Add("abort error=" + tx.Error?.Name);
+        tx.AbortEvent += _ => log.Add("abort error=" + tx.Error?.Name);
         tx.Complete += _ => log.Add("complete");
         db.Abort += _ => log.Add("db abort");
         var put = tx.ObjectStore("s").Put("v", 1.0);
@@ -234,22 +234,22 @@ public sealed class StoragePlatformTests
         open.Success += _ => db = (IDBDatabase)open.Result!;
         p.Run();
         Assert.Throws<ArgumentException>(() => p.Window.IndexedDB.Open("x", 0));
-        Assert.Equal("NotFoundError", Assert.Throws<WebDomException>(() => db!.Transaction(new Union<string, IReadOnlyList<string>>("nope"))).Name);
-        Assert.Equal("InvalidStateError", Assert.Throws<WebDomException>(() => db!.CreateObjectStore("t")).Name);
+        Assert.Equal("NotFoundError", Assert.Throws<DomException>(() => db!.Transaction(new Union<string, IReadOnlyList<string>>("nope"))).Name);
+        Assert.Equal("InvalidStateError", Assert.Throws<DomException>(() => db!.CreateObjectStore("t")).Name);
         IDBTransaction? tx = null;
         IDBObjectStore? held = null;
         p.Task(() =>
         {
             tx = db!.Transaction(new Union<string, IReadOnlyList<string>>("s"));
-            Assert.Equal("ReadOnlyError", Assert.Throws<WebDomException>(() => tx.ObjectStore("s").Put("v", 1.0)).Name);
-            Assert.Equal("DataError", Assert.Throws<WebDomException>(() => tx.ObjectStore("s").Get(null)).Name);
-            Assert.Equal("DataError", Assert.Throws<WebDomException>(() => IDBKeyRange.Bound(2.0, 1.0)).Name);
+            Assert.Equal("ReadOnlyError", Assert.Throws<DomException>(() => tx.ObjectStore("s").Put("v", 1.0)).Name);
+            Assert.Equal("DataError", Assert.Throws<DomException>(() => tx.ObjectStore("s").Get(null)).Name);
+            Assert.Equal("DataError", Assert.Throws<DomException>(() => IDBKeyRange.Bound(2.0, 1.0)).Name);
             held = tx.ObjectStore("s");
         });
-        Assert.Equal("TransactionInactiveError", Assert.Throws<WebDomException>(() => held!.Get(1.0)).Name);
+        Assert.Equal("TransactionInactiveError", Assert.Throws<DomException>(() => held!.Get(1.0)).Name);
         Assert.Equal(-1, p.Window.IndexedDB.Cmp(1.0, "a"));
         Assert.Equal(0, p.Window.IndexedDB.Cmp("a", "a"));
-        Assert.Equal("DataError", Assert.Throws<WebDomException>(() => p.Window.IndexedDB.Cmp(new object(), 1.0)).Name);
+        Assert.Equal("DataError", Assert.Throws<DomException>(() => p.Window.IndexedDB.Cmp(new object(), 1.0)).Name);
     }
 
     [Fact]
@@ -258,7 +258,7 @@ public sealed class StoragePlatformTests
         var p = new Page();
         var open = p.Window.IndexedDB.Open("listed", 3);
         p.Run();
-        ((IDBDatabase)open.Result!).Close_();
+        ((IDBDatabase)open.Result!).Close();
         IReadOnlyList<IDBDatabaseInfo>? infos = null;
         p.Context.Loop.QueueTask(TaskSource.Miscellaneous, () => p.Window.IndexedDB.Databases().ContinueWith(t => infos = t.Result, TaskScheduler.Default));
         p.Run();
@@ -286,7 +286,7 @@ public sealed class StoragePlatformTests
             s.Put("hello", "k");
         };
         a.Run();
-        ((IDBDatabase)open.Result!).Close_();
+        ((IDBDatabase)open.Result!).Close();
         a.Run();
         IdbBackendReset(resolver);
 
@@ -336,8 +336,8 @@ public sealed class StoragePlatformTests
     public void Opaque_origins_have_no_storage()
     {
         var p = new Page("file:///tmp/page.html");
-        Assert.Equal("SecurityError", Assert.Throws<WebDomException>(() => p.Window.LocalStorage).Name);
-        Assert.Equal("SecurityError", Assert.Throws<WebDomException>(() => p.Window.IndexedDB).Name);
+        Assert.Equal("SecurityError", Assert.Throws<DomException>(() => p.Window.LocalStorage).Name);
+        Assert.Equal("SecurityError", Assert.Throws<DomException>(() => p.Window.IndexedDB).Name);
     }
 
     [Fact]

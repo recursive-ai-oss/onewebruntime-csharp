@@ -110,15 +110,15 @@ public sealed class FormTests
         Assert.True(r1.DefaultChecked);
         var c = d.Get<HTMLInputElement>("c");
         var log = c.Log("input", "change");
-        c.Click_();
+        c.Click();
         Assert.False(c.Checked);
         Assert.Equal(["input@c", "change@c"], log);
         c.Checked = true;
         c.RemoveAttribute("checked");
         Assert.True(c.Checked);
-        c.Click_();
+        c.Click();
         Assert.False(c.Checked);
-        c.Click_();
+        c.Click();
         Assert.True(c.Checked);
     }
 
@@ -184,7 +184,7 @@ public sealed class FormTests
         Assert.Equal((1u, 4u), (t.SelectionStart!.Value, t.SelectionEnd!.Value));
         t.SelectionStart = 10;
         Assert.Equal((6u, 6u), (t.SelectionStart!.Value, t.SelectionEnd!.Value));
-        t.Select_();
+        t.Select();
         Assert.Equal((0u, 6u), (t.SelectionStart!.Value, t.SelectionEnd!.Value));
         var e = d.Get<HTMLInputElement>("e");
         Assert.Null(e.SelectionStart);
@@ -318,7 +318,7 @@ public sealed class FormTests
         f.RequestSubmit();
         Assert.Empty(forms.Submissions);
         log.Clear();
-        f.Submit_();
+        f.Submit();
         Assert.Single(forms.Submissions);
         Assert.Equal(["formdata@f"], log);
         f.NoValidate = true;
@@ -337,14 +337,14 @@ public sealed class FormTests
     public void Clicking_a_submit_button_submits_and_clicking_reset_resets()
     {
         var (d, _, forms) = HtmlFixture.Make("<form id=f><input id=i name=i value=a><input id=c type=checkbox checked><select id=s><option>1<option selected>2</select><button id=b>go</button><button id=rs type=reset>r</button></form>");
-        d.Get<HTMLButtonElement>("b").Click_();
+        d.Get<HTMLButtonElement>("b").Click();
         Assert.Single(forms.Submissions);
         var i = d.Get<HTMLInputElement>("i");
         i.Value = "changed";
         d.Get<HTMLInputElement>("c").Checked = false;
         d.Get<HTMLSelectElement>("s").SelectedIndex = 0;
         var resets = d.Get<HTMLFormElement>("f").Log("reset");
-        d.Get<HTMLButtonElement>("rs").Click_();
+        d.Get<HTMLButtonElement>("rs").Click();
         Assert.Equal(["reset@f"], resets);
         Assert.Equal("a", i.Value);
         Assert.True(d.Get<HTMLInputElement>("c").Checked);
@@ -364,7 +364,7 @@ public sealed class FormTests
         o.Value = "y";
         Assert.Equal("y", o.TextContent);
         Assert.Equal("x", o.DefaultValue);
-        d.Get<HTMLFormElement>("f").Reset_();
+        d.Get<HTMLFormElement>("f").Reset();
         Assert.Equal("x", o.Value);
         var m = d.Get<HTMLMeterElement>("m");
         Assert.Equal((5.0, 1.0, 3.0, 2.5), (m.Value, m.Low, m.High, m.Optimum));
@@ -404,10 +404,10 @@ public sealed class FormTests
         var withSubmitter = new Fetch.FormData(f, d.Get<HTMLButtonElement>("go"));
         Assert.Equal("B", withSubmitter.Get("btn")!.Value.As2());
         Assert.Throws<ArgumentException>(() => new Fetch.FormData(f, d.Get<HTMLButtonElement>("plain")));
-        Assert.Equal("NotFoundError", Assert.Throws<WebDomException>(() => new Fetch.FormData(f, d.Get<HTMLButtonElement>("other"))).Name);
+        Assert.Equal("NotFoundError", Assert.Throws<DomException>(() => new Fetch.FormData(f, d.Get<HTMLButtonElement>("other"))).Name);
         // Constructing a FormData from the form inside its own formdata listener is an InvalidStateError.
         string? inner = null;
-        f.AddEventListener("formdata", DomFixture.L(_ => inner = Assert.Throws<WebDomException>(() => new Fetch.FormData(f)).Name));
+        f.AddEventListener("formdata", DomFixture.L(_ => inner = Assert.Throws<DomException>(() => new Fetch.FormData(f)).Name));
         _ = new Fetch.FormData(f);
         Assert.Equal("InvalidStateError", inner);
     }

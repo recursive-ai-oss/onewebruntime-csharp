@@ -86,16 +86,26 @@ internal sealed class ScriptDefinition : Mut.CustomElementDefinition, IConstruct
     }
 
     /// <summary>The class as a <see cref="CustomElementConstructor"/> for C# callers: calling it constructs a new element through script.</summary>
-    public CustomElementConstructor Constructor => _delegate ??= () =>
-    {
-        MutableNode node;
-        using (_host.EnterReactions())
-        {
-            node = Construct(_host.Document);
-        }
+    public CustomElementConstructor Constructor => _delegate ??= new ClassCallable(this).Invoke;
 
-        return _host.Bridge.GetElement(node);
-    };
+    // The delegate's target: constructs through script, and lets the bindings hand the class itself back to script.
+    private sealed class ClassCallable(ScriptDefinition owner) : IScriptCallable
+    {
+        public WebRealm Realm => owner._realm;
+
+        public JsObject ScriptObject => owner._constructor;
+
+        public HTMLElement Invoke()
+        {
+            MutableNode node;
+            using (owner._host.EnterReactions())
+            {
+                node = owner.Construct(owner._host.Document);
+            }
+
+            return owner._host.Bridge.GetElement(node);
+        }
+    }
 
     private JsRealm Js => _realm.Js;
 

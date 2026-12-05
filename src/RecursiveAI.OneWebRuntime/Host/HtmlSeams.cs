@@ -58,7 +58,7 @@ internal sealed class NoImages : IImageSource
     public ImageState Query(HTMLImageElement image) => new(Complete: image.GetAttribute("src") is null && image.GetAttribute("srcset") is null, 0, 0, string.Empty);
 
     public Task Decode(HTMLImageElement image, CancellationToken cancellationToken) =>
-        Task.FromException(new WebDomException("The source image cannot be decoded.", "EncodingError"));
+        Task.FromException(new DomException("The source image cannot be decoded.", "EncodingError"));
 }
 
 /// <summary>

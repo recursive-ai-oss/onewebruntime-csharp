@@ -23,8 +23,26 @@ public partial class DOMTokenList : RecursiveAI.OneWebRuntime.PlatformObject, Sy
     public virtual partial uint Length => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMTokenList.Length");
 
     /// <summary>The IDL attribute <c>value</c>.</summary>
-    public virtual partial string Value { get; set; }
-    public virtual partial string Value { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMTokenList.Value"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMTokenList.Value"); }
+    public string Value
+    {
+        get => ValueCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                ValueCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Value</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string ValueCore { get; set; }
+    protected virtual partial string ValueCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMTokenList.Value"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMTokenList.Value"); }
 
     /// <summary>The stringifier: the value of <see cref="Value"/>.</summary>
     public override string ToString() => Value ?? string.Empty;
@@ -38,20 +56,76 @@ public partial class DOMTokenList : RecursiveAI.OneWebRuntime.PlatformObject, Sy
     public virtual partial bool Contains(string token) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMTokenList.Contains");
 
     /// <summary>The IDL operation <c>add</c>.</summary>
-    public virtual partial void Add(params System.Collections.Generic.IReadOnlyList<string> tokens);
-    public virtual partial void Add(params System.Collections.Generic.IReadOnlyList<string> tokens) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMTokenList.Add");
+    public void Add(params System.Collections.Generic.IReadOnlyList<string> tokens)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            AddCore(tokens);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>Add</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void AddCore(params System.Collections.Generic.IReadOnlyList<string> tokens);
+    protected virtual partial void AddCore(params System.Collections.Generic.IReadOnlyList<string> tokens) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMTokenList.Add");
 
     /// <summary>The IDL operation <c>remove</c>.</summary>
-    public virtual partial void Remove(params System.Collections.Generic.IReadOnlyList<string> tokens);
-    public virtual partial void Remove(params System.Collections.Generic.IReadOnlyList<string> tokens) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMTokenList.Remove");
+    public void Remove(params System.Collections.Generic.IReadOnlyList<string> tokens)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            RemoveCore(tokens);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>Remove</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void RemoveCore(params System.Collections.Generic.IReadOnlyList<string> tokens);
+    protected virtual partial void RemoveCore(params System.Collections.Generic.IReadOnlyList<string> tokens) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMTokenList.Remove");
 
     /// <summary>The IDL operation <c>toggle</c>.</summary>
-    public virtual partial bool Toggle(string token, bool? force);
-    public virtual partial bool Toggle(string token, bool? force) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMTokenList.Toggle");
+    public bool Toggle(string token, bool? force)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            return ToggleCore(token, force);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>Toggle</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial bool ToggleCore(string token, bool? force);
+    protected virtual partial bool ToggleCore(string token, bool? force) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMTokenList.Toggle");
 
     /// <summary>The IDL operation <c>replace</c>.</summary>
-    public virtual partial bool Replace(string token, string newToken);
-    public virtual partial bool Replace(string token, string newToken) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMTokenList.Replace");
+    public bool Replace(string token, string newToken)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            return ReplaceCore(token, newToken);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>Replace</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial bool ReplaceCore(string token, string newToken);
+    protected virtual partial bool ReplaceCore(string token, string newToken) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMTokenList.Replace");
 
     /// <summary>The IDL operation <c>supports</c>.</summary>
     public virtual partial bool Supports(string token);

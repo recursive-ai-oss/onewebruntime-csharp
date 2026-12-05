@@ -86,9 +86,9 @@ public sealed class EncodingAndFilesTests
         Assert.Equal("hello", Base64.Atob(" aGVs\nbG8 "));
         Assert.Equal("hello", Base64.Atob("aGVsbG8"));
         Assert.Equal("aGVsbG8=", Base64.Btoa("hello"));
-        Assert.Equal("InvalidCharacterError", Assert.Throws<RecursiveAI.OneWebRuntime.Dom.WebDomException>(() => Base64.Atob("a")).Name);
-        Assert.Equal("InvalidCharacterError", Assert.Throws<RecursiveAI.OneWebRuntime.Dom.WebDomException>(() => Base64.Atob("ab=c")).Name);
-        Assert.Equal("InvalidCharacterError", Assert.Throws<RecursiveAI.OneWebRuntime.Dom.WebDomException>(() => Base64.Btoa("\u0100")).Name);
+        Assert.Equal("InvalidCharacterError", Assert.Throws<RecursiveAI.OneWebRuntime.Dom.DomException>(() => Base64.Atob("a")).Name);
+        Assert.Equal("InvalidCharacterError", Assert.Throws<RecursiveAI.OneWebRuntime.Dom.DomException>(() => Base64.Atob("ab=c")).Name);
+        Assert.Equal("InvalidCharacterError", Assert.Throws<RecursiveAI.OneWebRuntime.Dom.DomException>(() => Base64.Btoa("\u0100")).Name);
         Assert.Equal("\u00ff\u00fe", Base64.Atob(Base64.Btoa("\u00ff\u00fe")));
     }
 
@@ -118,13 +118,13 @@ public sealed class EncodingAndFilesTests
         reader.EventSink = (t, l, tot) => events.Add($"{t}:{l}/{tot}");
         reader.ReadAsText(new Blob(["abc"]));
         Assert.Equal(FileReader.Loading, reader.ReadyState);
-        Assert.Throws<RecursiveAI.OneWebRuntime.Dom.WebDomException>(() => reader.ReadAsText(new Blob(["x"])));
+        Assert.Throws<RecursiveAI.OneWebRuntime.Dom.DomException>(() => reader.ReadAsText(new Blob(["x"])));
         ctx.Drain();
         Assert.Equal(["loadstart:0/3", "progress:3/3", "load:3/3", "loadend:3/3"], events);
         Assert.Equal("abc", reader.Result!.Value.As1());
         events.Clear();
         reader.ReadAsDataURL(new Blob(["hi"], new BlobPropertyBag { Type = "text/plain" }));
-        reader.Abort_();
+        reader.Abort();
         ctx.Drain();
         // Aborting before the first task ran cancels the queued loadstart too.
         Assert.Equal(["abort:0/0", "loadend:0/0"], events);
@@ -167,8 +167,8 @@ public sealed class EncodingAndFilesTests
         Assert.Same(copy, copyObj["self"]);
         Assert.Equal(1.0, copyObj["n"]);
         Assert.NotSame(list[2], copy[2]);
-        Assert.Equal("DataCloneError", Assert.Throws<RecursiveAI.OneWebRuntime.Dom.WebDomException>(() => StructuredClone.Clone(new Action(() => { }))).Name);
-        Assert.Equal("DataCloneError", Assert.Throws<RecursiveAI.OneWebRuntime.Dom.WebDomException>(() => StructuredClone.Clone(new object())).Name);
+        Assert.Equal("DataCloneError", Assert.Throws<RecursiveAI.OneWebRuntime.Dom.DomException>(() => StructuredClone.Clone(new Action(() => { }))).Name);
+        Assert.Equal("DataCloneError", Assert.Throws<RecursiveAI.OneWebRuntime.Dom.DomException>(() => StructuredClone.Clone(new object())).Name);
 
         object? deep = null;
         for (int i = 0; i < 5000; i++)
@@ -176,7 +176,7 @@ public sealed class EncodingAndFilesTests
             deep = new List<object?> { deep };
         }
 
-        Assert.Equal("DataCloneError", Assert.Throws<RecursiveAI.OneWebRuntime.Dom.WebDomException>(() => StructuredClone.Clone(deep)).Name);
+        Assert.Equal("DataCloneError", Assert.Throws<RecursiveAI.OneWebRuntime.Dom.DomException>(() => StructuredClone.Clone(deep)).Name);
     }
 
     [Fact]
@@ -184,7 +184,7 @@ public sealed class EncodingAndFilesTests
     {
         byte[] buffer = [9, 9, 9];
         Assert.Same(buffer, StructuredClone.Clone(buffer, [buffer]));
-        Assert.Throws<RecursiveAI.OneWebRuntime.Dom.WebDomException>(() => StructuredClone.Clone(buffer, [buffer, buffer]));
+        Assert.Throws<RecursiveAI.OneWebRuntime.Dom.DomException>(() => StructuredClone.Clone(buffer, [buffer, buffer]));
         var f = new File(["abc"], "n.txt", new FilePropertyBag { Type = "text/plain", LastModified = 7 });
         var fc = (File)StructuredClone.Clone(f)!;
         Assert.NotSame(f, fc);
@@ -250,10 +250,10 @@ public sealed class EncodingAndFilesTests
         for (int cut = 0; cut < payload.Length; cut++)
         {
             byte[] truncated = payload[..cut];
-            Assert.Throws<RecursiveAI.OneWebRuntime.Dom.WebDomException>(() => RecursiveAI.OneWebRuntime.Html.FileCloneState.Deserialize(tag, truncated));
+            Assert.Throws<RecursiveAI.OneWebRuntime.Dom.DomException>(() => RecursiveAI.OneWebRuntime.Html.FileCloneState.Deserialize(tag, truncated));
         }
 
         byte[] huge = [1, 0xFF, 0xFF, 0xFF, 0xFF];
-        Assert.Throws<RecursiveAI.OneWebRuntime.Dom.WebDomException>(() => RecursiveAI.OneWebRuntime.Html.FileCloneState.Deserialize("Blob", huge));
+        Assert.Throws<RecursiveAI.OneWebRuntime.Dom.DomException>(() => RecursiveAI.OneWebRuntime.Html.FileCloneState.Deserialize("Blob", huge));
     }
 }

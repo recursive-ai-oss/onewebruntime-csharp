@@ -22,8 +22,26 @@ public partial class HTMLLabelElement : HTMLElement
     public virtual partial HTMLFormElement? Form { get; }
 
     /// <summary>The IDL attribute <c>htmlFor</c>.</summary>
-    public virtual partial string HtmlFor { get; set; }
-    public virtual partial string HtmlFor { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "for"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "for", value); }
+    public string HtmlFor
+    {
+        get => HtmlForCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                HtmlForCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>HtmlFor</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string HtmlForCore { get; set; }
+    protected virtual partial string HtmlForCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "for"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "for", value); }
 
     /// <summary>The IDL attribute <c>control</c> (read-only).</summary>
     public virtual partial HTMLElement? Control { get; }

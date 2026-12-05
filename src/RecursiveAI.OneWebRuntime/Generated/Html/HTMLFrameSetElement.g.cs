@@ -19,12 +19,48 @@ public partial class HTMLFrameSetElement : HTMLElement
     }
 
     /// <summary>The IDL attribute <c>cols</c>.</summary>
-    public virtual partial string Cols { get; set; }
-    public virtual partial string Cols { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "cols"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "cols", value); }
+    public string Cols
+    {
+        get => ColsCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                ColsCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Cols</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string ColsCore { get; set; }
+    protected virtual partial string ColsCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "cols"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "cols", value); }
 
     /// <summary>The IDL attribute <c>rows</c>.</summary>
-    public virtual partial string Rows { get; set; }
-    public virtual partial string Rows { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "rows"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "rows", value); }
+    public string Rows
+    {
+        get => RowsCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                RowsCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Rows</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string RowsCore { get; set; }
+    protected virtual partial string RowsCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "rows"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "rows", value); }
 
     /// <summary>Raised for the <c>afterprint</c> event (the IDL attribute <c>onafterprint</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? AfterPrint

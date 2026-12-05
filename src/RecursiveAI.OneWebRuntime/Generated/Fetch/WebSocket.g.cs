@@ -54,7 +54,7 @@ public partial class WebSocket : global::RecursiveAI.OneWebRuntime.Dom.EventTarg
     }
 
     /// <summary>Raised for the <c>close</c> event (the IDL attribute <c>onclose</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Close
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? CloseEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "close", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "close", value);
@@ -77,16 +77,16 @@ public partial class WebSocket : global::RecursiveAI.OneWebRuntime.Dom.EventTarg
     public virtual partial BinaryType BinaryType { get; set; }
 
     /// <summary>The IDL operation <c>close</c>.</summary>
-    public virtual partial void Close_(ushort? code, string? reason);
+    public virtual partial void Close(ushort? code, string? reason);
 
     /// <summary>The IDL operation <c>send</c>.</summary>
     public virtual partial void Send(object data);
 
     /// <summary>Overload of <c>close</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
-    public void Close_() => Close_(default(ushort?), default(string?));
+    public void Close() => Close(default(ushort?), default(string?));
 
     /// <summary>Overload of <c>close</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
-    public void Close_(ushort? code) => Close_(code, default(string?));
+    public void Close(ushort? code) => Close(code, default(string?));
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public WebSocket(string url, RecursiveAI.OneWebRuntime.Union<string, System.Collections.Generic.IReadOnlyList<string>>? protocols) : this()

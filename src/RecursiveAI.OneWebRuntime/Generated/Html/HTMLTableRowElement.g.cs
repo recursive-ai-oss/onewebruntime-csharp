@@ -28,30 +28,134 @@ public partial class HTMLTableRowElement : HTMLElement
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.HTMLCollection Cells { get; }
 
     /// <summary>The IDL attribute <c>align</c>.</summary>
-    public virtual partial string Align { get; set; }
-    public virtual partial string Align { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "align"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "align", value); }
+    public string Align
+    {
+        get => AlignCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AlignCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Align</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string AlignCore { get; set; }
+    protected virtual partial string AlignCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "align"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "align", value); }
 
     /// <summary>The IDL attribute <c>ch</c>.</summary>
-    public virtual partial string Ch { get; set; }
-    public virtual partial string Ch { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "char"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "char", value); }
+    public string Ch
+    {
+        get => ChCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                ChCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Ch</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string ChCore { get; set; }
+    protected virtual partial string ChCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "char"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "char", value); }
 
     /// <summary>The IDL attribute <c>chOff</c>.</summary>
-    public virtual partial string ChOff { get; set; }
-    public virtual partial string ChOff { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "charoff"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "charoff", value); }
+    public string ChOff
+    {
+        get => ChOffCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                ChOffCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>ChOff</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string ChOffCore { get; set; }
+    protected virtual partial string ChOffCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "charoff"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "charoff", value); }
 
     /// <summary>The IDL attribute <c>vAlign</c>.</summary>
-    public virtual partial string VAlign { get; set; }
-    public virtual partial string VAlign { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "valign"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "valign", value); }
+    public string VAlign
+    {
+        get => VAlignCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                VAlignCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>VAlign</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string VAlignCore { get; set; }
+    protected virtual partial string VAlignCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "valign"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "valign", value); }
 
     /// <summary>The IDL attribute <c>bgColor</c>.</summary>
-    public virtual partial string BgColor { get; set; }
-    public virtual partial string BgColor { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "bgcolor"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "bgcolor", value); }
+    public string BgColor
+    {
+        get => BgColorCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                BgColorCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>BgColor</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string BgColorCore { get; set; }
+    protected virtual partial string BgColorCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "bgcolor"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "bgcolor", value); }
 
     /// <summary>The IDL operation <c>insertCell</c>.</summary>
     public virtual partial HTMLTableCellElement InsertCell(int index);
 
     /// <summary>The IDL operation <c>deleteCell</c>.</summary>
-    public virtual partial void DeleteCell(int index);
+    public void DeleteCell(int index)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            DeleteCellCore(index);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>DeleteCell</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void DeleteCellCore(int index);
 
     /// <summary>Overload of <c>insertCell</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public HTMLTableCellElement InsertCell() => InsertCell((int)-1);

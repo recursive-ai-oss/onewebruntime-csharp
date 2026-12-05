@@ -78,7 +78,7 @@ public sealed class NetOrderTests
     {
         ArgumentOutOfRangeException => "RangeError",
         ArgumentException => "TypeError",
-        WebDomException d => d.Name,
+        DomException d => d.Name,
         _ => e.GetType().Name,
     };
 
@@ -99,7 +99,7 @@ public sealed class NetOrderTests
         {
             if (e == "rs2")
             {
-                x.Abort_();
+                x.Abort();
             }
         });
         Xhr(h, log, "json", "GET", "data.json", type: XMLHttpRequestResponseType.Json);
@@ -129,7 +129,7 @@ public sealed class NetOrderTests
         controller.Abort(null);
         Exception abort = h.AwaitFault(aborted);
         log.Add("fetch abort " + ErrorName(abort) + " " + abort.Message);
-        Exception pre = h.AwaitFault(FetchApi.FetchAsync(new Union<Request, string>("hello.txt"), new RequestInit { Signal = AbortSignal.Abort_(null) }));
+        Exception pre = h.AwaitFault(FetchApi.FetchAsync(new Union<Request, string>("hello.txt"), new RequestInit { Signal = AbortSignal.Abort(null) }));
         log.Add("fetch preaborted " + ErrorName(pre));
         log.Add("fetch data " + h.Await(h.Await(FetchApi.FetchAsync(new Union<Request, string>("data:text/plain;base64,aGk="), null)).Text()));
         string blobUrl = h.Context.BlobUrls.Create(new Blob(new BlobBytes("blob!"u8.ToArray(), 0, 5), "text/x-t"));

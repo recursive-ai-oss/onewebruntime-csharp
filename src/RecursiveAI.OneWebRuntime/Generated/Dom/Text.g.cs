@@ -46,4 +46,9 @@ public partial class Text : CharacterData
     {
         throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Text constructor");
     }
+
+    /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
+    public Text() : this("")
+    {
+    }
 }

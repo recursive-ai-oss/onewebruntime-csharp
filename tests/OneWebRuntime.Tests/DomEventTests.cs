@@ -141,7 +141,7 @@ public sealed class DomEventTests
         var (host, _, clock, _) = DomFixture.Make();
         var c = new AbortController();
         var order = new List<string>();
-        c.Signal.Abort += _ => order.Add("event");
+        c.Signal.AbortEvent += _ => order.Add("event");
         c.Signal.AddAlgorithm(() => order.Add("algorithm"));
         Assert.False(c.Signal.Aborted);
         c.Signal.ThrowIfAborted();
@@ -157,17 +157,17 @@ public sealed class DomEventTests
 
         var d = new AbortController();
         d.Abort();
-        Assert.Equal("AbortError", ((WebDomException)d.Signal.Reason!).Name);
-        Assert.Equal(20, ((WebDomException)d.Signal.Reason!).Code);
+        Assert.Equal("AbortError", ((DomException)d.Signal.Reason!).Name);
+        Assert.Equal(20, ((DomException)d.Signal.Reason!).Code);
 
         var timeout = AbortSignal.Timeout(500);
         var timeoutEvents = 0;
-        timeout.Abort += _ => timeoutEvents++;
+        timeout.AbortEvent += _ => timeoutEvents++;
         clock.Advance(TimeSpan.FromMilliseconds(499));
         Assert.False(timeout.Aborted);
         clock.Advance(TimeSpan.FromMilliseconds(1));
         Assert.True(timeout.Aborted);
-        Assert.Equal("TimeoutError", ((WebDomException)timeout.Reason!).Name);
+        Assert.Equal("TimeoutError", ((DomException)timeout.Reason!).Name);
         Assert.Equal(1, timeoutEvents);
 
         var e1 = new AbortController();
@@ -175,8 +175,8 @@ public sealed class DomEventTests
         var any = AbortSignal.Any([e1.Signal, e2.Signal]);
         var chained = AbortSignal.Any([any]);
         var anyOrder = new List<string>();
-        any.Abort += _ => anyOrder.Add("any");
-        chained.Abort += _ => anyOrder.Add("chained");
+        any.AbortEvent += _ => anyOrder.Add("any");
+        chained.AbortEvent += _ => anyOrder.Add("chained");
         e2.Abort("two");
         Assert.True(any.Aborted);
         Assert.Equal("two", any.Reason);
@@ -184,7 +184,7 @@ public sealed class DomEventTests
         Assert.Equal(["any", "chained"], anyOrder);
         Assert.False(e1.Signal.Aborted);
         Assert.True(AbortSignal.Any([c.Signal]).Aborted);
-        Assert.True(AbortSignal.Abort_().Aborted);
+        Assert.True(AbortSignal.Abort().Aborted);
     }
 }
 

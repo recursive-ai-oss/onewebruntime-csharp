@@ -9,6 +9,7 @@ using RecursiveAI.OneHtml.Events;
 using OneFocus = RecursiveAI.OneHtml.Events.Focus;
 using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneWebRuntime.Dom;
+using DomException = RecursiveAI.OneWebRuntime.Dom.DomException;
 
 namespace RecursiveAI.OneWebRuntime.Html;
 
@@ -18,7 +19,7 @@ public partial class HTMLElement
     private string? _nonce;
 
     /// <summary>Implements <c>translate</c> (HTML §3.2.6.? ): <c>yes</c> or <c>no</c> on the element or inherited; yes by default.</summary>
-    public virtual partial bool Translate
+    protected virtual partial bool TranslateCore
     {
         get
         {
@@ -43,7 +44,7 @@ public partial class HTMLElement
     }
 
     /// <summary>Implements <c>hidden</c> (HTML §6.1): <c>"until-found"</c> as a string, otherwise whether the attribute is present.</summary>
-    public virtual partial Union<bool, double, string>? Hidden
+    protected virtual partial Union<bool, double, string>? HiddenCore
     {
         get
         {
@@ -88,7 +89,7 @@ public partial class HTMLElement
     public virtual partial string AccessKeyLabel => string.Empty;
 
     /// <summary>Implements <c>draggable</c> (HTML §7.11.? ): <c>true</c>/<c>false</c>, else true for <c>img</c> and <c>a</c> with an <c>href</c>.</summary>
-    public virtual partial bool Draggable
+    protected virtual partial bool DraggableCore
     {
         get
         {
@@ -107,7 +108,7 @@ public partial class HTMLElement
     }
 
     /// <summary>Implements <c>spellcheck</c>: <c>true</c>/<c>false</c>/empty, else inherited, true by default.</summary>
-    public virtual partial bool Spellcheck
+    protected virtual partial bool SpellcheckCore
     {
         get
         {
@@ -132,7 +133,7 @@ public partial class HTMLElement
     }
 
     /// <summary>Implements <c>autocorrect</c>: on unless the attribute is <c>off</c>.</summary>
-    public virtual partial bool Autocorrect
+    protected virtual partial bool AutocorrectCore
     {
         get => !(GetAttribute("autocorrect") is { } v && Reflect.AsciiEqualsIgnoreCase(v, "off"));
         set => SetAttribute("autocorrect", value ? "on" : "off");
@@ -150,7 +151,7 @@ public partial class HTMLElement
     }
 
     /// <summary>Implements <c>contentEditable</c>: <c>true</c>, <c>false</c>, <c>plaintext-only</c> or <c>inherit</c>.</summary>
-    public virtual partial string ContentEditable
+    protected virtual partial string ContentEditableCore
     {
         get => EditableState(this) ?? "inherit";
         set
@@ -166,7 +167,7 @@ public partial class HTMLElement
             }
             else
             {
-                throw new WebDomException("The value provided ('" + value + "') is not one of 'true', 'false', 'plaintext-only', or 'inherit'.", "SyntaxError");
+                throw new DomException("The value provided ('" + value + "') is not one of 'true', 'false', 'plaintext-only', or 'inherit'.", "SyntaxError");
             }
         }
     }
@@ -207,7 +208,7 @@ public partial class HTMLElement
     }
 
     /// <summary>Implements <c>tabIndex</c> (HTML §6.6.3): the parsed attribute, else 0 for elements that are focusable by default and -1 for the rest.</summary>
-    public virtual partial int TabIndex
+    protected virtual partial int TabIndexCore
     {
         get
         {
@@ -235,20 +236,20 @@ public partial class HTMLElement
     /// Implements <c>innerText</c> getter. With a renderer the page host supplies the rendered text; without one the element is "not being
     /// rendered" and the text content is returned, as the specification says for that case.
     /// </summary>
-    public virtual partial string InnerText
+    protected virtual partial string InnerTextCore
     {
         get => Ctx.Seams.Page.RenderedText(this) ?? TextContent ?? string.Empty;
         set => ReplaceWithTextAndBreaks(this, value);
     }
 
     /// <summary>Implements <c>outerText</c>: as <see cref="InnerText"/> for reading; setting replaces the element.</summary>
-    /// <exception cref="WebDomException"><c>NoModificationAllowedError</c> when the element has no parent.</exception>
-    public virtual partial string OuterText
+    /// <exception cref="DomException"><c>NoModificationAllowedError</c> when the element has no parent.</exception>
+    protected virtual partial string OuterTextCore
     {
         get => InnerText;
         set
         {
-            var parent = ParentNode ?? throw new WebDomException("The element has no parent.", "NoModificationAllowedError");
+            var parent = ParentNode ?? throw new DomException("The element has no parent.", "NoModificationAllowedError");
             var next = NextSibling;
             var prev = PreviousSibling;
             var nodes = TextAndBreaks(NodeDocument, value ?? string.Empty);
@@ -329,8 +330,7 @@ public partial class HTMLElement
     /// Implements <c>click()</c> (HTML §3.2.6.? ): does nothing for a disabled form control or while a <c>click()</c> of this element is
     /// running; otherwise fires a synthetic <c>click</c> (not trusted) whose activation behaviour runs.
     /// </summary>
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "The name comes from the IDL naming rules: the plain name collides with an inherited member or event.")]
-    public virtual partial void Click_()
+    public virtual partial void Click()
     {
         if (_clickInProgress || IsDisabledFormControl)
         {
@@ -351,13 +351,11 @@ public partial class HTMLElement
     internal virtual bool IsDisabledFormControl => IsFormAssociatedCustomElement && (HasAttribute("disabled") || Forms.IsDisabledByFieldset(MNode));
 
     /// <summary>Implements <c>focus(options)</c> (HTML §6.6.4 "focusing steps" for the element, then the page host moves real focus).</summary>
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "The name comes from the IDL naming rules: the plain name collides with an inherited member or event.")]
-    public virtual partial void Focus_(FocusOptions? options) =>
+    public virtual partial void Focus(FocusOptions? options) =>
         FocusingSteps(options?.PreventScroll ?? false, options?.FocusVisible, autofocus: false);
 
     /// <summary>Implements <c>blur()</c> (HTML §6.6.4 "unfocusing steps").</summary>
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "The name comes from the IDL naming rules: the plain name collides with an inherited member or event.")]
-    public virtual partial void Blur_()
+    public virtual partial void Blur()
     {
         var before = OneFocus.FocusedElement(Ctx.Document);
         OneFocus.Unfocus(MNode, Ctx.Seams.Clock.MonotonicMilliseconds, Ctx.EventHooks);

@@ -11,10 +11,10 @@ namespace RecursiveAI.OneWebRuntime.Cssom;
 /// without an implementation throws <see cref="RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException"/>.
 /// Platform objects belong to one document and are used on its event-loop thread only.
 /// </remarks>
-public partial class CSSTransition : RecursiveAI.OneWebRuntime.PlatformObject
+public partial class CSSTransition : global::RecursiveAI.OneWebRuntime.Animations.Animation
 {
     /// <summary>Creates the object; the hand-written part sets up its state. Hand-written constructors chain to this one with <c>: this()</c>.</summary>
-    protected CSSTransition()
+    protected CSSTransition() : base(default(RecursiveAI.OneWebRuntime.InheritanceToken))
     {
     }
 

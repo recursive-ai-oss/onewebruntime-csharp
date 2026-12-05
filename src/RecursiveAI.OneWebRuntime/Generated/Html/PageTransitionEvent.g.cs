@@ -33,4 +33,9 @@ public partial class PageTransitionEvent : global::RecursiveAI.OneWebRuntime.Dom
     {
         throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PageTransitionEvent constructor");
     }
+
+    /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
+    public PageTransitionEvent(string type) : this(type, default(PageTransitionEventInit?))
+    {
+    }
 }

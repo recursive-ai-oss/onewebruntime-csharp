@@ -25,11 +25,11 @@ public partial class FormData
             }
             if (!ReferenceEquals(Html.Forms.FormOwner(submitter), form))
             {
-                throw new Dom.WebDomException("The submitter is not owned by the form.", "NotFoundError");
+                throw new Dom.DomException("The submitter is not owned by the form.", "NotFoundError");
             }
         }
         // Step 1.4: construct the entry list; null means the list is already being constructed (a formdata listener), an InvalidStateError.
-        var built = form.ConstructEntryList(submitter) ?? throw new Dom.WebDomException("The form's entry list is being constructed.", "InvalidStateError");
+        var built = form.ConstructEntryList(submitter) ?? throw new Dom.DomException("The form's entry list is being constructed.", "InvalidStateError");
         _entries = built._entries;
     }
 

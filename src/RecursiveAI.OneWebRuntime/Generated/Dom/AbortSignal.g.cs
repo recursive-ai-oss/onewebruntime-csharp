@@ -25,14 +25,14 @@ public partial class AbortSignal : EventTarget
     public virtual partial object? Reason { get; }
 
     /// <summary>Raised for the <c>abort</c> event (the IDL attribute <c>onabort</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<Event>? Abort
+    public event System.Action<Event>? AbortEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "abort", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "abort", value);
     }
 
     /// <summary>The IDL operation <c>abort</c> (static).</summary>
-    public static partial AbortSignal Abort_(object? reason);
+    public static partial AbortSignal Abort(object? reason);
 
     /// <summary>The IDL operation <c>timeout</c> (static).</summary>
     public static partial AbortSignal Timeout(ulong milliseconds);
@@ -44,5 +44,5 @@ public partial class AbortSignal : EventTarget
     public virtual partial void ThrowIfAborted();
 
     /// <summary>Overload of <c>abort</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
-    public static AbortSignal Abort_() => Abort_(default(object?));
+    public static AbortSignal Abort() => Abort(default(object?));
 }

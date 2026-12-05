@@ -19,11 +19,47 @@ public partial class HTMLProgressElement : HTMLElement
     }
 
     /// <summary>The IDL attribute <c>value</c>.</summary>
-    public virtual partial double Value { get; set; }
+    public double Value
+    {
+        get => ValueCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                ValueCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Value</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial double ValueCore { get; set; }
 
     /// <summary>The IDL attribute <c>max</c>.</summary>
-    public virtual partial double Max { get; set; }
-    public virtual partial double Max { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetDouble(this, "max", 1.0, global::RecursiveAI.OneWebRuntime.Html.Limit.Positive); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetDouble(this, "max", value, global::RecursiveAI.OneWebRuntime.Html.Limit.Positive); }
+    public double Max
+    {
+        get => MaxCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                MaxCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Max</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial double MaxCore { get; set; }
+    protected virtual partial double MaxCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetDouble(this, "max", 1.0, global::RecursiveAI.OneWebRuntime.Html.Limit.Positive); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetDouble(this, "max", value, global::RecursiveAI.OneWebRuntime.Html.Limit.Positive); }
 
     /// <summary>The IDL attribute <c>position</c> (read-only).</summary>
     public virtual partial double Position { get; }

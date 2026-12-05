@@ -41,4 +41,9 @@ public partial class AnimationEvent : global::RecursiveAI.OneWebRuntime.Dom.Even
     {
         throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("AnimationEvent constructor");
     }
+
+    /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
+    public AnimationEvent(string type) : this(type, default(AnimationEventInit?))
+    {
+    }
 }

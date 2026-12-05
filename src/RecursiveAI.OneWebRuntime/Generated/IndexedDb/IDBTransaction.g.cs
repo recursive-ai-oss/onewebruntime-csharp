@@ -34,7 +34,7 @@ public partial class IDBTransaction : global::RecursiveAI.OneWebRuntime.Dom.Even
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.DOMException? Error { get; }
 
     /// <summary>Raised for the <c>abort</c> event (the IDL attribute <c>onabort</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Abort
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? AbortEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "abort", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "abort", value);
@@ -61,5 +61,5 @@ public partial class IDBTransaction : global::RecursiveAI.OneWebRuntime.Dom.Even
     public virtual partial void Commit();
 
     /// <summary>The IDL operation <c>abort</c>.</summary>
-    public virtual partial void Abort_();
+    public virtual partial void Abort();
 }

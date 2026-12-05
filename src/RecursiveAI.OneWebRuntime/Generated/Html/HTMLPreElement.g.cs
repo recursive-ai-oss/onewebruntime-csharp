@@ -19,6 +19,24 @@ public partial class HTMLPreElement : HTMLElement
     }
 
     /// <summary>The IDL attribute <c>width</c>.</summary>
-    public virtual partial int Width { get; set; }
-    public virtual partial int Width { get => (int)global::RecursiveAI.OneWebRuntime.Html.Reflect.GetInteger(this, "width", 0L, -2147483648L, 2147483647L, global::RecursiveAI.OneWebRuntime.Html.Limit.Signed); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetInteger(this, "width", value, 0L, -2147483648L, 2147483647L, global::RecursiveAI.OneWebRuntime.Html.Limit.Signed); }
+    public int Width
+    {
+        get => WidthCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                WidthCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Width</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial int WidthCore { get; set; }
+    protected virtual partial int WidthCore { get => (int)global::RecursiveAI.OneWebRuntime.Html.Reflect.GetInteger(this, "width", 0L, -2147483648L, 2147483647L, global::RecursiveAI.OneWebRuntime.Html.Limit.Signed); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetInteger(this, "width", value, 0L, -2147483648L, 2147483647L, global::RecursiveAI.OneWebRuntime.Html.Limit.Signed); }
 }

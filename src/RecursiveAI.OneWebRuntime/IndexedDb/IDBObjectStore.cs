@@ -11,7 +11,7 @@ namespace RecursiveAI.OneWebRuntime.IndexedDb;
 /// and returns a request; values are copied with the structured clone the document's value model provides. In C# a missing optional
 /// <c>key</c> argument is <c>null</c>.
 /// </summary>
-/// <remarks>Threading: event-loop thread of the document. Members throw <c>WebDomException</c>s named as the spec's steps name them.</remarks>
+/// <remarks>Threading: event-loop thread of the document. Members throw <c>DomException</c>s named as the spec's steps name them.</remarks>
 public partial class IDBObjectStore
 {
     private StoreHandle? _handle;
@@ -426,7 +426,7 @@ public partial class IDBKeyRange
     private static Key ToKey(object? value)
     {
         var c = IdbValueModels.Current.ToKey(value);
-        return c.IsInvalid ? throw new WebDomException("The parameter is not a valid key.", "DataError") : c.Key!;
+        return c.IsInvalid ? throw new DomException("The parameter is not a valid key.", "DataError") : c.Key!;
     }
 
     /// <summary>The lower bound, or null when unbounded.</summary>
@@ -442,7 +442,7 @@ public partial class IDBKeyRange
     public virtual partial bool UpperOpen => Range.UpperOpen;
 
     /// <summary>The range holding only <paramref name="value"/>.</summary>
-    /// <exception cref="WebDomException"><c>DataError</c> when the value is not a key.</exception>
+    /// <exception cref="DomException"><c>DataError</c> when the value is not a key.</exception>
     public static partial IDBKeyRange Only(object? value) => Make(KeyRange.Only(ToKey(value)));
 
     /// <summary>The range from <paramref name="lower"/> upwards.</summary>
@@ -460,7 +460,7 @@ public partial class IDBKeyRange
     /// <param name="upper">The upper key.</param>
     /// <param name="lowerOpen">True to exclude the lower key.</param>
     /// <param name="upperOpen">True to exclude the upper key.</param>
-    /// <exception cref="WebDomException"><c>DataError</c> when lower is above upper, or equal to it with either side open.</exception>
+    /// <exception cref="DomException"><c>DataError</c> when lower is above upper, or equal to it with either side open.</exception>
     public static partial IDBKeyRange Bound(object? lower, object? upper, bool lowerOpen, bool upperOpen)
     {
         try
@@ -475,6 +475,6 @@ public partial class IDBKeyRange
 
     /// <summary>True when <paramref name="key"/> is in the range.</summary>
     /// <param name="key">The key to test.</param>
-    /// <exception cref="WebDomException"><c>DataError</c> when the value is not a key.</exception>
+    /// <exception cref="DomException"><c>DataError</c> when the value is not a key.</exception>
     public virtual partial bool Includes(object? key) => Range.Contains(ToKey(key));
 }

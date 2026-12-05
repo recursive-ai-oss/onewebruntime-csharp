@@ -19,72 +19,396 @@ public partial class HTMLElement : global::RecursiveAI.OneWebRuntime.Dom.Element
     }
 
     /// <summary>The IDL attribute <c>title</c>.</summary>
-    public virtual partial string Title { get; set; }
-    public virtual partial string Title { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "title"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "title", value); }
+    public string Title
+    {
+        get => TitleCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                TitleCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Title</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string TitleCore { get; set; }
+    protected virtual partial string TitleCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "title"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "title", value); }
 
     /// <summary>The IDL attribute <c>lang</c>.</summary>
-    public virtual partial string Lang { get; set; }
-    public virtual partial string Lang { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "lang"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "lang", value); }
+    public string Lang
+    {
+        get => LangCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                LangCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Lang</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string LangCore { get; set; }
+    protected virtual partial string LangCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "lang"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "lang", value); }
 
     /// <summary>The IDL attribute <c>translate</c>.</summary>
-    public virtual partial bool Translate { get; set; }
+    public bool Translate
+    {
+        get => TranslateCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                TranslateCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Translate</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial bool TranslateCore { get; set; }
 
     /// <summary>The IDL attribute <c>dir</c>.</summary>
-    public virtual partial string Dir { get; set; }
-    public virtual partial string Dir { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetEnumerated(this, "dir", ["ltr", "rtl", "auto"], null, "", "")!; set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "dir", value); }
+    public string Dir
+    {
+        get => DirCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                DirCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Dir</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string DirCore { get; set; }
+    protected virtual partial string DirCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetEnumerated(this, "dir", ["ltr", "rtl", "auto"], null, "", "")!; set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "dir", value); }
 
     /// <summary>The IDL attribute <c>hidden</c>.</summary>
-    public virtual partial RecursiveAI.OneWebRuntime.Union<bool, double, string>? Hidden { get; set; }
+    public RecursiveAI.OneWebRuntime.Union<bool, double, string>? Hidden
+    {
+        get => HiddenCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                HiddenCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Hidden</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial RecursiveAI.OneWebRuntime.Union<bool, double, string>? HiddenCore { get; set; }
 
     /// <summary>The IDL attribute <c>inert</c>.</summary>
-    public virtual partial bool Inert { get; set; }
-    public virtual partial bool Inert { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "inert"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "inert", value); }
+    public bool Inert
+    {
+        get => InertCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                InertCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Inert</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial bool InertCore { get; set; }
+    protected virtual partial bool InertCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "inert"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "inert", value); }
 
     /// <summary>The IDL attribute <c>accessKey</c>.</summary>
-    public virtual partial string AccessKey { get; set; }
-    public virtual partial string AccessKey { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "accesskey"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "accesskey", value); }
+    public string AccessKey
+    {
+        get => AccessKeyCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AccessKeyCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AccessKey</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string AccessKeyCore { get; set; }
+    protected virtual partial string AccessKeyCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "accesskey"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "accesskey", value); }
 
     /// <summary>The IDL attribute <c>accessKeyLabel</c> (read-only).</summary>
     public virtual partial string AccessKeyLabel { get; }
 
     /// <summary>The IDL attribute <c>draggable</c>.</summary>
-    public virtual partial bool Draggable { get; set; }
+    public bool Draggable
+    {
+        get => DraggableCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                DraggableCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Draggable</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial bool DraggableCore { get; set; }
 
     /// <summary>The IDL attribute <c>spellcheck</c>.</summary>
-    public virtual partial bool Spellcheck { get; set; }
+    public bool Spellcheck
+    {
+        get => SpellcheckCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                SpellcheckCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Spellcheck</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial bool SpellcheckCore { get; set; }
 
     /// <summary>The IDL attribute <c>writingSuggestions</c>.</summary>
-    public virtual partial string WritingSuggestions { get; set; }
-    public virtual partial string WritingSuggestions { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetEnumerated(this, "writingsuggestions", ["true", "false"], null, "true", "true")!; set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "writingsuggestions", value); }
+    public string WritingSuggestions
+    {
+        get => WritingSuggestionsCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                WritingSuggestionsCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>WritingSuggestions</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string WritingSuggestionsCore { get; set; }
+    protected virtual partial string WritingSuggestionsCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetEnumerated(this, "writingsuggestions", ["true", "false"], null, "true", "true")!; set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "writingsuggestions", value); }
 
     /// <summary>The IDL attribute <c>autocapitalize</c>.</summary>
-    public virtual partial string Autocapitalize { get; set; }
-    public virtual partial string Autocapitalize { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetEnumerated(this, "autocapitalize", ["none", "sentences", "words", "characters"], [("off", "none"), ("on", "sentences")], "", "sentences")!; set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "autocapitalize", value); }
+    public string Autocapitalize
+    {
+        get => AutocapitalizeCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AutocapitalizeCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Autocapitalize</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string AutocapitalizeCore { get; set; }
+    protected virtual partial string AutocapitalizeCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetEnumerated(this, "autocapitalize", ["none", "sentences", "words", "characters"], [("off", "none"), ("on", "sentences")], "", "sentences")!; set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "autocapitalize", value); }
 
     /// <summary>The IDL attribute <c>autocorrect</c>.</summary>
-    public virtual partial bool Autocorrect { get; set; }
+    public bool Autocorrect
+    {
+        get => AutocorrectCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AutocorrectCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Autocorrect</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial bool AutocorrectCore { get; set; }
 
     /// <summary>The IDL attribute <c>htmlCustomElementRegistry</c>.</summary>
-    public virtual partial string HtmlCustomElementRegistry { get; set; }
-    public virtual partial string HtmlCustomElementRegistry { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "customelementregistry"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "customelementregistry", value); }
+    public string HtmlCustomElementRegistry
+    {
+        get => HtmlCustomElementRegistryCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                HtmlCustomElementRegistryCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>HtmlCustomElementRegistry</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string HtmlCustomElementRegistryCore { get; set; }
+    protected virtual partial string HtmlCustomElementRegistryCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "customelementregistry"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "customelementregistry", value); }
 
     /// <summary>The IDL attribute <c>innerText</c>.</summary>
-    public virtual partial string InnerText { get; set; }
+    public string InnerText
+    {
+        get => InnerTextCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                InnerTextCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>InnerText</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string InnerTextCore { get; set; }
 
     /// <summary>The IDL attribute <c>outerText</c>.</summary>
-    public virtual partial string OuterText { get; set; }
+    public string OuterText
+    {
+        get => OuterTextCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                OuterTextCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>OuterText</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string OuterTextCore { get; set; }
 
     /// <summary>The IDL attribute <c>popover</c>.</summary>
-    public virtual partial string? Popover { get; set; }
-    public virtual partial string? Popover { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetEnumerated(this, "popover", ["auto", "manual", "hint"], [("", "auto")], null, "manual"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "popover", value); }
+    public string? Popover
+    {
+        get => PopoverCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                PopoverCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Popover</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? PopoverCore { get; set; }
+    protected virtual partial string? PopoverCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetEnumerated(this, "popover", ["auto", "manual", "hint"], [("", "auto")], null, "manual"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "popover", value); }
 
     /// <summary>The IDL attribute <c>headingOffset</c>.</summary>
-    public virtual partial uint HeadingOffset { get; set; }
-    public virtual partial uint HeadingOffset { get => (uint)global::RecursiveAI.OneWebRuntime.Html.Reflect.GetInteger(this, "headingoffset", 0L, 0L, 8L, global::RecursiveAI.OneWebRuntime.Html.Limit.Clamped); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetInteger(this, "headingoffset", value, 0L, 0L, 8L, global::RecursiveAI.OneWebRuntime.Html.Limit.Clamped); }
+    public uint HeadingOffset
+    {
+        get => HeadingOffsetCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                HeadingOffsetCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>HeadingOffset</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial uint HeadingOffsetCore { get; set; }
+    protected virtual partial uint HeadingOffsetCore { get => (uint)global::RecursiveAI.OneWebRuntime.Html.Reflect.GetInteger(this, "headingoffset", 0L, 0L, 8L, global::RecursiveAI.OneWebRuntime.Html.Limit.Clamped); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetInteger(this, "headingoffset", value, 0L, 0L, 8L, global::RecursiveAI.OneWebRuntime.Html.Limit.Clamped); }
 
     /// <summary>The IDL attribute <c>headingReset</c>.</summary>
-    public virtual partial bool HeadingReset { get; set; }
-    public virtual partial bool HeadingReset { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "headingreset"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "headingreset", value); }
+    public bool HeadingReset
+    {
+        get => HeadingResetCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                HeadingResetCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>HeadingReset</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial bool HeadingResetCore { get; set; }
+    protected virtual partial bool HeadingResetCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "headingreset"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "headingreset", value); }
 
     /// <summary>The IDL attribute <c>scrollParent</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Element? ScrollParent { get; }
@@ -144,7 +468,7 @@ public partial class HTMLElement : global::RecursiveAI.OneWebRuntime.Dom.Element
     }
 
     /// <summary>Raised for the <c>blur</c> event (the IDL attribute <c>onblur</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Blur
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? BlurEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "blur", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "blur", value);
@@ -179,21 +503,21 @@ public partial class HTMLElement : global::RecursiveAI.OneWebRuntime.Dom.Element
     }
 
     /// <summary>Raised for the <c>click</c> event (the IDL attribute <c>onclick</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Click
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? ClickEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "click", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "click", value);
     }
 
     /// <summary>Raised for the <c>close</c> event (the IDL attribute <c>onclose</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Close
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? CloseEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "close", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "close", value);
     }
 
     /// <summary>Raised for the <c>command</c> event (the IDL attribute <c>oncommand</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Command
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? CommandEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "command", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "command", value);
@@ -312,14 +636,14 @@ public partial class HTMLElement : global::RecursiveAI.OneWebRuntime.Dom.Element
     }
 
     /// <summary>Raised for the <c>ended</c> event (the IDL attribute <c>onended</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Ended
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? EndedEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "ended", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "ended", value);
     }
 
     /// <summary>Raised for the <c>focus</c> event (the IDL attribute <c>onfocus</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Focus
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? FocusEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "focus", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "focus", value);
@@ -368,7 +692,7 @@ public partial class HTMLElement : global::RecursiveAI.OneWebRuntime.Dom.Element
     }
 
     /// <summary>Raised for the <c>load</c> event (the IDL attribute <c>onload</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Load
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? LoadEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "load", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "load", value);
@@ -452,14 +776,14 @@ public partial class HTMLElement : global::RecursiveAI.OneWebRuntime.Dom.Element
     }
 
     /// <summary>Raised for the <c>pause</c> event (the IDL attribute <c>onpause</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Pause
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? PauseEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "pause", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "pause", value);
     }
 
     /// <summary>Raised for the <c>play</c> event (the IDL attribute <c>onplay</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Play
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? PlayEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "play", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "play", value);
@@ -487,7 +811,7 @@ public partial class HTMLElement : global::RecursiveAI.OneWebRuntime.Dom.Element
     }
 
     /// <summary>Raised for the <c>reset</c> event (the IDL attribute <c>onreset</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Reset
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? ResetEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "reset", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "reset", value);
@@ -529,14 +853,14 @@ public partial class HTMLElement : global::RecursiveAI.OneWebRuntime.Dom.Element
     }
 
     /// <summary>Raised for the <c>seeking</c> event (the IDL attribute <c>onseeking</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Seeking
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? SeekingEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "seeking", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "seeking", value);
     }
 
     /// <summary>Raised for the <c>select</c> event (the IDL attribute <c>onselect</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Select
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? SelectEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "select", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "select", value);
@@ -557,7 +881,7 @@ public partial class HTMLElement : global::RecursiveAI.OneWebRuntime.Dom.Element
     }
 
     /// <summary>Raised for the <c>submit</c> event (the IDL attribute <c>onsubmit</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Submit
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? SubmitEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "submit", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "submit", value);
@@ -661,19 +985,164 @@ public partial class HTMLElement : global::RecursiveAI.OneWebRuntime.Dom.Element
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "animationcancel", value);
     }
 
+    /// <summary>Raised for the <c>pointerover</c> event (the IDL attribute <c>onpointerover</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? PointerOver
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "pointerover", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "pointerover", value);
+    }
+
+    /// <summary>Raised for the <c>pointerenter</c> event (the IDL attribute <c>onpointerenter</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? PointerEnter
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "pointerenter", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "pointerenter", value);
+    }
+
+    /// <summary>Raised for the <c>pointerdown</c> event (the IDL attribute <c>onpointerdown</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? PointerDown
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "pointerdown", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "pointerdown", value);
+    }
+
+    /// <summary>Raised for the <c>pointermove</c> event (the IDL attribute <c>onpointermove</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? PointerMove
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "pointermove", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "pointermove", value);
+    }
+
+    /// <summary>Raised for the <c>pointerrawupdate</c> event (the IDL attribute <c>onpointerrawupdate</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? PointerRawUpdate
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "pointerrawupdate", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "pointerrawupdate", value);
+    }
+
+    /// <summary>Raised for the <c>pointerup</c> event (the IDL attribute <c>onpointerup</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? PointerUp
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "pointerup", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "pointerup", value);
+    }
+
+    /// <summary>Raised for the <c>pointercancel</c> event (the IDL attribute <c>onpointercancel</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? PointerCancel
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "pointercancel", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "pointercancel", value);
+    }
+
+    /// <summary>Raised for the <c>pointerout</c> event (the IDL attribute <c>onpointerout</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? PointerOut
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "pointerout", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "pointerout", value);
+    }
+
+    /// <summary>Raised for the <c>pointerleave</c> event (the IDL attribute <c>onpointerleave</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? PointerLeave
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "pointerleave", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "pointerleave", value);
+    }
+
+    /// <summary>Raised for the <c>gotpointercapture</c> event (the IDL attribute <c>ongotpointercapture</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? GotPointerCapture
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "gotpointercapture", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "gotpointercapture", value);
+    }
+
+    /// <summary>Raised for the <c>lostpointercapture</c> event (the IDL attribute <c>onlostpointercapture</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? LostPointerCapture
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "lostpointercapture", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "lostpointercapture", value);
+    }
+
+    /// <summary>Raised for the <c>selectstart</c> event (the IDL attribute <c>onselectstart</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? SelectStart
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "selectstart", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "selectstart", value);
+    }
+
+    /// <summary>Raised for the <c>selectionchange</c> event (the IDL attribute <c>onselectionchange</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? SelectionChange
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "selectionchange", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "selectionchange", value);
+    }
+
     /// <summary>The IDL attribute <c>contentEditable</c>.</summary>
-    public virtual partial string ContentEditable { get; set; }
+    public string ContentEditable
+    {
+        get => ContentEditableCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                ContentEditableCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>ContentEditable</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string ContentEditableCore { get; set; }
 
     /// <summary>The IDL attribute <c>enterKeyHint</c>.</summary>
-    public virtual partial string EnterKeyHint { get; set; }
-    public virtual partial string EnterKeyHint { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetEnumerated(this, "enterkeyhint", ["enter", "done", "go", "next", "previous", "search", "send"], null, "", "")!; set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "enterkeyhint", value); }
+    public string EnterKeyHint
+    {
+        get => EnterKeyHintCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                EnterKeyHintCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>EnterKeyHint</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string EnterKeyHintCore { get; set; }
+    protected virtual partial string EnterKeyHintCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetEnumerated(this, "enterkeyhint", ["enter", "done", "go", "next", "previous", "search", "send"], null, "", "")!; set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "enterkeyhint", value); }
 
     /// <summary>The IDL attribute <c>isContentEditable</c> (read-only).</summary>
     public virtual partial bool IsContentEditable { get; }
 
     /// <summary>The IDL attribute <c>inputMode</c>.</summary>
-    public virtual partial string InputMode { get; set; }
-    public virtual partial string InputMode { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetEnumerated(this, "inputmode", ["none", "text", "tel", "email", "url", "numeric", "decimal", "search"], null, "", "")!; set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "inputmode", value); }
+    public string InputMode
+    {
+        get => InputModeCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                InputModeCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>InputMode</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string InputModeCore { get; set; }
+    protected virtual partial string InputModeCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetEnumerated(this, "inputmode", ["none", "text", "tel", "email", "url", "numeric", "decimal", "search"], null, "", "")!; set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "inputmode", value); }
 
     /// <summary>The IDL attribute <c>dataset</c> (read-only).</summary>
     public virtual partial DOMStringMap Dataset { get; }
@@ -682,14 +1151,50 @@ public partial class HTMLElement : global::RecursiveAI.OneWebRuntime.Dom.Element
     public virtual partial string Nonce { get; set; }
 
     /// <summary>The IDL attribute <c>autofocus</c>.</summary>
-    public virtual partial bool Autofocus { get; set; }
-    public virtual partial bool Autofocus { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "autofocus"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "autofocus", value); }
+    public bool Autofocus
+    {
+        get => AutofocusCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AutofocusCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Autofocus</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial bool AutofocusCore { get; set; }
+    protected virtual partial bool AutofocusCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "autofocus"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "autofocus", value); }
 
     /// <summary>The IDL attribute <c>tabIndex</c>.</summary>
-    public virtual partial int TabIndex { get; set; }
+    public int TabIndex
+    {
+        get => TabIndexCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                TabIndexCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>TabIndex</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial int TabIndexCore { get; set; }
 
     /// <summary>The IDL operation <c>click</c>.</summary>
-    public virtual partial void Click_();
+    public virtual partial void Click();
 
     /// <summary>The IDL operation <c>attachInternals</c>.</summary>
     public virtual partial ElementInternals AttachInternals();
@@ -704,10 +1209,10 @@ public partial class HTMLElement : global::RecursiveAI.OneWebRuntime.Dom.Element
     public virtual partial bool TogglePopover(RecursiveAI.OneWebRuntime.Union<TogglePopoverOptions, bool>? options);
 
     /// <summary>The IDL operation <c>focus</c>.</summary>
-    public virtual partial void Focus_(FocusOptions? options);
+    public virtual partial void Focus(FocusOptions? options);
 
     /// <summary>The IDL operation <c>blur</c>.</summary>
-    public virtual partial void Blur_();
+    public virtual partial void Blur();
 
     /// <summary>Overload of <c>showPopover</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void ShowPopover() => ShowPopover(default(ShowPopoverOptions?));
@@ -716,5 +1221,5 @@ public partial class HTMLElement : global::RecursiveAI.OneWebRuntime.Dom.Element
     public bool TogglePopover() => TogglePopover(default(RecursiveAI.OneWebRuntime.Union<TogglePopoverOptions, bool>?));
 
     /// <summary>Overload of <c>focus</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
-    public void Focus_() => Focus_(default(FocusOptions?));
+    public void Focus() => Focus(default(FocusOptions?));
 }

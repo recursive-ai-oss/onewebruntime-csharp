@@ -19,6 +19,10 @@ public partial class DOMParser : RecursiveAI.OneWebRuntime.PlatformObject
         _ = token;
     }
 
+    /// <summary>The IDL operation <c>parseFromString</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Document ParseFromString(string @string, DOMParserSupportedType type);
+    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Document ParseFromString(string @string, DOMParserSupportedType type) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMParser.ParseFromString");
+
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public DOMParser() : this(default(RecursiveAI.OneWebRuntime.InheritanceToken))
     {
