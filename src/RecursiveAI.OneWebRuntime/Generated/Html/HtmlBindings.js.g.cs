@@ -32,6 +32,7 @@ public static class HtmlBindings
          ExternalJs.Binding,
          HTMLAllCollectionJs.Binding,
          HistoryJs.Binding,
+         IdleDeadlineJs.Binding,
          ImageBitmapJs.Binding,
          ImageBitmapRenderingContextJs.Binding,
          ImageDataJs.Binding,
@@ -177,7 +178,7 @@ public static class HtmlBindings
          HTMLUnknownElementJs.Binding,
          HTMLAudioElementJs.Binding,
          HTMLVideoElementJs.Binding],
-        [global::RecursiveAI.OneWebRuntime.Dom.DomBindings.Group, global::RecursiveAI.OneWebRuntime.Events.EventsBindings.Group, global::RecursiveAI.OneWebRuntime.Performance.PerformanceBindings.Group],
+        [global::RecursiveAI.OneWebRuntime.Dom.DomBindings.Group, global::RecursiveAI.OneWebRuntime.Events.EventsBindings.Group, global::RecursiveAI.OneWebRuntime.Timing.TimingBindings.Group],
         InstallGlobals);
 
     private static void InstallGlobals(WebRealm realm)

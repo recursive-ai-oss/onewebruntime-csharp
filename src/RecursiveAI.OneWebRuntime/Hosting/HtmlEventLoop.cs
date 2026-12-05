@@ -320,8 +320,19 @@ public sealed class HtmlEventLoop : IEventLoop
         }
     }
 
+    [ThreadStatic]
+    private static HtmlEventLoop? s_running;
+
+    /// <summary>The loop whose task or microtask checkpoint is running on this thread, or null. Platform constructors such as <c>new MessageChannel()</c> use it to find their environment.</summary>
+    internal static HtmlEventLoop? Running => s_running;
+
+    /// <summary>The script environment this loop belongs to; set by <see cref="ScriptingContext"/>.</summary>
+    internal object? Owner { get; set; }
+
     private void RunTask(Action steps, int nesting)
     {
+        HtmlEventLoop? outer = s_running;
+        s_running = this;
         if (!IsRunningTask)
         {
             // The host's synchronization context may resume the loop on another thread between tasks; the engine follows while it is idle.
@@ -350,6 +361,7 @@ public sealed class HtmlEventLoop : IEventLoop
         {
             IsRunningTask = false;
             CurrentTimerNestingLevel = 0;
+            s_running = outer;
             SynchronizationContext.SetSynchronizationContext(previous);
         }
     }

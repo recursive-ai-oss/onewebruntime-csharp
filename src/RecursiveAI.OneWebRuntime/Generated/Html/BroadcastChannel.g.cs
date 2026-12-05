@@ -20,7 +20,6 @@ public partial class BroadcastChannel : global::RecursiveAI.OneWebRuntime.Dom.Ev
 
     /// <summary>The IDL attribute <c>name</c> (read-only).</summary>
     public virtual partial string Name { get; }
-    public virtual partial string Name => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("BroadcastChannel.Name");
 
     /// <summary>Raised for the <c>message</c> event (the IDL attribute <c>onmessage</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Message
@@ -38,11 +37,9 @@ public partial class BroadcastChannel : global::RecursiveAI.OneWebRuntime.Dom.Ev
 
     /// <summary>The IDL operation <c>postMessage</c>.</summary>
     public virtual partial void PostMessage(object? message);
-    public virtual partial void PostMessage(object? message) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("BroadcastChannel.PostMessage");
 
     /// <summary>The IDL operation <c>close</c>.</summary>
     public virtual partial void Close();
-    public virtual partial void Close() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("BroadcastChannel.Close");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public BroadcastChannel(string name) : this()
@@ -51,8 +48,4 @@ public partial class BroadcastChannel : global::RecursiveAI.OneWebRuntime.Dom.Ev
     }
 
     private partial void Construct(string name);
-    private partial void Construct(string name)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("BroadcastChannel constructor");
-    }
 }

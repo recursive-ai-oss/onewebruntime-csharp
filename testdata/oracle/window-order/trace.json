@@ -1,0 +1,9 @@
+{
+  "name": "window-order",
+  "page": "index.html",
+  "viewport": { "width": 320, "height": 200, "dpr": 1 },
+  "steps": [
+    { "op": "wait", "until": "window.orderDone === true", "timeoutMs": 20000 },
+    { "op": "eval", "label": "log", "expr": "window.orderLog" }
+  ]
+}

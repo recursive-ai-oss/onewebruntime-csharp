@@ -11,7 +11,7 @@ namespace RecursiveAI.OneWebRuntime.Html;
 /// without an implementation throws <see cref="RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException"/>.
 /// Platform objects belong to one document and are used on its event-loop thread only.
 /// </remarks>
-public partial class VisibilityStateEntry : global::RecursiveAI.OneWebRuntime.Performance.PerformanceEntry
+public partial class VisibilityStateEntry : global::RecursiveAI.OneWebRuntime.Timing.PerformanceEntry
 {
     /// <summary>Creates the object; the hand-written part sets up its state. Hand-written constructors chain to this one with <c>: this()</c>.</summary>
     protected VisibilityStateEntry()

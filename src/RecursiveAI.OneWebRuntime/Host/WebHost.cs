@@ -35,6 +35,12 @@ public sealed class WebHost
     /// <summary>Answers the layout-dependent half of <c>getComputedStyle</c>. Default: none, so computed values are returned for them.</summary>
     public IResolvedStyleProvider? ResolvedStyles { get; init; }
 
+    /// <summary>Where navigations that leave the document go (HTML §7.4). Default: <see cref="IgnoreNavigation"/>.</summary>
+    public INavigationHost Navigation { get; init; } = IgnoreNavigation.Instance;
+
+    /// <summary>The values <c>navigator</c> reports. Default: <see cref="NavigatorInfo"/> defaults.</summary>
+    public NavigatorInfo Navigator { get; init; } = new();
+
     /// <summary>
     /// Makes the layout provider of each document, which answers the layout queries (<c>getBoundingClientRect</c>, <c>offsetWidth</c>, <c>elementFromPoint</c>, scrolling) and
     /// feeds the resize and intersection observers. Default none: documents answer as documents that are not rendered (everything zero).

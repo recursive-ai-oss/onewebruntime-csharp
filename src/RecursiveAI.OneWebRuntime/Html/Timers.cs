@@ -249,23 +249,25 @@ public sealed class AnimationFrameService : IRenderingStep
 }
 
 /// <summary>What <c>requestIdleCallback</c> hands its callback (HTML-adjacent: W3C Cooperative Scheduling of Background Tasks).</summary>
-public sealed class IdleDeadline
+public partial class IdleDeadline
 {
-    private readonly IClock _clock;
+    private readonly IClock _clock = SystemClock.Instance;
     private readonly double _end;
+    private readonly bool _didTimeout;
 
     internal IdleDeadline(IClock clock, double end, bool didTimeout)
+        : this()
     {
         _clock = clock;
         _end = end;
-        DidTimeout = didTimeout;
+        _didTimeout = didTimeout;
     }
 
     /// <summary>True when the callback runs because its timeout passed, not because the loop was idle.</summary>
-    public bool DidTimeout { get; }
+    public virtual partial bool DidTimeout => _didTimeout;
 
     /// <summary>The milliseconds left in the idle period; zero when it is over, never more than 50.</summary>
-    public double TimeRemaining() => Math.Max(0, _end - _clock.MonotonicMilliseconds);
+    public virtual partial double TimeRemaining() => Math.Max(0, _end - _clock.MonotonicMilliseconds);
 }
 
 /// <summary>

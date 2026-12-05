@@ -20,5 +20,5 @@ public partial class Window
     public virtual partial IDBFactory IndexedDB => Scripting.DocumentStorage.IndexedDb;
 
     /// <summary><c>window.navigator</c>.</summary>
-    public virtual partial Navigator Navigator => _navigator ??= new Navigator(Scripting.DocumentStorage);
+    public virtual partial Navigator Navigator => _navigator ??= new Navigator(Scripting);
 }

@@ -24,11 +24,11 @@ namespace RecursiveAI.OneWebRuntime.Hosting;
 /// <c>cancelIdleCallback</c>, <c>reportError</c> and <c>console</c>. They are written by hand until the generated bindings for the
 /// <c>Window</c> and <c>console</c> interfaces replace them; the C# objects behind them are the permanent implementation.</para>
 /// </remarks>
-public sealed class ScriptingContext
+public sealed partial class ScriptingContext
 {
     private readonly WebHost _host;
     private readonly WebScriptHost _scriptHost;
-    private readonly Uri _documentUrl;
+    private Uri _documentUrl;
     private DocumentStorage? _documentStorage;
 
     /// <summary>Creates the script environment of a document.</summary>
@@ -46,7 +46,7 @@ public sealed class ScriptingContext
             ?? SynchronizationContext.Current
             ?? throw new InvalidOperationException("A document with script needs a SynchronizationContext: set WebHost.SynchronizationContext or create the environment on a thread that has one.");
         IScheduler scheduler = host.Scheduler ?? new SystemScheduler(host.Clock);
-        Loop = new HtmlEventLoop(context, host.Console);
+        Loop = new HtmlEventLoop(context, host.Console) { Owner = this };
         Environment = new WebContext(Loop, WebContext.OriginOf(documentUrl))
         {
             BaseUrl = documentUrl,

@@ -204,6 +204,12 @@ internal static class Program
             return 1;
         }
 
+        if (WindowSmoke.Run() is { } window)
+        {
+            Console.Error.WriteLine("window: " + window);
+            return 1;
+        }
+
         Console.WriteLine("ok");
         return 0;
     }

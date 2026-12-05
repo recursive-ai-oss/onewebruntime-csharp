@@ -1,0 +1,126 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>window-order</title>
+<script>
+// Records the order of history, hashchange, popstate, message-channel, window and broadcast messages, timers and promise jobs.
+// The same scenarios run in C# against the engine and the two logs are compared line by line.
+window.orderLog = [];
+window.orderDone = false;
+const L = (s) => window.orderLog.push(s);
+const tick = () => new Promise((r) => setTimeout(r, 30));
+const once = (type) => new Promise((r) => window.addEventListener(type, r, { once: true }));
+const frag = () => location.hash || '(none)';
+
+window.addEventListener('popstate', (e) => L('popstate state=' + JSON.stringify(e.state) + ' hash=' + frag()));
+window.addEventListener('hashchange', (e) => L('hashchange ' + e.oldURL.split('#')[1] + ' -> ' + e.newURL.split('#')[1]));
+
+async function history_() {
+  history.pushState({ n: 1 }, '', '#one');
+  const afterFirst = history.length;
+  history.pushState({ n: 2 }, '', '#two');
+  L('h: length grew by ' + (history.length - afterFirst));
+  L('h: pushed state=' + JSON.stringify(history.state) + ' hash=' + frag());
+  history.replaceState({ n: 3 }, '', '#two');
+  L('h: replaced state=' + JSON.stringify(history.state));
+  await tick();
+  L('h: no events yet');
+
+  const back = once('hashchange');
+  history.back();
+  Promise.resolve().then(() => L('h: microtask after back'));
+  setTimeout(() => L('h: timeout0 after back'), 0);
+  L('h: sync after back state=' + JSON.stringify(history.state) + ' hash=' + frag());
+  await back;
+  await tick();
+
+  const set = once('hashchange');
+  location.hash = '#three';
+  Promise.resolve().then(() => L('h: microtask after hash set'));
+  L('h: sync after hash set hash=' + frag() + ' state=' + JSON.stringify(history.state));
+  await set;
+  await tick();
+
+  location.hash = '#three';
+  L('h: same hash set is a no-op');
+  await tick();
+
+  const goBack = once('hashchange');
+  history.go(-2);
+  L('h: sync after go(-2) hash=' + frag());
+  await goBack;
+  const fwd = once('hashchange');
+  history.forward();
+  await fwd;
+  await tick();
+  history.go(10);
+  L('h: go(10) leaves hash=' + frag());
+  await tick();
+  history.pushState(null, '', '#four');
+  L('h: forward entries dropped, length ' + (history.length === afterFirst + 1 ? 'as expected' : 'unexpected: ' + history.length));
+  try { history.pushState(null, '', 'https://example.org/'); } catch (e) { L('h: cross-origin pushState ' + e.name); }
+  try { history.pushState(function () {}, ''); } catch (e) { L('h: uncloneable pushState ' + e.name); }
+  await tick();
+}
+
+async function messages() {
+  const ch = new MessageChannel();
+  ch.port1.onmessage = (e) => L('m: channel ' + e.data);
+  const onWin = (e) => L('m: window ' + e.data + ' origin=' + (e.origin === location.origin));
+  window.addEventListener('message', onWin);
+  setTimeout(() => L('m: timeout0'), 0);
+  ch.port2.postMessage('one');
+  window.postMessage('two', '*');
+  ch.port2.postMessage('four');
+  Promise.resolve().then(() => L('m: promise'));
+  queueMicrotask(() => L('m: queueMicrotask'));
+  L('m: sync end');
+  await tick();
+  await tick();
+
+  // A port that is not started holds its messages; starting it releases them after the starting task's microtasks.
+  const held = new MessageChannel();
+  held.port2.addEventListener('message', (e) => L('m: held ' + e.data));
+  held.port1.postMessage('a');
+  held.port1.postMessage('b');
+  await tick();
+  L('m: held before start');
+  held.port2.start();
+  Promise.resolve().then(() => L('m: microtask after start'));
+  L('m: started');
+  await tick();
+
+  // A transferred port keeps receiving.
+  const outer = new MessageChannel();
+  const inner = new MessageChannel();
+  outer.port2.onmessage = (e) => {
+    L('m: outer ' + e.data + ' ports=' + e.ports.length);
+    e.ports[0].onmessage = (e2) => L('m: moved ' + e2.data);
+  };
+  outer.port1.postMessage('here', [inner.port2]);
+  inner.port1.postMessage('early');
+  await tick();
+  inner.port1.postMessage('late');
+  await tick();
+  try { outer.port1.postMessage(1, [inner.port2]); } catch (e) { L('m: re-transfer ' + e.name); }
+  try { outer.port1.postMessage(1, [outer.port1]); } catch (e) { L('m: self transfer ' + e.name); }
+
+  window.removeEventListener('message', onWin);
+  const bc1 = new BroadcastChannel('order');
+  const bc2 = new BroadcastChannel('order');
+  bc1.onmessage = () => L('m: broadcast reached its sender');
+  const got = new Promise((r) => { bc2.onmessage = (e) => { L('m: broadcast ' + e.data); r(); }; });
+  bc1.postMessage('three');
+  await got;
+  await tick();
+  bc1.close(); bc2.close();
+  window.postMessage('wrong-origin', 'https://example.org');
+  await tick();
+  L('m: wrong target origin delivered nothing');
+}
+
+(async () => {
+  await history_();
+  await messages();
+  window.orderDone = true;
+})();
+</script>
