@@ -134,7 +134,6 @@ public partial class Element : Node
 
     /// <summary>The IDL attribute <c>currentCSSZoom</c> (read-only).</summary>
     public virtual partial double CurrentCSSZoom { get; }
-    public virtual partial double CurrentCSSZoom => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.CurrentCSSZoom");
 
     /// <summary>The IDL attribute <c>innerHTML</c>.</summary>
     public string InnerHTML

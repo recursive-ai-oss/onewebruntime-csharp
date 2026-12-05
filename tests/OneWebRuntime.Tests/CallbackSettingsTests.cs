@@ -25,6 +25,22 @@ public sealed class CallbackSettingsTests
     }
 
     [Fact]
+    public void A_relative_fetch_made_in_the_listener_itself_resolves_against_the_document_and_this_is_the_current_target()
+    {
+        var env = new Env(MutableDocument.Parse("<div id=d></div>"));
+        env.Resolver.Add("https://app.test/data.txt", "hello", "text/plain");
+        env.Script("document.getElementById('d').addEventListener('go', function () { log(String(this === document.getElementById('d'))); fetch('data.txt').then(r => r.text()).then(t => log('got ' + t), e => log('error ' + e.message)); });");
+        DomHost host = env.Page.Dom!;
+        host.MakeCurrent();
+        var d = ((Document)host.Wrap(host.Document.Root)!).GetElementById("d")!;
+
+        d.DispatchEvent(new Event("go"));
+        System.Threading.SpinWait.SpinUntil(() => { env.Run(); return env.Log.Count > 1; }, System.TimeSpan.FromSeconds(5));
+
+        Assert.Equal(["true", "got hello"], env.Log);
+    }
+
+    [Fact]
     public void A_relative_URL_given_to_Request_in_a_listener_called_from_C_sharp_resolves_against_the_document()
     {
         var env = new Env(MutableDocument.Parse("<div id=d></div>"));

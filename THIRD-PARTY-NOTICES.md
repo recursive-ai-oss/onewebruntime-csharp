@@ -133,3 +133,14 @@ Fetched at build time from the npm registry at the versions and integrity values
 - **@solidjs/signals** (2.0.4): Copyright (c) 2023-2025 Ryan Carniato.
 - **seroval** (1.8.5) and **seroval-plugins** (1.8.1): Copyright (c) 2025 Alexis Munsayac.
 - **csstype** (3.2.4): Copyright (c) 2017-2018 Fredrik Nicol; the proxy generator reads its declarations at build time.
+
+## npm packages the Svelte sample runs and compiles with (`samples/SvelteApp.Elements/`)
+
+Fetched at build time from the npm registry at the versions and integrity values in `samples/SvelteApp.Elements/onewebruntime.lock.json`, converted and embedded in the sample's assembly; Svelte's own compiler, one of them, compiles the sample's components during the build. They are inputs to the sample and are not part of the library's packages. All are under the MIT License (the text above) except the two noted:
+
+- **svelte** (5.60.2): Copyright (c) 2016-2025 Svelte contributors.
+- **acorn** (8.19.0): Copyright (C) 2012-2022 by various contributors (see the package's AUTHORS).
+- **@sveltejs/acorn-typescript** (1.0.13): tyrealhu and the Svelte team.
+- **@jridgewell/gen-mapping**, **remapping**, **resolve-uri**, **sourcemap-codec** and **trace-mapping**: Justin Ridgewell.
+- **clsx** (2.1.1): Luke Edwards. **esm-env** (1.2.2): Ben McCann. **devalue**, **esrap**, **is-reference**, **locate-character**, **magic-string** and **zimmerframe**: Rich Harris and contributors.
+- **aria-query** (5.3.1) and **axobject-query** (4.1.0): Jesse Beach, under the Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0). The compiler reads their tables to check accessibility warnings.

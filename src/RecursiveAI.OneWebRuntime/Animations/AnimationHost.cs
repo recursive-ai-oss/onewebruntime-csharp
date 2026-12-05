@@ -120,6 +120,19 @@ internal sealed class AnimationHost
     {
         Layout?.Advance(timestamp);
         Pump();
+        // Web Animations 1 section 4.4.18 "update animations and send events" runs at every rendering opportunity while an animation is running
+        // or pending: ask for the next one, so an animation finishes on a host that draws only when the document changes.
+        if (Layout is { } layout)
+        {
+            foreach (AnimationHandle h in layout.GetAnimations(null, true))
+            {
+                if (h.PlayState == AnimationPlayState.Running)
+                {
+                    _host.Services.RequestFrame();
+                    break;
+                }
+            }
+        }
         if (_events.Count == 0)
         {
             return;

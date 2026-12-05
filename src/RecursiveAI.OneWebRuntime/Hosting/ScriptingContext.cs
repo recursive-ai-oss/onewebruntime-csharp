@@ -320,18 +320,15 @@ public sealed partial class ScriptingContext
 
     // A callback the platform calls into script (HTML "call a user object's operation"): counted like any other entry, so the checkpoint
     // that "clean up after running script" asks for happens when the outermost one returns, not while script is running further up.
-    // The callback also runs in the document's settings object (HTML "prepare to run a callback"), so a relative URL given to fetch or new Request from a
-    // listener the window's input dispatched resolves against the document, not against a fallback context.
-    private IDisposable EnterCallbackScope()
+    private ScriptEntryScope EnterCallbackScope()
     {
         _scriptDepth++;
-        _enteredContexts.Push(WebContext.Swap(Environment));
-        return _entryScope ??= new ScriptEntryScope(this);
+        // The platform also calls script from input the host delivers on the UI thread, outside any entry of ours; the callback still runs in this
+        // document's settings object (HTML "environment settings object"), so relative URLs, the resolver and the clock are the document's.
+        return WebContext.IsCurrent(Environment) ? _entryScope ??= new ScriptEntryScope(this, null) : new ScriptEntryScope(this, WebContext.Enter(Environment));
     }
 
-    private readonly Stack<WebContext?> _enteredContexts = new();
-
-    private sealed class ScriptEntryScope(ScriptingContext context) : IDisposable
+    private sealed class ScriptEntryScope(ScriptingContext context, IDisposable? environment) : IDisposable
     {
         public void Dispose()
         {
@@ -344,7 +341,7 @@ public sealed partial class ScriptingContext
             }
             finally
             {
-                WebContext.Swap(context._enteredContexts.Pop());
+                environment?.Dispose();
             }
         }
     }

@@ -68,6 +68,9 @@ internal sealed class WebContext
         return Url.UrlParser.Parse(url.AbsoluteUri, null)?.SerializeOrigin() ?? "null";
     }
 
+    /// <summary>True when <paramref name="context"/> is the current thread's context (no fallback is created to find out).</summary>
+    internal static bool IsCurrent(WebContext context) => ReferenceEquals(s_current, context);
+
     /// <summary>The current thread's context; a fallback one is created on first use.</summary>
     internal static WebContext Current => s_current ??= new WebContext();
 
@@ -83,14 +86,6 @@ internal sealed class WebContext
         WebContext? previous = s_current;
         s_current = context;
         return new Scope(previous);
-    }
-
-    /// <summary>Makes <paramref name="context"/> current and returns the one it replaces, for scopes that cannot hold a disposable (see <see cref="Enter"/>).</summary>
-    internal static WebContext? Swap(WebContext? context)
-    {
-        WebContext? previous = s_current;
-        s_current = context;
-        return previous;
     }
 
     /// <summary>Counts an operation whose continuation will queue a task (see <see cref="Hosting.HtmlEventLoop.ExternalOperations"/>); call <see cref="QueueTaskEnding"/> from it.</summary>
