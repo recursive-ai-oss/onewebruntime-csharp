@@ -90,6 +90,14 @@ public sealed class MaterialAppHost : IDisposable
     public void WaitFor(string expression, int timeoutMilliseconds = 10_000) =>
         Pump(() => Web.Script.Engine.ToDisplayString(Web.Script.Engine.Evaluate("String(!!(" + expression + "))")) == "true", timeoutMilliseconds);
 
+    /// <summary>Runs the window for at least this long: used between two clicks on the same spot that must not count as a double click (UI Events: a second press within the double-click interval of the first, at the same place, selects a word).</summary>
+    /// <param name="milliseconds">Real time to run for.</param>
+    public void Pause(int milliseconds)
+    {
+        long end = Environment.TickCount64 + milliseconds;
+        Pump(() => Environment.TickCount64 >= end, milliseconds + 10_000);
+    }
+
     /// <summary>Runs the window's turns, and with them the page's event loop, until <paramref name="done"/> holds.</summary>
     /// <param name="done">Checked after every turn.</param>
     /// <param name="timeoutMilliseconds">Real time to give up after.</param>

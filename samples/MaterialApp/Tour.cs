@@ -32,21 +32,29 @@ public static class Tour
         }
         Document doc = app.Web.Document;
         Element El(string selector) => doc.QuerySelector(selector) ?? throw new InvalidOperationException("No element matches " + selector);
+        // A click focuses a field a turn or more later (the component moves focus to its input when the click reaches it); text typed before that goes to the
+        // element focused before. Wait for the focus, the state a user would see, before typing.
+        void FocusIn(string selector) => app.WaitFor("document.activeElement === document.querySelector('" + selector + "')");
         Note("mounted");
 
         // A text field: typing, then the constraint (minlength and required) as the field reports it.
         app.Click(El("#name"));
+        FocusIn("#name");
         app.Type("Al");
         // Wait for the state the step reports (the field's value and its validity), not for a time: typing is delivered turn by turn and a loaded machine takes longer.
         app.WaitFor("document.querySelector('#name').value === 'Al' && document.querySelector('#name').validity.valid === false");
         Note("typed a short name");
         app.Press(Key.Tab);
         Note("Tab leaves the name");
+        // The same spot again: past the double-click interval, or the press would select the word and the next typing would replace it.
+        app.Pause(600);
         app.Click(El("#name"));
+        FocusIn("#name");
         app.Type("a");
         app.WaitFor("document.querySelector('#name').value === 'Ala' && document.querySelector('#name').validity.valid === true");
         Note("typed a valid name");
         app.Click(El("#email"));
+        FocusIn("#email");
         app.Type("not-an-address");
         Note("typed a bad email");
 
