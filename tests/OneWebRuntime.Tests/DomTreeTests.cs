@@ -247,7 +247,11 @@ public sealed class DomTreeTests
         Assert.True(n.Matches("section.fresh"));
         Assert.Same(a, n.Closest("div"));
         Assert.Equal(3u, a.QuerySelectorAll("*").Length);
-        Assert.Equal("NotSupportedError", new Action(() => doc.CreateElement("q").QuerySelector("b")).Name());
+        // A detached tree can be queried: the matcher runs on the mutable tree, not on a snapshot.
+        var detached = doc.CreateElement("q");
+        detached.InnerHTML = "<b class=x>1</b><i>2</i>";
+        Assert.Equal("b", detached.QuerySelector(".x")!.LocalName);
+        Assert.Equal(2u, detached.QuerySelectorAll("q > *").Length);
     }
 
     [Fact]

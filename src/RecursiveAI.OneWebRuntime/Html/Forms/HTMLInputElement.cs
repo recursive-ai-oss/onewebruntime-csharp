@@ -36,8 +36,10 @@ public partial class HTMLInputElement
             }
             else if (t != _lastType)
             {
-                TypeChanged(_lastType, t);
+                // The new type is recorded first: the change steps read the type again (through the value length).
+                string from = _lastType;
                 _lastType = t;
+                TypeChanged(from, t);
             }
             return t;
         }

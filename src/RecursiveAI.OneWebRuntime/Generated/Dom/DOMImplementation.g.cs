@@ -20,19 +20,15 @@ public partial class DOMImplementation : RecursiveAI.OneWebRuntime.PlatformObjec
 
     /// <summary>The IDL operation <c>createDocumentType</c>.</summary>
     public virtual partial DocumentType CreateDocumentType(string name, string publicId, string systemId);
-    public virtual partial DocumentType CreateDocumentType(string name, string publicId, string systemId) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMImplementation.CreateDocumentType");
 
     /// <summary>The IDL operation <c>createDocument</c>.</summary>
     public virtual partial XMLDocument CreateDocument(string? @namespace, string qualifiedName, DocumentType? doctype);
-    public virtual partial XMLDocument CreateDocument(string? @namespace, string qualifiedName, DocumentType? doctype) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMImplementation.CreateDocument");
 
     /// <summary>The IDL operation <c>createHTMLDocument</c>.</summary>
     public virtual partial Document CreateHTMLDocument(string? title);
-    public virtual partial Document CreateHTMLDocument(string? title) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMImplementation.CreateHTMLDocument");
 
     /// <summary>The IDL operation <c>hasFeature</c>.</summary>
     public virtual partial bool HasFeature();
-    public virtual partial bool HasFeature() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMImplementation.HasFeature");
 
     /// <summary>Overload of <c>createDocument</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public XMLDocument CreateDocument(string? @namespace, string qualifiedName) => CreateDocument(@namespace, qualifiedName, null);

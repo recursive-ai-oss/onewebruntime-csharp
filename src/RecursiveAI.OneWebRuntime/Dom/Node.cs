@@ -40,27 +40,10 @@ public partial class Node
     // ---- Node (DOM §4.4) ----
 
     /// <summary>Implements <c>nodeType</c>.</summary>
-    public virtual partial ushort NodeType => MNode.Kind switch
-    {
-        NodeKind.Element => 1,
-        NodeKind.Text => 3,
-        NodeKind.ProcessingInstruction => 7,
-        NodeKind.Comment => 8,
-        NodeKind.Document => 9,
-        NodeKind.DocumentType => 10,
-        _ => 11,
-    };
+    public virtual partial ushort NodeType => (ushort)MNode.NodeType;
 
-    /// <summary>Implements <c>nodeName</c>: the upper-cased tag name of an HTML element, the local name of other elements, or the fixed names of the other kinds.</summary>
-    public virtual partial string NodeName => MNode.Kind switch
-    {
-        NodeKind.Element => ((Element)this).TagName,
-        NodeKind.Text => "#text",
-        NodeKind.Comment => "#comment",
-        NodeKind.Document => "#document",
-        NodeKind.DocumentType or NodeKind.ProcessingInstruction => MNode.LocalName,
-        _ => "#document-fragment",
-    };
+    /// <summary>Implements <c>nodeName</c> (DOM §4.4): the qualified name of an element (upper-cased for HTML), <c>#text</c> and the like, the target of a processing instruction.</summary>
+    public virtual partial string NodeName => MNode.NodeName;
 
     /// <summary>Implements <c>baseURI</c>: <c>about:blank</c> until the document has a URL.</summary>
     public virtual partial string BaseURI => ((Document)Ctx.Wrap(Doc.Root)!).BaseUrl;
@@ -69,7 +52,19 @@ public partial class Node
     public virtual partial bool IsConnected => MNode.IsConnected;
 
     /// <summary>Implements <c>ownerDocument</c>: null for a document.</summary>
-    public virtual partial Document? OwnerDocument => MNode.Kind == NodeKind.Document ? null : (Document)Ctx.Wrap(Doc.Root)!;
+    public virtual partial Document? OwnerDocument
+    {
+        get
+        {
+            if (MNode.Kind == NodeKind.Document)
+            {
+                return null;
+            }
+            // Template contents live in the template's arena but belong to its inert document (HTML §4.12.3).
+            var owner = Doc.NodeDocumentOf(MNode);
+            return ReferenceEquals(owner, Doc) ? (Document)Ctx.Wrap(Doc.Root)! : (DomHost.For(owner) ?? Ctx.CreateSibling(owner)).DocumentObject;
+        }
+    }
 
     /// <summary>Implements <c>parentNode</c>. A shadow root has none.</summary>
     public virtual partial Node? ParentNode => Ctx.Wrap(MNode.Parent);
@@ -143,13 +138,12 @@ public partial class Node
     /// <summary>Implements <c>normalize()</c>.</summary>
     protected virtual partial void NormalizeCore() => Run(MNode.Normalize);
 
-    /// <summary>Implements <c>cloneNode(subtree)</c>. Cloning a document is not supported yet.</summary>
-    /// <exception cref="DomException"><c>NotSupportedError</c> for a document.</exception>
+    /// <summary>Implements <c>cloneNode(subtree)</c> (DOM §4.4): a document is cloned into a new document with the same type and mode.</summary>
     protected virtual partial Node CloneNodeCore(bool subtree)
     {
         if (MNode.Kind == NodeKind.Document)
         {
-            throw new DomException("Cloning a document is not supported.", "NotSupportedError");
+            return Run(() => Ctx.CreateSibling(Doc.CloneDocument(subtree), Doc.IsXmlDocument ? XMLDocument.NewXMLDocument() : null).DocumentObject);
         }
         return Run(() => Ctx.Wrap(Doc.CloneNode(MNode, subtree))!);
     }
@@ -167,105 +161,27 @@ public partial class Node
         return DomAlgorithms.IsInclusiveAncestor(MNode, other.MNode);
     }
 
-    /// <summary>Implements <c>isEqualNode(otherNode)</c> (DOM §4.4 "equals").</summary>
-    public virtual partial bool IsEqualNode(Node? otherNode) => otherNode is not null && Equal(MNode, otherNode.MNode);
-
-    private static bool Equal(MutableNode a, MutableNode b)
-    {
-        if (a.Kind != b.Kind)
-        {
-            return false;
-        }
-        switch (a.Kind)
-        {
-            case NodeKind.Element:
-                if (a.Namespace != b.Namespace || a.LocalName != b.LocalName || a.Attributes.Count != b.Attributes.Count)
-                {
-                    return false;
-                }
-                foreach (var attr in a.Attributes)
-                {
-                    bool found = false;
-                    foreach (var other in b.Attributes)
-                    {
-                        if (other.Namespace == attr.Namespace && other.LocalName == attr.LocalName)
-                        {
-                            found = other.Value == attr.Value;
-                            break;
-                        }
-                    }
-                    if (!found)
-                    {
-                        return false;
-                    }
-                }
-                break;
-            case NodeKind.Text or NodeKind.Comment or NodeKind.ProcessingInstruction:
-                if (a.Data != b.Data || a.LocalName != b.LocalName)
-                {
-                    return false;
-                }
-                break;
-            case NodeKind.DocumentType:
-                if (a.LocalName != b.LocalName)
-                {
-                    return false;
-                }
-                break;
-        }
-        var ca = a.FirstChild;
-        var cb = b.FirstChild;
-        while (!ca.IsNull && !cb.IsNull)
-        {
-            if (!Equal(ca, cb))
-            {
-                return false;
-            }
-            ca = ca.NextSibling;
-            cb = cb.NextSibling;
-        }
-        return ca.IsNull && cb.IsNull;
-    }
+    /// <summary>Implements <c>isEqualNode(otherNode)</c> (DOM §4.4 "equals"): the nodes may belong to different documents.</summary>
+    public virtual partial bool IsEqualNode(Node? otherNode) => otherNode is not null and not AttrImpl && MNode.IsEqualNode(otherNode.MNode);
 
     /// <summary>
-    /// Implements <c>compareDocumentPosition(other)</c>. Nodes of different trees are ordered consistently by node key, as the DOM
-    /// asks (implementation-specific and stable for the nodes' lifetimes).
+    /// Implements <c>compareDocumentPosition(other)</c> (DOM §4.4). Nodes of different trees or documents are ordered consistently, as
+    /// the DOM asks (implementation-specific and stable for the nodes' lifetimes).
     /// </summary>
     public virtual partial ushort CompareDocumentPosition(Node other)
     {
         ArgumentNullException.ThrowIfNull(other);
-        if (ReferenceEquals(this, other))
-        {
-            return 0;
-        }
-        var a = other.MNode; // node1 in the spec is `other`, node2 is this.
-        var b = MNode;
-        if (!ReferenceEquals(other.Ctx, Ctx) || DomAlgorithms.Root(a) != DomAlgorithms.Root(b))
-        {
-            bool aFirst = ReferenceEquals(other.Ctx, Ctx) && a.Key < b.Key;
-            return (ushort)(DocumentPositionDisconnected | DocumentPositionImplementationSpecific | (aFirst ? DocumentPositionPreceding : DocumentPositionFollowing));
-        }
-        if (DomAlgorithms.IsInclusiveAncestor(a, b))
-        {
-            return DocumentPositionContains | DocumentPositionPreceding;
-        }
-        if (DomAlgorithms.IsInclusiveAncestor(b, a))
-        {
-            return DocumentPositionContainedBy | DocumentPositionFollowing;
-        }
-        return DomAlgorithms.CompareTreeOrder(a, b) < 0 ? DocumentPositionPreceding : DocumentPositionFollowing;
+        return other is AttrImpl attr ? (ushort)MNode.CompareDocumentPosition(attr.Handle) : (ushort)MNode.CompareDocumentPosition(other.MNode);
     }
 
-    /// <summary>Implements <c>lookupPrefix(namespace)</c>: the mutable layer has no prefixes yet, so null.</summary>
-    public virtual partial string? LookupPrefix(string? @namespace) => null;
+    /// <summary>Implements <c>lookupPrefix(namespace)</c> (DOM §4.4 "locate a namespace prefix").</summary>
+    public virtual partial string? LookupPrefix(string? @namespace) => MNode.LookupPrefix(@namespace);
 
-    /// <summary>Implements <c>lookupNamespaceURI(prefix)</c> for the unprefixed case: the element's own namespace.</summary>
-    public virtual partial string? LookupNamespaceURI(string? prefix) =>
-        string.IsNullOrEmpty(prefix) ? (this as Element ?? ParentElement)?.NamespaceURI : null;
+    /// <summary>Implements <c>lookupNamespaceURI(prefix)</c> (DOM §4.4 "locate a namespace").</summary>
+    public virtual partial string? LookupNamespaceURI(string? prefix) => MNode.LookupNamespaceUri(prefix);
 
     /// <summary>Implements <c>isDefaultNamespace(namespace)</c>.</summary>
-    public virtual partial bool IsDefaultNamespace(string? @namespace) =>
-        (string.IsNullOrEmpty(@namespace) ? null : @namespace) == LookupNamespaceURI(null);
+    public virtual partial bool IsDefaultNamespace(string? @namespace) => MNode.IsDefaultNamespace(@namespace);
 
     // ---- mutation (DOM §4.2.3) ----
 
@@ -495,83 +411,39 @@ public partial class Node
 
     internal void RemoveImpl() => Run(MNode.Remove);
 
-    // ---- selectors (see the workaround note on QueryScope) ----
-
-    // Workaround: OneHtml live selector matching on the mutable tree. Selectors run on the committed snapshot, so pending edits are
-    // committed first; a detached tree is not in any snapshot and cannot be queried until OneHtml matches on the mutable tree.
-    private (WorkingSnapshot Snapshot, RecursiveAI.OneHtml.Node Scope) QueryScope()
-    {
-        var snap = Ctx.Snapshot();
-        var scope = snap.ToNode(MNode);
-        if (scope.IsNull)
-        {
-            throw new DomException("Selectors cannot be matched in a detached tree yet.", "NotSupportedError");
-        }
-        return (snap, scope);
-    }
+    // ---- selectors (DOM §4.2.6 and Selectors 4), matched on the live tree ----
 
     internal Element? QuerySelectorCore(string selectors)
     {
         ArgumentNullException.ThrowIfNull(selectors);
-        var (snap, scope) = QueryScope();
-        try
-        {
-            var found = scope.QuerySelector(selectors);
-            return found.IsNull ? null : (Element)Ctx.Wrap(snap.ToMutable(found))!;
-        }
-        catch (RecursiveAI.OneHtml.Selectors.SelectorSyntaxException e)
-        {
-            throw new DomException(e.Message, "SyntaxError", e);
-        }
+        return Run(() => (Element?)Ctx.Wrap(MNode.QuerySelector(selectors)));
     }
 
     internal NodeList QuerySelectorAllCore(string selectors)
     {
         ArgumentNullException.ThrowIfNull(selectors);
-        var (snap, scope) = QueryScope();
-        try
+        return Run(() =>
         {
-            var found = scope.QuerySelectorAll(selectors);
+            var found = MNode.QuerySelectorAll(selectors);
             var result = new List<Node>(found.Count);
             foreach (var n in found)
             {
-                result.Add(Ctx.Wrap(snap.ToMutable(n))!);
+                result.Add(Ctx.Wrap(n)!);
             }
-            return new StaticNodeList(result);
-        }
-        catch (RecursiveAI.OneHtml.Selectors.SelectorSyntaxException e)
-        {
-            throw new DomException(e.Message, "SyntaxError", e);
-        }
+            return (NodeList)new StaticNodeList(result);
+        });
     }
 
     internal bool MatchesCore(string selectors)
     {
         ArgumentNullException.ThrowIfNull(selectors);
-        var (_, scope) = QueryScope();
-        try
-        {
-            return scope.Matches(selectors);
-        }
-        catch (RecursiveAI.OneHtml.Selectors.SelectorSyntaxException e)
-        {
-            throw new DomException(e.Message, "SyntaxError", e);
-        }
+        return Run(() => MNode.Matches(selectors));
     }
 
     internal Element? ClosestCore(string selectors)
     {
         ArgumentNullException.ThrowIfNull(selectors);
-        var (snap, scope) = QueryScope();
-        try
-        {
-            var found = scope.Closest(selectors);
-            return found.IsNull ? null : (Element)Ctx.Wrap(snap.ToMutable(found))!;
-        }
-        catch (RecursiveAI.OneHtml.Selectors.SelectorSyntaxException e)
-        {
-            throw new DomException(e.Message, "SyntaxError", e);
-        }
+        return Run(() => (Element?)Ctx.Wrap(MNode.Closest(selectors)));
     }
 
     internal Element? GetElementByIdCore(string id)

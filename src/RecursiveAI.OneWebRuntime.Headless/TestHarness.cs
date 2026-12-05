@@ -98,7 +98,7 @@ public sealed class TestHarnessOptions
 public sealed class TestHarnessRun : IDisposable
 {
     // Installed before any script runs. testharness.js has defined its API once the script element that carries it has run, so the
-    // run's callbacks are registered then (the page calls this after every script element, before the next one starts). Nothing is
+    // run's callbacks are registered then (raised after every classic script element has run, before the parser goes on). Nothing is
     // registered before the harness can accept it.
     private const string Bootstrap = """
         (function (report, render) {
@@ -212,7 +212,7 @@ public sealed class TestHarnessRun : IDisposable
         });
         JsValue boot = js.Evaluate(Bootstrap, "owr-testharness-hooks.js");
         _ensure = js.Call(boot, default, JsValue.FromObject(report), JsValue.FromBoolean(_options.RenderOutput));
-        Page.AfterScript = () => js.Call(_ensure, default);
+        Page.Script.Scripts!.ClassicScriptRan += _ => js.Call(_ensure, default);
         if (_options.Driver is { } driver)
         {
             TestDriverBridge.Install(Page, driver);

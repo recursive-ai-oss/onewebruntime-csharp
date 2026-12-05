@@ -85,6 +85,15 @@ public sealed class NodeTable<T>
         }
     }
 
+    /// <summary>Drops the entry of a node without releasing its slot: the object moves to another document (adoption).</summary>
+    public void Forget(MutableNode node)
+    {
+        if (!node.IsNull && node.Slot < _entries.Length && _entries[node.Slot].Key == node.Key)
+        {
+            _entries[node.Slot] = default;
+        }
+    }
+
     /// <summary>The node became connected: hold its object strongly.</summary>
     public void NodeConnected(MutableNode node)
     {
