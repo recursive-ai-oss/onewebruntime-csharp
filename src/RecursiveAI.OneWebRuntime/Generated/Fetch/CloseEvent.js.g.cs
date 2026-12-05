@@ -28,7 +28,6 @@ internal static class CloseEventJs
         Binder.Attribute(realm, iface, "wasClean", self => Out.Bool(((CloseEvent)self.Target).WasClean), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "code", self => Out.Number(((CloseEvent)self.Target).Code), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "reason", self => Out.Str(((CloseEvent)self.Target).Reason), null, JsExtendedAttributes.None);
-        global::RecursiveAI.OneWebRuntime.Dom.EventJs.InstallUnforgeable(realm, iface);
         return iface;
     }
 

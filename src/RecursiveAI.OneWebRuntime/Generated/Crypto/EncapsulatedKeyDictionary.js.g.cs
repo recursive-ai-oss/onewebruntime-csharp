@@ -17,7 +17,7 @@ internal static class EncapsulatedKeyJs
         var m1 = Conv.Member(a, v, "sharedKey");
         return new EncapsulatedKey
         {
-            Ciphertext = m0.IsUndefined ? default(System.Memory<byte>?) : (System.Memory<byte>?)Buffers.ToBytes(a.Sub("ciphertext"), m0),
+            Ciphertext = m0.IsUndefined ? default(System.Memory<byte>?) : (System.Memory<byte>?)Buffers.ToArrayBuffer(a.Sub("ciphertext"), m0),
             SharedKey = m1.IsUndefined ? default(CryptoKey?) : (CryptoKey?)Conv.Interface<CryptoKey>(a.Sub("sharedKey"), m1, CryptoKeyJs.Brand),
         };
     }

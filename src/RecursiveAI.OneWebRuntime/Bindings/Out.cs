@@ -77,6 +77,8 @@ internal static class Out
                 return ScriptValues.NewDate(realm, new DateTimeOffset(dt.ToUniversalTime()).ToUnixTimeMilliseconds());
             case DateTimeOffset dto:
                 return ScriptValues.NewDate(realm, dto.ToUnixTimeMilliseconds());
+            case Streams.ByteView view:
+                return view.Source ?? Buffers.FromBytes(realm, view.Memory, true);
             case byte[] bytes:
                 return Buffers.FromBytes(realm, bytes, false);
             case Memory<byte> mem:

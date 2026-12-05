@@ -202,3 +202,8 @@ The directories named for the public testharness run: `dom/nodes`, `dom/ranges`,
 ### C#-data-driven tests
 
 url 896/896, URL setters 278/278 and toascii 87/87 (see `docs/url-streams-files.md`).
+
+## Buffer sources, encoding, streams, File API (typed arrays through the engine's buffer API)
+
+Same revision and runner. `encoding`: 26 files fully passing, 8448 subtests (was 5, 666: typed-array and `ArrayBuffer` arguments, `encodeInto`,
+`Uint8Array` results). `FileAPI`: 29 files, 457 subtests (was 21, 298). `streams`: 3 files, 170 subtests. `webidl`: 20 files, 224 subtests. Not diagnosed yet: about 980 `encoding` files (the `legacy-mb-*` decoder pages and the unsupported-encoding pages) end in a harness timeout, and `FileAPI/url` and most of `streams` fail or time out; none of these changed with this work.

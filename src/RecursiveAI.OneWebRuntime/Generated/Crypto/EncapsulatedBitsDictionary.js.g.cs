@@ -17,8 +17,8 @@ internal static class EncapsulatedBitsJs
         var m1 = Conv.Member(a, v, "sharedKey");
         return new EncapsulatedBits
         {
-            Ciphertext = m0.IsUndefined ? default(System.Memory<byte>?) : (System.Memory<byte>?)Buffers.ToBytes(a.Sub("ciphertext"), m0),
-            SharedKey = m1.IsUndefined ? default(System.Memory<byte>?) : (System.Memory<byte>?)Buffers.ToBytes(a.Sub("sharedKey"), m1),
+            Ciphertext = m0.IsUndefined ? default(System.Memory<byte>?) : (System.Memory<byte>?)Buffers.ToArrayBuffer(a.Sub("ciphertext"), m0),
+            SharedKey = m1.IsUndefined ? default(System.Memory<byte>?) : (System.Memory<byte>?)Buffers.ToArrayBuffer(a.Sub("sharedKey"), m1),
         };
     }
 

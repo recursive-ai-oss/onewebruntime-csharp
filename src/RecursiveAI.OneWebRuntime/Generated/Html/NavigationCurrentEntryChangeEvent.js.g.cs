@@ -27,7 +27,6 @@ internal static class NavigationCurrentEntryChangeEventJs
         created = iface;
         Binder.Attribute(realm, iface, "navigationType", self => (((NavigationCurrentEntryChangeEvent)self.Target).NavigationType is { } x1 ? Out.Str(NavigationTypeExtensions.ToIdlString(x1)) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "from", self => Out.Platform(realm, ((NavigationCurrentEntryChangeEvent)self.Target).From), null, JsExtendedAttributes.None);
-        global::RecursiveAI.OneWebRuntime.Dom.EventJs.InstallUnforgeable(realm, iface);
         return iface;
     }
 

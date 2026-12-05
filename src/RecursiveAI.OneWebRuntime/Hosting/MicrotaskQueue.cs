@@ -27,6 +27,9 @@ internal sealed class MicrotaskQueue : IMicrotasks
     /// <summary>Attaches the engine whose kept objects are cleared when a checkpoint ends.</summary>
     public void Attach(ScriptEngine engine) => _engine = engine;
 
+    /// <summary>Drops every queued microtask (after the watchdog stopped a runaway chain).</summary>
+    public void Clear() => _queue.Clear();
+
     public void Enqueue(Action steps)
     {
         ArgumentNullException.ThrowIfNull(steps);
