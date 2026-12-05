@@ -225,8 +225,22 @@ internal sealed class HtmlHooks(DomHost owner) : MutationHooks
     [ThreadStatic]
     internal static int ScriptWriteDepth;
 
+    // Nodes of a parsed fragment and clones arrive with their attributes in place, without attribute changes (DOM "insert", "clone").
+    public override void CloningSteps(MutableNode copy, MutableNode source, bool subtree) => owner.ActivateHandlerAttributes(copy);
+
     public override void AttributeChangeSteps(MutableNode element, string localName, AttributeNamespace ns, string? oldValue, string? value)
     {
+        if (ns == AttributeNamespace.None && localName.Length > 2 && localName[0] == 'o' && localName[1] == 'n'
+            && element.Namespace is ElementNamespace.Html or ElementNamespace.Svg
+            && EventHandlerNames.IsContentAttribute(localName, element.LocalName))
+        {
+            // HTML §8.1.8.1: an event handler content attribute is an event handler of its element (or, on body, of the Window).
+            if (owner.DefaultView is not null && owner.Wrap(element) is Element target)
+            {
+                EventHandlerAdapter.ContentAttributeChanged(target, localName[2..], value);
+            }
+            return;
+        }
         if (ns != AttributeNamespace.None || element.Namespace != ElementNamespace.Html)
         {
             return;
@@ -279,6 +293,7 @@ internal sealed class HtmlHooks(DomHost owner) : MutationHooks
     public override void InsertionSteps(MutableNode inserted)
     {
         owner.Invokers.Register(inserted);
+        owner.ActivateHandlerAttributes(inserted);
         if (inserted.Kind == NodeKind.Element && inserted.Namespace == ElementNamespace.Html && inserted.LocalName is "option" or "optgroup" or "select" && owner.TryGetObject(inserted, out var o))
         {
             (o as HTMLSelectElement ?? (o as HTMLOptionElement)?.OwnerSelect ?? (o as HTMLOptGroupElement)?.ParentNode as HTMLSelectElement)?.SelectednessChanged();

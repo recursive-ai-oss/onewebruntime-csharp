@@ -13,5 +13,66 @@ internal static class CSSJs
     internal static void Install(WebRealm realm)
     {
         var ns = realm.Js.DefineNamespace("CSS");
+        Binder.NamespaceOperation(realm, ns, "escape", 1, (self, args) => Op_escape(realm, args));
+        Binder.NamespaceOperation(realm, ns, "supports", 1, (self, args) => Op_supports(realm, args));
+        Binder.NamespaceOperation(realm, ns, "registerProperty", 1, (self, args) => Op_registerProperty(realm, args));
+    }
+
+    private static JsValue Op_escape(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.Escape", "Escape(string ident)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Escape", "Escape(string ident)", "ident");
+            return Out.Str(CSS.Escape(Conv.DomString(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Escape", "Escape(string ident)", 1, n);
+        }
+    }
+
+    private static JsValue Op_supports(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 2) { n = 2; }
+        if (n < 1) { throw Binder.TooFew("CSS.Supports", "Supports(string property, string value)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.Supports", "Supports(string conditionText)", "conditionText");
+            return Out.Bool(CSS.Supports(Conv.DomString(a0, args[0])));
+            }
+            case 2:
+            {
+            var a0 = new Arg(realm, "CSS.Supports", "Supports(string property, string value)", "property");
+            var a1 = new Arg(realm, "CSS.Supports", "Supports(string property, string value)", "value");
+            return Out.Bool(CSS.Supports(Conv.DomString(a0, args[0]), Conv.DomString(a1, args[1])));
+            }
+            default:
+                throw Binder.TooFew("CSS.Supports", "Supports(string property, string value)", 1, n);
+        }
+    }
+
+    private static JsValue Op_registerProperty(WebRealm realm, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("CSS.RegisterProperty", "RegisterProperty(PropertyDefinition definition)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CSS.RegisterProperty", "RegisterProperty(PropertyDefinition definition)", "definition");
+            CSS.RegisterProperty(PropertyDefinitionJs.FromJs(a0, args[0]));
+            return JsValue.Undefined;
+            }
+            default:
+                throw Binder.TooFew("CSS.RegisterProperty", "RegisterProperty(PropertyDefinition definition)", 1, n);
+        }
     }
 }

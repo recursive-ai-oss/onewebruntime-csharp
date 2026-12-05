@@ -21,183 +21,138 @@ public partial class DOMMatrixReadOnly : RecursiveAI.OneWebRuntime.PlatformObjec
 
     /// <summary>The IDL attribute <c>a</c> (read-only).</summary>
     public virtual partial double A { get; }
-    public virtual partial double A => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.A");
 
     /// <summary>The IDL attribute <c>b</c> (read-only).</summary>
     public virtual partial double B { get; }
-    public virtual partial double B => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.B");
 
     /// <summary>The IDL attribute <c>c</c> (read-only).</summary>
     public virtual partial double C { get; }
-    public virtual partial double C => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.C");
 
     /// <summary>The IDL attribute <c>d</c> (read-only).</summary>
     public virtual partial double D { get; }
-    public virtual partial double D => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.D");
 
     /// <summary>The IDL attribute <c>e</c> (read-only).</summary>
     public virtual partial double E { get; }
-    public virtual partial double E => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.E");
 
     /// <summary>The IDL attribute <c>f</c> (read-only).</summary>
     public virtual partial double F { get; }
-    public virtual partial double F => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.F");
 
     /// <summary>The IDL attribute <c>m11</c> (read-only).</summary>
     public virtual partial double M11 { get; }
-    public virtual partial double M11 => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.M11");
 
     /// <summary>The IDL attribute <c>m12</c> (read-only).</summary>
     public virtual partial double M12 { get; }
-    public virtual partial double M12 => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.M12");
 
     /// <summary>The IDL attribute <c>m13</c> (read-only).</summary>
     public virtual partial double M13 { get; }
-    public virtual partial double M13 => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.M13");
 
     /// <summary>The IDL attribute <c>m14</c> (read-only).</summary>
     public virtual partial double M14 { get; }
-    public virtual partial double M14 => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.M14");
 
     /// <summary>The IDL attribute <c>m21</c> (read-only).</summary>
     public virtual partial double M21 { get; }
-    public virtual partial double M21 => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.M21");
 
     /// <summary>The IDL attribute <c>m22</c> (read-only).</summary>
     public virtual partial double M22 { get; }
-    public virtual partial double M22 => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.M22");
 
     /// <summary>The IDL attribute <c>m23</c> (read-only).</summary>
     public virtual partial double M23 { get; }
-    public virtual partial double M23 => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.M23");
 
     /// <summary>The IDL attribute <c>m24</c> (read-only).</summary>
     public virtual partial double M24 { get; }
-    public virtual partial double M24 => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.M24");
 
     /// <summary>The IDL attribute <c>m31</c> (read-only).</summary>
     public virtual partial double M31 { get; }
-    public virtual partial double M31 => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.M31");
 
     /// <summary>The IDL attribute <c>m32</c> (read-only).</summary>
     public virtual partial double M32 { get; }
-    public virtual partial double M32 => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.M32");
 
     /// <summary>The IDL attribute <c>m33</c> (read-only).</summary>
     public virtual partial double M33 { get; }
-    public virtual partial double M33 => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.M33");
 
     /// <summary>The IDL attribute <c>m34</c> (read-only).</summary>
     public virtual partial double M34 { get; }
-    public virtual partial double M34 => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.M34");
 
     /// <summary>The IDL attribute <c>m41</c> (read-only).</summary>
     public virtual partial double M41 { get; }
-    public virtual partial double M41 => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.M41");
 
     /// <summary>The IDL attribute <c>m42</c> (read-only).</summary>
     public virtual partial double M42 { get; }
-    public virtual partial double M42 => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.M42");
 
     /// <summary>The IDL attribute <c>m43</c> (read-only).</summary>
     public virtual partial double M43 { get; }
-    public virtual partial double M43 => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.M43");
 
     /// <summary>The IDL attribute <c>m44</c> (read-only).</summary>
     public virtual partial double M44 { get; }
-    public virtual partial double M44 => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.M44");
 
     /// <summary>The IDL attribute <c>is2D</c> (read-only).</summary>
     public virtual partial bool Is2D { get; }
-    public virtual partial bool Is2D => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.Is2D");
 
     /// <summary>The IDL attribute <c>isIdentity</c> (read-only).</summary>
     public virtual partial bool IsIdentity { get; }
-    public virtual partial bool IsIdentity => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.IsIdentity");
 
     /// <summary>The IDL operation <c>fromMatrix</c> (static).</summary>
     public static partial DOMMatrixReadOnly FromMatrix(DOMMatrixInit? other);
-    public static partial DOMMatrixReadOnly FromMatrix(DOMMatrixInit? other) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.FromMatrix");
 
     /// <summary>The IDL operation <c>fromFloat32Array</c> (static).</summary>
     public static partial DOMMatrixReadOnly FromFloat32Array(System.Memory<float> array32);
-    public static partial DOMMatrixReadOnly FromFloat32Array(System.Memory<float> array32) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.FromFloat32Array");
 
     /// <summary>The IDL operation <c>fromFloat64Array</c> (static).</summary>
     public static partial DOMMatrixReadOnly FromFloat64Array(System.Memory<double> array64);
-    public static partial DOMMatrixReadOnly FromFloat64Array(System.Memory<double> array64) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.FromFloat64Array");
 
     /// <summary>The IDL operation <c>translate</c>.</summary>
     public virtual partial DOMMatrix Translate(double tx, double ty, double tz);
-    public virtual partial DOMMatrix Translate(double tx, double ty, double tz) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.Translate");
 
     /// <summary>The IDL operation <c>scale</c>.</summary>
     public virtual partial DOMMatrix Scale(double scaleX, double? scaleY, double scaleZ, double originX, double originY, double originZ);
-    public virtual partial DOMMatrix Scale(double scaleX, double? scaleY, double scaleZ, double originX, double originY, double originZ) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.Scale");
 
     /// <summary>The IDL operation <c>scaleNonUniform</c>.</summary>
     public virtual partial DOMMatrix ScaleNonUniform(double scaleX, double scaleY);
-    public virtual partial DOMMatrix ScaleNonUniform(double scaleX, double scaleY) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.ScaleNonUniform");
 
     /// <summary>The IDL operation <c>scale3d</c>.</summary>
     public virtual partial DOMMatrix Scale3d(double scale, double originX, double originY, double originZ);
-    public virtual partial DOMMatrix Scale3d(double scale, double originX, double originY, double originZ) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.Scale3d");
 
     /// <summary>The IDL operation <c>rotate</c>.</summary>
     public virtual partial DOMMatrix Rotate(double rotX, double? rotY, double? rotZ);
-    public virtual partial DOMMatrix Rotate(double rotX, double? rotY, double? rotZ) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.Rotate");
 
     /// <summary>The IDL operation <c>rotateFromVector</c>.</summary>
     public virtual partial DOMMatrix RotateFromVector(double x, double y);
-    public virtual partial DOMMatrix RotateFromVector(double x, double y) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.RotateFromVector");
 
     /// <summary>The IDL operation <c>rotateAxisAngle</c>.</summary>
     public virtual partial DOMMatrix RotateAxisAngle(double x, double y, double z, double angle);
-    public virtual partial DOMMatrix RotateAxisAngle(double x, double y, double z, double angle) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.RotateAxisAngle");
 
     /// <summary>The IDL operation <c>skewX</c>.</summary>
     public virtual partial DOMMatrix SkewX(double sx);
-    public virtual partial DOMMatrix SkewX(double sx) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.SkewX");
 
     /// <summary>The IDL operation <c>skewY</c>.</summary>
     public virtual partial DOMMatrix SkewY(double sy);
-    public virtual partial DOMMatrix SkewY(double sy) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.SkewY");
 
     /// <summary>The IDL operation <c>multiply</c>.</summary>
     public virtual partial DOMMatrix Multiply(DOMMatrixInit? other);
-    public virtual partial DOMMatrix Multiply(DOMMatrixInit? other) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.Multiply");
 
     /// <summary>The IDL operation <c>flipX</c>.</summary>
     public virtual partial DOMMatrix FlipX();
-    public virtual partial DOMMatrix FlipX() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.FlipX");
 
     /// <summary>The IDL operation <c>flipY</c>.</summary>
     public virtual partial DOMMatrix FlipY();
-    public virtual partial DOMMatrix FlipY() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.FlipY");
 
     /// <summary>The IDL operation <c>inverse</c>.</summary>
     public virtual partial DOMMatrix Inverse();
-    public virtual partial DOMMatrix Inverse() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.Inverse");
 
     /// <summary>The IDL operation <c>transformPoint</c>.</summary>
     public virtual partial DOMPoint TransformPoint(DOMPointInit? point);
-    public virtual partial DOMPoint TransformPoint(DOMPointInit? point) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.TransformPoint");
 
     /// <summary>The IDL operation <c>toFloat32Array</c>.</summary>
     public virtual partial System.Memory<float> ToFloat32Array();
-    public virtual partial System.Memory<float> ToFloat32Array() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.ToFloat32Array");
 
     /// <summary>The IDL operation <c>toFloat64Array</c>.</summary>
     public virtual partial System.Memory<double> ToFloat64Array();
-    public virtual partial System.Memory<double> ToFloat64Array() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.ToFloat64Array");
 
     /// <summary>The stringifier of <c>DOMMatrixReadOnly</c>.</summary>
     public override partial string ToString();
-    public override partial string ToString() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.ToString");
 
     /// <summary>The IDL operation <c>toJSON</c>.</summary>
     public virtual partial object ToJSON();
-    public virtual partial object ToJSON() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly.ToJSON");
 
     /// <summary>Overload of <c>fromMatrix</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public static DOMMatrixReadOnly FromMatrix() => FromMatrix(default(DOMMatrixInit?));
@@ -293,10 +248,6 @@ public partial class DOMMatrixReadOnly : RecursiveAI.OneWebRuntime.PlatformObjec
     }
 
     private partial void Construct(RecursiveAI.OneWebRuntime.Union<string, System.Collections.Generic.IReadOnlyList<double>>? init);
-    private partial void Construct(RecursiveAI.OneWebRuntime.Union<string, System.Collections.Generic.IReadOnlyList<double>>? init)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrixReadOnly constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public DOMMatrixReadOnly() : this(default(RecursiveAI.OneWebRuntime.Union<string, System.Collections.Generic.IReadOnlyList<double>>?))

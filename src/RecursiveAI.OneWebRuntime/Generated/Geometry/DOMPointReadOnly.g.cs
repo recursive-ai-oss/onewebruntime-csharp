@@ -36,7 +36,6 @@ public partial class DOMPointReadOnly : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL operation <c>matrixTransform</c>.</summary>
     public virtual partial DOMPoint MatrixTransform(DOMMatrixInit? matrix);
-    public virtual partial DOMPoint MatrixTransform(DOMMatrixInit? matrix) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMPointReadOnly.MatrixTransform");
 
     /// <summary>The IDL operation <c>toJSON</c>.</summary>
     public virtual partial object ToJSON();
