@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 using RecursiveAI.OneHtml.Css;
 
@@ -36,39 +38,53 @@ internal static class CssStrings
         return text;
     }
 
-    // Observed in Chrome: a number that is not whole is written with at most six significant digits ("serialize a CSS component value" gives the
-    // shortest form that round-trips; Chrome rounds it first), so 892.8125000000001 is 892.812 and 32.38963984375 is 32.3896. A whole number, and a
-    // number whose rounded form would need an exponent, keep their digits.
-    private static string LimitDigits(string number)
+    // Observed in Chrome: a number is read with at most seven digits after the point, then written with six significant digits, ties to even,
+    // in the shortest form (no trailing zeros), and as d.ddddde+XX when its exponent is 6 or more or below -4: 892.8125000000001px is 892.812px,
+    // 32.38963984375px is 32.3896px, 0.000123456789px is 0.0001234px, 1234567px is 1.23457e+06px. A plain whole number without a unit (an
+    // integer value such as z-index) keeps its digits.
+    private static string LimitDigits(string number, bool dimension)
     {
-        int significant = 0;
-        bool seenNonZero = false;
-        foreach (char c in number)
-        {
-            if (char.IsAsciiDigit(c) && (seenNonZero || c != '0'))
-            {
-                seenNonZero = true;
-                significant++;
-            }
-            else if (c is 'e' or 'E')
-            {
-                return number;
-            }
-        }
-
-        if (significant <= 6 || number.IndexOf('.', StringComparison.Ordinal) < 0 || !double.TryParse(number, NumberStyles.Float, CultureInfo.InvariantCulture, out double v))
+        if (number.Contains('e', StringComparison.OrdinalIgnoreCase))
         {
             return number;
         }
 
-        string rounded = v.ToString("G6", CultureInfo.InvariantCulture);
-        if (rounded.Contains('E', StringComparison.Ordinal))
+        int dot = number.IndexOf('.', StringComparison.Ordinal);
+        if (dot < 0 && (!dimension || number.Length <= 6))
         {
             return number;
         }
 
-        // A number written without a leading zero (".5") keeps that form in the input only; the output is the plain one.
-        return rounded;
+        string text = dot >= 0 && number.Length - dot - 1 > 7 ? number[..(dot + 8)] : number;
+        if (!decimal.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal d))
+        {
+            return number;
+        }
+
+        if (d == 0m)
+        {
+            return "0";
+        }
+
+        int e = 0;
+        decimal scaled = d;
+        while (scaled >= 10m) { scaled /= 10m; e++; }
+        while (scaled < 1m) { scaled *= 10m; e--; }
+        decimal rounded = Math.Round(scaled, 5, MidpointRounding.ToEven);
+        if (rounded >= 10m)
+        {
+            rounded /= 10m;
+            e++;
+        }
+
+        if (e >= 6 || e < -4)
+        {
+            string mantissa = rounded.ToString("0.#####", CultureInfo.InvariantCulture);
+            return mantissa + "e" + (e < 0 ? "-" : "+") + Math.Abs(e).ToString("00", CultureInfo.InvariantCulture);
+        }
+
+        int decimals = Math.Clamp(5 - e, 0, 28);
+        return Math.Round(d, decimals, MidpointRounding.ToEven).ToString("0.############################", CultureInfo.InvariantCulture);
     }
 
     // A bare zero where only a length (or an angle) can stand is written with its unit: inside the shadows' lengths, the flex basis and the
@@ -79,25 +95,148 @@ internal static class CssStrings
         switch (property)
         {
             case "box-shadow" or "text-shadow":
-                return MapTopLevelZeros(text, "px", allowAt: _ => true);
+                return ShadowList(text);
             case "flex":
-                {
-                    string[] parts = text.Split(' ');
-                    if (parts.Length == 3 && parts[2] == "0")
-                    {
-                        parts[2] = "0px";
-                        return string.Join(' ', parts);
-                    }
-
-                    return text;
-                }
+                return Flex(text);
             case "transform" or "-webkit-transform":
                 return TransformFunctionZeros(text);
             case "translate":
-                return MapTopLevelZeros(text, "px", allowAt: _ => true);
+                {
+                    // Observed in Chrome: trailing components that are 0px are left out ("0 0" is "0px", "1px 2px 0" is "1px 2px").
+                    List<string> parts = [.. MapTopLevelZeros(text, "px", allowAt: _ => true).Split(' ')];
+                    while (parts.Count > 1 && parts[^1] == "0px")
+                    {
+                        parts.RemoveAt(parts.Count - 1);
+                    }
+
+                    return string.Join(' ', parts);
+                }
+            case "border-spacing":
+                {
+                    // Two equal lengths are written once.
+                    string[] parts = text.Split(' ');
+                    return parts.Length == 2 && parts[0] == parts[1] ? parts[0] : text;
+                }
             default:
                 return text;
         }
+    }
+
+    // CSS Backgrounds 3 "box-shadow" canonical order, observed in Chrome: the colour first, then the lengths, then inset; a bare zero length with
+    // its unit. An item with var() or other tokens it cannot place is left as written.
+    private static string ShadowList(string text)
+    {
+        var items = new List<string>();
+        foreach (string item in SplitTop(text, ','))
+        {
+            string trimmed = item.Trim();
+            string? colour = null;
+            bool inset = false;
+            var lengths = new List<string>();
+            bool ok = !trimmed.Contains("var(", StringComparison.Ordinal);
+            foreach (string token in ok ? SplitTop(trimmed, ' ') : [])
+            {
+                if (token.Length == 0)
+                {
+                    continue;
+                }
+
+                if (token == "inset")
+                {
+                    inset = true;
+                }
+                else if (token == "0")
+                {
+                    lengths.Add("0px");
+                }
+                else if (char.IsAsciiDigit(token[0]) || token[0] is '.' or '-' or '+' || token.StartsWith("calc(", StringComparison.Ordinal))
+                {
+                    lengths.Add(token);
+                }
+                else if (colour is null)
+                {
+                    colour = token;
+                }
+                else
+                {
+                    ok = false;
+                }
+            }
+
+            if (!ok)
+            {
+                items.Add(trimmed);
+                continue;
+            }
+
+            var parts = new List<string>();
+            if (colour is not null)
+            {
+                parts.Add(colour);
+            }
+
+            parts.AddRange(lengths);
+            if (inset)
+            {
+                parts.Add("inset");
+            }
+
+            items.Add(string.Join(' ', parts));
+        }
+
+        return string.Join(", ", items);
+    }
+
+    // Observed in Chrome: the grow and shrink factors are always written, and a basis that was left out is 0%: "flex: 1" is "1 1 0%", "flex: 0 0" is
+    // "0 0 0%", "flex: auto" is "1 1 auto", "flex: none" is "0 0 auto"; a basis of bare 0 is 0px.
+    private static string Flex(string text)
+    {
+        string[] parts = text.Split(' ');
+        static bool IsNumber(string p) => p.Length > 0 && (char.IsAsciiDigit(p[0]) || p[0] == '.') && p.All(c => char.IsAsciiDigit(c) || c == '.');
+        if (parts.Length == 1)
+        {
+            if (parts[0] == "auto") { return "1 1 auto"; }
+            if (parts[0] == "none") { return "0 0 auto"; }
+            if (IsNumber(parts[0])) { return parts[0] + " 1 0%"; }
+        }
+        else if (parts.Length == 2 && IsNumber(parts[0]) && IsNumber(parts[1]))
+        {
+            return parts[0] + " " + parts[1] + " 0%";
+        }
+        else if (parts.Length == 3 && parts[2] == "0")
+        {
+            parts[2] = "0px";
+            return string.Join(' ', parts);
+        }
+
+        return text;
+    }
+
+    // Splits at a separator that is outside parentheses and quotes.
+    private static List<string> SplitTop(string text, char separator)
+    {
+        var parts = new List<string>();
+        int depth = 0, start = 0;
+        for (int i = 0; i < text.Length; i++)
+        {
+            char c = text[i];
+            if (c == '(')
+            {
+                depth++;
+            }
+            else if (c == ')')
+            {
+                depth--;
+            }
+            else if (c == separator && depth == 0)
+            {
+                parts.Add(text[start..i]);
+                start = i + 1;
+            }
+        }
+
+        parts.Add(text[start..]);
+        return parts;
     }
 
     private static string MapTopLevelZeros(string text, string unit, Func<int, bool> allowAt)
@@ -319,12 +458,13 @@ internal static class CssStrings
                     }
                 }
 
-                string number = LimitDigits(text.Substring(i, j - i));
                 int u = j;
                 while (u < text.Length && char.IsAsciiLetter(text[u]))
                 {
                     u++;
                 }
+
+                string number = LimitDigits(text.Substring(i, j - i), u > j || (j < text.Length && text[j] == '%'));
 
                 sb.Append(number);
                 if (u > j)

@@ -210,6 +210,12 @@ internal sealed class DeclarationBlock
         }
 
         string text = CssStrings.SerializeValue(name, value);
+        // CSS Transforms 2: the rotate property takes an <angle>; a unitless zero is only allowed inside the transform functions (observed in Chrome).
+        if (name == "rotate" && text == "0")
+        {
+            return false;
+        }
+
         Declaration? decl;
         if (!name.StartsWith("--", StringComparison.Ordinal) && PropertyTable.TryGet(name, out PropertyInfo? info) && info.IsShorthand)
         {
