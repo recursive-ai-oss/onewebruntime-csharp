@@ -138,6 +138,21 @@ public sealed class HtmlSemanticsScriptTests
     }
 
     [Fact]
+    public void Computed_colours_of_every_colour_property_are_written_as_rgb()
+    {
+        string log = Run("""
+            <style>:root { --k: hsl(142.1 76.2% 36.3%); }
+            #a { border: solid 1px red; border-top-color: var(--k); outline-color: hsl(0 100% 50%); caret-color: hsl(120 100% 25% / 50%); accent-color: hsl(240 100% 50%); text-decoration-color: var(--k); }</style>
+            <div id=a>a</div>
+            <script>
+            const s = getComputedStyle(a);
+            console.log(s.borderTopColor, s.outlineColor, s.caretColor, s.accentColor, s.textDecorationColor);
+            </script>
+            """);
+        Assert.Equal("rgb(22, 163, 74) rgb(255, 0, 0) rgba(0, 128, 0, 0.5) rgb(0, 0, 255) rgb(22, 163, 74)", log);
+    }
+
+    [Fact]
     public void Dialog_closedby_reflects_and_defaults_by_modality()
     {
         string log = Run("""

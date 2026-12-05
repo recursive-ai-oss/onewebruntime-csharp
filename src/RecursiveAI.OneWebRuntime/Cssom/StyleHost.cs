@@ -939,6 +939,15 @@ internal sealed class StyleHost : MutationHooks, IDisposable
             computed = CssStrings.Normalize(CssStrings.ResolveLengths(computed, style.FontSizePx, root, f.Width, f.Height), zeroToPx: true);
         }
 
+        // CSS Color 4 §15 "serializing <color> values": a computed colour is written in its canonical form (a legacy colour as rgb()/rgba(),
+        // however it was written or whatever var() it came from). Only a value that is one colour is rewritten: keywords such as auto, and lists
+        // such as box-shadow, stay as the cascade gave them.
+        if (!info.IsShorthand && info.Syntax is { } syntax && syntax.Contains("<color>", StringComparison.Ordinal) && computed.Length > 0
+            && CssColor.TryParse(computed, out CssColor color) && !color.IsCurrentColor && color.SystemName is null)
+        {
+            computed = color.ToCss();
+        }
+
         if (!computedOnly && computed.Equals("currentcolor", StringComparison.OrdinalIgnoreCase) && info.Name != "color")
         {
             // CSS Color 4 §9.2: currentcolor computes to itself but resolves, for getComputedStyle, to the used colour.
