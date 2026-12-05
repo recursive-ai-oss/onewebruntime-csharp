@@ -19,8 +19,8 @@
 
   <ItemGroup>
     <!-- From the npm registry, at build time. Each package ships its declarations and custom-elements.json, which give the proxies their types. -->
-    <JsPackage Include="@shoelace-style/shoelace" Version="2.20.1" ProxyNamespace="ShoelaceApp.Shoelace" ProxyFacade="ShoelaceExports" />
-    <JsPackage Include="@awesome.me/webawesome" Version="3.15.0" ProxyNamespace="ShoelaceApp.WebAwesome" ProxyFacade="WebAwesomeExports" />
+    <JsPackage Include="@shoelace-style/shoelace" Version="2.20.1" Assets="dist/assets/icons/gear.svg;dist/assets/icons/house.svg;dist/assets/icons/info-circle.svg;dist/assets/icons/check2.svg;dist/themes/light.css" ProxyNamespace="ShoelaceApp.Shoelace" ProxyFacade="ShoelaceExports" />
+    <JsPackage Include="@awesome.me/webawesome" Version="3.15.0" Assets="dist/styles/**/*.css" ProxyNamespace="ShoelaceApp.WebAwesome" ProxyFacade="WebAwesomeExports" />
   </ItemGroup>
 
   <ItemGroup>

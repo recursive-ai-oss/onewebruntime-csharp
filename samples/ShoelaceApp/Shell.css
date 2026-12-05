@@ -1,0 +1,5 @@
+.page { box-sizing: border-box; padding: 16px 20px; font-family: sans-serif; font-size: 14px; color: #09090b; background: #fafafa; min-height: 100vh; }
+.title { margin: 0 0 8px; font-size: 20px; }
+section { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+form { display: flex; flex-direction: column; gap: 8px; width: 360px; }
+.status { margin-top: 10px; color: #52525b; }
