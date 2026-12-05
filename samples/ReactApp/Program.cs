@@ -4,7 +4,7 @@ using ReactApp;
 //
 //   ReactApp                          the window
 //   ReactApp --headless --tour        no window system: mount React, drive the page and print what happened
-//   ReactApp --headless --capture <dir>   the same, writing PNGs of the window before and after the tour
+//   ReactApp --headless --capture <dir>   the same, writing PNGs of the window at mounted, filled the form, portal shown and the end
 bool headless = args.Contains("--headless");
 string? capture = args.SkipWhile(a => a != "--capture").Skip(1).FirstOrDefault();
 
@@ -13,14 +13,9 @@ app.Mount();
 
 if (headless || capture is not null)
 {
-    if (capture is not null)
-    {
-        Directory.CreateDirectory(capture);
-        app.Capture().SavePng(Path.Combine(capture, "1-mounted.png"));
-    }
     try
     {
-        Tour.Run(app, Console.WriteLine);
+        Tour.Run(app, Console.WriteLine, capture);
     }
     finally
     {
@@ -28,10 +23,6 @@ if (headless || capture is not null)
         {
             Console.Error.WriteLine("page: " + entry);
         }
-    }
-    if (capture is not null)
-    {
-        app.Capture().SavePng(Path.Combine(capture, "2-after-tour.png"));
     }
     return 0;
 }
