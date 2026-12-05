@@ -17,8 +17,11 @@ namespace RecursiveAI.OneWebRuntime.Oracle;
 /// ours; where it differs the report shows the first differences. The captures written to <c>--out</c> are Chrome's with <c>dom.json.gz</c>
 /// replaced by ours, so a reader that compares a capture's tree with its DOM can be run on them too.
 /// </summary>
-internal static class ComponentDom
+internal static partial class ComponentDom
 {
+    [System.Text.RegularExpressions.GeneratedRegex(@"lit\$\d+\$")]
+    private static partial System.Text.RegularExpressions.Regex LitMarker();
+
     internal static async Task<int> RunAsync(Args a, CancellationToken ct)
     {
         string site = a.Req("--site"), captures = a.Req("--captures"), outDir = a.Req("--out");
@@ -80,16 +83,38 @@ internal static class ComponentDom
     // Markup tokens: tags and the text between them. The first few differences are shown with a little context.
     private static (int, string) Compare(string chrome, string ours)
     {
+        // Lit marks its templates with comments that carry a random number per page load; they are the same marker in both pages.
+        chrome = LitMarker().Replace(chrome, "lit$#$");
+        ours = LitMarker().Replace(ours, "lit$#$");
         if (chrome == ours) { return (0, ""); }
         List<string> x = Tokens(chrome), y = Tokens(ours);
-        int i = 0;
-        while (i < x.Count && i < y.Count && x[i] == y[i]) { i++; }
-        int j = 0;
-        while (j < x.Count - i && j < y.Count - i && x[x.Count - 1 - j] == y[y.Count - 1 - j]) { j++; }
-        int differing = Math.Max(x.Count - i - j, y.Count - i - j);
-        string Clip(List<string> t, int count) => string.Join("", t.Skip(i).Take(Math.Min(count, Math.Max(0, t.Count - i - j)))).Replace('\n', ' ');
-        string at = Clip(x, 6), here = Clip(y, 6);
-        return (Math.Max(1, differing), $"; first at token {i}: chrome «{(at.Length > 240 ? at[..240] : at)}» ours «{(here.Length > 240 ? here[..240] : here)}»");
+        // Walk both token lists; at a mismatch look ahead for the next place three tokens agree again, and report the region between.
+        int i = 0, j = 0, regions = 0, tokens = 0;
+        var report = new System.Text.StringBuilder();
+        while (i < x.Count && j < y.Count)
+        {
+            if (x[i] == y[j]) { i++; j++; continue; }
+            int bi = -1, bj = -1;
+            for (int d = 1; d <= 200 && bi < 0; d++)
+            {
+                for (int k = 0; k <= d; k++)
+                {
+                    int ci = i + k, cj = j + (d - k);
+                    if (ci + 2 < x.Count && cj + 2 < y.Count && x[ci] == y[cj] && x[ci + 1] == y[cj + 1] && x[ci + 2] == y[cj + 2]) { bi = ci; bj = cj; break; }
+                }
+            }
+            if (bi < 0) { bi = x.Count; bj = y.Count; }
+            regions++;
+            tokens += Math.Max(bi - i, bj - j);
+            if (regions <= 6)
+            {
+                string at = string.Join("", x.Skip(i).Take(Math.Min(bi - i, 6))).Replace('\n', ' '), here = string.Join("", y.Skip(j).Take(Math.Min(bj - j, 6))).Replace('\n', ' ');
+                report.Append($"\n    at token {i}: chrome «{(at.Length > 200 ? at[..200] : at)}» ours «{(here.Length > 200 ? here[..200] : here)}»");
+            }
+            i = bi; j = bj;
+        }
+        if (i < x.Count || j < y.Count) { regions++; tokens += Math.Max(x.Count - i, y.Count - j); }
+        return (Math.Max(1, tokens), $" in {regions} regions{report}");
     }
 
     private static List<string> Tokens(string html)

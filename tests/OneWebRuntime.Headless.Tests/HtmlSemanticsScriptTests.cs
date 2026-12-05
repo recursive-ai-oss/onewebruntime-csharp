@@ -153,6 +153,19 @@ public sealed class HtmlSemanticsScriptTests
     }
 
     [Fact]
+    public void A_bare_zero_set_on_a_size_property_is_written_with_its_unit()
+    {
+        string log = Run("""
+            <div id=a></div><div id=b></div>
+            <script>
+            a.style.height = '0'; a.style.setProperty('width', '0'); a.style.backgroundPosition = '0 0'; b.style.minWidth = '0';
+            console.log(a.getAttribute('style'), '|', b.getAttribute('style'), '|', a.style.height);
+            </script>
+            """);
+        Assert.Equal("height: 0px; width: 0px; background-position: 0px 0px; | min-width: 0px; | 0px", log);
+    }
+
+    [Fact]
     public void Dialog_closedby_reflects_and_defaults_by_modality()
     {
         string log = Run("""
