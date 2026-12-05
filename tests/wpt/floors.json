@@ -10,6 +10,10 @@
       "filesFullyPassing": 172,
       "subtestsPassed": 1166
     },
+    "clipboard-apis": {
+      "filesFullyPassing": 24,
+      "subtestsPassed": 101
+    },
     "css/css-animations": {
       "filesFullyPassing": 43,
       "subtestsPassed": 843
@@ -270,6 +274,10 @@
       "filesFullyPassing": 130,
       "subtestsPassed": 64039
     },
+    "html/editing/dnd": {
+      "filesFullyPassing": 135,
+      "subtestsPassed": 268
+    },
     "html/infrastructure/safe-passing-of-structured-data": {
       "filesFullyPassing": 0,
       "subtestsPassed": 15
@@ -277,6 +285,10 @@
     "html/interaction": {
       "filesFullyPassing": 63,
       "subtestsPassed": 353
+    },
+    "html/semantics/embedded-content/the-img-element": {
+      "filesFullyPassing": 48,
+      "subtestsPassed": 725
     },
     "html/semantics/forms": {
       "filesFullyPassing": 245,
@@ -321,6 +333,46 @@
     "streams": {
       "filesFullyPassing": 47,
       "subtestsPassed": 990
+    },
+    "svg/coordinate-systems": {
+      "filesFullyPassing": 5,
+      "subtestsPassed": 32
+    },
+    "svg/geometry": {
+      "filesFullyPassing": 2,
+      "subtestsPassed": 24
+    },
+    "svg/interact": {
+      "filesFullyPassing": 8,
+      "subtestsPassed": 3707
+    },
+    "svg/path": {
+      "filesFullyPassing": 10,
+      "subtestsPassed": 116
+    },
+    "svg/scripted": {
+      "filesFullyPassing": 0,
+      "subtestsPassed": 0
+    },
+    "svg/shapes": {
+      "filesFullyPassing": 0,
+      "subtestsPassed": 0
+    },
+    "svg/struct": {
+      "filesFullyPassing": 6,
+      "subtestsPassed": 63
+    },
+    "svg/styling": {
+      "filesFullyPassing": 7,
+      "subtestsPassed": 106
+    },
+    "svg/text": {
+      "filesFullyPassing": 6,
+      "subtestsPassed": 33
+    },
+    "svg/types": {
+      "filesFullyPassing": 29,
+      "subtestsPassed": 524
     },
     "touch-events": {
       "filesFullyPassing": 9,

@@ -322,6 +322,18 @@ the thread pool is idle. Without the wait, timers overtook settlements and resul
 
 Two fixes found by the runs: an omitted IndexedDB `key` argument is absent (not the key `undefined`), and the WPT fetch script now also fetches `dom/constants.js` and `dom/common.js`.
 
+## `<img>`: html/semantics/embedded-content/the-img-element
+
+Revision `ffc4686d`, headless runner, local run (82 files in the directory, 117 with sub-directories). Final run: **48 files fully passing, 724 / 1183 subtests**
+(floor in `tests/wpt/floors.json`). Before this work images never loaded, so every test waiting for `load`/`error` timed out; the run was not repeated on the old code.
+
+Why the rest fails:
+
+- `sizes/*` tests that need the laid-out width (`sizes="auto"`) and the broken-image box tests still fail; `current-pixel-density` needs re-measuring after the per-element source lookup.
+- SVG images have no natural size from the decoder (`naturalWidth-naturalHeight-width-height`, `image-decode-svg`, about 200 subtests).
+- `sizes="auto"` needs the laid-out width of a lazy image; `display: none` and lazy-loading `load`-never-fires tests need the lazy gate to consult layout visibility.
+- `drawImage` of an `img` into a canvas (the canvas host reads the image through the layout store; see canvas.md), `adoption.html` (second document with its own loader), `list-of-available-images-matching.https.html` (needs the server).
+
 ## Canvas 2D: `html/canvas/element` and `html/canvas/offscreen`
 
 Run with `fetch-wpt.sh html/canvas images fonts` fetched. Files fully passing / subtests passed, outside `manual/`, wide-gamut and `video`; every
@@ -340,6 +352,10 @@ failure reason is listed in `canvas.md`.
 | canvas-host | 36/52 | 35/35 |
 | drawing-images-to-the-canvas | 32/37 | 26/28 |
 | filters, layers | 1/12, 4/20 | 1/12, 4/20 |
+
+## svg (SVG DOM, headless runner, revision ffc4686d)
+
+Per-directory counts before and after the SVG DOM, and the reasons for what fails, are in [svg.md](svg.md). Floors: `tests/wpt/floors.json` (`svg/*`).
 
 ## Workers and web messaging
 
@@ -369,3 +385,14 @@ Why the rest fails:
   `JsLimitException` for the recursive-construction test, the UTF-16 BOM scripts, module `import.meta.url` with a fragment, blob/data
   module imports in a worker.
 
+
+## `clipboard-apis` and `html/editing/dnd`
+
+Run with `oracle wpt run --engine owr`; the runner's pages have an in-memory clipboard and a permission store that `test_driver.set_permission` sets, and `test_driver.bless` gives the page transient activation. Before the Clipboard API and drag and drop were implemented every member threw not-implemented, so these directories passed only what needs no API (the idlharness-free `clipboard-item` constructor checks aside). Details in `docs/clipboard.md`.
+
+| Directory | files | harness OK | fully passing | subtests | passed | failed | other |
+|---|---|---|---|---|---|---|---|
+| clipboard-apis | 48 | 41 | 24 | 160 | 101 | 25 | 34 |
+| html/editing/dnd | 195 | 173 | 135 | 322 | 268 | 46 | 8 |
+
+What fails, by reason: tests that load an iframe or open a window (`detached-iframe`, the `images` tests that drop into an iframe, `drop`, cross-origin drags: website tier); `clipboardchange` and the stale or cached `getType()` checks (tentative); `clipboard-copy-selection-line-break` (the selection's text with line breaks); text selection, canvas and image drags that need a drag image or a hit-tested non-element source; `dropzone`; `idlharness` (needs `WebIDLParser.js`).

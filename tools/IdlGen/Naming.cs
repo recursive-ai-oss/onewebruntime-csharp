@@ -71,7 +71,7 @@ internal static class Naming
         ["fetch"] = "Fetch", ["xhr"] = "Fetch", ["websockets"] = "Fetch", ["eventsource"] = "Fetch",
         ["url"] = "Url", ["encoding"] = "Encoding", ["streams"] = "Streams", ["compression"] = "Streams",
         ["storage"] = "Storage", ["webstorage"] = "Storage", ["IndexedDB"] = "IndexedDb", ["service-workers"] = "Workers",
-        ["FileAPI"] = "Files", ["webcrypto"] = "Crypto", ["webcrypto-modern-algos"] = "Crypto", ["webcrypto-secure-curves"] = "Crypto", ["svg"] = "Svg", ["SVG"] = "Svg", ["SVG-animation"] = "Svg",
+        ["FileAPI"] = "Files", ["webcrypto"] = "Crypto", ["webcrypto-modern-algos"] = "Crypto", ["webcrypto-secure-curves"] = "Crypto", ["svg"] = "Svg", ["SVG"] = "Svg", ["SVG-animation"] = "Svg", ["svg-paths"] = "Svg", ["css-masking"] = "Svg",
         ["web-animations"] = "Animations", ["web-animations-2"] = "Animations", ["css-font-loading"] = "Fonts", ["webidl"] = "Dom", ["console"] = "Console", ["hr-time"] = "Timing", ["requestidlecallback"] = "Html",
         ["performance-timeline"] = "Timing", ["user-timing"] = "Timing", ["resize-observer"] = "Observers",
         ["intersection-observer"] = "Observers", ["mutation-observer"] = "Dom", ["clipboard-apis"] = "Clipboard", ["geometry"] = "Geometry",

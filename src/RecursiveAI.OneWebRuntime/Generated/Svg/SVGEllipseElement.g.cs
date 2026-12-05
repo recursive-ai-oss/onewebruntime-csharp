@@ -20,17 +20,13 @@ public partial class SVGEllipseElement : SVGGeometryElement
 
     /// <summary>The IDL attribute <c>cx</c> (read-only).</summary>
     public virtual partial SVGAnimatedLength Cx { get; }
-    public virtual partial SVGAnimatedLength Cx => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGEllipseElement.Cx");
 
     /// <summary>The IDL attribute <c>cy</c> (read-only).</summary>
     public virtual partial SVGAnimatedLength Cy { get; }
-    public virtual partial SVGAnimatedLength Cy => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGEllipseElement.Cy");
 
     /// <summary>The IDL attribute <c>rx</c> (read-only).</summary>
     public virtual partial SVGAnimatedLength Rx { get; }
-    public virtual partial SVGAnimatedLength Rx => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGEllipseElement.Rx");
 
     /// <summary>The IDL attribute <c>ry</c> (read-only).</summary>
     public virtual partial SVGAnimatedLength Ry { get; }
-    public virtual partial SVGAnimatedLength Ry => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGEllipseElement.Ry");
 }

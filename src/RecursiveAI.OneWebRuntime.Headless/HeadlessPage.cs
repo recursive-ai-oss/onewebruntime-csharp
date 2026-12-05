@@ -89,8 +89,10 @@ public sealed class HeadlessPage : IDisposable
         _images = new ImageStore(u => LoadSync(u, ResourceKind.Image), url.AbsoluteUri);
         _canvases = new CanvasBitmaps(_images);
         var media = new MediaEnvironment();
+        var imageDecoder = options.LoadImages ? new OneRenderImageDecoder(_images) : null;
         _layout = new OneRenderLayoutFactory
         {
+            ImageDecoder = imageDecoder,
             ViewportWidth = options.Width,
             ViewportHeight = options.Height,
             DevicePixelRatio = options.DevicePixelRatio,
@@ -120,6 +122,9 @@ public sealed class HeadlessPage : IDisposable
             ScriptTimeout = options.ScriptTimeout,
             Media = media,
             Layout = _layout,
+            ImageDecoder = imageDecoder,
+            Clipboard = options.Clipboard,
+            Permissions = options.Permissions ?? (PermissionStore = new RecursiveAI.OneWebRuntime.Host.PermissionStore { DefaultState = RecursiveAI.OneWebRuntime.Host.PermissionState.Prompt }),
         };
         // The document is built by the incremental parser as the page loads, so scripts see it grow (HTML §13.2).
         _html = html;
@@ -140,6 +145,9 @@ public sealed class HeadlessPage : IDisposable
 
     /// <summary>The address the document was loaded from.</summary>
     public Uri Url { get; }
+
+    /// <summary>The permissions the page was given when <see cref="HeadlessOptions.Permissions"/> was left out: every one denied until the test sets it. Null when the options named their own.</summary>
+    public RecursiveAI.OneWebRuntime.Host.PermissionStore? PermissionStore { get; private set; }
 
     /// <summary>The clock and scheduler the page runs on.</summary>
     public ManualClock Clock { get; }

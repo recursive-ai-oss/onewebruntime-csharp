@@ -20,13 +20,10 @@ public partial class SVGCircleElement : SVGGeometryElement
 
     /// <summary>The IDL attribute <c>cx</c> (read-only).</summary>
     public virtual partial SVGAnimatedLength Cx { get; }
-    public virtual partial SVGAnimatedLength Cx => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGCircleElement.Cx");
 
     /// <summary>The IDL attribute <c>cy</c> (read-only).</summary>
     public virtual partial SVGAnimatedLength Cy { get; }
-    public virtual partial SVGAnimatedLength Cy => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGCircleElement.Cy");
 
     /// <summary>The IDL attribute <c>r</c> (read-only).</summary>
     public virtual partial SVGAnimatedLength R { get; }
-    public virtual partial SVGAnimatedLength R => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGCircleElement.R");
 }

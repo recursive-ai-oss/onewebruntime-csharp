@@ -20,19 +20,15 @@ public partial class ClipboardItem : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>presentationStyle</c> (read-only).</summary>
     public virtual partial PresentationStyle PresentationStyle { get; }
-    public virtual partial PresentationStyle PresentationStyle => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ClipboardItem.PresentationStyle");
 
     /// <summary>The IDL attribute <c>types</c> (read-only).</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<string> Types { get; }
-    public virtual partial System.Collections.Generic.IReadOnlyList<string> Types => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ClipboardItem.Types");
 
     /// <summary>The IDL operation <c>getType</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Files.Blob> GetType_(string type);
-    public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Files.Blob> GetType_(string type) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ClipboardItem.GetType_");
 
     /// <summary>The IDL operation <c>supports</c> (static).</summary>
     public static partial bool Supports(string type);
-    public static partial bool Supports(string type) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ClipboardItem.Supports");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public ClipboardItem(System.Collections.Generic.IReadOnlyDictionary<string, System.Threading.Tasks.Task<RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Files.Blob>>> items, ClipboardItemOptions? options) : this()
@@ -41,10 +37,6 @@ public partial class ClipboardItem : RecursiveAI.OneWebRuntime.PlatformObject
     }
 
     private partial void Construct(System.Collections.Generic.IReadOnlyDictionary<string, System.Threading.Tasks.Task<RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Files.Blob>>> items, ClipboardItemOptions? options);
-    private partial void Construct(System.Collections.Generic.IReadOnlyDictionary<string, System.Threading.Tasks.Task<RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Files.Blob>>> items, ClipboardItemOptions? options)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ClipboardItem constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public ClipboardItem(System.Collections.Generic.IReadOnlyDictionary<string, System.Threading.Tasks.Task<RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Files.Blob>>> items) : this(items, default(ClipboardItemOptions?))

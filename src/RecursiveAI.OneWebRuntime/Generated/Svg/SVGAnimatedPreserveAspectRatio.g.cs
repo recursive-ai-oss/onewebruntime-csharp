@@ -20,9 +20,7 @@ public partial class SVGAnimatedPreserveAspectRatio : RecursiveAI.OneWebRuntime.
 
     /// <summary>The IDL attribute <c>baseVal</c> (read-only).</summary>
     public virtual partial SVGPreserveAspectRatio BaseVal { get; }
-    public virtual partial SVGPreserveAspectRatio BaseVal => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGAnimatedPreserveAspectRatio.BaseVal");
 
     /// <summary>The IDL attribute <c>animVal</c> (read-only).</summary>
     public virtual partial SVGPreserveAspectRatio AnimVal { get; }
-    public virtual partial SVGPreserveAspectRatio AnimVal => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGAnimatedPreserveAspectRatio.AnimVal");
 }

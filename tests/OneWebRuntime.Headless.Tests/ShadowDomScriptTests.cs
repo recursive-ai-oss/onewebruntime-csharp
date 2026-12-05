@@ -110,8 +110,8 @@ public sealed class ShadowDomScriptTests
             <x-h id=h></x-h>
             <script>
             const sr = h.attachShadow({mode: 'closed'}); sr.innerHTML = '<span>text</span>';
-            console.log(document.elementFromPoint(20, 20) === h, sr.elementFromPoint(20, 20) === sr.querySelector('span'));
-            console.log(sr.elementsFromPoint(20, 20).length > 0);
+            console.log(document.elementFromPoint(12, 12) === h, sr.elementFromPoint(12, 12) === sr.querySelector('span'));
+            console.log(sr.elementsFromPoint(12, 12).length > 0);
             </script>
             """);
         Assert.Equal("true true|true", log);

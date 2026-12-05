@@ -7,6 +7,12 @@ namespace RecursiveAI.OneWebRuntime.Headless;
 /// <summary>How a <see cref="HeadlessPage"/> is made. Everything has a deterministic default except <see cref="Resolver"/>.</summary>
 public sealed class HeadlessOptions
 {
+    /// <summary>The system clipboard behind <c>navigator.clipboard</c> and the clipboard events. Default none.</summary>
+    public RecursiveAI.OneWebRuntime.Host.IClipboardHost? Clipboard { get; init; }
+
+    /// <summary>How permissions such as <c>clipboard-read</c> are asked. Default: every request is denied.</summary>
+    public RecursiveAI.OneWebRuntime.Host.IPermissionPrompt? Permissions { get; init; }
+
     /// <summary>Where every request goes: the document itself, scripts, style sheets, <c>fetch()</c>. Required. Nothing else reaches the network or the disk.</summary>
     public required IResourceResolver Resolver { get; init; }
 
@@ -61,4 +67,10 @@ public sealed class HeadlessOptions
     /// <see cref="InitScripts"/>) runs: the place to attach C# listeners, define host objects or set up a test driver. Default none.
     /// </summary>
     public Action<HeadlessPage>? BeforeScripts { get; init; }
+
+    /// <summary>
+    /// Whether <c>img</c> elements load: they fetch through <see cref="Resolver"/>, decode, fire <c>load</c> or <c>error</c> and delay the document's
+    /// load event. Default true. False keeps images unloaded for script (they still paint when the resolver serves them).
+    /// </summary>
+    public bool LoadImages { get; init; } = true;
 }

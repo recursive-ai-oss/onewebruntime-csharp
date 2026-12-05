@@ -80,8 +80,7 @@ public static class Tour
         app.WaitFor("window.__events.includes('menu:closed')");
         Note("menu item chosen");
         app.Click(El("#open-dialog"));
-        // Material's dialog.show() resolves after its animations; those on the container's ::before box do not finish yet (see the skipped test in ScriptAnimationTests), so the tour does not wait for 'opened'.
-        try { app.WaitFor("window.__events.includes('dialog:opened')", 1500); } catch (TimeoutException) { }
+        app.WaitFor("window.__events.includes('dialog:opened')");
         Note("dialog open");
         app.Press(Key.Escape);
         app.WaitFor("window.__events.includes('dialog:closed')");

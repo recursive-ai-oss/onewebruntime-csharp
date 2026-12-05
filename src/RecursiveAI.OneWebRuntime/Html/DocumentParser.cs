@@ -312,8 +312,21 @@ public sealed class DocumentParser
                 EventDispatcher.Dispatch(new EventTargetRef(doc.Root), new DomEvent("DOMContentLoaded", bubbles: true), doc.EventHooks);
                 _context.Loop.QueueTask(TaskSource.DomManipulation, () =>
                 {
-                    document.UpdateReadiness(DocumentReadyState.Complete);
-                    _context.GlobalEventTarget.DispatchEvent(new DomEvent("load"));
+                    // HTML "the end": the document waits for everything that delays the load event (an image still loading) before it completes.
+                    void Complete()
+                    {
+                        document.UpdateReadiness(DocumentReadyState.Complete);
+                        _context.GlobalEventTarget.DispatchEvent(new DomEvent("load"));
+                    }
+
+                    if (_context.Dom?.Images is { Delays: > 0 } images)
+                    {
+                        images.WhenNoDelays(() => _context.Loop.QueueTask(TaskSource.DomManipulation, Complete));
+                    }
+                    else
+                    {
+                        Complete();
+                    }
                 });
             });
         });

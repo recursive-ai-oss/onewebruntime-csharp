@@ -20,19 +20,18 @@ public partial class SVGGeometryElement : SVGGraphicsElement
 
     /// <summary>The IDL attribute <c>pathLength</c> (read-only).</summary>
     public virtual partial SVGAnimatedNumber PathLength { get; }
-    public virtual partial SVGAnimatedNumber PathLength => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGGeometryElement.PathLength");
 
     /// <summary>The IDL operation <c>isPointInFill</c>.</summary>
     public virtual partial bool IsPointInFill(global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit? point);
-    public virtual partial bool IsPointInFill(global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit? point) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGGeometryElement.IsPointInFill");
 
     /// <summary>The IDL operation <c>isPointInStroke</c>.</summary>
     public virtual partial bool IsPointInStroke(global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit? point);
-    public virtual partial bool IsPointInStroke(global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit? point) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGGeometryElement.IsPointInStroke");
 
     /// <summary>The IDL operation <c>getTotalLength</c>.</summary>
     public virtual partial float GetTotalLength();
-    public virtual partial float GetTotalLength() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGGeometryElement.GetTotalLength");
+
+    /// <summary>The IDL operation <c>getPointAtLength</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMPoint GetPointAtLength(float distance);
 
     /// <summary>Overload of <c>isPointInFill</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public bool IsPointInFill() => IsPointInFill(default(global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit?));

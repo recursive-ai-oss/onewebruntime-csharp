@@ -31,6 +31,7 @@ internal static class SVGTransformJs
         iface.Constant("SVG_TRANSFORM_SKEWX", JsValue.FromNumber(5));
         iface.Constant("SVG_TRANSFORM_SKEWY", JsValue.FromNumber(6));
         Binder.Attribute(realm, iface, "type", self => Out.Number(((SVGTransform)self.Target).Type), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "matrix", self => Out.Platform(realm, ((SVGTransform)self.Target).Matrix), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "angle", self => Out.Number(((SVGTransform)self.Target).Angle), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "setMatrix", 0, (self, args) => Op_setMatrix(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "setTranslate", 2, (self, args) => Op_setTranslate(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);

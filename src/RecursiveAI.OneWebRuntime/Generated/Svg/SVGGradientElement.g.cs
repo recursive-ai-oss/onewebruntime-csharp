@@ -32,17 +32,13 @@ public partial class SVGGradientElement : SVGElement
 
     /// <summary>The IDL attribute <c>gradientUnits</c> (read-only).</summary>
     public virtual partial SVGAnimatedEnumeration GradientUnits { get; }
-    public virtual partial SVGAnimatedEnumeration GradientUnits => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGGradientElement.GradientUnits");
 
     /// <summary>The IDL attribute <c>gradientTransform</c> (read-only).</summary>
     public virtual partial SVGAnimatedTransformList GradientTransform { get; }
-    public virtual partial SVGAnimatedTransformList GradientTransform => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGGradientElement.GradientTransform");
 
     /// <summary>The IDL attribute <c>spreadMethod</c> (read-only).</summary>
     public virtual partial SVGAnimatedEnumeration SpreadMethod { get; }
-    public virtual partial SVGAnimatedEnumeration SpreadMethod => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGGradientElement.SpreadMethod");
 
     /// <summary>The IDL attribute <c>href</c> (read-only).</summary>
     public virtual partial SVGAnimatedString Href { get; }
-    public virtual partial SVGAnimatedString Href => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGGradientElement.Href");
 }

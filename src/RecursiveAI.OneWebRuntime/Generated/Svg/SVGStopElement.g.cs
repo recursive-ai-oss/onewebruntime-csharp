@@ -20,5 +20,4 @@ public partial class SVGStopElement : SVGElement
 
     /// <summary>The IDL attribute <c>offset</c> (read-only).</summary>
     public virtual partial SVGAnimatedNumber Offset { get; }
-    public virtual partial SVGAnimatedNumber Offset => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGStopElement.Offset");
 }

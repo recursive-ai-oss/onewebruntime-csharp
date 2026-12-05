@@ -20,21 +20,16 @@ public partial class SVGUseElement : SVGGraphicsElement
 
     /// <summary>The IDL attribute <c>x</c> (read-only).</summary>
     public virtual partial SVGAnimatedLength X { get; }
-    public virtual partial SVGAnimatedLength X => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGUseElement.X");
 
     /// <summary>The IDL attribute <c>y</c> (read-only).</summary>
     public virtual partial SVGAnimatedLength Y { get; }
-    public virtual partial SVGAnimatedLength Y => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGUseElement.Y");
 
     /// <summary>The IDL attribute <c>width</c> (read-only).</summary>
     public virtual partial SVGAnimatedLength Width { get; }
-    public virtual partial SVGAnimatedLength Width => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGUseElement.Width");
 
     /// <summary>The IDL attribute <c>height</c> (read-only).</summary>
     public virtual partial SVGAnimatedLength Height { get; }
-    public virtual partial SVGAnimatedLength Height => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGUseElement.Height");
 
     /// <summary>The IDL attribute <c>href</c> (read-only).</summary>
     public virtual partial SVGAnimatedString Href { get; }
-    public virtual partial SVGAnimatedString Href => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGUseElement.Href");
 }

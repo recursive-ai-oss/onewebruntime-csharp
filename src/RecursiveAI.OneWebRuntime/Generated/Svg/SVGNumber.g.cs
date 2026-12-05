@@ -20,5 +20,4 @@ public partial class SVGNumber : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>value</c>.</summary>
     public virtual partial float Value { get; set; }
-    public virtual partial float Value { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGNumber.Value"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGNumber.Value"); }
 }

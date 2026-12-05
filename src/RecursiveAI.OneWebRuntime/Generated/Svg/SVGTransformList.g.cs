@@ -20,47 +20,36 @@ public partial class SVGTransformList : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>length</c> (read-only).</summary>
     public virtual partial uint Length { get; }
-    public virtual partial uint Length => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGTransformList.Length");
 
     /// <summary>The IDL attribute <c>numberOfItems</c> (read-only).</summary>
     public virtual partial uint NumberOfItems { get; }
-    public virtual partial uint NumberOfItems => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGTransformList.NumberOfItems");
 
     /// <summary>The IDL operation <c>clear</c>.</summary>
     public virtual partial void Clear();
-    public virtual partial void Clear() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGTransformList.Clear");
 
     /// <summary>The IDL operation <c>initialize</c>.</summary>
     public virtual partial SVGTransform Initialize(SVGTransform newItem);
-    public virtual partial SVGTransform Initialize(SVGTransform newItem) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGTransformList.Initialize");
 
     /// <summary>The IDL operation <c>getItem</c>.</summary>
     public virtual partial SVGTransform GetItem(uint index);
-    public virtual partial SVGTransform GetItem(uint index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGTransformList.GetItem");
 
     /// <summary>The IDL operation <c>insertItemBefore</c>.</summary>
     public virtual partial SVGTransform InsertItemBefore(SVGTransform newItem, uint index);
-    public virtual partial SVGTransform InsertItemBefore(SVGTransform newItem, uint index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGTransformList.InsertItemBefore");
 
     /// <summary>The IDL operation <c>replaceItem</c>.</summary>
     public virtual partial SVGTransform ReplaceItem(SVGTransform newItem, uint index);
-    public virtual partial SVGTransform ReplaceItem(SVGTransform newItem, uint index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGTransformList.ReplaceItem");
 
     /// <summary>The IDL operation <c>removeItem</c>.</summary>
     public virtual partial SVGTransform RemoveItem(uint index);
-    public virtual partial SVGTransform RemoveItem(uint index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGTransformList.RemoveItem");
 
     /// <summary>The IDL operation <c>appendItem</c>.</summary>
     public virtual partial SVGTransform AppendItem(SVGTransform newItem);
-    public virtual partial SVGTransform AppendItem(SVGTransform newItem) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGTransformList.AppendItem");
 
     /// <summary>The IDL operation <c>createSVGTransformFromMatrix</c>.</summary>
     public virtual partial SVGTransform CreateSVGTransformFromMatrix(global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix2DInit? matrix);
-    public virtual partial SVGTransform CreateSVGTransformFromMatrix(global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix2DInit? matrix) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGTransformList.CreateSVGTransformFromMatrix");
 
     /// <summary>The IDL operation <c>consolidate</c>.</summary>
     public virtual partial SVGTransform? Consolidate();
-    public virtual partial SVGTransform? Consolidate() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGTransformList.Consolidate");
 
     /// <summary>Overload of <c>createSVGTransformFromMatrix</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public SVGTransform CreateSVGTransformFromMatrix() => CreateSVGTransformFromMatrix(default(global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix2DInit?));

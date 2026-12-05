@@ -15,5 +15,13 @@
 
 ## Known differences
 
-- **Dialog animations.** `md-dialog.show()` and `close()` wait for every animation's `finished`. The two on the container's `::before` box never finish once the document changes after they start, because the renderer loses the animation's target (reproduced in `ScriptAnimationTests`, skipped until it is fixed there). The dialog opens and closes visually; `opened` and `closed` fire late (the tour sees them after Escape) and the C# `Show()`/`Close()` tasks do not complete in time.
-- **Slider keys.** `ArrowRight` on the inner native `input type=range` does not step its value in the window (HTML section 4.10.5.1.13: the value moves by `step`, `input` and `change` fire); Chrome steps it.
+Compared with Chrome 156 (facts 20 steps, pixels at three steps), what is left comes from outside this library; each has a minimized, skipped test beside the passing ones in `ScriptAnimationTests` and `HeadlessPageTests`:
+
+- **Top layer.** The renderer has no top layer, so a modal dialog paints under Material's scrim (a fixed, z-indexed sibling) and the surface looks dimmed.
+- **`:focus-visible`.** The renderer keeps the state to itself; script sees the default (true), so a button focused by a press shows a ring after script focus (the dialog's Cancel button).
+- **Blur order.** The renderer updates its focused element after it fires `blur` and `focusout`; Chrome updates it before. Material's text fields ask `matches(':focus')` in those handlers, so the Name field keeps its focused look.
+- **SVG geometry from CSS.** `width` and `height` on an SVG `rect` are not applied; Material's checkbox mark and the circular progress are drawn that way.
+- **Percentage transforms.** A transition to `scaleX(40%)` does not end at the new value; the linear progress bar stays full.
+- **Stacking contexts in a scroller.** Content of a z-indexed item in a scrolling container (the tab bar) is not painted; the tab indicator is missing.
+- **`:invalid` on form-associated custom elements** does not match, so Material's "first invalid control" check never finds the field and the failed submit does not move focus to it.
+- **Fonts and link style sheets in a OneApp window.** `document.fonts` lists the `@font-face` rules of style and link sheets in headless pages (`ParserScriptTests`), but in a OneApp window the two Roboto faces from the linked sheets are missing: the window's page is made without `HtmlPageOptions.StylesheetBytes`, so link sheets and the font files they name never reach the renderer, and the title's weight 500 falls back to a system face. The same combination hides adopted sheets' faces from `document.fonts` (skipped tests name both).

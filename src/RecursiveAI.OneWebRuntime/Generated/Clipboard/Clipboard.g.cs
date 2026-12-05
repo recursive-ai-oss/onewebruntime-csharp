@@ -20,19 +20,15 @@ public partial class Clipboard : global::RecursiveAI.OneWebRuntime.Dom.EventTarg
 
     /// <summary>The IDL operation <c>read</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<ClipboardItem>> Read(ClipboardUnsanitizedFormats? formats);
-    public virtual partial System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<ClipboardItem>> Read(ClipboardUnsanitizedFormats? formats) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Clipboard.Read");
 
     /// <summary>The IDL operation <c>readText</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<string> ReadText();
-    public virtual partial System.Threading.Tasks.Task<string> ReadText() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Clipboard.ReadText");
 
     /// <summary>The IDL operation <c>write</c>.</summary>
     public virtual partial System.Threading.Tasks.Task Write(System.Collections.Generic.IReadOnlyList<ClipboardItem> data);
-    public virtual partial System.Threading.Tasks.Task Write(System.Collections.Generic.IReadOnlyList<ClipboardItem> data) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Clipboard.Write");
 
     /// <summary>The IDL operation <c>writeText</c>.</summary>
     public virtual partial System.Threading.Tasks.Task WriteText(string data);
-    public virtual partial System.Threading.Tasks.Task WriteText(string data) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Clipboard.WriteText");
 
     /// <summary>Overload of <c>read</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<ClipboardItem>> Read() => Read(default(ClipboardUnsanitizedFormats?));

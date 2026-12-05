@@ -20,21 +20,16 @@ public partial class SVGTextPositioningElement : SVGTextContentElement
 
     /// <summary>The IDL attribute <c>x</c> (read-only).</summary>
     public virtual partial SVGAnimatedLengthList X { get; }
-    public virtual partial SVGAnimatedLengthList X => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGTextPositioningElement.X");
 
     /// <summary>The IDL attribute <c>y</c> (read-only).</summary>
     public virtual partial SVGAnimatedLengthList Y { get; }
-    public virtual partial SVGAnimatedLengthList Y => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGTextPositioningElement.Y");
 
     /// <summary>The IDL attribute <c>dx</c> (read-only).</summary>
     public virtual partial SVGAnimatedLengthList Dx { get; }
-    public virtual partial SVGAnimatedLengthList Dx => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGTextPositioningElement.Dx");
 
     /// <summary>The IDL attribute <c>dy</c> (read-only).</summary>
     public virtual partial SVGAnimatedLengthList Dy { get; }
-    public virtual partial SVGAnimatedLengthList Dy => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGTextPositioningElement.Dy");
 
     /// <summary>The IDL attribute <c>rotate</c> (read-only).</summary>
     public virtual partial SVGAnimatedNumberList Rotate { get; }
-    public virtual partial SVGAnimatedNumberList Rotate => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGTextPositioningElement.Rotate");
 }

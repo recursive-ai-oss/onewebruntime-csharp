@@ -29,35 +29,36 @@ public partial class SVGTextContentElement : SVGGraphicsElement
 
     /// <summary>The IDL attribute <c>textLength</c> (read-only).</summary>
     public virtual partial SVGAnimatedLength TextLength { get; }
-    public virtual partial SVGAnimatedLength TextLength => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGTextContentElement.TextLength");
 
     /// <summary>The IDL attribute <c>lengthAdjust</c> (read-only).</summary>
     public virtual partial SVGAnimatedEnumeration LengthAdjust { get; }
-    public virtual partial SVGAnimatedEnumeration LengthAdjust => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGTextContentElement.LengthAdjust");
 
     /// <summary>The IDL operation <c>getNumberOfChars</c>.</summary>
     public virtual partial int GetNumberOfChars();
-    public virtual partial int GetNumberOfChars() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGTextContentElement.GetNumberOfChars");
 
     /// <summary>The IDL operation <c>getComputedTextLength</c>.</summary>
     public virtual partial float GetComputedTextLength();
-    public virtual partial float GetComputedTextLength() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGTextContentElement.GetComputedTextLength");
 
     /// <summary>The IDL operation <c>getSubStringLength</c>.</summary>
     public virtual partial float GetSubStringLength(uint charnum, uint nchars);
-    public virtual partial float GetSubStringLength(uint charnum, uint nchars) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGTextContentElement.GetSubStringLength");
+
+    /// <summary>The IDL operation <c>getStartPositionOfChar</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMPoint GetStartPositionOfChar(uint charnum);
+
+    /// <summary>The IDL operation <c>getEndPositionOfChar</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMPoint GetEndPositionOfChar(uint charnum);
+
+    /// <summary>The IDL operation <c>getExtentOfChar</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMRect GetExtentOfChar(uint charnum);
 
     /// <summary>The IDL operation <c>getRotationOfChar</c>.</summary>
     public virtual partial float GetRotationOfChar(uint charnum);
-    public virtual partial float GetRotationOfChar(uint charnum) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGTextContentElement.GetRotationOfChar");
 
     /// <summary>The IDL operation <c>getCharNumAtPosition</c>.</summary>
     public virtual partial int GetCharNumAtPosition(global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit? point);
-    public virtual partial int GetCharNumAtPosition(global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit? point) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGTextContentElement.GetCharNumAtPosition");
 
     /// <summary>The IDL operation <c>selectSubString</c>.</summary>
     public virtual partial void SelectSubString(uint charnum, uint nchars);
-    public virtual partial void SelectSubString(uint charnum, uint nchars) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGTextContentElement.SelectSubString");
 
     /// <summary>Overload of <c>getCharNumAtPosition</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public int GetCharNumAtPosition() => GetCharNumAtPosition(default(global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit?));

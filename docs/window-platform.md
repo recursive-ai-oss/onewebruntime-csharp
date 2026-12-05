@@ -55,8 +55,7 @@ bound too; see `typed-om.md`.
 - `HTMLCanvasElement.width`/`height` reflect their attributes (default 300x150). `getContext` returns null until the host sets `WebHost.Canvas`
   (see `canvas.md`), as in a browser that cannot make the context.
 - Not supported on purpose, feature-detectable: `document.startViewTransition`, `Highlight` and `CSS.highlights`.
-- `HTMLImageElement` has no loading pipeline by default (`IImageSource` reports nothing loaded), so `load`/`error` do not fire for `img`;
-  reftests that wait on `img.onload` never finish until a host supplies one.
+- `HTMLImageElement` loads images when the host sets `WebHost.ImageDecoder`; see `images.md`. Without a decoder `IImageSource` answers and `load`/`error` do not fire.
 
 ## Tests and Chrome comparison
 

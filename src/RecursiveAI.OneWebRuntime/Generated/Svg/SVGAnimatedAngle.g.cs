@@ -20,9 +20,7 @@ public partial class SVGAnimatedAngle : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>baseVal</c> (read-only).</summary>
     public virtual partial SVGAngle BaseVal { get; }
-    public virtual partial SVGAngle BaseVal => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGAnimatedAngle.BaseVal");
 
     /// <summary>The IDL attribute <c>animVal</c> (read-only).</summary>
     public virtual partial SVGAngle AnimVal { get; }
-    public virtual partial SVGAngle AnimVal => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGAnimatedAngle.AnimVal");
 }

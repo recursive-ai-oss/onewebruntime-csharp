@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
+using System.Threading.Tasks;
 using RecursiveAI.OneWebRuntime.Host;
 using RecursiveAI.OneWebRuntime.Html;
 using RecursiveAI.OneWebRuntime.Url;
@@ -38,6 +40,41 @@ public sealed partial class ScriptingContext
     }
 
     internal WebHost Host => _host;
+
+    /// <summary>
+    /// Tells the document that the user acted on it (HTML §6.4.3 "activation notification"): a host that feeds input to the page some other way than through
+    /// the renderer calls this for the input that triggers activation (a press of a pointer button, a key other than Escape).
+    /// </summary>
+    public void NotifyUserActivation() => Dom?.Activation.Activate();
+
+    /// <summary>
+    /// The user asked to copy (or cut) the selection, as the Ctrl+C or Ctrl+X shortcut does (Clipboard API §6.2): fires <c>copy</c> (<c>cut</c>) at the
+    /// focused element, then writes the selection or what the page left in <c>clipboardData</c> to the host's clipboard.
+    /// </summary>
+    /// <param name="cut">True to cut: a text control's selection is also removed.</param>
+    /// <returns>False when the host has no clipboard.</returns>
+    public bool CopySelection(bool cut = false) => Dom is { } dom && Clipboard.ClipboardEvents.CopyOrCut(dom, cut);
+
+    /// <summary>
+    /// The user asked to paste, as Ctrl+V does: fires <c>paste</c> at the focused element with the clipboard's data and, when the page did not cancel it, inserts
+    /// the text into a focused text control.
+    /// </summary>
+    /// <returns>False when the host has no clipboard.</returns>
+    public Task<bool> PasteClipboard() => Dom is { } dom ? Clipboard.ClipboardEvents.PasteAsync(dom) : Task.FromResult(false);
+
+    /// <summary>
+    /// Files the user dropped on the page from outside it (HTML §6.11.5): <c>dragenter</c> and <c>dragover</c> at the element under the point, then
+    /// <c>drop</c> when <c>dragover</c> was canceled, otherwise <c>dragleave</c>.
+    /// </summary>
+    /// <param name="x">Viewport x in CSS pixels.</param>
+    /// <param name="y">Viewport y in CSS pixels.</param>
+    /// <param name="files">The files.</param>
+    /// <returns>True when the page accepted the drop by canceling <c>drop</c>.</returns>
+    public bool DropFiles(double x, double y, IReadOnlyList<HostDroppedFile> files)
+    {
+        ArgumentNullException.ThrowIfNull(files);
+        return Dom?.DragDrop.DropFiles(x, y, files) ?? false;
+    }
 
     /// <summary>The global object as an event target: the window, or the worker global scope of a worker's environment.</summary>
     internal Dom.EventTarget GlobalObject => (Dom.EventTarget?)_window ?? _workerGlobal!;
