@@ -184,8 +184,6 @@ internal sealed partial class LayoutServices
 
     private void OnProviderChanged()
     {
-        // The end of an input call: touch events the pointer events of this call made are sent now if no mouse event asked for them first.
-        _host.InputBridge?.FlushTouch();
         RequestFrame();
     }
 

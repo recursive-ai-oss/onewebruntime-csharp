@@ -43,6 +43,9 @@ public sealed class OneImageCanvasHost : ICanvasHost
     /// <summary>Raised after a canvas element's bitmap changed, so the page can repaint it.</summary>
     public event Action<HTMLCanvasElement, ICanvasSurface>? CanvasChanged;
 
+    /// <summary>Raised when a canvas element's bitmap was dropped because its size attribute was set, so the page shows nothing for it until the next draw.</summary>
+    public event Action<HTMLCanvasElement>? CanvasCleared;
+
     /// <inheritdoc/>
     public ICanvasSurface? CreateSurface(int width, int height)
     {
@@ -78,6 +81,9 @@ public sealed class OneImageCanvasHost : ICanvasHost
 
     /// <inheritdoc/>
     public void Changed(HTMLCanvasElement canvas, ICanvasSurface surface) => CanvasChanged?.Invoke(canvas, surface);
+
+    /// <inheritdoc/>
+    public void Cleared(HTMLCanvasElement canvas) => CanvasCleared?.Invoke(canvas);
 
     private TextFontProvider Text => _text ??= _fonts as TextFontProvider ?? OneRender.Image.FontProviders.ForCurrentThread();
 

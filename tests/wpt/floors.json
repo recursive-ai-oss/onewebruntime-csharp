@@ -11,8 +11,8 @@
       "subtestsPassed": 1166
     },
     "css/css-animations": {
-      "filesFullyPassing": 21,
-      "subtestsPassed": 93
+      "filesFullyPassing": 43,
+      "subtestsPassed": 843
     },
     "css/css-conditional": {
       "filesFullyPassing": 13,
@@ -23,16 +23,16 @@
       "subtestsPassed": 39
     },
     "css/css-properties-values-api": {
-      "filesFullyPassing": 14,
-      "subtestsPassed": 504
+      "filesFullyPassing": 18,
+      "subtestsPassed": 821
     },
     "css/css-shadow": {
       "filesFullyPassing": 72,
       "subtestsPassed": 335
     },
     "css/css-transitions": {
-      "filesFullyPassing": 36,
-      "subtestsPassed": 996
+      "filesFullyPassing": 47,
+      "subtestsPassed": 1839
     },
     "css/css-typed-om": {
       "filesFullyPassing": 272,
@@ -311,8 +311,8 @@
       "subtestsPassed": 71
     },
     "pointerevents": {
-      "filesFullyPassing": 98,
-      "subtestsPassed": 1207
+      "filesFullyPassing": 119,
+      "subtestsPassed": 1349
     },
     "shadow-dom": {
       "filesFullyPassing": 181,
@@ -323,12 +323,12 @@
       "subtestsPassed": 990
     },
     "touch-events": {
-      "filesFullyPassing": 6,
-      "subtestsPassed": 618
+      "filesFullyPassing": 9,
+      "subtestsPassed": 852
     },
     "uievents": {
-      "filesFullyPassing": 37,
-      "subtestsPassed": 111
+      "filesFullyPassing": 40,
+      "subtestsPassed": 193
     },
     "url": {
       "filesFullyPassing": 43,

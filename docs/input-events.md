@@ -68,18 +68,28 @@ reports width, height, pressure, tilt, twist and tangential pressure on its `Poi
 (Pointer Events §11.3): a move without contact only places the finger. Pointer ids are the caller's (1 is the mouse; `PageTestDriver`
 gives each pen or finger of an action sequence the next id).
 
-**Touch events** (Touch Events §7) are made by `InputBridge` from the touch pointer events, because the renderer raises pointer events and
-the compatibility mouse events only: `touchstart`, `touchmove`, `touchend` and `touchcancel` with `touches`, `targetTouches` and
-`changedTouches` (identifiers count up from 0, the target is the element the touch started on, `radiusX/Y` is half the contact size,
-`force` the pressure). A touch event is sent after its pointer event and before the first compatibility mouse event of the gesture, or at
-the end of the input call when none follows. A canceled `touchstart` or `touchend` suppresses the compatibility mouse events and the
-`click` of the gesture. `Touch`, `TouchList` and `TouchEvent` exist in every document (as in Chrome); the `ontouch*` handler properties
-are always present, where Chrome has them only when a touch screen is present (deviation: `'ontouchstart' in window` is true).
-Differences from Chrome with a touch screen, which come from the renderer's model: Chrome sends the compatibility mouse events of a tap
-after `touchend`, the renderer sends them at the press (Pointer Events §11.3); `touch-action` is not exposed by the renderer, so a
-touch is never claimed for scrolling and the `touch-action` WPT files that scroll fail; `pointerrawupdate` is not raised.
+**Touch events** (Touch Events §7) are the renderer's: it fires `touchstart`, `touchmove`, `touchend` and `touchcancel` after the pointer event
+of the contact, and the compatibility mouse events of a tap after `touchend`, as Chrome does; a canceled `touchstart` or `touchend` suppresses
+them. `InputBridge` only makes the platform `TouchEvent` of each one before any page listener runs, with `touches`, `targetTouches` and
+`changedTouches` built from the event's touch points (the identifier is the id of the pointer that carries the contact, which is what the
+renderer gives). Page and screen positions follow from the viewport scroll and the window's place on
+the screen; `radiusX/Y` and `force` come from the pointer event just before, because the renderer's touch points carry only an identifier and a
+position. `touch-action`, native touch order and `pointerrawupdate` are the renderer's. `Touch`, `TouchList` and `TouchEvent` exist in every
+document (as in Chrome); the `ontouch*` handler properties are always present, where Chrome has them only when a touch screen is present
+(deviation: `'ontouchstart' in window` is true).
 
-Not done: `DragEvent` input, `touch-action`, `pointerrawupdate`, pointer lock.
+**Known differences from Chrome.** Touch identifiers are pointer ids (2, 3, 4 for the first three fingers of a session), where Chrome counts
+from 0; the tests follow the renderer until it changes. The order of `compositionupdate` and `beforeinput` in an IME update is the renderer's
+(UI Events §5.7); it has not been compared with a Chrome trace.
+
+**Passive listeners** (DOM §2.7): `wheel`, `touchstart` and `touchmove` listeners on the window, document or body are passive unless the page
+passes `{ passive: false }`; OneHtml keeps the flag three-valued (`ListenerOptions.Passive` is a nullable), so the renderer holds a wheel or touch
+gesture for scrolling only while a non-passive listener is on the path. The bridge's own listeners are passive.
+
+**IME composition.** The renderer fires `compositionupdate` and then `beforeinput` and `input` of each update, and keeps the preedit apart from
+the value: the element's `value` changes at the commit, and `InputBridge` does not read the field while `IsComposing`.
+
+Not done: `DragEvent` input, pointer lock.
 
 ## web-platform-tests
 

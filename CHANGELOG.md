@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- OneRender 1.7.0-preview.8: touch events are the renderer's (the platform makes the `TouchEvent` objects of the ones it fires; touch identifiers are pointer ids and the compatibility mouse events of a tap follow `touchend`), canvas bitmaps are painted by the page through `CanvasBitmaps` (`OneRenderLayoutFactory.Canvases`; the headless capture no longer composites them), `select` with `multiple` pushes each option's selectedness (`ILayoutProvider.SetOptionSelected`), and the input bridge's own listeners are passive. The field value is not read during an IME composition (`IInputLayout.IsComposing`).
 - `MouseEvent.offsetX`/`offsetY` read after dispatch stay relative to the event's target, measured at the first read (as Chrome does; the specification's text gives the page position), so a library that handles the event on the next animation frame (Chart.js) finds its legend and bars where the pointer was.
 - A fallback `WebContext` queues to the synchronization context current at the time, and a context scope disposed on another thread no longer overwrites that thread's context (an async method that entered a scope and resumed elsewhere left a manual context behind, which hung later tests).
 - `fetch-wpt.sh` always fetches `css/support`, which the `css/` tests need.

@@ -202,7 +202,8 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
         ICanvasHost host = _options.Canvas ?? new OneImageCanvasHost();
         if (host is OneImageCanvasHost oneImage)
         {
-            // The window draws no canvas content itself yet: the latest bitmap of each canvas is kept for PaintCanvases.
+            // Workaround: OneApp. The window's own image source does not answer IImageSource.TryGetCanvas, so the page paints no canvas content;
+            // the latest bitmap of each canvas is kept for PaintCanvases. Delete both when it does (then CanvasBitmaps serves the window).
             oneImage.CanvasChanged += (canvas, surface) => _canvases[canvas] = surface;
         }
 
@@ -217,7 +218,7 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
     /// <param name="scale">The device pixel ratio the frame was captured at. Default 1.</param>
     /// <returns>A new frame; <paramref name="frame"/> itself when no canvas has been drawn.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="frame"/> is null.</exception>
-    public CapturedFrame PaintCanvases(CapturedFrame frame, double scale = 1)
+    public CapturedFrame PaintCanvases(CapturedFrame frame, double scale = 1) // Workaround: OneApp (see the canvas host above)
     {
         ArgumentNullException.ThrowIfNull(frame);
         if (_canvases.Count == 0)
