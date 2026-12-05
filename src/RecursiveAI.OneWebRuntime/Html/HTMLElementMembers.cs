@@ -348,7 +348,7 @@ public partial class HTMLElement
     }
 
     /// <summary>Whether this is a form control that is disabled (including by a disabled fieldset ancestor).</summary>
-    internal virtual bool IsDisabledFormControl => false;
+    internal virtual bool IsDisabledFormControl => IsFormAssociatedCustomElement && (HasAttribute("disabled") || Forms.IsDisabledByFieldset(MNode));
 
     /// <summary>Implements <c>focus(options)</c> (HTML §6.6.4 "focusing steps" for the element, then the page host moves real focus).</summary>
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "The name comes from the IDL naming rules: the plain name collides with an inherited member or event.")]

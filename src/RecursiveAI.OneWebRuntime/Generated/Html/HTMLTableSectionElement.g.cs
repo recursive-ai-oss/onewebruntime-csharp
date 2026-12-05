@@ -20,7 +20,6 @@ public partial class HTMLTableSectionElement : HTMLElement
 
     /// <summary>The IDL attribute <c>rows</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.HTMLCollection Rows { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.HTMLCollection Rows => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableSectionElement.Rows");
 
     /// <summary>The IDL attribute <c>align</c>.</summary>
     public virtual partial string Align { get; set; }
@@ -40,11 +39,9 @@ public partial class HTMLTableSectionElement : HTMLElement
 
     /// <summary>The IDL operation <c>insertRow</c>.</summary>
     public virtual partial HTMLTableRowElement InsertRow(int index);
-    public virtual partial HTMLTableRowElement InsertRow(int index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableSectionElement.InsertRow");
 
     /// <summary>The IDL operation <c>deleteRow</c>.</summary>
     public virtual partial void DeleteRow(int index);
-    public virtual partial void DeleteRow(int index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableSectionElement.DeleteRow");
 
     /// <summary>Overload of <c>insertRow</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public HTMLTableRowElement InsertRow() => InsertRow((int)-1);

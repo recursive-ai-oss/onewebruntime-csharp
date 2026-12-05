@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="OneWebRuntime.Tests" />
+    <InternalsVisibleTo Include="AotSmoke" />
     <InternalsVisibleTo Include="RecursiveAI.OneWebRuntime.Browser" />
   </ItemGroup>
 

@@ -27,6 +27,11 @@ internal static class Validation
         {
             return string.Empty;
         }
+        if (e.FaceInternals is { } face)
+        {
+            // setValidity's message is the validation message whatever flag carried it.
+            return face.ValidationMessage;
+        }
         if ((flags & ValidationProblems.CustomError) != 0 && e.CustomValidityMessage.Length > 0)
         {
             return e.CustomValidityMessage;
@@ -137,10 +142,13 @@ internal static class Validation
 public partial class HTMLElement
 {
     /// <summary>Whether the element is barred from constraint validation (not a candidate): the default for elements that are not validatable controls.</summary>
-    internal virtual bool IsBarredFromValidation => true;
+    internal virtual bool IsBarredFromValidation => FaceInternals is not { } face || !face.WillValidate;
 
     /// <summary>The control's current problems, assuming it is a candidate.</summary>
-    internal virtual ValidationProblems ValidationProblemFlags() => ValidationProblems.None;
+    internal virtual ValidationProblems ValidationProblemFlags() => FaceInternals?.Validity ?? ValidationProblems.None;
+
+    /// <summary>The element's internals when it is a form-associated custom element that attached them; its validity, form value and disabled state come from there (HTML §4.13.7).</summary>
+    internal RecursiveAI.OneHtml.Mutation.ElementInternals? FaceInternals { get; set; }
 
     /// <summary>The message given to <c>setCustomValidity</c>.</summary>
     internal virtual string CustomValidityMessage => string.Empty;

@@ -20,15 +20,12 @@ public partial class HTMLTableRowElement : HTMLElement
 
     /// <summary>The IDL attribute <c>rowIndex</c> (read-only).</summary>
     public virtual partial int RowIndex { get; }
-    public virtual partial int RowIndex => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableRowElement.RowIndex");
 
     /// <summary>The IDL attribute <c>sectionRowIndex</c> (read-only).</summary>
     public virtual partial int SectionRowIndex { get; }
-    public virtual partial int SectionRowIndex => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableRowElement.SectionRowIndex");
 
     /// <summary>The IDL attribute <c>cells</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.HTMLCollection Cells { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.HTMLCollection Cells => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableRowElement.Cells");
 
     /// <summary>The IDL attribute <c>align</c>.</summary>
     public virtual partial string Align { get; set; }
@@ -52,11 +49,9 @@ public partial class HTMLTableRowElement : HTMLElement
 
     /// <summary>The IDL operation <c>insertCell</c>.</summary>
     public virtual partial HTMLTableCellElement InsertCell(int index);
-    public virtual partial HTMLTableCellElement InsertCell(int index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableRowElement.InsertCell");
 
     /// <summary>The IDL operation <c>deleteCell</c>.</summary>
     public virtual partial void DeleteCell(int index);
-    public virtual partial void DeleteCell(int index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableRowElement.DeleteCell");
 
     /// <summary>Overload of <c>insertCell</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public HTMLTableCellElement InsertCell() => InsertCell((int)-1);

@@ -20,23 +20,18 @@ public partial class HTMLTableElement : HTMLElement
 
     /// <summary>The IDL attribute <c>caption</c>.</summary>
     public virtual partial HTMLTableCaptionElement? Caption { get; set; }
-    public virtual partial HTMLTableCaptionElement? Caption { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.Caption"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.Caption"); }
 
     /// <summary>The IDL attribute <c>tHead</c>.</summary>
     public virtual partial HTMLTableSectionElement? THead { get; set; }
-    public virtual partial HTMLTableSectionElement? THead { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.THead"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.THead"); }
 
     /// <summary>The IDL attribute <c>tFoot</c>.</summary>
     public virtual partial HTMLTableSectionElement? TFoot { get; set; }
-    public virtual partial HTMLTableSectionElement? TFoot { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.TFoot"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.TFoot"); }
 
     /// <summary>The IDL attribute <c>tBodies</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.HTMLCollection TBodies { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.HTMLCollection TBodies => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.TBodies");
 
     /// <summary>The IDL attribute <c>rows</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.HTMLCollection Rows { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.HTMLCollection Rows => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.Rows");
 
     /// <summary>The IDL attribute <c>align</c>.</summary>
     public virtual partial string Align { get; set; }
@@ -76,39 +71,30 @@ public partial class HTMLTableElement : HTMLElement
 
     /// <summary>The IDL operation <c>createCaption</c>.</summary>
     public virtual partial HTMLTableCaptionElement CreateCaption();
-    public virtual partial HTMLTableCaptionElement CreateCaption() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.CreateCaption");
 
     /// <summary>The IDL operation <c>deleteCaption</c>.</summary>
     public virtual partial void DeleteCaption();
-    public virtual partial void DeleteCaption() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.DeleteCaption");
 
     /// <summary>The IDL operation <c>createTHead</c>.</summary>
     public virtual partial HTMLTableSectionElement CreateTHead();
-    public virtual partial HTMLTableSectionElement CreateTHead() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.CreateTHead");
 
     /// <summary>The IDL operation <c>deleteTHead</c>.</summary>
     public virtual partial void DeleteTHead();
-    public virtual partial void DeleteTHead() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.DeleteTHead");
 
     /// <summary>The IDL operation <c>createTFoot</c>.</summary>
     public virtual partial HTMLTableSectionElement CreateTFoot();
-    public virtual partial HTMLTableSectionElement CreateTFoot() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.CreateTFoot");
 
     /// <summary>The IDL operation <c>deleteTFoot</c>.</summary>
     public virtual partial void DeleteTFoot();
-    public virtual partial void DeleteTFoot() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.DeleteTFoot");
 
     /// <summary>The IDL operation <c>createTBody</c>.</summary>
     public virtual partial HTMLTableSectionElement CreateTBody();
-    public virtual partial HTMLTableSectionElement CreateTBody() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.CreateTBody");
 
     /// <summary>The IDL operation <c>insertRow</c>.</summary>
     public virtual partial HTMLTableRowElement InsertRow(int index);
-    public virtual partial HTMLTableRowElement InsertRow(int index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.InsertRow");
 
     /// <summary>The IDL operation <c>deleteRow</c>.</summary>
     public virtual partial void DeleteRow(int index);
-    public virtual partial void DeleteRow(int index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.DeleteRow");
 
     /// <summary>Overload of <c>insertRow</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public HTMLTableRowElement InsertRow() => InsertRow((int)-1);

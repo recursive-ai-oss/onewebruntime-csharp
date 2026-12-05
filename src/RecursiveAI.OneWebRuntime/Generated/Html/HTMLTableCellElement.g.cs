@@ -32,7 +32,6 @@ public partial class HTMLTableCellElement : HTMLElement
 
     /// <summary>The IDL attribute <c>cellIndex</c> (read-only).</summary>
     public virtual partial int CellIndex { get; }
-    public virtual partial int CellIndex => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableCellElement.CellIndex");
 
     /// <summary>The IDL attribute <c>scope</c>.</summary>
     public virtual partial string Scope { get; set; }

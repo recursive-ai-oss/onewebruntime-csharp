@@ -47,7 +47,15 @@ internal sealed partial class DomHost : IDisposable
         _htmlHookRegistration = document.AddMutationHooks(new Html.HtmlHooks(this));
         _eventHooks = new DomEventHooks(this);
         document.EventHooks = _eventHooks;
+        Invokers = new Html.InvokerActivation(this);
+        for (var n = document.Root; !n.IsNull; n = NextInTree(n, document.Root))
+        {
+            Invokers.Register(n);
+        }
     }
+
+    /// <summary>The activation behaviour shared by every invoker button of the document.</summary>
+    internal Html.InvokerActivation Invokers { get; }
 
     private LiveTracker? _tracker;
 

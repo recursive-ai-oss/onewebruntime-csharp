@@ -32,7 +32,6 @@ public partial class HTMLObjectElement : HTMLElement
 
     /// <summary>The IDL attribute <c>form</c> (read-only).</summary>
     public virtual partial HTMLFormElement? Form { get; }
-    public virtual partial HTMLFormElement? Form => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.Form");
 
     /// <summary>The IDL attribute <c>width</c>.</summary>
     public virtual partial string Width { get; set; }
@@ -44,23 +43,18 @@ public partial class HTMLObjectElement : HTMLElement
 
     /// <summary>The IDL attribute <c>contentDocument</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Document? ContentDocument { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Document? ContentDocument => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.ContentDocument");
 
     /// <summary>The IDL attribute <c>contentWindow</c> (read-only).</summary>
     public virtual partial Window? ContentWindow { get; }
-    public virtual partial Window? ContentWindow => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.ContentWindow");
 
     /// <summary>The IDL attribute <c>willValidate</c> (read-only).</summary>
     public virtual partial bool WillValidate { get; }
-    public virtual partial bool WillValidate => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.WillValidate");
 
     /// <summary>The IDL attribute <c>validity</c> (read-only).</summary>
     public virtual partial ValidityState Validity { get; }
-    public virtual partial ValidityState Validity => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.Validity");
 
     /// <summary>The IDL attribute <c>validationMessage</c> (read-only).</summary>
     public virtual partial string ValidationMessage { get; }
-    public virtual partial string ValidationMessage => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.ValidationMessage");
 
     /// <summary>The IDL attribute <c>align</c>.</summary>
     public virtual partial string Align { get; set; }
@@ -108,17 +102,13 @@ public partial class HTMLObjectElement : HTMLElement
 
     /// <summary>The IDL operation <c>getSVGDocument</c>.</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Document? GetSVGDocument();
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Document? GetSVGDocument() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.GetSVGDocument");
 
     /// <summary>The IDL operation <c>checkValidity</c>.</summary>
     public virtual partial bool CheckValidity();
-    public virtual partial bool CheckValidity() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.CheckValidity");
 
     /// <summary>The IDL operation <c>reportValidity</c>.</summary>
     public virtual partial bool ReportValidity();
-    public virtual partial bool ReportValidity() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.ReportValidity");
 
     /// <summary>The IDL operation <c>setCustomValidity</c>.</summary>
     public virtual partial void SetCustomValidity(string error);
-    public virtual partial void SetCustomValidity(string error) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.SetCustomValidity");
 }

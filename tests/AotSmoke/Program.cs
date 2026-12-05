@@ -4,6 +4,7 @@ using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneWebRuntime.Dom;
 using RecursiveAI.OneWebRuntime.Host;
 using RecursiveAI.OneWebRuntime.Hosting;
+using RecursiveAI.OneWebRuntime;
 
 namespace RecursiveAI.OneWebRuntime.AotSmoke;
 
@@ -71,6 +72,22 @@ internal static class Program
         if (ticks != 1)
         {
             Console.Error.WriteLine("clock did not run the timer");
+            return 1;
+        }
+
+        // The HTML behaviour layer: forms, validation, tables, popover invokers and focus on a parsed document.
+        var html = new DomHost(MutableDocument.Parse("<form id=f><input id=i name=n required><select name=s><option>a</option><option selected>b</option></select></form><table id=t><tr><td>1</td></tr></table><button id=b popovertarget=p></button><div id=p popover></div>"), new WebHost());
+        html.MakeCurrent();
+        var page = html.DocumentObject;
+        var form = (RecursiveAI.OneWebRuntime.Html.HTMLFormElement)page.GetElementById("f")!;
+        var input = (RecursiveAI.OneWebRuntime.Html.HTMLInputElement)page.GetElementById("i")!;
+        var tableElement = (RecursiveAI.OneWebRuntime.Html.HTMLTableElement)page.GetElementById("t")!;
+        tableElement.InsertRow(-1).InsertCell(-1);
+        ((RecursiveAI.OneWebRuntime.Html.HTMLElement)page.GetElementById("b")!).Click_();
+        input.Focus_();
+        if (form.Length != 2 || form.CheckValidity() || tableElement.Rows.Length != 2 || !ReferenceEquals(page.ActiveElement, input) || ((RecursiveAI.OneWebRuntime.Html.HTMLElement)page.GetElementById("p")!).TogglePopover(default(Union<RecursiveAI.OneWebRuntime.Html.TogglePopoverOptions, bool>?)))
+        {
+            Console.Error.WriteLine("html behaviour check failed");
             return 1;
         }
 

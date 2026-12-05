@@ -316,6 +316,13 @@ public partial class HTMLFormElement
                 case HTMLTextAreaElement t:
                     t.AppendEntries(entries);
                     break;
+                case HTMLElement face when face.FaceInternals is { } internals:
+                    // HTML §4.13.7 "form-associated custom element" entries: the submission value under the name attribute.
+                    if (face.GetAttribute("name") is { Length: > 0 } faceName && internals.FormValue is string faceValue)
+                    {
+                        entries.Add(new FormEntry(faceName, faceValue));
+                    }
+                    break;
                 case HTMLButtonElement b when ReferenceEquals(b, submitter) && b.GetAttribute("name") is { Length: > 0 } name:
                     entries.Add(new FormEntry(name, b.Value));
                     break;

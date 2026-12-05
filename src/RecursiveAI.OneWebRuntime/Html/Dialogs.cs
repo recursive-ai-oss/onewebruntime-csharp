@@ -252,6 +252,9 @@ internal sealed class HtmlHooks(DomHost owner) : MutationHooks
             case "checked" when element.LocalName == "input" && owner.TryGetObject(element, out var io) && io is HTMLInputElement input:
                 input.CheckedAttributeChanged(value is not null, ScriptWriteDepth > 0);
                 break;
+            case "type" when element.LocalName == "input":
+                owner.Invokers.Register(element);
+                break;
             case "popover" when value is null && owner.TryGetObject(element, out var o) && o is HTMLElement { IsPopoverShowing: true } p:
                 p.HidePopoverCore(focusPrevious: false, fireEvents: true);
                 break;
@@ -278,6 +281,7 @@ internal sealed class HtmlHooks(DomHost owner) : MutationHooks
 
     public override void InsertionSteps(MutableNode inserted)
     {
+        owner.Invokers.Register(inserted);
         if (inserted.Kind == NodeKind.Element && inserted.Namespace == ElementNamespace.Html && inserted.LocalName is "option" or "optgroup" or "select" && owner.TryGetObject(inserted, out var o))
         {
             (o as HTMLSelectElement ?? (o as HTMLOptionElement)?.OwnerSelect ?? (o as HTMLOptGroupElement)?.ParentNode as HTMLSelectElement)?.SelectednessChanged();
