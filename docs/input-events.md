@@ -84,8 +84,9 @@ document (as in Chrome); the `ontouch*` handler properties are always present, w
 passes `{ passive: false }`; OneHtml keeps the flag three-valued (`ListenerOptions.Passive` is a nullable), so the renderer holds a wheel or touch
 gesture for scrolling only while a non-passive listener is on the path. The bridge's own listeners are passive.
 
-**IME composition.** The renderer fires `compositionupdate` and then `beforeinput` and `input` of each update, and keeps the preedit apart from
-the value: the element's `value` changes at the commit, and `InputBridge` does not read the field while `IsComposing`. Known difference: Chrome's `value` holds the preedit while composing. The renderer's value does now, but writing it into the element during composition makes the renderer take it as committed text (the next update gave `你ni` for `ni` then `你`), so the element waits for the commit until the renderer can tell a displayed preedit from a document edit.
+**IME composition.** The renderer fires `compositionupdate` and then `beforeinput` and `input` of each update. `value` of the composing control reads the committed text with the preedit in place, as in Chrome (`IInputLayout.GetValueWithPreedit`); the element keeps the committed text (what a form submits) until the commit, because writing the displayed text into the document would make the renderer take it as committed. In an editing host the preedit is text in the document, as in Chrome.
+
+**Editing hosts.** The renderer edits `contenteditable` content and fires `beforeinput` and `input` itself; see `docs/codemirror.md` for how the platform's `Selection` and the renderer's caret are kept equal.
 
 Drag and drop runs on these mouse events (`docs/clipboard.md`). Not done: `touch-action`, `pointerrawupdate`, pointer lock.
 

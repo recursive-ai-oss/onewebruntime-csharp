@@ -82,7 +82,7 @@ public sealed class HeadlessPageTests
         Assert.Equal("input:50", Log(page));
     }
 
-    [Fact(Skip = "The renderer updates its focused element after it fires blur and focusout; Chrome updates it before.")]
+    [Fact]
     public void During_blur_and_focusout_the_old_element_no_longer_matches_focus_after_a_key_move()
     {
         // Material's text field decides it is focused by asking its input whether it matches :focus when focusin or focusout arrives.
@@ -95,7 +95,7 @@ public sealed class HeadlessPageTests
         Assert.Equal("blur:false:false,focusout:false:false", Log(page));
     }
 
-    [Fact(Skip = "The renderer updates its focused element after it fires blur and focusout; Chrome updates it before.")]
+    [Fact]
     public void During_blur_and_focusout_the_old_element_no_longer_matches_focus_after_a_script_move()
     {
         const string html = "<input id=a><input id=b><script>" +
@@ -107,7 +107,7 @@ public sealed class HeadlessPageTests
         Assert.Equal("blur:false:false,focusout:false:false", Log(page));
     }
 
-    [Fact(Skip = "The renderer keeps :focus-visible in its own state and does not write MutableDocument.FocusVisible, so script sees the default (true) after a pointer press.")]
+    [Fact]
     public void Script_focus_after_a_pointer_press_and_after_a_key_follow_the_focus_visible_heuristic()
     {
         const string html = "<button id=a style='position:absolute;left:10px;top:10px;width:80px;height:30px'>a</button><button id=b style='position:absolute;left:10px;top:60px;width:80px;height:30px'>b</button><dialog id=d style='margin:0'><button id=c>c</button></dialog><script>" +
@@ -117,7 +117,7 @@ public sealed class HeadlessPageTests
         using HeadlessPage page = Pages.Open(html);
         page.Interact(i => i.ClickAt(20, 20));
         page.RunUntilIdle(0);
-        Assert.Equal("after pointer:false", Log(page));
+        Assert.Equal("a focus:false,a click:falsetrue,after pointer:false,a later:false", Log(page));
     }
 
     [Fact]

@@ -211,7 +211,7 @@ Promise.all([
         Assert.Equal(new byte[] { 0, 255, 0 }, image.Pixels.AsSpan(o, 3).ToArray());
     }
 
-    [Theory(Skip = "The renderer has no top layer yet: a modal dialog paints under a positioned, z-indexed sibling (the scrim of Material's dialog).")]
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void A_modal_dialog_paints_above_a_positioned_sibling_with_a_z_index(bool inShadowRoot)
@@ -230,7 +230,7 @@ Promise.all([
         Assert.Equal(new byte[] { 0, 255, 0 }, image.Pixels.AsSpan(o, 3).ToArray());
     }
 
-    [Theory(Skip = "The renderer does not take width and height of an svg rect from CSS (SVG 2 geometry properties); Material's checkbox mark is made that way.")]
+    [Theory]
     [InlineData("<rect style='width:20px;height:20px;fill:#00ff00'/>", "css width and height on an svg rect")]
     [InlineData("<rect width='20' height='20' style='fill:#00ff00;transform:scaleY(-1) translate(0px,-20px)'/>", "css transform on an svg rect")]
     [InlineData("<rect style='width:10px;height:20px;fill:#00ff00;transform:translate(5px,0px) rotate(0deg)'/>", "css geometry with a transform")]
@@ -251,11 +251,13 @@ Promise.all([
         p.RunUntilIdle(0);
         OneRender.Image.RgbaImage image = p.Capture();
         int left = ((10 * image.Width) + 25) * 4, right = ((10 * image.Width) + 75) * 4;
+        // Half the width is the box (green, no red), the rest is the white page (red 255); with the transform ignored the box would reach x=100.
+        Assert.Equal(0, image.Pixels[left]);
         Assert.Equal(255, image.Pixels[left + 1]);
-        Assert.NotEqual(255, image.Pixels[right]);
+        Assert.Equal(255, image.Pixels[right]);
     }
 
-    [Theory(Skip = "A transition or script change to a transform given with percentages (scaleX(50%)) does not end at the new value in the renderer; Material's linear progress bar sets its width this way.")]
+    [Theory]
     [InlineData("scaleX(50%)", "none")]
     [InlineData("scaleX(0.5)", "none")]
     [InlineData("scaleX(50%)", "scaleX(100%)")]
@@ -397,7 +399,7 @@ tab.attachShadow({mode: 'open'}).innerHTML = '<style>:host{display:inline-flex;a
         Assert.Equal(new byte[] { 0, 255, 0 }, image.Pixels.AsSpan(o, 3).ToArray());
     }
 
-    [Theory(Skip = "The renderer clips the fixed child of a z-indexed item by the item's scrolling ancestor; the same combination hides everything of Material's tab (its indicator) inside md-tabs.")]
+    [Theory]
     [InlineData("position:relative;z-index:0")]
     [InlineData("position:relative")]
     public void A_fixed_child_of_an_item_in_a_scrolling_container_is_not_clipped_by_it(string item)

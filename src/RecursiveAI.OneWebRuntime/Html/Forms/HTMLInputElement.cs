@@ -97,7 +97,7 @@ public partial class HTMLInputElement
             var t = TypeKeyword;
             return InputTypes.ModeOf(t) switch
             {
-                ValueMode.Value => RawValue(t),
+                ValueMode.Value => TextControlSync.Shown(this, RawValue(t)),
                 ValueMode.Default => GetAttribute("value") ?? string.Empty,
                 ValueMode.DefaultOn => GetAttribute("value") ?? "on",
                 _ => string.Empty,

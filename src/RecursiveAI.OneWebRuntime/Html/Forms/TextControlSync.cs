@@ -38,6 +38,13 @@ internal static class TextControlSync
         }
     }
 
+    /// <summary>
+    /// What <c>value</c> reads: during an IME composition in the control the committed text with the preedit in place, as in a browser (UI Events §5.7),
+    /// else <paramref name="committed"/>. The element keeps the committed text (what a form submits) until the composition ends.
+    /// </summary>
+    public static string Shown(HTMLElement control, string committed) =>
+        control.Ctx.CreatedInputLayout is { IsComposing: true } layout && layout.GetValueWithPreedit(control.MNode) is { } shown ? shown : committed;
+
     /// <summary>Takes the renderer's value and selection of <paramref name="control"/> into the element, without pushing them back.</summary>
     public static void Pull(HTMLElement control)
     {
@@ -58,14 +65,15 @@ internal static class TextControlSync
             }
             return;
         }
-        if (control.Ctx.CreatedInputLayout is not { } layout || layout.IsComposing || layout.GetTextValue(control.MNode) is not { } value)
+        if (control.Ctx.CreatedInputLayout is not { } layout || layout.GetTextValue(control.MNode) is not { } value)
         {
             return;
         }
         s_applying = true;
         try
         {
-            bool hasSelection = layout.TryGetTextSelection(control.MNode, out int start, out int end);
+            // A selection during a composition is in the displayed text, which the element does not hold yet.
+            bool hasSelection = layout.TryGetTextSelection(control.MNode, out int start, out int end) && !layout.IsComposing;
             switch (control)
             {
                 case HTMLInputElement input:

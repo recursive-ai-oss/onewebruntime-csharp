@@ -620,14 +620,14 @@ public sealed class InputEventTests
         env.Do(i => i.CommitComposition("你"));
         Assert.False(env.Input.IsComposing);
         Assert.Equal("你", inp.Value);
-        // The value shows the committed text only until the commit (the renderer keeps the preedit apart); compositionstart and the first
-        // update come before the value exists, and beforeinput of a composition is not cancelable.
+        // The value holds the preedit while composing, as in a browser; compositionstart and the first update come before the text exists, and
+        // beforeinput of a composition is not cancelable.
         Assert.Equal(
             [
                 "compositionstart data= value=",
-                "compositionupdate data=ni value=", "beforeinput insertCompositionText data=ni composing=True value=", "input insertCompositionText data=ni composing=True value=",
-                "compositionupdate data=你 value=", "beforeinput insertCompositionText data=你 composing=True value=", "input insertCompositionText data=你 composing=True value=",
-                "compositionupdate data=你 value=", "beforeinput insertCompositionText data=你 composing=True value=", "input insertCompositionText data=你 composing=True value=你",
+                "compositionupdate data=ni value=", "beforeinput insertCompositionText data=ni composing=True value=", "input insertCompositionText data=ni composing=True value=ni",
+                "compositionupdate data=你 value=ni", "beforeinput insertCompositionText data=你 composing=True value=ni", "input insertCompositionText data=你 composing=True value=你",
+                "compositionupdate data=你 value=你", "beforeinput insertCompositionText data=你 composing=True value=你", "input insertCompositionText data=你 composing=True value=你",
                 "compositionend data=你 value=你",
             ],
             log);
