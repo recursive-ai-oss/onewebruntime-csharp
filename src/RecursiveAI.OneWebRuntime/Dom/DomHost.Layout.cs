@@ -65,7 +65,17 @@ internal sealed partial class LayoutServices
                 _providerMade = true;
                 if (_host.Seams.Layout is { } factory && !Doc.DocumentElement.IsNull)
                 {
-                    _provider = factory.Create(Doc, _host.DocumentUrl ?? new Uri("about:blank"));
+                    try
+                    {
+                        _provider = factory.Create(Doc, _host.DocumentUrl ?? new Uri("about:blank"));
+                    }
+                    catch
+                    {
+                        // A host whose layout is not ready (its page is not made yet) says so by throwing: ask again on the next query.
+                        _providerMade = false;
+                        throw;
+                    }
+
                     _provider.Changed += OnProviderChanged;
                     _lastWidth = _provider.ViewportWidth;
                     _lastHeight = _provider.ViewportHeight;
@@ -133,7 +143,12 @@ internal sealed partial class LayoutServices
         });
     }
 
-    private void OnProviderChanged() => RequestFrame();
+    private void OnProviderChanged()
+    {
+        // The end of an input call: touch events the pointer events of this call made are sent now if no mouse event asked for them first.
+        _host.InputBridge?.FlushTouch();
+        RequestFrame();
+    }
 
     // After each task's commit: observers have something to look at when layout can answer differently than it did at the last update.
     private void AfterCommit()

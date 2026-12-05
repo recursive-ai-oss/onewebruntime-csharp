@@ -2,3 +2,9 @@
 .title { margin: 0 0 4px; font-size: 22px; font-weight: 700; }
 .sub { margin: 0 0 16px; color: #71717a; }
 .status { margin: 16px 0 0; color: #52525b; }
+#stage { display: flex; flex-direction: column; gap: 14px; }
+owr-counter-card { display: block; width: 320px; }
+tab-container { display: block; width: 420px; }
+tab-container [role="tab"] { height: 30px; padding: 0 14px; border: 1px solid #d4d4d8; border-bottom: 0; border-radius: 6px 6px 0 0; background: #f4f4f5; color: #09090b; font-size: 13px; }
+tab-container [role="tab"][aria-selected="true"] { background: #ffffff; font-weight: 700; }
+tab-container [role="tabpanel"] { padding: 10px 14px; border: 1px solid #d4d4d8; background: #ffffff; }

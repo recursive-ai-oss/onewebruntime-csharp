@@ -1,10 +1,156 @@
 # web-platform-tests status on our engine
 
-Revision `ffc4686d117de150daf1287809302e3edea82dc6`, run with `oracle wpt run --engine owr` (virtual time, the headless host). The floors are in
-`tests/wpt/floors.json`; `oracle wpt floors check|raise --report r.json --floors tests/wpt/floors.json` compares or raises them. Floors only rise.
-The checkout comes from `tools/Oracle/fetch/fetch-wpt.sh <dir>...`, which also brings `dom/common.js` (the range and traversal tests include it).
+Revision `ffc4686d117de150daf1287809302e3edea82dc6`, run with `oracle wpt run --engine owr` on the headless host (virtual time). The floors are in
+`tests/wpt/floors.json` (`oracle wpt floors check --report r.json --floors tests/wpt/floors.json`). Floors only rise.
 
-## Where the engine stands
+## First run: `dom/nodes` and `dom/events`
+
+| Directory | files | harness OK | fully passing | subtests | passed | failed | other |
+|---|---|---|---|---|---|---|---|
+| dom/events | 99 | 77 | 53 | 565 | 383 | 130 | 52 |
+| dom/events/non-cancelable-when-passive | 42 | 2 | 1 | 13 | 9 | 4 | 0 |
+| dom/events/scrolling | 61 | 6 | 4 | 21 | 8 | 2 | 11 |
+| dom/nodes | 292 | 227 | 123 | 4796 | 2178 | 1894 | 724 |
+| dom/nodes/Document-contentType/contentType | 15 | 2 | 0 | 15 | 0 | 2 | 13 |
+| dom/nodes/insertion-removing-steps | 22 | 17 | 5 | 36 | 7 | 29 | 0 |
+| dom/nodes/moveBefore | 60 | 41 | 0 | 139 | 2 | 120 | 17 |
+| **total** | 591 | 372 | 186 | 5585 | 2587 | 2181 | 817 |
+
+## Why the rest fails
+
+Grouped by cause, by the number of failing subtests (one subtest can fail for one cause only; counts are of the first failure message).
+Nearly all are members the bindings call that have no behaviour yet: the generated surface throws `PlatformMemberNotImplementedException`.
+
+| Cause | Subtests |
+|---|---|
+| `HTMLIFrameElement.contentDocument` / `contentWindow` (no child browsing contexts yet) | ~500 |
+| `Document.implementation` (`DOMImplementation`) | ~300 |
+| `createElementNS` accepts only unprefixed HTML, SVG and MathML names | ~250 |
+| `HTMLScriptElement.src` | ~245 |
+| `Element.setAttributeNS` (and the namespaced attribute family) | ~220 |
+| `Document.defaultView`, `createProcessingInstruction`, `createCDATASection`, `createAttribute(NS)`, `getElementsByTagNameNS` | ~270 |
+| `DOMParser` (XML documents) | ~70 |
+| selectors on a detached tree (needs OneHtml's live queries) | ~77 |
+| `Element.moveBefore` | ~48 |
+| `Text`, `Comment`, `Document` constructors | ~55 |
+| harness completion missing: `Document.currentScript` unimplemented (107 files), XHTML test files unparsed (14), allocation limit (7) | files |
+
+The DOM behaviour belongs to the DOM unit; the iframe and browsing-context members to the navigation work.
+
+## `custom-elements`, `shadow-dom` and the template element
+
+Run with `oracle wpt run --engine owr` on the headless host (virtual time), at the same revision. The checkout needs `html/resources` and
+`wai-aria/scripts` besides the directories (`fetch-wpt.sh` fetches both with the harness files). Numbers are in `tests/wpt/floors.json`.
+
+| Directory | files | harness OK | fully passing | subtests | passed | failed | other |
+|---|---|---|---|---|---|---|---|
+| custom-elements | 193 | 164 | 74 | 4038 | 1313 | 2611 | 114 |
+| shadow-dom | 313 | 267 | 106 | 15271 | 14415 | 814 | 42 |
+| html/semantics/scripting-1/the-template-element | 69 | 64 | 11 | 814 | 300 | 513 | 1 |
+
+### Why the rest fails
+
+`custom-elements` (counts are failing subtests):
+
+| Cause | Subtests |
+|---|---|
+| `custom-elements/registries`: scoped registries (`new CustomElementRegistry()`, `initialize`, `ShadowRoot.customElementRegistry`) | ~2100 |
+| child browsing contexts: `HTMLIFrameElement.contentDocument`, `contentWindow`, `srcdoc` (the adopted, connected, disconnected and reaction tests that move nodes between documents) | ~600 |
+| a customized built-in made with `new` has no `is` value, so its clone is a plain element (OneHtml sets it when constructing for script) | ~110 |
+| testdriver `get_computed_role` / `get_computed_label` (accessibility tree queries) | ~90 |
+| `ElementInternals.setFormValue` test needs form submission into a frame | ~55 |
+| style declaration writes do not enqueue `attributeChanged` (`reactions/CSSStyleDeclaration`) | ~24 |
+| `FrozenArray` results are not frozen (`ariaControlsElements` and the other element lists) | 7 |
+| `behaviors` (`HTMLSubmitButtonBehavior`, tentative) | ~25 |
+
+`shadow-dom`:
+
+| Cause | Subtests |
+|---|---|
+| `reference-target` (tentative; `shadowrootreferencetarget`) | ~450 |
+| `HTMLIFrameElement.contentWindow` in the `untriaged` tests | ~50 |
+| `elementFromPoint` / `elementsFromPoint` on a shadow root (the pinned IDL has them on `Document` only) | 41 |
+| `:focus` on shadow hosts and focus delegation (`delegatesFocus`) in the cascade and focus algorithm | ~45 |
+| `focus-navigation/reading-flow` (tentative) | ~60 |
+| `accesskey` (needs testdriver actions) | ~50 |
+| relatedTarget is not cleared after dispatch when it was retargeted into a shadow tree | ~12 |
+| `DOMParser` constructor, `Document.parseHTMLUnsafe` | ~15 |
+| `HTMLSelectElement.remove()` with no argument (the generator drops the `ChildNode` overload the select redeclares) | 388 (3 files) |
+
+`the-template-element`: the `template-for` directory (an experimental patching proposal, ~480 subtests) and iframe-based tests make up
+nearly all of the failures. Host-including ancestors of a template's content are not rejected by `appendChild` (OneHtml).
+
+The nested shadow tree trace (`testdata/oracle/shadow-nested`) matches Chrome for Testing 156 step for step (event order and paths,
+composedPath, slot assignment, slotchange, focus delegation, activation, manual assignment) with one difference: Chrome marks the
+`slotchange` event it fires as trusted and the mutable layer's is not.
+
+## Structured clone, CSSOM style accessors and WebIDL bindings
+
+Same revision. "Before" is the tree before structured clone through the engine, the style accessors and collection iteration (same package pins);
+"now" is the current tree. Columns: files, harness OK, fully passing, subtests, passed, failed, other (timeouts and harness errors).
+
+| Directory | before | now |
+|---|---|---|
+| css/cssom | 266 / 244 / 71 / 3858 / 554 / 3267 / 37 | 266 / 245 / 127 / 3858 / 2458 / 1363 / 37 |
+| html/infrastructure/safe-passing-of-structured-data | 28 / 15 / 0 / 80 / 8 / 60 / 12 | 28 / 15 / 0 / 80 / 15 / 53 / 12 |
+| webidl | 46 / 37 / 18 / 308 / 209 / 81 / 18 | 46 / 38 / 19 / 325 / 222 / 85 / 18 |
+
+Floors for these three areas are the "now" numbers (files fully passing, subtests passed).
+
+Why the rest fails:
+
+- **css/cssom.** Most of the ~1360 failures are `getComputedStyle` of positioned elements: `top`/`bottom` resolve to `%`, `calc()` or `auto` instead of
+  used pixel values (the resolved-value rules for positioned boxes belong to layout), about 750 subtests. Others: `@import` layer/media tests time out,
+  `CSSFontFeatureValuesRule` and `CSSCounterStyleRule` have no behaviour, `CSS.supports` edge cases.
+- **safe-passing-of-structured-data.** `Worker` and `SharedWorker` constructors are not implemented (18 and the nested-worker files),
+  `WebAssembly` is not defined, `createImageBitmap` and `ImageData` structured clone are missing, `history.pushState` does not reject
+  `SharedArrayBuffer` payloads. The `messagechannel` and blob-data files stop at harness errors for the same reasons.
+- **webidl.** Tests that need a child browsing context (`HTMLIFrameElement.contentWindow`, about 43), `Animation` constructor, and
+  `SharedArrayBuffer` constructors; `Error.stack` is not a string on some host errors.
+
+## Handler attributes, CSS namespace, geometry
+
+| Directory | files | harness OK | fully passing | subtests | passed | failed | other |
+|---|---|---|---|---|---|---|---|
+| html/webappapis/scripting/events | 47 | 35 | 19 | 119 | 71 | 42 | 6 |
+| css/css-conditional | 232 | 191 | 13 | 2796 | 1861 | 927 | 8 |
+| css/geometry | 28 | 27 | 19 | 720 | 654 | 66 | 0 |
+| css/cssom | 266 | 248 | 130 | 3890 | 2498 | 1356 | 36 |
+
+Known reasons: the `event-handler-attributes-*` and `event-handler-all-global-events` files load `/resources/WebIDLParser.js`, which the WPT
+server builds from `resources/webidl2` and the pinned checkout does not contain, so they end in an unhandled rejection; files that need
+child browsing contexts (`compile-event-handler-settings-objects`, `onerroreventhandler`, the frameset files) wait on iframes; css-conditional
+container-query and `@supports` subtests mostly need layout-dependent or animation behaviour; CSS Typed OM is covered in `typed-om.md`.
+Reftests that never clear `reftest-wait` on this host fall into four groups: animation APIs (`getAnimations`, `animate`), view transitions
+(`startViewTransition` is not supported), `canvas.getContext`, and `img` load events (the default image seam never loads an image); iframes
+make up the rest.
+
+
+## Mutable layer adoption: XML, form state, element sheets, registered properties
+
+Run on the headless host with `oracle wpt run --engine owr`, revision `ffc4686d117de150daf1287809302e3edea82dc6`. Floors for the areas below are in
+`tests/wpt/floors.json`; `css/cssom`, `dom/nodes`, `custom-elements` and `html/webappapis/dynamic-markup-insertion` rose.
+
+| Directory | files | harness OK | fully passing | subtests | passed | failed | other |
+|---|---|---|---|---|---|---|---|
+| domparsing | 90 | 67 | 30 | 2127 | 428 | 1541 | 158 |
+| html/semantics/forms | 529 | 449 | 234 | 5257 | 3566 | 936 | 755 |
+| css/css-properties-values-api | 110 | 106 | 14 | 1029 | 504 | 525 | 0 |
+| css/cssom | 266 | 249 | 135 | 3895 | 2518 | 1341 | 36 |
+| dom/nodes | 389 | 330 | 224 | 6302 | 4627 | 927 | 748 |
+| custom-elements | 193 | 164 | 78 | 4067 | 3098 | 829 | 140 |
+| html/webappapis/dynamic-markup-insertion | 159 | 101 | 71 | 329 | 84 | 91 | 154 |
+
+The forms run before the change (same engine without the node-held value model): 228 files fully passing, 3558 subtests.
+
+Known reasons: `domparsing` fails mostly on the `tentative/` stream and positional-insertion methods (`CharacterData.beforeHTML`,
+`Element.appendHTML` and the like are not implemented) and on `parseFromString` URL-base files that need history and iframes; the
+XML and XHTML files (`DOMParser-parseFromString-xml*`, `XMLSerializer`, `innerhtml-0*.xhtml`, `insert_adjacent_html-xhtml`,
+`xml-serialization.xhtml`) pass except `createContextualFragment` in an XHTML document (the `html`/`head`/`body` stripping) and
+`innerhtml-05.xhtml` (needs an iframe). `css-properties-values-api` fails mostly because `Element.animate` is not implemented (199) and on
+`calc()` font-relative unit tests of the cascade. `forms` timeouts are the `select-event`, form submission navigation and picker files.
+
+## DOM node model, ranges, traversal and dynamic markup insertion
 
 Totals include sub-directories. "Other" is timeout, crash or harness error.
 
@@ -19,7 +165,7 @@ Totals include sub-directories. "Other" is timeout, crash or harness error.
 | html/webappapis/dynamic-markup-insertion | 159 | 101 | 73 | 329 | 86 | 88 | 155 |
 | html/semantics/scripting-1 | 504 | 334 | 107 | 2624 | 788 | 1490 | 346 |
 
-## Why the rest fails
+### Why the rest fails
 
 By subtests, from each run's first failure message.
 
@@ -49,10 +195,10 @@ By subtests, from each run's first failure message.
 
 **html/semantics/scripting-1:** `template-for` (6 of 47 files pass: the feature is not implemented), `<template>` parsing tests that read `iframe` documents, and test files that need navigation.
 
-## Run next
+### Run next
 
 The directories named for the public testharness run: `dom/nodes`, `dom/ranges`, `dom/traversal`, `html/webappapis/dynamic-markup-insertion`, `html/semantics/scripting-1`, `custom-elements/registries`.
 
-## C#-data-driven tests
+### C#-data-driven tests
 
 url 896/896, URL setters 278/278 and toascii 87/87 (see `docs/url-streams-files.md`).

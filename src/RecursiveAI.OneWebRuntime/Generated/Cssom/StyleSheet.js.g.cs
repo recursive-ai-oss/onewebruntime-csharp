@@ -25,7 +25,7 @@ internal static class StyleSheetJs
         created = iface;
         Binder.Attribute(realm, iface, "type", self => Out.Str(((StyleSheet)self.Target).Type), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "href", self => (((StyleSheet)self.Target).Href is { } x1 ? Out.Str(x1) : JsValue.Null), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "ownerNode", self => (((StyleSheet)self.Target).OwnerNode is { } x2 ? JsUnions.O1(realm, x2) : JsValue.Null), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "ownerNode", self => (((StyleSheet)self.Target).OwnerNode is { } x2 ? JsUnions.O6(realm, x2) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "parentStyleSheet", self => (((StyleSheet)self.Target).ParentStyleSheet is { } x3 ? Out.Platform(realm, x3) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "title", self => (((StyleSheet)self.Target).Title is { } x4 ? Out.Str(x4) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "media", self => Out.Platform(realm, ((StyleSheet)self.Target).Media), (self, value) => { var target = Out.Platform(realm, ((StyleSheet)self.Target).Media); if (target.AsObject is { } forwardTo) { realm.Js.Set(forwardTo, "mediaText", value); } }, JsExtendedAttributes.None);
