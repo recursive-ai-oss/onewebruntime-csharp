@@ -8,8 +8,12 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <PackageReference Include="RecursiveAI.OneEcma" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.Generators/RecursiveAI.OneWebRuntime.Generators.csproj" />
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime/RecursiveAI.OneWebRuntime.csproj" />
+    <ProjectReference Include="../OneWebRuntime.Generators.Sample/OneWebRuntime.Generators.Sample.csproj" />
   </ItemGroup>
 </Project>

@@ -1,0 +1,6 @@
+<Project>
+  <ItemGroup>
+    <!-- The generator tells its inputs apart by this metadata on AdditionalFiles. -->
+    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="OwrKind" />
+  </ItemGroup>
+</Project>
