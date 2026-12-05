@@ -1030,7 +1030,6 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
 
     /// <summary>The IDL operation <c>getSelection</c>.</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Selection? GetSelection();
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Selection? GetSelection() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.GetSelection");
 
     /// <summary>The IDL operation <c>reportError</c>.</summary>
     public virtual partial void ReportError(object? e);

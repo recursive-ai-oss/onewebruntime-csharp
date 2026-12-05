@@ -55,6 +55,38 @@ internal sealed partial class DomHost : IDisposable
         }
     }
 
+    /// <summary>
+    /// Activates the event handler content attributes of every element already in the tree (HTML §8.1.8.1), for a document that was parsed
+    /// before it had a script environment. Later attributes arrive through the mutation hooks.
+    /// </summary>
+    internal void ActivateHandlerAttributes()
+    {
+        for (var n = Document.Root; !n.IsNull; n = NextInTree(n, Document.Root))
+        {
+            ActivateHandlerAttributes(n);
+        }
+    }
+
+    /// <summary>
+    /// Activates the event handler content attributes of one element that arrived without attribute changes (a node of a parsed fragment, a
+    /// clone): the handler its attribute describes, unless the element already has one. Does nothing for a document without a window.
+    /// </summary>
+    internal void ActivateHandlerAttributes(MutableNode n)
+    {
+        if (DefaultView is null || n.Kind != NodeKind.Element || n.Namespace is not (ElementNamespace.Html or ElementNamespace.Svg))
+        {
+            return;
+        }
+        foreach (MutableAttr a in n.Attributes)
+        {
+            if (a.Namespace == AttributeNamespace.None && a.LocalName.Length > 2 && a.LocalName.StartsWith("on", StringComparison.Ordinal)
+                && EventHandlerNames.IsContentAttribute(a.LocalName, n.LocalName) && Wrap(n) is Element element)
+            {
+                EventHandlerAdapter.ContentAttributeChanged(element, a.LocalName[2..], a.Value, keepExisting: true);
+            }
+        }
+    }
+
     /// <summary>The activation behaviour shared by every invoker button of the document.</summary>
     internal Html.InvokerActivation Invokers { get; }
 

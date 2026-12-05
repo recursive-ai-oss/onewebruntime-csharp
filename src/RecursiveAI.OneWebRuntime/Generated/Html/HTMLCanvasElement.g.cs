@@ -38,7 +38,6 @@ public partial class HTMLCanvasElement : HTMLElement
 
     /// <summary>The behaviour of <c>Width</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial uint WidthCore { get; set; }
-    protected virtual partial uint WidthCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLCanvasElement.Width"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLCanvasElement.Width"); }
 
     /// <summary>The IDL attribute <c>height</c>.</summary>
     public uint Height
@@ -60,7 +59,6 @@ public partial class HTMLCanvasElement : HTMLElement
 
     /// <summary>The behaviour of <c>Height</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial uint HeightCore { get; set; }
-    protected virtual partial uint HeightCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLCanvasElement.Height"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLCanvasElement.Height"); }
 
     /// <summary>The IDL operation <c>toDataURL</c>.</summary>
     public virtual partial string ToDataURL(string type, object? quality);
