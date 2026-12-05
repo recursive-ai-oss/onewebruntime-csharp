@@ -341,19 +341,26 @@ public partial class MouseEvent
         _movementY = y;
     }
 
+    /// <summary>
+    /// A coordinate as script reads it. Pointer events keep the fractions of the device position, except <c>click</c>, <c>auxclick</c> and
+    /// <c>contextmenu</c>; every other mouse event class reports whole CSS pixels, rounded down (observed in Chrome, for events the user
+    /// agent raises and for constructed ones alike; UI Events leaves it open and WPT accepts either).
+    /// </summary>
+    private double Coord(double value) => this is PointerEvent && Payload.Type is not ("click" or "auxclick" or "contextmenu") ? value : Math.Floor(value);
+
     private bool IsMoveType => Payload.Type is "pointermove" or "mousemove" or "pointerrawupdate";
 
     /// <summary>Implements <c>screenX</c>: the viewport position plus the window's place on the screen the host gives (CSSOM View §4).</summary>
-    public virtual partial double ScreenX => Mouse.ScreenX;
+    public virtual partial double ScreenX => Coord(Mouse.ScreenX);
 
     /// <summary>Implements <c>screenY</c>.</summary>
-    public virtual partial double ScreenY => Mouse.ScreenY;
+    public virtual partial double ScreenY => Coord(Mouse.ScreenY);
 
     /// <summary>Implements <c>clientX</c>: the position in the viewport in CSS pixels, fractions kept (<c>double</c>, as current browsers and the drafts have it).</summary>
-    public virtual partial double ClientX => Mouse.ClientX;
+    public virtual partial double ClientX => Coord(Mouse.ClientX);
 
     /// <summary>Implements <c>clientY</c>.</summary>
-    public virtual partial double ClientY => Mouse.ClientY;
+    public virtual partial double ClientY => Coord(Mouse.ClientY);
 
     /// <summary>Implements <c>layerX</c> (legacy): the same as the page coordinate.</summary>
     public virtual partial int LayerX => (int)PageX;
@@ -389,10 +396,10 @@ public partial class MouseEvent
     public virtual partial EventTarget? RelatedTarget => Resolve(((H.MouseEvent)Inner).RelatedTarget, Host) ?? (Inner.IsDispatching ? null : _related);
 
     /// <summary>Implements <c>pageX</c> (CSSOM View §9): the client position plus the viewport's scroll offset.</summary>
-    public virtual partial double PageX => Mouse.ClientX + (Host?.Services.Provider?.ViewportScrollX ?? 0);
+    public virtual partial double PageX => Coord(Mouse.ClientX + (Host?.Services.Provider?.ViewportScrollX ?? 0));
 
     /// <summary>Implements <c>pageY</c>.</summary>
-    public virtual partial double PageY => Mouse.ClientY + (Host?.Services.Provider?.ViewportScrollY ?? 0);
+    public virtual partial double PageY => Coord(Mouse.ClientY + (Host?.Services.Provider?.ViewportScrollY ?? 0));
 
     /// <summary>Implements <c>x</c>: the same as <c>clientX</c>.</summary>
     public virtual partial double X => ClientX;
@@ -404,10 +411,10 @@ public partial class MouseEvent
     /// Implements <c>offsetX</c> (CSSOM View §9): while the event is dispatching, the position relative to the padding edge of the
     /// target element; otherwise (and for a target that is not an element) the page position.
     /// </summary>
-    public virtual partial double OffsetX => Inner.IsDispatching && Target is Element el && Host?.Services.Provider is not null ? ClientX - (el.GetBoundingClientRect().Left + el.ClientLeft) : PageX;
+    public virtual partial double OffsetX => Inner.IsDispatching && Target is Element el && Host?.Services.Provider is not null ? Coord(ClientX - (el.GetBoundingClientRect().Left + el.ClientLeft)) : PageX;
 
     /// <summary>Implements <c>offsetY</c>.</summary>
-    public virtual partial double OffsetY => Inner.IsDispatching && Target is Element el && Host?.Services.Provider is not null ? ClientY - (el.GetBoundingClientRect().Top + el.ClientTop) : PageY;
+    public virtual partial double OffsetY => Inner.IsDispatching && Target is Element el && Host?.Services.Provider is not null ? Coord(ClientY - (el.GetBoundingClientRect().Top + el.ClientTop)) : PageY;
 
     /// <summary>Implements <c>movementX</c>: for a <c>pointermove</c> or <c>mousemove</c> the distance from the previous one; 0 for other types.</summary>
     public virtual partial double MovementX => IsMoveType || !Payload.IsTrusted ? _movementX : 0;

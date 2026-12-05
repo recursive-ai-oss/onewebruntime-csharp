@@ -42,6 +42,10 @@
       "filesFullyPassing": 11,
       "subtestsPassed": 300
     },
+    "html/user-activation": {
+      "filesFullyPassing": 1,
+      "subtestsPassed": 4
+    },
     "html/webappapis/dynamic-markup-insertion": {
       "filesFullyPassing": 64,
       "subtestsPassed": 66
@@ -50,9 +54,21 @@
       "filesFullyPassing": 19,
       "subtestsPassed": 71
     },
+    "pointerevents": {
+      "filesFullyPassing": 98,
+      "subtestsPassed": 1207
+    },
     "shadow-dom": {
       "filesFullyPassing": 106,
       "subtestsPassed": 14416
+    },
+    "touch-events": {
+      "filesFullyPassing": 6,
+      "subtestsPassed": 618
+    },
+    "uievents": {
+      "filesFullyPassing": 37,
+      "subtestsPassed": 111
     },
     "webidl": {
       "filesFullyPassing": 19,
