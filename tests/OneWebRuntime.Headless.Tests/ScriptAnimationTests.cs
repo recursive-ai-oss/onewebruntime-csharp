@@ -251,8 +251,10 @@ Promise.all([
         p.RunUntilIdle(0);
         OneRender.Image.RgbaImage image = p.Capture();
         int left = ((10 * image.Width) + 25) * 4, right = ((10 * image.Width) + 75) * 4;
+        // Half the width is the box (green, no red), the rest is the white page (red 255); with the transform ignored the box would reach x=100.
+        Assert.Equal(0, image.Pixels[left]);
         Assert.Equal(255, image.Pixels[left + 1]);
-        Assert.NotEqual(255, image.Pixels[right]);
+        Assert.Equal(255, image.Pixels[right]);
     }
 
     [Theory]
