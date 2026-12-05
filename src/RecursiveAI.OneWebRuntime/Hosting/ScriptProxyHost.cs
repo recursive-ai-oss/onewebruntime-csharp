@@ -565,6 +565,11 @@ internal sealed class ScriptProxyHost(ScriptingContext context) : JsProxyHost
         {
             return default!;
         }
+        // A union type: the first member type that accepts the value holds it (the default value of the struct says how to build one).
+        if (t.IsValueType && default(T) is IUnionValue union && !v.IsNullish && union.FromScript(new UnionMemberConverter(this), v) is { } made)
+        {
+            return (T)made;
+        }
         throw new NotSupportedException("A proxy cannot convert a script value (" + Js.Describe(v) + ") to " + t.FullName + "; use JsValue, a primitive, a platform object type, a list of those or a Task of those.");
     }
 
@@ -634,4 +639,22 @@ internal static class EventArgsFactory<TArgs>
 {
     /// <summary>Set by <see cref="Proxies.JsEventArgs.Register{TArgs}"/>.</summary>
     public static Func<JsHandle, TArgs>? Create;
+}
+
+/// <summary>Lets a union type try its member types in order on a script value (see <see cref="IUnionValue.FromScript"/>).</summary>
+internal sealed class UnionMemberConverter(ScriptProxyHost host) : IUnionConverter
+{
+    public bool TryConvert<T>(object? raw, out T value)
+    {
+        try
+        {
+            value = host.Convert<T>(raw);
+            return true;
+        }
+        catch (Exception e) when (e is NotSupportedException or InvalidCastException or ArgumentException or InvalidOperationException or FormatException)
+        {
+            value = default!;
+            return false;
+        }
+    }
 }

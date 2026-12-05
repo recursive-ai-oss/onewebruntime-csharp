@@ -172,7 +172,7 @@ internal sealed partial class ProxyMapper
     // (a scale returns undefined for what it does not know). An explicit argument for it is ignored.
     private static bool IsErased(TypeParameter tp) => tp.Default is KeywordType { Name: "never" };
 
-    private static CsT ErasedParameter() => new CsT { Text = "", IsNullish = true };
+    private static CsT ErasedParameter() => new CsT { Text = JsValueText, IsNullish = true };
 
     private CsT DeclRef(Symbol sym, List<TsType> args, TypeCtx ctx)
     {
@@ -685,6 +685,48 @@ internal sealed partial class ProxyMapper
         _result.Stats.Members++;
         if (m.Fallback || m.Type != null && m.Type.Fallback || m.Params.Any(p => p.Type.Fallback)) _result.Stats.Fallback++;
         else _result.Stats.Typed++;
+        AddCallbackOverload(d, m, what);
+    }
+
+    private const string UnionPrefix = "global::RecursiveAI.OneWebRuntime.Union<";
+
+    // Rule: a C# lambda converts to a delegate type but not to a union that has a delegate among its members, so a method whose parameter is such a
+    // union (d3's `attr(name, value: string | number | ((d, i, nodes) => string | number))`) also gets an overload that takes the delegate alone.
+    private void AddCallbackOverload(CsDecl d, CsMember m, string what)
+    {
+        if (m.Kind != CsMemberKind.Method) return;
+        for (int i = 0; i < m.Params.Count; i++)
+        {
+            string text = m.Params[i].Type.Text.TrimEnd('?');
+            if (!text.StartsWith(UnionPrefix, StringComparison.Ordinal) || !text.EndsWith(">", StringComparison.Ordinal)) continue;
+            string inner = text.Substring(UnionPrefix.Length, text.Length - UnionPrefix.Length - 1);
+            string? func = null;
+            int depth = 0, start = 0;
+            for (int k = 0; k <= inner.Length && func == null; k++)
+            {
+                if (k < inner.Length && inner[k] == '<') depth++;
+                else if (k < inner.Length && inner[k] == '>') depth--;
+                else if (k == inner.Length || inner[k] == ',' && depth == 0)
+                {
+                    string part = inner.Substring(start, k - start).Trim();
+                    if (part.StartsWith("global::System.Func<", StringComparison.Ordinal) || part.StartsWith("global::System.Action<", StringComparison.Ordinal)) func = part;
+                    start = k + 1;
+                }
+            }
+            if (func == null) continue;
+            var clone = new CsMember
+            {
+                Kind = m.Kind, Name = m.Name, JsName = m.JsName, Type = m.Type, TypeParams = new List<string>(m.TypeParams), Static = m.Static, ReadOnly = m.ReadOnly,
+                HidesInherited = m.HidesInherited, AsTask = m.AsTask, Doc = m.Doc, Fallback = m.Fallback, Deprecated = m.Deprecated, Module = m.Module, JsClass = m.JsClass,
+            };
+            for (int j = 0; j < m.Params.Count; j++)
+            {
+                var p = m.Params[j];
+                clone.Params.Add(new CsParam { Name = p.Name, Type = j == i ? new CsT { Text = p.Type.Text.EndsWith("?", StringComparison.Ordinal) ? func + "?" : func, Fallback = p.Type.Fallback, Nullable = p.Type.Text.EndsWith("?", StringComparison.Ordinal) } : p.Type, Optional = p.Optional, Rest = p.Rest });
+            }
+            AddMember(d, clone, what);
+            return;
+        }
     }
 
     /// <summary>What C# overload resolution tells apart: static-ness, method type-parameter count and parameter types, with method type parameters renumbered.</summary>

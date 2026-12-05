@@ -398,6 +398,13 @@ internal sealed partial class ProxyMapper
             var pt = p.Rest ? MapRestType(p.Type, local) : MapType(p.Type, local);
             // Rule: a callback parameter named `event` that has no C# type of its own (d3's `event: any`, or the conditional `EventOf<Source, GElement>`
             // that picks the DOM event interface by event name) is the platform's `Event`; a handler casts it to the interface it expects.
+            // Rule: a callback parameter typed as a list or an array-like of one element type (d3's `nodes: ArrayLike<GElement>`) is the list: a script
+            // array converts to a C# list of the platform's types, and the array-like proxy would add nothing a handler can use.
+            if (pt.Text.StartsWith("global::RecursiveAI.OneWebRuntime.Union<global::System.Collections.Generic.IReadOnlyList<", StringComparison.Ordinal) && pt.Text.Contains(">, ArrayLike<", StringComparison.Ordinal) && pt.Text.EndsWith(">>", StringComparison.Ordinal))
+            {
+                int at = pt.Text.IndexOf(">, ArrayLike<", StringComparison.Ordinal);
+                pt = new CsT { Text = pt.Text.Substring("global::RecursiveAI.OneWebRuntime.Union<".Length, at + 1 - "global::RecursiveAI.OneWebRuntime.Union<".Length), Fallback = pt.Fallback };
+            }
             if (p.Name == "event" && pt.Text == JsValueText) pt = CsT.Of("global::RecursiveAI.OneWebRuntime.Dom.Event");
             ps.Add(pt);
         }
