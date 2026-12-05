@@ -85,6 +85,16 @@ The sample (`samples/VueApp`) names `vue` 3.5.47 in a `<JsPackage>` item; the bu
 - **web-platform-tests**, at the revision pinned in `fetch-wpt.sh`, under the 3-Clause BSD License (`LICENSE.md` in the checkout; Copyright web-platform-tests contributors). Test files run on the engine; none is copied into this repository except the four unmodified harness files in `testdata/wpt-resources/` (testharness.js, testharnessreport.js, testdriver.js, testdriver-actions.js, with their `LICENSE.md`), which the headless host's tests run.
 - **Fonts** listed with URLs and SHA-256 in `fonts.tsv`: Liberation 2.1.5 (SIL Open Font License 1.1), Carlito and Caladea (SIL Open Font License 1.1), Noto Sans Symbols 2 (SIL Open Font License 1.1). Used only so Chrome lays text out with the same fonts as our renderer.
 
+## npm packages the router sample runs (`samples/RouterApp.Elements/`)
+
+Not in the repository: the sample's build fetches them from the npm registry at the versions and integrity values in `samples/RouterApp.Elements/onewebruntime.lock.json` and embeds the converted modules in the sample's assembly. They are inputs to the sample and are not part of the library's packages. React, React DOM and the `@types` packages are the ones listed under the React sample.
+
+- **react-router** (8.5.3): MIT License, Copyright (c) React Training LLC 2015-2019, Copyright (c) Remix Software Inc. 2020-2021.
+- **@remix-run/route-pattern** (0.22.1): MIT License, Copyright (c) 2025 Shopify Inc.
+- **cookie-es** (3.1.1): MIT License, Copyright (c) Pooya Parsa <pooya@pi0.io>.
+
+Each package's licence text is the standard MIT text printed for the React sample below; it ships inside the package the build downloads.
+
 ## npm packages the React sample runs (`samples/ReactApp.Elements/`)
 
 These packages are not in the repository: the sample's build fetches them from the npm registry at the versions and integrity values in `samples/ReactApp.Elements/onewebruntime.lock.json` and embeds the converted modules in the sample's assembly. They are inputs to the sample and are not part of the library's packages.
