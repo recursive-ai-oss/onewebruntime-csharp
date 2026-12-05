@@ -15,7 +15,7 @@ var factory = new OneRenderLayoutFactory { ViewportWidth = 800, ViewportHeight =
 var host = new WebHost { Layout = factory, /* clock, scheduler, ... */ };
 ```
 
-When the host resizes the viewport (`OneRenderLayoutProvider.Resize`), the next rendering update fires `resize` at the window and runs the observers. When the host changes the page in a way the document cannot see (a wheel scroll through `Page`), `Touched()` asks for a rendering update.
+When the host resizes the viewport (`OneRenderLayoutProvider.Resize`) or changes the device pixel ratio (`SetDevicePixelRatio`), the page raises `ViewportChanged`; the provider updates the `MediaEnvironment` at once, so `matchMedia` lists and `innerWidth`, `innerHeight` and `devicePixelRatio` agree inside the same task, and the next rendering update fires `resize` at the window (only when the size changed; a ratio change alone fires none) and runs the observers. When the host changes the page in a way the document cannot see (a wheel scroll through `Page`), `Touched()` asks for a rendering update.
 
 ## What is implemented
 
@@ -32,7 +32,7 @@ When the host resizes the viewport (`OneRenderLayoutProvider.Resize`), the next 
 
 ### Scrolling
 
-Scrolling is instant whatever `behavior` says, so the `Task<ScrollResult>` the scroll methods return is complete when they return and `Interrupted` is false. A scroll that changes a position queues a `scroll` event for the target (the document, bubbling to the window, for the root element and the viewport; the element, not bubbling, otherwise). The events, and `scrollend` after them, are fired in the "run the scroll steps" of the next rendering update, in that order, once per target however many times it moved. Positions the host changed behind the document's back are noticed at the same step for the viewport and for elements script has scrolled or asked about.
+Scrolling is instant whatever `behavior` says, so the `Task<ScrollResult>` the scroll methods return is complete when they return and `Interrupted` is false. A scroll that changes a position queues a `scroll` event for the target (the document, bubbling to the window, for the root element and the viewport; the element, not bubbling, otherwise). The layout engine keeps the queue: the provider turns on its deferral (`DeferScrollEvents`), so no scroll fires inside the call that moved a position, whoever made the move (script, the host's wheel or keys through `Page`, a viewport resize that clamps a position). The events are fired by the "run the scroll steps" of the next rendering update (`DispatchPendingScrollEvents`), in the order they were queued, one `scroll` and one `scrollend` per target however many times it moved. Offsets are snapped to device pixels, clamped and scroll-snapped by the engine; `scrollIntoView` is the engine's too (`scroll-margin`, `scroll-padding` apply), always with instant behavior.
 
 `scrollIntoView` implements the alignment algorithm of CSSOM View for `block` and `inline` `start`, `center`, `end` and `nearest`, through every scroll container above the element and then the viewport. Horizontal writing mode only. Quirks mode (where the body is the scrolling element) is not told apart.
 
@@ -50,28 +50,28 @@ A frame is requested from the host scheduler when an observer starts observing, 
 
 ### Resize Observer details
 
-Sizes are the first box's: the content box is the border box less border and padding, and less a classic scroll bar. A non-replaced inline element, an element with `display: none` and a detached one are 0 by 0. Initial observation sizes are 0 by 0, so an element is reported on the first update unless it is empty. The device-pixel content box is the content size times the device pixel ratio, rounded.
+Sizes are the engine's (`GetResizeObservation`): the content box is the border box less border and padding, and less a classic scroll bar. A non-replaced inline element, an element with `display: none` and a detached one are 0 by 0. Initial observation sizes are 0 by 0, so an element is reported on the first update unless it is empty. The device-pixel content box is snapped to whole device pixels by position, as the engine does.
 
 ### Intersection Observer details
 
-The intersection is computed along the flat-tree ancestor chain (not the containing block chain: an absolutely positioned element clipped by a non-ancestor containing block is the difference). An ancestor clips when its computed `overflow` is not `visible` on an axis, to its padding box on that axis, grown by `scrollMargin`. The root rectangle is the viewport, or an element root's content area when it clips (else its border box), grown by `rootMargin`. A target outside an element root never intersects. `delay` and `trackVisibility` are stored; visibility is not tracked, so `isVisible` is false. `time` is the monotonic time of the rendering update.
+The engine computes the intersection (`ComputeIntersection`): the target's box is clipped along the containing block chain (an absolutely positioned element is not cut by the overflow of an ancestor that is not its containing block; `overflow`, `overflow-clip-margin`, `contain: paint`, `clip-path` and `clip` clip), each clip grown by `scrollMargin`, then by the root rectangle grown by `rootMargin`. The implicit root rectangle is the viewport less classic scroll bars, as in Chrome. Percentages of `rootMargin` are resolved by the provider against the root's client width (left and right) and height (top and bottom), as observed in Chrome (`testdata/oracle/io-margin`); the engine resolves all of them against the width. A target outside an element root never intersects. `delay` and `trackVisibility` are stored; visibility is not tracked, so `isVisible` is false. `time` is the monotonic time of the rendering update.
 
 ## Known gaps
 
-- `checkVisibility` honours box existence only: `checkOpacity`, `checkVisibilityCSS`, `opacityProperty`, `visibilityProperty` and `contentVisibilityAuto` need computed style from the layout engine.
+- `checkVisibility` is the engine's: box existence, `content-visibility`, `opacity: 0`, `visibility`; it is not told apart from `contentVisibilityAuto` skipping that the engine does not report as skipped.
 - `getBoxQuads`, `convertQuadFromNode` and friends, `Range.getClientRects/getBoundingClientRect` and `Text.getBoxQuads` are not implemented (they throw "not implemented").
 - `CaretPosition.getClientRect()` is null.
 - `scrollParent` is not implemented. `currentCSSZoom` is not implemented.
 - `DOMRect` setters, `DOMMatrix`, `DOMPoint`, `DOMQuad` have no behaviour yet.
-- Smooth scrolling, scroll snap, `scroll-padding`, `scroll-margin`, `scroll-behavior`, and vertical and right-to-left writing modes in `scrollIntoView`.
+- Smooth scrolling (the engine supports it on the host clock; the web API always scrolls instantly) and vertical and right-to-left writing modes in `scrollIntoView`.
 
 ## Comparison with Chrome for Testing
 
-`tools/Oracle` has a `layout` command: `oracle layout --probe testdata/oracle/layout-queries/probe.json --out <dir>`. It loads the fixture on Chrome for Testing and on our engine, runs the same scroll steps, and after each step reads the same numbers (rectangle, client rect count, `offsetParent`, offset, client and scroll metrics, `elementFromPoint` and `elementsFromPoint` at the element's centre; window scroll and size; root client and scroll size) by script in Chrome and by the C# API here, then compares them value by value (0.01 px). Our run uses `ScrollbarMode.Hidden` because the Chrome run has no scroll bars.
+`tools/Oracle` has a `layout` command: `oracle layout --probe testdata/oracle/layout-queries/probe.json --out <dir>`. It loads the fixture on Chrome for Testing and on our engine, runs the same scroll steps, and after each step reads the same numbers (rectangle, client rect count, `offsetParent`, offset, client and scroll metrics, `elementFromPoint` and `elementsFromPoint` at the element's centre; window scroll and size; root client and scroll size) by script in Chrome and by the C# API here, then compares them value by value (0.01 px). Our run uses `ScrollbarMode.Hidden` because the Chrome run has no scroll bars. Each step also compares the device-pixel content box (Resize Observer) of every element, read in Chrome through a `ResizeObserver` after two frames and on our side from the engine's resize observation.
 
-The fixture (`testdata/oracle/layout-queries`) has margins, padding and asymmetric borders, fractional sizes and margins, a rotated and a scaled box, three nested `offsetParent`s, a scroll container with a positioned marker, a hidden element and a fixed one; the steps scroll the container (fractional, then past its end), the window (fractional and by a delta) and call `scrollIntoView` with `center`, `nearest`, `end` and `start`. At a device pixel ratio of 1 every number matches Chrome for Testing 156.0.8078.47: 14 elements, 12 steps, rectangles to 0.01 px. Found by it: scroll offsets are whole device pixels, rounded half away from zero (`scrollTop = 10.5` reads 11), now done by the provider.
+The fixture (`testdata/oracle/layout-queries`) has margins, padding and asymmetric borders, fractional sizes and margins, a rotated and a scaled box, three nested `offsetParent`s, a scroll container with a positioned marker, a hidden element and a fixed one; the steps scroll the container (fractional, then past its end), the window (fractional and by a delta) and call `scrollIntoView` with `center`, `nearest`, `end` and `start`. It runs at two ratios: `oracle layout --probe ... --out <dir>` (ratio 1) and `--dpr 1.5`. The second starts Chrome with `--force-device-scale-factor=1.5`, so it snaps borders and scroll offsets to device pixels as a display of that ratio does (the device-metrics emulation does not). At both ratios every number matches Chrome for Testing 156.0.8078.47: 14 elements, 12 steps, rectangles to 0.01 px, device-pixel boxes exactly. Found by it earlier: scroll offsets are whole device pixels, rounded half away from zero (`scrollTop = 10.5` reads 11).
 
-At other ratios the run is not a fair comparison: the Chrome run emulates the ratio, which does not snap borders to device pixels or scroll offsets to device pixels as a display of that ratio does, while OneRender does (it matches Chrome on a real display at 1.5, by its own captures). Those runs differ in the last fraction of a pixel and are not part of the fixture.
+`testdata/oracle/io-margin` records what Chrome gives for percentage root margins (a Chrome-only trace; there is no script binding to run it on our engine yet).
 
 ## WPT files to run once the script bindings land
 

@@ -23,7 +23,8 @@ internal sealed class LayoutEnv
         Clock = new ManualClock(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
         Host = new ManualSynchronizationContext();
         Console = new RecordingConsole();
-        Factory = new OneRenderLayoutFactory { ViewportWidth = width, ViewportHeight = height, DevicePixelRatio = dpr, Fonts = OneRender.Image.FontProviders.CreateDefault() };
+        var media = new MediaEnvironment();
+        Factory = new OneRenderLayoutFactory { ViewportWidth = width, ViewportHeight = height, DevicePixelRatio = dpr, Fonts = OneRender.Image.FontProviders.CreateDefault(), Media = media };
         var host = new WebHost
         {
             Clock = Clock,
@@ -31,11 +32,17 @@ internal sealed class LayoutEnv
             Console = Console,
             SynchronizationContext = Host,
             Layout = layout ? Factory : null,
+            Media = media,
         };
         MutableDocument = MutableDocument.Parse(html);
         Page = new ScriptingContext(host, new Uri("https://app.test/index.html"), MutableDocument);
         Document = (Document)Page.Dom!.Wrap(MutableDocument.Root)!;
         Page.Dom.MakeCurrent();
+        if (layout)
+        {
+            // The provider is made on first use; a test that drives it through the factory needs it to exist.
+            _ = Window.InnerWidth;
+        }
     }
 
     public ManualClock Clock { get; }
@@ -474,7 +481,7 @@ public sealed class IntersectionObserverTests
         Assert.Equal(0, e.IntersectionRatio);
         Assert.Equal((0, 700, 200, 100), (e.BoundingClientRect.X, e.BoundingClientRect.Y, e.BoundingClientRect.Width, e.BoundingClientRect.Height));
         Assert.Equal((0, 0, 0, 0), (e.IntersectionRect.X, e.IntersectionRect.Y, e.IntersectionRect.Width, e.IntersectionRect.Height));
-        Assert.Equal((0, 0, 800, 600), (e.RootBounds!.X, e.RootBounds.Y, e.RootBounds.Width, e.RootBounds.Height));
+        Assert.Equal((0, 0, 785, 600), (e.RootBounds!.X, e.RootBounds.Y, e.RootBounds.Width, e.RootBounds.Height));
         Assert.Empty(Drive(env, io, seen));
         IntersectionObserverEntry half = Assert.Single(Drive(env, io, seen, () => env.Window.ScrollTo(0, 150)));
         Assert.True(half.IsIntersecting);
@@ -512,7 +519,7 @@ public sealed class IntersectionObserverTests
         Assert.Equal("0px 0px 50% 0px", io.RootMargin);
         IntersectionObserverEntry e = Assert.Single(Drive(env, io, seen, () => io.Observe(env.Id("t"))));
         Assert.True(e.IsIntersecting);
-        Assert.Equal((0, 0, 800, 900), (e.RootBounds!.X, e.RootBounds.Y, e.RootBounds.Width, e.RootBounds.Height));
+        Assert.Equal((0, 0, 785, 900), (e.RootBounds!.X, e.RootBounds.Y, e.RootBounds.Width, e.RootBounds.Height));
         Assert.Equal(1.0, e.IntersectionRatio);
     }
 
@@ -567,5 +574,169 @@ public sealed class IntersectionObserverTests
         Assert.Equal("5px 10% 5px 10%", io.RootMargin);
         Assert.Equal([0, 1], io.Thresholds);
         Assert.Equal([0], new IntersectionObserver(Noop).Thresholds);
+    }
+}
+
+/// <summary>Scrolling, visibility, intersection clipping, viewport changes and resolved values on the real loop, through the layout engine's own queries.</summary>
+public sealed class LayoutEngineIntegrationTests
+{
+    private const string Page = """
+        <!doctype html><html><head><style>
+        html,body{margin:0}
+        #s{width:100px;height:100px;overflow:auto}
+        #tall{height:400px;width:50px}
+        #spacer{height:1500px}
+        #pct{width:50%;height:10px}
+        #clip{width:100px;height:100px;overflow:hidden}
+        #abs{position:absolute;left:300px;top:300px;width:40px;height:40px}
+        #dim{opacity:0;height:10px}
+        #vis{visibility:hidden;height:10px}
+        #none{display:none}
+        #hid{content-visibility:hidden}
+        #skipped{height:10px}
+        #devpx{width:33px;height:10px}
+        </style></head><body>
+        <div id=s><div id=tall></div></div>
+        <div id=pct></div>
+        <div id=clip><div id=abs></div></div>
+        <div id=dim></div><div id=vis></div><div id=none></div><div id=hid><div id=skipped></div></div>
+        <div id=devpx></div>
+        <div id=spacer></div>
+        </body></html>
+        """;
+
+    [Fact]
+    public void Scroll_and_scrollend_fire_in_the_rendering_steps_for_script_and_host_scrolls_alike()
+    {
+        var env = new LayoutEnv(Page);
+        var log = new List<string>();
+        Element s = env.Id("s");
+        s.AddEventListener("scroll", new LayoutEnv.Listener(_ => log.Add("s-scroll")), null);
+        s.AddEventListener("scrollend", new LayoutEnv.Listener(_ => log.Add("s-end")), null);
+        env.Document.AddEventListener("scroll", new LayoutEnv.Listener(_ => log.Add("doc-scroll")), null);
+        env.Document.AddEventListener("scrollend", new LayoutEnv.Listener(_ => log.Add("doc-end")), null);
+        env.Task(() =>
+        {
+            s.ScrollTop = 50;
+            env.Window.ScrollTo(0, 40);
+            log.Add("sync");
+        });
+        Assert.Equal(["sync"], log);
+        env.Frame();
+        Assert.Equal("sync", log[0]);
+        Assert.Equal(["doc-end", "doc-scroll", "s-end", "s-scroll"], log.Skip(1).OrderBy(x => x).ToArray());
+        Assert.True(log.IndexOf("s-scroll") < log.IndexOf("s-end"));
+        Assert.True(log.IndexOf("doc-scroll") < log.IndexOf("doc-end"));
+        // A scroll the host makes behind the document's back (a wheel through the page) takes the same path.
+        log.Clear();
+        env.Factory.Current!.Page.ScrollViewport(new OneRender.Interaction.ScrollToOptions { Top = 200, Behavior = OneRender.Interaction.ScrollBehavior.Instant });
+        env.Factory.Current.Touched();
+        Assert.Empty(log);
+        env.Frame();
+        Assert.Equal(["doc-scroll", "doc-end"], log);
+    }
+
+    [Fact]
+    public void CheckVisibility_honours_its_options()
+    {
+        var env = new LayoutEnv(Page);
+        Assert.True(env.Id("pct").CheckVisibility(null));
+        Assert.False(env.Id("none").CheckVisibility(null));
+        Assert.False(env.Id("skipped").CheckVisibility(null));
+        Assert.True(env.Id("dim").CheckVisibility(null));
+        Assert.False(env.Id("dim").CheckVisibility(new CheckVisibilityOptions { CheckOpacity = true }));
+        Assert.False(env.Id("dim").CheckVisibility(new CheckVisibilityOptions { OpacityProperty = true }));
+        Assert.True(env.Id("vis").CheckVisibility(null));
+        Assert.False(env.Id("vis").CheckVisibility(new CheckVisibilityOptions { CheckVisibilityCSS = true }));
+        Assert.False(env.Id("vis").CheckVisibility(new CheckVisibilityOptions { VisibilityProperty = true }));
+        Assert.False(env.Document.CreateElement("div").CheckVisibility(null));
+    }
+
+    [Fact]
+    public void A_target_is_clipped_by_containing_block_ancestors_only()
+    {
+        var env = new LayoutEnv(Page);
+        var seen = new List<IntersectionObserverEntry>();
+        var io = new IntersectionObserver((entries, _) => seen.AddRange(entries), null);
+        // #abs is positioned against the viewport, so the overflow of #clip does not cut it: it is fully visible.
+        env.Task(() => io.Observe(env.Id("abs")));
+        env.Frame();
+        Assert.Single(seen);
+        Assert.True(seen[0].IsIntersecting);
+        Assert.Equal(1, seen[0].IntersectionRatio);
+    }
+
+    [Fact]
+    public void A_clipped_target_reports_the_visible_part()
+    {
+        var env = new LayoutEnv("""
+            <!doctype html><html><head><style>html,body{margin:0}
+            #c{width:100px;height:100px;overflow:hidden}#in{margin-left:80px;width:40px;height:40px}</style></head>
+            <body><div id=c><div id=in></div></div></body></html>
+            """);
+        var seen = new List<IntersectionObserverEntry>();
+        var io = new IntersectionObserver((entries, _) => seen.AddRange(entries), null);
+        env.Task(() => io.Observe(env.Id("in")));
+        env.Frame();
+        Assert.Single(seen);
+        Assert.True(seen[0].IsIntersecting);
+        Assert.Equal(0.5, seen[0].IntersectionRatio, 3);
+        Assert.Equal(20, seen[0].IntersectionRect.Width);
+    }
+
+    [Fact]
+    public void A_viewport_resize_fires_resize_once_and_updates_the_window_and_matchMedia()
+    {
+        var env = new LayoutEnv(Page);
+        int resizes = 0;
+        env.Window.AddEventListener("resize", new LayoutEnv.Listener(_ => resizes++), null);
+        MediaQueryList wide = env.Window.MatchMedia("(min-width: 700px)");
+        Assert.True(wide.Matches);
+        env.Frame();
+        Assert.Equal(0, resizes);
+        env.Task(() =>
+        {
+            env.Factory.Current!.Resize(500, 300);
+            env.Factory.Current.Resize(400, 300);
+        });
+        Assert.Equal((400, 300), (env.Window.InnerWidth, env.Window.InnerHeight));
+        Assert.False(wide.Matches);
+        env.Frame();
+        Assert.Equal(1, resizes);
+        env.Frame();
+        Assert.Equal(1, resizes);
+        Assert.Equal("192.5px", env.Window.GetComputedStyle(env.Id("pct")).GetPropertyValue("width"));
+    }
+
+    [Fact]
+    public void A_device_pixel_ratio_change_reaches_the_window_matchMedia_and_the_device_pixel_box_without_a_resize_event()
+    {
+        var env = new LayoutEnv(Page);
+        int resizes = 0;
+        env.Window.AddEventListener("resize", new LayoutEnv.Listener(_ => resizes++), null);
+        MediaQueryList dense = env.Window.MatchMedia("(min-resolution: 1.5dppx)");
+        Assert.False(dense.Matches);
+        var seen = new List<ResizeObserverEntry>();
+        var ro = new ResizeObserver((entries, _) => seen.AddRange(entries));
+        env.Task(() => ro.Observe(env.Id("devpx"), new ResizeObserverOptions { Box = ResizeObserverBoxOptions.DevicePixelContentBox }));
+        env.Frame();
+        Assert.Equal(33, seen[^1].DevicePixelContentBoxSize[0].InlineSize);
+        env.Task(() => env.Factory.Current!.SetDevicePixelRatio(1.5));
+        Assert.Equal(1.5, env.Window.DevicePixelRatio);
+        Assert.True(dense.Matches);
+        env.Frame();
+        Assert.Equal(0, resizes);
+        Assert.Equal(2, seen.Count);
+        Assert.InRange(seen[^1].DevicePixelContentBoxSize[0].InlineSize, 49, 50);
+    }
+
+    [Fact]
+    public void Resolved_widths_come_from_layout()
+    {
+        var env = new LayoutEnv(Page);
+        CSSStyleDeclaration cs = env.Window.GetComputedStyle(env.Id("pct"));
+        Assert.Equal("392.5px", cs.GetPropertyValue("width"));
+        Assert.Equal("10px", cs.GetPropertyValue("height"));
+        Assert.Equal("auto", env.Window.GetComputedStyle(env.Id("none")).GetPropertyValue("width"));
     }
 }

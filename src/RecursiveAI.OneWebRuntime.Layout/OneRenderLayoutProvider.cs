@@ -334,13 +334,25 @@ public sealed class OneRenderLayoutProvider : ILayoutProvider, IInputLayout
 
     private static MarginLength Length(LayoutMarginValue v) => new(v.Value, v.IsPercent);
 
+    private static LayoutMarginValue Px(LayoutMarginValue v, double of) => v.IsPercent ? new LayoutMarginValue(v.Value / 100 * of, false) : v;
+
     private static IntersectionMargin Convert(in LayoutMargins m) => new(Length(m.Top), Length(m.Right), Length(m.Bottom), Length(m.Left));
 
     /// <inheritdoc/>
     public bool ComputeIntersection(MutableNode target, MutableNode root, in LayoutMargins rootMargin, in LayoutMargins scrollMargin, out LayoutIntersection result)
     {
         Sync();
-        bool hit = _page.Layout.ComputeIntersection(target, root, Convert(in rootMargin), Convert(in scrollMargin), out IntersectionResult r);
+        LayoutMargins margin = rootMargin;
+        if (rootMargin.Top.IsPercent || rootMargin.Right.IsPercent || rootMargin.Bottom.IsPercent || rootMargin.Left.IsPercent)
+        {
+            // Workaround: onerender resolves every percentage of a rootMargin against the root's width; observed in Chrome, top and bottom
+            // resolve against its height. Ask: IntersectionMargin percentages per axis (height for top and bottom) in ComputeIntersection.
+            MutableNode area = root.IsNull ? _page.MutableDocument!.DocumentElement : root;
+            double w = ClientWidth(area);
+            double h = ClientHeight(area);
+            margin = new LayoutMargins(Px(rootMargin.Top, h), Px(rootMargin.Right, w), Px(rootMargin.Bottom, h), Px(rootMargin.Left, w));
+        }
+        bool hit = _page.Layout.ComputeIntersection(target, root, Convert(in margin), Convert(in scrollMargin), out IntersectionResult r);
         result = new LayoutIntersection(Convert(r.TargetRect), Convert(r.RootBounds), Convert(r.IntersectionRect), r.IsIntersecting, r.IntersectionRatio, root.IsNull || HasBox(root));
         return hit;
     }

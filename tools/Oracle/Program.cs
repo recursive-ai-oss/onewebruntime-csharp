@@ -17,7 +17,7 @@ internal static class Program
 
           trace run     --trace <file.json> --out <dir> [--engine owr] [chrome options]   run a trace on Chrome (or on our engine with --engine owr); writes <name>.log.json and captures
           trace compare <expected.log.json> <actual.log.json> [--tolerance <px>]   step-by-step diff; exit 1 when they diverge
-          layout        --probe <probe.json> --out <dir> [--owr-only] [--tolerance <px>] [chrome options]   layout-query numbers from the C# API against Chrome for Testing's script values on one fixture; exit 1 on any difference
+          layout        --probe <probe.json> --out <dir> [--dpr <n>] [--owr-only] [--tolerance <px>] [chrome options]   layout-query numbers from the C# API against Chrome for Testing's script values on one fixture; exit 1 on any difference
           capture       --root <dir> --page </path> --viewport <W>x<H> [--dpr <n>] [--move <x>,<y>] [--engine owr|headless|chrome] --out <prefix>   PNG of the page (and after a pointer move)
           pixeldiff     <expected.png> <actual.png> [--out <diff.png>] [--threshold <0..255>]   exit 1 when pixels differ
           wpt discover  --wpt <checkout> --dir <area> [--dir <area> ...] [--json <file>]
@@ -57,7 +57,7 @@ internal static class Program
 
     private static int Fail(string message) { Console.Error.WriteLine(message); return 2; }
 
-    private static async Task<ChromeAdapter> StartChrome(Args a, CancellationToken ct)
+    private static async Task<ChromeAdapter> StartChrome(Args a, CancellationToken ct, double? forceDpr = null)
     {
         string home = Environment.GetEnvironmentVariable("ONEWEBRUNTIME_HOME") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "onewebruntime");
         string pins = Path.Combine(home, "pins", "chrome-for-testing-156.0.8078.47");
@@ -70,6 +70,7 @@ internal static class Program
             TempDirectory = Path.Combine(home, "tmp"),
             FontConfigFile = a.Opt("--fontconfig"),
             NoSandbox = a.Flag("--no-sandbox"),
+            ForceDeviceScaleFactor = forceDpr,
         };
         return await ChromeAdapter.StartAsync(o, ct).ConfigureAwait(false);
     }
@@ -92,9 +93,11 @@ internal static class Program
     private static async Task<int> LayoutCommand(Args a, CancellationToken ct)
     {
         double tolerance = a.Opt("--tolerance") is string t ? double.Parse(t, System.Globalization.CultureInfo.InvariantCulture) : 0.01;
-        ChromeAdapter? chrome = a.Flag("--owr-only") ? null : await StartChrome(a, ct).ConfigureAwait(false);
+        // --dpr runs the fixture at that ratio; Chrome is then started at the ratio (not emulating it), as a display of that ratio would run it.
+        double? dpr = a.Opt("--dpr") is string d ? double.Parse(d, System.Globalization.CultureInfo.InvariantCulture) : null;
+        ChromeAdapter? chrome = a.Flag("--owr-only") ? null : await StartChrome(a, ct, dpr).ConfigureAwait(false);
         await using ChromeAdapter? _ = chrome;
-        return await LayoutProbe.RunAsync(a.Req("--probe"), a.Req("--out"), chrome, tolerance, ct).ConfigureAwait(false);
+        return await LayoutProbe.RunAsync(a.Req("--probe"), a.Req("--out"), chrome, tolerance, ct, dpr).ConfigureAwait(false);
     }
 
     private static int TraceCompare(Args a)
