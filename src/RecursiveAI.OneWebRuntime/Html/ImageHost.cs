@@ -684,7 +684,7 @@ internal sealed class ImageHost : MutationHooks
         QueueEvent(e, request, ok ? "load" : "error", delaying: true);
     }
 
-    private void SettleWaiters(Request request, bool ok)
+    private static void SettleWaiters(Request request, bool ok)
     {
         if (request.Waiters is not { } waiters)
         {
