@@ -124,3 +124,28 @@ container-query and `@supports` subtests mostly need layout-dependent or animati
 Reftests that never clear `reftest-wait` on this host fall into four groups: animation APIs (`getAnimations`, `animate`), view transitions
 (`startViewTransition` is not supported), `canvas.getContext`, and `img` load events (the default image seam never loads an image); iframes
 make up the rest.
+
+
+## Mutable layer adoption: XML, form state, element sheets, registered properties
+
+Run on the headless host with `oracle wpt run --engine owr`, revision `ffc4686d117de150daf1287809302e3edea82dc6`. Floors for the areas below are in
+`tests/wpt/floors.json`; `css/cssom`, `dom/nodes`, `custom-elements` and `html/webappapis/dynamic-markup-insertion` rose.
+
+| Directory | files | harness OK | fully passing | subtests | passed | failed | other |
+|---|---|---|---|---|---|---|---|
+| domparsing | 90 | 67 | 30 | 2127 | 428 | 1541 | 158 |
+| html/semantics/forms | 529 | 449 | 234 | 5257 | 3566 | 936 | 755 |
+| css/css-properties-values-api | 110 | 106 | 14 | 1029 | 504 | 525 | 0 |
+| css/cssom | 266 | 249 | 135 | 3895 | 2518 | 1341 | 36 |
+| dom/nodes | 389 | 330 | 224 | 6302 | 4627 | 927 | 748 |
+| custom-elements | 193 | 164 | 78 | 4067 | 3098 | 829 | 140 |
+| html/webappapis/dynamic-markup-insertion | 159 | 101 | 71 | 329 | 84 | 91 | 154 |
+
+The forms run before the change (same engine without the node-held value model): 228 files fully passing, 3558 subtests.
+
+Known reasons: `domparsing` fails mostly on the `tentative/` stream and positional-insertion methods (`CharacterData.beforeHTML`,
+`Element.appendHTML` and the like are not implemented) and on `parseFromString` URL-base files that need history and iframes; the
+XML and XHTML files (`DOMParser-parseFromString-xml*`, `XMLSerializer`, `innerhtml-0*.xhtml`, `insert_adjacent_html-xhtml`,
+`xml-serialization.xhtml`) pass except `createContextualFragment` in an XHTML document (the `html`/`head`/`body` stripping) and
+`innerhtml-05.xhtml` (needs an iframe). `css-properties-values-api` fails mostly because `Element.animate` is not implemented (199) and on
+`calc()` font-relative unit tests of the cascade. `forms` timeouts are the `select-event`, form submission navigation and picker files.

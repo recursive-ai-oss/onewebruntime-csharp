@@ -17,6 +17,7 @@ public partial class XMLSerializer
     public virtual partial string SerializeToString(Node root)
     {
         ArgumentNullException.ThrowIfNull(root);
-        return Dom.Node.Run(() => root.MNode.SerializeToXml(false));
+        // An attribute is not a node of the tree the serializer walks; it serializes to nothing (observed in Chrome).
+        return root.MNode.IsNull ? string.Empty : Dom.Node.Run(() => root.MNode.SerializeToXml(false));
     }
 }

@@ -51,7 +51,6 @@ public partial class Document : Node
 
     /// <summary>The IDL attribute <c>rootElement</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Svg.SVGSVGElement? RootElement { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Svg.SVGSVGElement? RootElement => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.RootElement");
 
     /// <summary>The IDL attribute <c>scrollingElement</c> (read-only).</summary>
     public virtual partial Element? ScrollingElement { get; }

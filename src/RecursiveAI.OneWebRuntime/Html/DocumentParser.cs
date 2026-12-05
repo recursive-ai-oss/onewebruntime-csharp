@@ -89,12 +89,9 @@ public sealed class DocumentParser
         _scripts.ParserDepth++;
         try
         {
-            while (_xmlNext < _xmlScripts.Count)
+            for (;;)
             {
-                MutableNode script = _xmlScripts[_xmlNext++];
-                _context.PerformParserCheckpoint();
-                _scripts.MarkParserInserted(script);
-                _scripts.Prepare(script);
+                // A script fetched for an earlier element holds the parser until it has run (HTML "execute the pending parsing-blocking script").
                 while (!_scripts.PendingParsingBlockingScript.IsNull)
                 {
                     if (!_scripts.IsPendingParsingBlockingScriptReady)
@@ -105,6 +102,16 @@ public sealed class DocumentParser
 
                     _scripts.ExecutePendingParsingBlockingScript();
                 }
+
+                if (_xmlNext >= _xmlScripts.Count)
+                {
+                    break;
+                }
+
+                MutableNode script = _xmlScripts[_xmlNext++];
+                _context.PerformParserCheckpoint();
+                _scripts.MarkParserInserted(script);
+                _scripts.Prepare(script);
             }
         }
         finally

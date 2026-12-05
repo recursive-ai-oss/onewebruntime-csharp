@@ -165,26 +165,29 @@ public sealed class CssomImportTests
     // Workaround coverage: OneHtml has no per-element sheet override, so the CSSOM carries these through the element.
 
     [Fact]
-    public void A_disabled_style_sheet_sets_the_disabled_attribute_and_stops_applying()
+    public void A_disabled_style_sheet_stops_applying_without_writing_an_attribute()
     {
         var f = new Fixture("<!doctype html><html><head><style id=s>p { color: red }</style></head><body><p id=p>y</p></body></html>");
         CSSStyleSheet sheet = ((HTMLStyleElement)f.El("s")).Sheet!;
         Assert.Equal("rgb(255, 0, 0)", f.Computed("p", "color"));
         sheet.Disabled = true;
-        Assert.True(f.El("s").HasAttribute("disabled"));
+        Assert.False(f.El("s").HasAttribute("disabled"));
+        Assert.True(sheet.Disabled);
         Assert.NotEqual("rgb(255, 0, 0)", f.Computed("p", "color"));
         sheet.Disabled = false;
         Assert.False(f.El("s").HasAttribute("disabled"));
+        Assert.False(sheet.Disabled);
         Assert.Equal("rgb(255, 0, 0)", f.Computed("p", "color"));
     }
 
     [Fact]
-    public void An_edit_through_the_sheet_of_a_style_element_shows_in_its_text_and_restyles()
+    public void An_edit_through_the_sheet_of_a_style_element_restyles_and_leaves_its_text()
     {
         var f = new Fixture("<!doctype html><html><head><style id=s>p { color: red }</style></head><body><p id=p>y</p></body></html>");
         CSSStyleSheet sheet = ((HTMLStyleElement)f.El("s")).Sheet!;
         ((CSSStyleRule)sheet.CssRules[0]!).Style.SetProperty("color", "blue", "");
-        Assert.Equal("p { color: blue; }", f.El("s").TextContent);
+        Assert.Equal("p { color: red }", f.El("s").TextContent);
+        Assert.Equal("p { color: blue; }", sheet.CssRules[0]!.CssText);
         Assert.Equal("rgb(0, 0, 255)", f.Computed("p", "color"));
         Assert.Same(sheet, ((HTMLStyleElement)f.El("s")).Sheet);
     }

@@ -28,6 +28,9 @@ public partial class Document
     /// <summary>Implements <c>documentElement</c>.</summary>
     public virtual partial Element? DocumentElement => (Element?)Ctx.Wrap(Doc.DocumentElement);
 
+    /// <summary>Implements <c>rootElement</c> (SVG 2 §5.? Document interface): the document element when it is an <c>svg</c> element, else null.</summary>
+    public virtual partial Svg.SVGSVGElement? RootElement => DocumentElement as Svg.SVGSVGElement;
+
     private MutableNode HtmlChild(string name, bool frameset)
     {
         var root = Doc.DocumentElement;

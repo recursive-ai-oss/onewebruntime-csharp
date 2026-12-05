@@ -27,7 +27,8 @@ public partial class DOMParser
         return Node.Run(() =>
         {
             var mutable = RecursiveAI.OneHtml.Mutation.MutableDocument.ParseFromString(@string, type.ToIdlString());
-            var sibling = _host.CreateSibling(mutable);
+            // DOM Parsing §2.? : the result is a Document, also for the XML types (not an XMLDocument).
+            var sibling = _host.CreateSibling(mutable, Document.NewDocument());
             // HTML §8.5.1 step 2: the new document's URL is the URL of the document that made the parser.
             sibling.DocumentUrl = _host.DocumentUrl;
             return sibling.DocumentObject;
