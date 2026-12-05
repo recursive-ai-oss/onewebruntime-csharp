@@ -57,7 +57,6 @@ internal static class Reflection
         ["HTMLButtonElement.formMethod"] = new("formmethod", ["get", "post", "dialog"], "", "get"),
         ["HTMLButtonElement.formEnctype"] = FormEnctypeAttr(),
         ["HTMLButtonElement.type"] = new("type", ["submit", "reset", "button"], "submit", "submit"),
-        ["HTMLOListElement.type"] = new("type", ["1", "a", "A", "i", "I"], "", ""),
         ["HTMLTrackElement.kind"] = new("kind", ["subtitles", "captions", "descriptions", "chapters", "metadata"], "subtitles", "metadata"),
         ["HTMLMediaElement.preload"] = new("preload", ["none", "metadata", "auto"], "metadata", "metadata", [("", "auto")]),
         ["HTMLButtonElement.popoverTargetAction"] = PopoverAction(),

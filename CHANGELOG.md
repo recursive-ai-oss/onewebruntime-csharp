@@ -4,8 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- `DOMStringMap` (`dataset`): the indexer throws `KeyNotFoundException` for a name that is not a supported property name, so script sees `undefined` and `in` is false; `ol.type` reflects as a plain string.
+
 ### Added
 
+- Dialogs: removing `open` by script runs the closing cleanup and queues `close`; `showModal()` ignores a dialog that `beforetoggle` opened, removed or made a showing popover; `method=dialog` submission sets `returnValue` only from a `value` attribute (image buttons give `0,0`). `tabIndex` is -1 for a second `summary` and for a focus-delegating host.
+- `innerText` getter: the rendered text collection steps (HTML §3.2.7) over computed styles: block and `p` line breaks, `br`, table cell tabs and row breaks, CSS white-space collapsing across text and atomic inlines, `text-transform`, closed `details`, replaced elements and `select` content.
+- HTML semantics: `Document.URL` follows the loaded address; clamped and limited reflection rules; popover and modal state fed to selectors and layout, light dismiss, close requests and `closedby` on dialogs; legacy document colour attributes; Web IDL union conversion of any object through the string member.
 - Sample `samples/ReactApp`: a React 19 application from npm in a OneApp window (state, effects, reducers, context, refs, transitions with Suspense and a lazy module, a controlled form, a keyed list, a portal, an error boundary, a resize observer, `fetch` from embedded assets, a CSS module script) and React components rendered from C# through proxies generated from `@types/react` and `@types/react-dom`. See `docs/react.md`.
 - Typed proxies reach module exports: a package's functions and values (`createRoot`, a component exported by the app's own module), constructors and statics. A module that is not loaded yet is loaded by running the loop from C# code outside script; C# delegates passed as arguments or record properties become script functions (`ProxyCallback`); proxy and record classes returned by a call register themselves (`IJsRegistered`), so generic classes work; `JsRecord` and `JsProxy` convert to `JsValue` for members typed as script values.
 - `.Generators`: packages that generate into one namespace share their types (the app's own module can use `FunctionComponent` from react's proxies); every package index contributes to one module tree; `JsPackageOptions` items give namespace, facade and entries to packages that are not resolved from npm; an indexed access over an empty interface is `never`; `Attributes & P` is `P`; a self-referencing alias is a script value; a namespace with some `export` modifiers exports all its members (the `@types/react` shape).

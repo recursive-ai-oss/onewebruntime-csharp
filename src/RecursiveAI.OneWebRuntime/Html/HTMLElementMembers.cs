@@ -230,10 +230,29 @@ public partial class HTMLElement
     private int DefaultTabIndex => this switch
     {
         HTMLAnchorElement or HTMLAreaElement or HTMLButtonElement or HTMLFrameElement or HTMLIFrameElement or HTMLInputElement or HTMLObjectElement or HTMLSelectElement or HTMLTextAreaElement => 0,
-        _ when LocalName == "summary" => 0,
-        _ when MNode.ShadowRoot is { IsNull: false } r && r.DelegatesFocus => 0,
+        // HTML 6.6.3: only the summary that is the summary of its parent details is focusable by default; a shadow host that delegates
+        // focus is not (its tabIndex is -1).
+        _ when LocalName == "summary" && IsSummaryOfParentDetails() => 0,
         _ => -1,
     };
+
+    private bool IsSummaryOfParentDetails()
+    {
+        if (ParentElement is not HTMLDetailsElement)
+        {
+            return false;
+        }
+
+        for (Node? n = ParentElement.FirstChild; n is not null; n = n.NextSibling)
+        {
+            if (n is Element e && e.LocalName == "summary" && e.NamespaceURI == "http://www.w3.org/1999/xhtml")
+            {
+                return ReferenceEquals(e, this);
+            }
+        }
+
+        return false;
+    }
 
     // ---- innerText and outerText (HTML §3.2.7) ----
 

@@ -97,8 +97,10 @@ public sealed class ReflectionTests
         var (d, _, _) = HtmlFixture.Make("<table><tr><td id=x colspan=5000></td></tr></table>");
         var td = d.Get<HTMLTableCellElement>("x");
         Assert.Equal(1000u, td.ColSpan);
+        // The clamp applies when reading; the setter writes the value as given.
         td.ColSpan = 0;
-        Assert.Equal("1", td.GetAttribute("colspan"));
+        Assert.Equal("0", td.GetAttribute("colspan"));
+        Assert.Equal(1u, td.ColSpan);
         td.SetAttribute("colspan", "x");
         Assert.Equal(1u, td.ColSpan);
     }
@@ -110,7 +112,9 @@ public sealed class ReflectionTests
         Assert.Equal(1.0, p.Max);
         p.Max = 2.5;
         Assert.Equal("2.5", p.GetAttribute("max"));
-        Assert.Equal("IndexSizeError", ((Action)(() => p.Max = 0)).Name());
+        // HTML §2.6.1: a limited double ignores a setter value that is not greater than zero (no exception).
+        p.Max = 0;
+        Assert.Equal("2.5", p.GetAttribute("max"));
         p.SetAttribute("max", "-3");
         Assert.Equal(1.0, p.Max);
     }
@@ -187,6 +191,6 @@ public sealed class ReflectionTests
         var c = d.Get<HTMLElement>("c");
         c.InnerText = "a\nb";
         Assert.Equal("a<br>b", c.InnerHTML);
-        Assert.Equal("ab", c.InnerText);
+        Assert.Equal("a\nb", c.InnerText);
     }
 }

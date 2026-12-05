@@ -232,3 +232,49 @@ What the rest needs, by cause:
 | `:hover` is set after `mouseover` is dispatched (`part/invalidation-part-pseudo`, `hover-invalidates-slotted-descendant`) | input in the renderer; the test driver itself works |
 | `test_driver_internal.get_computed_label`, reftests, `Highlight`/`highlightsFromPoint`, `caretPositionFromPoint` options, `Document.all`, `execCommand`, `WebIDLParser.js` for `idlharness` | not implemented |
 | `property-reflection*` of reference-target element properties, `popovertarget`/`commandfor`/`interestfor` through a reference target | element-reflecting properties do not resolve a host's reference target yet |
+
+## HTML semantics: reflection, popovers, dialogs, focus, `innerText`, window platform
+
+Local runs at the pinned revision on a loaded machine (the runner's 20 s wall-clock timeout makes loaded runs flap on files that wait for a
+real fetch; see the notes below). Files fully passing / subtests passed of total.
+
+| Directory | Before | After |
+|---|---|---|
+| `html/dom` | 104 / 61,012 of 65,397 | 130 / 64,037 of 65,440 |
+| `html/dom/elements/the-innertext-and-outertext-properties` | 4 / 595 of 1,406 | 18 / 1,399 of 1,406 |
+| `html/semantics/popovers` | 3 / 2,267 of 3,917 | 36 / 3,761 of 3,918 |
+| `html/semantics/interactive-elements` | 29 / 208 of 547 | 42 / 368 of 547 |
+| `html/interaction` | 27 / 208 of 404 (focusgroup tests were not in the run) | 63 / 353 of 824 |
+| `html/browsers/the-window-object` | 11 / 275 of 739 | 11 / 275 of 741 |
+| `html/webappapis` | 40 / 147 of 310 (a subset) | 134 / 707 of 1,425 |
+
+Skipped by the runner and not counted: iframe-only, `.py`-served, navigation (`window.open*`, `open-close`: 38 files, mostly website tier), `.sub.` files and
+reftests.
+
+What changed: `Document.URL` follows the loaded address (every URL reflection test), the Web IDL union conversion takes any object through the string
+member, reflection rules (clamped, limited, enumerated, `script.*` setters, media `loading`/`preload`, `textarea.wrap`, legacy document colours),
+popover and modal state fed to the selector layer and the renderer (`:popover-open`, `:modal`, `[popover]:not(:popover-open)` in layout), light dismiss and
+close requests, `closedby`, dialog attribute removal running the closing cleanup, `showModal()` leaving a dialog that beforetoggle changed alone,
+`dialog` form submission result, `tabIndex` of summaries and delegating hosts, `dataset` named getter, and the `innerText` getter (the rendered text
+collection steps over computed styles: no layout needed, since the specification names display, visibility, white-space and text-transform).
+
+Why the rest fails (counts are subtests):
+
+| Reason | Where | Count |
+|---|---|---|
+| `aria-*` reflection tentative test expects enumerated reflection of ARIA attributes (`aria-attribute-reflection-enumerated.tentative`) | html/dom | 1,160 |
+| top layer: `requestFullscreen`, stacking of dialogs and popovers by hit testing the backdrop, `overlay` computed style, centering of `dialog` (`dialog-popover-closedby-complex`, `popover-top-layer-*`, `centering`) | popovers, dialog | about 110 |
+| Tab order of a popover after its invoker, focusgroup (tentative), focus reset (tentative), `get_computed_role` of testdriver | interaction, popovers | about 600 |
+| iframes, `window.open`, `Document.currentScript` in frames, named access across frames | window object, dom | about 250 |
+| SVG elements are plain `Element`s (no `focus()`, `tabIndex`) | interaction | 15 |
+| `::first-line`/`::first-letter` styles in `innerText`, Turkish casing, `visibility: collapse` table order | innerText | 7 |
+| `details` name exclusivity in fragments, auto-expand, `accesskey` on `option` | interactive-elements | about 30 |
+
+Known timing sensitivity: the headless host completes a fetch in real time while timers run in virtual time, so on a busy machine a file that
+waits on a first fetch can time out (`dom/nodes` `Element-matches` and `ParentNode-querySelector-All` do on a loaded machine and on a build of main
+from before this work). The floors for `dom/nodes` (226 / 8,298) were measured on a quiet machine; a loaded run misses them for this reason alone.
+
+Open defect found here: a script element appended by script while the parser is blocked on a script never reports its fetch result in the headless
+host (no `load`, no `error`, even after the fetch finished), so `event-handler-processing-algorithm-error/script-element.html` times out. Before the
+`script.src` setter existed that file failed fast and its two other subtests passed, so `html/webappapis/scripting/events` reads 69 against a floor of 71.
+Repro: a headless page whose body script creates `script`, sets `onerror`, `src = '/missing.js'` and appends it; `RunUntilIdle` ends idle with no event.

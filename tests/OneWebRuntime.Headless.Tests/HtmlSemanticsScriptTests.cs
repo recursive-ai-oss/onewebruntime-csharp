@@ -57,7 +57,7 @@ public sealed class HtmlSemanticsScriptTests
             td.setAttribute('colspan', 'x'); console.log(td.colSpan);
             </script>
             """);
-        Assert.Equal("1000 1000|1 1|1", log);
+        Assert.Equal("1000 2000|1 0|1", log);
     }
 
     [Fact]
@@ -89,5 +89,80 @@ public sealed class HtmlSemanticsScriptTests
             </script>
             """);
         Assert.Equal("none|closerequest|any any|none", log);
+    }
+
+    [Fact]
+    public void Dataset_only_exposes_data_attributes_and_camel_cased_names()
+    {
+        string log = Run("""
+            <div id=a aria-label=x data-foo-bar=1 data-Baz=2></div>
+            <script>
+            console.log(a.dataset.label, 'label' in a.dataset, a.dataset.fooBar, 'foo-bar' in a.dataset, a.dataset['foo-bar'], 'Baz' in a.dataset);
+            </script>
+            """);
+        Assert.Equal("undefined false 1 false undefined false", log);
+    }
+
+    [Fact]
+    public void Dialog_removing_open_runs_the_closing_cleanup_and_close_event()
+    {
+        string log = Run("""
+            <dialog id=d>x</dialog>
+            <script>
+            d.addEventListener('close', () => console.log('close'));
+            d.showModal();
+            d.removeAttribute('open');
+            console.log(d.matches(':modal'));
+            </script>
+            """);
+        Assert.Equal("false|close", log);
+    }
+
+    [Fact]
+    public void ShowModal_ignores_a_dialog_opened_removed_or_made_a_popover_by_beforetoggle()
+    {
+        string log = Run("""
+            <dialog id=d>x</dialog>
+            <script>
+            const d = document.getElementById('d');
+            d.addEventListener('beforetoggle', () => d.remove(), {once: true});
+            d.showModal();
+            console.log(d.open);
+            document.body.prepend(d);
+            d.addEventListener('beforetoggle', () => d.showModal(), {once: true});
+            d.showModal();
+            console.log(d.open, d.matches(':modal'));
+            </script>
+            """);
+        Assert.Equal("false|true true", log);
+    }
+
+    [Fact]
+    public void Dialog_form_submission_returns_the_submitter_value_attribute_only()
+    {
+        string log = Run("""
+            <dialog id=d><form method=dialog><button id=b value=sushi>x</button></form></dialog>
+            <script>
+            d.returnValue = 'initial'; d.showModal(); b.click();
+            console.log(d.open, d.returnValue);
+            d.showModal(); b.removeAttribute('value'); b.click();
+            console.log(d.open, d.returnValue);
+            </script>
+            """);
+        Assert.Equal("false sushi|false sushi", log);
+    }
+
+    [Fact]
+    public void TabIndex_is_minus_one_for_a_second_summary_and_a_delegating_host()
+    {
+        string log = Run("""
+            <details open><summary id=s1>a</summary><summary id=s2>b</summary></details>
+            <div id=h></div>
+            <script>
+            h.attachShadow({mode: 'open', delegatesFocus: true});
+            console.log(s1.tabIndex, s2.tabIndex, h.tabIndex);
+            </script>
+            """);
+        Assert.Equal("0 -1 -1", log);
     }
 }

@@ -47,8 +47,23 @@ public partial class HTMLDialogElement
         else
         {
             list.Remove(this);
+            if (!_closingViaAlgorithm)
+            {
+                // HTML §4.11.4 dialog attribute change steps: the attribute removed by script runs the closing cleanup (top layer, modal
+                // flag) and the close event, without cancel or return value changes.
+                if (_isModal)
+                {
+                    NodeDocument.TopLayer.Remove(this);
+                    _isModal = false;
+                    Doc.SetFormState(MNode, FormStateKind.Modal, null);
+                }
+                _previouslyFocused = null;
+                NodeDocument.QueueElementTask(() => Fire.Simple(this, "close"));
+            }
         }
     }
+
+    private bool _closingViaAlgorithm;
 
     /// <summary>Whether the dialog answers close requests and light dismiss clicks, by its effective <c>closedBy</c>.</summary>
     internal bool ClosesBy(bool lightDismiss) => ClosedBy switch
@@ -107,11 +122,12 @@ public partial class HTMLDialogElement
         {
             return;
         }
-        if (HasAttribute("open"))
+        // HTML §4.11.4 show a modal dialog, step 6: what beforetoggle's listeners did to the dialog is checked again, and a dialog that
+        // opened, left the document or became a showing popover is left alone without an error.
+        if (HasAttribute("open") || !IsConnected || IsPopoverShowing)
         {
-            throw new DomException("The dialog was opened during beforetoggle.", "InvalidStateError");
+            return;
         }
-        CheckCanShowModal();
         // HTML §4.11.4 show a modal dialog: a modal dialog takes the top layer's attention, so the showing auto popovers that are not its ancestors close first.
         HideAllPopoversUntil(NodeDocument, TopmostPopoverAncestor(null), onlyHints: false, focusPrevious: false, fireEvents: true);
         SetAttribute("open", string.Empty);
@@ -164,7 +180,15 @@ public partial class HTMLDialogElement
         {
             return;
         }
-        RemoveAttribute("open");
+        _closingViaAlgorithm = true;
+        try
+        {
+            RemoveAttribute("open");
+        }
+        finally
+        {
+            _closingViaAlgorithm = false;
+        }
         if (_isModal)
         {
             NodeDocument.TopLayer.Remove(this);
