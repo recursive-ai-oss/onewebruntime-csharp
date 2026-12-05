@@ -21,35 +21,27 @@ public partial class FormData : RecursiveAI.OneWebRuntime.PlatformObject, System
 
     /// <summary>The IDL operation <c>append</c>.</summary>
     public virtual partial void Append(string name, string value);
-    public virtual partial void Append(string name, string value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("FormData.Append");
 
     /// <summary>The IDL operation <c>append</c>.</summary>
     public virtual partial void Append(string name, global::RecursiveAI.OneWebRuntime.Files.Blob blobValue, string? filename);
-    public virtual partial void Append(string name, global::RecursiveAI.OneWebRuntime.Files.Blob blobValue, string? filename) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("FormData.Append");
 
     /// <summary>The IDL operation <c>delete</c>.</summary>
     public virtual partial void Delete(string name);
-    public virtual partial void Delete(string name) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("FormData.Delete");
 
     /// <summary>The IDL operation <c>get</c>.</summary>
     public virtual partial RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.File, string>? Get(string name);
-    public virtual partial RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.File, string>? Get(string name) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("FormData.Get");
 
     /// <summary>The IDL operation <c>getAll</c>.</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.File, string>> GetAll(string name);
-    public virtual partial System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.File, string>> GetAll(string name) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("FormData.GetAll");
 
     /// <summary>The IDL operation <c>has</c>.</summary>
     public virtual partial bool Has(string name);
-    public virtual partial bool Has(string name) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("FormData.Has");
 
     /// <summary>The IDL operation <c>set</c>.</summary>
     public virtual partial void Set(string name, string value);
-    public virtual partial void Set(string name, string value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("FormData.Set");
 
     /// <summary>The IDL operation <c>set</c>.</summary>
     public virtual partial void Set(string name, global::RecursiveAI.OneWebRuntime.Files.Blob blobValue, string? filename);
-    public virtual partial void Set(string name, global::RecursiveAI.OneWebRuntime.Files.Blob blobValue, string? filename) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("FormData.Set");
 
     /// <summary>Overload of <c>append</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void Append(string name, global::RecursiveAI.OneWebRuntime.Files.Blob blobValue) => Append(name, blobValue, default(string?));
@@ -59,7 +51,6 @@ public partial class FormData : RecursiveAI.OneWebRuntime.PlatformObject, System
 
     /// <summary>Returns an enumerator over the key and value pairs (the IDL pair iterator).</summary>
     public virtual partial System.Collections.Generic.IEnumerator<System.Collections.Generic.KeyValuePair<string, RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.File, string>>> GetEnumerator();
-    public virtual partial System.Collections.Generic.IEnumerator<System.Collections.Generic.KeyValuePair<string, RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.File, string>>> GetEnumerator() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("FormData.GetEnumerator");
 
     System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
 
@@ -101,10 +92,6 @@ public partial class FormData : RecursiveAI.OneWebRuntime.PlatformObject, System
     }
 
     private partial void Construct(global::RecursiveAI.OneWebRuntime.Html.HTMLFormElement? form, global::RecursiveAI.OneWebRuntime.Html.HTMLElement? submitter);
-    private partial void Construct(global::RecursiveAI.OneWebRuntime.Html.HTMLFormElement? form, global::RecursiveAI.OneWebRuntime.Html.HTMLElement? submitter)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("FormData constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public FormData() : this(default(global::RecursiveAI.OneWebRuntime.Html.HTMLFormElement?), null)

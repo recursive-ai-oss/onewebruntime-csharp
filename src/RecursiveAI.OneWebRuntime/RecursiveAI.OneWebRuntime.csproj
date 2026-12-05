@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="OneWebRuntime.Tests" />
+    <InternalsVisibleTo Include="OneWebRuntime.Fuzz" />
     <InternalsVisibleTo Include="RecursiveAI.OneWebRuntime.Browser" />
   </ItemGroup>
 
