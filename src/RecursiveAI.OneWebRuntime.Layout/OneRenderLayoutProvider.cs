@@ -645,6 +645,17 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     }
 
     /// <inheritdoc/>
+    public void SetRangeValue(MutableNode control, string value)
+    {
+        Sync();
+        Node n = _page.NodeOfEventNode(control);
+        if (!n.IsNull && double.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double v))
+        {
+            _page.SetRangeValue(n, v);
+        }
+    }
+
+    /// <inheritdoc/>
     public void SetTextValue(MutableNode control, string value)
     {
         Sync();

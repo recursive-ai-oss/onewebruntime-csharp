@@ -54,6 +54,35 @@ public sealed class HeadlessPageTests
     }
 
     [Fact]
+    public void A_click_on_a_range_input_sets_its_value_plain_and_in_a_shadow_root()
+    {
+        const string html = "<input id=r type=range min=0 max=100 step=1 value=30 style='position:absolute;left:10px;top:10px;width:200px;margin:0'>" +
+            "<div id=h style='position:absolute;left:10px;top:60px;width:220px;height:30px'></div><script>" +
+            "const root = document.getElementById('h').attachShadow({mode: 'open'});" +
+            "root.innerHTML = '<input id=s type=range min=0 max=100 step=1 value=30 style=\\'width:200px;margin:0\\'>';" +
+            "const log = e => console.log(e.type + ':' + (e.target.id) + ':' + Math.round(e.composedPath()[0].value / 10));" +
+            "document.addEventListener('input', log); document.addEventListener('change', log);</script>";
+        using HeadlessPage page = Pages.Open(html);
+        page.Interact(i => i.ClickAt(110, 20));
+        Assert.Equal("input:r:5,change:r:5", Log(page));
+        page.Interact(i => i.ClickAt(110, 68));
+        Assert.EndsWith("input:h:5", Log(page));
+    }
+
+    [Fact]
+    public void A_click_on_a_range_input_whose_value_script_set_steps_from_that_value()
+    {
+        // The shape Material's slider gives its native input: invisible, unstyled, filling a positioned container.
+        const string html = "<div id=h style='position:absolute;left:10px;top:60px;width:220px;height:40px'></div><script>" +
+            "const root = document.getElementById('h').attachShadow({mode: 'open'});" +
+            "root.innerHTML = '<style>:host{display:inline-flex;position:relative}.c{position:relative;width:100%;height:100%}input{opacity:0;position:absolute;box-sizing:border-box;height:100%;width:100%;margin:0;background:transparent;appearance:none;-webkit-appearance:none}::-webkit-slider-runnable-track{-webkit-appearance:none}::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;block-size:20px;inline-size:20px;opacity:0;z-index:2}</style><div class=c><input id=s type=range min=0 max=100 step=1></div>'; root.getElementById('s').value = '30';" +
+            "document.addEventListener('input', e => console.log('input:' + Math.round(e.composedPath()[0].value)));</script>";
+        using HeadlessPage page = Pages.Open(html);
+        page.Interact(i => i.ClickAt(120, 80));
+        Assert.Equal("input:50", Log(page));
+    }
+
+    [Fact]
     public void Unforgeable_members_of_a_base_interface_are_own_properties_of_derived_instances()
     {
         using HeadlessPage page = Pages.Open("<script>const m = new MouseEvent('y'); console.log([m.isTrusted, Object.getOwnPropertyNames(m).join('|')].join(' ; '))</script>");

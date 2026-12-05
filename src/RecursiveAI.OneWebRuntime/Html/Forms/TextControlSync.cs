@@ -20,6 +20,11 @@ internal static class TextControlSync
     {
         if (!s_applying && control.Ctx.CreatedInputLayout is { } layout)
         {
+            if (control is HTMLInputElement { Type: "range" })
+            {
+                layout.SetRangeValue(control.MNode, value);
+                return;
+            }
             layout.SetTextValue(control.MNode, value);
         }
     }
@@ -86,10 +91,21 @@ internal static class TextControlSync
     }
 
     /// <summary>Pushes the dirty values of every text control that has an object to a layout that was just made, so that what script set before it existed shows.</summary>
-    public static void PushAll(DomHost host, IInputLayout layout)
+    public static void PushAll(DomHost host, IInputLayout layout) => PushTree(host, layout, host.Document.Root, 0);
+
+    // Shadow trees are walked too: a component's native input (Material's slider, a text field) is set by script inside one. Depth is bounded.
+    private static void PushTree(DomHost host, IInputLayout layout, RecursiveAI.OneHtml.Mutation.MutableNode root, int depth)
     {
-        for (var n = host.Document.Root; !n.IsNull; n = DomHost.NextInTree(n, host.Document.Root))
+        if (depth > 64)
         {
+            return;
+        }
+        for (var n = root; !n.IsNull; n = DomHost.NextInTree(n, root))
+        {
+            if (!n.ShadowRoot.IsNull)
+            {
+                PushTree(host, layout, n.ShadowRoot, depth + 1);
+            }
             if (!host.TryGetObject(n, out Node? obj))
             {
                 continue;
@@ -97,7 +113,7 @@ internal static class TextControlSync
             switch (obj)
             {
                 case HTMLInputElement { DirtyTextValue: { } v }:
-                    layout.SetTextValue(n, v);
+                    PushValue((HTMLElement)obj, v);
                     break;
                 case HTMLTextAreaElement { DirtyTextValue: { } t }:
                     layout.SetTextValue(n, t);
