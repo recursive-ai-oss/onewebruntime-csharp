@@ -355,4 +355,59 @@ Promise.all([
         int o = ((35 * image.Width) + 30) * 4;
         Assert.Equal(new byte[] { 0, 255, 0 }, image.Pixels.AsSpan(o, 3).ToArray());
     }
+
+    [Fact]
+    public void The_indicator_of_a_tab_in_a_tab_bar_made_of_shadow_trees_is_painted()
+    {
+        // The structure and style of Material's tabs: a scrolling shadow host slotting tab hosts whose shadow holds an absolutely positioned indicator at z-index -1.
+        using HeadlessPage p = Pages.Open("<!doctype html><body style='margin:0;background:#ffffff'><x-tabs><x-tab active></x-tab></x-tabs><script>" + @"
+const tabs = document.querySelector('x-tabs'), tab = document.querySelector('x-tab');
+tabs.attachShadow({mode: 'open'}).innerHTML = '<style>:host{box-sizing:border-box;display:flex;flex-direction:column;overflow:auto;scroll-behavior:smooth;scrollbar-width:none;position:relative;width:200px}:host::-webkit-scrollbar{display:none}.tabs{align-items:end;display:flex;height:100%;overflow:inherit;scroll-behavior:inherit;scrollbar-width:inherit;justify-content:space-between;width:100%}::slotted(*){flex:1}::slotted([active]){z-index:1}</style><div class=tabs><slot></slot></div>';
+tab.attachShadow({mode: 'open'}).innerHTML = '<style>:host{display:inline-flex;align-items:center;justify-content:center;outline:none;padding:0 16px;position:relative;vertical-align:middle;user-select:none;z-index:0}.content{position:relative;box-sizing:border-box;display:inline-flex;flex-direction:row;align-items:center;justify-content:center;height:48px;gap:8px}.indicator{position:absolute;box-sizing:border-box;z-index:-1;transform-origin:bottom left;background:#00ff00;border-radius:3px 3px 0px 0px;height:10px;inset:auto 0 0 0;opacity:1}</style><div class=button><div class=content><span>Label</span><div class=indicator></div></div></div>';" + "</script>");
+        p.RunUntilIdle(0);
+        OneRender.Image.RgbaImage image = p.Capture();
+        int green = 0;
+        for (int y = 30; y < 60; y++)
+        {
+            for (int x = 20; x < 120; x++)
+            {
+                int o = ((y * image.Width) + x) * 4;
+                if (image.Pixels[o] == 0 && image.Pixels[o + 1] == 255 && image.Pixels[o + 2] == 0)
+                {
+                    green++;
+                }
+            }
+        }
+        Assert.True(green > 100, "green pixels: " + green);
+    }
+
+    [Theory]
+    [InlineData("display:flex;flex-direction:column;overflow:auto;position:relative;width:200px", "display:flex;height:100%;overflow:inherit;width:100%;align-items:end")]
+    [InlineData("display:flex;flex-direction:column;overflow:auto;width:200px", "display:flex;height:100%;overflow:inherit;width:100%")]
+    [InlineData("display:flex;flex-direction:column;overflow:auto;width:200px", "display:flex;height:100%;width:100%")]
+    [InlineData("display:flex;flex-direction:column;width:200px", "display:flex;height:100%;overflow:auto;width:100%")]
+    public void A_z_indexed_item_in_nested_auto_height_scrolling_containers_paints_its_positioned_children(string outer, string inner)
+    {
+        // The shape of Material's tab bar: a scrolling host with no height of its own holding a scrolling row at height 100%.
+        string html = "<div style='" + outer + "'><div style='" + inner + "'><div style='position:relative;z-index:0;display:inline-flex;width:60px;height:40px'><div style='position:absolute;inset:0;background:#00ff00'></div></div></div></div>";
+        using HeadlessPage p = Pages.Open("<!doctype html><body style='margin:0;background:#ffffff'>" + html);
+        p.RunUntilIdle(0);
+        OneRender.Image.RgbaImage image = p.Capture();
+        int o = ((20 * image.Width) + 30) * 4;
+        Assert.Equal(new byte[] { 0, 255, 0 }, image.Pixels.AsSpan(o, 3).ToArray());
+    }
+
+    [Theory(Skip = "The renderer clips the fixed child of a z-indexed item by the item's scrolling ancestor; the same combination hides everything of Material's tab (its indicator) inside md-tabs.")]
+    [InlineData("position:relative;z-index:0")]
+    [InlineData("position:relative")]
+    public void A_fixed_child_of_an_item_in_a_scrolling_container_is_not_clipped_by_it(string item)
+    {
+        // CSS Positioned Layout: the containing block of a fixed box is the viewport, so overflow of ancestors (other than a transformed one) does not clip it.
+        string html = "<div style='display:flex;flex-direction:column;overflow:auto;position:relative;width:200px;height:49px'><div style='display:flex;height:100%;overflow:inherit;width:100%'><div style='" + item + ";display:inline-flex;width:60px;height:40px'><div style='position:fixed;left:100px;top:100px;width:50px;height:50px;background:#00ff00'></div></div></div></div>";
+        using HeadlessPage p = Pages.Open("<!doctype html><body style='margin:0;background:#ffffff'>" + html);
+        p.RunUntilIdle(0);
+        OneRender.Image.RgbaImage image = p.Capture();
+        int o = ((120 * image.Width) + 120) * 4;
+        Assert.Equal(new byte[] { 0, 255, 0 }, image.Pixels.AsSpan(o, 3).ToArray());
+    }
 }

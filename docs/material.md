@@ -15,4 +15,12 @@
 
 ## Known differences
 
-None recorded yet; the Chrome comparison is the place to find them.
+Compared with Chrome 156 (facts 20 steps, pixels at three steps), what is left comes from outside this library; each has a minimized, skipped test beside the passing ones in `ScriptAnimationTests` and `HeadlessPageTests`:
+
+- **Top layer.** The renderer has no top layer, so a modal dialog paints under Material's scrim (a fixed, z-indexed sibling) and the surface looks dimmed.
+- **`:focus-visible`.** The renderer keeps the state to itself; script sees the default (true), so a button focused by a press shows a ring after script focus (the dialog's Cancel button).
+- **Blur order.** The renderer updates its focused element after it fires `blur` and `focusout`; Chrome updates it before. Material's text fields ask `matches(':focus')` in those handlers, so the Name field keeps its focused look.
+- **SVG geometry from CSS.** `width` and `height` on an SVG `rect` are not applied; Material's checkbox mark and the circular progress are drawn that way.
+- **Percentage transforms.** A transition to `scaleX(40%)` does not end at the new value; the linear progress bar stays full.
+- **Stacking contexts in a scroller.** Content of a z-indexed item in a scrolling container (the tab bar) is not painted; the tab indicator is missing.
+- **`:invalid` on form-associated custom elements** does not match, so Material's "first invalid control" check never finds the field and the failed submit does not move focus to it.
