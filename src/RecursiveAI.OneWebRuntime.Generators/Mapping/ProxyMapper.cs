@@ -130,6 +130,22 @@ internal sealed partial class ProxyMapper
         var entries = _options.Entries.Count > 0 ? _options.Entries : new List<string> { _options.Package };
         var anchor = new SourceFile { Path = _options.AnchorFile };
         var scopes = new List<KeyValuePair<string, Scope>>();
+        if ((_options.Entries.Count == 0 || _options.Entries.Count == 1 && _options.Entries[0] == _options.Package) && _options.Manifest != null && _program.ResolveModuleScope(_options.Package, anchor) == null)
+        {
+            // A package with no root declaration (no `types`, `main` or index file) but a manifest: its elements' own modules are the entries,
+            // so each element is read from its module's declaration file.
+            var fromManifest = new List<string>();
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var el in _options.Manifest.Elements)
+            {
+                string path = el.ModulePath.Replace('\\', '/');
+                while (path.StartsWith("./", StringComparison.Ordinal)) path = path.Substring(2);
+                if (path.Length == 0 || path.StartsWith("/", StringComparison.Ordinal) || path.Contains("..")) continue;
+                string spec = _options.Package + "/" + path;
+                if (seen.Add(spec) && _program.ResolveModuleScope(spec, anchor) != null) fromManifest.Add(spec);
+            }
+            if (fromManifest.Count > 0) entries = fromManifest;
+        }
         foreach (string spec in entries)
         {
             var scope = _program.ResolveModuleScope(spec, anchor);
