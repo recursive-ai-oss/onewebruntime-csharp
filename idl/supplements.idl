@@ -17,6 +17,8 @@ partial dictionary ShadowRootInit {
 
 partial interface HTMLTemplateElement {
   [CEReactions, Reflect="shadowrootreferencetarget"] attribute DOMString? shadowRootReferenceTarget;
+  // Declarative adopted style sheets (HTML, shadowrootadoptedstylesheets): a space-separated list of specifiers.
+  [CEReactions, Reflect="shadowrootadoptedstylesheets"] attribute DOMString shadowRootAdoptedStyleSheets;
 };
 
 // CSSOM View: elementFromPoint and elementsFromPoint are members of DocumentOrShadowRoot, so a shadow root has them too (the extract lists them on Document only).

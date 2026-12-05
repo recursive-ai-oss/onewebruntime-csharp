@@ -46,9 +46,10 @@ public sealed class ShadowDomScriptTests
             console.log(t.shadowRootReferenceTarget);
             t.shadowRootReferenceTarget = 'x'; console.log(t.getAttribute('shadowrootreferencetarget'));
             t.shadowRootReferenceTarget = null; console.log(t.hasAttribute('shadowrootreferencetarget'));
+            t.shadowRootAdoptedStyleSheets = 'a b'; console.log(t.getAttribute('shadowrootadoptedstylesheets'), JSON.stringify(document.createElement('template').shadowRootAdoptedStyleSheets));
             </script>
             """);
-        Assert.Equal("t|null|42|null|x|false", log);
+        Assert.Equal("t|null|42|null|x|false|a b \"\"", log);
     }
 
     [Fact]

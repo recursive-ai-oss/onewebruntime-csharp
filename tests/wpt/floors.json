@@ -115,8 +115,8 @@
       "subtestsPassed": 1207
     },
     "shadow-dom": {
-      "filesFullyPassing": 142,
-      "subtestsPassed": 14528
+      "filesFullyPassing": 145,
+      "subtestsPassed": 14532
     },
     "touch-events": {
       "filesFullyPassing": 6,

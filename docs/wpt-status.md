@@ -209,7 +209,7 @@ Run with `oracle wpt run --engine owr --dir shadow-dom --dir css/css-shadow` on 
 
 | Root | files fully passing | subtests passed | before |
 |---|---|---|---|
-| shadow-dom | 142 of 313 | 14528 of 15332 | 130 / 14467 |
+| shadow-dom | 145 of 313 | 14532 of 15332 | 130 / 14467 |
 | css/css-shadow | 67 of 91 | 321 of 366 | 62 / 306 |
 
 What the rest needs, by cause:
