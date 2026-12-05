@@ -12,14 +12,14 @@ public partial class HTMLScriptElement
     internal bool ForceAsync { get; set; } = true;
 
     /// <summary>The <c>type</c> content attribute (reflected; empty when absent).</summary>
-    public virtual partial string Type
+    protected virtual partial string TypeCore
     {
         get => GetAttribute("type") ?? "";
         set => Reflect("type", value);
     }
 
     /// <summary>The <c>nomodule</c> boolean attribute.</summary>
-    public virtual partial bool NoModule
+    protected virtual partial bool NoModuleCore
     {
         get => HasAttribute("nomodule");
         set => ToggleAttribute("nomodule", value);
@@ -29,7 +29,7 @@ public partial class HTMLScriptElement
     /// HTML "async" IDL attribute: the getter is true while force async is set, else it reflects the <c>async</c> attribute; the setter
     /// clears force async and reflects the attribute.
     /// </summary>
-    public virtual partial bool Async
+    protected virtual partial bool AsyncCore
     {
         get => ForceAsync || HasAttribute("async");
         set
@@ -40,14 +40,14 @@ public partial class HTMLScriptElement
     }
 
     /// <summary>The <c>defer</c> boolean attribute.</summary>
-    public virtual partial bool Defer
+    protected virtual partial bool DeferCore
     {
         get => HasAttribute("defer");
         set => ToggleAttribute("defer", value);
     }
 
     /// <summary>The <c>crossorigin</c> attribute, limited to known values: <c>anonymous</c> or <c>use-credentials</c>, null when absent (an invalid value reads as <c>anonymous</c>).</summary>
-    public virtual partial string? CrossOrigin
+    protected virtual partial string? CrossOriginCore
     {
         get => GetAttribute("crossorigin") is { } v ? (v.Equals("use-credentials", StringComparison.OrdinalIgnoreCase) ? "use-credentials" : "anonymous") : null;
         set
@@ -64,7 +64,7 @@ public partial class HTMLScriptElement
     }
 
     /// <summary>The <c>referrerpolicy</c> attribute, limited to known values (empty when absent or unknown).</summary>
-    public virtual partial string ReferrerPolicy
+    protected virtual partial string ReferrerPolicyCore
     {
         get
         {
@@ -75,35 +75,35 @@ public partial class HTMLScriptElement
     }
 
     /// <summary>The <c>integrity</c> attribute (reflected).</summary>
-    public virtual partial string Integrity
+    protected virtual partial string IntegrityCore
     {
         get => GetAttribute("integrity") ?? "";
         set => Reflect("integrity", value);
     }
 
     /// <summary>The <c>fetchpriority</c> attribute, limited to <c>high</c>, <c>low</c> or <c>auto</c> (the default).</summary>
-    public virtual partial string FetchPriority
+    protected virtual partial string FetchPriorityCore
     {
         get => (GetAttribute("fetchpriority") ?? "").ToLowerInvariant() is var v && (v == "high" || v == "low") ? v : "auto";
         set => Reflect("fetchpriority", value);
     }
 
     /// <summary>The obsolete <c>charset</c> attribute (reflected).</summary>
-    public virtual partial string Charset
+    protected virtual partial string CharsetCore
     {
         get => GetAttribute("charset") ?? "";
         set => Reflect("charset", value);
     }
 
     /// <summary>The obsolete <c>event</c> attribute (reflected).</summary>
-    public virtual partial string Event
+    protected virtual partial string EventCore
     {
         get => GetAttribute("event") ?? "";
         set => Reflect("event", value);
     }
 
     /// <summary>The obsolete <c>for</c> attribute (reflected as <c>htmlFor</c>).</summary>
-    public virtual partial string HtmlFor
+    protected virtual partial string HtmlForCore
     {
         get => GetAttribute("for") ?? "";
         set => Reflect("for", value);

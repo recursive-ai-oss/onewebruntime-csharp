@@ -24,9 +24,9 @@ internal static class HTMLFontElementJs
             Constructor = (args, newTarget) => Binder.HtmlConstructor(realm, created!, newTarget),
         });
         created = iface;
-        Binder.Attribute(realm, iface, "color", self => Out.Str(((HTMLFontElement)self.Target).Color), (self, value) => ((HTMLFontElement)self.Target).Color = Conv.NullToEmptyString(new Arg(realm, "HTMLFontElement.Color", "Color { set; }", "color"), value), JsExtendedAttributes.None, reactions: true);
-        Binder.Attribute(realm, iface, "face", self => Out.Str(((HTMLFontElement)self.Target).Face), (self, value) => ((HTMLFontElement)self.Target).Face = Conv.DomString(new Arg(realm, "HTMLFontElement.Face", "Face { set; }", "face"), value), JsExtendedAttributes.None, reactions: true);
-        Binder.Attribute(realm, iface, "size", self => Out.Str(((HTMLFontElement)self.Target).Size), (self, value) => ((HTMLFontElement)self.Target).Size = Conv.DomString(new Arg(realm, "HTMLFontElement.Size", "Size { set; }", "size"), value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "color", self => Out.Str(((HTMLFontElement)self.Target).Color), (self, value) => ((HTMLFontElement)self.Target).Color = Conv.NullToEmptyString(new Arg(realm, "HTMLFontElement.Color", "Color { set; }", "color"), value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "face", self => Out.Str(((HTMLFontElement)self.Target).Face), (self, value) => ((HTMLFontElement)self.Target).Face = Conv.DomString(new Arg(realm, "HTMLFontElement.Face", "Face { set; }", "face"), value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "size", self => Out.Str(((HTMLFontElement)self.Target).Size), (self, value) => ((HTMLFontElement)self.Target).Size = Conv.DomString(new Arg(realm, "HTMLFontElement.Size", "Size { set; }", "size"), value), JsExtendedAttributes.None);
         return iface;
     }
 }

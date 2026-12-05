@@ -24,7 +24,7 @@ internal static class HTMLSlotElementJs
             Constructor = (args, newTarget) => Binder.HtmlConstructor(realm, created!, newTarget),
         });
         created = iface;
-        Binder.Attribute(realm, iface, "name", self => Out.Str(((HTMLSlotElement)self.Target).Name), (self, value) => ((HTMLSlotElement)self.Target).Name = Conv.DomString(new Arg(realm, "HTMLSlotElement.Name", "Name { set; }", "name"), value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "name", self => Out.Str(((HTMLSlotElement)self.Target).Name), (self, value) => ((HTMLSlotElement)self.Target).Name = Conv.DomString(new Arg(realm, "HTMLSlotElement.Name", "Name { set; }", "name"), value), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "assignedNodes", 0, (self, args) => Op_assignedNodes(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "assignedElements", 0, (self, args) => Op_assignedElements(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "assign", 0, (self, args) => Op_assign(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);

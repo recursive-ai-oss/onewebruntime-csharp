@@ -44,7 +44,25 @@ public partial class ShadowRoot : DocumentFragment
     }
 
     /// <summary>The IDL attribute <c>innerHTML</c>.</summary>
-    public virtual partial string InnerHTML { get; set; }
+    public string InnerHTML
+    {
+        get => InnerHTMLCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                InnerHTMLCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>InnerHTML</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string InnerHTMLCore { get; set; }
 
     /// <summary>The IDL attribute <c>customElementRegistry</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.CustomElementRegistry? CustomElementRegistry { get; }
@@ -55,16 +73,58 @@ public partial class ShadowRoot : DocumentFragment
     public virtual partial Element? ActiveElement => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ShadowRoot.ActiveElement");
 
     /// <summary>The IDL operation <c>setHTML</c>.</summary>
-    public virtual partial void SetHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options);
-    public virtual partial void SetHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ShadowRoot.SetHTML");
+    public void SetHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            SetHTMLCore(html, options);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>SetHTML</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void SetHTMLCore(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options);
+    protected virtual partial void SetHTMLCore(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ShadowRoot.SetHTML");
 
     /// <summary>The IDL operation <c>appendHTML</c>.</summary>
-    public virtual partial void AppendHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options);
-    public virtual partial void AppendHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ShadowRoot.AppendHTML");
+    public void AppendHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            AppendHTMLCore(html, options);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>AppendHTML</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void AppendHTMLCore(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options);
+    protected virtual partial void AppendHTMLCore(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ShadowRoot.AppendHTML");
 
     /// <summary>The IDL operation <c>prependHTML</c>.</summary>
-    public virtual partial void PrependHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options);
-    public virtual partial void PrependHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ShadowRoot.PrependHTML");
+    public void PrependHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            PrependHTMLCore(html, options);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>PrependHTML</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void PrependHTMLCore(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options);
+    protected virtual partial void PrependHTMLCore(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ShadowRoot.PrependHTML");
 
     /// <summary>The IDL operation <c>getHTML</c>.</summary>
     public virtual partial string GetHTML(global::RecursiveAI.OneWebRuntime.Html.GetHTMLOptions? options);

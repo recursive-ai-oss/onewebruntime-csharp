@@ -26,8 +26,8 @@ internal static class XSLTProcessorJs
         });
         created = iface;
         Binder.Operation(realm, iface, "importStylesheet", 1, (self, args) => Op_importStylesheet(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "transformToFragment", 2, (self, args) => Op_transformToFragment(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, reactions: true);
-        Binder.Operation(realm, iface, "transformToDocument", 1, (self, args) => Op_transformToDocument(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, reactions: true);
+        Binder.Operation(realm, iface, "transformToFragment", 2, (self, args) => Op_transformToFragment(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "transformToDocument", 1, (self, args) => Op_transformToDocument(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "setParameter", 3, (self, args) => Op_setParameter(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getParameter", 2, (self, args) => Op_getParameter(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "removeParameter", 2, (self, args) => Op_removeParameter(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);

@@ -24,7 +24,7 @@ internal static class HTMLPreElementJs
             Constructor = (args, newTarget) => Binder.HtmlConstructor(realm, created!, newTarget),
         });
         created = iface;
-        Binder.Attribute(realm, iface, "width", self => Out.Number(((HTMLPreElement)self.Target).Width), (self, value) => ((HTMLPreElement)self.Target).Width = Conv.Long(new Arg(realm, "HTMLPreElement.Width", "Width { set; }", "width"), value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "width", self => Out.Number(((HTMLPreElement)self.Target).Width), (self, value) => ((HTMLPreElement)self.Target).Width = Conv.Long(new Arg(realm, "HTMLPreElement.Width", "Width { set; }", "width"), value), JsExtendedAttributes.None);
         return iface;
     }
 }

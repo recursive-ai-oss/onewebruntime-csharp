@@ -19,30 +19,156 @@ public partial class HTMLSourceElement : HTMLElement
     }
 
     /// <summary>The IDL attribute <c>src</c>.</summary>
-    public virtual partial string Src { get; set; }
-    public virtual partial string Src { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Src"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Src"); }
+    public string Src
+    {
+        get => SrcCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                SrcCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Src</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string SrcCore { get; set; }
+    protected virtual partial string SrcCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Src"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Src"); }
 
     /// <summary>The IDL attribute <c>type</c>.</summary>
-    public virtual partial string Type { get; set; }
-    public virtual partial string Type { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Type"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Type"); }
+    public string Type
+    {
+        get => TypeCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                TypeCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Type</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string TypeCore { get; set; }
+    protected virtual partial string TypeCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Type"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Type"); }
 
     /// <summary>The IDL attribute <c>srcset</c>.</summary>
-    public virtual partial string Srcset { get; set; }
-    public virtual partial string Srcset { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Srcset"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Srcset"); }
+    public string Srcset
+    {
+        get => SrcsetCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                SrcsetCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Srcset</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string SrcsetCore { get; set; }
+    protected virtual partial string SrcsetCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Srcset"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Srcset"); }
 
     /// <summary>The IDL attribute <c>sizes</c>.</summary>
-    public virtual partial string Sizes { get; set; }
-    public virtual partial string Sizes { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Sizes"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Sizes"); }
+    public string Sizes
+    {
+        get => SizesCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                SizesCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Sizes</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string SizesCore { get; set; }
+    protected virtual partial string SizesCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Sizes"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Sizes"); }
 
     /// <summary>The IDL attribute <c>media</c>.</summary>
-    public virtual partial string Media { get; set; }
-    public virtual partial string Media { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Media"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Media"); }
+    public string Media
+    {
+        get => MediaCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                MediaCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Media</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string MediaCore { get; set; }
+    protected virtual partial string MediaCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Media"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Media"); }
 
     /// <summary>The IDL attribute <c>width</c>.</summary>
-    public virtual partial uint Width { get; set; }
-    public virtual partial uint Width { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Width"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Width"); }
+    public uint Width
+    {
+        get => WidthCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                WidthCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Width</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial uint WidthCore { get; set; }
+    protected virtual partial uint WidthCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Width"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Width"); }
 
     /// <summary>The IDL attribute <c>height</c>.</summary>
-    public virtual partial uint Height { get; set; }
-    public virtual partial uint Height { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Height"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Height"); }
+    public uint Height
+    {
+        get => HeightCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                HeightCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Height</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial uint HeightCore { get; set; }
+    protected virtual partial uint HeightCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Height"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Height"); }
 }

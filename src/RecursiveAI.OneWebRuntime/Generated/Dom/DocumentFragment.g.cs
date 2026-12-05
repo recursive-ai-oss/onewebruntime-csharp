@@ -35,17 +35,73 @@ public partial class DocumentFragment : Node
     public virtual partial Element? GetElementById(string elementId);
 
     /// <summary>The IDL operation <c>prepend</c>.</summary>
-    public virtual partial void Prepend(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<Node, string>> nodes);
+    public void Prepend(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<Node, string>> nodes)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            PrependCore(nodes);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>Prepend</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void PrependCore(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<Node, string>> nodes);
 
     /// <summary>The IDL operation <c>append</c>.</summary>
-    public virtual partial void Append(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<Node, string>> nodes);
+    public void Append(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<Node, string>> nodes)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            AppendCore(nodes);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>Append</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void AppendCore(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<Node, string>> nodes);
 
     /// <summary>The IDL operation <c>replaceChildren</c>.</summary>
-    public virtual partial void ReplaceChildren(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<Node, string>> nodes);
+    public void ReplaceChildren(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<Node, string>> nodes)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            ReplaceChildrenCore(nodes);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>ReplaceChildren</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void ReplaceChildrenCore(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<Node, string>> nodes);
 
     /// <summary>The IDL operation <c>moveBefore</c>.</summary>
-    public virtual partial void MoveBefore(Node node, Node? child);
-    public virtual partial void MoveBefore(Node node, Node? child) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DocumentFragment.MoveBefore");
+    public void MoveBefore(Node node, Node? child)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            MoveBeforeCore(node, child);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>MoveBefore</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void MoveBeforeCore(Node node, Node? child);
+    protected virtual partial void MoveBeforeCore(Node node, Node? child) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DocumentFragment.MoveBefore");
 
     /// <summary>The IDL operation <c>querySelector</c>.</summary>
     public virtual partial Element? QuerySelector(string selectors);

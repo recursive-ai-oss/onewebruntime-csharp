@@ -157,8 +157,8 @@ public sealed class DomEventTests
 
         var d = new AbortController();
         d.Abort();
-        Assert.Equal("AbortError", ((WebDomException)d.Signal.Reason!).Name);
-        Assert.Equal(20, ((WebDomException)d.Signal.Reason!).Code);
+        Assert.Equal("AbortError", ((DomException)d.Signal.Reason!).Name);
+        Assert.Equal(20, ((DomException)d.Signal.Reason!).Code);
 
         var timeout = AbortSignal.Timeout(500);
         var timeoutEvents = 0;
@@ -167,7 +167,7 @@ public sealed class DomEventTests
         Assert.False(timeout.Aborted);
         clock.Advance(TimeSpan.FromMilliseconds(1));
         Assert.True(timeout.Aborted);
-        Assert.Equal("TimeoutError", ((WebDomException)timeout.Reason!).Name);
+        Assert.Equal("TimeoutError", ((DomException)timeout.Reason!).Name);
         Assert.Equal(1, timeoutEvents);
 
         var e1 = new AbortController();

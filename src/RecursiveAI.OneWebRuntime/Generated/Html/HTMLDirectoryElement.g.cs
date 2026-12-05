@@ -19,6 +19,24 @@ public partial class HTMLDirectoryElement : HTMLElement
     }
 
     /// <summary>The IDL attribute <c>compact</c>.</summary>
-    public virtual partial bool Compact { get; set; }
-    public virtual partial bool Compact { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDirectoryElement.Compact"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDirectoryElement.Compact"); }
+    public bool Compact
+    {
+        get => CompactCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                CompactCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Compact</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial bool CompactCore { get; set; }
+    protected virtual partial bool CompactCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDirectoryElement.Compact"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDirectoryElement.Compact"); }
 }

@@ -24,8 +24,8 @@ internal static class HTMLModElementJs
             Constructor = (args, newTarget) => Binder.HtmlConstructor(realm, created!, newTarget),
         });
         created = iface;
-        Binder.Attribute(realm, iface, "cite", self => Out.Str(((HTMLModElement)self.Target).Cite), (self, value) => ((HTMLModElement)self.Target).Cite = Conv.UsvString(new Arg(realm, "HTMLModElement.Cite", "Cite { set; }", "cite"), value), JsExtendedAttributes.None, reactions: true);
-        Binder.Attribute(realm, iface, "dateTime", self => Out.Str(((HTMLModElement)self.Target).DateTime), (self, value) => ((HTMLModElement)self.Target).DateTime = Conv.DomString(new Arg(realm, "HTMLModElement.DateTime", "DateTime { set; }", "dateTime"), value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "cite", self => Out.Str(((HTMLModElement)self.Target).Cite), (self, value) => ((HTMLModElement)self.Target).Cite = Conv.UsvString(new Arg(realm, "HTMLModElement.Cite", "Cite { set; }", "cite"), value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "dateTime", self => Out.Str(((HTMLModElement)self.Target).DateTime), (self, value) => ((HTMLModElement)self.Target).DateTime = Conv.DomString(new Arg(realm, "HTMLModElement.DateTime", "DateTime { set; }", "dateTime"), value), JsExtendedAttributes.None);
         return iface;
     }
 }

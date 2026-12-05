@@ -19,44 +19,206 @@ public partial class HTMLIFrameElement : HTMLElement
     }
 
     /// <summary>The IDL attribute <c>src</c>.</summary>
-    public virtual partial string Src { get; set; }
-    public virtual partial string Src { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Src"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Src"); }
+    public string Src
+    {
+        get => SrcCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                SrcCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Src</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string SrcCore { get; set; }
+    protected virtual partial string SrcCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Src"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Src"); }
 
     /// <summary>The IDL attribute <c>srcdoc</c>.</summary>
-    public virtual partial string Srcdoc { get; set; }
-    public virtual partial string Srcdoc { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Srcdoc"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Srcdoc"); }
+    public string Srcdoc
+    {
+        get => SrcdocCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                SrcdocCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Srcdoc</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string SrcdocCore { get; set; }
+    protected virtual partial string SrcdocCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Srcdoc"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Srcdoc"); }
 
     /// <summary>The IDL attribute <c>name</c>.</summary>
-    public virtual partial string Name { get; set; }
-    public virtual partial string Name { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Name"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Name"); }
+    public string Name
+    {
+        get => NameCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                NameCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Name</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string NameCore { get; set; }
+    protected virtual partial string NameCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Name"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Name"); }
 
     /// <summary>The IDL attribute <c>sandbox</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.DOMTokenList Sandbox { get; }
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.DOMTokenList Sandbox => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Sandbox");
 
     /// <summary>The IDL attribute <c>allow</c>.</summary>
-    public virtual partial string Allow { get; set; }
-    public virtual partial string Allow { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Allow"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Allow"); }
+    public string Allow
+    {
+        get => AllowCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AllowCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Allow</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string AllowCore { get; set; }
+    protected virtual partial string AllowCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Allow"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Allow"); }
 
     /// <summary>The IDL attribute <c>allowFullscreen</c>.</summary>
-    public virtual partial bool AllowFullscreen { get; set; }
-    public virtual partial bool AllowFullscreen { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.AllowFullscreen"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.AllowFullscreen"); }
+    public bool AllowFullscreen
+    {
+        get => AllowFullscreenCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AllowFullscreenCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AllowFullscreen</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial bool AllowFullscreenCore { get; set; }
+    protected virtual partial bool AllowFullscreenCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.AllowFullscreen"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.AllowFullscreen"); }
 
     /// <summary>The IDL attribute <c>width</c>.</summary>
-    public virtual partial string Width { get; set; }
-    public virtual partial string Width { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Width"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Width"); }
+    public string Width
+    {
+        get => WidthCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                WidthCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Width</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string WidthCore { get; set; }
+    protected virtual partial string WidthCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Width"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Width"); }
 
     /// <summary>The IDL attribute <c>height</c>.</summary>
-    public virtual partial string Height { get; set; }
-    public virtual partial string Height { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Height"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Height"); }
+    public string Height
+    {
+        get => HeightCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                HeightCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Height</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string HeightCore { get; set; }
+    protected virtual partial string HeightCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Height"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Height"); }
 
     /// <summary>The IDL attribute <c>referrerPolicy</c>.</summary>
-    public virtual partial string ReferrerPolicy { get; set; }
-    public virtual partial string ReferrerPolicy { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.ReferrerPolicy"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.ReferrerPolicy"); }
+    public string ReferrerPolicy
+    {
+        get => ReferrerPolicyCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                ReferrerPolicyCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>ReferrerPolicy</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string ReferrerPolicyCore { get; set; }
+    protected virtual partial string ReferrerPolicyCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.ReferrerPolicy"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.ReferrerPolicy"); }
 
     /// <summary>The IDL attribute <c>loading</c>.</summary>
-    public virtual partial string Loading { get; set; }
-    public virtual partial string Loading { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Loading"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Loading"); }
+    public string Loading
+    {
+        get => LoadingCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                LoadingCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Loading</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string LoadingCore { get; set; }
+    protected virtual partial string LoadingCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Loading"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Loading"); }
 
     /// <summary>The IDL attribute <c>contentDocument</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Document? ContentDocument { get; }
@@ -67,28 +229,136 @@ public partial class HTMLIFrameElement : HTMLElement
     public virtual partial Window? ContentWindow => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.ContentWindow");
 
     /// <summary>The IDL attribute <c>align</c>.</summary>
-    public virtual partial string Align { get; set; }
-    public virtual partial string Align { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Align"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Align"); }
+    public string Align
+    {
+        get => AlignCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AlignCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Align</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string AlignCore { get; set; }
+    protected virtual partial string AlignCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Align"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Align"); }
 
     /// <summary>The IDL attribute <c>scrolling</c>.</summary>
-    public virtual partial string Scrolling { get; set; }
-    public virtual partial string Scrolling { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Scrolling"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Scrolling"); }
+    public string Scrolling
+    {
+        get => ScrollingCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                ScrollingCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Scrolling</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string ScrollingCore { get; set; }
+    protected virtual partial string ScrollingCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Scrolling"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Scrolling"); }
 
     /// <summary>The IDL attribute <c>frameBorder</c>.</summary>
-    public virtual partial string FrameBorder { get; set; }
-    public virtual partial string FrameBorder { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.FrameBorder"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.FrameBorder"); }
+    public string FrameBorder
+    {
+        get => FrameBorderCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                FrameBorderCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>FrameBorder</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string FrameBorderCore { get; set; }
+    protected virtual partial string FrameBorderCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.FrameBorder"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.FrameBorder"); }
 
     /// <summary>The IDL attribute <c>longDesc</c>.</summary>
-    public virtual partial string LongDesc { get; set; }
-    public virtual partial string LongDesc { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.LongDesc"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.LongDesc"); }
+    public string LongDesc
+    {
+        get => LongDescCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                LongDescCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>LongDesc</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string LongDescCore { get; set; }
+    protected virtual partial string LongDescCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.LongDesc"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.LongDesc"); }
 
     /// <summary>The IDL attribute <c>marginHeight</c>.</summary>
-    public virtual partial string MarginHeight { get; set; }
-    public virtual partial string MarginHeight { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.MarginHeight"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.MarginHeight"); }
+    public string MarginHeight
+    {
+        get => MarginHeightCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                MarginHeightCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>MarginHeight</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string MarginHeightCore { get; set; }
+    protected virtual partial string MarginHeightCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.MarginHeight"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.MarginHeight"); }
 
     /// <summary>The IDL attribute <c>marginWidth</c>.</summary>
-    public virtual partial string MarginWidth { get; set; }
-    public virtual partial string MarginWidth { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.MarginWidth"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.MarginWidth"); }
+    public string MarginWidth
+    {
+        get => MarginWidthCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                MarginWidthCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>MarginWidth</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string MarginWidthCore { get; set; }
+    protected virtual partial string MarginWidthCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.MarginWidth"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.MarginWidth"); }
 
     /// <summary>The IDL operation <c>getSVGDocument</c>.</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Document? GetSVGDocument();

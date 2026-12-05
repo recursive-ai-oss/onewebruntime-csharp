@@ -27,7 +27,7 @@ internal static class AttrJs
         Binder.Attribute(realm, iface, "prefix", self => (((Attr)self.Target).Prefix is { } x2 ? Out.Str(x2) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "localName", self => Out.Str(((Attr)self.Target).LocalName), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "name", self => Out.Str(((Attr)self.Target).Name), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "value", self => Out.Str(((Attr)self.Target).Value), (self, value) => ((Attr)self.Target).Value = Conv.DomString(new Arg(realm, "Attr.Value", "Value { set; }", "value"), value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "value", self => Out.Str(((Attr)self.Target).Value), (self, value) => ((Attr)self.Target).Value = Conv.DomString(new Arg(realm, "Attr.Value", "Value { set; }", "value"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "ownerElement", self => (((Attr)self.Target).OwnerElement is { } x3 ? Out.Platform(realm, x3) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "specified", self => Out.Bool(((Attr)self.Target).Specified), null, JsExtendedAttributes.None);
         return iface;

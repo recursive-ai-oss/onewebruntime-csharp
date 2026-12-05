@@ -24,9 +24,9 @@ internal static class HTMLFieldSetElementJs
             Constructor = (args, newTarget) => Binder.HtmlConstructor(realm, created!, newTarget),
         });
         created = iface;
-        Binder.Attribute(realm, iface, "disabled", self => Out.Bool(((HTMLFieldSetElement)self.Target).Disabled), (self, value) => ((HTMLFieldSetElement)self.Target).Disabled = Conv.Boolean(value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "disabled", self => Out.Bool(((HTMLFieldSetElement)self.Target).Disabled), (self, value) => ((HTMLFieldSetElement)self.Target).Disabled = Conv.Boolean(value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "form", self => (((HTMLFieldSetElement)self.Target).Form is { } x1 ? Out.Platform(realm, x1) : JsValue.Null), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "name", self => Out.Str(((HTMLFieldSetElement)self.Target).Name), (self, value) => ((HTMLFieldSetElement)self.Target).Name = Conv.DomString(new Arg(realm, "HTMLFieldSetElement.Name", "Name { set; }", "name"), value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "name", self => Out.Str(((HTMLFieldSetElement)self.Target).Name), (self, value) => ((HTMLFieldSetElement)self.Target).Name = Conv.DomString(new Arg(realm, "HTMLFieldSetElement.Name", "Name { set; }", "name"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "type", self => Out.Str(((HTMLFieldSetElement)self.Target).Type), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "elements", self => Out.Platform(realm, ((HTMLFieldSetElement)self.Target).Elements), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "willValidate", self => Out.Bool(((HTMLFieldSetElement)self.Target).WillValidate), null, JsExtendedAttributes.None);

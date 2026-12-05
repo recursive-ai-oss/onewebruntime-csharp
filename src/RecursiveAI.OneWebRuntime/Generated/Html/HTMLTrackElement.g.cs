@@ -31,24 +31,114 @@ public partial class HTMLTrackElement : HTMLElement
     public const ushort Error = (ushort)3;
 
     /// <summary>The IDL attribute <c>kind</c>.</summary>
-    public virtual partial string Kind { get; set; }
-    public virtual partial string Kind { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTrackElement.Kind"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTrackElement.Kind"); }
+    public string Kind
+    {
+        get => KindCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                KindCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Kind</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string KindCore { get; set; }
+    protected virtual partial string KindCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTrackElement.Kind"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTrackElement.Kind"); }
 
     /// <summary>The IDL attribute <c>src</c>.</summary>
-    public virtual partial string Src { get; set; }
-    public virtual partial string Src { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTrackElement.Src"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTrackElement.Src"); }
+    public string Src
+    {
+        get => SrcCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                SrcCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Src</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string SrcCore { get; set; }
+    protected virtual partial string SrcCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTrackElement.Src"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTrackElement.Src"); }
 
     /// <summary>The IDL attribute <c>srclang</c>.</summary>
-    public virtual partial string Srclang { get; set; }
-    public virtual partial string Srclang { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTrackElement.Srclang"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTrackElement.Srclang"); }
+    public string Srclang
+    {
+        get => SrclangCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                SrclangCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Srclang</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string SrclangCore { get; set; }
+    protected virtual partial string SrclangCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTrackElement.Srclang"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTrackElement.Srclang"); }
 
     /// <summary>The IDL attribute <c>label</c>.</summary>
-    public virtual partial string Label { get; set; }
-    public virtual partial string Label { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTrackElement.Label"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTrackElement.Label"); }
+    public string Label
+    {
+        get => LabelCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                LabelCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Label</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string LabelCore { get; set; }
+    protected virtual partial string LabelCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTrackElement.Label"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTrackElement.Label"); }
 
     /// <summary>The IDL attribute <c>default</c>.</summary>
-    public virtual partial bool Default { get; set; }
-    public virtual partial bool Default { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTrackElement.Default"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTrackElement.Default"); }
+    public bool Default
+    {
+        get => DefaultCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                DefaultCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Default</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial bool DefaultCore { get; set; }
+    protected virtual partial bool DefaultCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTrackElement.Default"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTrackElement.Default"); }
 
     /// <summary>The IDL attribute <c>readyState</c> (read-only).</summary>
     public virtual partial ushort ReadyState { get; }

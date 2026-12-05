@@ -19,6 +19,24 @@ public partial class HTMLHtmlElement : HTMLElement
     }
 
     /// <summary>The IDL attribute <c>version</c>.</summary>
-    public virtual partial string Version { get; set; }
-    public virtual partial string Version { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLHtmlElement.Version"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLHtmlElement.Version"); }
+    public string Version
+    {
+        get => VersionCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                VersionCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Version</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string VersionCore { get; set; }
+    protected virtual partial string VersionCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLHtmlElement.Version"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLHtmlElement.Version"); }
 }

@@ -24,7 +24,7 @@ internal static class HTMLTableCaptionElementJs
             Constructor = (args, newTarget) => Binder.HtmlConstructor(realm, created!, newTarget),
         });
         created = iface;
-        Binder.Attribute(realm, iface, "align", self => Out.Str(((HTMLTableCaptionElement)self.Target).Align), (self, value) => ((HTMLTableCaptionElement)self.Target).Align = Conv.DomString(new Arg(realm, "HTMLTableCaptionElement.Align", "Align { set; }", "align"), value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "align", self => Out.Str(((HTMLTableCaptionElement)self.Target).Align), (self, value) => ((HTMLTableCaptionElement)self.Target).Align = Conv.DomString(new Arg(realm, "HTMLTableCaptionElement.Align", "Align { set; }", "align"), value), JsExtendedAttributes.None);
         return iface;
     }
 }

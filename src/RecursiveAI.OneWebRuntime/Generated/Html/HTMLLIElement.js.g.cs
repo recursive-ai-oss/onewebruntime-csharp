@@ -24,8 +24,8 @@ internal static class HTMLLIElementJs
             Constructor = (args, newTarget) => Binder.HtmlConstructor(realm, created!, newTarget),
         });
         created = iface;
-        Binder.Attribute(realm, iface, "value", self => Out.Number(((HTMLLIElement)self.Target).Value), (self, value) => ((HTMLLIElement)self.Target).Value = Conv.Long(new Arg(realm, "HTMLLIElement.Value", "Value { set; }", "value"), value), JsExtendedAttributes.None, reactions: true);
-        Binder.Attribute(realm, iface, "type", self => Out.Str(((HTMLLIElement)self.Target).Type), (self, value) => ((HTMLLIElement)self.Target).Type = Conv.DomString(new Arg(realm, "HTMLLIElement.Type", "Type { set; }", "type"), value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "value", self => Out.Number(((HTMLLIElement)self.Target).Value), (self, value) => ((HTMLLIElement)self.Target).Value = Conv.Long(new Arg(realm, "HTMLLIElement.Value", "Value { set; }", "value"), value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "type", self => Out.Str(((HTMLLIElement)self.Target).Type), (self, value) => ((HTMLLIElement)self.Target).Type = Conv.DomString(new Arg(realm, "HTMLLIElement.Type", "Type { set; }", "type"), value), JsExtendedAttributes.None);
         return iface;
     }
 }

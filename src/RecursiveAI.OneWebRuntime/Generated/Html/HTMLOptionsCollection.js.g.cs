@@ -24,9 +24,9 @@ internal static class HTMLOptionsCollectionJs
             LegacyHandler = new global::RecursiveAI.OneWebRuntime.Dom.HTMLCollectionJs.Handler(realm),
         });
         created = iface;
-        Binder.Attribute(realm, iface, "selectedIndex", self => Out.Number(((HTMLOptionsCollection)self.Target).SelectedIndex), (self, value) => ((HTMLOptionsCollection)self.Target).SelectedIndex = Conv.Long(new Arg(realm, "HTMLOptionsCollection.SelectedIndex", "SelectedIndex { set; }", "selectedIndex"), value), JsExtendedAttributes.None, reactions: true);
-        Binder.Operation(realm, iface, "add", 1, (self, args) => Op_add(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, reactions: true);
-        Binder.Operation(realm, iface, "remove", 1, (self, args) => Op_remove(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "selectedIndex", self => Out.Number(((HTMLOptionsCollection)self.Target).SelectedIndex), (self, value) => ((HTMLOptionsCollection)self.Target).SelectedIndex = Conv.Long(new Arg(realm, "HTMLOptionsCollection.SelectedIndex", "SelectedIndex { set; }", "selectedIndex"), value), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "add", 1, (self, args) => Op_add(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "remove", 1, (self, args) => Op_remove(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
     }
 

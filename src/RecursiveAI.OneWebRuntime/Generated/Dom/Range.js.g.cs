@@ -40,17 +40,17 @@ internal static class RangeJs
         Binder.Operation(realm, iface, "selectNode", 1, (self, args) => Op_selectNode(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "selectNodeContents", 1, (self, args) => Op_selectNodeContents(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "compareBoundaryPoints", 2, (self, args) => Op_compareBoundaryPoints(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "deleteContents", 0, (self, args) => Op_deleteContents(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, reactions: true);
-        Binder.Operation(realm, iface, "extractContents", 0, (self, args) => Op_extractContents(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, reactions: true);
-        Binder.Operation(realm, iface, "cloneContents", 0, (self, args) => Op_cloneContents(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, reactions: true);
-        Binder.Operation(realm, iface, "insertNode", 1, (self, args) => Op_insertNode(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, reactions: true);
-        Binder.Operation(realm, iface, "surroundContents", 1, (self, args) => Op_surroundContents(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, reactions: true);
+        Binder.Operation(realm, iface, "deleteContents", 0, (self, args) => Op_deleteContents(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "extractContents", 0, (self, args) => Op_extractContents(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "cloneContents", 0, (self, args) => Op_cloneContents(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "insertNode", 1, (self, args) => Op_insertNode(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "surroundContents", 1, (self, args) => Op_surroundContents(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "cloneRange", 0, (self, args) => Op_cloneRange(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "detach", 0, (self, args) => Op_detach(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "isPointInRange", 2, (self, args) => Op_isPointInRange(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "comparePoint", 2, (self, args) => Op_comparePoint(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "intersectsNode", 1, (self, args) => Op_intersectsNode(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "createContextualFragment", 1, (self, args) => Op_createContextualFragment(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, reactions: true);
+        Binder.Operation(realm, iface, "createContextualFragment", 1, (self, args) => Op_createContextualFragment(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "toString", 0, (self, args) => Out.Str(((Range)self.Target).ToString()));
         return iface;
     }

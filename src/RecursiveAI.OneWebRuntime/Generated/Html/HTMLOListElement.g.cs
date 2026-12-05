@@ -19,18 +19,90 @@ public partial class HTMLOListElement : HTMLElement
     }
 
     /// <summary>The IDL attribute <c>reversed</c>.</summary>
-    public virtual partial bool Reversed { get; set; }
-    public virtual partial bool Reversed { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOListElement.Reversed"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOListElement.Reversed"); }
+    public bool Reversed
+    {
+        get => ReversedCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                ReversedCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Reversed</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial bool ReversedCore { get; set; }
+    protected virtual partial bool ReversedCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOListElement.Reversed"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOListElement.Reversed"); }
 
     /// <summary>The IDL attribute <c>start</c>.</summary>
-    public virtual partial int Start { get; set; }
-    public virtual partial int Start { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOListElement.Start"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOListElement.Start"); }
+    public int Start
+    {
+        get => StartCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                StartCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Start</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial int StartCore { get; set; }
+    protected virtual partial int StartCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOListElement.Start"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOListElement.Start"); }
 
     /// <summary>The IDL attribute <c>type</c>.</summary>
-    public virtual partial string Type { get; set; }
-    public virtual partial string Type { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOListElement.Type"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOListElement.Type"); }
+    public string Type
+    {
+        get => TypeCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                TypeCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Type</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string TypeCore { get; set; }
+    protected virtual partial string TypeCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOListElement.Type"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOListElement.Type"); }
 
     /// <summary>The IDL attribute <c>compact</c>.</summary>
-    public virtual partial bool Compact { get; set; }
-    public virtual partial bool Compact { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOListElement.Compact"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOListElement.Compact"); }
+    public bool Compact
+    {
+        get => CompactCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                CompactCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Compact</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial bool CompactCore { get; set; }
+    protected virtual partial bool CompactCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOListElement.Compact"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOListElement.Compact"); }
 }

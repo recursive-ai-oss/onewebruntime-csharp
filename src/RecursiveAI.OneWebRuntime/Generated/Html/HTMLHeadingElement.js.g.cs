@@ -24,7 +24,7 @@ internal static class HTMLHeadingElementJs
             Constructor = (args, newTarget) => Binder.HtmlConstructor(realm, created!, newTarget),
         });
         created = iface;
-        Binder.Attribute(realm, iface, "align", self => Out.Str(((HTMLHeadingElement)self.Target).Align), (self, value) => ((HTMLHeadingElement)self.Target).Align = Conv.DomString(new Arg(realm, "HTMLHeadingElement.Align", "Align { set; }", "align"), value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "align", self => Out.Str(((HTMLHeadingElement)self.Target).Align), (self, value) => ((HTMLHeadingElement)self.Target).Align = Conv.DomString(new Arg(realm, "HTMLHeadingElement.Align", "Align { set; }", "align"), value), JsExtendedAttributes.None);
         return iface;
     }
 }

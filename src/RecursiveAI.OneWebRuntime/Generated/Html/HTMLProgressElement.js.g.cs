@@ -24,8 +24,8 @@ internal static class HTMLProgressElementJs
             Constructor = (args, newTarget) => Binder.HtmlConstructor(realm, created!, newTarget),
         });
         created = iface;
-        Binder.Attribute(realm, iface, "value", self => Out.Number(((HTMLProgressElement)self.Target).Value), (self, value) => ((HTMLProgressElement)self.Target).Value = Conv.Double(new Arg(realm, "HTMLProgressElement.Value", "Value { set; }", "value"), value), JsExtendedAttributes.None, reactions: true);
-        Binder.Attribute(realm, iface, "max", self => Out.Number(((HTMLProgressElement)self.Target).Max), (self, value) => ((HTMLProgressElement)self.Target).Max = Conv.Double(new Arg(realm, "HTMLProgressElement.Max", "Max { set; }", "max"), value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "value", self => Out.Number(((HTMLProgressElement)self.Target).Value), (self, value) => ((HTMLProgressElement)self.Target).Value = Conv.Double(new Arg(realm, "HTMLProgressElement.Value", "Value { set; }", "value"), value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "max", self => Out.Number(((HTMLProgressElement)self.Target).Max), (self, value) => ((HTMLProgressElement)self.Target).Max = Conv.Double(new Arg(realm, "HTMLProgressElement.Max", "Max { set; }", "max"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "position", self => Out.Number(((HTMLProgressElement)self.Target).Position), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "labels", self => Out.Platform(realm, ((HTMLProgressElement)self.Target).Labels), null, JsExtendedAttributes.None);
         return iface;

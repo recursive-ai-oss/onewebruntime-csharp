@@ -623,7 +623,8 @@ internal sealed partial class SurfaceEmitter
     {
         string T = c.Type;
         string member = T + "." + csName;
-        bool reactions = a.HasExtAttr("CEReactions");
+        // [CEReactions] members bracket themselves on the C# side (the public member), so script needs no bracket of its own.
+        bool reactions = false;
         bool isStatic = a.IsStatic;
         string recv = isStatic ? T : "((" + T + ")self.Target)";
         string flags = FlagsText(a);
@@ -671,7 +672,7 @@ internal sealed partial class SurfaceEmitter
         string csName = ovs[0].CsName;
         string member = T + "." + csName;
         string method = "Op_" + (isStatic ? "static_" : "") + idlName.Replace('-', '_');
-        bool reactions = group.Any(o => o.HasExtAttr("CEReactions"));
+        bool reactions = isStatic && group.Any(o => o.HasExtAttr("CEReactions"));
         bool promise = group.All(o => _model.ResolveTypedefs(o.ReturnType).Name == "Promise");
         string flags = FlagsText(group[0]);
         int length = ovs.Min(o => o.Required);

@@ -25,12 +25,12 @@ internal static class CustomElementRegistryJs
             ConstructorLength = 0,
         });
         created = iface;
-        Binder.Operation(realm, iface, "define", 2, (self, args) => Op_define(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, reactions: true);
+        Binder.Operation(realm, iface, "define", 2, (self, args) => Op_define(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "get", 1, (self, args) => Op_get(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getName", 1, (self, args) => Op_getName(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "whenDefined", 1, (self, args) => Op_whenDefined(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, promise: true);
-        Binder.Operation(realm, iface, "upgrade", 1, (self, args) => Op_upgrade(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, reactions: true);
-        Binder.Operation(realm, iface, "initialize", 1, (self, args) => Op_initialize(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, reactions: true);
+        Binder.Operation(realm, iface, "upgrade", 1, (self, args) => Op_upgrade(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "initialize", 1, (self, args) => Op_initialize(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
     }
 

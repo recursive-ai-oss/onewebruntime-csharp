@@ -19,22 +19,112 @@ public partial class HTMLMetaElement : HTMLElement
     }
 
     /// <summary>The IDL attribute <c>name</c>.</summary>
-    public virtual partial string Name { get; set; }
-    public virtual partial string Name { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMetaElement.Name"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMetaElement.Name"); }
+    public string Name
+    {
+        get => NameCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                NameCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Name</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string NameCore { get; set; }
+    protected virtual partial string NameCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMetaElement.Name"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMetaElement.Name"); }
 
     /// <summary>The IDL attribute <c>httpEquiv</c>.</summary>
-    public virtual partial string HttpEquiv { get; set; }
-    public virtual partial string HttpEquiv { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMetaElement.HttpEquiv"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMetaElement.HttpEquiv"); }
+    public string HttpEquiv
+    {
+        get => HttpEquivCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                HttpEquivCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>HttpEquiv</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string HttpEquivCore { get; set; }
+    protected virtual partial string HttpEquivCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMetaElement.HttpEquiv"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMetaElement.HttpEquiv"); }
 
     /// <summary>The IDL attribute <c>content</c>.</summary>
-    public virtual partial string Content { get; set; }
-    public virtual partial string Content { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMetaElement.Content"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMetaElement.Content"); }
+    public string Content
+    {
+        get => ContentCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                ContentCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Content</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string ContentCore { get; set; }
+    protected virtual partial string ContentCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMetaElement.Content"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMetaElement.Content"); }
 
     /// <summary>The IDL attribute <c>media</c>.</summary>
-    public virtual partial string Media { get; set; }
-    public virtual partial string Media { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMetaElement.Media"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMetaElement.Media"); }
+    public string Media
+    {
+        get => MediaCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                MediaCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Media</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string MediaCore { get; set; }
+    protected virtual partial string MediaCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMetaElement.Media"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMetaElement.Media"); }
 
     /// <summary>The IDL attribute <c>scheme</c>.</summary>
-    public virtual partial string Scheme { get; set; }
-    public virtual partial string Scheme { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMetaElement.Scheme"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMetaElement.Scheme"); }
+    public string Scheme
+    {
+        get => SchemeCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                SchemeCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Scheme</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string SchemeCore { get; set; }
+    protected virtual partial string SchemeCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMetaElement.Scheme"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMetaElement.Scheme"); }
 }

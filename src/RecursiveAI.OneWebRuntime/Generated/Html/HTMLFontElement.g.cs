@@ -19,14 +19,68 @@ public partial class HTMLFontElement : HTMLElement
     }
 
     /// <summary>The IDL attribute <c>color</c>.</summary>
-    public virtual partial string Color { get; set; }
-    public virtual partial string Color { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFontElement.Color"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFontElement.Color"); }
+    public string Color
+    {
+        get => ColorCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                ColorCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Color</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string ColorCore { get; set; }
+    protected virtual partial string ColorCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFontElement.Color"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFontElement.Color"); }
 
     /// <summary>The IDL attribute <c>face</c>.</summary>
-    public virtual partial string Face { get; set; }
-    public virtual partial string Face { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFontElement.Face"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFontElement.Face"); }
+    public string Face
+    {
+        get => FaceCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                FaceCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Face</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string FaceCore { get; set; }
+    protected virtual partial string FaceCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFontElement.Face"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFontElement.Face"); }
 
     /// <summary>The IDL attribute <c>size</c>.</summary>
-    public virtual partial string Size { get; set; }
-    public virtual partial string Size { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFontElement.Size"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFontElement.Size"); }
+    public string Size
+    {
+        get => SizeCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                SizeCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Size</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string SizeCore { get; set; }
+    protected virtual partial string SizeCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFontElement.Size"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFontElement.Size"); }
 }

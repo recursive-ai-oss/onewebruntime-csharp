@@ -23,8 +23,26 @@ public partial class HTMLLabelElement : HTMLElement
     public virtual partial HTMLFormElement? Form => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLLabelElement.Form");
 
     /// <summary>The IDL attribute <c>htmlFor</c>.</summary>
-    public virtual partial string HtmlFor { get; set; }
-    public virtual partial string HtmlFor { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLLabelElement.HtmlFor"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLLabelElement.HtmlFor"); }
+    public string HtmlFor
+    {
+        get => HtmlForCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                HtmlForCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>HtmlFor</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string HtmlForCore { get; set; }
+    protected virtual partial string HtmlForCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLLabelElement.HtmlFor"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLLabelElement.HtmlFor"); }
 
     /// <summary>The IDL attribute <c>control</c> (read-only).</summary>
     public virtual partial HTMLElement? Control { get; }

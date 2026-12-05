@@ -24,13 +24,13 @@ internal static class HTMLOptionElementJs
             Constructor = (args, newTarget) => Binder.HtmlConstructor(realm, created!, newTarget),
         });
         created = iface;
-        Binder.Attribute(realm, iface, "disabled", self => Out.Bool(((HTMLOptionElement)self.Target).Disabled), (self, value) => ((HTMLOptionElement)self.Target).Disabled = Conv.Boolean(value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "disabled", self => Out.Bool(((HTMLOptionElement)self.Target).Disabled), (self, value) => ((HTMLOptionElement)self.Target).Disabled = Conv.Boolean(value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "form", self => (((HTMLOptionElement)self.Target).Form is { } x1 ? Out.Platform(realm, x1) : JsValue.Null), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "label", self => Out.Str(((HTMLOptionElement)self.Target).Label), (self, value) => ((HTMLOptionElement)self.Target).Label = Conv.DomString(new Arg(realm, "HTMLOptionElement.Label", "Label { set; }", "label"), value), JsExtendedAttributes.None, reactions: true);
-        Binder.Attribute(realm, iface, "defaultSelected", self => Out.Bool(((HTMLOptionElement)self.Target).DefaultSelected), (self, value) => ((HTMLOptionElement)self.Target).DefaultSelected = Conv.Boolean(value), JsExtendedAttributes.None, reactions: true);
-        Binder.Attribute(realm, iface, "selected", self => Out.Bool(((HTMLOptionElement)self.Target).Selected), (self, value) => ((HTMLOptionElement)self.Target).Selected = Conv.Boolean(value), JsExtendedAttributes.None, reactions: true);
-        Binder.Attribute(realm, iface, "value", self => Out.Str(((HTMLOptionElement)self.Target).Value), (self, value) => ((HTMLOptionElement)self.Target).Value = Conv.DomString(new Arg(realm, "HTMLOptionElement.Value", "Value { set; }", "value"), value), JsExtendedAttributes.None, reactions: true);
-        Binder.Attribute(realm, iface, "text", self => Out.Str(((HTMLOptionElement)self.Target).Text), (self, value) => ((HTMLOptionElement)self.Target).Text = Conv.DomString(new Arg(realm, "HTMLOptionElement.Text", "Text { set; }", "text"), value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "label", self => Out.Str(((HTMLOptionElement)self.Target).Label), (self, value) => ((HTMLOptionElement)self.Target).Label = Conv.DomString(new Arg(realm, "HTMLOptionElement.Label", "Label { set; }", "label"), value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "defaultSelected", self => Out.Bool(((HTMLOptionElement)self.Target).DefaultSelected), (self, value) => ((HTMLOptionElement)self.Target).DefaultSelected = Conv.Boolean(value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "selected", self => Out.Bool(((HTMLOptionElement)self.Target).Selected), (self, value) => ((HTMLOptionElement)self.Target).Selected = Conv.Boolean(value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "value", self => Out.Str(((HTMLOptionElement)self.Target).Value), (self, value) => ((HTMLOptionElement)self.Target).Value = Conv.DomString(new Arg(realm, "HTMLOptionElement.Value", "Value { set; }", "value"), value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "text", self => Out.Str(((HTMLOptionElement)self.Target).Text), (self, value) => ((HTMLOptionElement)self.Target).Text = Conv.DomString(new Arg(realm, "HTMLOptionElement.Text", "Text { set; }", "text"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "index", self => Out.Number(((HTMLOptionElement)self.Target).Index), null, JsExtendedAttributes.None);
         return iface;
     }

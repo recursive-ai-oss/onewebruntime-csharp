@@ -26,10 +26,10 @@ internal static class DocumentTypeJs
         Binder.Attribute(realm, iface, "name", self => Out.Str(((DocumentType)self.Target).Name), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "publicId", self => Out.Str(((DocumentType)self.Target).PublicId), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "systemId", self => Out.Str(((DocumentType)self.Target).SystemId), null, JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "before", 0, (self, args) => Op_before(realm, JsValue.Undefined, self, args), JsExtendedAttributes.Unscopable, reactions: true);
-        Binder.Operation(realm, iface, "after", 0, (self, args) => Op_after(realm, JsValue.Undefined, self, args), JsExtendedAttributes.Unscopable, reactions: true);
-        Binder.Operation(realm, iface, "replaceWith", 0, (self, args) => Op_replaceWith(realm, JsValue.Undefined, self, args), JsExtendedAttributes.Unscopable, reactions: true);
-        Binder.Operation(realm, iface, "remove", 0, (self, args) => Op_remove(realm, JsValue.Undefined, self, args), JsExtendedAttributes.Unscopable, reactions: true);
+        Binder.Operation(realm, iface, "before", 0, (self, args) => Op_before(realm, JsValue.Undefined, self, args), JsExtendedAttributes.Unscopable);
+        Binder.Operation(realm, iface, "after", 0, (self, args) => Op_after(realm, JsValue.Undefined, self, args), JsExtendedAttributes.Unscopable);
+        Binder.Operation(realm, iface, "replaceWith", 0, (self, args) => Op_replaceWith(realm, JsValue.Undefined, self, args), JsExtendedAttributes.Unscopable);
+        Binder.Operation(realm, iface, "remove", 0, (self, args) => Op_remove(realm, JsValue.Undefined, self, args), JsExtendedAttributes.Unscopable);
         return iface;
     }
 

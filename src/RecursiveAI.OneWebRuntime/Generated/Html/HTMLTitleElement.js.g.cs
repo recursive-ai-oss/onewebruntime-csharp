@@ -24,7 +24,7 @@ internal static class HTMLTitleElementJs
             Constructor = (args, newTarget) => Binder.HtmlConstructor(realm, created!, newTarget),
         });
         created = iface;
-        Binder.Attribute(realm, iface, "text", self => Out.Str(((HTMLTitleElement)self.Target).Text), (self, value) => ((HTMLTitleElement)self.Target).Text = Conv.DomString(new Arg(realm, "HTMLTitleElement.Text", "Text { set; }", "text"), value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "text", self => Out.Str(((HTMLTitleElement)self.Target).Text), (self, value) => ((HTMLTitleElement)self.Target).Text = Conv.DomString(new Arg(realm, "HTMLTitleElement.Text", "Text { set; }", "text"), value), JsExtendedAttributes.None);
         return iface;
     }
 }

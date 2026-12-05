@@ -50,6 +50,9 @@ internal sealed partial class DomHost : IDomBridge
         }
     }
 
+    /// <summary>The custom element machinery if something already made it (a registry exists); never creates it.</summary>
+    internal CustomElementsHost? CustomElementsIfCreated => _customElements;
+
     HTMLElement? IDomBridge.TryGetElement(MutableNode node) => _table.TryGet(node, out var existing) ? existing as HTMLElement : null;
 
     HTMLElement IDomBridge.GetElement(MutableNode node) => (HTMLElement)Wrap(node)!;

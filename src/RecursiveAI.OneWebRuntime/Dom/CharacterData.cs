@@ -31,13 +31,13 @@ public partial class CharacterData
     public virtual partial Element? NextElementSibling => NextElementSiblingCore;
 
     /// <summary>Implements <c>substringData(offset, count)</c>.</summary>
-    /// <exception cref="WebDomException"><c>IndexSizeError</c> when <paramref name="offset"/> is past the end.</exception>
+    /// <exception cref="DomException"><c>IndexSizeError</c> when <paramref name="offset"/> is past the end.</exception>
     public virtual partial string SubstringData(uint offset, uint count)
     {
         var data = MNode.Data;
         if (offset > data.Length)
         {
-            throw new WebDomException("The offset is past the end of the data.", "IndexSizeError");
+            throw new DomException("The offset is past the end of the data.", "IndexSizeError");
         }
         return data.Substring((int)offset, (int)Math.Min(count, (uint)(data.Length - (int)offset)));
     }
@@ -57,16 +57,16 @@ public partial class CharacterData
     private static int ToInt(uint v) => v > int.MaxValue ? int.MaxValue : (int)v;
 
     /// <summary>Implements <c>before(...nodes)</c>.</summary>
-    public virtual partial void Before(params IReadOnlyList<Union<Node, string>> nodes) => BeforeCore(nodes);
+    protected virtual partial void BeforeCore(params IReadOnlyList<Union<Node, string>> nodes) => BeforeImpl(nodes);
 
     /// <summary>Implements <c>after(...nodes)</c>.</summary>
-    public virtual partial void After(params IReadOnlyList<Union<Node, string>> nodes) => AfterCore(nodes);
+    protected virtual partial void AfterCore(params IReadOnlyList<Union<Node, string>> nodes) => AfterImpl(nodes);
 
     /// <summary>Implements <c>replaceWith(...nodes)</c>.</summary>
-    public virtual partial void ReplaceWith(params IReadOnlyList<Union<Node, string>> nodes) => ReplaceWithCore(nodes);
+    protected virtual partial void ReplaceWithCore(params IReadOnlyList<Union<Node, string>> nodes) => ReplaceWithImpl(nodes);
 
     /// <summary>Implements <c>remove()</c>.</summary>
-    public virtual partial void Remove() => RemoveCore();
+    protected virtual partial void RemoveCore() => RemoveImpl();
 }
 
 public partial class Text
@@ -96,13 +96,13 @@ public partial class Text
     public virtual partial HTMLSlotElement? AssignedSlot => (HTMLSlotElement?)Ctx.Wrap(MNode.GetAssignedSlot(openOnly: true));
 
     /// <summary>Implements <c>splitText(offset)</c> (DOM §4.11 "split a Text node"). Live ranges are adjusted by the document's live tracker only for insertions and removals.</summary>
-    /// <exception cref="WebDomException"><c>IndexSizeError</c> when <paramref name="offset"/> is past the end.</exception>
+    /// <exception cref="DomException"><c>IndexSizeError</c> when <paramref name="offset"/> is past the end.</exception>
     public virtual partial Text SplitText(uint offset)
     {
         var data = MNode.Data;
         if (offset > data.Length)
         {
-            throw new WebDomException("The offset is past the end of the data.", "IndexSizeError");
+            throw new DomException("The offset is past the end of the data.", "IndexSizeError");
         }
         int at = (int)offset;
         return Run(() =>

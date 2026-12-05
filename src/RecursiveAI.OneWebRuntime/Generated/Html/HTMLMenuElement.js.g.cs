@@ -24,7 +24,7 @@ internal static class HTMLMenuElementJs
             Constructor = (args, newTarget) => Binder.HtmlConstructor(realm, created!, newTarget),
         });
         created = iface;
-        Binder.Attribute(realm, iface, "compact", self => Out.Bool(((HTMLMenuElement)self.Target).Compact), (self, value) => ((HTMLMenuElement)self.Target).Compact = Conv.Boolean(value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "compact", self => Out.Bool(((HTMLMenuElement)self.Target).Compact), (self, value) => ((HTMLMenuElement)self.Target).Compact = Conv.Boolean(value), JsExtendedAttributes.None);
         return iface;
     }
 }

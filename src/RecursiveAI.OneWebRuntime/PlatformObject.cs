@@ -27,4 +27,11 @@ public abstract class PlatformObject
     /// sees them as own properties, in this order. Empty unless the behaviour overrides it.
     /// </summary>
     public virtual System.Collections.Generic.IReadOnlyList<string> SupportedPropertyNames => [];
+
+    /// <summary>
+    /// The custom elements machinery whose reactions bracket (HTML 4.13.6) the generated members with <c>[CEReactions]</c> open around their
+    /// behaviour; null (the default) when the object has no document, or its document has no custom element registry yet, which costs a call and a
+    /// null check.
+    /// </summary>
+    internal virtual Html.CustomElementsHost? ReactionHost => null;
 }

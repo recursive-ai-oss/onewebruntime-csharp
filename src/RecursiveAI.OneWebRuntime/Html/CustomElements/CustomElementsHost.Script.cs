@@ -37,7 +37,7 @@ internal sealed partial class CustomElementsHost
         }
         catch (Mut.DomException e)
         {
-            throw e.Kind == Mut.DomExceptionKind.TypeError ? realm.Js.NewException("TypeError", e.Message) : WebDomException.Translate(e);
+            throw e.Kind == Mut.DomExceptionKind.TypeError ? realm.Js.NewException("TypeError", e.Message) : DomException.Translate(e);
         }
     }
 

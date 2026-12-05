@@ -24,7 +24,7 @@ internal static class HTMLQuoteElementJs
             Constructor = (args, newTarget) => Binder.HtmlConstructor(realm, created!, newTarget),
         });
         created = iface;
-        Binder.Attribute(realm, iface, "cite", self => Out.Str(((HTMLQuoteElement)self.Target).Cite), (self, value) => ((HTMLQuoteElement)self.Target).Cite = Conv.UsvString(new Arg(realm, "HTMLQuoteElement.Cite", "Cite { set; }", "cite"), value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "cite", self => Out.Str(((HTMLQuoteElement)self.Target).Cite), (self, value) => ((HTMLQuoteElement)self.Target).Cite = Conv.UsvString(new Arg(realm, "HTMLQuoteElement.Cite", "Cite { set; }", "cite"), value), JsExtendedAttributes.None);
         return iface;
     }
 }

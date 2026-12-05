@@ -20,7 +20,7 @@ public partial class StaticRange
         if (init.StartContainer.NodeType == Node.DocumentTypeNode || init.StartContainer.NodeType == Node.AttributeNode
             || init.EndContainer.NodeType == Node.DocumentTypeNode || init.EndContainer.NodeType == Node.AttributeNode)
         {
-            throw new WebDomException("A static range cannot start or end in a document type or an attribute.", "InvalidNodeTypeError");
+            throw new DomException("A static range cannot start or end in a document type or an attribute.", "InvalidNodeTypeError");
         }
         _startContainer = init.StartContainer;
         _startOffset = init.StartOffset;
@@ -51,6 +51,8 @@ public partial class StaticRange
 /// <remarks>Threading: event-loop thread only.</remarks>
 internal sealed class RangeImpl : Range
 {
+    internal override Html.CustomElementsHost? ReactionHost => _startNode.ReactionHost;
+
     private Node _startNode;
     private int _startOffset;
     private Node _endNode;
@@ -143,11 +145,11 @@ internal sealed class RangeImpl : Range
         ArgumentNullException.ThrowIfNull(node);
         if (node.MKind == NodeKind.DocumentType)
         {
-            throw new WebDomException("A range boundary cannot be in a document type.", "InvalidNodeTypeError");
+            throw new DomException("A range boundary cannot be in a document type.", "InvalidNodeTypeError");
         }
         if (offset < 0 || offset > DomAlgorithms.Length(node.MNode))
         {
-            throw new WebDomException("The offset " + offset + " is past the end of the node.", "IndexSizeError");
+            throw new DomException("The offset " + offset + " is past the end of the node.", "IndexSizeError");
         }
     }
 
@@ -196,7 +198,7 @@ internal sealed class RangeImpl : Range
         var parent = node.MNode.Parent;
         if (parent.IsNull)
         {
-            throw new WebDomException("The node has no parent.", "InvalidNodeTypeError");
+            throw new DomException("The node has no parent.", "InvalidNodeTypeError");
         }
         return (Ctx.Wrap(parent)!, DomAlgorithms.Index(node.MNode));
     }
@@ -260,7 +262,7 @@ internal sealed class RangeImpl : Range
         ArgumentNullException.ThrowIfNull(node);
         if (node.MKind == NodeKind.DocumentType)
         {
-            throw new WebDomException("A range cannot select the contents of a document type.", "InvalidNodeTypeError");
+            throw new DomException("A range cannot select the contents of a document type.", "InvalidNodeTypeError");
         }
         Ctx.Tracker.Track(node.MNode);
         _startNode = _endNode = node;
@@ -269,18 +271,18 @@ internal sealed class RangeImpl : Range
     }
 
     /// <summary><c>compareBoundaryPoints(how, sourceRange)</c>.</summary>
-    /// <exception cref="WebDomException"><c>NotSupportedError</c> for an unknown <paramref name="how"/>, <c>WrongDocumentError</c> for ranges in different trees.</exception>
+    /// <exception cref="DomException"><c>NotSupportedError</c> for an unknown <paramref name="how"/>, <c>WrongDocumentError</c> for ranges in different trees.</exception>
     public override short CompareBoundaryPoints(ushort how, Range sourceRange)
     {
         ArgumentNullException.ThrowIfNull(sourceRange);
         var source = (RangeImpl)sourceRange;
         if (how > 3)
         {
-            throw new WebDomException("'how' must be 0, 1, 2 or 3.", "NotSupportedError");
+            throw new DomException("'how' must be 0, 1, 2 or 3.", "NotSupportedError");
         }
         if (RangeRoot != source.RangeRoot)
         {
-            throw new WebDomException("The ranges are in different trees.", "WrongDocumentError");
+            throw new DomException("The ranges are in different trees.", "WrongDocumentError");
         }
         (MutableNode n, int o) = how switch
         {
@@ -317,7 +319,7 @@ internal sealed class RangeImpl : Range
         int offset = Off(offsetValue);
         if (DomAlgorithms.Root(node.MNode) != RangeRoot)
         {
-            throw new WebDomException("The node is in a different tree.", "WrongDocumentError");
+            throw new DomException("The node is in a different tree.", "WrongDocumentError");
         }
         ValidateBoundary(node, offset);
         if (Position(node.MNode, offset, _startNode.MNode, _startOffset) < 0)
@@ -372,8 +374,8 @@ internal sealed class RangeImpl : Range
     private DocumentFragment NewFragment() => _startNode.Ctx.Wrap(Ctx.Document.CreateDocumentFragment()) as DocumentFragment ?? throw new InvalidOperationException();
 
     /// <summary><c>cloneContents()</c>.</summary>
-    /// <exception cref="WebDomException"><c>HierarchyRequestError</c> when a document type is contained.</exception>
-    public override DocumentFragment CloneContents()
+    /// <exception cref="DomException"><c>HierarchyRequestError</c> when a document type is contained.</exception>
+    protected override DocumentFragment CloneContentsCore()
     {
         var fragment = NewFragment();
         if (Collapsed)
@@ -386,7 +388,7 @@ internal sealed class RangeImpl : Range
         if (sn == en && DomAlgorithms.IsCharacterData(sn.MNode))
         {
             var clone = sn.CloneNode();
-            clone.DataCore = sn.SubstringDataCore(so, eo - so);
+            clone.DataImpl = sn.SubstringDataCore(so, eo - so);
             fragment.AppendChild(clone);
             return fragment;
         }
@@ -396,7 +398,7 @@ internal sealed class RangeImpl : Range
             if (DomAlgorithms.IsCharacterData(firstPartial))
             {
                 var clone = sn.CloneNode();
-                clone.DataCore = sn.SubstringDataCore(so, DomAlgorithms.Length(sn.MNode) - so);
+                clone.DataImpl = sn.SubstringDataCore(so, DomAlgorithms.Length(sn.MNode) - so);
                 fragment.AppendChild(clone);
             }
             else
@@ -416,7 +418,7 @@ internal sealed class RangeImpl : Range
             if (DomAlgorithms.IsCharacterData(lastPartial))
             {
                 var clone = en.CloneNode();
-                clone.DataCore = en.SubstringDataCore(0, eo);
+                clone.DataImpl = en.SubstringDataCore(0, eo);
                 fragment.AppendChild(clone);
             }
             else
@@ -469,7 +471,7 @@ internal sealed class RangeImpl : Range
             {
                 if (c.Kind == NodeKind.DocumentType)
                 {
-                    throw new WebDomException("The range contains a document type.", "HierarchyRequestError");
+                    throw new DomException("The range contains a document type.", "HierarchyRequestError");
                 }
                 contained.Add(c);
             }
@@ -495,7 +497,7 @@ internal sealed class RangeImpl : Range
     }
 
     /// <summary><c>extractContents()</c>.</summary>
-    public override DocumentFragment ExtractContents()
+    protected override DocumentFragment ExtractContentsCore()
     {
         var fragment = NewFragment();
         if (Collapsed)
@@ -508,7 +510,7 @@ internal sealed class RangeImpl : Range
         if (sn == en && DomAlgorithms.IsCharacterData(sn.MNode))
         {
             var clone = sn.CloneNode();
-            clone.DataCore = sn.SubstringDataCore(so, eo - so);
+            clone.DataImpl = sn.SubstringDataCore(so, eo - so);
             fragment.AppendChild(clone);
             sn.ReplaceDataCore(so, eo - so, string.Empty);
             return fragment;
@@ -520,7 +522,7 @@ internal sealed class RangeImpl : Range
             {
                 int len = DomAlgorithms.Length(sn.MNode);
                 var clone = sn.CloneNode();
-                clone.DataCore = sn.SubstringDataCore(so, len - so);
+                clone.DataImpl = sn.SubstringDataCore(so, len - so);
                 fragment.AppendChild(clone);
                 sn.ReplaceDataCore(so, len - so, string.Empty);
             }
@@ -541,7 +543,7 @@ internal sealed class RangeImpl : Range
             if (DomAlgorithms.IsCharacterData(lastPartial))
             {
                 var clone = en.CloneNode();
-                clone.DataCore = en.SubstringDataCore(0, eo);
+                clone.DataImpl = en.SubstringDataCore(0, eo);
                 fragment.AppendChild(clone);
                 en.ReplaceDataCore(0, eo, string.Empty);
             }
@@ -561,7 +563,7 @@ internal sealed class RangeImpl : Range
     }
 
     /// <summary><c>deleteContents()</c>.</summary>
-    public override void DeleteContents()
+    protected override void DeleteContentsCore()
     {
         if (Collapsed)
         {
@@ -609,7 +611,7 @@ internal sealed class RangeImpl : Range
         }
         foreach (var n in toRemove)
         {
-            Wrap(n).RemoveCore();
+            Wrap(n).RemoveImpl();
         }
         if (DomAlgorithms.IsCharacterData(en.MNode))
         {
@@ -622,30 +624,30 @@ internal sealed class RangeImpl : Range
     }
 
     /// <summary><c>insertNode(node)</c>.</summary>
-    /// <exception cref="WebDomException"><c>HierarchyRequestError</c> when the start container cannot take children.</exception>
+    /// <exception cref="DomException"><c>HierarchyRequestError</c> when the start container cannot take children.</exception>
     private static void EnsureInsertable(MutableNode parent, Node node)
     {
         var parentKind = parent.Kind;
         if (parentKind is not (NodeKind.Document or NodeKind.DocumentFragment or NodeKind.ShadowRoot or NodeKind.Element))
         {
-            throw new WebDomException("The insertion point cannot have children.", "HierarchyRequestError");
+            throw new DomException("The insertion point cannot have children.", "HierarchyRequestError");
         }
         for (var p = parent; !p.IsNull; p = p.Parent)
         {
             if (p == node.MNode)
             {
-                throw new WebDomException("The node contains the insertion point.", "HierarchyRequestError");
+                throw new DomException("The node contains the insertion point.", "HierarchyRequestError");
             }
         }
         var kind = node.MKind;
         if (kind is NodeKind.Document or NodeKind.ShadowRoot
             || (kind == NodeKind.Text && parentKind == NodeKind.Document))
         {
-            throw new WebDomException("The node cannot be inserted here.", "HierarchyRequestError");
+            throw new DomException("The node cannot be inserted here.", "HierarchyRequestError");
         }
     }
 
-    public override void InsertNode(Node node)
+    protected override void InsertNodeCore(Node node)
     {
         ArgumentNullException.ThrowIfNull(node);
         var sn = _startNode;
@@ -653,7 +655,7 @@ internal sealed class RangeImpl : Range
             || (sn.MKind == NodeKind.Text && sn.MNode.Parent.IsNull)
             || ReferenceEquals(node, sn))
         {
-            throw new WebDomException("Nodes cannot be inserted at this boundary point.", "HierarchyRequestError");
+            throw new DomException("Nodes cannot be inserted at this boundary point.", "HierarchyRequestError");
         }
         MutableNode reference;
         if (sn.MKind == NodeKind.Text)
@@ -682,7 +684,7 @@ internal sealed class RangeImpl : Range
         }
         if (!node.MNode.Parent.IsNull)
         {
-            node.RemoveCore();
+            node.RemoveImpl();
         }
         int newOffset = reference.IsNull ? DomAlgorithms.Length(parent) : DomAlgorithms.Index(reference);
         newOffset += node.MKind == NodeKind.DocumentFragment ? DomAlgorithms.Length(node.MNode) : 1;
@@ -695,30 +697,30 @@ internal sealed class RangeImpl : Range
     }
 
     /// <summary><c>surroundContents(newParent)</c>.</summary>
-    /// <exception cref="WebDomException"><c>InvalidStateError</c> when a non-text node is partially contained; <c>InvalidNodeTypeError</c> for a document, fragment or document type.</exception>
-    public override void SurroundContents(Node newParent)
+    /// <exception cref="DomException"><c>InvalidStateError</c> when a non-text node is partially contained; <c>InvalidNodeTypeError</c> for a document, fragment or document type.</exception>
+    protected override void SurroundContentsCore(Node newParent)
     {
         ArgumentNullException.ThrowIfNull(newParent);
         for (var n = _startNode.MNode; !n.IsNull && !DomAlgorithms.IsInclusiveAncestor(n, _endNode.MNode); n = n.Parent)
         {
             if (n.Kind != NodeKind.Text)
             {
-                throw new WebDomException("The range partially selects a non-text node.", "InvalidStateError");
+                throw new DomException("The range partially selects a non-text node.", "InvalidStateError");
             }
         }
         for (var n = _endNode.MNode; !n.IsNull && !DomAlgorithms.IsInclusiveAncestor(n, _startNode.MNode); n = n.Parent)
         {
             if (n.Kind != NodeKind.Text)
             {
-                throw new WebDomException("The range partially selects a non-text node.", "InvalidStateError");
+                throw new DomException("The range partially selects a non-text node.", "InvalidStateError");
             }
         }
         if (newParent.MKind is NodeKind.Document or NodeKind.DocumentType or NodeKind.DocumentFragment)
         {
-            throw new WebDomException("The new parent cannot be a " + newParent.MKind + ".", "InvalidNodeTypeError");
+            throw new DomException("The new parent cannot be a " + newParent.MKind + ".", "InvalidNodeTypeError");
         }
         var fragment = ExtractContents();
-        newParent.ReplaceChildrenCore([]);
+        newParent.ReplaceChildrenImpl([]);
         InsertNode(newParent);
         newParent.AppendChild(fragment);
         SelectNode(newParent);
@@ -752,7 +754,7 @@ internal sealed class RangeImpl : Range
     }
 
     /// <summary><c>createContextualFragment(markup)</c> (DOM Parsing): parses in the context of the start container's element.</summary>
-    public override DocumentFragment CreateContextualFragment(string markup)
+    protected override DocumentFragment CreateContextualFragmentCore(string markup)
     {
         ArgumentNullException.ThrowIfNull(markup);
         var node = _startNode.MNode;

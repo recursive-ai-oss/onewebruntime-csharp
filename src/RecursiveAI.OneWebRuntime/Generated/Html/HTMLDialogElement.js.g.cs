@@ -24,13 +24,13 @@ internal static class HTMLDialogElementJs
             Constructor = (args, newTarget) => Binder.HtmlConstructor(realm, created!, newTarget),
         });
         created = iface;
-        Binder.Attribute(realm, iface, "open", self => Out.Bool(((HTMLDialogElement)self.Target).Open), (self, value) => ((HTMLDialogElement)self.Target).Open = Conv.Boolean(value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "open", self => Out.Bool(((HTMLDialogElement)self.Target).Open), (self, value) => ((HTMLDialogElement)self.Target).Open = Conv.Boolean(value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "returnValue", self => Out.Str(((HTMLDialogElement)self.Target).ReturnValue), (self, value) => ((HTMLDialogElement)self.Target).ReturnValue = Conv.DomString(new Arg(realm, "HTMLDialogElement.ReturnValue", "ReturnValue { set; }", "returnValue"), value), JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "closedBy", self => Out.Str(((HTMLDialogElement)self.Target).ClosedBy), (self, value) => ((HTMLDialogElement)self.Target).ClosedBy = Conv.DomString(new Arg(realm, "HTMLDialogElement.ClosedBy", "ClosedBy { set; }", "closedBy"), value), JsExtendedAttributes.None, reactions: true);
-        Binder.Operation(realm, iface, "show", 0, (self, args) => Op_show(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, reactions: true);
-        Binder.Operation(realm, iface, "showModal", 0, (self, args) => Op_showModal(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, reactions: true);
-        Binder.Operation(realm, iface, "close", 0, (self, args) => Op_close(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, reactions: true);
-        Binder.Operation(realm, iface, "requestClose", 0, (self, args) => Op_requestClose(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "closedBy", self => Out.Str(((HTMLDialogElement)self.Target).ClosedBy), (self, value) => ((HTMLDialogElement)self.Target).ClosedBy = Conv.DomString(new Arg(realm, "HTMLDialogElement.ClosedBy", "ClosedBy { set; }", "closedBy"), value), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "show", 0, (self, args) => Op_show(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "showModal", 0, (self, args) => Op_showModal(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "close", 0, (self, args) => Op_close(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "requestClose", 0, (self, args) => Op_requestClose(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
     }
 

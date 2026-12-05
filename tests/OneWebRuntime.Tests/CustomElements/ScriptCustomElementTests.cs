@@ -3,30 +3,64 @@ using System.Collections.Generic;
 using RecursiveAI.OneEcma;
 using RecursiveAI.OneHtml;
 using RecursiveAI.OneHtml.Mutation;
-using RecursiveAI.OneWebRuntime.Dom;
 using RecursiveAI.OneWebRuntime.Host;
 using RecursiveAI.OneWebRuntime.Hosting;
-using RecursiveAI.OneWebRuntime.Html;
 using Xunit;
 
 namespace RecursiveAI.OneWebRuntime.Tests;
 
+/// <summary>What the script tests read from the document under test.</summary>
+internal sealed class ScriptDom(MutableDocument document, List<Exception> reported)
+{
+    public MutableDocument Document { get; } = document;
+
+    public List<Exception> Reported { get; } = reported;
+
+    public MutableNode Find(string id) => Document.Root.GetElementById(id);
+}
+
 /// <summary>
-/// A script realm with the pieces the generated bindings will supply, written by hand and kept to what custom elements need: the
-/// <c>HTMLElement</c> and <c>HTMLButtonElement</c> constructors (the HTMLConstructor steps), <c>customElements</c> and a few DOM helpers
-/// that run in the <c>[CEReactions]</c> bracket.
+/// A real script environment over a real document: the generated DOM and HTML bindings, the event loop and the custom element registry
+/// of the page. The helpers the tests call (<c>byId</c>, <c>createElement</c>, <c>append</c>, <c>remove</c>, <c>setAttr</c>, <c>setHtml</c>) are
+/// thin script wrappers over <c>document</c> and the elements.
 /// </summary>
 internal sealed class ScriptWorld
 {
     public ScriptWorld(string html)
     {
-        Dom = new TestDom(html);
-        Engine = new ScriptEngine();
-        Realm = new WebRealm(Engine.MainRealm, Exposure.Window, new WebHost());
-        Realm.Install(Group());
+        var document = MutableDocument.Parse(html);
+        var host = new WebHost { Console = new RecordingConsole(), SynchronizationContext = new ManualSynchronizationContext() };
+        Context = new ScriptingContext(host, new Uri("https://example.test/"), document);
+        var reported = new List<Exception>();
+        Context.Loop.ExceptionObserver = r => reported.Add(r.Exception ?? new InvalidOperationException(r.Message));
+        Dom = new ScriptDom(document, reported);
+        Engine = Context.Engine;
+        Realm = Context.Realm;
+        var js = Realm.Js;
+        js.DefineData(js.Global, "log", JsValue.FromObject(js.NewFunction("log", 1, (_, args) =>
+        {
+            var parts = new List<string>();
+            for (int i = 0; i < args.Length; i++)
+            {
+                parts.Add(args[i].IsString ? args[i].AsString : js.ToDisplayString(args[i]));
+            }
+
+            Log.Add(string.Join(' ', parts));
+            return JsValue.Undefined;
+        })), JsAttributes.Method);
+        Engine.Evaluate("""
+            globalThis.byId = id => document.getElementById(id);
+            globalThis.createElement = (tag, is) => is === undefined ? document.createElement(tag) : document.createElement(tag, { is });
+            globalThis.append = (parent, child) => { parent.appendChild(child); };
+            globalThis.remove = node => { node.remove(); };
+            globalThis.setAttr = (node, name, value) => { node.setAttribute(name, value); };
+            globalThis.setHtml = (node, markup) => { node.innerHTML = markup; };
+            """);
     }
 
-    public TestDom Dom { get; }
+    public ScriptingContext Context { get; }
+
+    public ScriptDom Dom { get; }
 
     public ScriptEngine Engine { get; }
 
@@ -35,130 +69,6 @@ internal sealed class ScriptWorld
     public List<string> Log { get; } = [];
 
     public string Eval(string source) => Engine.ToDisplayString(Engine.Evaluate(source));
-
-    private JsRealm Js => Realm.Js;
-
-    private void SetPrototype(JsObject target, JsObject prototype)
-    {
-        var objectCtor = Js.Get(Js.Global, "Object").AsObject!;
-        Js.Call(Js.Get(objectCtor, "setPrototypeOf"), JsValue.Undefined, JsValue.FromObject(target), JsValue.FromObject(prototype));
-    }
-
-    private HTMLElement ElementArg(ReadOnlySpan<JsValue> args, int i) => Realm.Unwrap<HTMLElement>(args[i], "test", "element");
-
-    private void Global(string name, int length, HostFunction function) =>
-        Js.DefineData(Js.Global, name, JsValue.FromObject(Js.NewFunction(name, length, function)), JsAttributes.Method);
-
-    private BindingGroup Group()
-    {
-        IReadOnlyCollection<string>? buttonNames = ["button"];
-        JsObject htmlCtor = null!;
-        JsObject htmlProto = null!;
-        var html = new InterfaceBinding(typeof(HTMLElement), "HTMLElement", null, Exposure.Window, (realm, parentPrototype) =>
-        {
-            var js = realm.Js;
-            htmlCtor = js.NewConstructor("HTMLElement", 0, (_, newTarget) => Construct(realm, newTarget, htmlCtor, null, htmlProto), out htmlProto, parentPrototype);
-            js.DefineData(js.Global, "HTMLElement", JsValue.FromObject(htmlCtor), JsAttributes.Method);
-            return htmlProto;
-        });
-
-        JsObject buttonCtor = null!;
-        JsObject buttonProto = null!;
-        var button = new InterfaceBinding(typeof(HTMLButtonElement), "HTMLButtonElement", html, Exposure.Window, (realm, parentPrototype) =>
-        {
-            var js = realm.Js;
-            buttonCtor = js.NewConstructor("HTMLButtonElement", 0, (_, newTarget) => Construct(realm, newTarget, buttonCtor, buttonNames, buttonProto), out buttonProto, parentPrototype);
-            js.DefineData(js.Global, "HTMLButtonElement", JsValue.FromObject(buttonCtor), JsAttributes.Method);
-            return buttonProto;
-        });
-
-        return new BindingGroup("TestHtml", [html, button], installGlobals: realm => InstallGlobals());
-    }
-
-    // HTML 3.2.8.1: the interface constructor asks the registry for the element, then gives it newTarget's prototype.
-    private JsValue Construct(WebRealm realm, JsObject newTarget, JsObject active, IReadOnlyCollection<string>? names, JsObject fallback)
-    {
-        var element = Dom.Host.ConstructForScript(realm, newTarget, active, names);
-        var wrapper = realm.Wrap(element);
-        SetPrototype(wrapper.AsObject!, JsRealm.PrototypeFor(newTarget, fallback));
-        return wrapper;
-    }
-
-    private void InstallGlobals()
-    {
-        var registry = Js.NewObject();
-        Js.DefineData(registry, "define", JsValue.FromObject(Js.NewFunction("define", 2, (_, args) =>
-        {
-            string name = Js.ToDisplayString(args[0]);
-            var ctor = args[1];
-            string? extends = args.Length > 2 && args[2].AsObject is { } options && Js.Get(options, "extends") is { IsUndefined: false } e ? Js.ToDisplayString(e) : null;
-            try
-            {
-                Dom.Reactions(() => Dom.Host.DefineFromScript(Realm, name, ctor, extends));
-            }
-            catch (WebDomException ex)
-            {
-                throw Js.NewException("Error", ex.Name + ": " + ex.Message);
-            }
-
-            return JsValue.Undefined;
-        })), JsAttributes.Method);
-        Js.DefineData(registry, "get", JsValue.FromObject(Js.NewFunction("get", 1, (_, args) => Dom.Host.GetForScript(Js.ToDisplayString(args[0])))), JsAttributes.Method);
-        Js.DefineData(registry, "upgrade", JsValue.FromObject(Js.NewFunction("upgrade", 1, (_, args) =>
-        {
-            Dom.Registry.Upgrade(ElementArg(args, 0));
-            return JsValue.Undefined;
-        })), JsAttributes.Method);
-        Js.DefineData(Js.Global, "customElements", JsValue.FromObject(registry), JsAttributes.Method);
-
-        Global("log", 1, (_, args) =>
-        {
-            var parts = new List<string>();
-            for (int i = 0; i < args.Length; i++)
-            {
-                parts.Add(args[i].IsString ? args[i].AsString : Js.ToDisplayString(args[i]));
-            }
-
-            Log.Add(string.Join(' ', parts));
-            return JsValue.Undefined;
-        });
-        Global("byId", 1, (_, args) => Realm.Wrap(Dom.GetElement(Dom.Find(Js.ToDisplayString(args[0])))));
-        Global("createElement", 2, (_, args) =>
-        {
-            MutableNode made = default;
-            string tag = Js.ToDisplayString(args[0]);
-            string? isValue = args.Length > 1 && !args[1].IsUndefined ? Js.ToDisplayString(args[1]) : null;
-            Dom.Reactions(() => made = Dom.Document.CreateElement(tag, ElementNamespace.Html, isValue));
-            return Realm.Wrap(Dom.GetElement(made));
-        });
-        Global("append", 2, (_, args) =>
-        {
-            var parent = TestDom.NodeOf(ElementArg(args, 0));
-            var child = TestDom.NodeOf(ElementArg(args, 1));
-            Dom.Reactions(() => parent.AppendChild(child));
-            return JsValue.Undefined;
-        });
-        Global("remove", 1, (_, args) =>
-        {
-            var node = TestDom.NodeOf(ElementArg(args, 0));
-            Dom.Reactions(() => node.Remove());
-            return JsValue.Undefined;
-        });
-        Global("setAttr", 3, (_, args) =>
-        {
-            var node = TestDom.NodeOf(ElementArg(args, 0));
-            string attribute = Js.ToDisplayString(args[1]), value = Js.ToDisplayString(args[2]);
-            Dom.Reactions(() => node.SetAttribute(attribute, value));
-            return JsValue.Undefined;
-        });
-        Global("setHtml", 2, (_, args) =>
-        {
-            var node = TestDom.NodeOf(ElementArg(args, 0));
-            string markup = Js.ToDisplayString(args[1]);
-            Dom.Reactions(() => node.SetInnerHtml(markup));
-            return JsValue.Undefined;
-        });
-    }
 }
 
 public sealed class ScriptCustomElementTests
@@ -182,7 +92,7 @@ public sealed class ScriptCustomElementTests
         Assert.Equal(["ctor X"], w.Log);
         w.Log.Clear();
         w.Engine.Evaluate("setAttr(e, 'a', '1'); setAttr(e, 'b', '2'); append(byId('r'), e); remove(e);");
-        Assert.Equal(["attr a null 1 null", "connected false", "disconnected"], w.Log);
+        Assert.Equal(["attr a null 1 null", "connected true", "disconnected"], w.Log);
     }
 
     [Fact]
@@ -202,7 +112,7 @@ public sealed class ScriptCustomElementTests
             customElements.define('x-u', U);
             [before, early instanceof U].join('|')
             """));
-        Assert.Equal(["ctor ?", "attr n 1", "connected", "ctor ?", "connected"], w.Log);
+        Assert.Equal(["ctor a", "attr n 1", "connected", "ctor b", "connected"], w.Log);
         Assert.Equal("kept|true", w.Eval("[early.marker, byId('a') === early].join('|')"));
     }
 
@@ -241,7 +151,7 @@ public sealed class ScriptCustomElementTests
             try { customElements.define('x-b', B); } catch (e) { kind = e.name; }
             [kind, String(customElements.get('x-b'))].join('|')
             """));
-        Assert.Equal("Error: SyntaxError: true", w.Eval("""
+        Assert.Equal("SyntaxError: \"bad\" true", w.Eval("""
             try { customElements.define('bad', class extends HTMLElement {}); } catch (e) { e.name + ': ' + e.message.split(' ')[0] + ' ' + e.message.includes('bad') }
             """));
     }

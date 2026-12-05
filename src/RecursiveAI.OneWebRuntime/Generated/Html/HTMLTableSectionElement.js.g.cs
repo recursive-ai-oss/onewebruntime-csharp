@@ -25,12 +25,12 @@ internal static class HTMLTableSectionElementJs
         });
         created = iface;
         Binder.Attribute(realm, iface, "rows", self => Out.Platform(realm, ((HTMLTableSectionElement)self.Target).Rows), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "align", self => Out.Str(((HTMLTableSectionElement)self.Target).Align), (self, value) => ((HTMLTableSectionElement)self.Target).Align = Conv.DomString(new Arg(realm, "HTMLTableSectionElement.Align", "Align { set; }", "align"), value), JsExtendedAttributes.None, reactions: true);
-        Binder.Attribute(realm, iface, "ch", self => Out.Str(((HTMLTableSectionElement)self.Target).Ch), (self, value) => ((HTMLTableSectionElement)self.Target).Ch = Conv.DomString(new Arg(realm, "HTMLTableSectionElement.Ch", "Ch { set; }", "ch"), value), JsExtendedAttributes.None, reactions: true);
-        Binder.Attribute(realm, iface, "chOff", self => Out.Str(((HTMLTableSectionElement)self.Target).ChOff), (self, value) => ((HTMLTableSectionElement)self.Target).ChOff = Conv.DomString(new Arg(realm, "HTMLTableSectionElement.ChOff", "ChOff { set; }", "chOff"), value), JsExtendedAttributes.None, reactions: true);
-        Binder.Attribute(realm, iface, "vAlign", self => Out.Str(((HTMLTableSectionElement)self.Target).VAlign), (self, value) => ((HTMLTableSectionElement)self.Target).VAlign = Conv.DomString(new Arg(realm, "HTMLTableSectionElement.VAlign", "VAlign { set; }", "vAlign"), value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "align", self => Out.Str(((HTMLTableSectionElement)self.Target).Align), (self, value) => ((HTMLTableSectionElement)self.Target).Align = Conv.DomString(new Arg(realm, "HTMLTableSectionElement.Align", "Align { set; }", "align"), value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "ch", self => Out.Str(((HTMLTableSectionElement)self.Target).Ch), (self, value) => ((HTMLTableSectionElement)self.Target).Ch = Conv.DomString(new Arg(realm, "HTMLTableSectionElement.Ch", "Ch { set; }", "ch"), value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "chOff", self => Out.Str(((HTMLTableSectionElement)self.Target).ChOff), (self, value) => ((HTMLTableSectionElement)self.Target).ChOff = Conv.DomString(new Arg(realm, "HTMLTableSectionElement.ChOff", "ChOff { set; }", "chOff"), value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "vAlign", self => Out.Str(((HTMLTableSectionElement)self.Target).VAlign), (self, value) => ((HTMLTableSectionElement)self.Target).VAlign = Conv.DomString(new Arg(realm, "HTMLTableSectionElement.VAlign", "VAlign { set; }", "vAlign"), value), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "insertRow", 0, (self, args) => Op_insertRow(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "deleteRow", 1, (self, args) => Op_deleteRow(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, reactions: true);
+        Binder.Operation(realm, iface, "deleteRow", 1, (self, args) => Op_deleteRow(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
     }
 

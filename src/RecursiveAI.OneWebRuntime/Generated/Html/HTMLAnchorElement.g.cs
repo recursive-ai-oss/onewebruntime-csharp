@@ -19,105 +19,519 @@ public partial class HTMLAnchorElement : HTMLElement
     }
 
     /// <summary>The IDL attribute <c>download</c>.</summary>
-    public virtual partial string Download { get; set; }
-    public virtual partial string Download { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Download"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Download"); }
+    public string Download
+    {
+        get => DownloadCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                DownloadCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Download</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string DownloadCore { get; set; }
+    protected virtual partial string DownloadCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Download"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Download"); }
 
     /// <summary>The IDL attribute <c>ping</c>.</summary>
-    public virtual partial string Ping { get; set; }
-    public virtual partial string Ping { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Ping"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Ping"); }
+    public string Ping
+    {
+        get => PingCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                PingCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Ping</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string PingCore { get; set; }
+    protected virtual partial string PingCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Ping"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Ping"); }
 
     /// <summary>The IDL attribute <c>rel</c>.</summary>
-    public virtual partial string Rel { get; set; }
-    public virtual partial string Rel { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Rel"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Rel"); }
+    public string Rel
+    {
+        get => RelCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                RelCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Rel</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string RelCore { get; set; }
+    protected virtual partial string RelCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Rel"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Rel"); }
 
     /// <summary>The IDL attribute <c>relList</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.DOMTokenList RelList { get; }
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.DOMTokenList RelList => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.RelList");
 
     /// <summary>The IDL attribute <c>text</c>.</summary>
-    public virtual partial string Text { get; set; }
-    public virtual partial string Text { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Text"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Text"); }
+    public string Text
+    {
+        get => TextCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                TextCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Text</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string TextCore { get; set; }
+    protected virtual partial string TextCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Text"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Text"); }
 
     /// <summary>The IDL attribute <c>referrerPolicy</c>.</summary>
-    public virtual partial string ReferrerPolicy { get; set; }
-    public virtual partial string ReferrerPolicy { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.ReferrerPolicy"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.ReferrerPolicy"); }
+    public string ReferrerPolicy
+    {
+        get => ReferrerPolicyCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                ReferrerPolicyCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>ReferrerPolicy</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string ReferrerPolicyCore { get; set; }
+    protected virtual partial string ReferrerPolicyCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.ReferrerPolicy"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.ReferrerPolicy"); }
 
     /// <summary>The IDL attribute <c>coords</c>.</summary>
-    public virtual partial string Coords { get; set; }
-    public virtual partial string Coords { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Coords"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Coords"); }
+    public string Coords
+    {
+        get => CoordsCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                CoordsCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Coords</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string CoordsCore { get; set; }
+    protected virtual partial string CoordsCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Coords"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Coords"); }
 
     /// <summary>The IDL attribute <c>charset</c>.</summary>
-    public virtual partial string Charset { get; set; }
-    public virtual partial string Charset { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Charset"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Charset"); }
+    public string Charset
+    {
+        get => CharsetCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                CharsetCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Charset</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string CharsetCore { get; set; }
+    protected virtual partial string CharsetCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Charset"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Charset"); }
 
     /// <summary>The IDL attribute <c>name</c>.</summary>
-    public virtual partial string Name { get; set; }
-    public virtual partial string Name { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Name"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Name"); }
+    public string Name
+    {
+        get => NameCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                NameCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Name</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string NameCore { get; set; }
+    protected virtual partial string NameCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Name"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Name"); }
 
     /// <summary>The IDL attribute <c>rev</c>.</summary>
-    public virtual partial string Rev { get; set; }
-    public virtual partial string Rev { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Rev"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Rev"); }
+    public string Rev
+    {
+        get => RevCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                RevCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Rev</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string RevCore { get; set; }
+    protected virtual partial string RevCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Rev"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Rev"); }
 
     /// <summary>The IDL attribute <c>shape</c>.</summary>
-    public virtual partial string Shape { get; set; }
-    public virtual partial string Shape { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Shape"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Shape"); }
+    public string Shape
+    {
+        get => ShapeCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                ShapeCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Shape</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string ShapeCore { get; set; }
+    protected virtual partial string ShapeCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Shape"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Shape"); }
 
     /// <summary>The IDL attribute <c>origin</c> (read-only).</summary>
     public virtual partial string Origin { get; }
     public virtual partial string Origin => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Origin");
 
     /// <summary>The IDL attribute <c>protocol</c>.</summary>
-    public virtual partial string Protocol { get; set; }
-    public virtual partial string Protocol { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Protocol"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Protocol"); }
+    public string Protocol
+    {
+        get => ProtocolCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                ProtocolCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Protocol</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string ProtocolCore { get; set; }
+    protected virtual partial string ProtocolCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Protocol"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Protocol"); }
 
     /// <summary>The IDL attribute <c>username</c>.</summary>
-    public virtual partial string Username { get; set; }
-    public virtual partial string Username { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Username"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Username"); }
+    public string Username
+    {
+        get => UsernameCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                UsernameCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Username</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string UsernameCore { get; set; }
+    protected virtual partial string UsernameCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Username"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Username"); }
 
     /// <summary>The IDL attribute <c>password</c>.</summary>
-    public virtual partial string Password { get; set; }
-    public virtual partial string Password { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Password"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Password"); }
+    public string Password
+    {
+        get => PasswordCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                PasswordCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Password</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string PasswordCore { get; set; }
+    protected virtual partial string PasswordCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Password"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Password"); }
 
     /// <summary>The IDL attribute <c>host</c>.</summary>
-    public virtual partial string Host { get; set; }
-    public virtual partial string Host { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Host"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Host"); }
+    public string Host
+    {
+        get => HostCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                HostCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Host</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string HostCore { get; set; }
+    protected virtual partial string HostCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Host"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Host"); }
 
     /// <summary>The IDL attribute <c>hostname</c>.</summary>
-    public virtual partial string Hostname { get; set; }
-    public virtual partial string Hostname { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Hostname"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Hostname"); }
+    public string Hostname
+    {
+        get => HostnameCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                HostnameCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Hostname</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string HostnameCore { get; set; }
+    protected virtual partial string HostnameCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Hostname"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Hostname"); }
 
     /// <summary>The IDL attribute <c>port</c>.</summary>
-    public virtual partial string Port { get; set; }
-    public virtual partial string Port { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Port"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Port"); }
+    public string Port
+    {
+        get => PortCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                PortCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Port</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string PortCore { get; set; }
+    protected virtual partial string PortCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Port"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Port"); }
 
     /// <summary>The IDL attribute <c>pathname</c>.</summary>
-    public virtual partial string Pathname { get; set; }
-    public virtual partial string Pathname { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Pathname"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Pathname"); }
+    public string Pathname
+    {
+        get => PathnameCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                PathnameCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Pathname</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string PathnameCore { get; set; }
+    protected virtual partial string PathnameCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Pathname"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Pathname"); }
 
     /// <summary>The IDL attribute <c>search</c>.</summary>
-    public virtual partial string Search { get; set; }
-    public virtual partial string Search { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Search"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Search"); }
+    public string Search
+    {
+        get => SearchCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                SearchCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Search</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string SearchCore { get; set; }
+    protected virtual partial string SearchCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Search"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Search"); }
 
     /// <summary>The IDL attribute <c>hash</c>.</summary>
-    public virtual partial string Hash { get; set; }
-    public virtual partial string Hash { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Hash"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Hash"); }
+    public string Hash
+    {
+        get => HashCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                HashCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Hash</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string HashCore { get; set; }
+    protected virtual partial string HashCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Hash"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Hash"); }
 
     /// <summary>The IDL attribute <c>hreflang</c>.</summary>
-    public virtual partial string Hreflang { get; set; }
-    public virtual partial string Hreflang { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Hreflang"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Hreflang"); }
+    public string Hreflang
+    {
+        get => HreflangCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                HreflangCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Hreflang</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string HreflangCore { get; set; }
+    protected virtual partial string HreflangCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Hreflang"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Hreflang"); }
 
     /// <summary>The IDL attribute <c>type</c>.</summary>
-    public virtual partial string Type { get; set; }
-    public virtual partial string Type { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Type"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Type"); }
+    public string Type
+    {
+        get => TypeCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                TypeCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Type</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string TypeCore { get; set; }
+    protected virtual partial string TypeCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Type"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Type"); }
 
     /// <summary>The IDL attribute <c>href</c>.</summary>
-    public virtual partial string Href { get; set; }
-    public virtual partial string Href { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Href"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Href"); }
+    public string Href
+    {
+        get => HrefCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                HrefCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Href</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string HrefCore { get; set; }
+    protected virtual partial string HrefCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Href"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Href"); }
 
     /// <summary>The stringifier: the value of <see cref="Href"/>.</summary>
     public override string ToString() => Href ?? string.Empty;
 
     /// <summary>The IDL attribute <c>target</c>.</summary>
-    public virtual partial string Target { get; set; }
-    public virtual partial string Target { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Target"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Target"); }
+    public string Target
+    {
+        get => TargetCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                TargetCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Target</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string TargetCore { get; set; }
+    protected virtual partial string TargetCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Target"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAnchorElement.Target"); }
 }

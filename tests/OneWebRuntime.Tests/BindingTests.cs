@@ -27,15 +27,15 @@ public sealed class StubElement : Element
         Log.Add("add " + type + " " + (callback is null ? "null" : "fn") + " " + kind);
     }
 
-    public override void Append(params System.Collections.Generic.IReadOnlyList<Union<Node, string>> nodes) => Log.Add("append " + nodes.Count);
+    protected override void AppendCore(params System.Collections.Generic.IReadOnlyList<Union<Node, string>> nodes) => Log.Add("append " + nodes.Count);
 
     public override string? GetAttribute(string qualifiedName) => qualifiedName == "id" ? "x" : null;
 
-    public override void SetAttribute(string qualifiedName, string value) => Log.Add("set " + qualifiedName + "=" + value);
+    protected override void SetAttributeCore(string qualifiedName, string value) => Log.Add("set " + qualifiedName + "=" + value);
 
     public override string? GetAttributeNS(string? @namespace, string localName) => throw new DomException("no such thing", "NotFoundError");
 
-    public override void Remove() => throw new ArgumentException("bad argument from behaviour");
+    protected override void RemoveCore() => throw new ArgumentException("bad argument from behaviour");
 }
 
 public sealed class StubNodeList : NodeList

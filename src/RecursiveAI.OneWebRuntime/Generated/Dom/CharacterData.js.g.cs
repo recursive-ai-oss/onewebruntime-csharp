@@ -32,13 +32,13 @@ internal static class CharacterDataJs
         Binder.Operation(realm, iface, "insertData", 2, (self, args) => Op_insertData(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "deleteData", 2, (self, args) => Op_deleteData(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "replaceData", 3, (self, args) => Op_replaceData(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "beforeHTML", 1, (self, args) => Op_beforeHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, reactions: true);
-        Binder.Operation(realm, iface, "afterHTML", 1, (self, args) => Op_afterHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, reactions: true);
-        Binder.Operation(realm, iface, "replaceWithHTML", 1, (self, args) => Op_replaceWithHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, reactions: true);
-        Binder.Operation(realm, iface, "before", 0, (self, args) => Op_before(realm, JsValue.Undefined, self, args), JsExtendedAttributes.Unscopable, reactions: true);
-        Binder.Operation(realm, iface, "after", 0, (self, args) => Op_after(realm, JsValue.Undefined, self, args), JsExtendedAttributes.Unscopable, reactions: true);
-        Binder.Operation(realm, iface, "replaceWith", 0, (self, args) => Op_replaceWith(realm, JsValue.Undefined, self, args), JsExtendedAttributes.Unscopable, reactions: true);
-        Binder.Operation(realm, iface, "remove", 0, (self, args) => Op_remove(realm, JsValue.Undefined, self, args), JsExtendedAttributes.Unscopable, reactions: true);
+        Binder.Operation(realm, iface, "beforeHTML", 1, (self, args) => Op_beforeHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "afterHTML", 1, (self, args) => Op_afterHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "replaceWithHTML", 1, (self, args) => Op_replaceWithHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "before", 0, (self, args) => Op_before(realm, JsValue.Undefined, self, args), JsExtendedAttributes.Unscopable);
+        Binder.Operation(realm, iface, "after", 0, (self, args) => Op_after(realm, JsValue.Undefined, self, args), JsExtendedAttributes.Unscopable);
+        Binder.Operation(realm, iface, "replaceWith", 0, (self, args) => Op_replaceWith(realm, JsValue.Undefined, self, args), JsExtendedAttributes.Unscopable);
+        Binder.Operation(realm, iface, "remove", 0, (self, args) => Op_remove(realm, JsValue.Undefined, self, args), JsExtendedAttributes.Unscopable);
         return iface;
     }
 

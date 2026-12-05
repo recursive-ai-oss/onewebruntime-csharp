@@ -12,7 +12,7 @@ namespace RecursiveAI.OneWebRuntime.Dom;
 /// <c>is HTMLDivElement</c> and <c>instanceof HTMLDivElement</c> agree.
 /// </summary>
 /// <remarks>
-/// Failures the DOM Standard names throw <see cref="WebDomException"/> (the mutable layer's exceptions are translated at this
+/// Failures the DOM Standard names throw <see cref="DomException"/> (the mutable layer's exceptions are translated at this
 /// boundary). Threading: event-loop thread only.
 /// </remarks>
 public partial class Node
@@ -31,6 +31,8 @@ public partial class Node
     }
 
     internal MutableDocument Doc => Ctx.Document;
+
+    internal override Html.CustomElementsHost? ReactionHost => Ctx?.CustomElementsIfCreated;
 
     internal NodeKind MKind => MNode.Kind;
 
@@ -105,7 +107,7 @@ public partial class Node
     public virtual partial Node GetRootNode(GetRootNodeOptions? options) => Ctx.Wrap(MNode.GetRootNode(options?.Composed ?? false))!;
 
     /// <summary>Implements <c>nodeValue</c>: the data of character data, null otherwise.</summary>
-    public virtual partial string? NodeValue
+    protected virtual partial string? NodeValueCore
     {
         get => IsCharacterData ? MNode.Data : null;
         set
@@ -118,7 +120,7 @@ public partial class Node
     }
 
     /// <summary>Implements <c>textContent</c>: null for documents and doctypes.</summary>
-    public virtual partial string? TextContent
+    protected virtual partial string? TextContentCore
     {
         get => MNode.Kind is NodeKind.Document or NodeKind.DocumentType ? null : MNode.TextContent;
         set
@@ -138,15 +140,15 @@ public partial class Node
     internal bool IsCharacterData => MNode.Kind is NodeKind.Text or NodeKind.Comment or NodeKind.ProcessingInstruction;
 
     /// <summary>Implements <c>normalize()</c>.</summary>
-    public virtual partial void Normalize() => Run(MNode.Normalize);
+    protected virtual partial void NormalizeCore() => Run(MNode.Normalize);
 
     /// <summary>Implements <c>cloneNode(subtree)</c>. Cloning a document is not supported yet.</summary>
-    /// <exception cref="WebDomException"><c>NotSupportedError</c> for a document.</exception>
-    public virtual partial Node CloneNode(bool subtree)
+    /// <exception cref="DomException"><c>NotSupportedError</c> for a document.</exception>
+    protected virtual partial Node CloneNodeCore(bool subtree)
     {
         if (MNode.Kind == NodeKind.Document)
         {
-            throw new WebDomException("Cloning a document is not supported.", "NotSupportedError");
+            throw new DomException("Cloning a document is not supported.", "NotSupportedError");
         }
         return Run(() => Ctx.Wrap(Doc.CloneNode(MNode, subtree))!);
     }
@@ -267,21 +269,21 @@ public partial class Node
     // ---- mutation (DOM §4.2.3) ----
 
     /// <summary>Implements <c>insertBefore(node, child)</c> (pre-insert). A null <paramref name="child"/> appends.</summary>
-    public virtual partial Node InsertBefore(Node node, Node? child)
+    protected virtual partial Node InsertBeforeCore(Node node, Node? child)
     {
         ArgumentNullException.ThrowIfNull(node);
         return Run(() => Ctx.Wrap(MNode.InsertBefore(node.MNode, child is null ? default : child.MNode))!);
     }
 
     /// <summary>Implements <c>appendChild(node)</c>.</summary>
-    public virtual partial Node AppendChild(Node node)
+    protected virtual partial Node AppendChildCore(Node node)
     {
         ArgumentNullException.ThrowIfNull(node);
         return Run(() => Ctx.Wrap(MNode.AppendChild(node.MNode))!);
     }
 
     /// <summary>Implements <c>replaceChild(node, child)</c>.</summary>
-    public virtual partial Node ReplaceChild(Node node, Node child)
+    protected virtual partial Node ReplaceChildCore(Node node, Node child)
     {
         ArgumentNullException.ThrowIfNull(node);
         ArgumentNullException.ThrowIfNull(child);
@@ -289,7 +291,7 @@ public partial class Node
     }
 
     /// <summary>Implements <c>removeChild(child)</c>.</summary>
-    public virtual partial Node RemoveChild(Node child)
+    protected virtual partial Node RemoveChildCore(Node child)
     {
         ArgumentNullException.ThrowIfNull(child);
         return Run(() => Ctx.Wrap(MNode.RemoveChild(child.MNode))!);
@@ -395,13 +397,13 @@ public partial class Node
         return fragment;
     }
 
-    internal void PrependCore(IReadOnlyList<Union<Node, string>> nodes) =>
+    internal void PrependImpl(IReadOnlyList<Union<Node, string>> nodes) =>
         Run(() => MNode.InsertBefore(ConvertNodesIntoNode(nodes), MNode.FirstChild));
 
-    internal void AppendCore(IReadOnlyList<Union<Node, string>> nodes) =>
+    internal void AppendImpl(IReadOnlyList<Union<Node, string>> nodes) =>
         Run(() => MNode.AppendChild(ConvertNodesIntoNode(nodes)));
 
-    internal void ReplaceChildrenCore(IReadOnlyList<Union<Node, string>> nodes) =>
+    internal void ReplaceChildrenImpl(IReadOnlyList<Union<Node, string>> nodes) =>
         Run(() =>
         {
             var list = new MutableNode[nodes.Count];
@@ -425,7 +427,7 @@ public partial class Node
     }
 
     // ChildNode.before (DOM §4.2.8): insert before the nearest preceding sibling that is not itself being inserted.
-    internal void BeforeCore(IReadOnlyList<Union<Node, string>> nodes)
+    internal void BeforeImpl(IReadOnlyList<Union<Node, string>> nodes)
     {
         var parent = MNode.Parent;
         if (parent.IsNull)
@@ -445,7 +447,7 @@ public partial class Node
         });
     }
 
-    internal void AfterCore(IReadOnlyList<Union<Node, string>> nodes)
+    internal void AfterImpl(IReadOnlyList<Union<Node, string>> nodes)
     {
         var parent = MNode.Parent;
         if (parent.IsNull)
@@ -464,7 +466,7 @@ public partial class Node
         });
     }
 
-    internal void ReplaceWithCore(IReadOnlyList<Union<Node, string>> nodes)
+    internal void ReplaceWithImpl(IReadOnlyList<Union<Node, string>> nodes)
     {
         var parent = MNode.Parent;
         if (parent.IsNull)
@@ -490,7 +492,7 @@ public partial class Node
         });
     }
 
-    internal void RemoveCore() => Run(MNode.Remove);
+    internal void RemoveImpl() => Run(MNode.Remove);
 
     // ---- selectors (see the workaround note on QueryScope) ----
 
@@ -502,7 +504,7 @@ public partial class Node
         var scope = snap.ToNode(MNode);
         if (scope.IsNull)
         {
-            throw new WebDomException("Selectors cannot be matched in a detached tree yet.", "NotSupportedError");
+            throw new DomException("Selectors cannot be matched in a detached tree yet.", "NotSupportedError");
         }
         return (snap, scope);
     }
@@ -518,7 +520,7 @@ public partial class Node
         }
         catch (RecursiveAI.OneHtml.Selectors.SelectorSyntaxException e)
         {
-            throw new WebDomException(e.Message, "SyntaxError", e);
+            throw new DomException(e.Message, "SyntaxError", e);
         }
     }
 
@@ -538,7 +540,7 @@ public partial class Node
         }
         catch (RecursiveAI.OneHtml.Selectors.SelectorSyntaxException e)
         {
-            throw new WebDomException(e.Message, "SyntaxError", e);
+            throw new DomException(e.Message, "SyntaxError", e);
         }
     }
 
@@ -552,7 +554,7 @@ public partial class Node
         }
         catch (RecursiveAI.OneHtml.Selectors.SelectorSyntaxException e)
         {
-            throw new WebDomException(e.Message, "SyntaxError", e);
+            throw new DomException(e.Message, "SyntaxError", e);
         }
     }
 
@@ -567,7 +569,7 @@ public partial class Node
         }
         catch (RecursiveAI.OneHtml.Selectors.SelectorSyntaxException e)
         {
-            throw new WebDomException(e.Message, "SyntaxError", e);
+            throw new DomException(e.Message, "SyntaxError", e);
         }
     }
 
@@ -579,7 +581,7 @@ public partial class Node
 
     // ---- character data, for Range and the other algorithms that work on any node ----
 
-    internal string DataCore
+    internal string DataImpl
     {
         get => MNode.Data;
         set => Run(() => MNode.SetData(value));
@@ -590,7 +592,7 @@ public partial class Node
         var data = MNode.Data;
         if (offset < 0 || offset > data.Length)
         {
-            throw new WebDomException("The offset is past the end of the data.", "IndexSizeError");
+            throw new DomException("The offset is past the end of the data.", "IndexSizeError");
         }
         return data.Substring(offset, Math.Min(Math.Max(count, 0), data.Length - offset));
     }
@@ -609,7 +611,7 @@ public partial class Node
         }
         catch (OneHtmlDomException e)
         {
-            throw WebDomException.Translate(e);
+            throw DomException.Translate(e);
         }
     }
 
@@ -621,7 +623,7 @@ public partial class Node
         }
         catch (OneHtmlDomException e)
         {
-            throw WebDomException.Translate(e);
+            throw DomException.Translate(e);
         }
     }
 }

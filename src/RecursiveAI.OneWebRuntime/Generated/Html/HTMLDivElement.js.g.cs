@@ -24,7 +24,7 @@ internal static class HTMLDivElementJs
             Constructor = (args, newTarget) => Binder.HtmlConstructor(realm, created!, newTarget),
         });
         created = iface;
-        Binder.Attribute(realm, iface, "align", self => Out.Str(((HTMLDivElement)self.Target).Align), (self, value) => ((HTMLDivElement)self.Target).Align = Conv.DomString(new Arg(realm, "HTMLDivElement.Align", "Align { set; }", "align"), value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "align", self => Out.Str(((HTMLDivElement)self.Target).Align), (self, value) => ((HTMLDivElement)self.Target).Align = Conv.DomString(new Arg(realm, "HTMLDivElement.Align", "Align { set; }", "align"), value), JsExtendedAttributes.None);
         return iface;
     }
 }

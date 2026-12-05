@@ -24,10 +24,10 @@ internal static class HTMLOListElementJs
             Constructor = (args, newTarget) => Binder.HtmlConstructor(realm, created!, newTarget),
         });
         created = iface;
-        Binder.Attribute(realm, iface, "reversed", self => Out.Bool(((HTMLOListElement)self.Target).Reversed), (self, value) => ((HTMLOListElement)self.Target).Reversed = Conv.Boolean(value), JsExtendedAttributes.None, reactions: true);
-        Binder.Attribute(realm, iface, "start", self => Out.Number(((HTMLOListElement)self.Target).Start), (self, value) => ((HTMLOListElement)self.Target).Start = Conv.Long(new Arg(realm, "HTMLOListElement.Start", "Start { set; }", "start"), value), JsExtendedAttributes.None, reactions: true);
-        Binder.Attribute(realm, iface, "type", self => Out.Str(((HTMLOListElement)self.Target).Type), (self, value) => ((HTMLOListElement)self.Target).Type = Conv.DomString(new Arg(realm, "HTMLOListElement.Type", "Type { set; }", "type"), value), JsExtendedAttributes.None, reactions: true);
-        Binder.Attribute(realm, iface, "compact", self => Out.Bool(((HTMLOListElement)self.Target).Compact), (self, value) => ((HTMLOListElement)self.Target).Compact = Conv.Boolean(value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "reversed", self => Out.Bool(((HTMLOListElement)self.Target).Reversed), (self, value) => ((HTMLOListElement)self.Target).Reversed = Conv.Boolean(value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "start", self => Out.Number(((HTMLOListElement)self.Target).Start), (self, value) => ((HTMLOListElement)self.Target).Start = Conv.Long(new Arg(realm, "HTMLOListElement.Start", "Start { set; }", "start"), value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "type", self => Out.Str(((HTMLOListElement)self.Target).Type), (self, value) => ((HTMLOListElement)self.Target).Type = Conv.DomString(new Arg(realm, "HTMLOListElement.Type", "Type { set; }", "type"), value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "compact", self => Out.Bool(((HTMLOListElement)self.Target).Compact), (self, value) => ((HTMLOListElement)self.Target).Compact = Conv.Boolean(value), JsExtendedAttributes.None);
         return iface;
     }
 }

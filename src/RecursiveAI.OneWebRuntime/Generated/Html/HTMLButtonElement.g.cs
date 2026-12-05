@@ -19,48 +19,228 @@ public partial class HTMLButtonElement : HTMLElement
     }
 
     /// <summary>The IDL attribute <c>commandForElement</c>.</summary>
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Element? CommandForElement { get; set; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Element? CommandForElement { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.CommandForElement"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.CommandForElement"); }
+    public global::RecursiveAI.OneWebRuntime.Dom.Element? CommandForElement
+    {
+        get => CommandForElementCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                CommandForElementCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>CommandForElement</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial global::RecursiveAI.OneWebRuntime.Dom.Element? CommandForElementCore { get; set; }
+    protected virtual partial global::RecursiveAI.OneWebRuntime.Dom.Element? CommandForElementCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.CommandForElement"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.CommandForElement"); }
 
     /// <summary>The IDL attribute <c>disabled</c>.</summary>
-    public virtual partial bool Disabled { get; set; }
-    public virtual partial bool Disabled { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.Disabled"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.Disabled"); }
+    public bool Disabled
+    {
+        get => DisabledCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                DisabledCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Disabled</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial bool DisabledCore { get; set; }
+    protected virtual partial bool DisabledCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.Disabled"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.Disabled"); }
 
     /// <summary>The IDL attribute <c>form</c> (read-only).</summary>
     public virtual partial HTMLFormElement? Form { get; }
     public virtual partial HTMLFormElement? Form => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.Form");
 
     /// <summary>The IDL attribute <c>formAction</c>.</summary>
-    public virtual partial string FormAction { get; set; }
-    public virtual partial string FormAction { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.FormAction"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.FormAction"); }
+    public string FormAction
+    {
+        get => FormActionCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                FormActionCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>FormAction</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string FormActionCore { get; set; }
+    protected virtual partial string FormActionCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.FormAction"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.FormAction"); }
 
     /// <summary>The IDL attribute <c>formEnctype</c>.</summary>
-    public virtual partial string FormEnctype { get; set; }
-    public virtual partial string FormEnctype { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.FormEnctype"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.FormEnctype"); }
+    public string FormEnctype
+    {
+        get => FormEnctypeCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                FormEnctypeCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>FormEnctype</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string FormEnctypeCore { get; set; }
+    protected virtual partial string FormEnctypeCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.FormEnctype"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.FormEnctype"); }
 
     /// <summary>The IDL attribute <c>formMethod</c>.</summary>
-    public virtual partial string FormMethod { get; set; }
-    public virtual partial string FormMethod { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.FormMethod"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.FormMethod"); }
+    public string FormMethod
+    {
+        get => FormMethodCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                FormMethodCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>FormMethod</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string FormMethodCore { get; set; }
+    protected virtual partial string FormMethodCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.FormMethod"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.FormMethod"); }
 
     /// <summary>The IDL attribute <c>formNoValidate</c>.</summary>
-    public virtual partial bool FormNoValidate { get; set; }
-    public virtual partial bool FormNoValidate { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.FormNoValidate"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.FormNoValidate"); }
+    public bool FormNoValidate
+    {
+        get => FormNoValidateCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                FormNoValidateCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>FormNoValidate</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial bool FormNoValidateCore { get; set; }
+    protected virtual partial bool FormNoValidateCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.FormNoValidate"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.FormNoValidate"); }
 
     /// <summary>The IDL attribute <c>formTarget</c>.</summary>
-    public virtual partial string FormTarget { get; set; }
-    public virtual partial string FormTarget { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.FormTarget"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.FormTarget"); }
+    public string FormTarget
+    {
+        get => FormTargetCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                FormTargetCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>FormTarget</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string FormTargetCore { get; set; }
+    protected virtual partial string FormTargetCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.FormTarget"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.FormTarget"); }
 
     /// <summary>The IDL attribute <c>name</c>.</summary>
-    public virtual partial string Name { get; set; }
-    public virtual partial string Name { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.Name"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.Name"); }
+    public string Name
+    {
+        get => NameCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                NameCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Name</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string NameCore { get; set; }
+    protected virtual partial string NameCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.Name"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.Name"); }
 
     /// <summary>The IDL attribute <c>type</c>.</summary>
-    public virtual partial string Type { get; set; }
-    public virtual partial string Type { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.Type"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.Type"); }
+    public string Type
+    {
+        get => TypeCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                TypeCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Type</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string TypeCore { get; set; }
+    protected virtual partial string TypeCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.Type"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.Type"); }
 
     /// <summary>The IDL attribute <c>value</c>.</summary>
-    public virtual partial string Value { get; set; }
-    public virtual partial string Value { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.Value"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.Value"); }
+    public string Value
+    {
+        get => ValueCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                ValueCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Value</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string ValueCore { get; set; }
+    protected virtual partial string ValueCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.Value"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.Value"); }
 
     /// <summary>The IDL attribute <c>willValidate</c> (read-only).</summary>
     public virtual partial bool WillValidate { get; }
@@ -79,12 +259,48 @@ public partial class HTMLButtonElement : HTMLElement
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.NodeList Labels => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.Labels");
 
     /// <summary>The IDL attribute <c>popoverTargetElement</c>.</summary>
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Element? PopoverTargetElement { get; set; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Element? PopoverTargetElement { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.PopoverTargetElement"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.PopoverTargetElement"); }
+    public global::RecursiveAI.OneWebRuntime.Dom.Element? PopoverTargetElement
+    {
+        get => PopoverTargetElementCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                PopoverTargetElementCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>PopoverTargetElement</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial global::RecursiveAI.OneWebRuntime.Dom.Element? PopoverTargetElementCore { get; set; }
+    protected virtual partial global::RecursiveAI.OneWebRuntime.Dom.Element? PopoverTargetElementCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.PopoverTargetElement"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.PopoverTargetElement"); }
 
     /// <summary>The IDL attribute <c>popoverTargetAction</c>.</summary>
-    public virtual partial string PopoverTargetAction { get; set; }
-    public virtual partial string PopoverTargetAction { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.PopoverTargetAction"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.PopoverTargetAction"); }
+    public string PopoverTargetAction
+    {
+        get => PopoverTargetActionCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                PopoverTargetActionCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>PopoverTargetAction</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string PopoverTargetActionCore { get; set; }
+    protected virtual partial string PopoverTargetActionCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.PopoverTargetAction"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.PopoverTargetAction"); }
 
     /// <summary>The IDL operation <c>checkValidity</c>.</summary>
     public virtual partial bool CheckValidity();

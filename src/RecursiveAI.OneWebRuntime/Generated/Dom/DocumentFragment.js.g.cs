@@ -30,10 +30,10 @@ internal static class DocumentFragmentJs
         Binder.Attribute(realm, iface, "lastElementChild", self => (((DocumentFragment)self.Target).LastElementChild is { } x2 ? Out.Platform(realm, x2) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "childElementCount", self => Out.Number(((DocumentFragment)self.Target).ChildElementCount), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getElementById", 1, (self, args) => Op_getElementById(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "prepend", 0, (self, args) => Op_prepend(realm, JsValue.Undefined, self, args), JsExtendedAttributes.Unscopable, reactions: true);
-        Binder.Operation(realm, iface, "append", 0, (self, args) => Op_append(realm, JsValue.Undefined, self, args), JsExtendedAttributes.Unscopable, reactions: true);
-        Binder.Operation(realm, iface, "replaceChildren", 0, (self, args) => Op_replaceChildren(realm, JsValue.Undefined, self, args), JsExtendedAttributes.Unscopable, reactions: true);
-        Binder.Operation(realm, iface, "moveBefore", 2, (self, args) => Op_moveBefore(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, reactions: true);
+        Binder.Operation(realm, iface, "prepend", 0, (self, args) => Op_prepend(realm, JsValue.Undefined, self, args), JsExtendedAttributes.Unscopable);
+        Binder.Operation(realm, iface, "append", 0, (self, args) => Op_append(realm, JsValue.Undefined, self, args), JsExtendedAttributes.Unscopable);
+        Binder.Operation(realm, iface, "replaceChildren", 0, (self, args) => Op_replaceChildren(realm, JsValue.Undefined, self, args), JsExtendedAttributes.Unscopable);
+        Binder.Operation(realm, iface, "moveBefore", 2, (self, args) => Op_moveBefore(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "querySelector", 1, (self, args) => Op_querySelector(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "querySelectorAll", 1, (self, args) => Op_querySelectorAll(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;

@@ -19,28 +19,136 @@ public partial class HTMLMeterElement : HTMLElement
     }
 
     /// <summary>The IDL attribute <c>value</c>.</summary>
-    public virtual partial double Value { get; set; }
-    public virtual partial double Value { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMeterElement.Value"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMeterElement.Value"); }
+    public double Value
+    {
+        get => ValueCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                ValueCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Value</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial double ValueCore { get; set; }
+    protected virtual partial double ValueCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMeterElement.Value"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMeterElement.Value"); }
 
     /// <summary>The IDL attribute <c>min</c>.</summary>
-    public virtual partial double Min { get; set; }
-    public virtual partial double Min { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMeterElement.Min"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMeterElement.Min"); }
+    public double Min
+    {
+        get => MinCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                MinCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Min</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial double MinCore { get; set; }
+    protected virtual partial double MinCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMeterElement.Min"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMeterElement.Min"); }
 
     /// <summary>The IDL attribute <c>max</c>.</summary>
-    public virtual partial double Max { get; set; }
-    public virtual partial double Max { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMeterElement.Max"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMeterElement.Max"); }
+    public double Max
+    {
+        get => MaxCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                MaxCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Max</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial double MaxCore { get; set; }
+    protected virtual partial double MaxCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMeterElement.Max"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMeterElement.Max"); }
 
     /// <summary>The IDL attribute <c>low</c>.</summary>
-    public virtual partial double Low { get; set; }
-    public virtual partial double Low { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMeterElement.Low"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMeterElement.Low"); }
+    public double Low
+    {
+        get => LowCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                LowCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Low</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial double LowCore { get; set; }
+    protected virtual partial double LowCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMeterElement.Low"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMeterElement.Low"); }
 
     /// <summary>The IDL attribute <c>high</c>.</summary>
-    public virtual partial double High { get; set; }
-    public virtual partial double High { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMeterElement.High"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMeterElement.High"); }
+    public double High
+    {
+        get => HighCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                HighCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>High</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial double HighCore { get; set; }
+    protected virtual partial double HighCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMeterElement.High"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMeterElement.High"); }
 
     /// <summary>The IDL attribute <c>optimum</c>.</summary>
-    public virtual partial double Optimum { get; set; }
-    public virtual partial double Optimum { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMeterElement.Optimum"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMeterElement.Optimum"); }
+    public double Optimum
+    {
+        get => OptimumCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                OptimumCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Optimum</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial double OptimumCore { get; set; }
+    protected virtual partial double OptimumCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMeterElement.Optimum"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMeterElement.Optimum"); }
 
     /// <summary>The IDL attribute <c>labels</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.NodeList Labels { get; }

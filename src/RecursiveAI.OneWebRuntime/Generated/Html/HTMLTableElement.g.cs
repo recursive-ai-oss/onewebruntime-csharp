@@ -19,16 +19,70 @@ public partial class HTMLTableElement : HTMLElement
     }
 
     /// <summary>The IDL attribute <c>caption</c>.</summary>
-    public virtual partial HTMLTableCaptionElement? Caption { get; set; }
-    public virtual partial HTMLTableCaptionElement? Caption { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.Caption"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.Caption"); }
+    public HTMLTableCaptionElement? Caption
+    {
+        get => CaptionCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                CaptionCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Caption</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial HTMLTableCaptionElement? CaptionCore { get; set; }
+    protected virtual partial HTMLTableCaptionElement? CaptionCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.Caption"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.Caption"); }
 
     /// <summary>The IDL attribute <c>tHead</c>.</summary>
-    public virtual partial HTMLTableSectionElement? THead { get; set; }
-    public virtual partial HTMLTableSectionElement? THead { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.THead"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.THead"); }
+    public HTMLTableSectionElement? THead
+    {
+        get => THeadCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                THeadCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>THead</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial HTMLTableSectionElement? THeadCore { get; set; }
+    protected virtual partial HTMLTableSectionElement? THeadCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.THead"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.THead"); }
 
     /// <summary>The IDL attribute <c>tFoot</c>.</summary>
-    public virtual partial HTMLTableSectionElement? TFoot { get; set; }
-    public virtual partial HTMLTableSectionElement? TFoot { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.TFoot"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.TFoot"); }
+    public HTMLTableSectionElement? TFoot
+    {
+        get => TFootCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                TFootCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>TFoot</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial HTMLTableSectionElement? TFootCore { get; set; }
+    protected virtual partial HTMLTableSectionElement? TFootCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.TFoot"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.TFoot"); }
 
     /// <summary>The IDL attribute <c>tBodies</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.HTMLCollection TBodies { get; }
@@ -39,64 +93,268 @@ public partial class HTMLTableElement : HTMLElement
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.HTMLCollection Rows => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.Rows");
 
     /// <summary>The IDL attribute <c>align</c>.</summary>
-    public virtual partial string Align { get; set; }
-    public virtual partial string Align { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.Align"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.Align"); }
+    public string Align
+    {
+        get => AlignCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AlignCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Align</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string AlignCore { get; set; }
+    protected virtual partial string AlignCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.Align"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.Align"); }
 
     /// <summary>The IDL attribute <c>border</c>.</summary>
-    public virtual partial string Border { get; set; }
-    public virtual partial string Border { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.Border"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.Border"); }
+    public string Border
+    {
+        get => BorderCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                BorderCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Border</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string BorderCore { get; set; }
+    protected virtual partial string BorderCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.Border"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.Border"); }
 
     /// <summary>The IDL attribute <c>frame</c>.</summary>
-    public virtual partial string Frame { get; set; }
-    public virtual partial string Frame { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.Frame"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.Frame"); }
+    public string Frame
+    {
+        get => FrameCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                FrameCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Frame</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string FrameCore { get; set; }
+    protected virtual partial string FrameCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.Frame"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.Frame"); }
 
     /// <summary>The IDL attribute <c>rules</c>.</summary>
-    public virtual partial string Rules { get; set; }
-    public virtual partial string Rules { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.Rules"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.Rules"); }
+    public string Rules
+    {
+        get => RulesCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                RulesCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Rules</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string RulesCore { get; set; }
+    protected virtual partial string RulesCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.Rules"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.Rules"); }
 
     /// <summary>The IDL attribute <c>summary</c>.</summary>
-    public virtual partial string Summary { get; set; }
-    public virtual partial string Summary { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.Summary"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.Summary"); }
+    public string Summary
+    {
+        get => SummaryCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                SummaryCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Summary</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string SummaryCore { get; set; }
+    protected virtual partial string SummaryCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.Summary"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.Summary"); }
 
     /// <summary>The IDL attribute <c>width</c>.</summary>
-    public virtual partial string Width { get; set; }
-    public virtual partial string Width { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.Width"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.Width"); }
+    public string Width
+    {
+        get => WidthCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                WidthCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Width</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string WidthCore { get; set; }
+    protected virtual partial string WidthCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.Width"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.Width"); }
 
     /// <summary>The IDL attribute <c>bgColor</c>.</summary>
-    public virtual partial string BgColor { get; set; }
-    public virtual partial string BgColor { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.BgColor"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.BgColor"); }
+    public string BgColor
+    {
+        get => BgColorCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                BgColorCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>BgColor</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string BgColorCore { get; set; }
+    protected virtual partial string BgColorCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.BgColor"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.BgColor"); }
 
     /// <summary>The IDL attribute <c>cellPadding</c>.</summary>
-    public virtual partial string CellPadding { get; set; }
-    public virtual partial string CellPadding { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.CellPadding"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.CellPadding"); }
+    public string CellPadding
+    {
+        get => CellPaddingCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                CellPaddingCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>CellPadding</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string CellPaddingCore { get; set; }
+    protected virtual partial string CellPaddingCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.CellPadding"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.CellPadding"); }
 
     /// <summary>The IDL attribute <c>cellSpacing</c>.</summary>
-    public virtual partial string CellSpacing { get; set; }
-    public virtual partial string CellSpacing { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.CellSpacing"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.CellSpacing"); }
+    public string CellSpacing
+    {
+        get => CellSpacingCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                CellSpacingCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>CellSpacing</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string CellSpacingCore { get; set; }
+    protected virtual partial string CellSpacingCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.CellSpacing"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.CellSpacing"); }
 
     /// <summary>The IDL operation <c>createCaption</c>.</summary>
     public virtual partial HTMLTableCaptionElement CreateCaption();
     public virtual partial HTMLTableCaptionElement CreateCaption() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.CreateCaption");
 
     /// <summary>The IDL operation <c>deleteCaption</c>.</summary>
-    public virtual partial void DeleteCaption();
-    public virtual partial void DeleteCaption() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.DeleteCaption");
+    public void DeleteCaption()
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            DeleteCaptionCore();
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>DeleteCaption</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void DeleteCaptionCore();
+    protected virtual partial void DeleteCaptionCore() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.DeleteCaption");
 
     /// <summary>The IDL operation <c>createTHead</c>.</summary>
     public virtual partial HTMLTableSectionElement CreateTHead();
     public virtual partial HTMLTableSectionElement CreateTHead() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.CreateTHead");
 
     /// <summary>The IDL operation <c>deleteTHead</c>.</summary>
-    public virtual partial void DeleteTHead();
-    public virtual partial void DeleteTHead() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.DeleteTHead");
+    public void DeleteTHead()
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            DeleteTHeadCore();
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>DeleteTHead</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void DeleteTHeadCore();
+    protected virtual partial void DeleteTHeadCore() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.DeleteTHead");
 
     /// <summary>The IDL operation <c>createTFoot</c>.</summary>
     public virtual partial HTMLTableSectionElement CreateTFoot();
     public virtual partial HTMLTableSectionElement CreateTFoot() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.CreateTFoot");
 
     /// <summary>The IDL operation <c>deleteTFoot</c>.</summary>
-    public virtual partial void DeleteTFoot();
-    public virtual partial void DeleteTFoot() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.DeleteTFoot");
+    public void DeleteTFoot()
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            DeleteTFootCore();
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>DeleteTFoot</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void DeleteTFootCore();
+    protected virtual partial void DeleteTFootCore() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.DeleteTFoot");
 
     /// <summary>The IDL operation <c>createTBody</c>.</summary>
     public virtual partial HTMLTableSectionElement CreateTBody();
@@ -107,8 +365,22 @@ public partial class HTMLTableElement : HTMLElement
     public virtual partial HTMLTableRowElement InsertRow(int index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.InsertRow");
 
     /// <summary>The IDL operation <c>deleteRow</c>.</summary>
-    public virtual partial void DeleteRow(int index);
-    public virtual partial void DeleteRow(int index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.DeleteRow");
+    public void DeleteRow(int index)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            DeleteRowCore(index);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>DeleteRow</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void DeleteRowCore(int index);
+    protected virtual partial void DeleteRowCore(int index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableElement.DeleteRow");
 
     /// <summary>Overload of <c>insertRow</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public HTMLTableRowElement InsertRow() => InsertRow((int)-1);

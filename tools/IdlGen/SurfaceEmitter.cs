@@ -735,14 +735,33 @@ internal sealed partial class SurfaceEmitter
             return;
         }
         string accessors = a.IsReadonly ? "{ get; }" : "{ get; set; }";
-        c.Body.Append("    ").Append(Mod(c, a.IsStatic)).Append(type).Append(' ').Append(name).Append(' ').Append(accessors).Append('\n');
-        if (!Implemented(c, name, "-"))
+        if (a.HasExtAttr("CEReactions") && !a.IsReadonly && !a.IsStatic)
         {
-            c.Stubs++;
-            string t = Throw + CsString(c.Type + "." + name) + ")";
-            c.Body.Append("    ").Append(Mod(c, a.IsStatic)).Append(type).Append(' ').Append(name).Append(a.IsReadonly ? " => " + t + ";\n" : " { get => " + t + "; set => " + t + "; }\n");
+            // The setter runs inside the custom element reactions bracket (HTML 4.13.6); the behaviour is the protected partial <Name>Core.
+            string coreName = name + "Core";
+            c.Body.Append("    public ").Append(type).Append(' ').Append(name).Append("\n    {\n        get => ").Append(coreName).Append(";\n        set\n        {\n            var scope = ReactionHost?.EnterReactions();\n            try\n            {\n                ")
+                .Append(coreName).Append(" = value;\n            }\n            finally\n            {\n                scope?.Dispose();\n            }\n        }\n    }\n\n");
+            c.Body.Append("    /// <summary>The behaviour of <c>").Append(name).Append("</c>; its setter is called inside the custom element reactions bracket.</summary>\n");
+            c.Body.Append("    protected virtual partial ").Append(type).Append(' ').Append(coreName).Append(" { get; set; }\n");
+            if (!Implemented(c, coreName, "-"))
+            {
+                c.Stubs++;
+                string t = Throw + CsString(c.Type + "." + name) + ")";
+                c.Body.Append("    protected virtual partial ").Append(type).Append(' ').Append(coreName).Append(" { get => ").Append(t).Append("; set => ").Append(t).Append("; }\n");
+            }
+            c.Body.Append('\n');
         }
-        c.Body.Append('\n');
+        else
+        {
+            c.Body.Append("    ").Append(Mod(c, a.IsStatic)).Append(type).Append(' ').Append(name).Append(' ').Append(accessors).Append('\n');
+            if (!Implemented(c, name, "-"))
+            {
+                c.Stubs++;
+                string t = Throw + CsString(c.Type + "." + name) + ")";
+                c.Body.Append("    ").Append(Mod(c, a.IsStatic)).Append(type).Append(' ').Append(name).Append(a.IsReadonly ? " => " + t + ";\n" : " { get => " + t + "; set => " + t + "; }\n");
+            }
+            c.Body.Append('\n');
+        }
         if (a.IsStringifier && type.TrimEnd('?') == "string")
         {
             if (c.Occupied["ToString"].Add("stringifier"))
@@ -859,14 +878,36 @@ internal sealed partial class SurfaceEmitter
             c.Body.Append("    ").Append(ret).Append(' ').Append(name).Append('(').Append(paramText).Append(");\n\n");
             return;
         }
-        string sig = Mod(c, op.IsStatic) + ret + " " + name + "(" + paramText + ")";
-        c.Body.Append("    ").Append(sig).Append(";\n");
-        if (!Implemented(c, name, norm))
+        if (op.HasExtAttr("CEReactions") && !op.IsStatic && !c.Callback)
         {
-            c.Stubs++;
-            c.Body.Append("    ").Append(sig).Append(" => ").Append(Throw).Append(CsString(c.Type + "." + name)).Append(");\n");
+            // HTML 4.13.6: the member runs inside the custom element reactions bracket for C# callers as for script. The public member is
+            // generated; the behaviour is the protected partial <Name>Core beside it.
+            string coreName = name + "Core";
+            string argNames = string.Join(", ", op.Arguments.Select(a => Naming.ParameterName(a.Name)));
+            bool isVoid = ret == "void";
+            c.Body.Append("    public ").Append(ret).Append(' ').Append(name).Append('(').Append(paramText).Append(")\n    {\n        var scope = ReactionHost?.EnterReactions();\n        try\n        {\n            ")
+                .Append(isVoid ? "" : "return ").Append(coreName).Append('(').Append(argNames).Append(");\n        }\n        finally\n        {\n            scope?.Dispose();\n        }\n    }\n\n");
+            string coreSig = "protected virtual partial " + ret + " " + coreName + "(" + paramText + ")";
+            c.Body.Append("    /// <summary>The behaviour of <c>").Append(name).Append("</c>, called inside the custom element reactions bracket.</summary>\n");
+            c.Body.Append("    ").Append(coreSig).Append(";\n");
+            if (!Implemented(c, coreName, norm))
+            {
+                c.Stubs++;
+                c.Body.Append("    ").Append(coreSig).Append(" => ").Append(Throw).Append(CsString(c.Type + "." + name)).Append(");\n");
+            }
+            c.Body.Append('\n');
         }
-        c.Body.Append('\n');
+        else
+        {
+            string sig = Mod(c, op.IsStatic) + ret + " " + name + "(" + paramText + ")";
+            c.Body.Append("    ").Append(sig).Append(";\n");
+            if (!Implemented(c, name, norm))
+            {
+                c.Stubs++;
+                c.Body.Append("    ").Append(sig).Append(" => ").Append(Throw).Append(CsString(c.Type + "." + name)).Append(");\n");
+            }
+            c.Body.Append('\n');
+        }
         if (op.Name is not null && (op.Special & (IdlSpecial.Getter | IdlSpecial.Setter)) != 0)
         {
             string? index = IndexKind(op);

@@ -24,11 +24,11 @@ internal static class HTMLHRElementJs
             Constructor = (args, newTarget) => Binder.HtmlConstructor(realm, created!, newTarget),
         });
         created = iface;
-        Binder.Attribute(realm, iface, "align", self => Out.Str(((HTMLHRElement)self.Target).Align), (self, value) => ((HTMLHRElement)self.Target).Align = Conv.DomString(new Arg(realm, "HTMLHRElement.Align", "Align { set; }", "align"), value), JsExtendedAttributes.None, reactions: true);
-        Binder.Attribute(realm, iface, "color", self => Out.Str(((HTMLHRElement)self.Target).Color), (self, value) => ((HTMLHRElement)self.Target).Color = Conv.DomString(new Arg(realm, "HTMLHRElement.Color", "Color { set; }", "color"), value), JsExtendedAttributes.None, reactions: true);
-        Binder.Attribute(realm, iface, "noShade", self => Out.Bool(((HTMLHRElement)self.Target).NoShade), (self, value) => ((HTMLHRElement)self.Target).NoShade = Conv.Boolean(value), JsExtendedAttributes.None, reactions: true);
-        Binder.Attribute(realm, iface, "size", self => Out.Str(((HTMLHRElement)self.Target).Size), (self, value) => ((HTMLHRElement)self.Target).Size = Conv.DomString(new Arg(realm, "HTMLHRElement.Size", "Size { set; }", "size"), value), JsExtendedAttributes.None, reactions: true);
-        Binder.Attribute(realm, iface, "width", self => Out.Str(((HTMLHRElement)self.Target).Width), (self, value) => ((HTMLHRElement)self.Target).Width = Conv.DomString(new Arg(realm, "HTMLHRElement.Width", "Width { set; }", "width"), value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "align", self => Out.Str(((HTMLHRElement)self.Target).Align), (self, value) => ((HTMLHRElement)self.Target).Align = Conv.DomString(new Arg(realm, "HTMLHRElement.Align", "Align { set; }", "align"), value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "color", self => Out.Str(((HTMLHRElement)self.Target).Color), (self, value) => ((HTMLHRElement)self.Target).Color = Conv.DomString(new Arg(realm, "HTMLHRElement.Color", "Color { set; }", "color"), value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "noShade", self => Out.Bool(((HTMLHRElement)self.Target).NoShade), (self, value) => ((HTMLHRElement)self.Target).NoShade = Conv.Boolean(value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "size", self => Out.Str(((HTMLHRElement)self.Target).Size), (self, value) => ((HTMLHRElement)self.Target).Size = Conv.DomString(new Arg(realm, "HTMLHRElement.Size", "Size { set; }", "size"), value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "width", self => Out.Str(((HTMLHRElement)self.Target).Width), (self, value) => ((HTMLHRElement)self.Target).Width = Conv.DomString(new Arg(realm, "HTMLHRElement.Width", "Width { set; }", "width"), value), JsExtendedAttributes.None);
         return iface;
     }
 }

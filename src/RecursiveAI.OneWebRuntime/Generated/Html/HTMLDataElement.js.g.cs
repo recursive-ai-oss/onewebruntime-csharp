@@ -24,7 +24,7 @@ internal static class HTMLDataElementJs
             Constructor = (args, newTarget) => Binder.HtmlConstructor(realm, created!, newTarget),
         });
         created = iface;
-        Binder.Attribute(realm, iface, "value", self => Out.Str(((HTMLDataElement)self.Target).Value), (self, value) => ((HTMLDataElement)self.Target).Value = Conv.DomString(new Arg(realm, "HTMLDataElement.Value", "Value { set; }", "value"), value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "value", self => Out.Str(((HTMLDataElement)self.Target).Value), (self, value) => ((HTMLDataElement)self.Target).Value = Conv.DomString(new Arg(realm, "HTMLDataElement.Value", "Value { set; }", "value"), value), JsExtendedAttributes.None);
         return iface;
     }
 }

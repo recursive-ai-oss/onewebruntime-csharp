@@ -19,12 +19,48 @@ public partial class HTMLProgressElement : HTMLElement
     }
 
     /// <summary>The IDL attribute <c>value</c>.</summary>
-    public virtual partial double Value { get; set; }
-    public virtual partial double Value { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLProgressElement.Value"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLProgressElement.Value"); }
+    public double Value
+    {
+        get => ValueCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                ValueCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Value</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial double ValueCore { get; set; }
+    protected virtual partial double ValueCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLProgressElement.Value"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLProgressElement.Value"); }
 
     /// <summary>The IDL attribute <c>max</c>.</summary>
-    public virtual partial double Max { get; set; }
-    public virtual partial double Max { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLProgressElement.Max"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLProgressElement.Max"); }
+    public double Max
+    {
+        get => MaxCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                MaxCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Max</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial double MaxCore { get; set; }
+    protected virtual partial double MaxCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLProgressElement.Max"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLProgressElement.Max"); }
 
     /// <summary>The IDL attribute <c>position</c> (read-only).</summary>
     public virtual partial double Position { get; }

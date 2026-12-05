@@ -22,30 +22,156 @@ public partial class HTMLTemplateElement : HTMLElement
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.DocumentFragment Content { get; }
 
     /// <summary>The IDL attribute <c>htmlFor</c>.</summary>
-    public virtual partial string HtmlFor { get; set; }
-    public virtual partial string HtmlFor { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.HtmlFor"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.HtmlFor"); }
+    public string HtmlFor
+    {
+        get => HtmlForCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                HtmlForCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>HtmlFor</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string HtmlForCore { get; set; }
+    protected virtual partial string HtmlForCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.HtmlFor"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.HtmlFor"); }
 
     /// <summary>The IDL attribute <c>shadowRootMode</c>.</summary>
-    public virtual partial string ShadowRootMode { get; set; }
-    public virtual partial string ShadowRootMode { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.ShadowRootMode"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.ShadowRootMode"); }
+    public string ShadowRootMode
+    {
+        get => ShadowRootModeCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                ShadowRootModeCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>ShadowRootMode</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string ShadowRootModeCore { get; set; }
+    protected virtual partial string ShadowRootModeCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.ShadowRootMode"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.ShadowRootMode"); }
 
     /// <summary>The IDL attribute <c>shadowRootDelegatesFocus</c>.</summary>
-    public virtual partial bool ShadowRootDelegatesFocus { get; set; }
-    public virtual partial bool ShadowRootDelegatesFocus { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.ShadowRootDelegatesFocus"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.ShadowRootDelegatesFocus"); }
+    public bool ShadowRootDelegatesFocus
+    {
+        get => ShadowRootDelegatesFocusCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                ShadowRootDelegatesFocusCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>ShadowRootDelegatesFocus</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial bool ShadowRootDelegatesFocusCore { get; set; }
+    protected virtual partial bool ShadowRootDelegatesFocusCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.ShadowRootDelegatesFocus"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.ShadowRootDelegatesFocus"); }
 
     /// <summary>The IDL attribute <c>shadowRootSerializable</c>.</summary>
-    public virtual partial bool ShadowRootSerializable { get; set; }
-    public virtual partial bool ShadowRootSerializable { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.ShadowRootSerializable"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.ShadowRootSerializable"); }
+    public bool ShadowRootSerializable
+    {
+        get => ShadowRootSerializableCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                ShadowRootSerializableCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>ShadowRootSerializable</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial bool ShadowRootSerializableCore { get; set; }
+    protected virtual partial bool ShadowRootSerializableCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.ShadowRootSerializable"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.ShadowRootSerializable"); }
 
     /// <summary>The IDL attribute <c>shadowRootSlotAssignment</c>.</summary>
-    public virtual partial string ShadowRootSlotAssignment { get; set; }
-    public virtual partial string ShadowRootSlotAssignment { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.ShadowRootSlotAssignment"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.ShadowRootSlotAssignment"); }
+    public string ShadowRootSlotAssignment
+    {
+        get => ShadowRootSlotAssignmentCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                ShadowRootSlotAssignmentCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>ShadowRootSlotAssignment</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string ShadowRootSlotAssignmentCore { get; set; }
+    protected virtual partial string ShadowRootSlotAssignmentCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.ShadowRootSlotAssignment"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.ShadowRootSlotAssignment"); }
 
     /// <summary>The IDL attribute <c>shadowRootClonable</c>.</summary>
-    public virtual partial bool ShadowRootClonable { get; set; }
-    public virtual partial bool ShadowRootClonable { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.ShadowRootClonable"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.ShadowRootClonable"); }
+    public bool ShadowRootClonable
+    {
+        get => ShadowRootClonableCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                ShadowRootClonableCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>ShadowRootClonable</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial bool ShadowRootClonableCore { get; set; }
+    protected virtual partial bool ShadowRootClonableCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.ShadowRootClonable"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.ShadowRootClonable"); }
 
     /// <summary>The IDL attribute <c>shadowRootCustomElementRegistry</c>.</summary>
-    public virtual partial string ShadowRootCustomElementRegistry { get; set; }
-    public virtual partial string ShadowRootCustomElementRegistry { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.ShadowRootCustomElementRegistry"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.ShadowRootCustomElementRegistry"); }
+    public string ShadowRootCustomElementRegistry
+    {
+        get => ShadowRootCustomElementRegistryCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                ShadowRootCustomElementRegistryCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>ShadowRootCustomElementRegistry</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string ShadowRootCustomElementRegistryCore { get; set; }
+    protected virtual partial string ShadowRootCustomElementRegistryCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.ShadowRootCustomElementRegistry"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.ShadowRootCustomElementRegistry"); }
 }

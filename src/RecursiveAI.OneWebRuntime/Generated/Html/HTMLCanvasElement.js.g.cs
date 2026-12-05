@@ -24,8 +24,8 @@ internal static class HTMLCanvasElementJs
             Constructor = (args, newTarget) => Binder.HtmlConstructor(realm, created!, newTarget),
         });
         created = iface;
-        Binder.Attribute(realm, iface, "width", self => Out.Number(((HTMLCanvasElement)self.Target).Width), (self, value) => ((HTMLCanvasElement)self.Target).Width = Conv.ULong(new Arg(realm, "HTMLCanvasElement.Width", "Width { set; }", "width"), value), JsExtendedAttributes.None, reactions: true);
-        Binder.Attribute(realm, iface, "height", self => Out.Number(((HTMLCanvasElement)self.Target).Height), (self, value) => ((HTMLCanvasElement)self.Target).Height = Conv.ULong(new Arg(realm, "HTMLCanvasElement.Height", "Height { set; }", "height"), value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "width", self => Out.Number(((HTMLCanvasElement)self.Target).Width), (self, value) => ((HTMLCanvasElement)self.Target).Width = Conv.ULong(new Arg(realm, "HTMLCanvasElement.Width", "Width { set; }", "width"), value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "height", self => Out.Number(((HTMLCanvasElement)self.Target).Height), (self, value) => ((HTMLCanvasElement)self.Target).Height = Conv.ULong(new Arg(realm, "HTMLCanvasElement.Height", "Height { set; }", "height"), value), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "toDataURL", 0, (self, args) => Op_toDataURL(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "transferControlToOffscreen", 0, (self, args) => Op_transferControlToOffscreen(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;

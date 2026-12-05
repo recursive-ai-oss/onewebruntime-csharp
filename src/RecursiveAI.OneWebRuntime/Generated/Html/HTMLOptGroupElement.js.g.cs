@@ -24,8 +24,8 @@ internal static class HTMLOptGroupElementJs
             Constructor = (args, newTarget) => Binder.HtmlConstructor(realm, created!, newTarget),
         });
         created = iface;
-        Binder.Attribute(realm, iface, "disabled", self => Out.Bool(((HTMLOptGroupElement)self.Target).Disabled), (self, value) => ((HTMLOptGroupElement)self.Target).Disabled = Conv.Boolean(value), JsExtendedAttributes.None, reactions: true);
-        Binder.Attribute(realm, iface, "label", self => Out.Str(((HTMLOptGroupElement)self.Target).Label), (self, value) => ((HTMLOptGroupElement)self.Target).Label = Conv.DomString(new Arg(realm, "HTMLOptGroupElement.Label", "Label { set; }", "label"), value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "disabled", self => Out.Bool(((HTMLOptGroupElement)self.Target).Disabled), (self, value) => ((HTMLOptGroupElement)self.Target).Disabled = Conv.Boolean(value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "label", self => Out.Str(((HTMLOptGroupElement)self.Target).Label), (self, value) => ((HTMLOptGroupElement)self.Target).Label = Conv.DomString(new Arg(realm, "HTMLOptGroupElement.Label", "Label { set; }", "label"), value), JsExtendedAttributes.None);
         return iface;
     }
 }

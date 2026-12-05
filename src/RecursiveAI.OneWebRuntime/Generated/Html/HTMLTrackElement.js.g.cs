@@ -28,11 +28,11 @@ internal static class HTMLTrackElementJs
         iface.Constant("LOADING", JsValue.FromNumber(1));
         iface.Constant("LOADED", JsValue.FromNumber(2));
         iface.Constant("ERROR", JsValue.FromNumber(3));
-        Binder.Attribute(realm, iface, "kind", self => Out.Str(((HTMLTrackElement)self.Target).Kind), (self, value) => ((HTMLTrackElement)self.Target).Kind = Conv.DomString(new Arg(realm, "HTMLTrackElement.Kind", "Kind { set; }", "kind"), value), JsExtendedAttributes.None, reactions: true);
-        Binder.Attribute(realm, iface, "src", self => Out.Str(((HTMLTrackElement)self.Target).Src), (self, value) => ((HTMLTrackElement)self.Target).Src = Conv.UsvString(new Arg(realm, "HTMLTrackElement.Src", "Src { set; }", "src"), value), JsExtendedAttributes.None, reactions: true);
-        Binder.Attribute(realm, iface, "srclang", self => Out.Str(((HTMLTrackElement)self.Target).Srclang), (self, value) => ((HTMLTrackElement)self.Target).Srclang = Conv.DomString(new Arg(realm, "HTMLTrackElement.Srclang", "Srclang { set; }", "srclang"), value), JsExtendedAttributes.None, reactions: true);
-        Binder.Attribute(realm, iface, "label", self => Out.Str(((HTMLTrackElement)self.Target).Label), (self, value) => ((HTMLTrackElement)self.Target).Label = Conv.DomString(new Arg(realm, "HTMLTrackElement.Label", "Label { set; }", "label"), value), JsExtendedAttributes.None, reactions: true);
-        Binder.Attribute(realm, iface, "default", self => Out.Bool(((HTMLTrackElement)self.Target).Default), (self, value) => ((HTMLTrackElement)self.Target).Default = Conv.Boolean(value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "kind", self => Out.Str(((HTMLTrackElement)self.Target).Kind), (self, value) => ((HTMLTrackElement)self.Target).Kind = Conv.DomString(new Arg(realm, "HTMLTrackElement.Kind", "Kind { set; }", "kind"), value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "src", self => Out.Str(((HTMLTrackElement)self.Target).Src), (self, value) => ((HTMLTrackElement)self.Target).Src = Conv.UsvString(new Arg(realm, "HTMLTrackElement.Src", "Src { set; }", "src"), value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "srclang", self => Out.Str(((HTMLTrackElement)self.Target).Srclang), (self, value) => ((HTMLTrackElement)self.Target).Srclang = Conv.DomString(new Arg(realm, "HTMLTrackElement.Srclang", "Srclang { set; }", "srclang"), value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "label", self => Out.Str(((HTMLTrackElement)self.Target).Label), (self, value) => ((HTMLTrackElement)self.Target).Label = Conv.DomString(new Arg(realm, "HTMLTrackElement.Label", "Label { set; }", "label"), value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "default", self => Out.Bool(((HTMLTrackElement)self.Target).Default), (self, value) => ((HTMLTrackElement)self.Target).Default = Conv.Boolean(value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "readyState", self => Out.Number(((HTMLTrackElement)self.Target).ReadyState), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "track", self => Out.Platform(realm, ((HTMLTrackElement)self.Target).Track), null, JsExtendedAttributes.None);
         return iface;

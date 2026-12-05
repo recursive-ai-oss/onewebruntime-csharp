@@ -19,32 +19,124 @@ public partial class HTMLDialogElement : HTMLElement
     }
 
     /// <summary>The IDL attribute <c>open</c>.</summary>
-    public virtual partial bool Open { get; set; }
-    public virtual partial bool Open { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDialogElement.Open"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDialogElement.Open"); }
+    public bool Open
+    {
+        get => OpenCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                OpenCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Open</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial bool OpenCore { get; set; }
+    protected virtual partial bool OpenCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDialogElement.Open"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDialogElement.Open"); }
 
     /// <summary>The IDL attribute <c>returnValue</c>.</summary>
     public virtual partial string ReturnValue { get; set; }
     public virtual partial string ReturnValue { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDialogElement.ReturnValue"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDialogElement.ReturnValue"); }
 
     /// <summary>The IDL attribute <c>closedBy</c>.</summary>
-    public virtual partial string ClosedBy { get; set; }
-    public virtual partial string ClosedBy { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDialogElement.ClosedBy"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDialogElement.ClosedBy"); }
+    public string ClosedBy
+    {
+        get => ClosedByCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                ClosedByCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>ClosedBy</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string ClosedByCore { get; set; }
+    protected virtual partial string ClosedByCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDialogElement.ClosedBy"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDialogElement.ClosedBy"); }
 
     /// <summary>The IDL operation <c>show</c>.</summary>
-    public virtual partial void Show();
-    public virtual partial void Show() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDialogElement.Show");
+    public void Show()
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            ShowCore();
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>Show</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void ShowCore();
+    protected virtual partial void ShowCore() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDialogElement.Show");
 
     /// <summary>The IDL operation <c>showModal</c>.</summary>
-    public virtual partial void ShowModal();
-    public virtual partial void ShowModal() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDialogElement.ShowModal");
+    public void ShowModal()
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            ShowModalCore();
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>ShowModal</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void ShowModalCore();
+    protected virtual partial void ShowModalCore() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDialogElement.ShowModal");
 
     /// <summary>The IDL operation <c>close</c>.</summary>
-    public virtual partial void Close_(string? returnValue);
-    public virtual partial void Close_(string? returnValue) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDialogElement.Close_");
+    public void Close_(string? returnValue)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            Close_Core(returnValue);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>Close_</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void Close_Core(string? returnValue);
+    protected virtual partial void Close_Core(string? returnValue) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDialogElement.Close_");
 
     /// <summary>The IDL operation <c>requestClose</c>.</summary>
-    public virtual partial void RequestClose(string? returnValue);
-    public virtual partial void RequestClose(string? returnValue) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDialogElement.RequestClose");
+    public void RequestClose(string? returnValue)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            RequestCloseCore(returnValue);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>RequestClose</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void RequestCloseCore(string? returnValue);
+    protected virtual partial void RequestCloseCore(string? returnValue) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDialogElement.RequestClose");
 
     /// <summary>Overload of <c>close</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void Close_() => Close_(default(string?));

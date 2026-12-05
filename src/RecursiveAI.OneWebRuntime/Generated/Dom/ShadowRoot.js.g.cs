@@ -30,12 +30,12 @@ internal static class ShadowRootJs
         Binder.Attribute(realm, iface, "clonable", self => Out.Bool(((ShadowRoot)self.Target).Clonable), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "host", self => Out.Platform(realm, ((ShadowRoot)self.Target).Host), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "onslotchange", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "slotchange"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "slotchange", value));
-        Binder.Attribute(realm, iface, "innerHTML", self => Out.Str(((ShadowRoot)self.Target).InnerHTML), (self, value) => ((ShadowRoot)self.Target).InnerHTML = Conv.NullToEmptyString(new Arg(realm, "ShadowRoot.InnerHTML", "InnerHTML { set; }", "innerHTML"), value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "innerHTML", self => Out.Str(((ShadowRoot)self.Target).InnerHTML), (self, value) => ((ShadowRoot)self.Target).InnerHTML = Conv.NullToEmptyString(new Arg(realm, "ShadowRoot.InnerHTML", "InnerHTML { set; }", "innerHTML"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "customElementRegistry", self => (((ShadowRoot)self.Target).CustomElementRegistry is { } x1 ? Out.Platform(realm, x1) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "activeElement", self => (((ShadowRoot)self.Target).ActiveElement is { } x2 ? Out.Platform(realm, x2) : JsValue.Null), null, JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "setHTML", 1, (self, args) => Op_setHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, reactions: true);
-        Binder.Operation(realm, iface, "appendHTML", 1, (self, args) => Op_appendHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, reactions: true);
-        Binder.Operation(realm, iface, "prependHTML", 1, (self, args) => Op_prependHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, reactions: true);
+        Binder.Operation(realm, iface, "setHTML", 1, (self, args) => Op_setHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "appendHTML", 1, (self, args) => Op_appendHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "prependHTML", 1, (self, args) => Op_prependHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getHTML", 0, (self, args) => Op_getHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
     }

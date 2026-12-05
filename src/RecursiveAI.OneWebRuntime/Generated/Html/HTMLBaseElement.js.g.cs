@@ -24,8 +24,8 @@ internal static class HTMLBaseElementJs
             Constructor = (args, newTarget) => Binder.HtmlConstructor(realm, created!, newTarget),
         });
         created = iface;
-        Binder.Attribute(realm, iface, "href", self => Out.Str(((HTMLBaseElement)self.Target).Href), (self, value) => ((HTMLBaseElement)self.Target).Href = Conv.UsvString(new Arg(realm, "HTMLBaseElement.Href", "Href { set; }", "href"), value), JsExtendedAttributes.None, reactions: true);
-        Binder.Attribute(realm, iface, "target", self => Out.Str(((HTMLBaseElement)self.Target).Target), (self, value) => ((HTMLBaseElement)self.Target).Target = Conv.DomString(new Arg(realm, "HTMLBaseElement.Target", "Target { set; }", "target"), value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "href", self => Out.Str(((HTMLBaseElement)self.Target).Href), (self, value) => ((HTMLBaseElement)self.Target).Href = Conv.UsvString(new Arg(realm, "HTMLBaseElement.Href", "Href { set; }", "href"), value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "target", self => Out.Str(((HTMLBaseElement)self.Target).Target), (self, value) => ((HTMLBaseElement)self.Target).Target = Conv.DomString(new Arg(realm, "HTMLBaseElement.Target", "Target { set; }", "target"), value), JsExtendedAttributes.None);
         return iface;
     }
 }

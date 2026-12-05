@@ -24,12 +24,12 @@ internal static class HTMLVideoElementJs
             Constructor = (args, newTarget) => Binder.HtmlConstructor(realm, created!, newTarget),
         });
         created = iface;
-        Binder.Attribute(realm, iface, "width", self => Out.Number(((HTMLVideoElement)self.Target).Width), (self, value) => ((HTMLVideoElement)self.Target).Width = Conv.ULong(new Arg(realm, "HTMLVideoElement.Width", "Width { set; }", "width"), value), JsExtendedAttributes.None, reactions: true);
-        Binder.Attribute(realm, iface, "height", self => Out.Number(((HTMLVideoElement)self.Target).Height), (self, value) => ((HTMLVideoElement)self.Target).Height = Conv.ULong(new Arg(realm, "HTMLVideoElement.Height", "Height { set; }", "height"), value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "width", self => Out.Number(((HTMLVideoElement)self.Target).Width), (self, value) => ((HTMLVideoElement)self.Target).Width = Conv.ULong(new Arg(realm, "HTMLVideoElement.Width", "Width { set; }", "width"), value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "height", self => Out.Number(((HTMLVideoElement)self.Target).Height), (self, value) => ((HTMLVideoElement)self.Target).Height = Conv.ULong(new Arg(realm, "HTMLVideoElement.Height", "Height { set; }", "height"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "videoWidth", self => Out.Number(((HTMLVideoElement)self.Target).VideoWidth), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "videoHeight", self => Out.Number(((HTMLVideoElement)self.Target).VideoHeight), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "poster", self => Out.Str(((HTMLVideoElement)self.Target).Poster), (self, value) => ((HTMLVideoElement)self.Target).Poster = Conv.UsvString(new Arg(realm, "HTMLVideoElement.Poster", "Poster { set; }", "poster"), value), JsExtendedAttributes.None, reactions: true);
-        Binder.Attribute(realm, iface, "playsInline", self => Out.Bool(((HTMLVideoElement)self.Target).PlaysInline), (self, value) => ((HTMLVideoElement)self.Target).PlaysInline = Conv.Boolean(value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "poster", self => Out.Str(((HTMLVideoElement)self.Target).Poster), (self, value) => ((HTMLVideoElement)self.Target).Poster = Conv.UsvString(new Arg(realm, "HTMLVideoElement.Poster", "Poster { set; }", "poster"), value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "playsInline", self => Out.Bool(((HTMLVideoElement)self.Target).PlaysInline), (self, value) => ((HTMLVideoElement)self.Target).PlaysInline = Conv.Boolean(value), JsExtendedAttributes.None);
         return iface;
     }
 }

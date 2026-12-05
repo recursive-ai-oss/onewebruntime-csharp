@@ -70,7 +70,7 @@ public partial class EventTarget
     }
 
     /// <summary>Implements <c>dispatchEvent(event)</c>.</summary>
-    /// <exception cref="WebDomException"><c>InvalidStateError</c> when the event is being dispatched or was never initialized.</exception>
+    /// <exception cref="DomException"><c>InvalidStateError</c> when the event is being dispatched or was never initialized.</exception>
     public virtual partial bool DispatchEvent(Event @event)
     {
         ArgumentNullException.ThrowIfNull(@event);
@@ -85,7 +85,7 @@ public partial class EventTarget
         }
         catch (OneHtmlDomException ex)
         {
-            throw WebDomException.Translate(ex);
+            throw DomException.Translate(ex);
         }
     }
 
@@ -345,11 +345,11 @@ public partial class AbortSignal : IDisposable
 
     /// <summary>Implements <c>AbortSignal.abort(reason)</c>: a signal that is already aborted, with the reason as given.</summary>
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "The name comes from the IDL naming rules: abort() would collide with the Abort event.")]
-    public static partial AbortSignal Abort_(object? reason) => AbortedWith(reason ?? new WebDomException("signal is aborted without reason", "AbortError"), DomHost.Current);
+    public static partial AbortSignal Abort_(object? reason) => AbortedWith(reason ?? new DomException("signal is aborted without reason", "AbortError"), DomHost.Current);
 
     /// <summary>The already aborted signal with the default <c>AbortError</c> reason.</summary>
     internal static AbortSignal AbortedByDefault(DomHost? context = null) =>
-        AbortedWith(new WebDomException("signal is aborted without reason", "AbortError"), context);
+        AbortedWith(new DomException("signal is aborted without reason", "AbortError"), context);
 
     private static AbortSignal AbortedWith(object? reason, DomHost? context) =>
         new() { _aborted = true, _reason = reason, _context = context };
@@ -372,7 +372,7 @@ public partial class AbortSignal : IDisposable
         ArgumentNullException.ThrowIfNull(seams);
         var scheduler = seams.Scheduler ?? throw new InvalidOperationException("The host has no scheduler; AbortSignal.timeout needs one.");
         var signal = New(context);
-        scheduler.Schedule(TimeSpan.FromMilliseconds(milliseconds), () => signal.SignalAbort(new WebDomException("signal timed out", "TimeoutError")));
+        scheduler.Schedule(TimeSpan.FromMilliseconds(milliseconds), () => signal.SignalAbort(new DomException("signal timed out", "TimeoutError")));
         return signal;
     }
 
@@ -490,5 +490,5 @@ public partial class AbortController
     public virtual partial AbortSignal Signal => _signal;
 
     /// <summary>Implements <c>abort(reason)</c>; without a reason, or with null, the reason is an <c>AbortError</c>. (A script binding passes a JS undefined as null.)</summary>
-    public virtual partial void Abort(object? reason) => _signal.SignalAbort(reason ?? new WebDomException("signal is aborted without reason", "AbortError"));
+    public virtual partial void Abort(object? reason) => _signal.SignalAbort(reason ?? new DomException("signal is aborted without reason", "AbortError"));
 }

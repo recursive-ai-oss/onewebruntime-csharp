@@ -67,6 +67,7 @@ public sealed class ScriptingContext
         InstallConsoleHooks();
         _scriptHost.PrintSink = text => Console.Log(text);
         InstallGlobals();
+        InstallWebPlatform();
         if (document is not null)
         {
             Loop.AddCommitParticipant(new DocumentCommitParticipant(document));
@@ -292,6 +293,27 @@ public sealed class ScriptingContext
             list[i - from] = ToConsoleArg(args[i]);
         }
         return list;
+    }
+
+    // Joins the generated bindings to the document's behaviour: the DOM and HTML interfaces, the seams they call (task and promise bridge,
+    // HTML element constructors, the ambient document of a call) and the document-level globals.
+    private void InstallWebPlatform()
+    {
+        Realm.Promises = Bridge;
+        if (Dom is not { } dom)
+        {
+            return;
+        }
+
+        Realm.Install(global::RecursiveAI.OneWebRuntime.Dom.DomBindings.Group);
+        Realm.Install(HtmlBindings.Group);
+        Realm.EnterCall = _ => dom.MakeCurrent();
+        Realm.HtmlConstructor = (realm, iface, newTarget) =>
+            (dom.CustomElements ?? throw new InvalidOperationException("The document has no event loop."))
+                .ConstructForScript(realm, newTarget, iface.Constructor, global::RecursiveAI.OneWebRuntime.Dom.HtmlInterfaceNames.LocalNamesOf(iface.Name));
+        JsRealm js = Realm.Js;
+        js.DefineData(js.Global, "document", Realm.Wrap(dom.Wrap(dom.Document.Root)), JsAttributes.Method);
+        js.DefineData(js.Global, "customElements", Realm.Wrap(dom.CustomElements!.Registry), JsAttributes.Method);
     }
 
     private void InstallGlobals()

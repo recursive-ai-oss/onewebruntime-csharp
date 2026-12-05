@@ -24,7 +24,7 @@ internal static class HTMLMapElementJs
             Constructor = (args, newTarget) => Binder.HtmlConstructor(realm, created!, newTarget),
         });
         created = iface;
-        Binder.Attribute(realm, iface, "name", self => Out.Str(((HTMLMapElement)self.Target).Name), (self, value) => ((HTMLMapElement)self.Target).Name = Conv.DomString(new Arg(realm, "HTMLMapElement.Name", "Name { set; }", "name"), value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "name", self => Out.Str(((HTMLMapElement)self.Target).Name), (self, value) => ((HTMLMapElement)self.Target).Name = Conv.DomString(new Arg(realm, "HTMLMapElement.Name", "Name { set; }", "name"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "areas", self => Out.Platform(realm, ((HTMLMapElement)self.Target).Areas), null, JsExtendedAttributes.None);
         return iface;
     }

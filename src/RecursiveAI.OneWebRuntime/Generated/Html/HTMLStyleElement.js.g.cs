@@ -25,9 +25,9 @@ internal static class HTMLStyleElementJs
         });
         created = iface;
         Binder.Attribute(realm, iface, "disabled", self => Out.Bool(((HTMLStyleElement)self.Target).Disabled), (self, value) => ((HTMLStyleElement)self.Target).Disabled = Conv.Boolean(value), JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "media", self => Out.Str(((HTMLStyleElement)self.Target).Media), (self, value) => ((HTMLStyleElement)self.Target).Media = Conv.DomString(new Arg(realm, "HTMLStyleElement.Media", "Media { set; }", "media"), value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "media", self => Out.Str(((HTMLStyleElement)self.Target).Media), (self, value) => ((HTMLStyleElement)self.Target).Media = Conv.DomString(new Arg(realm, "HTMLStyleElement.Media", "Media { set; }", "media"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "blocking", self => Out.Platform(realm, ((HTMLStyleElement)self.Target).Blocking), (self, value) => { var target = Out.Platform(realm, ((HTMLStyleElement)self.Target).Blocking); if (target.AsObject is { } forwardTo) { realm.Js.Set(forwardTo, "value", value); } }, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "type", self => Out.Str(((HTMLStyleElement)self.Target).Type), (self, value) => ((HTMLStyleElement)self.Target).Type = Conv.DomString(new Arg(realm, "HTMLStyleElement.Type", "Type { set; }", "type"), value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "type", self => Out.Str(((HTMLStyleElement)self.Target).Type), (self, value) => ((HTMLStyleElement)self.Target).Type = Conv.DomString(new Arg(realm, "HTMLStyleElement.Type", "Type { set; }", "type"), value), JsExtendedAttributes.None);
         return iface;
     }
 }

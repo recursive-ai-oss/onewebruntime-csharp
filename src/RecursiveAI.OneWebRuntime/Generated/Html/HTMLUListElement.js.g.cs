@@ -24,8 +24,8 @@ internal static class HTMLUListElementJs
             Constructor = (args, newTarget) => Binder.HtmlConstructor(realm, created!, newTarget),
         });
         created = iface;
-        Binder.Attribute(realm, iface, "compact", self => Out.Bool(((HTMLUListElement)self.Target).Compact), (self, value) => ((HTMLUListElement)self.Target).Compact = Conv.Boolean(value), JsExtendedAttributes.None, reactions: true);
-        Binder.Attribute(realm, iface, "type", self => Out.Str(((HTMLUListElement)self.Target).Type), (self, value) => ((HTMLUListElement)self.Target).Type = Conv.DomString(new Arg(realm, "HTMLUListElement.Type", "Type { set; }", "type"), value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "compact", self => Out.Bool(((HTMLUListElement)self.Target).Compact), (self, value) => ((HTMLUListElement)self.Target).Compact = Conv.Boolean(value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "type", self => Out.Str(((HTMLUListElement)self.Target).Type), (self, value) => ((HTMLUListElement)self.Target).Type = Conv.DomString(new Arg(realm, "HTMLUListElement.Type", "Type { set; }", "type"), value), JsExtendedAttributes.None);
         return iface;
     }
 }

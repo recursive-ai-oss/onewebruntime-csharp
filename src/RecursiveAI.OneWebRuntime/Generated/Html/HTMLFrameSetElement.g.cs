@@ -19,12 +19,48 @@ public partial class HTMLFrameSetElement : HTMLElement
     }
 
     /// <summary>The IDL attribute <c>cols</c>.</summary>
-    public virtual partial string Cols { get; set; }
-    public virtual partial string Cols { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFrameSetElement.Cols"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFrameSetElement.Cols"); }
+    public string Cols
+    {
+        get => ColsCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                ColsCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Cols</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string ColsCore { get; set; }
+    protected virtual partial string ColsCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFrameSetElement.Cols"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFrameSetElement.Cols"); }
 
     /// <summary>The IDL attribute <c>rows</c>.</summary>
-    public virtual partial string Rows { get; set; }
-    public virtual partial string Rows { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFrameSetElement.Rows"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFrameSetElement.Rows"); }
+    public string Rows
+    {
+        get => RowsCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                RowsCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Rows</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string RowsCore { get; set; }
+    protected virtual partial string RowsCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFrameSetElement.Rows"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFrameSetElement.Rows"); }
 
     /// <summary>Raised for the <c>afterprint</c> event (the IDL attribute <c>onafterprint</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? AfterPrint

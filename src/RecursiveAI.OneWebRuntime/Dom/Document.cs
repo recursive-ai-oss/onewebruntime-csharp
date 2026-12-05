@@ -41,15 +41,15 @@ public partial class Document
     public virtual partial HTMLHeadElement? Head => (HTMLHeadElement?)Ctx.Wrap(HtmlChild("head", frameset: false));
 
     /// <summary>Implements <c>body</c> (HTML §3.1.3): the first <c>body</c> or <c>frameset</c> child of the <c>html</c> document element; the setter replaces it.</summary>
-    /// <exception cref="WebDomException"><c>HierarchyRequestError</c> for a node that is not a body or frameset, or when there is no document element.</exception>
-    public virtual partial HTMLElement? Body
+    /// <exception cref="DomException"><c>HierarchyRequestError</c> for a node that is not a body or frameset, or when there is no document element.</exception>
+    protected virtual partial HTMLElement? BodyCore
     {
         get => (HTMLElement?)Ctx.Wrap(HtmlChild("body", frameset: true));
         set
         {
             if (value is null || value.MNode.Kind != NodeKind.Element || value.LocalName is not ("body" or "frameset"))
             {
-                throw new WebDomException("The new body must be a body or frameset element.", "HierarchyRequestError");
+                throw new DomException("The new body must be a body or frameset element.", "HierarchyRequestError");
             }
             var current = HtmlChild("body", frameset: true);
             if (current == value.MNode)
@@ -59,7 +59,7 @@ public partial class Document
             var root = Doc.DocumentElement;
             if (root.IsNull)
             {
-                throw new WebDomException("The document has no document element.", "HierarchyRequestError");
+                throw new DomException("The document has no document element.", "HierarchyRequestError");
             }
             Run(() =>
             {
@@ -76,7 +76,7 @@ public partial class Document
     }
 
     /// <summary>Implements <c>title</c> (HTML §3.1.3): the first <c>title</c> element's text, white space stripped and collapsed.</summary>
-    public virtual partial string Title
+    protected virtual partial string TitleCore
     {
         get
         {
@@ -138,16 +138,17 @@ public partial class Document
     }
 
     /// <summary>Implements <c>createElement(localName, options)</c>: the name is lower-cased in an HTML document.</summary>
-    /// <exception cref="WebDomException"><c>InvalidCharacterError</c> for a name that is not a valid element local name.</exception>
-    public virtual partial Element CreateElement(string localName, Union<string, ElementCreationOptions>? options)
+    /// <exception cref="DomException"><c>InvalidCharacterError</c> for a name that is not a valid element local name.</exception>
+    protected virtual partial Element CreateElementCore(string localName, Union<string, ElementCreationOptions>? options)
     {
         ArgumentNullException.ThrowIfNull(localName);
-        return Run(() => (Element)Ctx.Wrap(Doc.CreateElement(localName.ToLowerInvariantAscii()))!);
+        string? isValue = options is { } u && u.Is2 ? u.As2().Is : null; // DOM createElement: "is" comes from a dictionary argument only
+        return Run(() => (Element)Ctx.Wrap(Doc.CreateElement(localName.ToLowerInvariantAscii(), ElementNamespace.Html, isValue))!);
     }
 
     /// <summary>Implements <c>createElementNS(namespace, qualifiedName, options)</c> for the HTML, SVG and MathML namespaces and unprefixed names.</summary>
-    /// <exception cref="WebDomException"><c>NotSupportedError</c> for another namespace or a prefixed name (the mutable layer has no prefixes yet).</exception>
-    public virtual partial Element CreateElementNS(string? @namespace, string qualifiedName, Union<string, ElementCreationOptions>? options)
+    /// <exception cref="DomException"><c>NotSupportedError</c> for another namespace or a prefixed name (the mutable layer has no prefixes yet).</exception>
+    protected virtual partial Element CreateElementNSCore(string? @namespace, string qualifiedName, Union<string, ElementCreationOptions>? options)
     {
         ArgumentNullException.ThrowIfNull(qualifiedName);
         ElementNamespace? ns = @namespace switch
@@ -159,9 +160,10 @@ public partial class Document
         };
         if (ns is null || qualifiedName.Contains(':', StringComparison.Ordinal))
         {
-            throw new WebDomException("Only unprefixed names in the HTML, SVG and MathML namespaces can be created yet.", "NotSupportedError");
+            throw new DomException("Only unprefixed names in the HTML, SVG and MathML namespaces can be created yet.", "NotSupportedError");
         }
-        return Run(() => (Element)Ctx.Wrap(Doc.CreateElement(qualifiedName, ns.Value))!);
+        string? isValue = options is { } u && u.Is2 ? u.As2().Is : null;
+        return Run(() => (Element)Ctx.Wrap(Doc.CreateElement(qualifiedName, ns.Value, isValue))!);
     }
 
     /// <summary>Implements <c>createTextNode(data)</c>.</summary>
@@ -182,42 +184,109 @@ public partial class Document
     public virtual partial DocumentFragment CreateDocumentFragment() => (DocumentFragment)Ctx.Wrap(Doc.CreateDocumentFragment())!;
 
     /// <summary>Implements <c>importNode(node, options)</c> for a node of this document (a copy); nodes of another document wait for adoption in the mutable layer.</summary>
-    public virtual partial Node ImportNode(Node node, Union<bool, ImportNodeOptions> options)
+    protected virtual partial Node ImportNodeCore(Node node, Union<bool, ImportNodeOptions> options)
     {
         ArgumentNullException.ThrowIfNull(node);
         bool deep = options.Is1 ? options.As1() : !options.As2().SelfOnly;
         if (!ReferenceEquals(node.Ctx, Ctx))
         {
-            throw new WebDomException("Importing from another document is not supported yet.", "NotSupportedError");
+            throw new DomException("Importing from another document is not supported yet.", "NotSupportedError");
         }
         if (node.MNode.Kind is NodeKind.Document or NodeKind.ShadowRoot)
         {
-            throw new WebDomException("A " + node.MNode.Kind + " node cannot be imported.", "NotSupportedError");
+            throw new DomException("A " + node.MNode.Kind + " node cannot be imported.", "NotSupportedError");
         }
         return node.CloneNode(deep);
     }
 
     /// <summary>Implements <c>adoptNode(node)</c> for a node of this document: removes it from its parent.</summary>
-    public virtual partial Node AdoptNode(Node node)
+    protected virtual partial Node AdoptNodeCore(Node node)
     {
         ArgumentNullException.ThrowIfNull(node);
         if (!ReferenceEquals(node.Ctx, Ctx))
         {
-            throw new WebDomException("Adopting from another document is not supported yet.", "NotSupportedError");
+            throw new DomException("Adopting from another document is not supported yet.", "NotSupportedError");
         }
         if (node.MNode.Kind == NodeKind.Document)
         {
-            throw new WebDomException("A document cannot be adopted.", "NotSupportedError");
+            throw new DomException("A document cannot be adopted.", "NotSupportedError");
         }
         if (node.MNode.Kind == NodeKind.ShadowRoot)
         {
-            throw new WebDomException("A shadow root cannot be adopted.", "HierarchyRequestError");
+            throw new DomException("A shadow root cannot be adopted.", "HierarchyRequestError");
         }
         if (!node.MNode.Parent.IsNull)
         {
-            node.RemoveCore();
+            node.RemoveImpl();
         }
         return node;
+    }
+
+    // HTML 7.2.? "named properties of Document": the name of an embed, form, iframe, img or object element with a name attribute, and the id of
+    // an object element or of an img element that also has a name. Only elements that are not nested browsing context hosts matter here.
+    private static bool NamedByAttributes(MutableNode n, out string? name, out string? id)
+    {
+        name = null;
+        id = null;
+        if (n.Kind != NodeKind.Element || n.Namespace != ElementNamespace.Html)
+        {
+            return false;
+        }
+
+        string local = n.LocalName;
+        if (local is not ("embed" or "form" or "iframe" or "img" or "object"))
+        {
+            return false;
+        }
+
+        name = n.GetAttribute("name");
+        id = local == "object" || (local == "img" && !string.IsNullOrEmpty(name)) ? n.GetAttribute("id") : null;
+        return !string.IsNullOrEmpty(name) || !string.IsNullOrEmpty(id);
+    }
+
+    /// <summary>The names of the document's named properties, in tree order without duplicates.</summary>
+    public override IReadOnlyList<string> SupportedPropertyNames
+    {
+        get
+        {
+            var names = new List<string>();
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            for (var n = Doc.Root; !n.IsNull; n = DomHost.NextInTree(n, Doc.Root))
+            {
+                if (NamedByAttributes(n, out string? name, out string? id))
+                {
+                    if (!string.IsNullOrEmpty(name) && seen.Add(name))
+                    {
+                        names.Add(name);
+                    }
+
+                    if (!string.IsNullOrEmpty(id) && seen.Add(id))
+                    {
+                        names.Add(id);
+                    }
+                }
+            }
+
+            return names;
+        }
+    }
+
+    /// <summary>Implements the named property getter: the first element in tree order named <paramref name="name"/>, or null when there is none.</summary>
+    public virtual partial object this[string name]
+    {
+        get
+        {
+            ArgumentNullException.ThrowIfNull(name);
+            for (var n = Doc.Root; !n.IsNull; n = DomHost.NextInTree(n, Doc.Root))
+            {
+                if (NamedByAttributes(n, out string? elementName, out string? id) && (elementName == name || id == name))
+                {
+                    return Ctx.Wrap(n)!;
+                }
+            }
+
+            return null!;
+        }
     }
 
     /// <summary>Implements <c>getElementsByName(elementName)</c>: the HTML elements whose <c>name</c> attribute equals it, as a live list.</summary>
@@ -266,13 +335,13 @@ public partial class Document
     public virtual partial uint ChildElementCount => ChildElementCountCore;
 
     /// <summary>Implements <c>prepend(...nodes)</c>.</summary>
-    public virtual partial void Prepend(params IReadOnlyList<Union<Node, string>> nodes) => PrependCore(nodes);
+    protected virtual partial void PrependCore(params IReadOnlyList<Union<Node, string>> nodes) => PrependImpl(nodes);
 
     /// <summary>Implements <c>append(...nodes)</c>.</summary>
-    public virtual partial void Append(params IReadOnlyList<Union<Node, string>> nodes) => AppendCore(nodes);
+    protected virtual partial void AppendCore(params IReadOnlyList<Union<Node, string>> nodes) => AppendImpl(nodes);
 
     /// <summary>Implements <c>replaceChildren(...nodes)</c>.</summary>
-    public virtual partial void ReplaceChildren(params IReadOnlyList<Union<Node, string>> nodes) => ReplaceChildrenCore(nodes);
+    protected virtual partial void ReplaceChildrenCore(params IReadOnlyList<Union<Node, string>> nodes) => ReplaceChildrenImpl(nodes);
 
     /// <summary>Implements <c>querySelector(selectors)</c>.</summary>
     public virtual partial Element? QuerySelector(string selectors) => QuerySelectorCore(selectors);
@@ -301,13 +370,13 @@ public partial class DocumentFragment
     public virtual partial Element? GetElementById(string elementId) => GetElementByIdCore(elementId);
 
     /// <summary>Implements <c>prepend(...nodes)</c>.</summary>
-    public virtual partial void Prepend(params IReadOnlyList<Union<Node, string>> nodes) => PrependCore(nodes);
+    protected virtual partial void PrependCore(params IReadOnlyList<Union<Node, string>> nodes) => PrependImpl(nodes);
 
     /// <summary>Implements <c>append(...nodes)</c>.</summary>
-    public virtual partial void Append(params IReadOnlyList<Union<Node, string>> nodes) => AppendCore(nodes);
+    protected virtual partial void AppendCore(params IReadOnlyList<Union<Node, string>> nodes) => AppendImpl(nodes);
 
     /// <summary>Implements <c>replaceChildren(...nodes)</c>.</summary>
-    public virtual partial void ReplaceChildren(params IReadOnlyList<Union<Node, string>> nodes) => ReplaceChildrenCore(nodes);
+    protected virtual partial void ReplaceChildrenCore(params IReadOnlyList<Union<Node, string>> nodes) => ReplaceChildrenImpl(nodes);
 
     /// <summary>Implements <c>querySelector(selectors)</c>.</summary>
     public virtual partial Element? QuerySelector(string selectors) => QuerySelectorCore(selectors);
@@ -339,7 +408,7 @@ public partial class ShadowRoot
     public virtual partial Element Host => (Element)Ctx.Wrap(MNode.Host)!;
 
     /// <summary><c>innerHTML</c> of a shadow root: the serialization of its children; setting parses in the host's context..</summary>
-    public virtual partial string InnerHTML
+    protected virtual partial string InnerHTMLCore
     {
         get => Doc.SerializeChildren(MNode);
         set

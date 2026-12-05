@@ -25,7 +25,7 @@ internal static class HTMLLabelElementJs
         });
         created = iface;
         Binder.Attribute(realm, iface, "form", self => (((HTMLLabelElement)self.Target).Form is { } x1 ? Out.Platform(realm, x1) : JsValue.Null), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "htmlFor", self => Out.Str(((HTMLLabelElement)self.Target).HtmlFor), (self, value) => ((HTMLLabelElement)self.Target).HtmlFor = Conv.DomString(new Arg(realm, "HTMLLabelElement.HtmlFor", "HtmlFor { set; }", "htmlFor"), value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "htmlFor", self => Out.Str(((HTMLLabelElement)self.Target).HtmlFor), (self, value) => ((HTMLLabelElement)self.Target).HtmlFor = Conv.DomString(new Arg(realm, "HTMLLabelElement.HtmlFor", "HtmlFor { set; }", "htmlFor"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "control", self => (((HTMLLabelElement)self.Target).Control is { } x2 ? Out.Platform(realm, x2) : JsValue.Null), null, JsExtendedAttributes.None);
         return iface;
     }

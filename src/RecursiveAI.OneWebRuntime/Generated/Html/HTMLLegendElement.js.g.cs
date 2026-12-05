@@ -25,7 +25,7 @@ internal static class HTMLLegendElementJs
         });
         created = iface;
         Binder.Attribute(realm, iface, "form", self => (((HTMLLegendElement)self.Target).Form is { } x1 ? Out.Platform(realm, x1) : JsValue.Null), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "align", self => Out.Str(((HTMLLegendElement)self.Target).Align), (self, value) => ((HTMLLegendElement)self.Target).Align = Conv.DomString(new Arg(realm, "HTMLLegendElement.Align", "Align { set; }", "align"), value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "align", self => Out.Str(((HTMLLegendElement)self.Target).Align), (self, value) => ((HTMLLegendElement)self.Target).Align = Conv.DomString(new Arg(realm, "HTMLLegendElement.Align", "Align { set; }", "align"), value), JsExtendedAttributes.None);
         return iface;
     }
 }

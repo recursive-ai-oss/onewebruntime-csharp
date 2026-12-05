@@ -24,10 +24,10 @@ internal static class HTMLParamElementJs
             Constructor = (args, newTarget) => Binder.HtmlConstructor(realm, created!, newTarget),
         });
         created = iface;
-        Binder.Attribute(realm, iface, "name", self => Out.Str(((HTMLParamElement)self.Target).Name), (self, value) => ((HTMLParamElement)self.Target).Name = Conv.DomString(new Arg(realm, "HTMLParamElement.Name", "Name { set; }", "name"), value), JsExtendedAttributes.None, reactions: true);
-        Binder.Attribute(realm, iface, "value", self => Out.Str(((HTMLParamElement)self.Target).Value), (self, value) => ((HTMLParamElement)self.Target).Value = Conv.DomString(new Arg(realm, "HTMLParamElement.Value", "Value { set; }", "value"), value), JsExtendedAttributes.None, reactions: true);
-        Binder.Attribute(realm, iface, "type", self => Out.Str(((HTMLParamElement)self.Target).Type), (self, value) => ((HTMLParamElement)self.Target).Type = Conv.DomString(new Arg(realm, "HTMLParamElement.Type", "Type { set; }", "type"), value), JsExtendedAttributes.None, reactions: true);
-        Binder.Attribute(realm, iface, "valueType", self => Out.Str(((HTMLParamElement)self.Target).ValueType), (self, value) => ((HTMLParamElement)self.Target).ValueType = Conv.DomString(new Arg(realm, "HTMLParamElement.ValueType", "ValueType { set; }", "valueType"), value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "name", self => Out.Str(((HTMLParamElement)self.Target).Name), (self, value) => ((HTMLParamElement)self.Target).Name = Conv.DomString(new Arg(realm, "HTMLParamElement.Name", "Name { set; }", "name"), value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "value", self => Out.Str(((HTMLParamElement)self.Target).Value), (self, value) => ((HTMLParamElement)self.Target).Value = Conv.DomString(new Arg(realm, "HTMLParamElement.Value", "Value { set; }", "value"), value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "type", self => Out.Str(((HTMLParamElement)self.Target).Type), (self, value) => ((HTMLParamElement)self.Target).Type = Conv.DomString(new Arg(realm, "HTMLParamElement.Type", "Type { set; }", "type"), value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "valueType", self => Out.Str(((HTMLParamElement)self.Target).ValueType), (self, value) => ((HTMLParamElement)self.Target).ValueType = Conv.DomString(new Arg(realm, "HTMLParamElement.ValueType", "ValueType { set; }", "valueType"), value), JsExtendedAttributes.None);
         return iface;
     }
 }

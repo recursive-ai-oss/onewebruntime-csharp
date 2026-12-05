@@ -24,7 +24,7 @@ internal static class HTMLTimeElementJs
             Constructor = (args, newTarget) => Binder.HtmlConstructor(realm, created!, newTarget),
         });
         created = iface;
-        Binder.Attribute(realm, iface, "dateTime", self => Out.Str(((HTMLTimeElement)self.Target).DateTime), (self, value) => ((HTMLTimeElement)self.Target).DateTime = Conv.DomString(new Arg(realm, "HTMLTimeElement.DateTime", "DateTime { set; }", "dateTime"), value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "dateTime", self => Out.Str(((HTMLTimeElement)self.Target).DateTime), (self, value) => ((HTMLTimeElement)self.Target).DateTime = Conv.DomString(new Arg(realm, "HTMLTimeElement.DateTime", "DateTime { set; }", "dateTime"), value), JsExtendedAttributes.None);
         return iface;
     }
 }

@@ -24,7 +24,7 @@ internal static class HTMLHtmlElementJs
             Constructor = (args, newTarget) => Binder.HtmlConstructor(realm, created!, newTarget),
         });
         created = iface;
-        Binder.Attribute(realm, iface, "version", self => Out.Str(((HTMLHtmlElement)self.Target).Version), (self, value) => ((HTMLHtmlElement)self.Target).Version = Conv.DomString(new Arg(realm, "HTMLHtmlElement.Version", "Version { set; }", "version"), value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "version", self => Out.Str(((HTMLHtmlElement)self.Target).Version), (self, value) => ((HTMLHtmlElement)self.Target).Version = Conv.DomString(new Arg(realm, "HTMLHtmlElement.Version", "Version { set; }", "version"), value), JsExtendedAttributes.None);
         return iface;
     }
 }

@@ -25,13 +25,13 @@ internal static class DOMTokenListJs
         });
         created = iface;
         Binder.Attribute(realm, iface, "length", self => Out.Number(((DOMTokenList)self.Target).Length), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "value", self => Out.Str(((DOMTokenList)self.Target).Value), (self, value) => ((DOMTokenList)self.Target).Value = Conv.DomString(new Arg(realm, "DOMTokenList.Value", "Value { set; }", "value"), value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "value", self => Out.Str(((DOMTokenList)self.Target).Value), (self, value) => ((DOMTokenList)self.Target).Value = Conv.DomString(new Arg(realm, "DOMTokenList.Value", "Value { set; }", "value"), value), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "item", 1, (self, args) => Op_item(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "contains", 1, (self, args) => Op_contains(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "add", 0, (self, args) => Op_add(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, reactions: true);
-        Binder.Operation(realm, iface, "remove", 0, (self, args) => Op_remove(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, reactions: true);
-        Binder.Operation(realm, iface, "toggle", 1, (self, args) => Op_toggle(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, reactions: true);
-        Binder.Operation(realm, iface, "replace", 2, (self, args) => Op_replace(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, reactions: true);
+        Binder.Operation(realm, iface, "add", 0, (self, args) => Op_add(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "remove", 0, (self, args) => Op_remove(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "toggle", 1, (self, args) => Op_toggle(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "replace", 2, (self, args) => Op_replace(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "supports", 1, (self, args) => Op_supports(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "toString", 0, (self, args) => Out.Str(((DOMTokenList)self.Target).ToString()));
         iface.ValueIterable();

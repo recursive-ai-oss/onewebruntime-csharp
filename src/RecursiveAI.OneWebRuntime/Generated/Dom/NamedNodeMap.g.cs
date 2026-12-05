@@ -35,20 +35,76 @@ public partial class NamedNodeMap : RecursiveAI.OneWebRuntime.PlatformObject
     public virtual partial Attr? GetNamedItemNS(string? @namespace, string localName) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NamedNodeMap.GetNamedItemNS");
 
     /// <summary>The IDL operation <c>setNamedItem</c>.</summary>
-    public virtual partial Attr? SetNamedItem(Attr attr);
-    public virtual partial Attr? SetNamedItem(Attr attr) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NamedNodeMap.SetNamedItem");
+    public Attr? SetNamedItem(Attr attr)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            return SetNamedItemCore(attr);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>SetNamedItem</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial Attr? SetNamedItemCore(Attr attr);
+    protected virtual partial Attr? SetNamedItemCore(Attr attr) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NamedNodeMap.SetNamedItem");
 
     /// <summary>The IDL operation <c>setNamedItemNS</c>.</summary>
-    public virtual partial Attr? SetNamedItemNS(Attr attr);
-    public virtual partial Attr? SetNamedItemNS(Attr attr) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NamedNodeMap.SetNamedItemNS");
+    public Attr? SetNamedItemNS(Attr attr)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            return SetNamedItemNSCore(attr);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>SetNamedItemNS</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial Attr? SetNamedItemNSCore(Attr attr);
+    protected virtual partial Attr? SetNamedItemNSCore(Attr attr) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NamedNodeMap.SetNamedItemNS");
 
     /// <summary>The IDL operation <c>removeNamedItem</c>.</summary>
-    public virtual partial Attr RemoveNamedItem(string qualifiedName);
-    public virtual partial Attr RemoveNamedItem(string qualifiedName) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NamedNodeMap.RemoveNamedItem");
+    public Attr RemoveNamedItem(string qualifiedName)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            return RemoveNamedItemCore(qualifiedName);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>RemoveNamedItem</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial Attr RemoveNamedItemCore(string qualifiedName);
+    protected virtual partial Attr RemoveNamedItemCore(string qualifiedName) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NamedNodeMap.RemoveNamedItem");
 
     /// <summary>The IDL operation <c>removeNamedItemNS</c>.</summary>
-    public virtual partial Attr RemoveNamedItemNS(string? @namespace, string localName);
-    public virtual partial Attr RemoveNamedItemNS(string? @namespace, string localName) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NamedNodeMap.RemoveNamedItemNS");
+    public Attr RemoveNamedItemNS(string? @namespace, string localName)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            return RemoveNamedItemNSCore(@namespace, localName);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>RemoveNamedItemNS</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial Attr RemoveNamedItemNSCore(string? @namespace, string localName);
+    protected virtual partial Attr RemoveNamedItemNSCore(string? @namespace, string localName) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NamedNodeMap.RemoveNamedItemNS");
 
     /// <summary>The indexed property accessor.</summary>
     [System.Runtime.CompilerServices.IndexerName("Indexer")]

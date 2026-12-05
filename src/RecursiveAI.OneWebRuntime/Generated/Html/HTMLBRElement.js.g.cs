@@ -24,7 +24,7 @@ internal static class HTMLBRElementJs
             Constructor = (args, newTarget) => Binder.HtmlConstructor(realm, created!, newTarget),
         });
         created = iface;
-        Binder.Attribute(realm, iface, "clear", self => Out.Str(((HTMLBRElement)self.Target).Clear), (self, value) => ((HTMLBRElement)self.Target).Clear = Conv.DomString(new Arg(realm, "HTMLBRElement.Clear", "Clear { set; }", "clear"), value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "clear", self => Out.Str(((HTMLBRElement)self.Target).Clear), (self, value) => ((HTMLBRElement)self.Target).Clear = Conv.DomString(new Arg(realm, "HTMLBRElement.Clear", "Clear { set; }", "clear"), value), JsExtendedAttributes.None);
         return iface;
     }
 }

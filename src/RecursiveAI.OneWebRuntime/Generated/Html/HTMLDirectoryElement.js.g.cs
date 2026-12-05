@@ -24,7 +24,7 @@ internal static class HTMLDirectoryElementJs
             Constructor = (args, newTarget) => Binder.HtmlConstructor(realm, created!, newTarget),
         });
         created = iface;
-        Binder.Attribute(realm, iface, "compact", self => Out.Bool(((HTMLDirectoryElement)self.Target).Compact), (self, value) => ((HTMLDirectoryElement)self.Target).Compact = Conv.Boolean(value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "compact", self => Out.Bool(((HTMLDirectoryElement)self.Target).Compact), (self, value) => ((HTMLDirectoryElement)self.Target).Compact = Conv.Boolean(value), JsExtendedAttributes.None);
         return iface;
     }
 }

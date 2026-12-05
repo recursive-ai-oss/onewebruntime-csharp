@@ -10,6 +10,8 @@ namespace RecursiveAI.OneWebRuntime.Html;
 /// <summary>Implements the <c>CustomElementRegistry</c> interface (HTML 4.13.4) over the mutable layer's registry.</summary>
 public partial class CustomElementRegistry
 {
+    internal override Html.CustomElementsHost? ReactionHost => _host;
+
     private readonly CustomElementsHost? _host;
 
     internal CustomElementRegistry(CustomElementsHost host)
@@ -28,7 +30,7 @@ public partial class CustomElementRegistry
     /// name is a <c>SyntaxError</c>; a name, class or constructor already defined is a <c>NotSupportedError</c>.
     /// </summary>
     /// <exception cref="System.InvalidOperationException">A <c>define</c> check failed.</exception>
-    public virtual partial void Define(string name, CustomElementConstructor constructor, ElementDefinitionOptions? options)
+    protected virtual partial void DefineCore(string name, CustomElementConstructor constructor, ElementDefinitionOptions? options)
     {
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(constructor);
@@ -104,7 +106,7 @@ public partial class CustomElementRegistry
     }
 
     /// <summary>Implements <c>upgrade</c>: upgrades every element of the shadow-including inclusive subtree of <paramref name="root"/> that has a definition.</summary>
-    public virtual partial void Upgrade(Node root)
+    protected virtual partial void UpgradeCore(Node root)
     {
         ArgumentNullException.ThrowIfNull(root);
         Host.InReactions(() => Host.Core.Upgrade(Host.Bridge.NodeOf(root)));

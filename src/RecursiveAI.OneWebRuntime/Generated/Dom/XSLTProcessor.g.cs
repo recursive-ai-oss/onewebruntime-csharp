@@ -24,12 +24,40 @@ public partial class XSLTProcessor : RecursiveAI.OneWebRuntime.PlatformObject
     public virtual partial void ImportStylesheet(Node style) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XSLTProcessor.ImportStylesheet");
 
     /// <summary>The IDL operation <c>transformToFragment</c>.</summary>
-    public virtual partial DocumentFragment TransformToFragment(Node source, Document output);
-    public virtual partial DocumentFragment TransformToFragment(Node source, Document output) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XSLTProcessor.TransformToFragment");
+    public DocumentFragment TransformToFragment(Node source, Document output)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            return TransformToFragmentCore(source, output);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>TransformToFragment</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial DocumentFragment TransformToFragmentCore(Node source, Document output);
+    protected virtual partial DocumentFragment TransformToFragmentCore(Node source, Document output) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XSLTProcessor.TransformToFragment");
 
     /// <summary>The IDL operation <c>transformToDocument</c>.</summary>
-    public virtual partial Document TransformToDocument(Node source);
-    public virtual partial Document TransformToDocument(Node source) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XSLTProcessor.TransformToDocument");
+    public Document TransformToDocument(Node source)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            return TransformToDocumentCore(source);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>TransformToDocument</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial Document TransformToDocumentCore(Node source);
+    protected virtual partial Document TransformToDocumentCore(Node source) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XSLTProcessor.TransformToDocument");
 
     /// <summary>The IDL operation <c>setParameter</c>.</summary>
     public virtual partial void SetParameter(string namespaceURI, string localName, object? value);

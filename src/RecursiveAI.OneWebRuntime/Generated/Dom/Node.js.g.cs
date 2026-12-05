@@ -53,12 +53,12 @@ internal static class NodeJs
         Binder.Attribute(realm, iface, "lastChild", self => (((Node)self.Target).LastChild is { } x5 ? Out.Platform(realm, x5) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "previousSibling", self => (((Node)self.Target).PreviousSibling is { } x6 ? Out.Platform(realm, x6) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "nextSibling", self => (((Node)self.Target).NextSibling is { } x7 ? Out.Platform(realm, x7) : JsValue.Null), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "nodeValue", self => (((Node)self.Target).NodeValue is { } x8 ? Out.Str(x8) : JsValue.Null), (self, value) => ((Node)self.Target).NodeValue = (value.IsNullish ? default(string?) : (string?)Conv.DomString(new Arg(realm, "Node.NodeValue", "NodeValue { set; }", "nodeValue"), value)), JsExtendedAttributes.None, reactions: true);
-        Binder.Attribute(realm, iface, "textContent", self => (((Node)self.Target).TextContent is { } x9 ? Out.Str(x9) : JsValue.Null), (self, value) => ((Node)self.Target).TextContent = (value.IsNullish ? default(string?) : (string?)Conv.DomString(new Arg(realm, "Node.TextContent", "TextContent { set; }", "textContent"), value)), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "nodeValue", self => (((Node)self.Target).NodeValue is { } x8 ? Out.Str(x8) : JsValue.Null), (self, value) => ((Node)self.Target).NodeValue = (value.IsNullish ? default(string?) : (string?)Conv.DomString(new Arg(realm, "Node.NodeValue", "NodeValue { set; }", "nodeValue"), value)), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "textContent", self => (((Node)self.Target).TextContent is { } x9 ? Out.Str(x9) : JsValue.Null), (self, value) => ((Node)self.Target).TextContent = (value.IsNullish ? default(string?) : (string?)Conv.DomString(new Arg(realm, "Node.TextContent", "TextContent { set; }", "textContent"), value)), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getRootNode", 0, (self, args) => Op_getRootNode(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "hasChildNodes", 0, (self, args) => Op_hasChildNodes(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "normalize", 0, (self, args) => Op_normalize(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, reactions: true);
-        Binder.Operation(realm, iface, "cloneNode", 0, (self, args) => Op_cloneNode(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, reactions: true);
+        Binder.Operation(realm, iface, "normalize", 0, (self, args) => Op_normalize(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "cloneNode", 0, (self, args) => Op_cloneNode(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "isEqualNode", 1, (self, args) => Op_isEqualNode(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "isSameNode", 1, (self, args) => Op_isSameNode(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "compareDocumentPosition", 1, (self, args) => Op_compareDocumentPosition(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
@@ -66,10 +66,10 @@ internal static class NodeJs
         Binder.Operation(realm, iface, "lookupPrefix", 1, (self, args) => Op_lookupPrefix(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "lookupNamespaceURI", 1, (self, args) => Op_lookupNamespaceURI(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "isDefaultNamespace", 1, (self, args) => Op_isDefaultNamespace(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "insertBefore", 2, (self, args) => Op_insertBefore(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, reactions: true);
-        Binder.Operation(realm, iface, "appendChild", 1, (self, args) => Op_appendChild(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, reactions: true);
-        Binder.Operation(realm, iface, "replaceChild", 2, (self, args) => Op_replaceChild(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, reactions: true);
-        Binder.Operation(realm, iface, "removeChild", 1, (self, args) => Op_removeChild(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, reactions: true);
+        Binder.Operation(realm, iface, "insertBefore", 2, (self, args) => Op_insertBefore(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "appendChild", 1, (self, args) => Op_appendChild(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "replaceChild", 2, (self, args) => Op_replaceChild(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "removeChild", 1, (self, args) => Op_removeChild(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
     }
 

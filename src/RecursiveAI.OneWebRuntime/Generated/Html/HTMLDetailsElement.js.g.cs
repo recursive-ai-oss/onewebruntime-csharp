@@ -24,8 +24,8 @@ internal static class HTMLDetailsElementJs
             Constructor = (args, newTarget) => Binder.HtmlConstructor(realm, created!, newTarget),
         });
         created = iface;
-        Binder.Attribute(realm, iface, "name", self => Out.Str(((HTMLDetailsElement)self.Target).Name), (self, value) => ((HTMLDetailsElement)self.Target).Name = Conv.DomString(new Arg(realm, "HTMLDetailsElement.Name", "Name { set; }", "name"), value), JsExtendedAttributes.None, reactions: true);
-        Binder.Attribute(realm, iface, "open", self => Out.Bool(((HTMLDetailsElement)self.Target).Open), (self, value) => ((HTMLDetailsElement)self.Target).Open = Conv.Boolean(value), JsExtendedAttributes.None, reactions: true);
+        Binder.Attribute(realm, iface, "name", self => Out.Str(((HTMLDetailsElement)self.Target).Name), (self, value) => ((HTMLDetailsElement)self.Target).Name = Conv.DomString(new Arg(realm, "HTMLDetailsElement.Name", "Name { set; }", "name"), value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "open", self => Out.Bool(((HTMLDetailsElement)self.Target).Open), (self, value) => ((HTMLDetailsElement)self.Target).Open = Conv.Boolean(value), JsExtendedAttributes.None);
         return iface;
     }
 }

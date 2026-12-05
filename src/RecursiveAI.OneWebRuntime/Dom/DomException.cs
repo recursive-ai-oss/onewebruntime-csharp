@@ -1,4 +1,6 @@
 using System;
+using OneHtmlDomException = RecursiveAI.OneHtml.Mutation.DomException;
+using OneHtmlDomExceptionKind = RecursiveAI.OneHtml.Mutation.DomExceptionKind;
 
 namespace RecursiveAI.OneWebRuntime.Dom;
 
@@ -38,6 +40,17 @@ public sealed class DomException : Exception
         : base(message, innerException)
     {
         Name = "Error";
+    }
+
+    /// <summary>Creates the exception with a name, keeping the exception that caused it.</summary>
+    /// <param name="message">The message.</param>
+    /// <param name="name">The error name from the DOMException names table.</param>
+    /// <param name="innerException">The cause.</param>
+    public DomException(string message, string name, Exception? innerException)
+        : base(message, innerException)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        Name = name;
     }
 
     internal DomException(DOMException value)
@@ -83,5 +96,17 @@ public sealed class DomException : Exception
         "InvalidNodeTypeError" => 24,
         "DataCloneError" => 25,
         _ => 0,
+    };
+
+    /// <summary>
+    /// Translates an exception of the mutable layer. A kind that is a DOM name keeps it; a <c>TypeError</c> kind becomes a .NET
+    /// <see cref="ArgumentException"/> (the platform's TypeError, which the script bindings map to a script <c>TypeError</c>); the
+    /// layer's two non-DOM kinds (a stale handle, a limit) become <see cref="InvalidOperationException"/>s carrying the original.
+    /// </summary>
+    internal static Exception Translate(OneHtmlDomException e) => e.Kind switch
+    {
+        OneHtmlDomExceptionKind.TypeError => new ArgumentException(e.Message, e),
+        OneHtmlDomExceptionKind.StaleNode or OneHtmlDomExceptionKind.LimitExceeded => new InvalidOperationException(e.Message, e),
+        _ => new DomException(e.Message, e.Name),
     };
 }
