@@ -84,7 +84,7 @@ public partial class FileReader
     {
         if (_readyState == Loading)
         {
-            throw new WebApiException(WebErrorKind.DomException, "FileReader: a read is already in progress", "InvalidStateError");
+            throw WebErrors.Dom("FileReader: a read is already in progress", "InvalidStateError");
         }
 
         _readyState = Loading;

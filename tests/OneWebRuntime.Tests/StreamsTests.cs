@@ -76,7 +76,7 @@ public sealed class StreamsTests
         ReadableStream s = Counting(1);
         var r = new ReadableStreamDefaultReader(s);
         Assert.True(s.Locked);
-        Assert.Throws<WebApiException>(() => new ReadableStreamDefaultReader(s));
+        Assert.Throws<ArgumentException>(() => new ReadableStreamDefaultReader(s));
         var pending = r.Read();
         r.ReleaseLock();
         Assert.False(s.Locked);
@@ -96,11 +96,18 @@ public sealed class StreamsTests
     [Fact]
     public async Task Tee_gives_both_branches_every_chunk()
     {
-        var branches = Counting(3).Tee();
-        Task<List<object?>> a = ReadAll(branches[0]);
-        Task<List<object?>> b = ReadAll(branches[1]);
-        Assert.Equal(3, (await a).Count);
-        Assert.Equal(3, (await b).Count);
+        // Streams are event-loop-thread objects: two readers in flight must continue on the one loop thread.
+        await EventLoopThread.Run(async () =>
+        {
+            for (int k = 0; k < 500; k++)
+            {
+                var branches = Counting(3).Tee();
+                Task<List<object?>> a = ReadAll(branches[0]);
+                Task<List<object?>> b = ReadAll(branches[1]);
+                Assert.Equal(3, (await a).Count);
+                Assert.Equal(3, (await b).Count);
+            }
+        });
     }
 
     [Fact]
@@ -177,6 +184,25 @@ public sealed class StreamsTests
         Assert.Equal(new byte[] { 4, 5 }, ((Memory<byte>)r.Value!).ToArray());
         r = await reader.Read(new byte[8]);
         Assert.True(r.Done);
+    }
+
+    [Fact]
+    public async Task Enqueue_and_byob_read_transfer_the_views_buffer()
+    {
+        ReadableStream s = new(new UnderlyingSource { Type = ReadableStreamType.Bytes });
+        var controller = (ReadableByteStreamController)s.Controller!;
+        ByteView chunk = new([1, 2, 3], 0, 3);
+        controller.Enqueue(chunk);
+        Assert.True(chunk.IsDetached);
+        Assert.Equal(0, chunk.ByteLength);
+        Assert.Throws<ArgumentException>(() => controller.Enqueue(chunk));
+
+        var reader = new ReadableStreamBYOBReader(s);
+        ByteView target = new(new byte[2], 0, 2);
+        var r = await reader.Read(target);
+        Assert.True(target.IsDetached);
+        Assert.Equal(new byte[] { 1, 2 }, ((Memory<byte>)r.Value!).ToArray());
+        await Assert.ThrowsAsync<ArgumentException>(() => reader.Read(target));
     }
 
     [Fact]

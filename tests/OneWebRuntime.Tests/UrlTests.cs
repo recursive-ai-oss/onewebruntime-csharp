@@ -208,7 +208,7 @@ public sealed class UrlTests
                         {
                             u.Href = value;
                         }
-                        catch (WebApiException)
+                        catch (ArgumentException)
                         {
                         }
 

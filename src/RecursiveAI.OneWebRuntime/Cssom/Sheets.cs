@@ -171,7 +171,7 @@ public partial class CSSStyleSheet
     }
 
     /// <summary>Makes a sheet owned by a <c>style</c> or <c>link</c> element, with its rules parsed from <paramref name="text"/>.</summary>
-    internal static CSSStyleSheet CreateOwned(StyleHost host, Element owner, string text, string media, string? href, string? title)
+    internal static CSSStyleSheet CreateOwned(StyleHost host, Element? owner, string text, string media, string? href, string? title)
     {
         CSSStyleSheet sheet = NewSheet(media, constructed: false);
         sheet.Host = host;

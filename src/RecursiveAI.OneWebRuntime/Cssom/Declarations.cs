@@ -29,6 +29,9 @@ internal abstract class DeclarationBacking
     public abstract void Set(string property, string value, bool important);
 
     public abstract string Remove(string property);
+
+    /// <summary>True when any property name is accepted (the descriptors of <c>@font-face</c> and <c>@page</c>).</summary>
+    public virtual bool AcceptsAnyName => false;
 }
 
 /// <summary>A backing over a <see cref="DeclarationBlock"/>; the subclass says how a change reaches the rest of the system.</summary>
@@ -50,7 +53,7 @@ internal abstract class BlockBacking : DeclarationBacking
                 throw new DomException("The declaration text is too large.", "SyntaxError");
             }
 
-            Block.ReplaceWith(DeclarationBlock.Parse(value));
+            Block.ReplaceWith(Block.IsDescriptors ? DeclarationBlock.FromDescriptors(CssTree.ParseDeclarationList(value).Root.Children) : DeclarationBlock.Parse(value));
             Modified();
         }
     }
@@ -95,6 +98,8 @@ internal sealed class RuleBacking(CSSRule owner, DeclarationBlock block) : Block
     public override DeclarationBlock Block => block;
 
     public override CSSRule? ParentRule => owner;
+
+    public override bool AcceptsAnyName => block.IsDescriptors;
 
     public override void Modified() => owner.Changed();
 }
@@ -251,7 +256,7 @@ public partial class CSSStyleDeclaration
         }
 
         string name = property.StartsWith("--", StringComparison.Ordinal) ? property : CssStrings.AsciiLower(property);
-        if (!name.StartsWith("--", StringComparison.Ordinal) && !PropertyTable.TryGet(name, out _))
+        if (!Backing.AcceptsAnyName && !name.StartsWith("--", StringComparison.Ordinal) && !PropertyTable.TryGet(name, out _))
         {
             return;
         }
@@ -311,6 +316,69 @@ public partial class CSSPageDescriptors
         : base(backing)
     {
     }
+
+    /// <summary>Implements the <c>margin</c> descriptor attribute: the value as written, or the empty string.</summary>
+    public virtual partial string Margin
+    {
+        get => GetPropertyValue("margin");
+        set => SetProperty("margin", value ?? string.Empty, "");
+    }
+
+    /// <summary>Implements the <c>margin-top</c> descriptor attribute: the value as written, or the empty string.</summary>
+    public virtual partial string MarginTop
+    {
+        get => GetPropertyValue("margin-top");
+        set => SetProperty("margin-top", value ?? string.Empty, "");
+    }
+
+    /// <summary>Implements the <c>margin-right</c> descriptor attribute: the value as written, or the empty string.</summary>
+    public virtual partial string MarginRight
+    {
+        get => GetPropertyValue("margin-right");
+        set => SetProperty("margin-right", value ?? string.Empty, "");
+    }
+
+    /// <summary>Implements the <c>margin-bottom</c> descriptor attribute: the value as written, or the empty string.</summary>
+    public virtual partial string MarginBottom
+    {
+        get => GetPropertyValue("margin-bottom");
+        set => SetProperty("margin-bottom", value ?? string.Empty, "");
+    }
+
+    /// <summary>Implements the <c>margin-left</c> descriptor attribute: the value as written, or the empty string.</summary>
+    public virtual partial string MarginLeft
+    {
+        get => GetPropertyValue("margin-left");
+        set => SetProperty("margin-left", value ?? string.Empty, "");
+    }
+
+    /// <summary>Implements the <c>size</c> descriptor attribute: the value as written, or the empty string.</summary>
+    public virtual partial string Size
+    {
+        get => GetPropertyValue("size");
+        set => SetProperty("size", value ?? string.Empty, "");
+    }
+
+    /// <summary>Implements the <c>page-orientation</c> descriptor attribute: the value as written, or the empty string.</summary>
+    public virtual partial string PageOrientation
+    {
+        get => GetPropertyValue("page-orientation");
+        set => SetProperty("page-orientation", value ?? string.Empty, "");
+    }
+
+    /// <summary>Implements the <c>marks</c> descriptor attribute: the value as written, or the empty string.</summary>
+    public virtual partial string Marks
+    {
+        get => GetPropertyValue("marks");
+        set => SetProperty("marks", value ?? string.Empty, "");
+    }
+
+    /// <summary>Implements the <c>bleed</c> descriptor attribute: the value as written, or the empty string.</summary>
+    public virtual partial string Bleed
+    {
+        get => GetPropertyValue("bleed");
+        set => SetProperty("bleed", value ?? string.Empty, "");
+    }
 }
 
 public partial class CSSFontFaceDescriptors
@@ -318,5 +386,152 @@ public partial class CSSFontFaceDescriptors
     internal CSSFontFaceDescriptors(DeclarationBacking backing)
         : base(backing)
     {
+    }
+
+    /// <summary>Implements the <c>src</c> descriptor attribute: the value as written, or the empty string.</summary>
+    public virtual partial string Src
+    {
+        get => GetPropertyValue("src");
+        set => SetProperty("src", value ?? string.Empty, "");
+    }
+
+    /// <summary>Implements the <c>font-family</c> descriptor attribute: the value as written, or the empty string.</summary>
+    public virtual partial string FontFamily
+    {
+        get => GetPropertyValue("font-family");
+        set => SetProperty("font-family", value ?? string.Empty, "");
+    }
+
+    /// <summary>Implements the <c>font-style</c> descriptor attribute: the value as written, or the empty string.</summary>
+    public virtual partial string FontStyle
+    {
+        get => GetPropertyValue("font-style");
+        set => SetProperty("font-style", value ?? string.Empty, "");
+    }
+
+    /// <summary>Implements the <c>font-weight</c> descriptor attribute: the value as written, or the empty string.</summary>
+    public virtual partial string FontWeight
+    {
+        get => GetPropertyValue("font-weight");
+        set => SetProperty("font-weight", value ?? string.Empty, "");
+    }
+
+    /// <summary>Implements the <c>font-stretch</c> descriptor attribute: the value as written, or the empty string.</summary>
+    public virtual partial string FontStretch
+    {
+        get => GetPropertyValue("font-stretch");
+        set => SetProperty("font-stretch", value ?? string.Empty, "");
+    }
+
+    /// <summary>Implements the <c>font-width</c> descriptor attribute: the value as written, or the empty string.</summary>
+    public virtual partial string FontWidth
+    {
+        get => GetPropertyValue("font-width");
+        set => SetProperty("font-width", value ?? string.Empty, "");
+    }
+
+    /// <summary>Implements the <c>font-size</c> descriptor attribute: the value as written, or the empty string.</summary>
+    public virtual partial string FontSize
+    {
+        get => GetPropertyValue("font-size");
+        set => SetProperty("font-size", value ?? string.Empty, "");
+    }
+
+    /// <summary>Implements the <c>size-adjust</c> descriptor attribute: the value as written, or the empty string.</summary>
+    public virtual partial string SizeAdjust
+    {
+        get => GetPropertyValue("size-adjust");
+        set => SetProperty("size-adjust", value ?? string.Empty, "");
+    }
+
+    /// <summary>Implements the <c>unicode-range</c> descriptor attribute: the value as written, or the empty string.</summary>
+    public virtual partial string UnicodeRange
+    {
+        get => GetPropertyValue("unicode-range");
+        set => SetProperty("unicode-range", value ?? string.Empty, "");
+    }
+
+    /// <summary>Implements the <c>font-feature-settings</c> descriptor attribute: the value as written, or the empty string.</summary>
+    public virtual partial string FontFeatureSettings
+    {
+        get => GetPropertyValue("font-feature-settings");
+        set => SetProperty("font-feature-settings", value ?? string.Empty, "");
+    }
+
+    /// <summary>Implements the <c>font-variation-settings</c> descriptor attribute: the value as written, or the empty string.</summary>
+    public virtual partial string FontVariationSettings
+    {
+        get => GetPropertyValue("font-variation-settings");
+        set => SetProperty("font-variation-settings", value ?? string.Empty, "");
+    }
+
+    /// <summary>Implements the <c>font-named-instance</c> descriptor attribute: the value as written, or the empty string.</summary>
+    public virtual partial string FontNamedInstance
+    {
+        get => GetPropertyValue("font-named-instance");
+        set => SetProperty("font-named-instance", value ?? string.Empty, "");
+    }
+
+    /// <summary>Implements the <c>font-display</c> descriptor attribute: the value as written, or the empty string.</summary>
+    public virtual partial string FontDisplay
+    {
+        get => GetPropertyValue("font-display");
+        set => SetProperty("font-display", value ?? string.Empty, "");
+    }
+
+    /// <summary>Implements the <c>font-language-override</c> descriptor attribute: the value as written, or the empty string.</summary>
+    public virtual partial string FontLanguageOverride
+    {
+        get => GetPropertyValue("font-language-override");
+        set => SetProperty("font-language-override", value ?? string.Empty, "");
+    }
+
+    /// <summary>Implements the <c>ascent-override</c> descriptor attribute: the value as written, or the empty string.</summary>
+    public virtual partial string AscentOverride
+    {
+        get => GetPropertyValue("ascent-override");
+        set => SetProperty("ascent-override", value ?? string.Empty, "");
+    }
+
+    /// <summary>Implements the <c>descent-override</c> descriptor attribute: the value as written, or the empty string.</summary>
+    public virtual partial string DescentOverride
+    {
+        get => GetPropertyValue("descent-override");
+        set => SetProperty("descent-override", value ?? string.Empty, "");
+    }
+
+    /// <summary>Implements the <c>line-gap-override</c> descriptor attribute: the value as written, or the empty string.</summary>
+    public virtual partial string LineGapOverride
+    {
+        get => GetPropertyValue("line-gap-override");
+        set => SetProperty("line-gap-override", value ?? string.Empty, "");
+    }
+
+    /// <summary>Implements the <c>superscript-position-override</c> descriptor attribute: the value as written, or the empty string.</summary>
+    public virtual partial string SuperscriptPositionOverride
+    {
+        get => GetPropertyValue("superscript-position-override");
+        set => SetProperty("superscript-position-override", value ?? string.Empty, "");
+    }
+
+    /// <summary>Implements the <c>subscript-position-override</c> descriptor attribute: the value as written, or the empty string.</summary>
+    public virtual partial string SubscriptPositionOverride
+    {
+        get => GetPropertyValue("subscript-position-override");
+        set => SetProperty("subscript-position-override", value ?? string.Empty, "");
+    }
+
+    /// <summary>Implements the <c>superscript-size-override</c> descriptor attribute: the value as written, or the empty string.</summary>
+    public virtual partial string SuperscriptSizeOverride
+    {
+        get => GetPropertyValue("superscript-size-override");
+        set => SetProperty("superscript-size-override", value ?? string.Empty, "");
+    }
+
+    /// <summary>Implements the <c>subscript-size-override</c> descriptor attribute: the value as written, or the empty string.</summary>
+    public virtual partial string SubscriptSizeOverride
+    {
+        get => GetPropertyValue("subscript-size-override");
+        set => SetProperty("subscript-size-override", value ?? string.Empty, "");
     }
 }

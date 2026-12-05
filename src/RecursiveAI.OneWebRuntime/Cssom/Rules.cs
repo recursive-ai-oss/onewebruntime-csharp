@@ -291,7 +291,10 @@ public partial class CSSImportRule
     public virtual partial MediaList Media => _media;
 
     /// <summary>Implements <c>styleSheet</c>: the imported sheet when it has been loaded for the owner document, else null.</summary>
-    public virtual partial CSSStyleSheet? StyleSheet => null;
+    public virtual partial CSSStyleSheet? StyleSheet => ImportedSheet;
+
+    /// <summary>The sheet fetched for this rule (CSSOM §6.4.2); set by the style host when the resource has arrived.</summary>
+    internal CSSStyleSheet? ImportedSheet;
 
     /// <summary>Implements <c>layerName</c>: null without <c>layer</c>, the empty string for an anonymous layer.</summary>
     public virtual partial string? LayerName => _layer;
