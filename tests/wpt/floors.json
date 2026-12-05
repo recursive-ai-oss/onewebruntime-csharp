@@ -59,12 +59,12 @@
       "subtestsPassed": 3274
     },
     "dom/events": {
-      "filesFullyPassing": 99,
-      "subtestsPassed": 503
+      "filesFullyPassing": 115,
+      "subtestsPassed": 622
     },
     "dom/nodes": {
       "filesFullyPassing": 226,
-      "subtestsPassed": 8292
+      "subtestsPassed": 8298
     },
     "dom/ranges": {
       "filesFullyPassing": 37,
@@ -107,8 +107,8 @@
       "subtestsPassed": 1207
     },
     "shadow-dom": {
-      "filesFullyPassing": 109,
-      "subtestsPassed": 14424
+      "filesFullyPassing": 130,
+      "subtestsPassed": 14467
     },
     "touch-events": {
       "filesFullyPassing": 6,
