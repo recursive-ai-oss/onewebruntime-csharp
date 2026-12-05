@@ -96,11 +96,18 @@ public sealed class StreamsTests
     [Fact]
     public async Task Tee_gives_both_branches_every_chunk()
     {
-        var branches = Counting(3).Tee();
-        Task<List<object?>> a = ReadAll(branches[0]);
-        Task<List<object?>> b = ReadAll(branches[1]);
-        Assert.Equal(3, (await a).Count);
-        Assert.Equal(3, (await b).Count);
+        // Streams are event-loop-thread objects: two readers in flight must continue on the one loop thread.
+        await EventLoopThread.Run(async () =>
+        {
+            for (int k = 0; k < 500; k++)
+            {
+                var branches = Counting(3).Tee();
+                Task<List<object?>> a = ReadAll(branches[0]);
+                Task<List<object?>> b = ReadAll(branches[1]);
+                Assert.Equal(3, (await a).Count);
+                Assert.Equal(3, (await b).Count);
+            }
+        });
     }
 
     [Fact]
