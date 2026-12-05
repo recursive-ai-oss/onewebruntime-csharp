@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <!-- The test host of the browser backend: a browser-wasm app that runs the shared tests (tests/PlatformTests) and its own page-level tests over the
+       real DOM of the page it is served in. tools/browser-tests/run.py serves the published app in headless Chrome and reads the results. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-browser</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>RecursiveAI.OneWebRuntime.BrowserTests</RootNamespace>
+    <AssemblyName>BrowserTests</AssemblyName>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <IsAotCompatible>true</IsAotCompatible>
+    <!-- The test names are listed in code, so nothing is looked up by reflection and the trimmer keeps only what the tests use. -->
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../BrowserTests.Elements/BrowserTests.Elements.csproj" />
+    <Compile Include="../PlatformTests/*.cs" LinkBase="PlatformTests" />
+    <!-- The Lit component the tests mount; the same file the native sample serves. -->
+    <Content Include="../../samples/JsComponents.Elements/js/counter-card.js" Link="wwwroot/app/counter-card.js" />
+  </ItemGroup>
+
+</Project>

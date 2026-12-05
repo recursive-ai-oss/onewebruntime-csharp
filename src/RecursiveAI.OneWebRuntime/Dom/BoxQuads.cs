@@ -59,20 +59,28 @@ public partial class Document
 public partial class Range
 {
     /// <summary>
-    /// Implements <c>getClientRects()</c> (CSSOM View §10): the rectangles of the elements the range selects whole. Text fragments are not
-    /// reported, because the layout provider has no text range query; a range inside one text node gives an empty list.
+    /// Implements <c>getClientRects()</c> (CSSOM View §10.1): the border boxes of the elements the range selects whole and one rectangle per line for the
+    /// characters of its text nodes it covers; a collapsed range inside text gives one rectangle without width. A layout provider that cannot measure text
+    /// reports the selected elements' boxes only.
     /// </summary>
     public virtual partial DOMRectList GetClientRects()
     {
         var rects = new List<DOMRect>();
         if (Ctx.Layout is { } p)
         {
-            foreach (Node n in SelectedElementsAndText())
+            var raw = new List<LayoutRect>();
+            if (p.TryGetRangeClientRects(StartContainer.MNode, (int)StartOffset, EndContainer.MNode, (int)EndOffset, raw))
             {
-                if (n is Element e)
+                foreach (LayoutRect r in raw)
                 {
-                    var raw = new List<LayoutRect>();
-                    p.GetClientRects(e.MNode, raw);
+                    rects.Add(DOMRect.From(r));
+                }
+            }
+            else
+            {
+                foreach (Node n in SelectedElements())
+                {
+                    p.GetClientRects(((Element)n).MNode, raw);
                     foreach (LayoutRect r in raw)
                     {
                         rects.Add(DOMRect.From(r));
@@ -103,8 +111,8 @@ public partial class Range
         return new DOMRect(left, top, right - left, bottom - top);
     }
 
-    // The nodes the range contains entirely, plus the elements that are its start or end container's children between the boundary offsets.
-    private IEnumerable<Node> SelectedElementsAndText()
+    // The elements the range contains entirely, in tree order.
+    private IEnumerable<Node> SelectedElements()
     {
         var root = RangeRoot;
         for (var n = root; !n.IsNull; n = DomAlgorithms.Following(n, root))

@@ -1,0 +1,9 @@
+{
+ "name": "cssom-serialize",
+ "root": ".",
+ "page": "index.html",
+ "viewport": {"width": 400, "height": 300, "dpr": 1},
+ "steps": [
+  {"op": "eval", "label": "serialize", "expr": "window.__r()"}
+ ]
+}

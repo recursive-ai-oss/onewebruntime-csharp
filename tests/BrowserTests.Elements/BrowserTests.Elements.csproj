@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The JavaScript the browser tests use, as a library: the npm packages (resolved at build time, no Node), the app's own modules, and the C#
+       proxies generated from their declarations. The same inputs as the native sample's library, built against the browser backend. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-browser</TargetFramework>
+    <RootNamespace>JsComponents</RootNamespace>
+    <AssemblyName>BrowserTests.Elements</AssemblyName>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsAotCompatible>true</IsAotCompatible>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <OwrBuildTasksAssembly>$(ArtifactsPath)bin/RecursiveAI.OneWebRuntime.Build/$(Configuration.ToLowerInvariant())/RecursiveAI.OneWebRuntime.Build.dll</OwrBuildTasksAssembly>
+    <SamplesDir>$(MSBuildThisFileDirectory)../../samples/JsComponents.Elements/</SamplesDir>
+    <JsPackageLockFile>$(SamplesDir)onewebruntime.lock.json</JsPackageLockFile>
+  </PropertyGroup>
+
+  <Import Project="../../src/RecursiveAI.OneWebRuntime.Build/build/RecursiveAI.OneWebRuntime.Build.props" />
+  <Import Project="../../src/RecursiveAI.OneWebRuntime.Generators/build/RecursiveAI.OneWebRuntime.Generators.props" />
+
+  <ItemGroup>
+    <JsPackage Include="lit" Version="3.3.3" ProxyGenerate="false" />
+    <JsPackage Include="@github/tab-container-element" Version="4.9.0" ProxyNamespace="JsComponents.TabContainer" ProxyFacade="TabContainerExports" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The native sample's own package (its declarations and manifest), shared so both backends see the same element. -->
+    <JsPackageDeclaration Include="$(SamplesDir)js/owr/types/**/*.d.ts" />
+    <JsPackageManifest Include="$(SamplesDir)js/owr/types/**/custom-elements.json" />
+    <JsPackageIndex Include="$(SamplesDir)js/owr/packages.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.Browser/RecursiveAI.OneWebRuntime.Browser.csproj" />
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.Build/RecursiveAI.OneWebRuntime.Build.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.Generators/RecursiveAI.OneWebRuntime.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <Import Project="../../src/RecursiveAI.OneWebRuntime.Build/build/RecursiveAI.OneWebRuntime.Build.targets" />
+
+  <Target Name="AddTabContainerManifest" AfterTargets="_OwrRunNpm" BeforeTargets="OwrResolveJsPackages">
+    <Copy SourceFiles="$(SamplesDir)js/tab-container.custom-elements.json" DestinationFiles="$(OwrNpmOutputDirectory)types/@github/tab-container-element@4.9.0/custom-elements.json" />
+  </Target>
+  <Import Project="../../src/RecursiveAI.OneWebRuntime.Generators/build/RecursiveAI.OneWebRuntime.Generators.targets" />
+</Project>

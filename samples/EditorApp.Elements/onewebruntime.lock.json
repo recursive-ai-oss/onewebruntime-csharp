@@ -1,0 +1,168 @@
+{
+  "lockfileVersion": 1,
+  "roots": {
+    "@codemirror/autocomplete": {
+      "range": "6.20.4",
+      "version": "6.20.4"
+    },
+    "@codemirror/lang-javascript": {
+      "range": "6.2.5",
+      "version": "6.2.5"
+    },
+    "@codemirror/state": {
+      "range": "6.7.6",
+      "version": "6.7.6"
+    },
+    "@codemirror/view": {
+      "range": "6.44.2",
+      "version": "6.44.2"
+    },
+    "codemirror": {
+      "range": "6.0.2",
+      "version": "6.0.2"
+    }
+  },
+  "packages": {
+    "@codemirror/autocomplete@6.20.4": {
+      "resolved": "https://registry.npmjs.org/@codemirror/autocomplete/-/autocomplete-6.20.4.tgz",
+      "integrity": "sha512-yF8RhOf2SXlg00+qtupzLhrglcas61boqaONiNcbPIebHCpJocpqTBA6dyrtUrQO47hqyTdeob/3XnYilT7TaQ==",
+      "dependencies": {
+        "@codemirror/language": "6.13.1",
+        "@codemirror/state": "6.7.6",
+        "@codemirror/view": "6.44.2",
+        "@lezer/common": "1.5.7"
+      }
+    },
+    "@codemirror/commands@6.11.2": {
+      "resolved": "https://registry.npmjs.org/@codemirror/commands/-/commands-6.11.2.tgz",
+      "integrity": "sha512-NbH6Q9lmcXvf9s5/mMJIwL2Hjl2NEdsN/dDlezGnaFOQgNZ59dT7ndKUf21/PIjJacD/Ti2Ifi4TsBkO6WHvsg==",
+      "dependencies": {
+        "@codemirror/language": "6.13.1",
+        "@codemirror/state": "6.7.6",
+        "@codemirror/view": "6.44.2",
+        "@lezer/common": "1.5.7"
+      }
+    },
+    "@codemirror/lang-javascript@6.2.5": {
+      "resolved": "https://registry.npmjs.org/@codemirror/lang-javascript/-/lang-javascript-6.2.5.tgz",
+      "integrity": "sha512-zD4e5mS+50htS7F+TYjBPsiIFGanfVqg4HyUz6WNFikgOPf2BgKlx+TQedI1w6n/IqRBVBbBWmGFdLB/7uxO4A==",
+      "dependencies": {
+        "@codemirror/autocomplete": "6.20.4",
+        "@codemirror/language": "6.13.1",
+        "@codemirror/lint": "6.9.8",
+        "@codemirror/state": "6.7.6",
+        "@codemirror/view": "6.44.2",
+        "@lezer/common": "1.5.7",
+        "@lezer/javascript": "1.5.7"
+      }
+    },
+    "@codemirror/language@6.13.1": {
+      "resolved": "https://registry.npmjs.org/@codemirror/language/-/language-6.13.1.tgz",
+      "integrity": "sha512-zfvU2r3TyylQLMj/te+5CnQ0rSqZi8B1oTCBbQkagcLW4Xc6imab6qN+pEJhsuNOLaJqiRyBXp9UhWA1DhVvDw==",
+      "dependencies": {
+        "@codemirror/state": "6.7.6",
+        "@codemirror/streamparser": "6.0.0",
+        "@codemirror/view": "6.44.2",
+        "@lezer/common": "1.5.7",
+        "@lezer/highlight": "1.2.5",
+        "@lezer/lr": "1.4.13",
+        "style-mod": "4.1.5"
+      }
+    },
+    "@codemirror/lint@6.9.8": {
+      "resolved": "https://registry.npmjs.org/@codemirror/lint/-/lint-6.9.8.tgz",
+      "integrity": "sha512-qNvtcE73xUto/D1RvtgSRI4A1Hg8ekxlvtZpjHpdpisLBnhyu82EUEJMEgaxkjuQCA8vqnrylENWKOsEDCOHcw==",
+      "dependencies": {
+        "@codemirror/state": "6.7.6",
+        "@codemirror/view": "6.44.2",
+        "crelt": "1.0.7"
+      }
+    },
+    "@codemirror/search@6.7.3": {
+      "resolved": "https://registry.npmjs.org/@codemirror/search/-/search-6.7.3.tgz",
+      "integrity": "sha512-pD3bONMUhzkg4+cTpk3mkh3UAveJbZ5fhqPlRhYsP7mgBPEGhyy+8aUvy7Nggsc8MlZMkS1SKGzC7iFGh4YkUw==",
+      "dependencies": {
+        "@codemirror/state": "6.7.6",
+        "@codemirror/view": "6.44.2",
+        "crelt": "1.0.7"
+      }
+    },
+    "@codemirror/state@6.7.6": {
+      "resolved": "https://registry.npmjs.org/@codemirror/state/-/state-6.7.6.tgz",
+      "integrity": "sha512-kAz+AncRtKuIknedxT1bq4XwXv4UowhbkHU1myPrtVb/jZtImWuV5BXzv5vK6i3kYACsdiZiQKFQQ5Mq7elW8w==",
+      "dependencies": {
+        "@marijn/find-cluster-break": "1.0.4"
+      }
+    },
+    "@codemirror/streamparser@6.0.0": {
+      "resolved": "https://registry.npmjs.org/@codemirror/streamparser/-/streamparser-6.0.0.tgz",
+      "integrity": "sha512-JTFPF6xrfjt0mnfGPgzcLiMwYmvIyNaoizp8BYzv8FE8KrT6GBGDZ190rtt+O7Wke3gG/MFHyiY9YGNeimof4w=="
+    },
+    "@codemirror/view@6.44.2": {
+      "resolved": "https://registry.npmjs.org/@codemirror/view/-/view-6.44.2.tgz",
+      "integrity": "sha512-7yxTh7+iCbxIV9QCJAVlkYjWV/TCHD0zmLIaIR3NOb47YpCWwVUuFUnHwkRC3z+8cXNgeJzrCy4QtlR3fVt5kg==",
+      "dependencies": {
+        "@codemirror/state": "6.7.6",
+        "crelt": "1.0.7",
+        "style-mod": "4.1.5",
+        "w3c-keyname": "2.2.8"
+      }
+    },
+    "@lezer/common@1.5.7": {
+      "resolved": "https://registry.npmjs.org/@lezer/common/-/common-1.5.7.tgz",
+      "integrity": "sha512-3+3PN+M/3xSjrlQz8/wBPOl+JYGJ+G37ZszHfnhphFwj41qPUPxsz4WEic3ZyVpL23rX1qefaGqz0lA7jGUqwg=="
+    },
+    "@lezer/highlight@1.2.5": {
+      "resolved": "https://registry.npmjs.org/@lezer/highlight/-/highlight-1.2.5.tgz",
+      "integrity": "sha512-O1GMVKgtf5YspFaRzpmqkVgMtIk2HG9uMAbH6wdAIdNh3TVzCsch/+cRi+6l2//UGDKe6NB9BW3cvuR5ezMQ0w==",
+      "dependencies": {
+        "@lezer/common": "1.5.7"
+      }
+    },
+    "@lezer/javascript@1.5.7": {
+      "resolved": "https://registry.npmjs.org/@lezer/javascript/-/javascript-1.5.7.tgz",
+      "integrity": "sha512-o3Rn+TzKuN25sdILOZFXi8hz4K/ed4OK0I+QrAi7Zzn3tXRBZmfsQrZpLX47ZYK/rZU8Vu4jLkz4SOSYRzBfjw==",
+      "dependencies": {
+        "@lezer/common": "1.5.7",
+        "@lezer/highlight": "1.2.5",
+        "@lezer/lr": "1.4.13"
+      }
+    },
+    "@lezer/lr@1.4.13": {
+      "resolved": "https://registry.npmjs.org/@lezer/lr/-/lr-1.4.13.tgz",
+      "integrity": "sha512-Ez6qF9rXdnR/7hTcA6kHq1uTcPV+17hyUFjiHBVYNi0a81TgbkC0SwiNvxcuUMkvX7phuhTHo+QAXh9L2kjGdg==",
+      "dependencies": {
+        "@lezer/common": "1.5.7"
+      }
+    },
+    "@marijn/find-cluster-break@1.0.4": {
+      "resolved": "https://registry.npmjs.org/@marijn/find-cluster-break/-/find-cluster-break-1.0.4.tgz",
+      "integrity": "sha512-Wy0V7+SGUjnF9/TkiM1hKVDPj7jKXduPNboMVtHTA8dySMURWqfg/JZ9E2Sq8JgSJmkl7k7Qe9FLeMSrSraWmQ=="
+    },
+    "codemirror@6.0.2": {
+      "resolved": "https://registry.npmjs.org/codemirror/-/codemirror-6.0.2.tgz",
+      "integrity": "sha512-VhydHotNW5w1UGK0Qj96BwSk/Zqbp9WbnyK2W/eVMv4QyF41INRGpjUhFJY7/uDNuudSc33a/PKr4iDqRduvHw==",
+      "dependencies": {
+        "@codemirror/autocomplete": "6.20.4",
+        "@codemirror/commands": "6.11.2",
+        "@codemirror/language": "6.13.1",
+        "@codemirror/lint": "6.9.8",
+        "@codemirror/search": "6.7.3",
+        "@codemirror/state": "6.7.6",
+        "@codemirror/view": "6.44.2"
+      }
+    },
+    "crelt@1.0.7": {
+      "resolved": "https://registry.npmjs.org/crelt/-/crelt-1.0.7.tgz",
+      "integrity": "sha512-aK6BbWfhf4U/wCcLHKPJl/xa6VkVstRaPywWtMKGwuOLc/wZTyQYuoxgvZnNsBvv7Kg3YTBQYYBCggcviQczuA=="
+    },
+    "style-mod@4.1.5": {
+      "resolved": "https://registry.npmjs.org/style-mod/-/style-mod-4.1.5.tgz",
+      "integrity": "sha512-WQ2llCZa9sZSkJA+aOwpg5DkfbAXFKGh//t3MRTBeruFiSBC+GXUmbBzrw3bXyboCWAbtCW9InDfBsXrRD/rAg=="
+    },
+    "w3c-keyname@2.2.8": {
+      "resolved": "https://registry.npmjs.org/w3c-keyname/-/w3c-keyname-2.2.8.tgz",
+      "integrity": "sha512-dpojBhNsCNN7T82Tm7k26A6G9ML3NkhDsnw9n/eoxSRlVBB4CEtIQ/KTCLI2Fwf3ataSXRhYFkQi3SlnFwPvPQ=="
+    }
+  }
+}

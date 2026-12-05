@@ -97,6 +97,7 @@ public sealed class HeadlessPage : IDisposable
             ViewportHeight = options.Height,
             DevicePixelRatio = options.DevicePixelRatio,
             StylesheetBytes = u => LoadSync(u, ResourceKind.Style),
+            Scrollbars = options.Scrollbars,
             Canvases = _canvases,
             Fonts = options.Fonts,
             Media = media,

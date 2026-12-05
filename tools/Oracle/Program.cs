@@ -82,7 +82,7 @@ internal static class Program
         Trace trace = Trace.Load(a.Req("--trace"));
         string outDir = a.Req("--out");
         // --engine owr runs the trace on our engine instead of Chrome for Testing.
-        IEngineAdapter engine = a.Opt("--engine") switch { "owr" => new OwrEngineAdapter(), "headless" => new HeadlessEngineAdapter(), _ => await StartChrome(a, ct).ConfigureAwait(false) };
+        IEngineAdapter engine = a.Opt("--engine") switch { "owr" => new OwrEngineAdapter { Scrollbars = OneRender.Layout.ScrollbarMode.Hidden }, "headless" => new HeadlessEngineAdapter { Scrollbars = OneRender.Layout.ScrollbarMode.Hidden }, _ => await StartChrome(a, ct).ConfigureAwait(false) };
         await using IEngineAdapter adapter = engine;
         TraceLog log = await TraceRunner.RunAsync(trace, adapter, outDir, ct).ConfigureAwait(false);
         string file = Path.Combine(outDir, trace.Name + ".log.json");

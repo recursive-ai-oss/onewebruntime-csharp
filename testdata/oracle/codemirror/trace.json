@@ -1,0 +1,269 @@
+{
+  "name": "codemirror",
+  "root": "fixture",
+  "page": "index.html",
+  "viewport": {
+    "width": 800,
+    "height": 760,
+    "dpr": 1
+  },
+  "steps": [
+    {
+      "op": "wait",
+      "until": "window.__ready === true && window.__idle()",
+      "timeoutMs": 15000
+    },
+    {
+      "op": "eval",
+      "label": "mounted",
+      "expr": "window.__facts()"
+    },
+    {
+      "op": "snapshot",
+      "label": "mounted",
+      "observe": {
+        "dom": false,
+        "events": false
+      },
+      "pixels": true
+    },
+    {
+      "op": "click",
+      "x": 200,
+      "y": 70
+    },
+    {
+      "op": "wait",
+      "until": "window.__idle()",
+      "timeoutMs": 8000
+    },
+    {
+      "op": "eval",
+      "label": "caret click",
+      "expr": "window.__facts()"
+    },
+    {
+      "op": "key",
+      "key": "End"
+    },
+    {
+      "op": "key",
+      "key": "Enter"
+    },
+    {
+      "op": "type",
+      "text": "const answer = 42;"
+    },
+    {
+      "op": "wait",
+      "until": "window.__idle()",
+      "timeoutMs": 8000
+    },
+    {
+      "op": "eval",
+      "label": "typed",
+      "expr": "window.__facts()"
+    },
+    {
+      "op": "snapshot",
+      "label": "typed",
+      "observe": {
+        "dom": false,
+        "events": false
+      },
+      "pixels": true
+    },
+    {
+      "op": "key",
+      "key": "ArrowLeft",
+      "modifiers": [
+        "shift"
+      ]
+    },
+    {
+      "op": "key",
+      "key": "ArrowLeft",
+      "modifiers": [
+        "shift"
+      ]
+    },
+    {
+      "op": "key",
+      "key": "ArrowLeft",
+      "modifiers": [
+        "shift"
+      ]
+    },
+    {
+      "op": "wait",
+      "until": "window.__idle()",
+      "timeoutMs": 8000
+    },
+    {
+      "op": "eval",
+      "label": "selected",
+      "expr": "window.__facts()"
+    },
+    {
+      "op": "key",
+      "key": "z",
+      "modifiers": [
+        "control"
+      ]
+    },
+    {
+      "op": "wait",
+      "until": "window.__idle()",
+      "timeoutMs": 8000
+    },
+    {
+      "op": "eval",
+      "label": "undo",
+      "expr": "window.__facts()"
+    },
+    {
+      "op": "key",
+      "key": "y",
+      "modifiers": [
+        "control"
+      ]
+    },
+    {
+      "op": "wait",
+      "until": "window.__idle()",
+      "timeoutMs": 8000
+    },
+    {
+      "op": "eval",
+      "label": "redo",
+      "expr": "window.__facts()"
+    },
+    {
+      "op": "key",
+      "key": "Enter"
+    },
+    {
+      "op": "type",
+      "text": "fun"
+    },
+    {
+      "op": "wait",
+      "until": "window.__facts().main.completion === 'active'",
+      "timeoutMs": 3000
+    },
+    {
+      "op": "wait",
+      "until": "window.__idle()",
+      "timeoutMs": 8000
+    },
+    {
+      "op": "eval",
+      "label": "completion open",
+      "expr": "window.__facts()"
+    },
+    {
+      "op": "key",
+      "key": "Enter"
+    },
+    {
+      "op": "wait",
+      "until": "window.__idle()",
+      "timeoutMs": 8000
+    },
+    {
+      "op": "eval",
+      "label": "completion picked",
+      "expr": "window.__facts()"
+    },
+    {
+      "op": "key",
+      "key": "f",
+      "modifiers": [
+        "control"
+      ]
+    },
+    {
+      "op": "wait",
+      "until": "window.__idle()",
+      "timeoutMs": 8000
+    },
+    {
+      "op": "eval",
+      "label": "search open",
+      "expr": "window.__facts()"
+    },
+    {
+      "op": "type",
+      "text": "item7"
+    },
+    {
+      "op": "key",
+      "key": "Enter"
+    },
+    {
+      "op": "wait",
+      "until": "window.__idle()",
+      "timeoutMs": 8000
+    },
+    {
+      "op": "eval",
+      "label": "search found",
+      "expr": "window.__facts()"
+    },
+    {
+      "op": "snapshot",
+      "label": "search found",
+      "observe": {
+        "dom": false,
+        "events": false
+      },
+      "pixels": true
+    },
+    {
+      "op": "key",
+      "key": "Escape"
+    },
+    {
+      "op": "wait",
+      "until": "window.__idle()",
+      "timeoutMs": 8000
+    },
+    {
+      "op": "eval",
+      "label": "search closed",
+      "expr": "window.__facts()"
+    },
+    {
+      "op": "wheel",
+      "x": 300,
+      "y": 150,
+      "dx": 0,
+      "dy": 1920
+    },
+    {
+      "op": "wait",
+      "until": "window.__idle()",
+      "timeoutMs": 8000
+    },
+    {
+      "op": "eval",
+      "label": "scrolled",
+      "expr": "window.__facts()"
+    },
+    {
+      "op": "click",
+      "x": 160,
+      "y": 150
+    },
+    {
+      "op": "wait",
+      "until": "window.__idle()",
+      "timeoutMs": 8000
+    },
+    {
+      "op": "eval",
+      "label": "caret placed",
+      "expr": "window.__facts()"
+    }
+  ]
+}

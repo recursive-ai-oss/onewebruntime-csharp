@@ -32,7 +32,9 @@ jobs:
         run: dotnet workload install wasm-tools
       - name: Generated sources match the IDL snapshot
         if: runner.os == 'Linux' && matrix.rid == 'linux-x64'
-        run: dotnet run --project tools/IdlGen -c Release -- surface --check
+        run: |
+          dotnet run --project tools/IdlGen -c Release -- surface --check
+          dotnet run --project tools/IdlGen -c Release -- surface --backend browser --src src/RecursiveAI.OneWebRuntime.Browser --check
       - name: Build
         run: dotnet build OneWebRuntime.slnx -c Release
       - name: Test

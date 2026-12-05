@@ -166,6 +166,20 @@ public sealed class HtmlSemanticsScriptTests
     }
 
     [Fact]
+    public void Inline_style_numbers_keep_six_significant_digits_and_zero_lengths_keep_their_unit_in_functions()
+    {
+        string log = Run("""
+            <div id=a></div>
+            <script>
+            a.style.left = '16px'; a.style.top = '892.8125px'; a.style.width = '32.38963984375px'; a.style.height = '1234567px'; a.style.opacity = '0.123456789';
+            a.style.transform = 'translate(0, 0) rotate(0)'; a.style.boxShadow = '0 0 0 red'; a.style.flex = '1 1 0'; a.style.setProperty('--n', '1.23456789');
+            console.log(a.getAttribute('style'));
+            </script>
+            """);
+        Assert.Equal("left: 16px; top: 892.812px; width: 32.3896px; height: 1234567px; opacity: 0.123457; transform: translate(0px, 0px) rotate(0deg); box-shadow: 0px 0px 0px red; flex: 1 1 0px; --n: 1.23456789;", log);
+    }
+
+    [Fact]
     public void Dialog_closedby_reflects_and_defaults_by_modality()
     {
         string log = Run("""

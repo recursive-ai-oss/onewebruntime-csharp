@@ -12,6 +12,7 @@
   <ItemGroup>
     <ProjectReference Include="../../samples/D3App/D3App.csproj" />
     <ProjectReference Include="../../samples/ChartApp/ChartApp.csproj" />
+    <ProjectReference Include="../../samples/EditorApp/EditorApp.csproj" />
     <ProjectReference Include="../../samples/JsComponents/JsComponents.csproj" />
     <ProjectReference Include="../../samples/MaterialApp/MaterialApp.csproj" />
     <ProjectReference Include="../../samples/ReactApp/ReactApp.csproj" />
@@ -19,7 +20,6 @@
     <ProjectReference Include="../../samples/ShoelaceApp/ShoelaceApp.csproj" />
     <ProjectReference Include="../../samples/SvelteApp/SvelteApp.csproj" />
     <ProjectReference Include="../../samples/VueApp/VueApp.csproj" />
-    <ProjectReference Include="../../samples/UtilitiesApp/UtilitiesApp.csproj" />
     <ProjectReference Include="../../samples/UtilitiesApp/UtilitiesApp.csproj" />
     <ProjectReference Include="../../samples/RouterApp/RouterApp.csproj" />
   </ItemGroup>

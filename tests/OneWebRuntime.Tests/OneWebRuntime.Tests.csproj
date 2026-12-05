@@ -10,6 +10,10 @@
     <PackageReference Include="xunit.v3" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The tests both backends run (tests/PlatformTests), compiled here against the engine. -->
+    <Compile Include="../PlatformTests/*.cs" LinkBase="PlatformTests" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime/RecursiveAI.OneWebRuntime.csproj" />
     <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.Layout/RecursiveAI.OneWebRuntime.Layout.csproj" />
   </ItemGroup>

@@ -79,4 +79,4 @@ The feasibility tests in `tests/OneWebRuntime.Tests` build the wrapper contract 
 
 ## Packages
 
-`.Browser` runs the same C# surface over the real DOM in `browser-wasm`; `.Generators` turns TypeScript declarations and custom element manifests into typed proxies ([proxies.md](proxies.md)); `.Build` resolves npm packages at build time ([js-packages.md](js-packages.md)).
+`.Browser` runs the same C# surface over the real DOM in `browser-wasm` ([browser.md](browser.md)); `.Generators` turns TypeScript declarations and custom element manifests into typed proxies ([proxies.md](proxies.md)); `.Build` resolves npm packages at build time ([js-packages.md](js-packages.md)).

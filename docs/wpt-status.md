@@ -385,6 +385,25 @@ Why the rest fails:
   `JsLimitException` for the recursive-construction test, the UTF-16 BOM scripts, module `import.meta.url` with a fragment, blob/data
   module imports in a worker.
 
+## `editing`, `selection` and `input-events` (contenteditable, selection and `beforeinput`)
+
+Run with `oracle wpt run --engine owr --dir editing --dir selection --dir input-events` before and after the editing-host work of the CodeMirror sample
+(`docs/codemirror.md`); the floors are the "after" numbers.
+
+| Directory | files | fully passing before / after | subtests passed before / after | failed after |
+|---|---|---|---|---|
+| editing | 708 | 18 / 21 | 6,215 / 6,359 | 84,317 |
+| selection | 89 + 78 in sub-directories | 58 / 58 | 33,403 / 33,403 | 3,945 across the run |
+| input-events | 34 | 2 / 2 | 107 / 115 | 3,118 |
+
+What fails, by the number of subtests:
+
+- **`document.execCommand`** is not implemented (`PlatformMemberNotImplementedException`): about 13,000 subtests of `editing/other` and most of `editing/run` (which assert the HTML an editing command makes).
+  Editing commands (`bold`, `delete`, `insertParagraph`, ...) and the DOM an editor's own default actions leave behind are a later piece; the typing default action here makes only `insertText`.
+- **Deleting and splitting by key** (`input-events-get-target-ranges-*`, `editing/other` joins of blocks and white-space preservation): Backspace, Delete and Enter in a `contenteditable` host do nothing by default; an editor that handles them itself (CodeMirror) is unaffected.
+- **Selection modification**: `selectAllChildren` and `addRange` offsets in some documents, and the initial selection of a focused host (`selection/contenteditable/initial-selection-on-focus`): focusing an editing host does not place a caret.
+- **`editing/whitespaces`**, **`edit-context`**: need the white-space rewriting of inserted text and `EditContext`, neither of which exists.
+
 
 ## `clipboard-apis` and `html/editing/dnd`
 
