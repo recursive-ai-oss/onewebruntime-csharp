@@ -32,19 +32,19 @@ internal static class ComputedEffectTimingJs
         {
             Delay = m0.IsUndefined ? default(double?) : (double?)Conv.Double(a.Sub("delay"), m0),
             Direction = m1.IsUndefined ? PlaybackDirection.Normal : Conv.Enum<PlaybackDirection>(a.Sub("direction"), m1, PlaybackDirectionExtensions.TryParse, "PlaybackDirection"),
-            Duration = m2.IsUndefined ? new RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue, string>("auto") : JsUnions.U5(a.Sub("duration"), m2),
+            Duration = m2.IsUndefined ? new RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue, string>("auto") : JsUnions.U7(a.Sub("duration"), m2),
             Easing = m3.IsUndefined ? "linear" : Conv.DomString(a.Sub("easing"), m3),
             EndDelay = m4.IsUndefined ? default(double?) : (double?)Conv.Double(a.Sub("endDelay"), m4),
             Fill = m5.IsUndefined ? FillMode.Auto : Conv.Enum<FillMode>(a.Sub("fill"), m5, FillModeExtensions.TryParse, "FillMode"),
             IterationStart = m6.IsUndefined ? (double)0.0 : Conv.Double(a.Sub("iterationStart"), m6),
             Iterations = m7.IsUndefined ? (double)1.0 : Conv.UnrestrictedDouble(a.Sub("iterations"), m7),
             PlaybackRate = m8.IsUndefined ? (double)1.0 : Conv.Double(a.Sub("playbackRate"), m8),
-            ActiveDuration = m9.IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>?) : (RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>?)JsUnions.U6(a.Sub("activeDuration"), m9),
+            ActiveDuration = m9.IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>?) : (RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>?)JsUnions.U1(a.Sub("activeDuration"), m9),
             CurrentIteration = m10.IsUndefined ? default(double?) : (m10.IsNullish ? default(double?) : (double?)Conv.UnrestrictedDouble(a.Sub("currentIteration"), m10)),
-            EndTime = m11.IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>?) : (RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>?)JsUnions.U6(a.Sub("endTime"), m11),
-            LocalTime = m12.IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>?) : (m12.IsNullish ? default(RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>?) : (RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>?)JsUnions.U6(a.Sub("localTime"), m12)),
+            EndTime = m11.IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>?) : (RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>?)JsUnions.U1(a.Sub("endTime"), m11),
+            LocalTime = m12.IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>?) : (m12.IsNullish ? default(RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>?) : (RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>?)JsUnions.U1(a.Sub("localTime"), m12)),
             Progress = m13.IsUndefined ? default(double?) : (m13.IsNullish ? default(double?) : (double?)Conv.Double(a.Sub("progress"), m13)),
-            StartTime = m14.IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>?) : (RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>?)JsUnions.U6(a.Sub("startTime"), m14),
+            StartTime = m14.IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>?) : (RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>?)JsUnions.U1(a.Sub("startTime"), m14),
         };
     }
 
@@ -56,7 +56,7 @@ internal static class ComputedEffectTimingJs
             realm.Js.DefineData(obj, "delay", Out.Number(m0));
         }
         realm.Js.DefineData(obj, "direction", Out.Str(PlaybackDirectionExtensions.ToIdlString(value.Direction)));
-        realm.Js.DefineData(obj, "duration", JsUnions.O5(realm, value.Duration));
+        realm.Js.DefineData(obj, "duration", JsUnions.O7(realm, value.Duration));
         realm.Js.DefineData(obj, "easing", Out.Str(value.Easing));
         if (value.EndDelay is { } m1)
         {
@@ -68,27 +68,39 @@ internal static class ComputedEffectTimingJs
         realm.Js.DefineData(obj, "playbackRate", Out.Number(value.PlaybackRate));
         if (value.ActiveDuration is { } m2)
         {
-            realm.Js.DefineData(obj, "activeDuration", JsUnions.O6(realm, m2));
+            realm.Js.DefineData(obj, "activeDuration", JsUnions.O1(realm, m2));
         }
         if (value.CurrentIteration is { } m3)
         {
             realm.Js.DefineData(obj, "currentIteration", Out.Number(m3));
         }
+        else
+        {
+            realm.Js.DefineData(obj, "currentIteration", JsValue.Null);
+        }
         if (value.EndTime is { } m4)
         {
-            realm.Js.DefineData(obj, "endTime", JsUnions.O6(realm, m4));
+            realm.Js.DefineData(obj, "endTime", JsUnions.O1(realm, m4));
         }
         if (value.LocalTime is { } m5)
         {
-            realm.Js.DefineData(obj, "localTime", JsUnions.O6(realm, m5));
+            realm.Js.DefineData(obj, "localTime", JsUnions.O1(realm, m5));
+        }
+        else
+        {
+            realm.Js.DefineData(obj, "localTime", JsValue.Null);
         }
         if (value.Progress is { } m6)
         {
             realm.Js.DefineData(obj, "progress", Out.Number(m6));
         }
+        else
+        {
+            realm.Js.DefineData(obj, "progress", JsValue.Null);
+        }
         if (value.StartTime is { } m7)
         {
-            realm.Js.DefineData(obj, "startTime", JsUnions.O6(realm, m7));
+            realm.Js.DefineData(obj, "startTime", JsUnions.O1(realm, m7));
         }
         return JsValue.FromObject(obj);
     }

@@ -252,7 +252,7 @@ public sealed class TestHarnessTests
         Assert.Equal(StopReason.Condition, r.Reason);
         Assert.False(page.ReftestWaiting);
         Assert.True(r.ElapsedMilliseconds >= 700);
-        Assert.Equal(FontFaceSetStatus.Loaded, page.Fonts.Status);
+        Assert.Equal(RecursiveAI.OneWebRuntime.Fonts.FontFaceSetLoadStatus.Loaded, page.Fonts.Status);
         OneRender.Image.RgbaImage image = page.Capture();
         // The first pixel is the red square painted after the class was removed.
         string state = page.RunOnLoop(() => page.Script.Realm.Js.ToDisplayString(page.Script.Realm.Js.Evaluate("d.getAttribute('style') + '|' + getComputedStyle(d).backgroundColor", "probe.js")));

@@ -37,6 +37,10 @@ internal static class SanitizerElementNamespaceWithAttributesJs
         {
             realm.Js.DefineData(obj, "namespace", Out.Str(m1));
         }
+        else
+        {
+            realm.Js.DefineData(obj, "namespace", JsValue.Null);
+        }
         if (value.Attributes is { } m2)
         {
             realm.Js.DefineData(obj, "attributes", Out.Array(realm, m2, static (WebRealm r, RecursiveAI.OneWebRuntime.Union<string, SanitizerAttributeNamespace> x) => JsUnions.O20(r, x)));

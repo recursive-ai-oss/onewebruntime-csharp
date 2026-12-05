@@ -30,6 +30,10 @@ public partial class AnimationEvent : global::RecursiveAI.OneWebRuntime.Dom.Even
     public virtual partial string PseudoElement { get; }
     public virtual partial string PseudoElement => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("AnimationEvent.PseudoElement");
 
+    /// <summary>The IDL attribute <c>animation</c> (read-only).</summary>
+    public virtual partial CSSAnimation? Animation { get; }
+    public virtual partial CSSAnimation? Animation => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("AnimationEvent.Animation");
+
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public AnimationEvent(string type, AnimationEventInit? animationEventInitDict) : this()
     {

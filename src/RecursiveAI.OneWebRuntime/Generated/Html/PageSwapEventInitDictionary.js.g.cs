@@ -36,6 +36,10 @@ internal static class PageSwapEventInitJs
         {
             realm.Js.DefineData(obj, "activation", Out.Platform(realm, m0));
         }
+        else
+        {
+            realm.Js.DefineData(obj, "activation", JsValue.Null);
+        }
         return JsValue.FromObject(obj);
     }
 }

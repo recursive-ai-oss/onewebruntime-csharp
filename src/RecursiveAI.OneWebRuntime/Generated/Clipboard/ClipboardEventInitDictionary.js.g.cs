@@ -36,6 +36,10 @@ internal static class ClipboardEventInitJs
         {
             realm.Js.DefineData(obj, "clipboardData", Out.Platform(realm, m0));
         }
+        else
+        {
+            realm.Js.DefineData(obj, "clipboardData", JsValue.Null);
+        }
         return JsValue.FromObject(obj);
     }
 }

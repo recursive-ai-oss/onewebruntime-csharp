@@ -83,6 +83,10 @@ internal static class KeyboardEventInitJs
         {
             realm.Js.DefineData(obj, "view", Out.Platform(realm, m0));
         }
+        else
+        {
+            realm.Js.DefineData(obj, "view", JsValue.Null);
+        }
         realm.Js.DefineData(obj, "which", Out.Number(value.Which));
         realm.Js.DefineData(obj, "altKey", Out.Bool(value.AltKey));
         realm.Js.DefineData(obj, "ctrlKey", Out.Bool(value.CtrlKey));

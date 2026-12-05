@@ -60,5 +60,9 @@ uievents.idl
 pointerevents.idl
 input-events.idl
 pointerlock.idl
+web-animations-2.idl
+css-animations-2.idl
+css-font-loading.idl
+supplements.idl  # members browsers expose beyond the webref extracts
 wai-aria.idl
 css-typed-om.idl

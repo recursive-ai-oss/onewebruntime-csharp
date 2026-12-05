@@ -130,6 +130,7 @@ public sealed partial class ScriptingContext
         global::RecursiveAI.OneWebRuntime.Timing.TimingBindings.Group,
         global::RecursiveAI.OneWebRuntime.Geometry.GeometryBindings.Group,
         global::RecursiveAI.OneWebRuntime.Animations.AnimationsBindings.Group,
+        global::RecursiveAI.OneWebRuntime.Fonts.FontsBindings.Group,
         global::RecursiveAI.OneWebRuntime.Cssom.CssomBindings.Group,
         global::RecursiveAI.OneWebRuntime.Observers.ObserversBindings.Group,
         global::RecursiveAI.OneWebRuntime.Svg.SvgBindings.Group,
@@ -498,6 +499,7 @@ public sealed partial class ScriptingContext
         }
 
         Realm.EnterCall = _ => dom.MakeCurrent();
+        dom.ScriptRealm = Realm;
         Realm.HtmlConstructor = (realm, iface, newTarget) =>
             (dom.CustomElements ?? throw new InvalidOperationException("The document has no event loop."))
                 .ConstructForScript(realm, newTarget, iface.Constructor, global::RecursiveAI.OneWebRuntime.Dom.HtmlInterfaceNames.LocalNamesOf(iface.Name));

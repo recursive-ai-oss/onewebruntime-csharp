@@ -115,6 +115,9 @@ internal sealed partial class DomHost : IDisposable
     /// <summary>The document context ambient on this thread, set by whoever runs script or a task for the document; null outside.</summary>
     internal static DomHost? Current => s_current;
 
+    /// <summary>The ambient document, or the one of the environment a C# caller made current with <see cref="Hosting.ScriptingContext.MakeCurrent"/>.</summary>
+    internal static DomHost? Ambient => s_current ?? Hosting.ScriptingContext.Current?.Dom;
+
     /// <summary>Makes this document the ambient context on the current thread until the result is disposed.</summary>
     internal IDisposable MakeCurrent()
     {

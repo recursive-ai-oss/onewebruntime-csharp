@@ -33,6 +33,10 @@ internal static class SanitizerAttributeNamespaceJs
         {
             realm.Js.DefineData(obj, "namespace", Out.Str(m1));
         }
+        else
+        {
+            realm.Js.DefineData(obj, "namespace", JsValue.Null);
+        }
         return JsValue.FromObject(obj);
     }
 }

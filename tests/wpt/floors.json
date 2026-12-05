@@ -6,6 +6,10 @@
       "filesFullyPassing": 13,
       "subtestsPassed": 1861
     },
+    "css/css-font-loading": {
+      "filesFullyPassing": 11,
+      "subtestsPassed": 32
+    },
     "css/css-properties-values-api": {
       "filesFullyPassing": 14,
       "subtestsPassed": 504
@@ -117,6 +121,14 @@
     "uievents": {
       "filesFullyPassing": 37,
       "subtestsPassed": 111
+    },
+    "web-animations/interfaces": {
+      "filesFullyPassing": 14,
+      "subtestsPassed": 607
+    },
+    "web-animations/timing-model": {
+      "filesFullyPassing": 6,
+      "subtestsPassed": 295
     },
     "webidl": {
       "filesFullyPassing": 19,

@@ -1,4 +1,4 @@
-AnimationEventInit.animation: type CSSAnimation is outside the generated groups
+Animation.trigger: type AnimationTrigger is outside the generated groups
 BoxQuadOptions.relativeTo: type CSSPseudoElement is outside the generated groups
 CSSFontFaceDescriptors.ascent-override: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
 CSSFontFaceDescriptors.descent-override: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
@@ -32,15 +32,13 @@ CanvasRenderingContext2D.drawImage: type VideoFrame is outside the generated gro
 Document.convertPointFromNode: type CSSPseudoElement is outside the generated groups
 Document.convertQuadFromNode: type CSSPseudoElement is outside the generated groups
 Document.convertRectFromNode: type CSSPseudoElement is outside the generated groups
+EffectCallback: callback not emitted, type CSSPseudoElement is outside the generated groups
 Element.convertPointFromNode: type CSSPseudoElement is outside the generated groups
 Element.convertQuadFromNode: type CSSPseudoElement is outside the generated groups
 Element.convertRectFromNode: type CSSPseudoElement is outside the generated groups
 HTMLCanvasElement.getContext: type WebGLRenderingContext is outside the generated groups
 HTMLMediaElement.srcObject: type MediaStream is outside the generated groups
-KeyframeAnimationOptions.rangeEnd: type TimelineRangeOffset is outside the generated groups
-KeyframeAnimationOptions.rangeStart: type TimelineRangeOffset is outside the generated groups
 KeyframeAnimationOptions.trigger: type AnimationTrigger is outside the generated groups
-KeyframeEffectOptions.iterationComposite: type IterationCompositeOperation is outside the generated groups
 MessageEvent.initMessageEvent: type ServiceWorker is outside the generated groups
 MessageEvent.source: type ServiceWorker is outside the generated groups
 MessageEventInit.source: type ServiceWorker is outside the generated groups

@@ -51,14 +51,26 @@ internal static class InputEventInitJs
         {
             realm.Js.DefineData(obj, "view", Out.Platform(realm, m0));
         }
+        else
+        {
+            realm.Js.DefineData(obj, "view", JsValue.Null);
+        }
         realm.Js.DefineData(obj, "which", Out.Number(value.Which));
         if (value.Data is { } m1)
         {
             realm.Js.DefineData(obj, "data", Out.Str(m1));
         }
+        else
+        {
+            realm.Js.DefineData(obj, "data", JsValue.Null);
+        }
         if (value.DataTransfer is { } m2)
         {
             realm.Js.DefineData(obj, "dataTransfer", Out.Platform(realm, m2));
+        }
+        else
+        {
+            realm.Js.DefineData(obj, "dataTransfer", JsValue.Null);
         }
         realm.Js.DefineData(obj, "inputType", Out.Str(value.InputType));
         realm.Js.DefineData(obj, "isComposing", Out.Bool(value.IsComposing));

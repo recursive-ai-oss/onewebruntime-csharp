@@ -38,6 +38,10 @@ internal static class ShadowRootInitJs
         {
             realm.Js.DefineData(obj, "customElementRegistry", Out.Platform(realm, m0));
         }
+        else
+        {
+            realm.Js.DefineData(obj, "customElementRegistry", JsValue.Null);
+        }
         realm.Js.DefineData(obj, "delegatesFocus", Out.Bool(value.DelegatesFocus));
         if (value.Mode is { } m1)
         {

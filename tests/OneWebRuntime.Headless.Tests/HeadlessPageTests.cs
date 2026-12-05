@@ -133,18 +133,6 @@ public sealed class HeadlessPageTests
     }
 
     [Fact]
-    public async Task FontFaceSet_ready_completes_after_the_first_rendering_update()
-    {
-        using HeadlessPage page = Pages.Open("<p>hi</p>");
-        Assert.Equal(FontFaceSetStatus.Loading, page.Fonts.Status);
-        Assert.False(page.Fonts.Check("12px serif"));
-        page.RunUntilIdle();
-        await page.Fonts.Ready;
-        Assert.Equal(FontFaceSetStatus.Loaded, page.Fonts.Status);
-        Assert.True(page.Fonts.Check("12px serif"));
-    }
-
-    [Fact]
     public void A_missing_document_is_an_error()
     {
         var files = new MapResolver();

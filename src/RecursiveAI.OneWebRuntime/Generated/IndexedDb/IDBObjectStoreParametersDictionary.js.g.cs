@@ -30,6 +30,10 @@ internal static class IDBObjectStoreParametersJs
         {
             realm.Js.DefineData(obj, "keyPath", JsUnions.O2(realm, m0));
         }
+        else
+        {
+            realm.Js.DefineData(obj, "keyPath", JsValue.Null);
+        }
         return JsValue.FromObject(obj);
     }
 }

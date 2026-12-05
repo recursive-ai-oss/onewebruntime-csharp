@@ -36,6 +36,10 @@ internal static class TrackEventInitJs
         {
             realm.Js.DefineData(obj, "track", JsUnions.O22(realm, m0));
         }
+        else
+        {
+            realm.Js.DefineData(obj, "track", JsValue.Null);
+        }
         return JsValue.FromObject(obj);
     }
 }

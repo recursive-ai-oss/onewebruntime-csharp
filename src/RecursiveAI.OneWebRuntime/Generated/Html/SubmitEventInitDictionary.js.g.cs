@@ -36,6 +36,10 @@ internal static class SubmitEventInitJs
         {
             realm.Js.DefineData(obj, "submitter", Out.Platform(realm, m0));
         }
+        else
+        {
+            realm.Js.DefineData(obj, "submitter", JsValue.Null);
+        }
         return JsValue.FromObject(obj);
     }
 }

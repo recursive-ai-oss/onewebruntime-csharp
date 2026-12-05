@@ -14,4 +14,6 @@ public partial class AnimationEventInit : global::RecursiveAI.OneWebRuntime.Dom.
     public double ElapsedTime { get; init; } = (double)0.0;
     /// <summary>The dictionary member <c>pseudoElement</c>.</summary>
     public string PseudoElement { get; init; } = "";
+    /// <summary>The dictionary member <c>animation</c>.</summary>
+    public CSSAnimation? Animation { get; init; } = null;
 }

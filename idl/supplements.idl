@@ -1,0 +1,6 @@
+// Not from webref: members that shipping browsers expose and the specifications describe only in prose or in a dictionary.
+// FontFace.stretch is the legacy alias of width (CSS Font Loading 3: FontFaceDescriptors.stretch, "alias for width, sets the same attribute").
+
+partial interface FontFace {
+  attribute CSSOMString stretch;
+};

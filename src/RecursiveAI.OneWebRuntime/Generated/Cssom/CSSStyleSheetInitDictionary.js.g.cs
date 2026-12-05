@@ -31,6 +31,10 @@ internal static class CSSStyleSheetInitJs
         {
             realm.Js.DefineData(obj, "baseURL", Out.Str(m0));
         }
+        else
+        {
+            realm.Js.DefineData(obj, "baseURL", JsValue.Null);
+        }
         realm.Js.DefineData(obj, "disabled", Out.Bool(value.Disabled));
         realm.Js.DefineData(obj, "media", JsUnions.O9(realm, value.Media));
         return JsValue.FromObject(obj);

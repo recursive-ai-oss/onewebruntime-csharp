@@ -23,9 +23,16 @@ internal static class AnimationEffectJs
             Parent = parent,
         });
         created = iface;
+        Binder.Attribute(realm, iface, "parent", self => (((AnimationEffect)self.Target).Parent is { } x1 ? Out.Platform(realm, x1) : JsValue.Null), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "previousSibling", self => (((AnimationEffect)self.Target).PreviousSibling is { } x2 ? Out.Platform(realm, x2) : JsValue.Null), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "nextSibling", self => (((AnimationEffect)self.Target).NextSibling is { } x3 ? Out.Platform(realm, x3) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getTiming", 0, (self, args) => Op_getTiming(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getComputedTiming", 0, (self, args) => Op_getComputedTiming(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "updateTiming", 0, (self, args) => Op_updateTiming(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "before", 0, (self, args) => Op_before(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "after", 0, (self, args) => Op_after(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "replace", 0, (self, args) => Op_replace(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "remove", 0, (self, args) => Op_remove(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
     }
 
@@ -81,6 +88,116 @@ internal static class AnimationEffectJs
             }
             default:
                 throw Binder.TooFew("AnimationEffect.UpdateTiming", "UpdateTiming(OptionalEffectTiming? timing)", 0, n);
+        }
+    }
+
+    private static JsValue Op_before(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (AnimationEffect)self!.Target;
+        int n = args.Length;
+        switch (n)
+        {
+            case 0:
+            {
+            var rest = new System.Collections.Generic.List<AnimationEffect>();
+            for (int i = 0; i < args.Length; i++)
+            {
+                rest.Add(Conv.Interface<AnimationEffect>(new Arg(realm, "AnimationEffect.Before", "Before(params System.Collections.Generic.IReadOnlyList<AnimationEffect> effects)", "effects").Item(i - 0), args[i], AnimationEffectJs.Brand));
+            }
+            target.Before(rest);
+            return JsValue.Undefined;
+            }
+            case >= 1:
+            {
+            var rest = new System.Collections.Generic.List<AnimationEffect>();
+            for (int i = 0; i < args.Length; i++)
+            {
+                rest.Add(Conv.Interface<AnimationEffect>(new Arg(realm, "AnimationEffect.Before", "Before(params System.Collections.Generic.IReadOnlyList<AnimationEffect> effects)", "effects").Item(i - 0), args[i], AnimationEffectJs.Brand));
+            }
+            target.Before(rest);
+            return JsValue.Undefined;
+            }
+            default:
+                throw Binder.TooFew("AnimationEffect.Before", "Before(params System.Collections.Generic.IReadOnlyList<AnimationEffect> effects)", 0, n);
+        }
+    }
+
+    private static JsValue Op_after(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (AnimationEffect)self!.Target;
+        int n = args.Length;
+        switch (n)
+        {
+            case 0:
+            {
+            var rest = new System.Collections.Generic.List<AnimationEffect>();
+            for (int i = 0; i < args.Length; i++)
+            {
+                rest.Add(Conv.Interface<AnimationEffect>(new Arg(realm, "AnimationEffect.After", "After(params System.Collections.Generic.IReadOnlyList<AnimationEffect> effects)", "effects").Item(i - 0), args[i], AnimationEffectJs.Brand));
+            }
+            target.After(rest);
+            return JsValue.Undefined;
+            }
+            case >= 1:
+            {
+            var rest = new System.Collections.Generic.List<AnimationEffect>();
+            for (int i = 0; i < args.Length; i++)
+            {
+                rest.Add(Conv.Interface<AnimationEffect>(new Arg(realm, "AnimationEffect.After", "After(params System.Collections.Generic.IReadOnlyList<AnimationEffect> effects)", "effects").Item(i - 0), args[i], AnimationEffectJs.Brand));
+            }
+            target.After(rest);
+            return JsValue.Undefined;
+            }
+            default:
+                throw Binder.TooFew("AnimationEffect.After", "After(params System.Collections.Generic.IReadOnlyList<AnimationEffect> effects)", 0, n);
+        }
+    }
+
+    private static JsValue Op_replace(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (AnimationEffect)self!.Target;
+        int n = args.Length;
+        switch (n)
+        {
+            case 0:
+            {
+            var rest = new System.Collections.Generic.List<AnimationEffect>();
+            for (int i = 0; i < args.Length; i++)
+            {
+                rest.Add(Conv.Interface<AnimationEffect>(new Arg(realm, "AnimationEffect.Replace", "Replace(params System.Collections.Generic.IReadOnlyList<AnimationEffect> effects)", "effects").Item(i - 0), args[i], AnimationEffectJs.Brand));
+            }
+            target.Replace(rest);
+            return JsValue.Undefined;
+            }
+            case >= 1:
+            {
+            var rest = new System.Collections.Generic.List<AnimationEffect>();
+            for (int i = 0; i < args.Length; i++)
+            {
+                rest.Add(Conv.Interface<AnimationEffect>(new Arg(realm, "AnimationEffect.Replace", "Replace(params System.Collections.Generic.IReadOnlyList<AnimationEffect> effects)", "effects").Item(i - 0), args[i], AnimationEffectJs.Brand));
+            }
+            target.Replace(rest);
+            return JsValue.Undefined;
+            }
+            default:
+                throw Binder.TooFew("AnimationEffect.Replace", "Replace(params System.Collections.Generic.IReadOnlyList<AnimationEffect> effects)", 0, n);
+        }
+    }
+
+    private static JsValue Op_remove(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (AnimationEffect)self!.Target;
+        int n = args.Length;
+        if (n > 0) { n = 0; }
+        switch (n)
+        {
+            case 0:
+            {
+            target.Remove();
+            return JsValue.Undefined;
+            }
+            default:
+                throw Binder.TooFew("AnimationEffect.Remove", "Remove()", 0, n);
         }
     }
 }
