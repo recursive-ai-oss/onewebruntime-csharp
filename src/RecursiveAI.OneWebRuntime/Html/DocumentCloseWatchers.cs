@@ -8,14 +8,6 @@ public partial class Document
     /// <summary>The close watchers of the document, oldest first.</summary>
     internal List<CloseWatcher> CloseWatchers { get; } = [];
 
-    // HTML "process close watchers": the newest watcher gets the request. Returns whether there was one.
-    private bool ProcessCloseWatchers()
-    {
-        if (CloseWatchers.Count == 0)
-        {
-            return false;
-        }
-        CloseWatchers[^1].RequestClose();
-        return true;
-    }
+    // HTML "process close watchers": the newest watcher gets the request.
+    private CloseWatcher? NewestCloseWatcher => CloseWatchers.Count == 0 ? null : CloseWatchers[^1];
 }

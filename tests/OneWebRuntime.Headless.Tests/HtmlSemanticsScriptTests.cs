@@ -77,6 +77,34 @@ public sealed class HtmlSemanticsScriptTests
     }
 
     [Fact]
+    public void CloseWatcher_requestClose_fires_cancel_then_close_and_Escape_asks_the_newest_item_of_the_one_stack()
+    {
+        using HeadlessPage page = Pages.Open("""
+            <!doctype html><body><dialog id=d>x</dialog>
+            <script>
+            const w = new CloseWatcher();
+            w.oncancel = () => console.log('cancel');
+            w.onclose = () => console.log('close');
+            w.requestClose();
+            let refuse = true;
+            const v = new CloseWatcher();
+            v.oncancel = e => { console.log('v-cancel'); if (refuse) { refuse = false; e.preventDefault(); } };
+            v.onclose = () => console.log('v-close');
+            // The dialog opens after the watcher, so a close request goes to the dialog first, then to the watcher.
+            d.showModal();
+            d.onclose = () => console.log('dialog-closed');
+            </script>
+            """);
+        page.RunUntilIdle();
+        for (int i = 0; i < 3; i++)
+        {
+            page.Interact(input => input.PressKey("Escape"));
+            page.RunUntilIdle();
+        }
+        Assert.Equal("cancel|close|dialog-closed|v-cancel|v-cancel|v-close", string.Join("|", page.Console.Select(m => m.Text)));
+    }
+
+    [Fact]
     public void Dialog_closedby_reflects_and_defaults_by_modality()
     {
         string log = Run("""

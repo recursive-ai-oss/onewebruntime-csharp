@@ -121,11 +121,6 @@ public partial class Document
     /// </summary>
     public bool ProcessCloseRequest()
     {
-        // A page's close watchers are asked before the built-in dialogs and popovers: a watcher is created when the page opens its own surface.
-        if (ProcessCloseWatchers())
-        {
-            return true;
-        }
         HTMLDialogElement? dialog = null;
         foreach (var d in OpenDialogs)
         {
@@ -142,6 +137,13 @@ public partial class Document
             {
                 popover = p;
             }
+        }
+        // One stack: page close watchers, dialogs and popovers are ordered by when each was created or shown, and the newest is asked.
+        CloseWatcher? watcher = NewestCloseWatcher;
+        if (watcher is not null && (dialog is null || watcher.Order > dialog.ShowOrder) && (popover is null || watcher.Order > popover.PopoverShowOrder))
+        {
+            watcher.RequestClose();
+            return true;
         }
         if (dialog is not null && (popover is null || dialog.ShowOrder > popover.PopoverShowOrder))
         {

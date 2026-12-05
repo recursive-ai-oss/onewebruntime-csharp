@@ -19,6 +19,9 @@ public partial class CloseWatcher
     private bool _active;
     private bool _runningCancel;
 
+    /// <summary>Position in the document's one stack of things that answer close requests (shared with dialogs and popovers).</summary>
+    internal long Order { get; private set; }
+
     private partial void Construct(CloseWatcherOptions? options)
     {
         DomHost host = DomHost.Ambient ?? throw new InvalidOperationException("No document is current on this thread. Create the watcher inside a task of the document's event loop, or call ScriptingContext.MakeCurrent().");
@@ -30,6 +33,7 @@ public partial class CloseWatcher
             return;
         }
         _active = true;
+        Order = _document.NextShowOrder();
         _document.CloseWatchers.Add(this);
         signal?.AddAlgorithm(Destroy);
     }
