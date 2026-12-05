@@ -785,6 +785,9 @@ internal sealed class StyleHost : MutationHooks, IDisposable
             "marker" => PseudoElementKind.Marker,
             "selection" => PseudoElementKind.Selection,
             "placeholder" => PseudoElementKind.Placeholder,
+            "first-line" => PseudoElementKind.FirstLine,
+            "first-letter" => PseudoElementKind.FirstLetter,
+            "file-selector-button" => PseudoElementKind.FileSelectorButton,
             _ => null,
         };
     }

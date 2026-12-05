@@ -40,7 +40,8 @@ internal static class Forms
         }
         var n = e.MNode;
         var attr = n.GetAttribute("form");
-        if (attr is not null)
+        // HTML §4.10.18.3 "reset the form owner": the form attribute counts only while the element is connected; otherwise the nearest ancestor form.
+        if (attr is not null && n.IsConnected)
         {
             if (attr.Length == 0)
             {

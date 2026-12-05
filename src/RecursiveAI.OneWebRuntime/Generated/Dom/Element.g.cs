@@ -105,6 +105,9 @@ public partial class Element : Node
     /// <summary>The IDL attribute <c>customElementRegistry</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.CustomElementRegistry? CustomElementRegistry { get; }
 
+    /// <summary>The IDL attribute <c>part</c> (read-only).</summary>
+    public virtual partial DOMTokenList Part { get; }
+
     /// <summary>The IDL attribute <c>scrollTop</c>.</summary>
     public virtual partial double ScrollTop { get; set; }
 

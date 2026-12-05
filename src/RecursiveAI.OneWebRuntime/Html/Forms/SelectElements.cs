@@ -105,9 +105,34 @@ public partial class HTMLSelectElement
     // select keeps its own per-option state and has no single index to give.
     internal void PushSelectedIndex()
     {
+        MirrorSelectedness();
         if (!HasAttribute("multiple") && Ctx.CreatedInputLayout is { } layout)
         {
             layout.SetSelectedIndex(MNode, SelectedIndexCore);
+        }
+    }
+
+    // HTML §4.10.10 selectedness is one fact: selectors (:checked, Selectors §14) and the accessibility tree read OneHtml's form state, so what script
+    // set here is mirrored there. Deselections go first so selecting one option does not undo the others' mirror in a different order.
+    private void MirrorSelectedness()
+    {
+        var options = OptionList();
+        NormalizeSelectedness();
+        foreach (var o in options)
+        {
+            if (!o.RawSelected && o.MNode.Checked)
+            {
+                var node = o.MNode;
+                Run(() => node.Checked = false);
+            }
+        }
+        foreach (var o in options)
+        {
+            if (o.RawSelected && !o.MNode.Checked)
+            {
+                var node = o.MNode;
+                Run(() => node.Checked = true);
+            }
         }
     }
 
