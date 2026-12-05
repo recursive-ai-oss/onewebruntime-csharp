@@ -21,7 +21,8 @@
     <!-- From the npm registry, at build time. The declaration packages give the proxies their types. -->
     <JsPackage Include="react" Version="19.3.1" ProxyNamespace="RouterApp.React" ProxyFacade="ReactExports" />
     <JsPackage Include="react-dom" Version="19.3.1" ProxyGenerate="false" />
-    <JsPackage Include="react-router" Version="8.5.3" ProxyNamespace="RouterApp.Router" ProxyFacade="RouterExports" />
+    <!-- react-router declares a data router type and a component with the same export name; the proxies cover the app module, which exports the router as the small interface it needs (js/owr/types). -->
+    <JsPackage Include="react-router" Version="8.5.3" ProxyGenerate="false" />
     <JsPackage Include="@types/react" Version="19.3.1" ProxyGenerate="false" />
     <JsPackage Include="@types/react-dom" Version="19.3.0" ProxyGenerate="false" />
   </ItemGroup>

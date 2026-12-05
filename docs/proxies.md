@@ -141,7 +141,7 @@ Each diagnostic says what was skipped or changed and why. The generator never fa
 | `OWR002` | info | An import that does not resolve to a declaration file. |
 | `OWR003` | info | A type that mapped to `JsValue`, with the reason and the number of uses. |
 | `OWR004` | info | A declaration or member left out, with the reason (computed or symbol-keyed names, unresolvable exports, type limit). |
-| `OWR005` | warning | A name collision resolved by a suffix (`…Members`, `…Arg`). |
+| `OWR005` | info | A name collision resolved by a suffix (`…Members`, `…Arg`). |
 | `OWR006` | warning | `custom-elements.json` could not be read; the elements come from the declarations alone. |
 | `OWR007` | warning | An entry point (`ProxyEntries`) has no declaration file. |
 | `OWR008` | info | An element built from the manifest alone, with no declaration class. |

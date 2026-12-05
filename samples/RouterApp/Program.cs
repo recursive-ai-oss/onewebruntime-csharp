@@ -1,10 +1,10 @@
 using RouterApp;
 
-// A OneApp window hosting a React application from npm.
+// A OneApp window hosting a React application with react-router from npm.
 //
 //   RouterApp                          the window
-//   RouterApp --headless --tour        no window system: mount React, drive the page and print what happened
-//   RouterApp --headless --capture <dir>   the same, writing PNGs of the window at mounted, filled the form, portal shown and the end
+//   RouterApp --headless --tour        no window system: mount the router, drive the page and print what happened
+//   RouterApp --headless --capture <dir>   the same, writing PNGs of the window at mounted, saved the user, searched and back to the long page
 bool headless = args.Contains("--headless");
 string? capture = args.SkipWhile(a => a != "--capture").Skip(1).FirstOrDefault();
 

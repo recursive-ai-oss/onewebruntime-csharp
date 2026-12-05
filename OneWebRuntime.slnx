@@ -36,6 +36,8 @@
     <Project Path="samples/SolidApp/SolidApp.csproj" />
     <Project Path="samples/VueApp.Elements/VueApp.Elements.csproj" />
     <Project Path="samples/VueApp/VueApp.csproj" />
+    <Project Path="samples/RouterApp.Elements/RouterApp.Elements.csproj" />
+    <Project Path="samples/RouterApp/RouterApp.csproj" />
   </Folder>
   <Folder Name="/fuzz/">
     <Project Path="fuzz/OneWebRuntime.Fuzz/OneWebRuntime.Fuzz.csproj" />

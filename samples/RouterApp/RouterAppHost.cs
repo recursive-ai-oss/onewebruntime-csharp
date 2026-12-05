@@ -77,8 +77,11 @@ public sealed class RouterAppHost : IDisposable
         Await(Web.ImportModuleAsync(new Uri(BaseUrl, "app/main.js")));
         Web.RunScript(((AssemblyResolver)Runtime.Resolver).ReadText("app/facts.js"), "facts.js");
         Settle();
+        _unsubscribe = Router.Subscribe(state => RouterChanged?.Invoke(state));
         WaitIdle();
     }
+
+    private Action? _unsubscribe;
 
     /// <summary>Runs the window until the router has finished its navigation: loaders, actions and redirects done and the page rendered.</summary>
     public void WaitIdle()
@@ -87,6 +90,12 @@ public sealed class RouterAppHost : IDisposable
         Pump(() => Web.Script.Engine.ToDisplayString(Web.Script.Engine.Evaluate("window.__router.state.initialized && window.__router.state.navigation.state")) == "idle");
         Settle();
     }
+
+    /// <summary>The page's router through its generated proxy: <c>Navigate</c>, <c>State</c> and <c>Subscribe</c>, with no script values. Valid after <see cref="Mount"/>.</summary>
+    public static RouterApp.Router.AppRouter Router => RouterApp.Router.AppModule.Router;
+
+    /// <summary>Raised on the window's loop after every change of the router's state: a navigation starting, loaders finishing, a new location. Valid after <see cref="Mount"/>.</summary>
+    public event Action<RouterApp.Router.RouterState>? RouterChanged;
 
     /// <summary>What a user can see of the page, as <c>window.__facts()</c> (js/app/facts.js) reports it.</summary>
     public System.Text.Json.Nodes.JsonNode? Facts() =>
@@ -175,6 +184,7 @@ public sealed class RouterAppHost : IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
+        _unsubscribe?.Invoke();
         Runtime.Dispose();
         _host.Dispose();
     }

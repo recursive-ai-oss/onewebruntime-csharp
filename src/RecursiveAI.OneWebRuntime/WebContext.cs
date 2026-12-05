@@ -85,6 +85,14 @@ internal sealed class WebContext
         return new Scope(previous);
     }
 
+    /// <summary>Makes <paramref name="context"/> current and returns the one it replaces, for scopes that cannot hold a disposable (see <see cref="Enter"/>).</summary>
+    internal static WebContext? Swap(WebContext? context)
+    {
+        WebContext? previous = s_current;
+        s_current = context;
+        return previous;
+    }
+
     /// <summary>Counts an operation whose continuation will queue a task (see <see cref="Hosting.HtmlEventLoop.ExternalOperations"/>); call <see cref="QueueTaskEnding"/> from it.</summary>
     internal void BeginExternal() => (Loop as Hosting.HtmlEventLoop)?.BeginExternal();
 
