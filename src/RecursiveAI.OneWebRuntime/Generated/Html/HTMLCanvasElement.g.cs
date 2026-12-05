@@ -30,6 +30,10 @@ public partial class HTMLCanvasElement : HTMLElement
     public virtual partial string ToDataURL(string type, object? quality);
     public virtual partial string ToDataURL(string type, object? quality) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLCanvasElement.ToDataURL");
 
+    /// <summary>The IDL operation <c>toBlob</c>.</summary>
+    public virtual partial void ToBlob(BlobCallback callback, string type, object? quality);
+    public virtual partial void ToBlob(BlobCallback callback, string type, object? quality) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLCanvasElement.ToBlob");
+
     /// <summary>The IDL operation <c>transferControlToOffscreen</c>.</summary>
     public virtual partial OffscreenCanvas TransferControlToOffscreen();
     public virtual partial OffscreenCanvas TransferControlToOffscreen() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLCanvasElement.TransferControlToOffscreen");
@@ -39,4 +43,10 @@ public partial class HTMLCanvasElement : HTMLElement
 
     /// <summary>Overload of <c>toDataURL</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public string ToDataURL(string type) => ToDataURL(type, default(object?));
+
+    /// <summary>Overload of <c>toBlob</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public void ToBlob(BlobCallback callback) => ToBlob(callback, "image/png", default(object?));
+
+    /// <summary>Overload of <c>toBlob</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public void ToBlob(BlobCallback callback, string type) => ToBlob(callback, type, default(object?));
 }

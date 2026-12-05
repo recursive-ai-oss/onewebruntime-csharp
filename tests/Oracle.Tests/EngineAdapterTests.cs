@@ -23,7 +23,7 @@ public sealed class EngineAdapterTests
 
         public ValueTask<ResourceResponse?> ResolveAsync(string pathAndQuery, CancellationToken cancellationToken) =>
             ValueTask.FromResult(_files.TryGetValue(pathAndQuery, out var b)
-                ? new ResourceResponse(200, pathAndQuery.EndsWith(".js", System.StringComparison.Ordinal) ? "text/javascript" : "text/html", Encoding.UTF8.GetBytes(b))
+                ? new ResourceResponse(200, pathAndQuery.EndsWith(".js", System.StringComparison.Ordinal) ? "text/javascript" : "text/html", System.Text.Encoding.UTF8.GetBytes(b))
                 : null);
     }
 

@@ -29,4 +29,8 @@ public partial class DataTransferItem : RecursiveAI.OneWebRuntime.PlatformObject
     /// <summary>The IDL operation <c>getAsString</c>.</summary>
     public virtual partial void GetAsString(FunctionStringCallback? callback);
     public virtual partial void GetAsString(FunctionStringCallback? callback) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DataTransferItem.GetAsString");
+
+    /// <summary>The IDL operation <c>getAsFile</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Files.File? GetAsFile();
+    public virtual partial global::RecursiveAI.OneWebRuntime.Files.File? GetAsFile() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DataTransferItem.GetAsFile");
 }

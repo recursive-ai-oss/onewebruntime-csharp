@@ -26,6 +26,10 @@ public partial class DataTransferItemList : RecursiveAI.OneWebRuntime.PlatformOb
     public virtual partial DataTransferItem? Add(string data, string type);
     public virtual partial DataTransferItem? Add(string data, string type) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DataTransferItemList.Add");
 
+    /// <summary>The IDL operation <c>add</c>.</summary>
+    public virtual partial DataTransferItem? Add(global::RecursiveAI.OneWebRuntime.Files.File data);
+    public virtual partial DataTransferItem? Add(global::RecursiveAI.OneWebRuntime.Files.File data) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DataTransferItemList.Add");
+
     /// <summary>The IDL operation <c>remove</c>.</summary>
     public virtual partial void Remove(uint index);
     public virtual partial void Remove(uint index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DataTransferItemList.Remove");

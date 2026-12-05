@@ -185,7 +185,7 @@ public sealed class ChromeAdapter : IEngineAdapter
 
     internal static async Task<JsonNode> PostAsync(HttpClient http, string url, JsonNode body, CancellationToken ct)
     {
-        using HttpResponseMessage r = await http.PostAsync(url, new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json"), ct).ConfigureAwait(false);
+        using HttpResponseMessage r = await http.PostAsync(url, new StringContent(body.ToJsonString(), System.Text.Encoding.UTF8, "application/json"), ct).ConfigureAwait(false);
         return await ReadAsync(r, url, ct).ConfigureAwait(false);
     }
 

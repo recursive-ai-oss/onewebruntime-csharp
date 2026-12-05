@@ -44,7 +44,7 @@ internal sealed class FakeRegistry : IPackageSource
             all["package.json"] = sb.ToString();
         }
 
-        byte[] tgz = MakeTarball(all.Select(kv => (kv.Key, Encoding.UTF8.GetBytes(kv.Value))));
+        byte[] tgz = MakeTarball(all.Select(kv => (kv.Key, System.Text.Encoding.UTF8.GetBytes(kv.Value))));
         AddRaw(name, version, tgz, deps, optional, peers, optionalPeers, platformRestricted);
     }
 

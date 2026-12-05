@@ -20,6 +20,8 @@ public partial class NavigateEventInit : global::RecursiveAI.OneWebRuntime.Dom.E
     public bool HashChange { get; init; } = false;
     /// <summary>The dictionary member <c>signal</c> (required).</summary>
     public required global::RecursiveAI.OneWebRuntime.Dom.AbortSignal Signal { get; init; }
+    /// <summary>The dictionary member <c>formData</c>.</summary>
+    public global::RecursiveAI.OneWebRuntime.Fetch.FormData? FormData { get; init; } = null;
     /// <summary>The dictionary member <c>downloadRequest</c>.</summary>
     public string? DownloadRequest { get; init; } = null;
     /// <summary>The dictionary member <c>info</c>.</summary>

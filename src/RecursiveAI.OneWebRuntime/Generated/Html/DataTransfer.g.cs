@@ -35,6 +35,10 @@ public partial class DataTransfer : RecursiveAI.OneWebRuntime.PlatformObject
     public virtual partial System.Collections.Generic.IReadOnlyList<string> Types { get; }
     public virtual partial System.Collections.Generic.IReadOnlyList<string> Types => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DataTransfer.Types");
 
+    /// <summary>The IDL attribute <c>files</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Files.FileList Files { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.Files.FileList Files => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DataTransfer.Files");
+
     /// <summary>The IDL operation <c>setDragImage</c>.</summary>
     public virtual partial void SetDragImage(global::RecursiveAI.OneWebRuntime.Dom.Element image, int x, int y);
     public virtual partial void SetDragImage(global::RecursiveAI.OneWebRuntime.Dom.Element image, int x, int y) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DataTransfer.SetDragImage");

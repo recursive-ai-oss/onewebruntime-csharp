@@ -15,3 +15,8 @@ css-animations.idl
 css-properties-values-api.idl
 css-fonts-5.idl
 cssom-view.idl
+url.idl
+encoding.idl
+streams.idl
+FileAPI.idl
+xhr.idl
