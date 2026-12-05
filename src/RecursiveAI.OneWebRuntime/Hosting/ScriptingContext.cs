@@ -83,7 +83,21 @@ public sealed class ScriptingContext
     }
 
     // HTML "fetch a single module script" for type css: the module's default export is one constructed style sheet made from the text.
-    private JsValue MakeCssModule(JsRealm realm, string text, Uri url) => Realm.Wrap(MakeCssModuleSheet(text, url));
+    private JsValue MakeCssModule(JsRealm realm, string text, Uri url)
+    {
+        Cssom.CSSStyleSheet sheet = MakeCssModuleSheet(text, url);
+        try
+        {
+            return Realm.Wrap(sheet);
+        }
+        catch (InvalidOperationException)
+        {
+            // The realm has no bindings for the CSSOM group installed: keep the plain object with the text, as before the CSSOM existed.
+            JsObject placeholder = realm.NewObject();
+            realm.DefineData(placeholder, "cssText", JsValue.FromString(text));
+            return JsValue.FromObject(placeholder);
+        }
+    }
 
     internal Cssom.CSSStyleSheet MakeCssModuleSheet(string text, Uri url)
     {

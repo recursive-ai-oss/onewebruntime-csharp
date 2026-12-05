@@ -496,6 +496,19 @@ public sealed class CssomTests
     // ---- CSS modules ----
 
     [Fact]
+    public void A_css_module_import_from_script_yields_a_wrapped_constructed_sheet_once_per_module()
+    {
+        var resolver = new TestResolver().Add("https://app.test/a.css", "p { color: red }", "text/css");
+        var f = new Fixture(resolver: resolver);
+        f.Env.Script("""
+            Promise.all([import('./a.css', { with: { type: 'css' } }), import('./a.css', { with: { type: 'css' } })])
+              .then(([a, b]) => log('same', a.default === b.default, typeof a.default), e => log('err', String(e).slice(0, 300)));
+            """, "https://app.test/main.js");
+        f.Env.Run();
+        Assert.Equal(["same true object"], f.Env.Log);
+    }
+
+    [Fact]
     public void A_css_module_import_gives_a_constructed_sheet()
     {
         var resolver = new TestResolver().Add("https://app.test/a.css", "p { color: red }", "text/css");
