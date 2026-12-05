@@ -84,3 +84,33 @@ The sample (`samples/VueApp`) names `vue` 3.5.47 in a `<JsPackage>` item; the bu
 - **Chrome for Testing and chromedriver**, pinned by version and SHA-256 in `fetch-chrome.sh`, run as black boxes (the Chrome licence terms and the third-party notices shipped with the download apply).
 - **web-platform-tests**, at the revision pinned in `fetch-wpt.sh`, under the 3-Clause BSD License (`LICENSE.md` in the checkout; Copyright web-platform-tests contributors). Test files run on the engine; none is copied into this repository except the four unmodified harness files in `testdata/wpt-resources/` (testharness.js, testharnessreport.js, testdriver.js, testdriver-actions.js, with their `LICENSE.md`), which the headless host's tests run.
 - **Fonts** listed with URLs and SHA-256 in `fonts.tsv`: Liberation 2.1.5 (SIL Open Font License 1.1), Carlito and Caladea (SIL Open Font License 1.1), Noto Sans Symbols 2 (SIL Open Font License 1.1). Used only so Chrome lays text out with the same fonts as our renderer.
+
+## npm packages the React sample runs (`samples/ReactApp.Elements/`)
+
+These packages are not in the repository: the sample's build fetches them from the npm registry at the versions and integrity values in `samples/ReactApp.Elements/onewebruntime.lock.json` and embeds the converted modules in the sample's assembly. They are inputs to the sample and are not part of the library's packages.
+
+- **react**, **react-dom** (19.3.1) and **scheduler** (0.28.0): MIT License, Copyright (c) Meta Platforms, Inc. and affiliates.
+- **@types/react** (19.3.1) and **@types/react-dom** (19.3.0): MIT License, Copyright (c) Microsoft Corporation. The proxy generator reads their declarations at build time.
+- **csstype** (3.2.4): MIT License, Copyright (c) 2017-2018 Fredrik Nicol.
+
+```text
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

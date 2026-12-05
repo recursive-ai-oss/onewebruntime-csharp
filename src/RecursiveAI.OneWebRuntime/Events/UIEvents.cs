@@ -393,7 +393,7 @@ public partial class MouseEvent
     public virtual partial ushort Buttons => Mouse.Buttons;
 
     /// <summary>Implements <c>relatedTarget</c>: retargeted for the current listener by the dispatcher.</summary>
-    public virtual partial EventTarget? RelatedTarget => Resolve(((H.MouseEvent)Inner).RelatedTarget, Host) ?? (Inner.IsDispatching ? null : _related);
+    public virtual partial EventTarget? RelatedTarget => Resolve(((H.MouseEvent)Inner).RelatedTarget, Host) ?? (Host is null ? _related : null); // DOM §2.9 dispatch, "clearTargets": once dispatched, only the dispatcher's value stands
 
     /// <summary>Implements <c>pageX</c> (CSSOM View §9): the client position plus the viewport's scroll offset.</summary>
     public virtual partial double PageX => Coord(Mouse.ClientX + (Host?.Services.Provider?.ViewportScrollX ?? 0));
@@ -801,7 +801,7 @@ public partial class FocusEvent
     }
 
     /// <summary>Implements <c>relatedTarget</c>: the element losing or gaining focus, retargeted for the current listener.</summary>
-    public virtual partial EventTarget? RelatedTarget => Resolve(((H.FocusEvent)Inner).RelatedTarget, Host) ?? (Inner.IsDispatching ? null : _related);
+    public virtual partial EventTarget? RelatedTarget => Resolve(((H.FocusEvent)Inner).RelatedTarget, Host) ?? (Host is null ? _related : null); // DOM §2.9 dispatch, "clearTargets": once dispatched, only the dispatcher's value stands
 }
 
 /// <summary>The behaviour of <c>CompositionEvent</c> (UI Events §3.6).</summary>

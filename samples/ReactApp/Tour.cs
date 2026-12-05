@@ -9,10 +9,21 @@ public static class Tour
     /// <summary>Runs the tour and returns what it saw, one <c>label: json</c> line per observation.</summary>
     /// <param name="app">A mounted app.</param>
     /// <param name="sink">Called with each line as it is made.</param>
-    public static IReadOnlyList<string> Run(ReactAppHost app, Action<string>? sink = null)
+    /// <param name="captureDirectory">When set, a PNG of the window is written there at the steps the Chrome trace takes pixel snapshots at.</param>
+    public static IReadOnlyList<string> Run(ReactAppHost app, Action<string>? sink = null, string? captureDirectory = null)
     {
         var seen = new List<string>();
-        void Note(string step) { string line = step + ": " + app.Facts()!.ToJsonString(); seen.Add(line); sink?.Invoke(line); }
+        void Note(string step)
+        {
+            string line = step + ": " + app.Facts()!.ToJsonString();
+            seen.Add(line);
+            sink?.Invoke(line);
+            if (captureDirectory is not null && step is "mounted" or "filled the form" or "portal shown" or "pointer and theme")
+            {
+                Directory.CreateDirectory(captureDirectory);
+                app.Capture().SavePng(Path.Combine(captureDirectory, (step == "pointer and theme" ? "final" : step.Replace(' ', '-')) + ".png"));
+            }
+        }
         Document doc = app.Web.Document;
         Element El(string selector) => doc.QuerySelector(selector) ?? throw new InvalidOperationException("No element matches " + selector);
         Note("mounted");

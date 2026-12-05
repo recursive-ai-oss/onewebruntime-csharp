@@ -64,7 +64,7 @@ function TodoList({ onEvent }) {
       h("input", {
         id: "todo-text", ref: inputRef, type: "text", placeholder: "New todo", value: text,
         onChange: e => setText(e.target.value),
-        onKeyDown: e => { onEvent("keydown:" + e.key); if (e.key === "Enter") add(); },
+        onKeyDown: e => { if (e.key === "Enter") { onEvent("keydown:Enter"); add(); } },
         onFocus: () => onEvent("focus:todo-text"), onBlur: () => onEvent("blur:todo-text"),
       }),
       h("button", { type: "button", id: "todo-add", onClick: add }, "Add")),

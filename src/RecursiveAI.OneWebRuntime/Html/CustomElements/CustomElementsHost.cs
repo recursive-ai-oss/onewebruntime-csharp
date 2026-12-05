@@ -57,6 +57,8 @@ internal sealed partial class CustomElementsHost
         };
         Core.ExceptionReporter = ex => ExceptionReporter(ex);
         Core.Defined = OnDefined;
+        // HTML §13.2.6.4.4: the parser leaves a declarative template alone when the host's definition disables shadow roots.
+        document.CustomElementDisablesShadow = name => Core.Get(name)?.DisableShadow ?? false;
     }
 
     /// <summary>The mutable document.</summary>
