@@ -21,23 +21,18 @@ public partial class CustomElementRegistry : RecursiveAI.OneWebRuntime.PlatformO
 
     /// <summary>The IDL operation <c>define</c>.</summary>
     public virtual partial void Define(string name, CustomElementConstructor constructor, ElementDefinitionOptions? options);
-    public virtual partial void Define(string name, CustomElementConstructor constructor, ElementDefinitionOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CustomElementRegistry.Define");
 
     /// <summary>The IDL operation <c>get</c>.</summary>
     public virtual partial CustomElementConstructor? Get(string name);
-    public virtual partial CustomElementConstructor? Get(string name) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CustomElementRegistry.Get");
 
     /// <summary>The IDL operation <c>getName</c>.</summary>
     public virtual partial string? GetName(CustomElementConstructor constructor);
-    public virtual partial string? GetName(CustomElementConstructor constructor) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CustomElementRegistry.GetName");
 
     /// <summary>The IDL operation <c>whenDefined</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<CustomElementConstructor> WhenDefined(string name);
-    public virtual partial System.Threading.Tasks.Task<CustomElementConstructor> WhenDefined(string name) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CustomElementRegistry.WhenDefined");
 
     /// <summary>The IDL operation <c>upgrade</c>.</summary>
     public virtual partial void Upgrade(global::RecursiveAI.OneWebRuntime.Dom.Node root);
-    public virtual partial void Upgrade(global::RecursiveAI.OneWebRuntime.Dom.Node root) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CustomElementRegistry.Upgrade");
 
     /// <summary>The IDL operation <c>initialize</c>.</summary>
     public virtual partial void Initialize(global::RecursiveAI.OneWebRuntime.Dom.Node root);
