@@ -408,6 +408,12 @@ public partial class HTMLElement
         {
             // The renderer owns focus and the caret of the text control that takes it, so focus moves through it; it fires the same events.
             var before = OneFocus.FocusedElement(Ctx.Document);
+            if (focusVisible is null && !autofocus && !before.IsNull && Ctx.Wrap(before) is Element previous)
+            {
+                // Selectors 4 §:focus-visible heuristics: script focus shows the ring when the element that had focus showed it or the new one takes
+                // text input; a press that focused a button (no ring) followed by script focus shows none. The renderer alone cannot know what script did.
+                focusVisible = this is HTMLInputElement or HTMLTextAreaElement || this is HTMLElement { IsContentEditable: true } || previous.Matches(":focus-visible");
+            }
             input.Focus(MNode, preventScroll, focusVisible);
             var after = OneFocus.FocusedElement(Ctx.Document);
             if (after.IsNull && MNode.IsShadowHost && MNode.ShadowRoot.DelegatesFocus

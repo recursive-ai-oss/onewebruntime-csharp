@@ -82,6 +82,44 @@ public sealed class HeadlessPageTests
         Assert.Equal("input:50", Log(page));
     }
 
+    [Fact(Skip = "The renderer updates its focused element after it fires blur and focusout; Chrome updates it before.")]
+    public void During_blur_and_focusout_the_old_element_no_longer_matches_focus_after_a_key_move()
+    {
+        // Material's text field decides it is focused by asking its input whether it matches :focus when focusin or focusout arrives.
+        const string html = "<input id=a style='position:absolute;left:10px;top:10px'><input id=b style='position:absolute;left:10px;top:50px'><script>" +
+            "const a = document.getElementById('a'), b = document.getElementById('b');" +
+            "for (const t of ['blur', 'focusout']) a.addEventListener(t, () => console.log(t + ':' + a.matches(':focus') + ':' + (document.activeElement === a)));" +
+            "a.focus();</script>";
+        using HeadlessPage page = Pages.Open(html);
+        page.Interact(i => i.PressKey("Tab"));
+        Assert.Equal("blur:false:false,focusout:false:false", Log(page));
+    }
+
+    [Fact(Skip = "The renderer updates its focused element after it fires blur and focusout; Chrome updates it before.")]
+    public void During_blur_and_focusout_the_old_element_no_longer_matches_focus_after_a_script_move()
+    {
+        const string html = "<input id=a><input id=b><script>" +
+            "const a = document.getElementById('a'), b = document.getElementById('b');" +
+            "for (const t of ['blur', 'focusout']) a.addEventListener(t, () => console.log(t + ':' + a.matches(':focus') + ':' + (document.activeElement === a)));" +
+            "a.focus(); setTimeout(() => b.focus(), 0);</script>";
+        using HeadlessPage page = Pages.Open(html);
+        page.RunUntilIdle();
+        Assert.Equal("blur:false:false,focusout:false:false", Log(page));
+    }
+
+    [Fact(Skip = "The renderer keeps :focus-visible in its own state and does not write MutableDocument.FocusVisible, so script sees the default (true) after a pointer press.")]
+    public void Script_focus_after_a_pointer_press_and_after_a_key_follow_the_focus_visible_heuristic()
+    {
+        const string html = "<button id=a style='position:absolute;left:10px;top:10px;width:80px;height:30px'>a</button><button id=b style='position:absolute;left:10px;top:60px;width:80px;height:30px'>b</button><dialog id=d style='margin:0'><button id=c>c</button></dialog><script>" +
+            "const q = id => document.getElementById(id);" +
+            "q('a').addEventListener('focus', () => console.log('a focus:' + q('a').matches(':focus-visible')));q('a').addEventListener('click', () => { console.log('a click:' + q('a').matches(':focus-visible') + q('a').matches(':focus')); setTimeout(() => console.log('a later:' + q('a').matches(':focus-visible')), 0); q('b').focus(); console.log('after pointer:' + q('b').matches(':focus-visible')); });" +
+            "q('b').addEventListener('keydown', e => { if (e.key === 'x') { q('d').showModal(); console.log('dialog after key:' + document.activeElement.id + ':' + q('c').matches(':focus-visible')); } });</script>";
+        using HeadlessPage page = Pages.Open(html);
+        page.Interact(i => i.ClickAt(20, 20));
+        page.RunUntilIdle(0);
+        Assert.Equal("after pointer:false", Log(page));
+    }
+
     [Fact]
     public void Unforgeable_members_of_a_base_interface_are_own_properties_of_derived_instances()
     {

@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Xunit;
 
@@ -186,5 +187,172 @@ setTimeout(() => console.log('state', pseudo.playState, pseudo.effect.target ===
             p.RunUntilIdle(0);
         }
         Assert.Equal("state running true ::before|pseudo finished", string.Join("|", p.Console.Select(m => m.Text)));
+    }
+
+    [Fact]
+    public void A_pseudo_element_surface_is_painted_after_its_animations_end()
+    {
+        // The shape of Material's dialog container: a surface drawn by ::before, faded in and grown by two animations without fill.
+        using HeadlessPage p = Pages.Open("<!doctype html><body style='margin:0'><style>#c{position:relative;width:100px;height:100px;overflow:hidden}#c::before{content:'';position:absolute;inset:0;background:#00ff00}</style><div id=c></div><script>" + @"
+const c = document.getElementById('c');
+Promise.all([
+  c.animate([{opacity: 0}, {opacity: 1}], {duration: 50, easing: 'linear', pseudoElement: '::before'}),
+  c.animate([{height: '35%'}, {height: '100%'}], {duration: 500, easing: 'linear', pseudoElement: '::before'}),
+].map(a => a.finished)).then(() => console.log('done'));" + "</script>");
+        for (int i = 0; i < 60; i++)
+        {
+            p.AdvanceTime(16);
+            p.RenderingUpdate();
+            p.RunUntilIdle(0);
+        }
+        Assert.Equal("done", string.Join("|", p.Console.Select(m => m.Text)));
+        OneRender.Image.RgbaImage image = p.Capture();
+        int o = ((90 * image.Width) + 50) * 4;
+        Assert.Equal(new byte[] { 0, 255, 0 }, image.Pixels.AsSpan(o, 3).ToArray());
+    }
+
+    [Theory(Skip = "The renderer has no top layer yet: a modal dialog paints under a positioned, z-indexed sibling (the scrim of Material's dialog).")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_modal_dialog_paints_above_a_positioned_sibling_with_a_z_index(bool inShadowRoot)
+    {
+        // Material's scrim is a fixed, z-index 1 sibling of the dialog; the dialog is in the top layer, so it covers the scrim.
+        string markup = "<style>dialog{border:0;padding:0;margin:0;width:100px;height:100px;background:#00ff00;position:fixed;left:50px;top:50px}.scrim{position:fixed;inset:0;background:#000;z-index:1}dialog::backdrop{background:none}</style><div class=scrim></div><dialog id=d></dialog>";
+        string setup = inShadowRoot
+            ? "const h = document.getElementById('h').attachShadow({mode: 'open'}); h.innerHTML = '" + markup + "'; h.getElementById('d').showModal();"
+            : "document.getElementById('d').showModal();";
+        string body = inShadowRoot ? "<div id=h></div>" : markup;
+        using HeadlessPage p = Pages.Open("<!doctype html><body style='margin:0'>" + body + "<script>" + setup + "</script>");
+        p.RunUntilIdle(0);
+        p.RenderingUpdate();
+        OneRender.Image.RgbaImage image = p.Capture();
+        int o = ((100 * image.Width) + 100) * 4;
+        Assert.Equal(new byte[] { 0, 255, 0 }, image.Pixels.AsSpan(o, 3).ToArray());
+    }
+
+    [Theory(Skip = "The renderer does not take width and height of an svg rect from CSS (SVG 2 geometry properties); Material's checkbox mark is made that way.")]
+    [InlineData("<rect style='width:20px;height:20px;fill:#00ff00'/>", "css width and height on an svg rect")]
+    [InlineData("<rect width='20' height='20' style='fill:#00ff00;transform:scaleY(-1) translate(0px,-20px)'/>", "css transform on an svg rect")]
+    [InlineData("<rect style='width:10px;height:20px;fill:#00ff00;transform:translate(5px,0px) rotate(0deg)'/>", "css geometry with a transform")]
+    public void An_svg_rect_is_painted_by_its_css_geometry_and_transform(string rect, string what)
+    {
+        using HeadlessPage p = Pages.Open("<!doctype html><body style='margin:0'><svg width=40 height=40 viewBox='0 0 40 40' style='display:block'>" + rect + "</svg>");
+        p.RunUntilIdle(0);
+        OneRender.Image.RgbaImage image = p.Capture();
+        int o = ((10 * image.Width) + 10) * 4;
+        Assert.True(image.Pixels[o + 1] == 255 && image.Pixels[o] == 0, what);
+    }
+
+    [Fact]
+    public void A_transform_scale_given_as_a_percentage_scales_the_box()
+    {
+        // CSS Transforms 2: scaleX(50%) is scaleX(0.5); Material's linear progress bar is drawn this way.
+        using HeadlessPage p = Pages.Open("<!doctype html><body style='margin:0'><div style='width:100px;height:20px;background:#00ff00;transform:scaleX(50%);transform-origin:0 0'></div>");
+        p.RunUntilIdle(0);
+        OneRender.Image.RgbaImage image = p.Capture();
+        int left = ((10 * image.Width) + 25) * 4, right = ((10 * image.Width) + 75) * 4;
+        Assert.Equal(255, image.Pixels[left + 1]);
+        Assert.NotEqual(255, image.Pixels[right]);
+    }
+
+    [Theory(Skip = "A transition or script change to a transform given with percentages (scaleX(50%)) does not end at the new value in the renderer; Material's linear progress bar sets its width this way.")]
+    [InlineData("scaleX(50%)", "none")]
+    [InlineData("scaleX(0.5)", "none")]
+    [InlineData("scaleX(50%)", "scaleX(100%)")]
+    [InlineData("scaleX(0.5)", "none", "none")]
+    public void A_transform_set_by_script_after_the_first_frame_with_a_transition_ends_at_the_new_value(string to, string from, string transition = "transform 250ms linear")
+    {
+        using HeadlessPage p = Pages.Open("<!doctype html><body style='margin:0'><div id=b style='width:100px;height:20px;background:#00ff00;transform-origin:0 0;transition:" + transition + ";transform:" + from + "'></div><script>requestAnimationFrame(() => requestAnimationFrame(() => { document.getElementById('b').style.transform = '" + to + "'; }));</script>");
+        for (int i = 0; i < 40; i++)
+        {
+            p.AdvanceTime(16);
+            p.RenderingUpdate();
+        }
+        OneRender.Image.RgbaImage image = p.Capture();
+        int right = ((10 * image.Width) + 75) * 4;
+        Assert.NotEqual(0, image.Pixels[right]);
+    }
+
+    [Theory]
+    [InlineData("transform", "scaleX(0.5)")]
+    [InlineData("width", "50px")]
+    public void A_style_property_set_by_script_after_the_first_frame_changes_the_capture(string property, string value)
+    {
+        using HeadlessPage p = Pages.Open("<!doctype html><body style='margin:0'><div id=b style='width:100px;height:20px;background:#00ff00;transform-origin:0 0'></div><script>requestAnimationFrame(() => requestAnimationFrame(() => { document.getElementById('b').style." + property + " = '" + value + "'; console.log(Math.round(document.getElementById('b').getBoundingClientRect().width) + ',' + Math.round(document.getElementById('b').getBoundingClientRect().left)); }));</script>");
+        for (int i = 0; i < 10; i++)
+        {
+            p.AdvanceTime(16);
+            p.RenderingUpdate();
+        }
+        OneRender.Image.RgbaImage image = p.Capture();
+        int right = ((10 * image.Width) + 75) * 4;
+        Assert.True(image.Pixels[right + 1] != 255 || image.Pixels[right] != 0, string.Join("|", p.Console.Select(m => m.Text)));
+    }
+
+    [Theory]
+    [InlineData("position:relative;z-index:1", false)]
+    [InlineData("position:relative;z-index:1", true)]
+    public void A_negative_z_index_child_paints_above_the_background_of_its_z_indexed_parent_stacking_context(string parentStyle, bool inShadowRoot)
+    {
+        // Material's tab indicator: absolutely positioned, z-index -1, in a tab that has position relative and z-index 1, on a page with a background.
+        string inner = "<div style='" + parentStyle + ";width:60px;height:40px;display:inline-flex'><div style='position:absolute;z-index:-1;left:0;right:0;bottom:0;height:10px;background:#00ff00'></div></div>";
+        string body = inShadowRoot ? "<div id=h></div><script>document.getElementById('h').attachShadow({mode: 'open'}).innerHTML = \"" + inner.Replace("\"", "'") + "\";</script>" : inner;
+        using HeadlessPage p = Pages.Open("<!doctype html><body style='margin:0;background:#ffffff'>" + body);
+        p.RunUntilIdle(0);
+        OneRender.Image.RgbaImage image = p.Capture();
+        int o = ((35 * image.Width) + 30) * 4;
+        Assert.Equal(new byte[] { 0, 255, 0 }, image.Pixels.AsSpan(o, 3).ToArray());
+    }
+
+    [Theory]
+    [InlineData("translateX(-30px) scaleX(0.5)", "none")]
+    [InlineData("none", "translateX(0px)")]
+    public void A_transform_animation_to_none_leaves_the_element_painted_in_place(string from, string to)
+    {
+        // Material's tab indicator slides from the previous tab with a transform animation that ends at none (no fill).
+        using HeadlessPage p = Pages.Open("<!doctype html><body style='margin:0;background:#ffffff'><div style='position:relative;width:60px;height:40px'><div id=i style='position:absolute;left:0;right:0;bottom:0;height:10px;background:#00ff00;transform-origin:bottom left'></div></div><script>" +
+            "requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById('i').animate([{transform: '" + from + "'}, {transform: '" + to + "'}], {duration: 250, easing: 'cubic-bezier(0.05, 0.7, 0.1, 1)'}).finished.then(() => console.log('finished'))));</script>");
+        for (int i = 0; i < 60; i++)
+        {
+            p.AdvanceTime(16);
+            p.RenderingUpdate();
+            p.RunUntilIdle(0);
+        }
+        Assert.Equal("finished", string.Join("|", p.Console.Select(m => m.Text)));
+        OneRender.Image.RgbaImage image = p.Capture();
+        int o = ((35 * image.Width) + 50) * 4;
+        Assert.Equal(new byte[] { 0, 255, 0 }, image.Pixels.AsSpan(o, 3).ToArray());
+    }
+
+    [Theory]
+    [InlineData("inset:auto 0 0 0;height:10px;opacity:1;transform-origin:bottom left")]
+    [InlineData("inset:auto 0 0 0;height:10px;border-radius:3px 3px 0 0;box-sizing:border-box")]
+    [InlineData("left:0;right:0;bottom:0;height:10px;border-radius:3px 3px 0px 0px")]
+    [InlineData("inset:auto 0 0 0;height:10px")]
+    public void A_bottom_aligned_indicator_with_a_negative_z_index_is_painted(string style)
+    {
+        string inner = "<div style='position:relative;z-index:1;width:60px;height:40px;display:inline-flex'><div style='position:relative;width:60px;height:40px'><div style='position:absolute;z-index:-1;background:#00ff00;" + style + "'></div></div></div>";
+        using HeadlessPage p = Pages.Open("<!doctype html><body style='margin:0;background:#ffffff'>" + inner);
+        p.RunUntilIdle(0);
+        OneRender.Image.RgbaImage image = p.Capture();
+        int o = ((35 * image.Width) + 30) * 4;
+        Assert.Equal(new byte[] { 0, 255, 0 }, image.Pixels.AsSpan(o, 3).ToArray());
+    }
+
+    [Theory]
+    [InlineData("overflow:auto;position:relative", true)]
+    [InlineData("overflow:auto", true)]
+    [InlineData("overflow:hidden;position:relative", true)]
+    [InlineData("overflow:auto;position:relative", false)]
+    public void A_negative_z_index_child_of_a_z_indexed_item_is_painted_inside_a_scrolling_container(string container, bool zIndexedItem)
+    {
+        // Material's tab bar: a scrolling flex container whose tab has position relative and z-index 1.
+        string item = zIndexedItem ? "position:relative;z-index:1;" : "position:relative;";
+        string inner = "<div style='display:flex;flex-direction:column;" + container + ";width:100px;height:40px'><div style='" + item + "display:inline-flex;width:60px;height:40px'><div style='position:absolute;z-index:-1;background:#00ff00;inset:auto 0 0 0;height:10px'></div></div></div>";
+        using HeadlessPage p = Pages.Open("<!doctype html><body style='margin:0;background:#ffffff'>" + inner);
+        p.RunUntilIdle(0);
+        OneRender.Image.RgbaImage image = p.Capture();
+        int o = ((35 * image.Width) + 30) * 4;
+        Assert.Equal(new byte[] { 0, 255, 0 }, image.Pixels.AsSpan(o, 3).ToArray());
     }
 }
