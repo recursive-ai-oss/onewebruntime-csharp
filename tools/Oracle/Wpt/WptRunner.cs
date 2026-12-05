@@ -230,10 +230,16 @@ public sealed class WptResolver : IResourceResolver
     private readonly Dictionary<string, WptTest> _wrapped = new(StringComparer.Ordinal);
 
     /// <summary>Creates a resolver over <paramref name="checkout"/> that can wrap the script tests among <paramref name="tests"/>.</summary>
-    public WptResolver(string checkout, IEnumerable<WptTest> tests)
+    /// <param name="checkout">The WPT checkout.</param>
+    /// <param name="tests">The tests whose script wrappers to generate.</param>
+    /// <param name="engineRunsHarness">True when the engine runs testharness.js itself: <c>testharnessreport.js</c> is then served unmodified and <c>testdriver-vendor.js</c> connects <c>test_driver</c> to the engine.</param>
+    public WptResolver(string checkout, IEnumerable<WptTest> tests, bool engineRunsHarness = false)
     {
         ArgumentNullException.ThrowIfNull(tests);
-        _files = new DirectoryResolver(checkout).With("/resources/testharnessreport.js", "text/javascript; charset=utf-8", System.Text.Encoding.UTF8.GetBytes(ReportScript));
+        DirectoryResolver files = new(checkout);
+        _files = engineRunsHarness
+            ? files.With("/resources/testdriver-vendor.js", "text/javascript; charset=utf-8", System.Text.Encoding.UTF8.GetBytes(RecursiveAI.OneWebRuntime.Headless.TestDriverScript.Source))
+            : files.With("/resources/testharnessreport.js", "text/javascript; charset=utf-8", System.Text.Encoding.UTF8.GetBytes(ReportScript));
         foreach (WptTest t in tests.Where(t => t.Kind == WptKind.ScriptInWindow))
         {
             int q = t.Url.IndexOf('?', StringComparison.Ordinal);
@@ -273,7 +279,7 @@ public static class WptRunner
         ArgumentNullException.ThrowIfNull(adapter);
         ArgumentNullException.ThrowIfNull(discovered);
         options ??= new WptRunOptions();
-        WptResolver resolver = new(checkout, discovered.Tests);
+        WptResolver resolver = new(checkout, discovered.Tests, adapter is IHarnessEngine);
         WptReport report = new() { Revision = revision, Engine = adapter.Name, Roots = roots, Skipped = discovered.Skipped };
         foreach (WptTest test in discovered.Tests)
         {
@@ -296,6 +302,11 @@ public static class WptRunner
         try
         {
             PageSpec spec = new(resolver, test.Url, options.Width, options.Height, 1, []);
+            if (adapter is IHarnessEngine harness)
+            {
+                // The engine's own harness support: subtests and completion come from testharness.js through its callbacks, on virtual time.
+                return FromHarness(test, await harness.RunTestAsync(spec, limit.TotalMilliseconds, cancellationToken).ConfigureAwait(false));
+            }
             IEnginePage page = await adapter.OpenPageAsync(spec, cancellationToken).ConfigureAwait(false);
             await using (page.ConfigureAwait(false))
             {
@@ -318,6 +329,17 @@ public static class WptRunner
         {
             return Fail(test, "CRASH", e.Message);
         }
+    }
+
+    private static WptTestResult FromHarness(WptTest t, RecursiveAI.OneWebRuntime.Headless.HarnessResult h)
+    {
+        string[] harness = ["OK", "ERROR", "TIMEOUT", "PRECONDITION_FAILED"];
+        string[] sub = ["PASS", "FAIL", "TIMEOUT", "NOTRUN", "PRECONDITION_FAILED"];
+        return new WptTestResult
+        {
+            Id = t.Id, File = t.File, Directory = t.Directory, Status = harness[(int)h.Status], Message = h.Message,
+            Subtests = [.. h.Subtests.Select(s => new WptSubtest(s.Name, sub[(int)s.Status], s.Message))],
+        };
     }
 
     private static WptTestResult Fail(WptTest t, string status, string message) => new() { Id = t.Id, File = t.File, Directory = t.Directory, Status = status, Message = message };

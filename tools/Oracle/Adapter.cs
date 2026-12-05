@@ -213,3 +213,13 @@ public interface IVirtualTimePage
     /// <returns>True when the global was set.</returns>
     bool RunUntilGlobal(string name, TimeSpan limit, out string reason);
 }
+
+/// <summary>An engine that runs a testharness.js file itself and reports its subtests (the public headless host's harness support), so the runner serves the harness files unmodified.</summary>
+public interface IHarnessEngine
+{
+    /// <summary>Loads the test page and runs it to completion on virtual time.</summary>
+    /// <param name="spec">The page.</param>
+    /// <param name="timeoutMilliseconds">The most virtual time the file may run.</param>
+    /// <param name="cancellationToken">Cancels loading.</param>
+    Task<RecursiveAI.OneWebRuntime.Headless.HarnessResult> RunTestAsync(PageSpec spec, double timeoutMilliseconds, CancellationToken cancellationToken);
+}
