@@ -38,7 +38,6 @@ internal static class NavigateEventJs
         Binder.Attribute(realm, iface, "sourceElement", self => (((NavigateEvent)self.Target).SourceElement is { } x3 ? Out.Platform(realm, x3) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "intercept", 0, (self, args) => Op_intercept(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "scroll", 0, (self, args) => Op_scroll(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        global::RecursiveAI.OneWebRuntime.Dom.EventJs.InstallUnforgeable(realm, iface);
         return iface;
     }
 

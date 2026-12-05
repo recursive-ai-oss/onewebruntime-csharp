@@ -46,7 +46,8 @@ for short in sorted(set(INCLUDED)):
     text = strip_comments(open(p).read())
     for m in decl_re.finditer(text):
         partial, mixin, iface, dic, enum, cbi, ns, name = m.groups()
-        if not partial and not ns:
+        # A mixin has no C# type of its own (its members are on the interfaces that include it), so a declaration naming it gets JsValue.
+        if not partial and not ns and not mixin:
             types.setdefault(name, group_of(short))
         # body: from the first '{' after the match to its matching '}'
         i = text.index('{', m.end())

@@ -1424,9 +1424,4 @@ internal static class DocumentJs
                 throw Binder.TooFew("Document.AriaNotify", "AriaNotify(string announcement, global::RecursiveAI.OneWebRuntime.WaiAria.AriaNotificationOptions? options)", 1, n);
         }
     }
-
-    internal static void InstallUnforgeable(WebRealm realm, JsInterface iface)
-    {
-        Binder.Attribute(realm, iface, "location", self => (((Document)self.Target).Location is { } x22 ? Out.Platform(realm, x22) : JsValue.Null), (self, value) => { var target = (((Document)self.Target).Location is { } x22 ? Out.Platform(realm, x22) : JsValue.Null); if (target.AsObject is { } forwardTo) { realm.Js.Set(forwardTo, "href", value); } }, JsExtendedAttributes.Unforgeable);
-    }
 }

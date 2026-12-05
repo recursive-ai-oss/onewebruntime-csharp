@@ -83,4 +83,10 @@ public abstract class JsProxyHost
     /// their C# counterparts; a value that does not fit throws a <see cref="InvalidCastException"/> naming the member.
     /// </summary>
     public abstract T Convert<T>(object? raw);
+
+    /// <summary>Makes the script value for a C# value the way a call argument is made: strings, numbers, platform objects, proxies, records, callbacks and unions.</summary>
+    /// <param name="value">The value.</param>
+    /// <returns>The script value.</returns>
+    /// <exception cref="NotSupportedException">This host has no realm, or the value has no script form.</exception>
+    public virtual RecursiveAI.OneEcma.JsValue ToValue(object? value) => throw new NotSupportedException("This proxy host cannot make script values.");
 }

@@ -725,7 +725,8 @@ public partial class Range
             }
         }
         var kind = node.MKind;
-        if (kind is NodeKind.Document or NodeKind.ShadowRoot
+        // A ShadowRoot is a DocumentFragment (DOM §4.8), so pre-insert accepts it and moves its children, as for any fragment.
+        if (kind is NodeKind.Document
             || (kind == NodeKind.Text && parentKind == NodeKind.Document))
         {
             throw new DomException("The node cannot be inserted here.", "HierarchyRequestError");

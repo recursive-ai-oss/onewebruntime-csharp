@@ -3,6 +3,15 @@ using System.Threading.Tasks;
 
 namespace RecursiveAI.OneWebRuntime.Proxies;
 
+/// <summary>Implemented by every generated proxy and record class: registers how the runtime makes the class from a script object.</summary>
+/// <typeparam name="TSelf">The class itself.</typeparam>
+public interface IJsRegistered<TSelf>
+    where TSelf : class
+{
+    /// <summary>Registers the class with the runtime; called before a result of this type is converted, so a generic class closed over any arguments is known.</summary>
+    static abstract void RegisterSelf();
+}
+
 /// <summary>
 /// The calls generated proxies make. Each forwards to the installed <see cref="JsProxyHost"/> and converts the result to the member's C#
 /// type. Application code does not call this class.
@@ -140,4 +149,48 @@ public static class JsBridge
     {
         if (handler is not null) HostOf(target).RemoveListener<TArgs>(target, eventName, handler);
     }
+
+    // Result-returning calls for a result that is a generated proxy or record class. The class registers itself first, which is how the
+    // runtime knows how to make a generic class closed over arguments it has not seen before, without reflection.
+
+    /// <summary>Like <see cref="Get{T}"/> for a generated class.</summary>
+    public static T GetR<T>(object target, string name) where T : class, IJsRegistered<T> { T.RegisterSelf(); return Get<T>(target, name); }
+
+    /// <summary>Like <see cref="Invoke{T}(object, string, object?[])"/> for a generated class.</summary>
+    public static T InvokeR<T>(object target, string name, object?[] args) where T : class, IJsRegistered<T> { T.RegisterSelf(); return Invoke<T>(target, name, args); }
+
+    /// <summary>Like <see cref="Call{T}"/> for a generated class.</summary>
+    public static T CallR<T>(object target, object?[] args) where T : class, IJsRegistered<T> { T.RegisterSelf(); return Call<T>(target, args); }
+
+    /// <summary>Like <see cref="GetStatic{T}"/> for a generated class.</summary>
+    public static T GetStaticR<T>(string moduleSpecifier, string exportName, string name) where T : class, IJsRegistered<T> { T.RegisterSelf(); return GetStatic<T>(moduleSpecifier, exportName, name); }
+
+    /// <summary>Like <see cref="InvokeStatic{T}"/> for a generated class.</summary>
+    public static T InvokeStaticR<T>(string moduleSpecifier, string exportName, string name, object?[] args) where T : class, IJsRegistered<T> { T.RegisterSelf(); return InvokeStatic<T>(moduleSpecifier, exportName, name, args); }
+
+    /// <summary>Like <see cref="GetExport{T}"/> for a generated class.</summary>
+    public static T GetExportR<T>(string moduleSpecifier, string path) where T : class, IJsRegistered<T> { T.RegisterSelf(); return GetExport<T>(moduleSpecifier, path); }
+
+    /// <summary>Like <see cref="InvokeExport{T}"/> for a generated class.</summary>
+    public static T InvokeExportR<T>(string moduleSpecifier, string path, object?[] args) where T : class, IJsRegistered<T> { T.RegisterSelf(); return InvokeExport<T>(moduleSpecifier, path, args); }
+
+    /// <summary>Makes the script value for a C# value in the installed realm (what the implicit conversions to <c>JsValue</c> of records use).</summary>
+    /// <param name="value">The value.</param>
+    /// <returns>The script value.</returns>
+    public static RecursiveAI.OneEcma.JsValue ToValue(object? value) => H.ToValue(value);
+
+    /// <summary>Registers how to wrap a script object as proxy class <typeparamref name="T"/>; called from the class's static constructor.</summary>
+    /// <typeparam name="T">The proxy class.</typeparam>
+    /// <param name="create">Makes the proxy for a handle.</param>
+    public static void RegisterProxy<T>(Func<JsHandle, T> create)
+        where T : JsProxy
+    {
+        ArgumentNullException.ThrowIfNull(create);
+        ProxyMaker<T>.Create = create;
+    }
+}
+
+internal static class ProxyMaker<T>
+{
+    public static Func<JsHandle, T>? Create;
 }

@@ -37,6 +37,11 @@ public partial class Crypto
     public virtual partial object GetRandomValues(object array)
     {
         ArgumentNullException.ThrowIfNull(array);
+        if (array is Streams.ByteView { IsIntegerTypedArray: false })
+        {
+            throw WebErrors.Dom("The data argument must be an integer-type typed array.", "TypeMismatchError");
+        }
+
         ArraySegment<byte> bytes = BufferBytes.Segment(array, forWrite: true)
             ?? throw WebErrors.Dom("The data argument must be an integer-type typed array.", "TypeMismatchError");
         if (bytes.Count > MaxRandomBytes)

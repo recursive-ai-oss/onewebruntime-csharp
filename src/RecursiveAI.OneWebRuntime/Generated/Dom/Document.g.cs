@@ -1166,7 +1166,6 @@ public partial class Document : Node
 
     /// <summary>The IDL operation <c>parseHTMLUnsafe</c> (static).</summary>
     public static partial Document ParseHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.ParseHTMLUnsafeOptions? options);
-    public static partial Document ParseHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.ParseHTMLUnsafeOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.ParseHTMLUnsafe");
 
     /// <summary>The IDL operation <c>parseHTML</c> (static).</summary>
     public static partial Document ParseHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options);

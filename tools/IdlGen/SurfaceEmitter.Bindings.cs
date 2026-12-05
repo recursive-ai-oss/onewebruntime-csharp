@@ -16,9 +16,14 @@ internal sealed partial class SurfaceEmitter
     private readonly Dictionary<string, Dictionary<string, (int Id, IdlType Type)>> _unions = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _handlerOf = new(StringComparer.Ordinal);
 
-    // Per interface, the interfaces (itself first, then ancestors) that have [LegacyUnforgeable] attributes. Web IDL 3.7.3 puts an interface's
-    // unforgeable members on every instance, including instances of interfaces that inherit it, so a derived interface installs its ancestors'.
-    private readonly Dictionary<string, List<string>> _unforgeableChain = new(StringComparer.Ordinal);
+    // Typed-array IDL types and the C# element type each one's Memory<T> carries.
+    private static readonly Dictionary<string, (string Cs, int Size)> s_typedArrays = new(StringComparer.Ordinal)
+    {
+        ["Int8Array"] = ("sbyte", 1), ["Uint8Array"] = ("byte", 1), ["Uint8ClampedArray"] = ("byte", 1), ["Int16Array"] = ("short", 2),
+        ["Uint16Array"] = ("ushort", 2), ["Int32Array"] = ("int", 4), ["Uint32Array"] = ("uint", 4), ["BigInt64Array"] = ("long", 8),
+        ["BigUint64Array"] = ("ulong", 8), ["Float16Array"] = ("System.Half", 2), ["Float32Array"] = ("float", 4), ["Float64Array"] = ("double", 8),
+    };
+
     private readonly Dictionary<string, string> _groupSource = new(StringComparer.Ordinal);
 
     /// <summary>What the bindings cannot do yet, as <c>Type.member: reason</c>; each entry throws a TypeError from script.</summary>
@@ -84,7 +89,7 @@ internal sealed partial class SurfaceEmitter
             "bigint" => ("BigInt", null),
             "any" => ("Any", null),
             "WindowProxy" => ("Interface", QualifyJs("Window") + ".Brand"),
-            _ when IdlModel.IsBufferName(n) => ("Buffer", null),
+            _ when IdlModel.IsBufferName(n) || s_typedArrays.ContainsKey(n) => ("Buffer", null),
             _ when _model.Callbacks.ContainsKey(n) => ("CallbackFunction", null),
             _ when _model.Dictionaries.ContainsKey(n) => ("Dictionary", null),
             _ when _model.Interfaces.TryGetValue(n, out var i) => i.IsCallback ? ("CallbackInterface", null) : ("Interface", QualifyJs(n) + ".Brand"),
@@ -159,7 +164,10 @@ internal sealed partial class SurfaceEmitter
             case "ByteString": return "Conv.ByteString(" + a + ", " + v + ")";
             case "any" or "symbol": return (_keepUndefined && n == "any" ? "Conv.AnyKeepUndefined(" : "Conv.Any(") + a + ", " + v + ")";
             case "object": return "Conv.Object(" + a + ", " + v + ")";
-            case "ArrayBuffer" or "SharedArrayBuffer" or "DataView": return "Buffers.ToBytes(" + a + ", " + v + ")";
+            case "ArrayBuffer": return "Buffers.ToArrayBuffer(" + a + ", " + v + ")";
+            case "SharedArrayBuffer": return "Buffers.ToSharedArrayBuffer(" + a + ", " + v + ")";
+            case "DataView": return "Buffers.ToDataView(" + a + ", " + v + ")";
+            case var typed when s_typedArrays.ContainsKey(typed): return "Buffers.ToTyped<" + s_typedArrays[typed].Cs + ">(" + a + ", " + v + ", JsTypedArrayKind." + typed + ")";
             case "WindowProxy": return "Conv.Interface<" + Qualify("Window") + ">(" + a + ", " + v + ", " + QualifyJs("Window") + ".Brand)";
         }
         if (_model.Enums.ContainsKey(n))
@@ -351,6 +359,10 @@ internal sealed partial class SurfaceEmitter
         if (IdlModel.IsBufferName(n))
         {
             return "Buffers.FromBytes(" + realm + ", " + e + ", " + (n is "DataView" ? "true" : "false") + ")";
+        }
+        if (s_typedArrays.TryGetValue(n, out var typedOut))
+        {
+            return "Buffers.FromTyped<" + typedOut.Cs + ">(" + realm + ", " + e + ", JsTypedArrayKind." + n + ")";
         }
         if (n is "any" or "object" or "symbol")
         {
@@ -617,32 +629,6 @@ internal sealed partial class SurfaceEmitter
             BuildOperation(c, group.Key.Name!, group.Key.IsStatic, group.ToList(), body, methods);
         }
 
-        var chain = new List<string>();
-        var unforgeableAttrs = attrs.Where(a => !a.IsStatic && a.HasExtAttr("LegacyUnforgeable") && !Naming.IsEventHandlerAttribute(a)).ToList();
-        var inherited = new StringBuilder();
-        if (unforgeableAttrs.Count > 0)
-        {
-            chain.Add(iface.Name);
-            var ubody = new StringBuilder();
-            foreach (var a in unforgeableAttrs)
-            {
-                BuildAttribute(c, a, c.Names[a], ubody, methods);
-            }
-            inherited.Append("\n    internal static void InstallUnforgeable(WebRealm realm, JsInterface iface)\n    {\n").Append(ubody).Append("    }\n");
-        }
-        if (parentName is not null && _unforgeableChain.TryGetValue(parentName, out var parentChain))
-        {
-            chain.AddRange(parentChain);
-            foreach (string ancestor in parentChain)
-            {
-                body.Append("        ").Append(QualifyJs(ancestor)).Append(".InstallUnforgeable(realm, iface);\n");
-            }
-        }
-        if (chain.Count > 0)
-        {
-            _unforgeableChain[iface.Name] = chain;
-        }
-        methods.Append(inherited);
 
         // Stringifier: toString() over the generated ToString().
         if (c.All.OfType<IdlAttribute>().Any(a => a.IsStringifier && c.Names.ContainsKey(a)) || c.All.OfType<IdlOperation>().Any(o => (o.Special & IdlSpecial.Stringifier) != 0 && o.Name is null && c.Names.ContainsKey(o)))

@@ -6,6 +6,7 @@ using RecursiveAI.OneHtml.Css;
 using OneHtmlMediaQueryList = RecursiveAI.OneHtml.Css.MediaQueryList;
 using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneWebRuntime.Dom;
+using NodeKind = RecursiveAI.OneHtml.NodeKind;
 
 using DomException = RecursiveAI.OneWebRuntime.Dom.DomException;
 
@@ -115,8 +116,8 @@ public partial class StyleSheet
     /// <summary>Implements <c>parentStyleSheet</c>: the sheet that imported this one, or null.</summary>
     public virtual partial CSSStyleSheet? ParentStyleSheet => ParentSheetCore;
 
-    /// <summary>Implements <c>title</c>.</summary>
-    public virtual partial string? Title => TitleCore;
+    /// <summary>Implements <c>title</c>; null for a sheet whose owner node is in a shadow tree (CSSOM §6.2.1: only sheets of the document tree take part in alternate style sheet sets).</summary>
+    public virtual partial string? Title => OwnerElementCore is { } owner && owner.MNode.GetRootNode().Kind == NodeKind.ShadowRoot ? null : TitleCore;
 
     /// <summary>Implements <c>media</c>: the same live list each time.</summary>
     public virtual partial MediaList Media => MediaCore;

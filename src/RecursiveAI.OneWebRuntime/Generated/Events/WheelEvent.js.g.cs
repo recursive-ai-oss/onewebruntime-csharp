@@ -33,7 +33,6 @@ internal static class WheelEventJs
         Binder.Attribute(realm, iface, "deltaZ", self => Out.Number(((WheelEvent)self.Target).DeltaZ), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "deltaMode", self => Out.Number(((WheelEvent)self.Target).DeltaMode), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "momentum", self => Out.Bool(((WheelEvent)self.Target).Momentum), null, JsExtendedAttributes.None);
-        global::RecursiveAI.OneWebRuntime.Dom.EventJs.InstallUnforgeable(realm, iface);
         return iface;
     }
 

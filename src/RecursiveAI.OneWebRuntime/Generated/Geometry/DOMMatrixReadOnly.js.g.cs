@@ -124,7 +124,7 @@ internal static class DOMMatrixReadOnlyJs
             case 1:
             {
             var a0 = new Arg(realm, "DOMMatrixReadOnly.FromFloat32Array", "FromFloat32Array(System.Memory<float> array32)", "array32");
-            return Out.Platform(realm, DOMMatrixReadOnly.FromFloat32Array(Conv.Unsupported<System.Memory<float>>(a0, args[0], "Float32Array")));
+            return Out.Platform(realm, DOMMatrixReadOnly.FromFloat32Array(Buffers.ToTyped<float>(a0, args[0], JsTypedArrayKind.Float32Array)));
             }
             default:
                 throw Binder.TooFew("DOMMatrixReadOnly.FromFloat32Array", "FromFloat32Array(System.Memory<float> array32)", 1, n);
@@ -141,7 +141,7 @@ internal static class DOMMatrixReadOnlyJs
             case 1:
             {
             var a0 = new Arg(realm, "DOMMatrixReadOnly.FromFloat64Array", "FromFloat64Array(System.Memory<double> array64)", "array64");
-            return Out.Platform(realm, DOMMatrixReadOnly.FromFloat64Array(Conv.Unsupported<System.Memory<double>>(a0, args[0], "Float64Array")));
+            return Out.Platform(realm, DOMMatrixReadOnly.FromFloat64Array(Buffers.ToTyped<double>(a0, args[0], JsTypedArrayKind.Float64Array)));
             }
             default:
                 throw Binder.TooFew("DOMMatrixReadOnly.FromFloat64Array", "FromFloat64Array(System.Memory<double> array64)", 1, n);
@@ -556,7 +556,7 @@ internal static class DOMMatrixReadOnlyJs
         {
             case 0:
             {
-            return Out.Unsupported("Float32Array");
+            return Buffers.FromTyped<float>(realm, target.ToFloat32Array(), JsTypedArrayKind.Float32Array);
             }
             default:
                 throw Binder.TooFew("DOMMatrixReadOnly.ToFloat32Array", "ToFloat32Array()", 0, n);
@@ -572,7 +572,7 @@ internal static class DOMMatrixReadOnlyJs
         {
             case 0:
             {
-            return Out.Unsupported("Float64Array");
+            return Buffers.FromTyped<double>(realm, target.ToFloat64Array(), JsTypedArrayKind.Float64Array);
             }
             default:
                 throw Binder.TooFew("DOMMatrixReadOnly.ToFloat64Array", "ToFloat64Array()", 0, n);

@@ -64,6 +64,27 @@ public partial class ShadowRoot : DocumentFragment
     /// <summary>The behaviour of <c>InnerHTML</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string InnerHTMLCore { get; set; }
 
+    /// <summary>The IDL attribute <c>referenceTarget</c>.</summary>
+    public string? ReferenceTarget
+    {
+        get => ReferenceTargetCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                ReferenceTargetCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>ReferenceTarget</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? ReferenceTargetCore { get; set; }
+
     /// <summary>The IDL attribute <c>customElementRegistry</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.CustomElementRegistry? CustomElementRegistry { get; }
 
@@ -239,6 +260,12 @@ public partial class ShadowRoot : DocumentFragment
 
     /// <summary>The IDL operation <c>getHTML</c>.</summary>
     public virtual partial string GetHTML(global::RecursiveAI.OneWebRuntime.Html.GetHTMLOptions? options);
+
+    /// <summary>The IDL operation <c>elementFromPoint</c>.</summary>
+    public virtual partial Element? ElementFromPoint(double x, double y);
+
+    /// <summary>The IDL operation <c>elementsFromPoint</c>.</summary>
+    public virtual partial System.Collections.Generic.IReadOnlyList<Element> ElementsFromPoint(double x, double y);
 
     /// <summary>The IDL operation <c>getAnimations</c>.</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Animations.Animation> GetAnimations();

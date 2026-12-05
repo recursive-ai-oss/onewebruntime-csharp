@@ -174,9 +174,4 @@ internal static class EventJs
                 throw Binder.TooFew("Event.InitEvent", "InitEvent(string type, bool bubbles, bool cancelable)", 1, n);
         }
     }
-
-    internal static void InstallUnforgeable(WebRealm realm, JsInterface iface)
-    {
-        Binder.Attribute(realm, iface, "isTrusted", self => Out.Bool(((Event)self.Target).IsTrusted), null, JsExtendedAttributes.Unforgeable);
-    }
 }

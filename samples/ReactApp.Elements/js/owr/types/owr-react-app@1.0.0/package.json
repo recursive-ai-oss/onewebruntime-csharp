@@ -1,0 +1,6 @@
+{
+  "name": "owr-react-app",
+  "version": "1.0.0",
+  "description": "Declarations for the components the sample's own module (app/components.js) exports",
+  "types": "index.d.ts"
+}

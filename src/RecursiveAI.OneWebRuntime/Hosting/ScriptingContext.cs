@@ -46,7 +46,7 @@ public sealed partial class ScriptingContext
             ?? SynchronizationContext.Current
             ?? throw new InvalidOperationException("A document with script needs a SynchronizationContext: set WebHost.SynchronizationContext or create the environment on a thread that has one.");
         IScheduler scheduler = host.Scheduler ?? new SystemScheduler(host.Clock);
-        Loop = new HtmlEventLoop(context, host.Console) { Owner = this };
+        Loop = new HtmlEventLoop(context, host.Console) { Owner = this, ScriptTimeout = host.ScriptTimeout };
         Environment = new WebContext(Loop, WebContext.OriginOf(documentUrl))
         {
             BaseUrl = documentUrl,
@@ -376,6 +376,9 @@ public sealed partial class ScriptingContext
         JsValue promise = Enter(() => Engine.ImportModule(url.AbsoluteUri));
         return Bridge.ToTask(Realm, promise);
     }
+
+    /// <summary>True while C# code is inside a call into script (<see cref="Enter{T}"/>), where the loop must not be spun.</summary>
+    internal bool InScriptEntry => _scriptDepth > 0;
 
     /// <summary>Starts an inline or fetched entry module by id and returns the engine's promise for its namespace.</summary>
     internal JsValue StartModule(string id) => Enter(() => Engine.ImportModule(id));

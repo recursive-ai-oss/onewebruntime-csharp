@@ -5,6 +5,7 @@ using RecursiveAI.OneHtml.Dom;
 using RecursiveAI.OneHtml.Events;
 using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneWebRuntime.Host;
+using RecursiveAI.OneWebRuntime.Hosting;
 using OneHtmlDomException = RecursiveAI.OneHtml.Mutation.DomException;
 
 namespace RecursiveAI.OneWebRuntime.Dom;
@@ -438,6 +439,12 @@ internal sealed partial class DomHost : IDisposable
 
         public override void ReportException(Exception exception, DomEvent e, EventTargetRef currentTarget)
         {
+            // A script the watchdog stopped is not an error script can see: the loop clears what the stopped run queued and reports it once.
+            if (owner.Loop is { } loop && exception is RecursiveAI.OneEcma.JsLimitException)
+            {
+                loop.ReportException(ErrorReport.FromException(exception));
+                return;
+            }
             // HTML "report the exception": the host console is the sink; a script runtime adds the script location.
             owner.Seams.Console.Write(new ConsoleMessage(
                 ConsoleLevel.Error,
