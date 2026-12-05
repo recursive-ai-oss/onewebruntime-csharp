@@ -20,15 +20,12 @@ public partial class DOMStringList : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>length</c> (read-only).</summary>
     public virtual partial uint Length { get; }
-    public virtual partial uint Length => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMStringList.Length");
 
     /// <summary>The IDL operation <c>item</c>.</summary>
     public virtual partial string? Item(uint index);
-    public virtual partial string? Item(uint index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMStringList.Item");
 
     /// <summary>The IDL operation <c>contains</c>.</summary>
     public virtual partial bool Contains(string @string);
-    public virtual partial bool Contains(string @string) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMStringList.Contains");
 
     /// <summary>The indexed property accessor.</summary>
     [System.Runtime.CompilerServices.IndexerName("Indexer")]

@@ -63,7 +63,6 @@ internal static class ElementConstruction
         }
 
         pending.Bound = true;
-        element.CustomElementsHost = pending.Host;
         pending.Host.Bridge.Bind(element, pending.Node);
     }
 

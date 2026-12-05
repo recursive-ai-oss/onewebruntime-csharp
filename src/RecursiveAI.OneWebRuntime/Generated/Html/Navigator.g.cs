@@ -94,6 +94,9 @@ public partial class Navigator : RecursiveAI.OneWebRuntime.PlatformObject
     public virtual partial ulong HardwareConcurrency { get; }
     public virtual partial ulong HardwareConcurrency => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Navigator.HardwareConcurrency");
 
+    /// <summary>The IDL attribute <c>storage</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Storage.StorageManager Storage { get; }
+
     /// <summary>The IDL operation <c>taintEnabled</c>.</summary>
     public virtual partial bool TaintEnabled();
     public virtual partial bool TaintEnabled() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Navigator.TaintEnabled");

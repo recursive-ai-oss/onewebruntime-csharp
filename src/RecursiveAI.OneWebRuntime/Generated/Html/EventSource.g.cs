@@ -39,6 +39,13 @@ public partial class EventSource : global::RecursiveAI.OneWebRuntime.Dom.EventTa
     public virtual partial ushort ReadyState { get; }
     public virtual partial ushort ReadyState => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("EventSource.ReadyState");
 
+    /// <summary>Raised for the <c>open</c> event (the IDL attribute <c>onopen</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? OpenEvent
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "open", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "open", value);
+    }
+
     /// <summary>Raised for the <c>message</c> event (the IDL attribute <c>onmessage</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Message
     {

@@ -738,7 +738,7 @@ internal sealed class SurfaceEmitter
             return;
         }
         string preferred = Naming.EventName(a.Name);
-        if (c.Occupied.TryGetValue(preferred, out var existing) && existing.Any(k => k.StartsWith("m:", StringComparison.Ordinal) || k == "object"))
+        if (c.Occupied.TryGetValue(preferred, out var existing) && existing.Any(k => k.StartsWith("m:", StringComparison.Ordinal) || k == "object" || k == "-"))
         {
             preferred += "Event";
         }

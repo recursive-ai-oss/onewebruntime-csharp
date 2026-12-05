@@ -25,7 +25,7 @@ namespace RecursiveAI.OneWebRuntime.Dom;
 /// tree. Call it from the event loop after a task or microtask checkpoint; it does nothing when no tree was detached since the last call.</para>
 /// <para>Threading: event-loop thread only.</para>
 /// </remarks>
-internal sealed class DomHost : IDisposable
+internal sealed partial class DomHost : IDisposable
 {
     private readonly NodeTable<Node> _table;
     private readonly IDisposable _hookRegistration;
@@ -111,6 +111,13 @@ internal sealed class DomHost : IDisposable
             return existing;
         }
         var created = Create(node);
+        Register(created, node);
+        return created;
+    }
+
+    /// <summary>Makes <paramref name="created"/> the one object of <paramref name="node"/>.</summary>
+    private void Register(Node created, MutableNode node)
+    {
         created.Attach(this, node);
         _table.Add(node, created);
         if (!node.IsConnected)
@@ -126,7 +133,6 @@ internal sealed class DomHost : IDisposable
                 Candidate(node);
             }
         }
-        return created;
     }
 
     /// <summary>

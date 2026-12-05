@@ -48,7 +48,6 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
 
     /// <summary>The IDL attribute <c>customElements</c> (read-only).</summary>
     public virtual partial CustomElementRegistry CustomElements { get; }
-    public virtual partial CustomElementRegistry CustomElements => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.CustomElements");
 
     /// <summary>The IDL attribute <c>locationbar</c> (read-only).</summary>
     public virtual partial BarProp Locationbar { get; }
@@ -108,7 +107,6 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
 
     /// <summary>The IDL attribute <c>navigator</c> (read-only).</summary>
     public virtual partial Navigator Navigator { get; }
-    public virtual partial Navigator Navigator => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Navigator");
 
     /// <summary>The IDL attribute <c>clientInformation</c> (read-only).</summary>
     public virtual partial Navigator ClientInformation { get; }
@@ -782,13 +780,14 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
     public virtual partial bool CrossOriginIsolated { get; }
     public virtual partial bool CrossOriginIsolated => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.CrossOriginIsolated");
 
+    /// <summary>The IDL attribute <c>indexedDB</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.IndexedDb.IDBFactory IndexedDB { get; }
+
     /// <summary>The IDL attribute <c>sessionStorage</c> (read-only).</summary>
     public virtual partial Storage SessionStorage { get; }
-    public virtual partial Storage SessionStorage => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.SessionStorage");
 
     /// <summary>The IDL attribute <c>localStorage</c> (read-only).</summary>
     public virtual partial Storage LocalStorage { get; }
-    public virtual partial Storage LocalStorage => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.LocalStorage");
 
     /// <summary>The IDL operation <c>close</c>.</summary>
     public virtual partial void Close_();

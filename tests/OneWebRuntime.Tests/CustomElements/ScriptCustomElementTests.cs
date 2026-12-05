@@ -133,27 +133,27 @@ internal sealed class ScriptWorld
         });
         Global("append", 2, (_, args) =>
         {
-            var parent = Dom.NodeOf(ElementArg(args, 0));
-            var child = Dom.NodeOf(ElementArg(args, 1));
+            var parent = TestDom.NodeOf(ElementArg(args, 0));
+            var child = TestDom.NodeOf(ElementArg(args, 1));
             Dom.Reactions(() => parent.AppendChild(child));
             return JsValue.Undefined;
         });
         Global("remove", 1, (_, args) =>
         {
-            var node = Dom.NodeOf(ElementArg(args, 0));
+            var node = TestDom.NodeOf(ElementArg(args, 0));
             Dom.Reactions(() => node.Remove());
             return JsValue.Undefined;
         });
         Global("setAttr", 3, (_, args) =>
         {
-            var node = Dom.NodeOf(ElementArg(args, 0));
+            var node = TestDom.NodeOf(ElementArg(args, 0));
             string attribute = Js.ToDisplayString(args[1]), value = Js.ToDisplayString(args[2]);
             Dom.Reactions(() => node.SetAttribute(attribute, value));
             return JsValue.Undefined;
         });
         Global("setHtml", 2, (_, args) =>
         {
-            var node = Dom.NodeOf(ElementArg(args, 0));
+            var node = TestDom.NodeOf(ElementArg(args, 0));
             string markup = Js.ToDisplayString(args[1]);
             Dom.Reactions(() => node.SetInnerHtml(markup));
             return JsValue.Undefined;

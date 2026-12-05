@@ -28,6 +28,8 @@ public sealed class ScriptingContext
 {
     private readonly WebHost _host;
     private readonly WebScriptHost _scriptHost;
+    private readonly Uri _documentUrl;
+    private DocumentStorage? _documentStorage;
 
     /// <summary>Creates the script environment of a document.</summary>
     /// <param name="host">The host seams. <see cref="WebHost.SynchronizationContext"/> (or the current context) is the loop's thread;
@@ -39,6 +41,7 @@ public sealed class ScriptingContext
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(documentUrl);
         _host = host;
+        _documentUrl = documentUrl;
         SynchronizationContext context = host.SynchronizationContext
             ?? SynchronizationContext.Current
             ?? throw new InvalidOperationException("A document with script needs a SynchronizationContext: set WebHost.SynchronizationContext or create the environment on a thread that has one.");
@@ -48,6 +51,11 @@ public sealed class ScriptingContext
         WindowObject = new Window(this);
         Loop.GlobalTarget = GlobalEventTarget;
         Document = document;
+        if (document is not null)
+        {
+            Dom = new Dom.DomHost(document, host);
+            Dom.AttachLoop(Loop, () => _scriptDepth == 0);
+        }
         Modules = new WebModuleLoader(host.Resolver, Loop, documentUrl);
         _scriptHost = new WebScriptHost(host, Loop, Modules);
         Engine = new ScriptEngine(new ScriptEngineOptions { Host = _scriptHost, ThrowOnUnhandledRejection = false });
@@ -73,6 +81,9 @@ public sealed class ScriptingContext
         }
     }
 
+    /// <summary>The storage of the document (storage key, Web Storage, IndexedDB, <c>navigator.storage</c>), made on first use.</summary>
+    internal DocumentStorage DocumentStorage => _documentStorage ??= new DocumentStorage(this, _host, _documentUrl);
+
     /// <summary>The document's event loop.</summary>
     public HtmlEventLoop Loop { get; }
 
@@ -90,6 +101,9 @@ public sealed class ScriptingContext
 
     /// <summary>The document's mutable tree, when it has one.</summary>
     public MutableDocument? Document { get; }
+
+    /// <summary>The DOM behaviour of the document (node objects, custom elements), or null when there is no document tree.</summary>
+    internal Dom.DomHost? Dom { get; }
 
     /// <summary>The module loader: import maps, module map, fetching.</summary>
     public WebModuleLoader Modules { get; }

@@ -5,6 +5,13 @@
     <RootNamespace>RecursiveAI.OneWebRuntime.Oracle</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="RecursiveAI.OneRender" />
+    <PackageReference Include="RecursiveAI.OneRender.Image" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime/RecursiveAI.OneWebRuntime.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <EmbeddedResource Include="Scripts/*.js" LogicalName="Oracle.%(Filename)%(Extension)" />
     <InternalsVisibleTo Include="Oracle.Tests" />
   </ItemGroup>
