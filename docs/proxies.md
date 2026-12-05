@@ -151,7 +151,7 @@ Each diagnostic says what was skipped or changed and why. The generator never fa
 ## Limits worth knowing
 
 - `Attributes & P` (an intersection of object types with one type parameter) is `P`; other intersections with a type parameter are `JsValue`.
-- A type alias that contains itself (`ReactNode`) is `JsValue` as a whole.
+- A type alias that contains itself (`ReactNode`), or that is a union with an interface extending `Array` of the alias (JSX's `Element` and `ArrayElement`), is `JsValue` as a whole.
 - An indexed access `X[keyof X]` over an interface with no members is `never` (dropped from a union).
 - A declaration file's namespace or module exports every declaration unless it holds an export declaration or assignment, as in TypeScript: `export function a(); function b();` exports both.
 
@@ -163,6 +163,7 @@ Each diagnostic says what was skipped or changed and why. The generator never fa
 
 - **Delegates to script.** A `Func`/`Action` argument (up to eight parameters) or record property is wrapped by the generated code with `ProxyCallback.From`, which fixes the parameter types at compile time: script gets a function, and calling it converts the arguments with the proxy converters and runs the delegate on the event-loop thread. A delegate inside a union is not wrapped yet.
 - **Module-level members** (`ReactDomExports.CreateRoot`, an export of the app's module, constructors and statics) call into the module's namespace. The specifier resolves through the page's import map. A module the page has not loaded is loaded on first use: from C# code outside script and outside a task the call runs the event loop until the module has evaluated; from inside script or a task it throws `InvalidOperationException` naming the module. The namespace is cached per host. These calls use the one installed script host (`JsBridge.Host`), so one realm per process at a time.
+- **Delegates and tuples as results.** A script function that comes back as a result (`createSignal`'s getter, the function `render` returns) converts to the `Func`/`Action` of the declared type, up to eight parameters; calling it calls the function with the arguments converted as for any proxy call. A script array converts to a value tuple of two to seven elements. Before it converts such a result the generated member calls `JsConversions.Func<…>()`, `Action<…>()` or `Tuple<…>()` (and `Class<T>()` for the package's own generic classes inside them): one closed generic method per shape, so there is no reflection and nothing a trimmer or NativeAOT would remove. A delegate inside a union is not converted yet.
 - **Results that are generated classes** (proxies and records, generic ones included) register themselves before the result is converted (`IJsRegistered`), so no reflection is needed to make `FunctionComponentElement<P>` for a `P` the runtime has not seen. A class that appears only inside a list, a task or a union is converted only if its package registered it at startup (non-generic records are).
 - **Script values.** A member typed as a script value (`ReactNode`, `any`) takes a proxy or record directly: `JsProxy` and `JsRecord` convert implicitly to `JsValue`.
 

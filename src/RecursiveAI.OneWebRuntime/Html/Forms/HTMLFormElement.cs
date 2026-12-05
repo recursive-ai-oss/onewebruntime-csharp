@@ -295,10 +295,12 @@ public partial class HTMLFormElement
         {
             if (e is HTMLDialogElement d)
             {
+                // HTML §4.10.21.3, method dialog: an image button gives its click coordinates (0,0 without a pointer), any other submitter its
+                // value content attribute, and no value attribute leaves the dialog's return value alone.
                 string? result = submitter switch
                 {
-                    HTMLButtonElement b => b.Value,
-                    HTMLInputElement i => i.Value,
+                    HTMLInputElement i when Reflect.AsciiEqualsIgnoreCase(i.GetAttribute("type") ?? string.Empty, "image") => "0,0",
+                    not null => submitter.GetAttribute("value"),
                     _ => null,
                 };
                 d.Close(result);

@@ -44,6 +44,14 @@ public partial class Document
     /// <summary>Showing popovers whose state is <c>auto</c> or <c>hint</c>, oldest first (the "auto popover list").</summary>
     internal readonly List<HTMLElement> ShowingAutoPopovers = [];
 
+    /// <summary>Dialogs whose <c>open</c> attribute is present, in the order they opened.</summary>
+    internal readonly List<HTMLDialogElement> OpenDialogs = [];
+
+    private long _showCounter;
+
+    /// <summary>The next position in the order in which dialogs open and popovers show.</summary>
+    internal long NextShowOrder() => ++_showCounter;
+
     /// <summary>
     /// Connects the document to the event loop that runs its tasks and rendering steps: popover and dialog <c>toggle</c> events are queued
     /// as tasks on it and "flush autofocus candidates" runs at the start of each rendering update. Without a loop those tasks run at once.
@@ -283,6 +291,12 @@ public partial class Document
         {
             return;
         }
+        if (!OneFocus.FocusedElement(Ctx.Document).IsNull)
+        {
+            // HTML §6.6.? "flush autofocus candidates": something already has focus, so autofocus does not take it away, now or later.
+            _autofocusProcessed = true;
+            return;
+        }
         long version = Ctx.Document.TreeVersion;
         if (version == _autofocusScanVersion)
         {
@@ -302,6 +316,9 @@ public partial class Document
             }
         }
     }
+
+    /// <summary>HTML "dialog focusing steps" and "popover focusing steps" end by emptying the autofocus candidates: autofocus is spent.</summary>
+    internal void MarkAutofocusProcessed() => _autofocusProcessed = true;
 
     private sealed class AutofocusStep(Document document) : IRenderingStep
     {

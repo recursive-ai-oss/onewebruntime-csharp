@@ -14,10 +14,10 @@ namespace RecursiveAI.OneWebRuntime.Html;
 /// </summary>
 internal sealed class InvokerActivation(DomHost owner) : ActivationBehavior
 {
-    /// <summary>Whether an element can be an invoker: a <c>button</c>, or an <c>input</c> of the button, submit or reset type.</summary>
+    /// <summary>Whether an element can be an invoker: a <c>button</c>, or an <c>input</c> of the button, submit, reset or image type.</summary>
     public static bool CanInvoke(MutableNode n) => n.Kind == NodeKind.Element && n.Namespace == ElementNamespace.Html &&
         (n.LocalName == "button" ||
-         (n.LocalName == "input" && (n.GetAttribute("type") ?? string.Empty).ToLowerInvariant() is "button" or "submit" or "reset"));
+         (n.LocalName == "input" && (n.GetAttribute("type") ?? string.Empty).ToLowerInvariant() is "button" or "submit" or "reset" or "image"));
 
     /// <summary>Registers the behaviour on <paramref name="n"/> when it can be an invoker.</summary>
     public void Register(MutableNode n)
@@ -36,6 +36,17 @@ internal sealed class InvokerActivation(DomHost owner) : ActivationBehavior
         }
         // The input type can change after registration; CanInvoke is re-checked above. A disabled control does not invoke.
         if (invoker.IsDisabledFormControl)
+        {
+            return;
+        }
+        // HTML §4.10.6 button activation behavior: a submit or reset button with a form owner submits or resets it, and does nothing else.
+        bool formButton = invoker switch
+        {
+            HTMLButtonElement b => b.Type is "submit" or "reset",
+            HTMLInputElement i => i.Type is "submit" or "reset" or "image",
+            _ => false,
+        };
+        if (formButton && Forms.FormOwner(invoker) is not null)
         {
             return;
         }

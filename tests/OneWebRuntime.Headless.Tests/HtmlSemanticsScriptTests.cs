@@ -1,0 +1,193 @@
+using System.Linq;
+using Xunit;
+
+namespace RecursiveAI.OneWebRuntime.Headless.Tests;
+
+// HTML semantics through script: innerText's rendered text collection, clamped and limited reflection, union conversion of objects,
+// popover and dialog lifecycle. Each page logs with console.log.
+public sealed class HtmlSemanticsScriptTests
+{
+    private static string Run(string body)
+    {
+        using HeadlessPage page = Pages.Open("<!doctype html><body>" + body);
+        page.RunUntilIdle();
+        return string.Join("|", page.Console.Select(m => m.Text));
+    }
+
+    [Fact]
+    public void InnerText_follows_blocks_breaks_and_collapsed_white_space()
+    {
+        string log = Run("""
+            <div id=a>  one   two <b> three</b><p>para</p>tail<br>x<span style="display:none">gone</span></div>
+            <div id=b style="white-space:pre">a  b
+            c</div>
+            <div id=c style="display:none">hidden text</div>
+            <div id=d style="text-transform:uppercase">up <i>low</i></div>
+            <script>
+            console.log(JSON.stringify(a.innerText));
+            console.log(JSON.stringify(b.innerText));
+            console.log(JSON.stringify(c.innerText));
+            console.log(JSON.stringify(d.innerText));
+            </script>
+            """);
+        Assert.Equal("\"one two three\\n\\npara\\n\\ntail\\nx\"|\"a  b\\nc\"|\"hidden text\"|\"UP LOW\"", log);
+    }
+
+    [Fact]
+    public void Document_URL_follows_the_loaded_address_and_hidden_accepts_any_object()
+    {
+        string log = Run("""
+            <div id=a></div>
+            <script>
+            console.log(document.URL === location.href, document.documentURI === document.URL);
+            a.hidden = {}; console.log(a.hidden, a.getAttribute('hidden'));
+            </script>
+            """);
+        Assert.StartsWith("true true|", log);
+    }
+
+    [Fact]
+    public void Clamped_unsigned_reflection_clamps_and_defaults()
+    {
+        string log = Run("""
+            <script>
+            const td = document.createElement('td');
+            td.colSpan = 2000; console.log(td.colSpan, td.getAttribute('colspan'));
+            td.colSpan = 0; console.log(td.colSpan, td.getAttribute('colspan'));
+            td.setAttribute('colspan', 'x'); console.log(td.colSpan);
+            </script>
+            """);
+        Assert.Equal("1000 2000|1 0|1", log);
+    }
+
+    [Fact]
+    public void Popover_attribute_removal_hides_it_and_toggle_events_fire_as_tasks()
+    {
+        string log = Run("""
+            <div id=p popover>x</div>
+            <script>
+            p.addEventListener('toggle', e => console.log('toggle', e.newState));
+            p.showPopover();
+            console.log(p.matches(':popover-open'));
+            p.removeAttribute('popover');
+            console.log(p.matches(':popover-open'));
+            </script>
+            """);
+        Assert.StartsWith("true|false", log);
+    }
+
+    [Fact]
+    public void Dialog_closedby_reflects_and_defaults_by_modality()
+    {
+        string log = Run("""
+            <dialog id=d></dialog>
+            <script>
+            console.log(d.closedBy);
+            d.showModal(); console.log(d.closedBy);
+            d.close(); d.closedBy = 'any'; console.log(d.getAttribute('closedby'), d.closedBy);
+            d.closedBy = 'bogus'; console.log(d.closedBy);
+            </script>
+            """);
+        Assert.Equal("none|closerequest|any any|none", log);
+    }
+
+    [Fact]
+    public void Dataset_only_exposes_data_attributes_and_camel_cased_names()
+    {
+        string log = Run("""
+            <div id=a aria-label=x data-foo-bar=1 data-Baz=2></div>
+            <script>
+            console.log(a.dataset.label, 'label' in a.dataset, a.dataset.fooBar, 'foo-bar' in a.dataset, a.dataset['foo-bar'], 'Baz' in a.dataset);
+            </script>
+            """);
+        Assert.Equal("undefined false 1 false undefined false", log);
+    }
+
+    [Fact]
+    public void Dialog_removing_open_runs_the_closing_cleanup_and_close_event()
+    {
+        string log = Run("""
+            <dialog id=d>x</dialog>
+            <script>
+            d.addEventListener('close', () => console.log('close'));
+            d.showModal();
+            d.removeAttribute('open');
+            console.log(d.matches(':modal'));
+            </script>
+            """);
+        Assert.Equal("false|close", log);
+    }
+
+    [Fact]
+    public void ShowModal_ignores_a_dialog_opened_removed_or_made_a_popover_by_beforetoggle()
+    {
+        string log = Run("""
+            <dialog id=d>x</dialog>
+            <script>
+            const d = document.getElementById('d');
+            d.addEventListener('beforetoggle', () => d.remove(), {once: true});
+            d.showModal();
+            console.log(d.open);
+            document.body.prepend(d);
+            d.addEventListener('beforetoggle', () => d.showModal(), {once: true});
+            d.showModal();
+            console.log(d.open, d.matches(':modal'));
+            </script>
+            """);
+        Assert.Equal("false|true true", log);
+    }
+
+    [Fact]
+    public void Dialog_form_submission_returns_the_submitter_value_attribute_only()
+    {
+        string log = Run("""
+            <dialog id=d><form method=dialog><button id=b value=sushi>x</button></form></dialog>
+            <script>
+            d.returnValue = 'initial'; d.showModal(); b.click();
+            console.log(d.open, d.returnValue);
+            d.showModal(); b.removeAttribute('value'); b.click();
+            console.log(d.open, d.returnValue);
+            </script>
+            """);
+        Assert.Equal("false sushi|false sushi", log);
+    }
+
+    [Fact]
+    public void TabIndex_is_minus_one_for_a_second_summary_and_a_delegating_host()
+    {
+        string log = Run("""
+            <details open><summary id=s1>a</summary><summary id=s2>b</summary></details>
+            <div id=h></div>
+            <script>
+            h.attachShadow({mode: 'open', delegatesFocus: true});
+            console.log(s1.tabIndex, s2.tabIndex, h.tabIndex);
+            </script>
+            """);
+        Assert.Equal("0 -1 -1", log);
+    }
+
+    [Fact]
+    public void Script_inserted_by_script_reports_its_fetch_result_while_the_page_runs()
+    {
+        var files = new MapResolver();
+        files.Add("/ok.js", "console.log('ran');");
+        using HeadlessPage page = Pages.Open(files, """
+            <!doctype html><body><script>
+            const i = document.createElement('script'); i.textContent = "console.log('inline')"; document.body.appendChild(i);
+            for (const src of ['/ok.js', '/missing.js']) {
+              const s = document.createElement('script');
+              s.onload = () => console.log('load ' + src);
+              s.onerror = () => console.log('error ' + src);
+              s.src = src;
+              document.body.appendChild(s);
+            }
+            </script>
+            """);
+        page.RunUntilIdle();
+        var log = page.Console.Select(m => m.Text).ToList();
+        Assert.Contains("inline", log);
+        Assert.Contains("ran", log);
+        Assert.Contains("load /ok.js", log);
+        Assert.Contains("error /missing.js", log);
+    }
+}
