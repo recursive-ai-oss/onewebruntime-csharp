@@ -42,6 +42,14 @@ The renderer has no public hook for a canvas bitmap yet, so `HeadlessPage.Captur
   image counts as not fully decodable (`drawImage` draws nothing, `createPattern` returns null).
 - Wide strokes of arcs wider than their radius (`path.arc.shape.*`) come out wrong in OneImage's stroker.
 
+## Comparison with Chrome
+
+`testdata/oracle/canvas/run-compare.sh <work>` runs the fixture page on Chrome for Testing and on the engine (`oracle trace run --engine owr`, which
+wires `OneImageCanvasHost` as an app would), compares the facts the page computes, and diffs the capture; `WPT=1` adds the canvas web-platform-tests
+against the floors. Observed: every pixel read agrees except two gradient reads that differ by one level (Chrome dithers gradients, OneImage does
+not); the capture differs on about 11% of pixels, from gradient dithering, anti-aliased edges and glyph rasterization (largest channel delta 41).
+Solid fills, the shadow, the clip and the xor hole match.
+
 ## web-platform-tests
 
 `html/canvas/element` and `html/canvas/offscreen`, fetched with `tools/Oracle/fetch/fetch-wpt.sh html/canvas images fonts`; floors per

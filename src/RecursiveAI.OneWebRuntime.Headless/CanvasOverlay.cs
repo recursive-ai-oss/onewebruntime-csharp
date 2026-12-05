@@ -9,13 +9,20 @@ namespace RecursiveAI.OneWebRuntime.Headless;
 // Workaround: onerender canvas hook. The renderer paints no canvas content, so after the page is rasterized each canvas bitmap is composited
 // into its padding box here. It ignores stacking order, clips and transforms of the canvas's ancestors; delete this file and its two call
 // sites in HeadlessPage once the renderer takes canvas bitmaps itself.
-internal sealed class CanvasOverlay
+/// <summary>Composites canvas bitmaps into a captured page image until the renderer paints canvas content itself. Event-loop thread only.</summary>
+public sealed class CanvasOverlay
 {
     private readonly Dictionary<HTMLCanvasElement, ICanvasSurface> _surfaces = [];
 
-    internal void Changed(HTMLCanvasElement canvas, ICanvasSurface surface) => _surfaces[canvas] = surface;
+    /// <summary>Records the latest bitmap of a canvas; wire it to <c>OneImageCanvasHost.CanvasChanged</c>.</summary>
+    /// <param name="canvas">The canvas element.</param>
+    /// <param name="surface">Its bitmap.</param>
+    public void Changed(HTMLCanvasElement canvas, ICanvasSurface surface) => _surfaces[canvas] = surface;
 
-    internal void Apply(RgbaImage image, double devicePixelRatio)
+    /// <summary>Draws every connected canvas bitmap into its content box in <paramref name="image"/>.</summary>
+    /// <param name="image">A captured page image.</param>
+    /// <param name="devicePixelRatio">The capture's device pixel ratio.</param>
+    public void Apply(RgbaImage image, double devicePixelRatio)
     {
         foreach ((HTMLCanvasElement canvas, ICanvasSurface surface) in _surfaces)
         {
