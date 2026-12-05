@@ -12,9 +12,13 @@ public static class Tour
     public static IReadOnlyList<string> Run(D3AppHost app, Action<string>? sink = null, string? captureDirectory = null)
     {
         var seen = new List<string>();
-        void Note(string step)
+        void Note(string step, bool settle = true)
         {
-            app.Settle();
+            if (settle)
+            {
+                app.Settle();
+            }
+
             string line = step + ": " + app.Facts()!.ToJsonString();
             seen.Add(line);
             sink?.Invoke(line);
@@ -37,7 +41,7 @@ public static class Tour
 
         // The page's own code joins new data (the third dataset has bars the chart has not seen and drops some it has).
         app.Run("window.__timer.stop(); window.__bars.update(window.__datasets[2]);");
-        Note("data update");
+        Note("data update", settle: false);   // before the first animation frame, as the Chrome trace reads it in the same task
         app.Settled();
         Note("transition end");
 
@@ -47,7 +51,7 @@ public static class Tour
         app.Wheel(zx, zy, -192);
         app.Pump(() => app.Evaluate("String(window.__zoom.events().includes('end'))") == "true");
         Note("zoomed by wheel");
-        app.Drag(zx, zy, zx - 120, zy + 10);
+        app.Drag(zx, zy, zx - 50, zy);
         app.Pump(() => app.Evaluate("String(window.__zoom.events().filter(e => e === 'end').length >= 2)") == "true");
         Note("panned by drag");
 

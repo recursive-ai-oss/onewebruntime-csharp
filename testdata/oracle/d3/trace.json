@@ -1,0 +1,106 @@
+{
+  "name": "d3",
+  "root": "fixture",
+  "page": "index.html",
+  "viewport": {
+    "width": 720,
+    "height": 840,
+    "dpr": 1
+  },
+  "steps": [
+    {
+      "op": "wait",
+      "until": "window.__d3Ready === true"
+    },
+    {
+      "op": "eval",
+      "label": "mounted",
+      "expr": "window.__bars.settled().then(() => window.__factsSoon())"
+    },
+    {
+      "op": "snapshot",
+      "label": "mounted",
+      "observe": {
+        "dom": false,
+        "events": false
+      },
+      "pixels": true
+    },
+    {
+      "op": "wait",
+      "until": "window.__ticks >= 1"
+    },
+    {
+      "op": "eval",
+      "label": "timer tick",
+      "expr": "window.__bars.settled().then(() => window.__factsSoon())"
+    },
+    {
+      "op": "eval",
+      "label": "data update",
+      "expr": "(() => { window.__timer.stop(); window.__bars.update(window.__datasets[2]); return window.__facts(); })()"
+    },
+    {
+      "op": "eval",
+      "label": "transition end",
+      "expr": "window.__bars.settled().then(() => window.__factsSoon())"
+    },
+    {
+      "op": "snapshot",
+      "label": "transition end",
+      "observe": {
+        "dom": false,
+        "events": false
+      },
+      "pixels": true
+    },
+    {
+      "op": "wheel",
+      "target": "#zoom-chart",
+      "dy": -192
+    },
+    {
+      "op": "eval",
+      "label": "zoomed by wheel",
+      "expr": "new Promise((r) => setTimeout(() => r(window.__facts()), 300))"
+    },
+    {
+      "op": "move",
+      "target": "#zoom-chart"
+    },
+    {
+      "op": "down"
+    },
+    {
+      "op": "move",
+      "x": 290,
+      "y": 390
+    },
+    {
+      "op": "up"
+    },
+    {
+      "op": "eval",
+      "label": "panned by drag",
+      "expr": "new Promise((r) => setTimeout(() => r(window.__facts()), 300))"
+    },
+    {
+      "op": "snapshot",
+      "label": "panned by drag",
+      "observe": {
+        "dom": false,
+        "events": false
+      },
+      "pixels": true
+    },
+    {
+      "op": "move",
+      "target": "#bar-chart rect.bar:nth-child(3)"
+    },
+    {
+      "op": "eval",
+      "label": "hovered",
+      "expr": "window.__factsSoon()"
+    }
+  ]
+}
