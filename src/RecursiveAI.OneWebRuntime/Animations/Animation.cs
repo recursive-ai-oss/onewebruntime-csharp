@@ -61,7 +61,7 @@ public partial class Animation
         _effect = effect;
         _timeline = timeline;
         _ready = Completed();
-        _animations = (timeline as DocumentTimeline)?.Animations ?? (effect as KeyframeEffect)?.Animations ?? DomHost.Current?.Animations;
+        _animations = (timeline as DocumentTimeline)?.Animations ?? (effect as KeyframeEffect)?.Animations ?? DomHost.Ambient?.Animations;
         if (effect is KeyframeEffect ke)
         {
             ke.Bind(this);

@@ -221,7 +221,7 @@ public partial class KeyframeEffect
 
     private partial void Construct(Element? target, object? keyframes, Union<double, KeyframeEffectOptions>? options)
     {
-        _host = target?.Ctx ?? DomHost.Current;
+        _host = target?.Ctx ?? DomHost.Ambient;
         _target = target;
         _keyframes = Keyframes.Process(keyframes);
         TimingValue = TimingConvert.From(options);
@@ -411,7 +411,7 @@ public partial class DocumentTimeline
 
     private partial void Construct(DocumentTimelineOptions? options)
     {
-        _animations = DomHost.Current?.Animations ?? throw new InvalidOperationException("A DocumentTimeline needs a current document.");
+        _animations = DomHost.Ambient?.Animations ?? throw new InvalidOperationException("A DocumentTimeline needs a current document.");
         _origin = options?.OriginTime ?? 0;
     }
 }

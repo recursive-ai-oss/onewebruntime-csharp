@@ -105,6 +105,9 @@ public sealed class WebRealm
         return Js.GetInterface(brand) ?? throw new InvalidOperationException("The interface " + brand.Name + " is not installed in this realm.");
     }
 
+    /// <summary>Installs one interface and its parents now (the global factory needs the <c>Window</c> chain before the realm has its built-ins).</summary>
+    internal void InstallInterface(InterfaceBinding binding) => EnsureInterface(binding);
+
     private JsInterface EnsureInterface(InterfaceBinding binding)
     {
         if (_interfaces.TryGetValue(binding, out var existing))
@@ -129,9 +132,20 @@ public sealed class WebRealm
         {
             return JsValue.Null;
         }
+        // HTML 7.2.2: script always sees a window through its WindowProxy, never the Window object itself.
+        if (GlobalProxy is { } proxy && value is Html.Window)
+        {
+            return JsValue.FromObject(proxy);
+        }
         // The wrapper is cached against the C# object in the script realm, weakly, so it lives as long as the object does.
         return JsValue.FromObject(Js.GetWrapper(value, () => CreateWrapper(value)));
     }
+
+    /// <summary>The WindowProxy of a realm whose global object is a <c>Window</c> (HTML 7.2.2), or null.</summary>
+    internal JsObject? GlobalProxy { get; set; }
+
+    /// <summary>Creates (or returns) the script object of the realm's own window, the global object itself, without the WindowProxy.</summary>
+    internal JsObject WrapGlobal(PlatformObject window) => Js.GetWrapper(window, () => CreateWrapper(window));
 
     private JsHostObject CreateWrapper(PlatformObject value)
     {

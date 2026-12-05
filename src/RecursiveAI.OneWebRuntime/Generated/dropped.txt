@@ -38,7 +38,6 @@ CharacterData.streamReplaceWithHTMLUnsafe: type TrustedHTMLParserOptions is outs
 Document.convertPointFromNode: type CSSPseudoElement is outside the generated groups
 Document.convertQuadFromNode: type CSSPseudoElement is outside the generated groups
 Document.convertRectFromNode: type CSSPseudoElement is outside the generated groups
-Document.onerror: handler type OnErrorEventHandler has no C# event
 Document.parseHTMLUnsafe: type TrustedHTMLParserOptions is outside the generated groups
 EffectCallback: callback not emitted, type CSSPseudoElement is outside the generated groups
 Element.afterHTMLUnsafe: type TrustedHTMLParserOptions is outside the generated groups
@@ -56,10 +55,7 @@ Element.streamBeforeHTMLUnsafe: type TrustedHTMLParserOptions is outside the gen
 Element.streamHTMLUnsafe: type TrustedHTMLParserOptions is outside the generated groups
 Element.streamPrependHTMLUnsafe: type TrustedHTMLParserOptions is outside the generated groups
 Element.streamReplaceWithHTMLUnsafe: type TrustedHTMLParserOptions is outside the generated groups
-HTMLBodyElement.onbeforeunload: handler type OnBeforeUnloadEventHandler has no C# event
 HTMLCanvasElement.getContext: type WebGLRenderingContext is outside the generated groups
-HTMLElement.onerror: handler type OnErrorEventHandler has no C# event
-HTMLFrameSetElement.onbeforeunload: handler type OnBeforeUnloadEventHandler has no C# event
 HTMLMediaElement.srcObject: type MediaStream is outside the generated groups
 KeyframeAnimationOptions.rangeEnd: type CSSKeywordValue is outside the generated groups
 KeyframeAnimationOptions.rangeStart: type CSSKeywordValue is outside the generated groups
@@ -82,7 +78,6 @@ RequestInit.referrerPolicy: type ReferrerPolicy is outside the generated groups
 RequestInit.targetAddressSpace: type IPAddressSpace is outside the generated groups
 SVGAnimatedRect.animVal: type SVGRect is outside the generated groups
 SVGAnimatedRect.baseVal: type SVGRect is outside the generated groups
-SVGElement.onerror: handler type OnErrorEventHandler has no C# event
 SVGGeometryElement.getPointAtLength: type SVGPoint is outside the generated groups
 SVGGraphicsElement.getBBox: type SVGRect is outside the generated groups
 SVGGraphicsElement.getCTM: type SVGMatrix is outside the generated groups
@@ -102,7 +97,6 @@ SVGSVGElement.createSVGRect: type SVGRect is outside the generated groups
 SVGSVGElement.currentTranslate: type SVGPoint is outside the generated groups
 SVGSVGElement.getEnclosureList: type SVGRect is outside the generated groups
 SVGSVGElement.getIntersectionList: type SVGRect is outside the generated groups
-SVGSVGElement.onbeforeunload: handler type OnBeforeUnloadEventHandler has no C# event
 SVGTextContentElement.getEndPositionOfChar: type SVGPoint is outside the generated groups
 SVGTextContentElement.getExtentOfChar: type SVGRect is outside the generated groups
 SVGTextContentElement.getStartPositionOfChar: type SVGPoint is outside the generated groups
@@ -123,8 +117,5 @@ UIEventInit.sourceCapabilities: type InputDeviceCapabilities is outside the gene
 URL.createObjectURL: type MediaSource is outside the generated groups
 Window.createImageBitmap: type VideoFrame is outside the generated groups
 Window.createImageBitmap: type VideoFrame is outside the generated groups
-Window.onbeforeunload: handler type OnBeforeUnloadEventHandler has no C# event
-Window.onerror: handler type OnErrorEventHandler has no C# event
 WorkerGlobalScope.createImageBitmap: type VideoFrame is outside the generated groups
 WorkerGlobalScope.createImageBitmap: type VideoFrame is outside the generated groups
-WorkerGlobalScope.onerror: handler type OnErrorEventHandler has no C# event

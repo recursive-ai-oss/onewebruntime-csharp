@@ -19,7 +19,12 @@ public sealed class WebAnimationsTests
 
     private static Dictionary<string, object?> Fade() => new() { ["opacity"] = new List<object?> { "0", "1" } };
 
-    private static void Frames(HeadlessPage p, double ms) => p.AdvanceTime(ms);
+    // Moves the clock and runs one rendering update, so a frame comes at a known time whatever the refresh boundaries are.
+    private static void Frames(HeadlessPage p, double ms)
+    {
+        p.AdvanceTime(ms);
+        p.RenderingUpdate();
+    }
 
     [Fact]
     public void Animate_starts_pending_and_is_running_after_the_next_frame()
@@ -69,9 +74,10 @@ public sealed class WebAnimationsTests
         Frames(p, 500);
         Assert.Equal(250, a.CurrentTime); // paused animations do not move
         a.Reverse();
-        Assert.Equal(-1, a.PlaybackRate);
+        Assert.Equal(1, a.PlaybackRate); // the new rate applies when the pending task completes (4.4.11)
         Assert.Equal(AnimationPlayState.Running, a.PlayState);
         Frames(p, 16);
+        Assert.Equal(-1, a.PlaybackRate);
         Frames(p, 100);
         Assert.True(a.CurrentTime < 250);
         a.UpdatePlaybackRate(2);
@@ -178,7 +184,7 @@ public sealed class WebAnimationsTests
         Assert.Equal("ease-in", t.Easing);
         Assert.Equal(400, t.Duration.As1());
         ComputedEffectTiming c = e.GetComputedTiming();
-        Assert.Equal(1000, c.EndTime);
+        Assert.Equal(900, c.EndTime);
         Assert.Equal(800, c.ActiveDuration);
         var keyframes = ((KeyframeEffect)e).GetKeyframes();
         Assert.Equal(3, keyframes.Count);

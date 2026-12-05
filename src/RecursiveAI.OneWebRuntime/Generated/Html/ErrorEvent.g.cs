@@ -20,23 +20,18 @@ public partial class ErrorEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
 
     /// <summary>The IDL attribute <c>message</c> (read-only).</summary>
     public virtual partial string Message { get; }
-    public virtual partial string Message => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ErrorEvent.Message");
 
     /// <summary>The IDL attribute <c>filename</c> (read-only).</summary>
     public virtual partial string Filename { get; }
-    public virtual partial string Filename => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ErrorEvent.Filename");
 
     /// <summary>The IDL attribute <c>lineno</c> (read-only).</summary>
     public virtual partial uint Lineno { get; }
-    public virtual partial uint Lineno => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ErrorEvent.Lineno");
 
     /// <summary>The IDL attribute <c>colno</c> (read-only).</summary>
     public virtual partial uint Colno { get; }
-    public virtual partial uint Colno => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ErrorEvent.Colno");
 
     /// <summary>The IDL attribute <c>error</c> (read-only).</summary>
     public virtual partial object? Error { get; }
-    public virtual partial object? Error => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ErrorEvent.Error");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public ErrorEvent(string type, ErrorEventInit? eventInitDict) : this()
@@ -45,10 +40,6 @@ public partial class ErrorEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
     }
 
     private partial void Construct(string type, ErrorEventInit? eventInitDict);
-    private partial void Construct(string type, ErrorEventInit? eventInitDict)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ErrorEvent constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public ErrorEvent(string type) : this(type, default(ErrorEventInit?))

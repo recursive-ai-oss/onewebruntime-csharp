@@ -343,7 +343,7 @@ public partial class FontFace
     private partial void Construct(string family, object source, FontFaceDescriptors? descriptors)
     {
         ArgumentNullException.ThrowIfNull(family);
-        _fonts = (DomHost.Current ?? throw new InvalidOperationException("A FontFace needs a current document.")).Fonts;
+        _fonts = (DomHost.Ambient ?? throw new InvalidOperationException("A FontFace needs a current document.")).Fonts;
         _family = family;
         FontFaceDescriptors d = descriptors ?? new FontFaceDescriptors();
         if (!(FontSyntax.ValidStyle(d.Style) && FontSyntax.ValidWeight(d.Weight) && FontSyntax.ValidStretch(d.Width ?? d.Stretch) && FontSyntax.ValidUnicodeRange(d.UnicodeRange) && FontSyntax.ValidDisplay(d.Display)))
@@ -388,7 +388,7 @@ public partial class FontFace
                 return m.ToArray();
             case ReadOnlyMemory<byte> r:
                 return r.ToArray();
-            case RecursiveAI.OneEcma.JsValue v when DomHost.Current?.ScriptRealm is { } realm:
+            case RecursiveAI.OneEcma.JsValue v when DomHost.Ambient?.ScriptRealm is { } realm:
                 return Bindings.Buffers.ToBytes(new Bindings.Arg(realm, "FontFace constructor", "FontFace(string family, object source, FontFaceDescriptors? descriptors)", "source"), v).ToArray();
             default:
                 return null;

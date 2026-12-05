@@ -32,6 +32,13 @@ public partial class EventTarget
         }
     }
 
+    /// <summary>Uses <paramref name="target"/> as the dispatcher-side target: for a window, the one the document's event path ends at.</summary>
+    internal void AdoptHostTarget(HostEventTarget target)
+    {
+        _hostTarget = target;
+        target.HostData = this;
+    }
+
     /// <summary>Makes the dispatcher-side target; a subclass whose "get the parent" is not a node's returns its own kind.</summary>
     internal virtual HostEventTarget CreateHostTarget() => new();
 
