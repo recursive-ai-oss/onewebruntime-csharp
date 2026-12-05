@@ -51,8 +51,9 @@ public static class Check
         }
     }
 
+    // A collection expression would bind to Equal<T> and compare two lists by reference, so lists have their own name.
     /// <summary>Fails unless the two lists have the same items in the same order.</summary>
-    public static void Equal(IReadOnlyList<string> expected, IReadOnlyList<string> actual, string what) =>
+    public static void EqualList(IReadOnlyList<string> expected, IReadOnlyList<string> actual, string what) =>
         Equal(string.Join(" | ", expected), string.Join(" | ", actual), what);
 
     /// <summary>Fails unless both are the same object (identity: one C# instance per platform object).</summary>

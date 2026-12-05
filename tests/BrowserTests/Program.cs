@@ -15,6 +15,9 @@ internal static class Program
     private static async Task Main()
     {
         await BrowserWeb.InitializeAsync();
+        // The generated element classes register themselves in their assembly's module initializer, which runs when the assembly is first used.
+        // Run it before the page makes elements of those tags, or they would be plain HTMLElements.
+        System.Runtime.CompilerServices.RuntimeHelpers.RunModuleConstructor(typeof(JsComponents.TabContainer.TabContainerElement).Module.ModuleHandle);
         var fixture = new BrowserFixture();
         var results = new List<(string Name, string Outcome, string Message)>();
         foreach (PlatformTest test in PlatformSuite.All.Concat(BrowserOnlyTests.All))

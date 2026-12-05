@@ -93,8 +93,17 @@ public static class DomTests
     private static Task ErrorsAreExceptions(IPlatformFixture f)
     {
         Element a = f.Document.GetElementById("a")!;
-        Check.Throws(() => a.AppendChild(a), "appending a node to itself (HierarchyRequestError)");
         Check.Throws(() => a.RemoveChild(f.Document.CreateElement("i")), "removing a node that is not a child (NotFoundError)");
-        return Task.CompletedTask;
+        try
+        {
+            a.AppendChild(a);
+        }
+        catch (DomException e)
+        {
+            // DOM 4.2.3 pre-insert validity: a node cannot be inserted into itself.
+            Check.Equal("HierarchyRequestError", e.Name, "the exception's name");
+            return Task.CompletedTask;
+        }
+        throw new CheckFailedException("appending a node to itself did not throw a DomException");
     }
 }

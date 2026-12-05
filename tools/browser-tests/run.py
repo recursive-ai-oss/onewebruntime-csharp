@@ -6,7 +6,7 @@ The host (tests/BrowserTests) is a browser-wasm app. This script serves its publ
 `globalThis.__owrResults`, and fails on any console error, uncaught error or unhandled promise rejection the page reports.
 
   run.py --app <publish>/wwwroot --assets <obj>/BrowserTests.Elements/<config>/owr-npm/assets.zip \
-         --chrome <chrome> --driver <chromedriver> --out <work dir> [--timeout 180] [--no-sandbox]
+         (--chrome <chrome> --driver <chromedriver> | --fetched "<fetch-chrome.sh output>") --out <work dir> [--timeout 180] [--no-sandbox]
 
 Only the Python standard library is used. Exit code 0 when every test passed and the page reported no error.
 """
@@ -102,12 +102,17 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--app", required=True)
     ap.add_argument("--assets", required=True)
-    ap.add_argument("--chrome", required=True)
-    ap.add_argument("--driver", required=True)
+    ap.add_argument("--chrome")
+    ap.add_argument("--driver")
+    ap.add_argument("--fetched", help="the line tools/Oracle/fetch/fetch-chrome.sh prints: <chrome> <chromedriver>")
     ap.add_argument("--out", required=True)
     ap.add_argument("--timeout", type=int, default=180)
     ap.add_argument("--no-sandbox", action="store_true")
     args = ap.parse_args()
+    if args.fetched:
+        args.chrome, args.driver = args.fetched.split()
+    if not (args.chrome and args.driver):
+        ap.error("give --chrome and --driver, or --fetched")
     os.makedirs(args.out, exist_ok=True)
     site = stage_site(args.app, args.assets, args.out)
 

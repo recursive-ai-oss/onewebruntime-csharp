@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using RecursiveAI.OneWebRuntime.Dom;
 using System.Runtime.InteropServices.JavaScript;
 using System.Threading.Tasks;
 
@@ -169,52 +170,222 @@ internal static class Js
 
     private static JSObject H(PlatformObject o) => o.Handle;
 
-    internal static object? Get(PlatformObject self, string name) => Interop.Get(H(self), name);
+    internal static object? Get(PlatformObject self, string name)
+    {
+        try
+        {
+            return Interop.Get(H(self), name);
+        }
+        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        {
+            throw dom;
+        }
+    }
 
-    internal static object? Get(JSObject target, string name) => Interop.Get(target, name);
+    internal static object? Get(JSObject target, string name)
+    {
+        try
+        {
+            return Interop.Get(target, name);
+        }
+        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        {
+            throw dom;
+        }
+    }
 
-    internal static IReadOnlyList<string> GetStrings(PlatformObject self, string name) => Interop.GetStrings(H(self), name);
+    internal static IReadOnlyList<string> GetStrings(PlatformObject self, string name)
+    {
+        try
+        {
+            return Interop.GetStrings(H(self), name);
+        }
+        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        {
+            throw dom;
+        }
+    }
 
-    internal static IReadOnlyList<string> GetStrings(JSObject target, string name) => Interop.GetStrings(target, name);
+    internal static IReadOnlyList<string> GetStrings(JSObject target, string name)
+    {
+        try
+        {
+            return Interop.GetStrings(target, name);
+        }
+        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        {
+            throw dom;
+        }
+    }
 
     internal static IReadOnlyList<T> GetObjects<T>(PlatformObject self, string name)
-        where T : PlatformObject => ToList<T>(Interop.GetObjects(H(self), name));
+        where T : PlatformObject => GetObjects<T>(H(self), name);
 
     internal static IReadOnlyList<T> GetObjects<T>(JSObject target, string name)
-        where T : PlatformObject => ToList<T>(Interop.GetObjects(target, name));
+        where T : PlatformObject
+    {
+        try
+        {
+            return ToList<T>(Interop.GetObjects(target, name));
+        }
+        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        {
+            throw dom;
+        }
+    }
 
-    internal static void Set(PlatformObject self, string name, object? value) => Interop.Set(H(self), name, value);
+    internal static void Set(PlatformObject self, string name, object? value)
+    {
+        try
+        {
+            Interop.Set(H(self), name, value);
+        }
+        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        {
+            throw dom;
+        }
+    }
 
-    internal static void Set(JSObject target, string name, object? value) => Interop.Set(target, name, value);
+    internal static void Set(JSObject target, string name, object? value)
+    {
+        try
+        {
+            Interop.Set(target, name, value);
+        }
+        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        {
+            throw dom;
+        }
+    }
 
-    internal static object? Invoke(PlatformObject self, string name, object?[] args) => Interop.Invoke(H(self), name, args);
+    internal static object? Invoke(PlatformObject self, string name, object?[] args)
+    {
+        try
+        {
+            return Interop.Invoke(H(self), name, args);
+        }
+        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        {
+            throw dom;
+        }
+    }
 
-    internal static object? Invoke(JSObject target, string name, object?[] args) => Interop.Invoke(target, name, args);
+    internal static object? Invoke(JSObject target, string name, object?[] args)
+    {
+        try
+        {
+            return Interop.Invoke(target, name, args);
+        }
+        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        {
+            throw dom;
+        }
+    }
 
-    internal static void InvokeVoid(PlatformObject self, string name, object?[] args) => Interop.InvokeVoid(H(self), name, args);
+    internal static void InvokeVoid(PlatformObject self, string name, object?[] args)
+    {
+        try
+        {
+            Interop.InvokeVoid(H(self), name, args);
+        }
+        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        {
+            throw dom;
+        }
+    }
 
-    internal static void InvokeVoid(JSObject target, string name, object?[] args) => Interop.InvokeVoid(target, name, args);
+    internal static void InvokeVoid(JSObject target, string name, object?[] args)
+    {
+        try
+        {
+            Interop.InvokeVoid(target, name, args);
+        }
+        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        {
+            throw dom;
+        }
+    }
 
-    internal static IReadOnlyList<string> InvokeStrings(PlatformObject self, string name, object?[] args) => Interop.InvokeStrings(H(self), name, args);
+    internal static IReadOnlyList<string> InvokeStrings(PlatformObject self, string name, object?[] args)
+    {
+        try
+        {
+            return Interop.InvokeStrings(H(self), name, args);
+        }
+        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        {
+            throw dom;
+        }
+    }
 
-    internal static IReadOnlyList<string> InvokeStrings(JSObject target, string name, object?[] args) => Interop.InvokeStrings(target, name, args);
+    internal static IReadOnlyList<string> InvokeStrings(JSObject target, string name, object?[] args)
+    {
+        try
+        {
+            return Interop.InvokeStrings(target, name, args);
+        }
+        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        {
+            throw dom;
+        }
+    }
 
     internal static IReadOnlyList<T> InvokeObjects<T>(PlatformObject self, string name, object?[] args)
-        where T : PlatformObject => ToList<T>(Interop.InvokeObjects(H(self), name, args));
+        where T : PlatformObject => InvokeObjects<T>(H(self), name, args);
 
     internal static IReadOnlyList<T> InvokeObjects<T>(JSObject target, string name, object?[] args)
-        where T : PlatformObject => ToList<T>(Interop.InvokeObjects(target, name, args));
+        where T : PlatformObject
+    {
+        try
+        {
+            return ToList<T>(Interop.InvokeObjects(target, name, args));
+        }
+        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        {
+            throw dom;
+        }
+    }
 
-    internal static Task<object?> InvokeAsync(PlatformObject self, string name, object?[] args) => Interop.InvokeAsync(H(self), name, args);
+    internal static Task<object?> InvokeAsync(PlatformObject self, string name, object?[] args) => InvokeAsync(H(self), name, args);
 
-    internal static Task<object?> InvokeAsync(JSObject target, string name, object?[] args) => Interop.InvokeAsync(target, name, args);
+    internal static async Task<object?> InvokeAsync(JSObject target, string name, object?[] args)
+    {
+        try
+        {
+            return await Interop.InvokeAsync(target, name, args).ConfigureAwait(true);
+        }
+        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        {
+            throw dom;
+        }
+    }
 
-    internal static Task InvokeVoidAsync(PlatformObject self, string name, object?[] args) => Interop.InvokeVoidAsync(H(self), name, args);
+    internal static Task InvokeVoidAsync(PlatformObject self, string name, object?[] args) => InvokeVoidAsync(H(self), name, args);
 
-    internal static Task InvokeVoidAsync(JSObject target, string name, object?[] args) => Interop.InvokeVoidAsync(target, name, args);
+    internal static async Task InvokeVoidAsync(JSObject target, string name, object?[] args)
+    {
+        try
+        {
+            await Interop.InvokeVoidAsync(target, name, args).ConfigureAwait(true);
+        }
+        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        {
+            throw dom;
+        }
+    }
 
     /// <summary>The generated constructor body: makes the page object by script construction and binds it to <paramref name="self"/>.</summary>
-    internal static void Construct(PlatformObject self, string interfaceName, object?[] args) => Bind(self, Interop.Construct(interfaceName, args));
+    internal static void Construct(PlatformObject self, string interfaceName, object?[] args)
+    {
+        try
+        {
+            Bind(self, Interop.Construct(interfaceName, args));
+        }
+        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        {
+            throw dom;
+        }
+    }
 
     // ---- arguments ----
 

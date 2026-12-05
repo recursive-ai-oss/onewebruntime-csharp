@@ -22,10 +22,19 @@ public static class BrowserWeb
 
     /// <summary>
     /// Loads the bridge into the page and registers the web API. Call it once, first, before any other member of the package; calling it again
-    /// does nothing. It makes no request and reads nothing from the page beyond what the first <see cref="Window"/> access asks.
+    /// does nothing. Registers every group. It makes no request and reads nothing from the page beyond what the first <see cref="Window"/> access asks.
     /// </summary>
     /// <returns>A task that completes when the backend is ready.</returns>
-    public static async Task InitializeAsync()
+    public static Task InitializeAsync() => InitializeAsync(WebGroups.All);
+
+    /// <summary>
+    /// Loads the bridge and registers the web API of the given spec groups only. A group left out is not reachable from the program, which lets the trimmer
+    /// remove its types; <see cref="WebGroups.Dom"/>, <see cref="WebGroups.Events"/> and <see cref="WebGroups.Html"/> are what a document needs. A page
+    /// object of a group that was left out cannot be wrapped and throws <see cref="InvalidOperationException"/>.
+    /// </summary>
+    /// <param name="groups">The groups to register.</param>
+    /// <returns>A task that completes when the backend is ready.</returns>
+    public static async Task InitializeAsync(WebGroups groups)
     {
         if (s_ready)
         {
@@ -43,7 +52,7 @@ public static class BrowserWeb
         }
         // A data: URL keeps the bridge self-contained; the page needs no extra file served beside the program.
         await JSHost.ImportAsync("owr", "data:text/javascript;charset=utf-8," + Uri.EscapeDataString(source)).ConfigureAwait(true);
-        Registry.RegisterAll();
+        Registry.Register(groups);
         Js.AnnounceInterfaces();
         Callbacks.Install();
         // Typed proxies (docs/proxies.md) run over the page through this host; an element whose tag a generated class registered is that class.
@@ -53,7 +62,7 @@ public static class BrowserWeb
     }
 
     /// <summary>The page's <c>window</c>.</summary>
-    /// <exception cref="InvalidOperationException"><see cref="InitializeAsync"/> has not completed.</exception>
+    /// <exception cref="InvalidOperationException"><see cref="InitializeAsync()"/> has not completed.</exception>
     public static Window Window
     {
         get
@@ -64,7 +73,7 @@ public static class BrowserWeb
     }
 
     /// <summary>The page's <c>document</c>.</summary>
-    /// <exception cref="InvalidOperationException"><see cref="InitializeAsync"/> has not completed.</exception>
+    /// <exception cref="InvalidOperationException"><see cref="InitializeAsync()"/> has not completed.</exception>
     public static Document Document => Window.Document;
 
     /// <summary>The page object a C# object stands for, for code that talks to the page directly through <c>[JSImport]</c>.</summary>

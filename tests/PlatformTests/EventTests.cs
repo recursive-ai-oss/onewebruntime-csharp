@@ -38,10 +38,10 @@ public static class EventTests
         a.AddEventListener("go", L(e => log.Add("a-capture:" + e.EventPhase)), new Union<AddEventListenerOptions, bool>(true));
         p.AddEventListener("go", L(e => log.Add("p:" + e.EventPhase + ":" + ReferenceEquals(e.CurrentTarget, p))));
         Check.True(p.DispatchEvent(new Event("go", new EventInit { Bubbles = true })), "dispatchEvent of a non-cancelable event returns true");
-        Check.Equal(["a-capture:1", "p:2:True", "a-bubble:3"], log, "capture, target, bubble with phases and identity");
+        Check.EqualList(["a-capture:1", "p:2:True", "a-bubble:3"], log, "capture, target, bubble with phases and identity");
         log.Clear();
         p.DispatchEvent(new Event("go"));
-        Check.Equal(["a-capture:1", "p:2:True"], log, "a non-bubbling event skips the bubble phase");
+        Check.EqualList(["a-capture:1", "p:2:True"], log, "a non-bubbling event skips the bubble phase");
         return Task.CompletedTask;
     }
 

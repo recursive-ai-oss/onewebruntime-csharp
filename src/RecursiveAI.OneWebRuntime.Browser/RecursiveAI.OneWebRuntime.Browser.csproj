@@ -5,8 +5,8 @@
     <TargetFramework>net10.0-browser</TargetFramework>
     <Description>The OneWebRuntime web API over the browser's real DOM: the same C# types and member names as RecursiveAI.OneWebRuntime, implemented with JSImport in browser-wasm.</Description>
     <PackageTags>web;dom;browser;wasm;webassembly;blazor;javascript</PackageTags>
-    <!-- Names that the web platform spells this way (an interface called Event, an argument called string). -->
-    <NoWarn>$(NoWarn);CA1716;CA1711;CA1720</NoWarn>
+    <!-- Names that the web platform spells this way (an interface called Event, an argument called string, DOMException beside the DomException .NET exception). -->
+    <NoWarn>$(NoWarn);CA1716;CA1711;CA1720;CA1708</NoWarn>
     <!-- The JSImport source generator writes marshalling code that needs unsafe blocks; nothing hand-written here uses them. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>

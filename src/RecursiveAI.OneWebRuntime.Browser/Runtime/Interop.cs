@@ -8,7 +8,7 @@ namespace RecursiveAI.OneWebRuntime;
 /// The whole boundary to the page: a few generic calls into the bridge module (<c>owr-bridge.js</c>), each taking the page object, a member
 /// name and the arguments. Every web API member in this package is one of these calls, so the number of imports does not grow with the API.
 /// </summary>
-/// <remarks>Calls run on the browser's one thread. The module is imported by <see cref="BrowserWeb.InitializeAsync"/> before any of them is made.</remarks>
+/// <remarks>Calls run on the browser's one thread. The module is imported by <see cref="BrowserWeb.InitializeAsync()"/> before any of them is made.</remarks>
 internal static partial class Interop
 {
     private const string Module = "owr";

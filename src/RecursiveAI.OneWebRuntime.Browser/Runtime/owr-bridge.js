@@ -32,6 +32,13 @@ export function tagName(o) {
   return typeof n === 'string' && n.includes('-') ? n : null;
 }
 
+// A DOMException thrown by the page reaches C# as an error whose message names it, which the C# side turns into a DomException (DOM §2.1).
+function convert(e) {
+  return e instanceof DOMException ? new Error('owr-dom:' + e.name + ':' + e.code + ':' + e.message) : e;
+}
+const guard = (f) => (...a) => { try { return f(...a); } catch (e) { throw convert(e); } };
+const guardAsync = (f) => async (...a) => { try { return await f(...a); } catch (e) { throw convert(e); } };
+
 // A trailing null is an absent optional argument: Web IDL converts undefined to null for a nullable type, so dropping it changes nothing.
 function trim(a) {
   let n = a.length;
@@ -42,17 +49,17 @@ function trim(a) {
 export function global(name) { return globalThis[name]; }
 export function arrayOf(items) { return items; }
 export function newObject() { return {}; }
-export function construct(name, a) { return new globalThis[name](...trim(a)); }
-export function get(o, n) { return o[n]; }
-export function getStrings(o, n) { return Array.from(o[n]); }
-export function getObjects(o, n) { return Array.from(o[n]); }
-export function set(o, n, v) { o[n] = v; }
-export function invoke(o, n, a) { return o[n](...trim(a)); }
-export function invokeVoid(o, n, a) { o[n](...trim(a)); }
-export function invokeStrings(o, n, a) { return Array.from(o[n](...trim(a))); }
-export function invokeObjects(o, n, a) { return Array.from(o[n](...trim(a))); }
-export async function invokeAsync(o, n, a) { return await o[n](...trim(a)); }
-export async function invokeVoidAsync(o, n, a) { await o[n](...trim(a)); }
+function _construct(name, a) { return new globalThis[name](...trim(a)); }
+function _get(o, n) { return o[n]; }
+function _getStrings(o, n) { return Array.from(o[n]); }
+function _getObjects(o, n) { return Array.from(o[n]); }
+function _set(o, n, v) { o[n] = v; }
+function _invoke(o, n, a) { return o[n](...trim(a)); }
+function _invokeVoid(o, n, a) { o[n](...trim(a)); }
+function _invokeStrings(o, n, a) { return Array.from(o[n](...trim(a))); }
+function _invokeObjects(o, n, a) { return Array.from(o[n](...trim(a))); }
+async function _invokeAsync(o, n, a) { return await o[n](...trim(a)); }
+async function _invokeVoidAsync(o, n, a) { await o[n](...trim(a)); }
 export function constructWith(c, a) { return new c(...trim(a)); }
 export function isArray(v) { return Array.isArray(v); }
 export function toAnyArray(v) { return Array.from(v); }
@@ -77,7 +84,12 @@ export function makeFunction(id) {
   return (a0, a1) => dispatcher((id << 4) | kind(a0) | (kind(a1) << 2), box(a0), box(a1));
 }
 
-export function importModule(specifier) { return import(specifier); }
+// This module is loaded from a data: URL, so a path specifier would resolve against that; make it absolute against the page first.
+// Bare specifiers stay as they are for the page's import map.
+export function importModule(specifier) {
+  const isPath = specifier.startsWith('/') || specifier.startsWith('./') || specifier.startsWith('../');
+  return import(isPath ? new URL(specifier, document.baseURI).href : specifier);
+}
 
 export function addImportMap(json) {
   const s = document.createElement('script');
@@ -107,3 +119,15 @@ export function addScript(source, isModule, isUrl) {
 
 // Settles after the page's microtasks and the next task, which is when a framework's scheduled update has happened.
 export function whenSettled() { return new Promise((r) => setTimeout(r, 0)); }
+
+export const construct = guard(_construct);
+export const get = guard(_get);
+export const getStrings = guard(_getStrings);
+export const getObjects = guard(_getObjects);
+export const set = guard(_set);
+export const invoke = guard(_invoke);
+export const invokeVoid = guard(_invokeVoid);
+export const invokeStrings = guard(_invokeStrings);
+export const invokeObjects = guard(_invokeObjects);
+export const invokeAsync = guardAsync(_invokeAsync);
+export const invokeVoidAsync = guardAsync(_invokeVoidAsync);

@@ -37,7 +37,7 @@ internal static class BrowserOnlyTests
         Win.QueueMicrotask(() => order.Add("microtask"));
         order.Add("sync");
         await done.Task;
-        Check.Equal(["sync", "microtask", "timeout"], order, "HTML 8.1.7: the microtask checkpoint runs before the next task");
+        Check.EqualList(["sync", "microtask", "timeout"], order, "HTML 8.1.7: the microtask checkpoint runs before the next task");
     }
 
     private static async Task ContinuationsInterleave(IPlatformFixture f)
