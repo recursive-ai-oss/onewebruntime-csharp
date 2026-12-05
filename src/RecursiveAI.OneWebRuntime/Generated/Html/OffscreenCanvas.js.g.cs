@@ -46,7 +46,7 @@ internal static class OffscreenCanvasJs
             {
             var a0 = new Arg(realm, "OffscreenCanvas constructor", "OffscreenCanvas(ulong width, ulong height)", "width");
             var a1 = new Arg(realm, "OffscreenCanvas constructor", "OffscreenCanvas(ulong width, ulong height)", "height");
-            return JsValue.FromObject(iface.NewObject(new OffscreenCanvas(Conv.ULongLong(a0, args[0]), Conv.ULongLong(a1, args[1])), newTarget));
+            return JsValue.FromObject(iface.NewObject(new OffscreenCanvas(Conv.ULongLong(a0, args[0], IntFlags.EnforceRange), Conv.ULongLong(a1, args[1], IntFlags.EnforceRange)), newTarget));
             }
             default:
                 throw Binder.TooFew("OffscreenCanvas constructor", "OffscreenCanvas(ulong width, ulong height)", 2, n);

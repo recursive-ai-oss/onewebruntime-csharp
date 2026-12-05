@@ -25,11 +25,11 @@ namespace RecursiveAI.OneWebRuntime.Html;
 /// </remarks>
 internal sealed partial class CustomElementsHost
 {
-    private readonly Dictionary<string, TaskCompletionSource<Mut.CustomElementDefinition>> _whenDefined = new(StringComparer.Ordinal);
+    private readonly Dictionary<(Mut.CustomElementRegistry, string), TaskCompletionSource<Mut.CustomElementDefinition>> _whenDefined = new();
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<Mut.CustomElementRegistry, CustomElementRegistry> _registryObjects = new();
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<Mut.ElementInternals, ElementInternals> _internals = new();
     private readonly HashSet<ulong> _shadowBeforeConstruction = [];
-    private CustomElementRegistry? _registryObject;
-
+    
     /// <summary>Wires the document's custom element registry.</summary>
     /// <param name="document">The mutable document.</param>
     /// <param name="bridge">The document's DOM behaviour.</param>
@@ -84,7 +84,30 @@ internal sealed partial class CustomElementsHost
     public Action<Exception> ExceptionReporter { get; set; }
 
     /// <summary>The script-facing <c>CustomElementRegistry</c> object of the document (<c>window.customElements</c>).</summary>
-    public CustomElementRegistry Registry => _registryObject ??= new CustomElementRegistry(this);
+    public CustomElementRegistry Registry => RegistryObject(Core);
+
+    /// <summary>The one script-facing object of a registry of this document, made on first use.</summary>
+    internal CustomElementRegistry RegistryObject(Mut.CustomElementRegistry core) =>
+        _registryObjects.TryGetValue(core, out var made) ? made : Adopt(core, new CustomElementRegistry(this, core));
+
+    /// <summary>The registry object of a node (<c>customElementRegistry</c>), or null when the node has none or it is of another document.</summary>
+    internal CustomElementRegistry? RegistryOf(MutableNode node) =>
+        node.CustomElementRegistry is { } core && ReferenceEquals(core.Document, Document) ? RegistryObject(core) : null;
+
+    /// <summary>Makes a scoped registry of the document (<c>new CustomElementRegistry()</c>); its <c>whenDefined</c> promises are its own.</summary>
+    internal Mut.CustomElementRegistry CreateScopedCore()
+    {
+        var core = Document.CreateScopedCustomElementRegistry();
+        core.Defined = OnDefined;
+        return core;
+    }
+
+    /// <summary>Records <paramref name="obj"/> as the object of <paramref name="core"/>.</summary>
+    internal CustomElementRegistry Adopt(Mut.CustomElementRegistry core, CustomElementRegistry obj)
+    {
+        _registryObjects.Add(core, obj);
+        return obj;
+    }
 
     /// <summary>
     /// The <c>[CEReactions]</c> bracket (HTML 4.13.6): pushes an element queue; disposing pops it and runs the reactions queued meanwhile.
@@ -100,7 +123,7 @@ internal sealed partial class CustomElementsHost
     private void OnDefined(Mut.CustomElementDefinition definition)
     {
         // Define step 21: resolve the promise for this name once the upgrades have been queued.
-        if (_whenDefined.Remove(definition.Name, out var source))
+        if (definition.DefinedIn is { } registry && _whenDefined.Remove((registry, definition.Name), out var source))
         {
             source.TrySetResult(definition);
         }
@@ -110,7 +133,7 @@ internal sealed partial class CustomElementsHost
     /// <c>whenDefined(name)</c> as a task of the definition: already complete when the name is defined, faulted with a <c>SyntaxError</c> for
     /// a name that is not a valid custom element name, else completed by the <c>define</c> that defines it.
     /// </summary>
-    public Task<Mut.CustomElementDefinition> WhenDefined(string name)
+    public Task<Mut.CustomElementDefinition> WhenDefined(Mut.CustomElementRegistry registry, string name)
     {
         ArgumentNullException.ThrowIfNull(name);
         if (!CustomElementNames.IsValid(name))
@@ -119,15 +142,15 @@ internal sealed partial class CustomElementsHost
                 new RecursiveAI.OneWebRuntime.Dom.DomException("'" + name + "' is not a valid custom element name.", "SyntaxError"));
         }
 
-        if (Core.Get(name) is { } existing)
+        if (registry.Get(name) is { } existing)
         {
             return Task.FromResult(existing);
         }
 
-        if (!_whenDefined.TryGetValue(name, out var source))
+        if (!_whenDefined.TryGetValue((registry, name), out var source))
         {
             source = new TaskCompletionSource<Mut.CustomElementDefinition>(TaskCreationOptions.RunContinuationsAsynchronously);
-            _whenDefined[name] = source;
+            _whenDefined[(registry, name)] = source;
         }
 
         return source.Task;
@@ -153,8 +176,8 @@ internal sealed partial class CustomElementsHost
     {
         ArgumentNullException.ThrowIfNull(realm);
         // Steps 1-2: the registry the constructor was defined in; a constructor that isn't one is an illegal call.
-        string? name = Core.GetName(newTarget);
-        var definition = name is null ? null : Core.Get(name);
+        // A constructor running for a scoped registry (an upgrade or createElement there) resolves in that registry, any other call in the global one.
+        var definition = Core.ResolveConstructor(newTarget);
         if (definition is null)
         {
             throw realm.Js.NewException("TypeError", "Illegal constructor");

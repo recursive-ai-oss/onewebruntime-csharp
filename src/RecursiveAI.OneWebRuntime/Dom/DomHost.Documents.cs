@@ -43,6 +43,9 @@ internal sealed partial class DomHost
             document.MutationObserverMicrotaskRequested = () => loop.QueueMicrotask(document.NotifyMutationObservers);
             document.MutationObserverExceptionReporter = e => loop.ReportException(ErrorReport.FromException(e));
             loop.AddCommitParticipant(new CommitParticipant(document));
+            // DOM adopt step 4: a custom element adopted into this document gets its adoptedCallback from this document's reaction queue, whose
+            // backup microtask needs the machinery to exist before the first adoption.
+            _ = sibling.CustomElements;
         }
         return sibling;
     }

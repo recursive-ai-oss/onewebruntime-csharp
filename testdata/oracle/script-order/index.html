@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>script-order</title>
+<script id="head-inline">
+// Records the order in which parsing, scripts, document.write and the document's events happen. Every entry says what ran and what
+// the script could see at that moment. The async script's position relative to DOMContentLoaded is racy by design, so it is logged
+// apart (see trace.json).
+window.order = [];
+window.done = false;
+window.L = (s) => window.order.push(s);
+const seen = () => document.readyState + ' links=' + document.getElementsByTagName('link').length + ' p=' + document.getElementsByTagName('p').length;
+L('head-inline ' + seen() + ' current=' + document.currentScript.id);
+document.addEventListener('readystatechange', () => L('readystatechange ' + document.readyState));
+document.addEventListener('DOMContentLoaded', () => L('DOMContentLoaded ' + document.readyState));
+window.addEventListener('load', () => {
+  L('load ' + document.readyState);
+  setTimeout(() => { window.done = true; }, 100);
+});
+</script>
+<link rel="stylesheet" href="s.css">
+<script id="after-sheet">L('after-sheet sheet=' + (document.querySelector('link').sheet !== null) + ' ' + seen());</script>
+<script id="defer-1" defer src="defer1.js"></script>
+<script id="async-1" async src="async.js"></script>
+<script id="module-1" type="module">L('module ' + document.readyState);</script>
+<script id="defer-2" defer src="defer2.js"></script>
+<p id="one">one</p>
+<script id="blocking" src="blocking.js"></script>
+<p id="two">two</p>
+<script id="writer">
+L('writer-start ' + seen());
+document.write('<p id="w1">w1</p><script id="written">L("written current=" + document.currentScript.id + " " + seen());<\/script><p id="w2">w2</p>');
+L('writer-end p=' + document.getElementsByTagName('p').length);
+</script>
+<p id="three">three</p>
+<script id="last">L('last ' + seen());</script>

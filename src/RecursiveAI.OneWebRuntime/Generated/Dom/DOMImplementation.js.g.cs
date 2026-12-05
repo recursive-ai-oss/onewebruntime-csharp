@@ -62,14 +62,14 @@ internal static class DOMImplementationJs
             {
             var a0 = new Arg(realm, "DOMImplementation.CreateDocument", "CreateDocument(string? @namespace, string qualifiedName, DocumentType? doctype)", "namespace");
             var a1 = new Arg(realm, "DOMImplementation.CreateDocument", "CreateDocument(string? @namespace, string qualifiedName, DocumentType? doctype)", "qualifiedName");
-            return Out.Platform(realm, target.CreateDocument((args[0].IsNullish ? default(string?) : (string?)Conv.DomString(a0, args[0])), Conv.DomString(a1, args[1])));
+            return Out.Platform(realm, target.CreateDocument((args[0].IsNullish ? default(string?) : (string?)Conv.DomString(a0, args[0])), Conv.NullToEmptyString(a1, args[1])));
             }
             case 3:
             {
             var a0 = new Arg(realm, "DOMImplementation.CreateDocument", "CreateDocument(string? @namespace, string qualifiedName, DocumentType? doctype)", "namespace");
             var a1 = new Arg(realm, "DOMImplementation.CreateDocument", "CreateDocument(string? @namespace, string qualifiedName, DocumentType? doctype)", "qualifiedName");
             var a2 = new Arg(realm, "DOMImplementation.CreateDocument", "CreateDocument(string? @namespace, string qualifiedName, DocumentType? doctype)", "doctype");
-            return Out.Platform(realm, target.CreateDocument((args[0].IsNullish ? default(string?) : (string?)Conv.DomString(a0, args[0])), Conv.DomString(a1, args[1]), (args[2].IsUndefined ? null : (args[2].IsNullish ? default(DocumentType?) : (DocumentType?)Conv.Interface<DocumentType>(a2, args[2], DocumentTypeJs.Brand)))));
+            return Out.Platform(realm, target.CreateDocument((args[0].IsNullish ? default(string?) : (string?)Conv.DomString(a0, args[0])), Conv.NullToEmptyString(a1, args[1]), (args[2].IsUndefined ? null : (args[2].IsNullish ? default(DocumentType?) : (DocumentType?)Conv.Interface<DocumentType>(a2, args[2], DocumentTypeJs.Brand)))));
             }
             default:
                 throw Binder.TooFew("DOMImplementation.CreateDocument", "CreateDocument(string? @namespace, string qualifiedName, DocumentType? doctype)", 2, n);

@@ -47,7 +47,7 @@ internal static class IDBCursorJs
             case 1:
             {
             var a0 = new Arg(realm, "IDBCursor.Advance", "Advance(uint count)", "count");
-            target.Advance(Conv.ULong(a0, args[0]));
+            target.Advance(Conv.ULong(a0, args[0], IntFlags.EnforceRange));
             return JsValue.Undefined;
             }
             default:

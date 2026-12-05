@@ -757,14 +757,14 @@ internal static class OffscreenCanvasRenderingContext2DJs
             {
             var a0 = new Arg(realm, "OffscreenCanvasRenderingContext2D.CreateImageData", "CreateImageData(int sw, int sh, ImageDataSettings? settings)", "sw");
             var a1 = new Arg(realm, "OffscreenCanvasRenderingContext2D.CreateImageData", "CreateImageData(int sw, int sh, ImageDataSettings? settings)", "sh");
-            return Out.Platform(realm, target.CreateImageData(Conv.Long(a0, args[0]), Conv.Long(a1, args[1])));
+            return Out.Platform(realm, target.CreateImageData(Conv.Long(a0, args[0], IntFlags.EnforceRange), Conv.Long(a1, args[1], IntFlags.EnforceRange)));
             }
             case 3:
             {
             var a0 = new Arg(realm, "OffscreenCanvasRenderingContext2D.CreateImageData", "CreateImageData(int sw, int sh, ImageDataSettings? settings)", "sw");
             var a1 = new Arg(realm, "OffscreenCanvasRenderingContext2D.CreateImageData", "CreateImageData(int sw, int sh, ImageDataSettings? settings)", "sh");
             var a2 = new Arg(realm, "OffscreenCanvasRenderingContext2D.CreateImageData", "CreateImageData(int sw, int sh, ImageDataSettings? settings)", "settings");
-            return Out.Platform(realm, target.CreateImageData(Conv.Long(a0, args[0]), Conv.Long(a1, args[1]), (args[2].IsUndefined ? default(ImageDataSettings?) : ImageDataSettingsJs.FromJs(a2, args[2]))));
+            return Out.Platform(realm, target.CreateImageData(Conv.Long(a0, args[0], IntFlags.EnforceRange), Conv.Long(a1, args[1], IntFlags.EnforceRange), (args[2].IsUndefined ? default(ImageDataSettings?) : ImageDataSettingsJs.FromJs(a2, args[2]))));
             }
             default:
                 throw Binder.TooFew("OffscreenCanvasRenderingContext2D.CreateImageData", "CreateImageData(int sw, int sh, ImageDataSettings? settings)", 1, n);
@@ -785,7 +785,7 @@ internal static class OffscreenCanvasRenderingContext2DJs
             var a1 = new Arg(realm, "OffscreenCanvasRenderingContext2D.GetImageData", "GetImageData(int sx, int sy, int sw, int sh, ImageDataSettings? settings)", "sy");
             var a2 = new Arg(realm, "OffscreenCanvasRenderingContext2D.GetImageData", "GetImageData(int sx, int sy, int sw, int sh, ImageDataSettings? settings)", "sw");
             var a3 = new Arg(realm, "OffscreenCanvasRenderingContext2D.GetImageData", "GetImageData(int sx, int sy, int sw, int sh, ImageDataSettings? settings)", "sh");
-            return Out.Platform(realm, target.GetImageData(Conv.Long(a0, args[0]), Conv.Long(a1, args[1]), Conv.Long(a2, args[2]), Conv.Long(a3, args[3])));
+            return Out.Platform(realm, target.GetImageData(Conv.Long(a0, args[0], IntFlags.EnforceRange), Conv.Long(a1, args[1], IntFlags.EnforceRange), Conv.Long(a2, args[2], IntFlags.EnforceRange), Conv.Long(a3, args[3], IntFlags.EnforceRange)));
             }
             case 5:
             {
@@ -794,7 +794,7 @@ internal static class OffscreenCanvasRenderingContext2DJs
             var a2 = new Arg(realm, "OffscreenCanvasRenderingContext2D.GetImageData", "GetImageData(int sx, int sy, int sw, int sh, ImageDataSettings? settings)", "sw");
             var a3 = new Arg(realm, "OffscreenCanvasRenderingContext2D.GetImageData", "GetImageData(int sx, int sy, int sw, int sh, ImageDataSettings? settings)", "sh");
             var a4 = new Arg(realm, "OffscreenCanvasRenderingContext2D.GetImageData", "GetImageData(int sx, int sy, int sw, int sh, ImageDataSettings? settings)", "settings");
-            return Out.Platform(realm, target.GetImageData(Conv.Long(a0, args[0]), Conv.Long(a1, args[1]), Conv.Long(a2, args[2]), Conv.Long(a3, args[3]), (args[4].IsUndefined ? default(ImageDataSettings?) : ImageDataSettingsJs.FromJs(a4, args[4]))));
+            return Out.Platform(realm, target.GetImageData(Conv.Long(a0, args[0], IntFlags.EnforceRange), Conv.Long(a1, args[1], IntFlags.EnforceRange), Conv.Long(a2, args[2], IntFlags.EnforceRange), Conv.Long(a3, args[3], IntFlags.EnforceRange), (args[4].IsUndefined ? default(ImageDataSettings?) : ImageDataSettingsJs.FromJs(a4, args[4]))));
             }
             default:
                 throw Binder.TooFew("OffscreenCanvasRenderingContext2D.GetImageData", "GetImageData(int sx, int sy, int sw, int sh, ImageDataSettings? settings)", 4, n);
@@ -814,7 +814,7 @@ internal static class OffscreenCanvasRenderingContext2DJs
             var a0 = new Arg(realm, "OffscreenCanvasRenderingContext2D.PutImageData", "PutImageData(ImageData imageData, int dx, int dy)", "imageData");
             var a1 = new Arg(realm, "OffscreenCanvasRenderingContext2D.PutImageData", "PutImageData(ImageData imageData, int dx, int dy)", "dx");
             var a2 = new Arg(realm, "OffscreenCanvasRenderingContext2D.PutImageData", "PutImageData(ImageData imageData, int dx, int dy)", "dy");
-            target.PutImageData(Conv.Interface<ImageData>(a0, args[0], ImageDataJs.Brand), Conv.Long(a1, args[1]), Conv.Long(a2, args[2]));
+            target.PutImageData(Conv.Interface<ImageData>(a0, args[0], ImageDataJs.Brand), Conv.Long(a1, args[1], IntFlags.EnforceRange), Conv.Long(a2, args[2], IntFlags.EnforceRange));
             return JsValue.Undefined;
             }
             case 7:
@@ -826,7 +826,7 @@ internal static class OffscreenCanvasRenderingContext2DJs
             var a4 = new Arg(realm, "OffscreenCanvasRenderingContext2D.PutImageData", "PutImageData(ImageData imageData, int dx, int dy, int dirtyX, int dirtyY, int dirtyWidth, int dirtyHeight)", "dirtyY");
             var a5 = new Arg(realm, "OffscreenCanvasRenderingContext2D.PutImageData", "PutImageData(ImageData imageData, int dx, int dy, int dirtyX, int dirtyY, int dirtyWidth, int dirtyHeight)", "dirtyWidth");
             var a6 = new Arg(realm, "OffscreenCanvasRenderingContext2D.PutImageData", "PutImageData(ImageData imageData, int dx, int dy, int dirtyX, int dirtyY, int dirtyWidth, int dirtyHeight)", "dirtyHeight");
-            target.PutImageData(Conv.Interface<ImageData>(a0, args[0], ImageDataJs.Brand), Conv.Long(a1, args[1]), Conv.Long(a2, args[2]), Conv.Long(a3, args[3]), Conv.Long(a4, args[4]), Conv.Long(a5, args[5]), Conv.Long(a6, args[6]));
+            target.PutImageData(Conv.Interface<ImageData>(a0, args[0], ImageDataJs.Brand), Conv.Long(a1, args[1], IntFlags.EnforceRange), Conv.Long(a2, args[2], IntFlags.EnforceRange), Conv.Long(a3, args[3], IntFlags.EnforceRange), Conv.Long(a4, args[4], IntFlags.EnforceRange), Conv.Long(a5, args[5], IntFlags.EnforceRange), Conv.Long(a6, args[6], IntFlags.EnforceRange));
             return JsValue.Undefined;
             }
             default:

@@ -68,11 +68,15 @@ internal sealed partial class DomHost : IDisposable
     internal Events.InputBridge? InputBridge { get; set; }
 
     private Cssom.StyleHost? _styles;
+    private Selection? _selection;
 
     /// <summary>The document's address: the base of relative style sheet URLs. Null until the host that owns the document sets it.</summary>
     internal Uri? DocumentUrl { get; set; }
 
     /// <summary>The style sheet and cascade behaviour of the document, created on first use.</summary>
+    /// <summary>The document's selection (Selection API §3), made on first use.</summary>
+    internal Selection Selection => _selection ??= new Selection(this);
+
     internal Cssom.StyleHost Styles => _styles ??= new Cssom.StyleHost(this);
 
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<MutableDocument, DomHost> s_hosts = new();

@@ -40,7 +40,7 @@ internal static class ReadableStreamBYOBRequestJs
             case 1:
             {
             var a0 = new Arg(realm, "ReadableStreamBYOBRequest.Respond", "Respond(ulong bytesWritten)", "bytesWritten");
-            target.Respond(Conv.ULongLong(a0, args[0]));
+            target.Respond(Conv.ULongLong(a0, args[0], IntFlags.EnforceRange));
             return JsValue.Undefined;
             }
             default:

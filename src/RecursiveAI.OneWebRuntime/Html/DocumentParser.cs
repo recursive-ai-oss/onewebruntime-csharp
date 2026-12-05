@@ -21,8 +21,8 @@ namespace RecursiveAI.OneWebRuntime.Html;
 /// <para><b>Nesting.</b> A script that calls <c>document.write</c> may write another script. That script runs inside the write, as the
 /// standard's insertion point rules say; a nested script that has to be fetched first leaves the parser paused, and the outermost
 /// waiting step resumes every level in turn.</para>
-/// <para><b>Deviation.</b> Style sheets that block scripts do not hold the parser: sheets are read through the resolver when the page's layout
-/// asks for them, not when the <c>link</c> is parsed.</para>
+/// <para><b>Style sheets.</b> A parser-inserted script waits while a linked style sheet that applies to all media is still being fetched
+/// (HTML §4.2.4); the parser resumes in the task that delivers the sheet. Links with other media queries do not block.</para>
 /// <para>Event-loop thread only.</para>
 /// </remarks>
 public sealed class DocumentParser
@@ -40,6 +40,12 @@ public sealed class DocumentParser
         _scripts = context.Scripts ?? throw new InvalidOperationException("The script environment has no document tree.");
         _input = new DocumentInput(context.Document!, host: new OpenHost(this));
         _scripts.ParsingBlockingScriptReady += _ => OnBlockingScriptReady();
+        if (context.Dom is { } dom)
+        {
+            // HTML §4.2.4: scripts wait while a style sheet blocks them; the parser resumes when the sheet loads or fails.
+            _scripts.HasBlockingStyleSheet = () => dom.Styles.HasScriptBlockingStyleSheet;
+            dom.Styles.ScriptBlockingChanged += OnBlockingScriptReady;
+        }
     }
 
     /// <summary>Called when the parser reached the end of the document, in the task that read the last token; null runs the default "the end" steps.</summary>

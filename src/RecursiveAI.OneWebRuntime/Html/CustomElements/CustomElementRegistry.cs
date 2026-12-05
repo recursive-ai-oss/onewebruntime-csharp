@@ -12,16 +12,36 @@ public partial class CustomElementRegistry
 {
     internal override Html.CustomElementsHost? ReactionHost => _host;
 
-    private readonly CustomElementsHost? _host;
+    private CustomElementsHost? _host;
+    private Mut.CustomElementRegistry? _core;
 
-    internal CustomElementRegistry(CustomElementsHost host)
+    internal CustomElementRegistry(CustomElementsHost host, Mut.CustomElementRegistry core)
         : this(default(InheritanceToken))
     {
         _host = host;
+        _core = core;
+    }
+
+    /// <summary>
+    /// The behaviour of the <c>CustomElementRegistry()</c> constructor (HTML §4.13.4): a scoped registry that belongs to the current document. It
+    /// takes autonomous definitions only, and applies to the shadow roots and elements it is given (<c>attachShadow</c>, <c>createElement</c>
+    /// and <c>importNode</c> options, <see cref="Initialize(Node)"/>).
+    /// </summary>
+    /// <exception cref="InvalidOperationException">No document is active on this thread, or the document has no event loop.</exception>
+    private partial void Construct()
+    {
+        var host = (DomHost.ForConstructor().CustomElements
+            ?? throw new InvalidOperationException("The document has no event loop, so it cannot make a custom element registry."));
+        _host = host;
+        _core = host.CreateScopedCore();
+        host.Adopt(_core, this);
     }
 
     private CustomElementsHost Host =>
-        _host ?? throw new InvalidOperationException("This registry has no document; scoped registries are not supported.");
+        _host ?? throw new InvalidOperationException("This registry has no document.");
+
+    /// <summary>The mutable layer's registry this object stands for.</summary>
+    internal Mut.CustomElementRegistry Core => _core ?? Host.Core;
 
     /// <summary>
     /// Implements <c>define</c> for a constructor that is a C# delegate: the delegate must construct the class (<c>() =&gt; new MyElement()</c>)
@@ -37,7 +57,7 @@ public partial class CustomElementRegistry
         if (constructor.Target is IScriptCallable script)
         {
             // A script class: the definition reads the class's own properties (HTML 4.13.4 define, steps 14 to 19).
-            Host.DefineFromScript(script.Realm, name, JsValue.FromObject(script.ScriptObject), options?.Extends);
+            Host.DefineFromScript(Core, script.Realm, name, JsValue.FromObject(script.ScriptObject), options?.Extends);
             return;
         }
 
@@ -70,20 +90,20 @@ public partial class CustomElementRegistry
         Register(new ClrDefinition(Host, name, typeof(T), () => create(), options ?? new CustomElementOptions()));
     }
 
-    private void Register(Mut.CustomElementDefinition definition) => Host.InReactions(() => Host.Core.Define(definition));
+    private void Register(Mut.CustomElementDefinition definition) => Host.InReactions(() => Core.Define(definition));
 
     /// <summary>Implements <c>get</c>: the constructor delegate of the definition for <paramref name="name"/>, or null. Calling it creates a new element (a new object of the class).</summary>
     public virtual partial CustomElementConstructor? Get(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
-        return Host.Core.Get(name) is IConstructible c ? c.Constructor : null;
+        return Core.Get(name) is IConstructible c ? c.Constructor : null;
     }
 
     /// <summary>Implements <c>getName</c>: the name a constructor delegate returned by <see cref="Get"/> is defined under, or null.</summary>
     public virtual partial string? GetName(CustomElementConstructor constructor)
     {
         ArgumentNullException.ThrowIfNull(constructor);
-        foreach (var definition in Host.Core.Definitions)
+        foreach (var definition in Core.Definitions)
         {
             if (definition is IConstructible c && (c.Constructor == constructor || Equals(definition.ConstructorIdentity, constructor) || (constructor.Target is IScriptCallable s && Equals(definition.ConstructorIdentity, s.ScriptObject))))
             {
@@ -101,7 +121,7 @@ public partial class CustomElementRegistry
     public virtual partial async Task<CustomElementConstructor> WhenDefined(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
-        var definition = await Host.WhenDefined(name);
+        var definition = await Host.WhenDefined(Core, name);
         return ((IConstructible)definition).Constructor;
     }
 
@@ -109,7 +129,18 @@ public partial class CustomElementRegistry
     protected virtual partial void UpgradeCore(Node root)
     {
         ArgumentNullException.ThrowIfNull(root);
-        Host.InReactions(() => Host.Core.Upgrade(Host.Bridge.NodeOf(root)));
+        Host.InReactions(() => Core.Upgrade(Host.Bridge.NodeOf(root)));
+    }
+
+    /// <summary>
+    /// Implements <c>initialize(root)</c> (HTML §4.13.4): gives this registry to <paramref name="root"/> and to the descendants that have none, then
+    /// upgrades the elements that now have it.
+    /// </summary>
+    /// <exception cref="DomException"><c>NotSupportedError</c> for a global registry given a document or template content, or a node of another document.</exception>
+    protected virtual partial void InitializeCore(Node root)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        Host.InReactions(() => Core.Initialize(Host.Bridge.NodeOf(root)));
     }
 }
 

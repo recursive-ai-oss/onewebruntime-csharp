@@ -1,0 +1,118 @@
+using Xunit;
+
+namespace RecursiveAI.OneWebRuntime.Tests;
+
+/// <summary>Scoped custom element registries (HTML 4.13.4), <c>ElementInternals.shadowRoot</c> and <c>adoptedCallback</c> across documents, from script.</summary>
+public sealed class ScopedRegistryTests
+{
+    [Fact]
+    public void A_scoped_registry_upgrades_elements_of_its_shadow_root_only()
+    {
+        var w = new ScriptWorld("<div id=h></div><x-s id=g></x-s>");
+        Assert.Equal("true|true|false|true|false", w.Eval("""
+            const reg = new CustomElementRegistry();
+            class S extends HTMLElement { constructor() { super(); log('ctor'); } }
+            reg.define('x-s', S);
+            const root = byId('h').attachShadow({ mode: 'open', customElementRegistry: reg });
+            root.innerHTML = '<x-s id=in></x-s>';
+            const inner = root.getElementById('in');
+            [root.customElementRegistry === reg, inner instanceof S, byId('g') instanceof S,
+             inner.customElementRegistry === reg, reg === customElements].join('|')
+            """));
+        Assert.Equal(["ctor"], w.Log);
+    }
+
+    [Fact]
+    public void The_document_and_its_elements_report_the_global_registry_and_a_scoped_one_applies_through_options()
+    {
+        var w = new ScriptWorld("<div id=r></div>");
+        Assert.Equal("true|true|true|true|true|true", w.Eval("""
+            const reg = new CustomElementRegistry();
+            class T extends HTMLElement {}
+            reg.define('x-t', T);
+            const plain = document.createElement('x-t');
+            const scoped = document.createElement('x-t', { customElementRegistry: reg });
+            // An element with no registry takes the import's registry (DOM clone a node, fallback registry).
+            const tpl = document.createElement('template');
+            tpl.innerHTML = '<x-t></x-t>';
+            const imported = document.importNode(tpl.content.firstChild, { customElementRegistry: reg });
+            [document.customElementRegistry === customElements, plain.customElementRegistry === customElements,
+             !(plain instanceof T), scoped instanceof T, scoped.customElementRegistry === reg, imported instanceof T].join('|')
+            """));
+    }
+
+    [Fact]
+    public void Initialize_gives_a_registry_to_a_subtree_and_upgrades_it()
+    {
+        var w = new ScriptWorld("<div id=r></div>");
+        Assert.Equal("false|true|true", w.Eval("""
+            const reg = new CustomElementRegistry();
+            class U extends HTMLElement { constructor() { super(); log('u'); } }
+            reg.define('x-u', U);
+            // The customelementregistry attribute makes the parser give the elements a null registry.
+            const outer = document.createElement('div');
+            outer.innerHTML = '<div customelementregistry><x-u></x-u></div>';
+            const host = outer.firstChild;
+            const child = host.firstChild;
+            const before = child instanceof U;
+            reg.initialize(host);
+            [before, child instanceof U, child.customElementRegistry === reg].join('|')
+            """));
+    }
+
+    [Fact]
+    public void Scoped_when_defined_resolves_for_its_own_definitions()
+    {
+        var w = new ScriptWorld("<div id=r></div>");
+        w.RunOnLoop("""
+            const reg = new CustomElementRegistry();
+            reg.whenDefined('x-w').then(c => log('scoped', c === W));
+            customElements.whenDefined('x-w').then(() => log('global'));
+            class W extends HTMLElement {}
+            reg.define('x-w', W);
+            """);
+        Assert.Equal(["scoped true"], w.Log);
+    }
+
+    [Fact]
+    public void A_scoped_registry_refuses_customized_built_ins()
+    {
+        var w = new ScriptWorld("<div></div>");
+        Assert.Equal("NotSupportedError", w.Eval("""
+            const reg = new CustomElementRegistry();
+            try { reg.define('x-b', class extends HTMLElement {}, { extends: 'div' }); 'none' } catch (e) { e.name }
+            """));
+    }
+
+    [Fact]
+    public void Element_internals_expose_a_closed_shadow_root_to_the_element_only()
+    {
+        var w = new ScriptWorld("<div id=r></div>");
+        Assert.Equal("true|true|true", w.Eval("""
+            class I extends HTMLElement {
+              constructor() { super(); this.i = this.attachInternals(); this.attachShadow({ mode: 'closed' }); }
+            }
+            customElements.define('x-i', I);
+            const e = createElement('x-i');
+            [e.shadowRoot === null, e.i.shadowRoot !== null, e.i.shadowRoot instanceof ShadowRoot].join('|')
+            """));
+    }
+
+    [Fact]
+    public void Adopting_a_custom_element_into_another_document_runs_adoptedCallback_with_both_documents()
+    {
+        var w = new ScriptWorld("<div id=r></div>");
+        w.RunOnLoop("""
+            class A extends HTMLElement {
+              adoptedCallback(oldDoc, newDoc) { log('adopted', oldDoc === document, newDoc === other); }
+            }
+            customElements.define('x-a', A);
+            const other = document.implementation.createHTMLDocument('t');
+            const e = createElement('x-a');
+            const back = other.adoptNode(e);
+            log([back === e, e.ownerDocument === other].join('|'));
+            """);
+        Assert.Empty(w.Dom.Reported);
+        Assert.Equal(["adopted true true", "true|true"], w.Log);
+    }
+}

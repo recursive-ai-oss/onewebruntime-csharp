@@ -87,6 +87,22 @@ public partial class Document
     {
         ArgumentNullException.ThrowIfNull(localName);
         string? isValue = options is { } u && u.Is2 ? u.As2().Is : null; // DOM createElement: "is" comes from a dictionary argument only
+        var registry = options is { } r && r.Is2 ? r.As2().CustomElementRegistry : null;
+        if (registry is not null && !Doc.IsXmlDocument)
+        {
+            // DOM createElement step 3-4: an HTML document lower-cases the name; the element then takes the given registry.
+            // Workaround: OneHtml has no CreateElementDom overload with a registry; ask: CreateElementDom(localName, isValue, registry).
+            string lower = string.Create(localName.Length, localName, static (span, src) =>
+            {
+                for (int i = 0; i < src.Length; i++)
+                {
+                    char c = src[i];
+                    span[i] = c is >= (char)65 and <= (char)90 ? (char)(c + 32) : c; // ASCII case folding only
+                }
+            });
+            return Run(() => (Element)Ctx.Wrap(Doc.CreateElement(lower, ElementNamespace.Html, isValue, registry.Core))!);
+        }
+
         return Run(() => (Element)Ctx.Wrap(Doc.CreateElementDom(localName, isValue))!);
     }
 
@@ -96,6 +112,14 @@ public partial class Document
     {
         ArgumentNullException.ThrowIfNull(qualifiedName);
         string? isValue = options is { } u && u.Is2 ? u.As2().Is : null;
+        var registry = options is { } r && r.Is2 ? r.As2().CustomElementRegistry : null;
+        if (registry is not null && @namespace == "http://www.w3.org/1999/xhtml" && qualifiedName.IndexOf(':') < 0)
+        {
+            // Workaround: OneHtml has no CreateElementNS overload with a registry; ask: CreateElementNS(uri, name, isValue, registry). Only the
+            // unprefixed HTML-namespace case (the one that can have a definition without a prefix) takes the registry here.
+            return Run(() => (Element)Ctx.Wrap(Doc.CreateElement(qualifiedName, ElementNamespace.Html, isValue, registry.Core))!);
+        }
+
         return Run(() => (Element)Ctx.Wrap(Doc.CreateElementNS(@namespace, qualifiedName, isValue))!);
     }
 
@@ -154,7 +178,8 @@ public partial class Document
         {
             throw new DomException("A " + node.MNode.Kind + " node cannot be imported.", "NotSupportedError");
         }
-        return Run(() => Ctx.Wrap(Doc.ImportNode(node.MNode, deep))!);
+        var registry = options.Is2 ? options.As2().CustomElementRegistry : null;
+        return Run(() => Ctx.Wrap(Doc.ImportNode(node.MNode, deep, registry?.Core))!);
     }
 
     /// <summary>

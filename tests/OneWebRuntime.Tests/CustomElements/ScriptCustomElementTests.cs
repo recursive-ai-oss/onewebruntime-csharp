@@ -29,8 +29,11 @@ internal sealed class ScriptWorld
     public ScriptWorld(string html)
     {
         var document = MutableDocument.Parse(html);
-        var host = new WebHost { Console = new RecordingConsole(), SynchronizationContext = new ManualSynchronizationContext() };
+        Sync = new ManualSynchronizationContext();
+        var host = new WebHost { Console = new RecordingConsole(), SynchronizationContext = Sync };
         Context = new ScriptingContext(host, new Uri("https://example.test/"), document);
+        // Platform constructors (new CustomElementRegistry()) read the ambient context; a real page's tasks set it, a bare world sets it here.
+        _ = Context.MakeCurrent();
         var reported = new List<Exception>();
         Context.Loop.ExceptionObserver = r => reported.Add(r.Exception ?? new InvalidOperationException(r.Message));
         Dom = new ScriptDom(document, reported);
@@ -58,6 +61,8 @@ internal sealed class ScriptWorld
             """);
     }
 
+    public ManualSynchronizationContext Sync { get; }
+
     public ScriptingContext Context { get; }
 
     public ScriptDom Dom { get; }
@@ -67,6 +72,13 @@ internal sealed class ScriptWorld
     public WebRealm Realm { get; }
 
     public List<string> Log { get; } = [];
+
+    /// <summary>Runs a classic script as a task of the page's event loop and then everything it queued (promise jobs, microtasks, reactions).</summary>
+    public void RunOnLoop(string source)
+    {
+        Context.Loop.QueueTask(TaskSource.DomManipulation, () => Context.RunClassicScript(source, "test.js"));
+        Sync.RunUntilEmpty();
+    }
 
     public string Eval(string source) => Engine.ToDisplayString(Engine.Evaluate(source));
 }
