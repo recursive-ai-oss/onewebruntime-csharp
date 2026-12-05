@@ -96,7 +96,9 @@ public partial class Element
     public virtual partial string? GetAttribute(string qualifiedName)
     {
         ArgumentNullException.ThrowIfNull(qualifiedName);
-        return MNode.GetAttribute(qualifiedName);
+        // DOM 4.9 "get an attribute by name": the first attribute with this qualified name, whatever its namespace. The plain lookup
+        // covers attributes without a namespace; the attribute node lookup is only needed when the element has others.
+        return MNode.GetAttribute(qualifiedName) ?? (MNode.AttributeCount > 0 && MNode.GetAttributeNode(qualifiedName) is { IsNull: false } node ? node.Value : null);
     }
 
     /// <summary>Implements <c>getAttributeNS(namespace, localName)</c>.</summary>
@@ -110,7 +112,7 @@ public partial class Element
     public virtual partial bool HasAttribute(string qualifiedName)
     {
         ArgumentNullException.ThrowIfNull(qualifiedName);
-        return MNode.HasAttribute(qualifiedName);
+        return MNode.HasAttribute(qualifiedName) || (MNode.AttributeCount > 0 && !MNode.GetAttributeNode(qualifiedName).IsNull);
     }
 
     /// <summary>Implements <c>hasAttributeNS(namespace, localName)</c>.</summary>
@@ -321,13 +323,6 @@ public partial class Element
                 parent.ReplaceChild(fragment, MNode);
             });
         }
-    }
-
-    /// <summary><c>setHTMLUnsafe(html)</c>: parses with declarative shadow roots.</summary>
-    public void SetHTMLUnsafe(string html)
-    {
-        ArgumentNullException.ThrowIfNull(html);
-        Run(() => MNode.SetHtmlUnsafe(html));
     }
 
     /// <summary>Implements <c>getHTML(options)</c>.</summary>

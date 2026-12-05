@@ -38,6 +38,12 @@ internal static class CharacterDataJs
         Binder.Operation(realm, iface, "streamBeforeHTML", 0, (self, args) => Op_streamBeforeHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "streamAfterHTML", 0, (self, args) => Op_streamAfterHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "streamReplaceWithHTML", 0, (self, args) => Op_streamReplaceWithHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "beforeHTMLUnsafe", 1, (self, args) => Op_beforeHTMLUnsafe(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "afterHTMLUnsafe", 1, (self, args) => Op_afterHTMLUnsafe(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "replaceWithHTMLUnsafe", 1, (self, args) => Op_replaceWithHTMLUnsafe(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "streamBeforeHTMLUnsafe", 0, (self, args) => Op_streamBeforeHTMLUnsafe(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "streamAfterHTMLUnsafe", 0, (self, args) => Op_streamAfterHTMLUnsafe(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "streamReplaceWithHTMLUnsafe", 0, (self, args) => Op_streamReplaceWithHTMLUnsafe(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "before", 0, (self, args) => Op_before(realm, JsValue.Undefined, self, args), JsExtendedAttributes.Unscopable);
         Binder.Operation(realm, iface, "after", 0, (self, args) => Op_after(realm, JsValue.Undefined, self, args), JsExtendedAttributes.Unscopable);
         Binder.Operation(realm, iface, "replaceWith", 0, (self, args) => Op_replaceWith(realm, JsValue.Undefined, self, args), JsExtendedAttributes.Unscopable);
@@ -282,6 +288,147 @@ internal static class CharacterDataJs
             }
             default:
                 throw Binder.TooFew("CharacterData.StreamReplaceWithHTML", "StreamReplaceWithHTML(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", 0, n);
+        }
+    }
+
+    private static JsValue Op_beforeHTMLUnsafe(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (CharacterData)self!.Target;
+        int n = args.Length;
+        if (n > 2) { n = 2; }
+        if (n < 1) { throw Binder.TooFew("CharacterData.BeforeHTMLUnsafe", "BeforeHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CharacterData.BeforeHTMLUnsafe", "BeforeHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", "html");
+            target.BeforeHTMLUnsafe(Conv.DomString(a0, args[0]));
+            return JsValue.Undefined;
+            }
+            case 2:
+            {
+            var a0 = new Arg(realm, "CharacterData.BeforeHTMLUnsafe", "BeforeHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", "html");
+            var a1 = new Arg(realm, "CharacterData.BeforeHTMLUnsafe", "BeforeHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", "options");
+            target.BeforeHTMLUnsafe(Conv.DomString(a0, args[0]), (args[1].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?) : global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptionsJs.FromJs(a1, args[1])));
+            return JsValue.Undefined;
+            }
+            default:
+                throw Binder.TooFew("CharacterData.BeforeHTMLUnsafe", "BeforeHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", 1, n);
+        }
+    }
+
+    private static JsValue Op_afterHTMLUnsafe(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (CharacterData)self!.Target;
+        int n = args.Length;
+        if (n > 2) { n = 2; }
+        if (n < 1) { throw Binder.TooFew("CharacterData.AfterHTMLUnsafe", "AfterHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CharacterData.AfterHTMLUnsafe", "AfterHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", "html");
+            target.AfterHTMLUnsafe(Conv.DomString(a0, args[0]));
+            return JsValue.Undefined;
+            }
+            case 2:
+            {
+            var a0 = new Arg(realm, "CharacterData.AfterHTMLUnsafe", "AfterHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", "html");
+            var a1 = new Arg(realm, "CharacterData.AfterHTMLUnsafe", "AfterHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", "options");
+            target.AfterHTMLUnsafe(Conv.DomString(a0, args[0]), (args[1].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?) : global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptionsJs.FromJs(a1, args[1])));
+            return JsValue.Undefined;
+            }
+            default:
+                throw Binder.TooFew("CharacterData.AfterHTMLUnsafe", "AfterHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", 1, n);
+        }
+    }
+
+    private static JsValue Op_replaceWithHTMLUnsafe(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (CharacterData)self!.Target;
+        int n = args.Length;
+        if (n > 2) { n = 2; }
+        if (n < 1) { throw Binder.TooFew("CharacterData.ReplaceWithHTMLUnsafe", "ReplaceWithHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "CharacterData.ReplaceWithHTMLUnsafe", "ReplaceWithHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", "html");
+            target.ReplaceWithHTMLUnsafe(Conv.DomString(a0, args[0]));
+            return JsValue.Undefined;
+            }
+            case 2:
+            {
+            var a0 = new Arg(realm, "CharacterData.ReplaceWithHTMLUnsafe", "ReplaceWithHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", "html");
+            var a1 = new Arg(realm, "CharacterData.ReplaceWithHTMLUnsafe", "ReplaceWithHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", "options");
+            target.ReplaceWithHTMLUnsafe(Conv.DomString(a0, args[0]), (args[1].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?) : global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptionsJs.FromJs(a1, args[1])));
+            return JsValue.Undefined;
+            }
+            default:
+                throw Binder.TooFew("CharacterData.ReplaceWithHTMLUnsafe", "ReplaceWithHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", 1, n);
+        }
+    }
+
+    private static JsValue Op_streamBeforeHTMLUnsafe(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (CharacterData)self!.Target;
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        switch (n)
+        {
+            case 0:
+            {
+            return Out.Platform(realm, target.StreamBeforeHTMLUnsafe());
+            }
+            case 1:
+            {
+            var a0 = new Arg(realm, "CharacterData.StreamBeforeHTMLUnsafe", "StreamBeforeHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", "options");
+            return Out.Platform(realm, target.StreamBeforeHTMLUnsafe((args[0].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?) : global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptionsJs.FromJs(a0, args[0]))));
+            }
+            default:
+                throw Binder.TooFew("CharacterData.StreamBeforeHTMLUnsafe", "StreamBeforeHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", 0, n);
+        }
+    }
+
+    private static JsValue Op_streamAfterHTMLUnsafe(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (CharacterData)self!.Target;
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        switch (n)
+        {
+            case 0:
+            {
+            return Out.Platform(realm, target.StreamAfterHTMLUnsafe());
+            }
+            case 1:
+            {
+            var a0 = new Arg(realm, "CharacterData.StreamAfterHTMLUnsafe", "StreamAfterHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", "options");
+            return Out.Platform(realm, target.StreamAfterHTMLUnsafe((args[0].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?) : global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptionsJs.FromJs(a0, args[0]))));
+            }
+            default:
+                throw Binder.TooFew("CharacterData.StreamAfterHTMLUnsafe", "StreamAfterHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", 0, n);
+        }
+    }
+
+    private static JsValue Op_streamReplaceWithHTMLUnsafe(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (CharacterData)self!.Target;
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        switch (n)
+        {
+            case 0:
+            {
+            return Out.Platform(realm, target.StreamReplaceWithHTMLUnsafe());
+            }
+            case 1:
+            {
+            var a0 = new Arg(realm, "CharacterData.StreamReplaceWithHTMLUnsafe", "StreamReplaceWithHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", "options");
+            return Out.Platform(realm, target.StreamReplaceWithHTMLUnsafe((args[0].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?) : global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptionsJs.FromJs(a0, args[0]))));
+            }
+            default:
+                throw Binder.TooFew("CharacterData.StreamReplaceWithHTMLUnsafe", "StreamReplaceWithHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", 0, n);
         }
     }
 

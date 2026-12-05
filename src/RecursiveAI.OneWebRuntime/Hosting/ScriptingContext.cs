@@ -97,7 +97,13 @@ public sealed partial class ScriptingContext
         InstallGlobals();
         InstallWebPlatform();
         // Generated typed proxies reach script through this; the most recently created environment is the one they use.
-        Proxies.JsBridge.Host = new ScriptProxyHost(this);
+        var proxyHost = new ScriptProxyHost(this);
+        Proxies.JsBridge.Host = proxyHost;
+        if (DocumentObject is { } documentObject)
+        {
+            ProxyHostsByDocument.AddOrUpdate(documentObject, proxyHost);
+            Proxies.JsBridge.HostResolver = HostOfTarget;
+        }
         if (document is not null)
         {
             Loop.AddCommitParticipant(new DocumentCommitParticipant(document));
@@ -260,6 +266,21 @@ public sealed partial class ScriptingContext
     }
 
     private int _scriptDepth;
+
+    // Typed proxies find the environment of the document their target belongs to, so several environments in a process do not take over each other.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Dom.Document, ScriptProxyHost> ProxyHostsByDocument = new();
+
+    private static ScriptProxyHost? HostOfTarget(object target)
+    {
+        Dom.Document? document = target switch
+        {
+            Dom.Document d => d,
+            Dom.Node n => n.OwnerDocument,
+            Html.Window w => w.Document,
+            _ => null,
+        };
+        return document is not null && ProxyHostsByDocument.TryGetValue(document, out ScriptProxyHost? host) ? host : null;
+    }
     private ScriptEntryScope? _entryScope;
 
     // A callback the platform calls into script (HTML "call a user object's operation"): counted like any other entry, so the checkpoint

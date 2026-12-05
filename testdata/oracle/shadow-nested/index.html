@@ -1,0 +1,86 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>nested shadow roots, slots, events and focus</title>
+<style>
+  body { margin: 0; font: 16px/20px sans-serif; }
+  x-outer, x-closed, x-manual { display: block; }
+  button { display: block; width: 150px; height: 28px; margin: 2px 8px; font: 14px sans-serif; }
+</style>
+<x-outer id="outer">
+  <span slot="a" id="s1">slotted A</span>
+  <button id="light-btn">light button</button>
+</x-outer>
+<x-closed id="closed"></x-closed>
+<x-manual id="manual"><i id="m1">m1</i><i id="m2">m2</i></x-manual>
+<script>
+  // Two levels of open shadow roots: the outer root forwards its default slot through a slot of the inner root.
+  class XInner extends HTMLElement {
+    constructor() {
+      super();
+      const r = this.attachShadow({ mode: 'open', delegatesFocus: true });
+      r.innerHTML = '<div id="inner-btn" tabindex="0"><slot id="inner-slot"></slot></div><input id="inner-input" value="x">';
+    }
+  }
+  class XOuter extends HTMLElement {
+    constructor() {
+      super();
+      const r = this.attachShadow({ mode: 'open' });
+      r.innerHTML = '<style>x-inner{display:block}</style><div id="wrap"><slot name="a" id="slot-a"></slot><x-inner id="inner"><slot id="outer-default"></slot></x-inner></div>';
+    }
+  }
+  class XClosed extends HTMLElement {
+    constructor() {
+      super();
+      this._root = this.attachShadow({ mode: 'closed' });
+      this._root.innerHTML = '<button id="closed-btn">closed</button>';
+    }
+  }
+  class XManual extends HTMLElement {
+    constructor() {
+      super();
+      const r = this.attachShadow({ mode: 'open', slotAssignment: 'manual' });
+      r.innerHTML = '<slot id="ms"></slot>';
+    }
+  }
+  customElements.define('x-inner', XInner);
+  customElements.define('x-outer', XOuter);
+  customElements.define('x-closed', XClosed);
+  customElements.define('x-manual', XManual);
+
+  const outer = document.getElementById('outer');
+  const inner = outer.shadowRoot.getElementById('inner');
+  const innerRoot = inner.shadowRoot;
+  const innerBtn = innerRoot.getElementById('inner-btn');
+  const slotA = outer.shadowRoot.getElementById('slot-a');
+  const outerDefault = outer.shadowRoot.getElementById('outer-default');
+  const innerSlot = innerRoot.getElementById('inner-slot');
+  const closedBtn = document.getElementById('closed')._root.getElementById('closed-btn');
+  const manualSlot = document.getElementById('manual').shadowRoot.getElementById('ms');
+
+  const types = ['click', 'focusin', 'focusout', 'keydown'];
+  owrRecord(document, types, { capture: true, label: 'doc-capture' });
+  owrRecord(document, types, { label: 'doc' });
+  owrRecord(outer, types, { label: 'outer' });
+  owrRecord(outer.shadowRoot, types, { label: 'outer-root' });
+  owrRecord(inner, types, { label: 'inner' });
+  owrRecord(innerRoot, types, { label: 'inner-root' });
+  owrRecord(innerBtn, ['click'], { label: 'inner-btn' });
+  owrRecord(document.getElementById('light-btn'), ['click'], { label: 'light-btn' });
+  owrRecord(document.getElementById('closed'), ['click'], { label: 'closed-host' });
+  owrRecord(closedBtn, ['click'], { label: 'closed-btn' });
+  for (const [label, slot] of [['slot-a', slotA], ['outer-default', outerDefault], ['inner-slot', innerSlot], ['manual-slot', manualSlot]]) {
+    owrRecord(slot, ['slotchange'], { label });
+  }
+  owrRecord(document, ['slotchange'], { label: 'doc-slotchange' });
+  owrRecord(outer.shadowRoot, ['slotchange'], { label: 'outer-root-slotchange' });
+  for (const t of ['slotchange']) window.addEventListener(t, () => owrLog('microtask-order', 'window saw ' + t), true);
+
+  const desc = (n) => n == null ? null : (n.nodeType === 3 ? '#text' : (n.id ? '#' + n.id : n.localName));
+  window.slots = () => ({
+    slotA: [slotA.assignedNodes().map(desc), slotA.assignedElements().map(desc)],
+    outerDefault: [outerDefault.assignedNodes().map(desc), outerDefault.assignedNodes({ flatten: true }).map(desc)],
+    innerSlot: [innerSlot.assignedNodes().map(desc), innerSlot.assignedNodes({ flatten: true }).map(desc)],
+    assignedSlots: [desc(document.getElementById('s1').assignedSlot), desc(document.getElementById('light-btn').assignedSlot), desc(outerDefault.assignedSlot)],
+    manual: manualSlot.assignedNodes().map(desc),
+  });
+</script>

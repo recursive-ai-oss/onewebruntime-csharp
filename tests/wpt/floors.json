@@ -6,6 +6,10 @@
       "filesFullyPassing": 127,
       "subtestsPassed": 2458
     },
+    "custom-elements": {
+      "filesFullyPassing": 76,
+      "subtestsPassed": 3093
+    },
     "dom/events": {
       "filesFullyPassing": 62,
       "subtestsPassed": 420
@@ -26,9 +30,17 @@
       "filesFullyPassing": 0,
       "subtestsPassed": 15
     },
+    "html/semantics/scripting-1/the-template-element": {
+      "filesFullyPassing": 11,
+      "subtestsPassed": 300
+    },
     "html/webappapis/dynamic-markup-insertion": {
       "filesFullyPassing": 64,
       "subtestsPassed": 66
+    },
+    "shadow-dom": {
+      "filesFullyPassing": 106,
+      "subtestsPassed": 14416
     },
     "webidl": {
       "filesFullyPassing": 19,
