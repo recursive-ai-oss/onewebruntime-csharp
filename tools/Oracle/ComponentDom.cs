@@ -47,7 +47,8 @@ internal static partial class ComponentDom
             string chromeHtml = chrome["outerHTML"]!.GetValue<string>();
 
             PageSpec spec = new(new DirectoryResolver(site), "/" + name + ".html", w, h, 1, [patch]);
-            await using HeadlessEngineAdapter engine = new();
+            // Chrome run headless draws no scrollbars, so the page lays out at the full width there.
+            await using HeadlessEngineAdapter engine = new() { Scrollbars = OneRender.Layout.ScrollbarMode.Hidden };
             IEnginePage page = await engine.OpenPageAsync(spec, ct).ConfigureAwait(false);
             string line;
             await using (page.ConfigureAwait(false))

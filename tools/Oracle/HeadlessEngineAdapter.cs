@@ -26,6 +26,9 @@ public sealed class HeadlessEngineAdapter : IEngineAdapter, IHarnessEngine
     /// <inheritdoc/>
     public string Name => "onewebruntime-headless";
 
+    /// <summary>The scrollbar layout of the pages. Default <c>Classic</c>; Chrome run headless hides them, so a comparison with it sets <c>Hidden</c>.</summary>
+    public OneRender.Layout.ScrollbarMode Scrollbars { get; init; } = OneRender.Layout.ScrollbarMode.Classic;
+
     /// <summary>Messages the pages wrote to the console, as <c>level: text</c>.</summary>
     public List<string> Console { get; } = [];
 
@@ -40,6 +43,7 @@ public sealed class HeadlessEngineAdapter : IEngineAdapter, IHarnessEngine
             Height = spec.Height,
             DevicePixelRatio = spec.DevicePixelRatio,
             InitScripts = spec.InitScripts,
+            Scrollbars = Scrollbars,
             Console = new ListConsole(Console),
             // A page under test has a clipboard of its own, as a browser under automation has: tests set the permissions through test_driver.
             Clipboard = new RecursiveAI.OneWebRuntime.Host.InMemoryClipboard(),
@@ -59,6 +63,7 @@ public sealed class HeadlessEngineAdapter : IEngineAdapter, IHarnessEngine
             Height = spec.Height,
             DevicePixelRatio = spec.DevicePixelRatio,
             InitScripts = spec.InitScripts,
+            Scrollbars = Scrollbars,
             Console = new ListConsole(Console),
             // A page under test has a clipboard of its own, as a browser under automation has: tests set the permissions through test_driver.
             Clipboard = new RecursiveAI.OneWebRuntime.Host.InMemoryClipboard(),

@@ -1,0 +1,22 @@
+{
+ "name": "geometry-shoelace2",
+ "root": ".",
+ "page": "shoelace2.html",
+ "viewport": {
+  "width": 1280,
+  "height": 800,
+  "dpr": 1
+ },
+ "steps": [
+  {
+   "op": "wait",
+   "until": "document.readyState === 'complete'",
+   "timeoutMs": 10000
+  },
+  {
+   "op": "eval",
+   "label": "geometry",
+   "expr": "(async () => {\n  await new Promise((r) => setTimeout(r, 3000));\n  const out = [];\n  const skip = new Set(['script', 'style', 'link', 'meta', 'title', 'head', 'template', 'slot']);\n  const walk = (root, path) => {\n    let i = 0;\n    for (const el of root.children) {\n      i++;\n      const tag = el.localName;\n      if (skip.has(tag)) continue;\n      const here = path + '/' + tag + '[' + i + ']';\n      const r = el.getBoundingClientRect();\n      out.push([here, Math.round(r.left * 100) / 100, Math.round(r.top * 100) / 100, Math.round(r.width * 100) / 100, Math.round(r.height * 100) / 100]);\n      if (el.shadowRoot) walk(el.shadowRoot, here + '#shadow');\n      walk(el, here);\n    }\n  };\n  walk(document.body, '');\n  return { scrollHeight: document.documentElement.scrollHeight, boxes: out };\n})()"
+  }
+ ]
+}

@@ -31,6 +31,9 @@ public sealed class HeadlessOptions
     /// <summary>Where the page's console output goes. Default: a <see cref="RecordingConsole"/> reachable as <see cref="HeadlessPage.Console"/>.</summary>
     public IConsoleSink? Console { get; init; }
 
+    /// <summary>The scrollbars of the viewport and of scroll containers: <c>Classic</c> takes layout space, <c>Hidden</c> none (as a browser run headless draws them). Default <c>Classic</c>.</summary>
+    public OneRender.Layout.ScrollbarMode Scrollbars { get; init; } = OneRender.Layout.ScrollbarMode.Classic;
+
     /// <summary>Fonts for text layout. Default: onerender's default provider.</summary>
     public IFontProvider? Fonts { get; init; }
 
