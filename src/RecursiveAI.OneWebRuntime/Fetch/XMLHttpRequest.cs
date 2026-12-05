@@ -455,7 +455,7 @@ public partial class XMLHttpRequest
         try
         {
             await context.SwitchToLoopAsync().ConfigureAwait(false);
-            FetchResponseData response = await FetchEngine.FetchAsync(context, request, controller).ConfigureAwait(false);
+            FetchResponseData response = await context.OnLoop(FetchEngine.FetchAsync(context, request, controller)).ConfigureAwait(false);
             if (generation != _generation)
             {
                 return;
@@ -499,7 +499,7 @@ public partial class XMLHttpRequest
                 return;
             }
 
-            await ReadBodyAsync(context, response.Body, generation).ConfigureAwait(false);
+            await context.OnLoop(ReadBodyAsync(context, response.Body, generation)).ConfigureAwait(false);
         }
         catch (Exception e) when (generation == _generation)
         {

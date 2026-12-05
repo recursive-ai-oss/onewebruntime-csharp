@@ -21,22 +21,22 @@ internal static class BodyConsumers
             return [];
         }
 
-        return await body.ReadAllAsync().ConfigureAwait(false);
+        return await WebContext.Current.OnLoop(body.ReadAllAsync()).ConfigureAwait(false);
     }
 
-    internal static async Task<Memory<byte>> ArrayBufferAsync(FetchBody? body) => await BytesAsync(body).ConfigureAwait(false);
+    internal static async Task<Memory<byte>> ArrayBufferAsync(FetchBody? body) => await WebContext.Current.OnLoop(BytesAsync(body)).ConfigureAwait(false);
 
-    internal static async Task<string> TextAsync(FetchBody? body) => JsonValueCodec.DecodeUtf8(await BytesAsync(body).ConfigureAwait(false));
+    internal static async Task<string> TextAsync(FetchBody? body) => JsonValueCodec.DecodeUtf8(await WebContext.Current.OnLoop(BytesAsync(body)).ConfigureAwait(false));
 
     internal static async Task<object?> JsonAsync(FetchBody? body)
     {
-        string text = await TextAsync(body).ConfigureAwait(false);
+        string text = await WebContext.Current.OnLoop(TextAsync(body)).ConfigureAwait(false);
         return JsonValueCodec.Parse(new System.Text.UTF8Encoding(false).GetBytes(text));
     }
 
     internal static async Task<Blob> BlobAsync(FetchBody? body, HeaderList headers)
     {
-        byte[] bytes = await BytesAsync(body).ConfigureAwait(false);
+        byte[] bytes = await WebContext.Current.OnLoop(BytesAsync(body)).ConfigureAwait(false);
         string type = MimeType.Extract(headers)?.ToString() ?? "";
         return new Blob(new BlobBytes(bytes, 0, bytes.Length), Blob.NormalizeType(type));
     }
@@ -44,7 +44,7 @@ internal static class BodyConsumers
     internal static async Task<FormData> FormDataAsync(FetchBody? body, HeaderList headers)
     {
         MimeType? mime = MimeType.Extract(headers);
-        byte[] bytes = await BytesAsync(body).ConfigureAwait(false);
+        byte[] bytes = await WebContext.Current.OnLoop(BytesAsync(body)).ConfigureAwait(false);
         if (mime is { Essence: "multipart/form-data" })
         {
             FormData? parsed = Multipart.Parse(bytes, mime.GetParameter("boundary") ?? "");

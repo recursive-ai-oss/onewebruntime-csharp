@@ -267,7 +267,7 @@ public partial class WebSocket
         _protocol = selected;
         _readyState = Open;
         DispatchEvent(new Event("open"));
-        await ReceiveLoopAsync(channel).ConfigureAwait(false);
+        await _context.OnLoop(ReceiveLoopAsync(channel)).ConfigureAwait(false);
     }
 
     private async Task ReceiveLoopAsync(IWebSocketChannel channel)

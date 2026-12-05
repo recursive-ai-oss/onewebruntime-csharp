@@ -130,6 +130,14 @@ internal sealed class LoopbackServer : IDisposable
                     await response.OutputStream.WriteAsync("second\n"u8.ToArray()).ConfigureAwait(false);
                     response.Close();
                     break;
+                case "/hang":
+                    // Sends one chunk and then waits until the server stops: a body that cannot finish before the test aborts it.
+                    response.ContentType = "text/plain";
+                    response.SendChunked = true;
+                    await response.OutputStream.WriteAsync("first\n"u8.ToArray()).ConfigureAwait(false);
+                    await response.OutputStream.FlushAsync().ConfigureAwait(false);
+                    await Task.Delay(Timeout.Infinite, _stop.Token).ConfigureAwait(false);
+                    break;
                 case "/sse":
                     response.ContentType = "text/event-stream";
                     response.SendChunked = true;
@@ -144,7 +152,7 @@ internal sealed class LoopbackServer : IDisposable
                     break;
             }
         }
-        catch (Exception e) when (e is HttpListenerException or IOException or ObjectDisposedException or InvalidOperationException)
+        catch (Exception e) when (e is HttpListenerException or IOException or ObjectDisposedException or InvalidOperationException or OperationCanceledException)
         {
             // The client went away.
         }
@@ -262,7 +270,7 @@ public sealed class LoopbackTests
         using (resolver)
         {
             var controller = new RecursiveAI.OneWebRuntime.Dom.AbortController();
-            Response r = h.Await(Fetch("/stream", new RequestInit { Signal = controller.Signal }));
+            Response r = h.Await(Fetch("/hang", new RequestInit { Signal = controller.Signal }));
             Task<string> text = r.Text();
             h.Pump(5);
             controller.Abort("stop");
