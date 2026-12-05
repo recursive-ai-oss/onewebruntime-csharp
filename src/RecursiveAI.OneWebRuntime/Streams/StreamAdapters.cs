@@ -138,6 +138,7 @@ public static class StreamAdapters
     {
         private readonly ReadableStreamDefaultReader _reader;
         private readonly bool _cancelOnDispose;
+        private readonly WebContext _context = WebContext.Current;
         private ReadOnlyMemory<byte> _pending;
         private bool _done;
 
@@ -163,6 +164,9 @@ public static class StreamAdapters
 
         public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
         {
+            // Callers resume on pool threads (Stream.CopyToAsync awaits with ConfigureAwait(false)), but the reader and the stream behind
+            // it are loop-thread objects, so enter the loop before touching them.
+            await _context.SwitchToLoopAsync().ConfigureAwait(false);
             while (_pending.IsEmpty)
             {
                 if (_done)
@@ -170,7 +174,9 @@ public static class StreamAdapters
                     return 0;
                 }
 
-                ReadableStreamReadResult result = await _reader.Read().WaitAsync(cancellationToken).ConfigureAwait(false);
+                // Stream state belongs to the loop thread: a task that completes under the loop's synchronization context resumes its
+                // awaiter on a pool thread, so every read comes back to the loop before the next one touches the stream.
+                ReadableStreamReadResult result = await new WebContext.LoopTask<ReadableStreamReadResult>(_context, _reader.Read().WaitAsync(cancellationToken)).ConfigureAwait(false);
                 if (result.Done == true)
                 {
                     _done = true;
