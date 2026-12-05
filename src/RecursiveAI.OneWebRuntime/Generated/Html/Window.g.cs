@@ -1085,11 +1085,9 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
 
     /// <summary>The IDL operation <c>createImageBitmap</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<ImageBitmap> CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, ImageBitmapOptions? options);
-    public virtual partial System.Threading.Tasks.Task<ImageBitmap> CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, ImageBitmapOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.CreateImageBitmap");
 
     /// <summary>The IDL operation <c>createImageBitmap</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<ImageBitmap> CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, int sx, int sy, int sw, int sh, ImageBitmapOptions? options);
-    public virtual partial System.Threading.Tasks.Task<ImageBitmap> CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, int sx, int sy, int sw, int sh, ImageBitmapOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.CreateImageBitmap");
 
     /// <summary>The IDL operation <c>structuredClone</c>.</summary>
     public virtual partial object? StructuredClone(object? value, StructuredSerializeOptions? options);

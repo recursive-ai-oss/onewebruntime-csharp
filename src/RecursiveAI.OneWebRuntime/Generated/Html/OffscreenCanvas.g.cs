@@ -20,11 +20,9 @@ public partial class OffscreenCanvas : global::RecursiveAI.OneWebRuntime.Dom.Eve
 
     /// <summary>The IDL attribute <c>width</c>.</summary>
     public virtual partial ulong Width { get; set; }
-    public virtual partial ulong Width { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("OffscreenCanvas.Width"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("OffscreenCanvas.Width"); }
 
     /// <summary>The IDL attribute <c>height</c>.</summary>
     public virtual partial ulong Height { get; set; }
-    public virtual partial ulong Height { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("OffscreenCanvas.Height"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("OffscreenCanvas.Height"); }
 
     /// <summary>Raised for the <c>contextlost</c> event (the IDL attribute <c>oncontextlost</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? ContextLost
@@ -42,15 +40,12 @@ public partial class OffscreenCanvas : global::RecursiveAI.OneWebRuntime.Dom.Eve
 
     /// <summary>The IDL operation <c>getContext</c>.</summary>
     public virtual partial RecursiveAI.OneWebRuntime.Union<OffscreenCanvasRenderingContext2D, ImageBitmapRenderingContext>? GetContext(OffscreenRenderingContextId contextId, object? options);
-    public virtual partial RecursiveAI.OneWebRuntime.Union<OffscreenCanvasRenderingContext2D, ImageBitmapRenderingContext>? GetContext(OffscreenRenderingContextId contextId, object? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("OffscreenCanvas.GetContext");
 
     /// <summary>The IDL operation <c>transferToImageBitmap</c>.</summary>
     public virtual partial ImageBitmap TransferToImageBitmap();
-    public virtual partial ImageBitmap TransferToImageBitmap() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("OffscreenCanvas.TransferToImageBitmap");
 
     /// <summary>The IDL operation <c>convertToBlob</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Files.Blob> ConvertToBlob(ImageEncodeOptions? options);
-    public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Files.Blob> ConvertToBlob(ImageEncodeOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("OffscreenCanvas.ConvertToBlob");
 
     /// <summary>Overload of <c>getContext</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public RecursiveAI.OneWebRuntime.Union<OffscreenCanvasRenderingContext2D, ImageBitmapRenderingContext>? GetContext(OffscreenRenderingContextId contextId) => GetContext(contextId, null);
@@ -65,8 +60,4 @@ public partial class OffscreenCanvas : global::RecursiveAI.OneWebRuntime.Dom.Eve
     }
 
     private partial void Construct(ulong width, ulong height);
-    private partial void Construct(ulong width, ulong height)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("OffscreenCanvas constructor");
-    }
 }

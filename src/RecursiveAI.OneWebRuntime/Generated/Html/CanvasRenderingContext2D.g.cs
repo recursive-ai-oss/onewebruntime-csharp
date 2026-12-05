@@ -20,339 +20,255 @@ public partial class CanvasRenderingContext2D : RecursiveAI.OneWebRuntime.Platfo
 
     /// <summary>The IDL attribute <c>canvas</c> (read-only).</summary>
     public virtual partial HTMLCanvasElement Canvas { get; }
-    public virtual partial HTMLCanvasElement Canvas => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.Canvas");
 
     /// <summary>The IDL attribute <c>globalAlpha</c>.</summary>
     public virtual partial double GlobalAlpha { get; set; }
-    public virtual partial double GlobalAlpha { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.GlobalAlpha"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.GlobalAlpha"); }
 
     /// <summary>The IDL attribute <c>globalCompositeOperation</c>.</summary>
     public virtual partial string GlobalCompositeOperation { get; set; }
-    public virtual partial string GlobalCompositeOperation { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.GlobalCompositeOperation"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.GlobalCompositeOperation"); }
 
     /// <summary>The IDL attribute <c>imageSmoothingEnabled</c>.</summary>
     public virtual partial bool ImageSmoothingEnabled { get; set; }
-    public virtual partial bool ImageSmoothingEnabled { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.ImageSmoothingEnabled"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.ImageSmoothingEnabled"); }
 
     /// <summary>The IDL attribute <c>imageSmoothingQuality</c>.</summary>
     public virtual partial ImageSmoothingQuality ImageSmoothingQuality { get; set; }
-    public virtual partial ImageSmoothingQuality ImageSmoothingQuality { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.ImageSmoothingQuality"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.ImageSmoothingQuality"); }
 
     /// <summary>The IDL attribute <c>strokeStyle</c>.</summary>
     public virtual partial RecursiveAI.OneWebRuntime.Union<string, CanvasGradient, CanvasPattern> StrokeStyle { get; set; }
-    public virtual partial RecursiveAI.OneWebRuntime.Union<string, CanvasGradient, CanvasPattern> StrokeStyle { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.StrokeStyle"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.StrokeStyle"); }
 
     /// <summary>The IDL attribute <c>fillStyle</c>.</summary>
     public virtual partial RecursiveAI.OneWebRuntime.Union<string, CanvasGradient, CanvasPattern> FillStyle { get; set; }
-    public virtual partial RecursiveAI.OneWebRuntime.Union<string, CanvasGradient, CanvasPattern> FillStyle { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.FillStyle"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.FillStyle"); }
 
     /// <summary>The IDL attribute <c>shadowOffsetX</c>.</summary>
     public virtual partial double ShadowOffsetX { get; set; }
-    public virtual partial double ShadowOffsetX { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.ShadowOffsetX"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.ShadowOffsetX"); }
 
     /// <summary>The IDL attribute <c>shadowOffsetY</c>.</summary>
     public virtual partial double ShadowOffsetY { get; set; }
-    public virtual partial double ShadowOffsetY { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.ShadowOffsetY"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.ShadowOffsetY"); }
 
     /// <summary>The IDL attribute <c>shadowBlur</c>.</summary>
     public virtual partial double ShadowBlur { get; set; }
-    public virtual partial double ShadowBlur { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.ShadowBlur"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.ShadowBlur"); }
 
     /// <summary>The IDL attribute <c>shadowColor</c>.</summary>
     public virtual partial string ShadowColor { get; set; }
-    public virtual partial string ShadowColor { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.ShadowColor"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.ShadowColor"); }
 
     /// <summary>The IDL attribute <c>filter</c>.</summary>
     public virtual partial string Filter { get; set; }
-    public virtual partial string Filter { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.Filter"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.Filter"); }
 
     /// <summary>The IDL attribute <c>lineWidth</c>.</summary>
     public virtual partial double LineWidth { get; set; }
-    public virtual partial double LineWidth { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.LineWidth"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.LineWidth"); }
 
     /// <summary>The IDL attribute <c>lineCap</c>.</summary>
     public virtual partial CanvasLineCap LineCap { get; set; }
-    public virtual partial CanvasLineCap LineCap { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.LineCap"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.LineCap"); }
 
     /// <summary>The IDL attribute <c>lineJoin</c>.</summary>
     public virtual partial CanvasLineJoin LineJoin { get; set; }
-    public virtual partial CanvasLineJoin LineJoin { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.LineJoin"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.LineJoin"); }
 
     /// <summary>The IDL attribute <c>miterLimit</c>.</summary>
     public virtual partial double MiterLimit { get; set; }
-    public virtual partial double MiterLimit { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.MiterLimit"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.MiterLimit"); }
 
     /// <summary>The IDL attribute <c>lineDashOffset</c>.</summary>
     public virtual partial double LineDashOffset { get; set; }
-    public virtual partial double LineDashOffset { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.LineDashOffset"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.LineDashOffset"); }
 
     /// <summary>The IDL attribute <c>lang</c>.</summary>
     public virtual partial string Lang { get; set; }
-    public virtual partial string Lang { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.Lang"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.Lang"); }
 
     /// <summary>The IDL attribute <c>font</c>.</summary>
     public virtual partial string Font { get; set; }
-    public virtual partial string Font { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.Font"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.Font"); }
 
     /// <summary>The IDL attribute <c>textAlign</c>.</summary>
     public virtual partial CanvasTextAlign TextAlign { get; set; }
-    public virtual partial CanvasTextAlign TextAlign { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.TextAlign"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.TextAlign"); }
 
     /// <summary>The IDL attribute <c>textBaseline</c>.</summary>
     public virtual partial CanvasTextBaseline TextBaseline { get; set; }
-    public virtual partial CanvasTextBaseline TextBaseline { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.TextBaseline"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.TextBaseline"); }
 
     /// <summary>The IDL attribute <c>direction</c>.</summary>
     public virtual partial CanvasDirection Direction { get; set; }
-    public virtual partial CanvasDirection Direction { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.Direction"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.Direction"); }
 
     /// <summary>The IDL attribute <c>letterSpacing</c>.</summary>
     public virtual partial string LetterSpacing { get; set; }
-    public virtual partial string LetterSpacing { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.LetterSpacing"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.LetterSpacing"); }
 
     /// <summary>The IDL attribute <c>fontKerning</c>.</summary>
     public virtual partial CanvasFontKerning FontKerning { get; set; }
-    public virtual partial CanvasFontKerning FontKerning { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.FontKerning"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.FontKerning"); }
 
     /// <summary>The IDL attribute <c>fontStretch</c>.</summary>
     public virtual partial CanvasFontStretch FontStretch { get; set; }
-    public virtual partial CanvasFontStretch FontStretch { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.FontStretch"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.FontStretch"); }
 
     /// <summary>The IDL attribute <c>fontVariantCaps</c>.</summary>
     public virtual partial CanvasFontVariantCaps FontVariantCaps { get; set; }
-    public virtual partial CanvasFontVariantCaps FontVariantCaps { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.FontVariantCaps"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.FontVariantCaps"); }
 
     /// <summary>The IDL attribute <c>textRendering</c>.</summary>
     public virtual partial CanvasTextRendering TextRendering { get; set; }
-    public virtual partial CanvasTextRendering TextRendering { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.TextRendering"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.TextRendering"); }
 
     /// <summary>The IDL attribute <c>wordSpacing</c>.</summary>
     public virtual partial string WordSpacing { get; set; }
-    public virtual partial string WordSpacing { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.WordSpacing"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.WordSpacing"); }
 
     /// <summary>The IDL operation <c>getContextAttributes</c>.</summary>
     public virtual partial CanvasRenderingContext2DSettings GetContextAttributes();
-    public virtual partial CanvasRenderingContext2DSettings GetContextAttributes() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.GetContextAttributes");
 
     /// <summary>The IDL operation <c>save</c>.</summary>
     public virtual partial void Save();
-    public virtual partial void Save() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.Save");
 
     /// <summary>The IDL operation <c>restore</c>.</summary>
     public virtual partial void Restore();
-    public virtual partial void Restore() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.Restore");
 
     /// <summary>The IDL operation <c>reset</c>.</summary>
     public virtual partial void Reset();
-    public virtual partial void Reset() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.Reset");
 
     /// <summary>The IDL operation <c>isContextLost</c>.</summary>
     public virtual partial bool IsContextLost();
-    public virtual partial bool IsContextLost() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.IsContextLost");
 
     /// <summary>The IDL operation <c>scale</c>.</summary>
     public virtual partial void Scale(double x, double y);
-    public virtual partial void Scale(double x, double y) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.Scale");
 
     /// <summary>The IDL operation <c>rotate</c>.</summary>
     public virtual partial void Rotate(double angle);
-    public virtual partial void Rotate(double angle) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.Rotate");
 
     /// <summary>The IDL operation <c>translate</c>.</summary>
     public virtual partial void Translate(double x, double y);
-    public virtual partial void Translate(double x, double y) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.Translate");
 
     /// <summary>The IDL operation <c>transform</c>.</summary>
     public virtual partial void Transform(double a, double b, double c, double d, double e, double f);
-    public virtual partial void Transform(double a, double b, double c, double d, double e, double f) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.Transform");
 
     /// <summary>The IDL operation <c>getTransform</c>.</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix GetTransform();
-    public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix GetTransform() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.GetTransform");
 
     /// <summary>The IDL operation <c>setTransform</c>.</summary>
     public virtual partial void SetTransform(double a, double b, double c, double d, double e, double f);
-    public virtual partial void SetTransform(double a, double b, double c, double d, double e, double f) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.SetTransform");
 
     /// <summary>The IDL operation <c>setTransform</c>.</summary>
     public virtual partial void SetTransform(global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix2DInit? transform);
-    public virtual partial void SetTransform(global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix2DInit? transform) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.SetTransform");
 
     /// <summary>The IDL operation <c>resetTransform</c>.</summary>
     public virtual partial void ResetTransform();
-    public virtual partial void ResetTransform() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.ResetTransform");
 
     /// <summary>The IDL operation <c>createLinearGradient</c>.</summary>
     public virtual partial CanvasGradient CreateLinearGradient(double x0, double y0, double x1, double y1);
-    public virtual partial CanvasGradient CreateLinearGradient(double x0, double y0, double x1, double y1) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.CreateLinearGradient");
 
     /// <summary>The IDL operation <c>createRadialGradient</c>.</summary>
     public virtual partial CanvasGradient CreateRadialGradient(double x0, double y0, double r0, double x1, double y1, double r1);
-    public virtual partial CanvasGradient CreateRadialGradient(double x0, double y0, double r0, double x1, double y1, double r1) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.CreateRadialGradient");
 
     /// <summary>The IDL operation <c>createConicGradient</c>.</summary>
     public virtual partial CanvasGradient CreateConicGradient(double startAngle, double x, double y);
-    public virtual partial CanvasGradient CreateConicGradient(double startAngle, double x, double y) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.CreateConicGradient");
 
     /// <summary>The IDL operation <c>createPattern</c>.</summary>
     public virtual partial CanvasPattern? CreatePattern(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> image, string repetition);
-    public virtual partial CanvasPattern? CreatePattern(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> image, string repetition) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.CreatePattern");
 
     /// <summary>The IDL operation <c>clearRect</c>.</summary>
     public virtual partial void ClearRect(double x, double y, double w, double h);
-    public virtual partial void ClearRect(double x, double y, double w, double h) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.ClearRect");
 
     /// <summary>The IDL operation <c>fillRect</c>.</summary>
     public virtual partial void FillRect(double x, double y, double w, double h);
-    public virtual partial void FillRect(double x, double y, double w, double h) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.FillRect");
 
     /// <summary>The IDL operation <c>strokeRect</c>.</summary>
     public virtual partial void StrokeRect(double x, double y, double w, double h);
-    public virtual partial void StrokeRect(double x, double y, double w, double h) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.StrokeRect");
 
     /// <summary>The IDL operation <c>beginPath</c>.</summary>
     public virtual partial void BeginPath();
-    public virtual partial void BeginPath() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.BeginPath");
 
     /// <summary>The IDL operation <c>fill</c>.</summary>
     public virtual partial void Fill(CanvasFillRule fillRule);
-    public virtual partial void Fill(CanvasFillRule fillRule) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.Fill");
 
     /// <summary>The IDL operation <c>fill</c>.</summary>
     public virtual partial void Fill(Path2D path, CanvasFillRule fillRule);
-    public virtual partial void Fill(Path2D path, CanvasFillRule fillRule) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.Fill");
 
     /// <summary>The IDL operation <c>stroke</c>.</summary>
     public virtual partial void Stroke();
-    public virtual partial void Stroke() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.Stroke");
 
     /// <summary>The IDL operation <c>stroke</c>.</summary>
     public virtual partial void Stroke(Path2D path);
-    public virtual partial void Stroke(Path2D path) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.Stroke");
 
     /// <summary>The IDL operation <c>clip</c>.</summary>
     public virtual partial void Clip(CanvasFillRule fillRule);
-    public virtual partial void Clip(CanvasFillRule fillRule) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.Clip");
 
     /// <summary>The IDL operation <c>clip</c>.</summary>
     public virtual partial void Clip(Path2D path, CanvasFillRule fillRule);
-    public virtual partial void Clip(Path2D path, CanvasFillRule fillRule) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.Clip");
 
     /// <summary>The IDL operation <c>isPointInPath</c>.</summary>
     public virtual partial bool IsPointInPath(double x, double y, CanvasFillRule fillRule);
-    public virtual partial bool IsPointInPath(double x, double y, CanvasFillRule fillRule) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.IsPointInPath");
 
     /// <summary>The IDL operation <c>isPointInPath</c>.</summary>
     public virtual partial bool IsPointInPath(Path2D path, double x, double y, CanvasFillRule fillRule);
-    public virtual partial bool IsPointInPath(Path2D path, double x, double y, CanvasFillRule fillRule) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.IsPointInPath");
 
     /// <summary>The IDL operation <c>isPointInStroke</c>.</summary>
     public virtual partial bool IsPointInStroke(double x, double y);
-    public virtual partial bool IsPointInStroke(double x, double y) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.IsPointInStroke");
 
     /// <summary>The IDL operation <c>isPointInStroke</c>.</summary>
     public virtual partial bool IsPointInStroke(Path2D path, double x, double y);
-    public virtual partial bool IsPointInStroke(Path2D path, double x, double y) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.IsPointInStroke");
 
     /// <summary>The IDL operation <c>drawFocusIfNeeded</c>.</summary>
     public virtual partial void DrawFocusIfNeeded(global::RecursiveAI.OneWebRuntime.Dom.Element element);
-    public virtual partial void DrawFocusIfNeeded(global::RecursiveAI.OneWebRuntime.Dom.Element element) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.DrawFocusIfNeeded");
 
     /// <summary>The IDL operation <c>drawFocusIfNeeded</c>.</summary>
     public virtual partial void DrawFocusIfNeeded(Path2D path, global::RecursiveAI.OneWebRuntime.Dom.Element element);
-    public virtual partial void DrawFocusIfNeeded(Path2D path, global::RecursiveAI.OneWebRuntime.Dom.Element element) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.DrawFocusIfNeeded");
 
     /// <summary>The IDL operation <c>fillText</c>.</summary>
     public virtual partial void FillText(string text, double x, double y, double? maxWidth);
-    public virtual partial void FillText(string text, double x, double y, double? maxWidth) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.FillText");
 
     /// <summary>The IDL operation <c>strokeText</c>.</summary>
     public virtual partial void StrokeText(string text, double x, double y, double? maxWidth);
-    public virtual partial void StrokeText(string text, double x, double y, double? maxWidth) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.StrokeText");
 
     /// <summary>The IDL operation <c>measureText</c>.</summary>
     public virtual partial TextMetrics MeasureText(string text);
-    public virtual partial TextMetrics MeasureText(string text) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.MeasureText");
 
     /// <summary>The IDL operation <c>drawImage</c>.</summary>
     public virtual partial void DrawImage(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> image, double dx, double dy);
-    public virtual partial void DrawImage(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> image, double dx, double dy) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.DrawImage");
 
     /// <summary>The IDL operation <c>drawImage</c>.</summary>
     public virtual partial void DrawImage(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> image, double dx, double dy, double dw, double dh);
-    public virtual partial void DrawImage(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> image, double dx, double dy, double dw, double dh) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.DrawImage");
 
     /// <summary>The IDL operation <c>drawImage</c>.</summary>
     public virtual partial void DrawImage(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> image, double sx, double sy, double sw, double sh, double dx, double dy, double dw, double dh);
-    public virtual partial void DrawImage(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> image, double sx, double sy, double sw, double sh, double dx, double dy, double dw, double dh) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.DrawImage");
 
     /// <summary>The IDL operation <c>createImageData</c>.</summary>
     public virtual partial ImageData CreateImageData(int sw, int sh, ImageDataSettings? settings);
-    public virtual partial ImageData CreateImageData(int sw, int sh, ImageDataSettings? settings) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.CreateImageData");
 
     /// <summary>The IDL operation <c>createImageData</c>.</summary>
     public virtual partial ImageData CreateImageData(ImageData imageData);
-    public virtual partial ImageData CreateImageData(ImageData imageData) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.CreateImageData");
 
     /// <summary>The IDL operation <c>getImageData</c>.</summary>
     public virtual partial ImageData GetImageData(int sx, int sy, int sw, int sh, ImageDataSettings? settings);
-    public virtual partial ImageData GetImageData(int sx, int sy, int sw, int sh, ImageDataSettings? settings) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.GetImageData");
 
     /// <summary>The IDL operation <c>putImageData</c>.</summary>
     public virtual partial void PutImageData(ImageData imageData, int dx, int dy);
-    public virtual partial void PutImageData(ImageData imageData, int dx, int dy) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.PutImageData");
 
     /// <summary>The IDL operation <c>putImageData</c>.</summary>
     public virtual partial void PutImageData(ImageData imageData, int dx, int dy, int dirtyX, int dirtyY, int dirtyWidth, int dirtyHeight);
-    public virtual partial void PutImageData(ImageData imageData, int dx, int dy, int dirtyX, int dirtyY, int dirtyWidth, int dirtyHeight) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.PutImageData");
 
     /// <summary>The IDL operation <c>setLineDash</c>.</summary>
     public virtual partial void SetLineDash(System.Collections.Generic.IReadOnlyList<double> segments);
-    public virtual partial void SetLineDash(System.Collections.Generic.IReadOnlyList<double> segments) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.SetLineDash");
 
     /// <summary>The IDL operation <c>getLineDash</c>.</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<double> GetLineDash();
-    public virtual partial System.Collections.Generic.IReadOnlyList<double> GetLineDash() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.GetLineDash");
 
     /// <summary>The IDL operation <c>closePath</c>.</summary>
     public virtual partial void ClosePath();
-    public virtual partial void ClosePath() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.ClosePath");
 
     /// <summary>The IDL operation <c>moveTo</c>.</summary>
     public virtual partial void MoveTo(double x, double y);
-    public virtual partial void MoveTo(double x, double y) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.MoveTo");
 
     /// <summary>The IDL operation <c>lineTo</c>.</summary>
     public virtual partial void LineTo(double x, double y);
-    public virtual partial void LineTo(double x, double y) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.LineTo");
 
     /// <summary>The IDL operation <c>quadraticCurveTo</c>.</summary>
     public virtual partial void QuadraticCurveTo(double cpx, double cpy, double x, double y);
-    public virtual partial void QuadraticCurveTo(double cpx, double cpy, double x, double y) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.QuadraticCurveTo");
 
     /// <summary>The IDL operation <c>bezierCurveTo</c>.</summary>
     public virtual partial void BezierCurveTo(double cp1x, double cp1y, double cp2x, double cp2y, double x, double y);
-    public virtual partial void BezierCurveTo(double cp1x, double cp1y, double cp2x, double cp2y, double x, double y) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.BezierCurveTo");
 
     /// <summary>The IDL operation <c>arcTo</c>.</summary>
     public virtual partial void ArcTo(double x1, double y1, double x2, double y2, double radius);
-    public virtual partial void ArcTo(double x1, double y1, double x2, double y2, double radius) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.ArcTo");
 
     /// <summary>The IDL operation <c>rect</c>.</summary>
     public virtual partial void Rect(double x, double y, double w, double h);
-    public virtual partial void Rect(double x, double y, double w, double h) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.Rect");
 
     /// <summary>The IDL operation <c>roundRect</c>.</summary>
     public virtual partial void RoundRect(double x, double y, double w, double h, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>> radii);
-    public virtual partial void RoundRect(double x, double y, double w, double h, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>> radii) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.RoundRect");
 
     /// <summary>The IDL operation <c>arc</c>.</summary>
     public virtual partial void Arc(double x, double y, double radius, double startAngle, double endAngle, bool counterclockwise);
-    public virtual partial void Arc(double x, double y, double radius, double startAngle, double endAngle, bool counterclockwise) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.Arc");
 
     /// <summary>The IDL operation <c>ellipse</c>.</summary>
     public virtual partial void Ellipse(double x, double y, double radiusX, double radiusY, double rotation, double startAngle, double endAngle, bool counterclockwise);
-    public virtual partial void Ellipse(double x, double y, double radiusX, double radiusY, double rotation, double startAngle, double endAngle, bool counterclockwise) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.Ellipse");
 
     /// <summary>Overload of <c>setTransform</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void SetTransform() => SetTransform(default(global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix2DInit?));
