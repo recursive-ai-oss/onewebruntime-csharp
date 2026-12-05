@@ -12,6 +12,13 @@ public interface IClock
 
     /// <summary>A monotonic reading in milliseconds with sub-millisecond resolution. Only differences are meaningful (HR Time "current high resolution time").</summary>
     double MonotonicMilliseconds { get; }
+
+    /// <summary>
+    /// The IANA time zone that <c>Date</c>'s local-time methods, <c>getTimezoneOffset()</c> and <c>Intl.DateTimeFormat</c> use when no zone is named
+    /// (ECMA-262 "LocalTime", ECMA-402 "DefaultTimeZone"). The offsets come from the engine's embedded time zone database, so the answer for one
+    /// zone is the same on every machine. Default <c>UTC</c>.
+    /// </summary>
+    string TimeZoneId => "UTC";
 }
 
 /// <summary>A one-shot or repeating timer registration. Disposing cancels it; disposing twice is harmless.</summary>
@@ -46,6 +53,30 @@ public sealed class SystemClock : IClock
 
     /// <inheritdoc />
     public double MonotonicMilliseconds => Stopwatch.GetTimestamp() * 1000.0 / Stopwatch.Frequency;
+
+    /// <summary>
+    /// The same clock reading local time in the machine's zone (as an IANA id; <c>UTC</c> when the operating system's zone has no IANA name), the way a
+    /// browser does. <see cref="Instance"/> keeps <c>UTC</c> so a page behaves the same on every machine.
+    /// </summary>
+    public static SystemClock Local { get; } = new(LocalZone());
+
+    /// <summary>Creates a system clock whose local time is read in <paramref name="timeZoneId"/>.</summary>
+    /// <param name="timeZoneId">An IANA time zone id. Default <c>UTC</c>.</param>
+    public SystemClock(string timeZoneId = "UTC") => TimeZoneId = timeZoneId;
+
+    /// <inheritdoc />
+    public string TimeZoneId { get; }
+
+    private static string LocalZone()
+    {
+        TimeZoneInfo local = TimeZoneInfo.Local;
+        if (local.HasIanaId)
+        {
+            return local.Id;
+        }
+
+        return TimeZoneInfo.TryConvertWindowsIdToIanaId(local.Id, out string? iana) ? iana : "UTC";
+    }
 }
 
 /// <summary>
@@ -70,6 +101,9 @@ public sealed class ManualClock : IClock, IScheduler
 
     /// <summary>The wall-clock time the clock started at.</summary>
     public DateTimeOffset Start { get; }
+
+    /// <summary>The IANA time zone local time is read in. Default <c>UTC</c>.</summary>
+    public string TimeZoneId { get; init; } = "UTC";
 
     /// <inheritdoc />
     public double MonotonicMilliseconds

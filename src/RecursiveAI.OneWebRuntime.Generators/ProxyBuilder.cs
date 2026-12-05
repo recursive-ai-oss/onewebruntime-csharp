@@ -21,7 +21,7 @@ internal sealed class PackageRequest
 /// <summary>Runs the whole pipeline for one package: parse and bind declarations, read the manifest, map, and write C#.</summary>
 internal static class ProxyBuilder
 {
-    public static MappingResult Build(IFileProvider files, PackageRequest request, out string source, out CustomElementsManifest? manifest, HashSet<string>? elementMembers = null, HashSet<string>? emitted = null)
+    public static MappingResult Build(IFileProvider files, PackageRequest request, out string source, out CustomElementsManifest? manifest, HashSet<string>? elementMembers = null, SharedTypeNames? shared = null)
     {
         manifest = null;
         string? manifestError = null;
@@ -36,15 +36,16 @@ internal static class ProxyBuilder
             FacadeName = request.Facade,
             Manifest = manifest,
             ElementMembers = elementMembers,
+            Shared = shared,
         };
         var result = new ProxyMapper(program, options).Map();
         if (manifestError != null)
             result.Diagnostics.Add(new MapDiagnostic { Id = "OWR006", Message = "custom-elements.json of " + request.Package + " could not be read: " + manifestError, Warning = true });
         // Packages that generate into one namespace (the app's own module next to the library it builds on) share the types they have in
         // common: the first to write a type owns it, so a value of it passes between the packages' members.
-        if (emitted != null)
+        if (shared != null)
             foreach (var t in result.Types)
-                if (t.Kind != CsKind.Facade && !emitted.Add(request.Namespace + "." + t.Name)) t.Skip = true;
+                if (t.Kind != CsKind.Facade && !shared.Written.Add(request.Namespace + "." + t.Name)) t.Skip = true;
         source = CSharpWriter.Write(result, request.Package);
         return result;
     }

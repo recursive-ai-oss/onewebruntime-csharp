@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Threading.Tasks;
 using RecursiveAI.OneEcma;
+using RecursiveAI.OneWebRuntime.Bindings;
 using RecursiveAI.OneWebRuntime.Dom;
 using RecursiveAI.OneWebRuntime.Html;
 using RecursiveAI.OneWebRuntime.Proxies;
@@ -68,6 +69,9 @@ internal sealed class ScriptProxyHost(ScriptingContext context) : JsProxyHost
             case long l: return JsValue.FromNumber(l);
             case float f: return JsValue.FromNumber(f);
             case BigInteger big: return JsValue.FromBigInt(big);
+            // ECMA-262 Date: a time value in milliseconds since the epoch. A DateTime of kind Unspecified is read as local time, as DateTimeOffset's constructor does.
+            case DateTimeOffset moment: return ScriptValues.NewDate(Realm, moment.ToUnixTimeMilliseconds());
+            case DateTime moment: return ScriptValues.NewDate(Realm, new DateTimeOffset(moment).ToUnixTimeMilliseconds());
             case PlatformObject p: return Realm.Wrap(p);
             case JsProxy proxy: return proxy.Handle.Value;
             case JsHandle h: return h.Value;
@@ -484,6 +488,10 @@ internal sealed class ScriptProxyHost(ScriptingContext context) : JsProxyHost
         {
             return v.IsBigInt ? (T)(object)v.AsBigInt : throw Cannot(v, t);
         }
+        if (t == typeof(DateTimeOffset) || t == typeof(DateTimeOffset?) || t == typeof(DateTime) || t == typeof(DateTime?))
+        {
+            return (T)DateOf(v, t)!;
+        }
         // A delegate or a value tuple the generated code registered (JsConversions) before asking for this result type.
         if (DelegateMaker<T>.Create is { } makeDelegate)
         {
@@ -620,6 +628,37 @@ internal sealed class ScriptProxyHost(ScriptingContext context) : JsProxyHost
     private double NumberOf(JsValue v, Type t) => v.IsNumber ? v.AsNumber : throw Cannot(v, t);
 
     private bool BoolOf(JsValue v, Type t) => v.IsBoolean ? v.AsBoolean : throw Cannot(v, t);
+
+    // A Date is its time value (ECMA-262 21.4): the instant in UTC. An invalid Date (NaN) has no DateTimeOffset or DateTime, so reading one as a
+    // non-nullable type throws, and reading it as a nullable type gives null.
+    private object? DateOf(JsValue v, Type t)
+    {
+        bool nullable = Nullable.GetUnderlyingType(t) != null;
+        if (v.IsNullish && nullable)
+        {
+            return null;
+        }
+
+        if (!v.IsObject || ScriptValues.KindOf(Realm, v) != ScriptValues.KeyKind.Date)
+        {
+            throw Cannot(v, t);
+        }
+
+        double ms = ScriptValues.DateValue(Realm, v);
+        if (double.IsNaN(ms))
+        {
+            return nullable ? null : throw new InvalidOperationException("The script value is an Invalid Date, which has no " + t.Name + "; read it as a nullable type or a JsValue.");
+        }
+
+        // The .NET range is years 1 to 9999; a Date reaches further (+-8.64e15 ms), so a value outside it is a typed error, not a wrapped one.
+        if (ms < -62135596800000d || ms > 253402300799999d)
+        {
+            throw new InvalidCastException("The Date " + ms.ToString(System.Globalization.CultureInfo.InvariantCulture) + " ms is outside the years 1 to 9999 that " + t.Name + " holds.");
+        }
+
+        DateTimeOffset moment = DateTimeOffset.FromUnixTimeMilliseconds((long)ms);
+        return (Nullable.GetUnderlyingType(t) ?? t) == typeof(DateTime) ? moment.UtcDateTime : moment;
+    }
 
     private InvalidCastException Cannot(JsValue v, Type t) => new("The script value " + Js.Describe(v) + " is not a " + t.Name + ".");
 

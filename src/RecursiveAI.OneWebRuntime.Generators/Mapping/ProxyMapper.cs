@@ -29,6 +29,19 @@ internal sealed class MapperOptions
     public HashSet<string>? ElementMembers;
     /// <summary>An upper bound on generated types, so a hostile or enormous declaration set cannot exhaust memory.</summary>
     public int MaxTypes = 4000;
+    /// <summary>Type names shared with the other packages that generate into the same namespace; null for a package on its own.</summary>
+    public SharedTypeNames? Shared;
+}
+
+/// <summary>
+/// What packages generating into one namespace agree on: each declaration (by its file and name) keeps the C# name the first package gave it,
+/// and a name another declaration holds is never reused, so a type two packages both reach is one type.
+/// </summary>
+internal sealed class SharedTypeNames
+{
+    public readonly Dictionary<string, string> Owners = new Dictionary<string, string>(StringComparer.Ordinal);
+    public readonly HashSet<string> Used = new HashSet<string>(StringComparer.Ordinal);
+    public readonly HashSet<string> Written = new HashSet<string>(StringComparer.Ordinal);
 }
 
 /// <summary>A message from the mapper; the source generator turns these into OWR diagnostics.</summary>
@@ -109,12 +122,39 @@ internal sealed partial class ProxyMapper
         else if (_skippedReported == 101) Diag("OWR004", "further skipped declarations are not listed individually");
     }
 
-    private string AllocateTypeName(string desired)
+    /// <summary>
+    /// What identifies a declaration across packages: its enclosing namespaces and its name as written (<c>_ZodType</c> and <c>ZodType</c> are two,
+    /// both read as <c>ZodType</c> in C#). The file is left out: two packages that each declare an interface of one name in one namespace are
+    /// taken to mean the same type, as they were before names were tracked per declaration.
+    /// </summary>
+    private static string SymbolKey(Symbol symbol)
+    {
+        var scope = symbol.Declarations[0].Scope;
+        string path = symbol.Name;
+        for (var s = scope; s != null; s = s.Parent) if (s.Name.Length > 0) path = s.Name + "." + path;
+        return path;
+    }
+
+    private string AllocateTypeName(string desired, Symbol? symbol = null)
     {
         string baseName = Names.Pascal(desired);
+        string? key = symbol != null && symbol.Declarations.Count > 0 ? SymbolKey(symbol) : null;
+        var shared = _options.Shared;
+        if (shared != null && key != null && shared.Owners.TryGetValue(_options.Namespace + "|" + key, out string? owned))
+        {
+            // Another package in this namespace already named this declaration: use its name, so both agree on one type.
+            _usedTypeNames.Add(owned);
+            return owned;
+        }
         string name = baseName;
         int n = 2;
-        while (!_usedTypeNames.Add(name)) name = baseName + n++.ToString(CultureInfo.InvariantCulture);
+        // A name another package gave to a different declaration is taken; synthetic types (no declaration to compare) keep sharing by name.
+        while (key != null && shared != null && shared.Used.Contains(_options.Namespace + "." + name) || !_usedTypeNames.Add(name)) name = baseName + n++.ToString(CultureInfo.InvariantCulture);
+        if (shared != null && key != null)
+        {
+            shared.Used.Add(_options.Namespace + "." + name);
+            shared.Owners[_options.Namespace + "|" + key] = name;
+        }
         return name;
     }
 
