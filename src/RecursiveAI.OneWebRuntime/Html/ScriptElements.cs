@@ -123,6 +123,9 @@ public sealed class ScriptElements : MutationHooks
     /// <summary>Raised when the parser-blocking script has been fetched and may run; the parser then calls <see cref="ExecutePendingParsingBlockingScript"/>.</summary>
     public event Action<MutableNode>? ParsingBlockingScriptReady;
 
+    /// <summary>Raised on the loop after a classic script element's script has run, before its <c>load</c> event is queued and before the parser goes on. Hosts use it to learn that a script such as a test harness has defined its API.</summary>
+    public event Action<MutableNode>? ClassicScriptRan;
+
     /// <summary>The parser-blocking script that is waiting (HTML "pending parsing-blocking script"), or a null node.</summary>
     public MutableNode PendingParsingBlockingScript => _parsingBlocking?.Node ?? default;
 
@@ -448,6 +451,7 @@ public sealed class ScriptElements : MutationHooks
             ScriptNestingLevel--;
             CurrentScript = previous;
         }
+        ClassicScriptRan?.Invoke(st.Node);
     }
 
     // ---- module scripts ----

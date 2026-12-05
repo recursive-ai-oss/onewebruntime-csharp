@@ -21,7 +21,7 @@ namespace RecursiveAI.OneWebRuntime.Oracle;
 /// clock, so timers, animation frames and a test's own timeouts pass in virtual time and a run repeats exactly. This is the adapter the
 /// web-platform-tests runner uses for floors.
 /// </summary>
-public sealed class HeadlessEngineAdapter : IEngineAdapter
+public sealed class HeadlessEngineAdapter : IEngineAdapter, IHarnessEngine
 {
     /// <inheritdoc/>
     public string Name => "onewebruntime-headless";
@@ -44,6 +44,23 @@ public sealed class HeadlessEngineAdapter : IEngineAdapter
         };
         HeadlessPage page = HeadlessPage.Load(new Uri(OwrEngineAdapter.Origin + spec.PathAndQuery), options, cancellationToken);
         return Task.FromResult<IEnginePage>(new Page(page));
+    }
+
+    /// <inheritdoc/>
+    public Task<HarnessResult> RunTestAsync(PageSpec spec, double timeoutMilliseconds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(spec);
+        var options = new HeadlessOptions
+        {
+            Resolver = new Resolver(spec.Resources),
+            Width = spec.Width,
+            Height = spec.Height,
+            DevicePixelRatio = spec.DevicePixelRatio,
+            InitScripts = spec.InitScripts,
+            Console = new ListConsole(Console),
+        };
+        using TestHarnessRun run = TestHarnessRun.Load(new Uri(OwrEngineAdapter.Origin + spec.PathAndQuery), options, new TestHarnessOptions { TimeoutMilliseconds = timeoutMilliseconds }, cancellationToken);
+        return Task.FromResult(run.Run());
     }
 
     /// <inheritdoc/>
