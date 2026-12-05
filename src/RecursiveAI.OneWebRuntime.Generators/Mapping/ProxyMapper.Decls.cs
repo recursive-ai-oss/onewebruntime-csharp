@@ -659,6 +659,22 @@ internal sealed partial class ProxyMapper
         return true;
     }
 
+    private static bool OverloadsAncestorMethod(CsDecl d, CsMember m)
+    {
+        bool sameName = false;
+        int guard = 0;
+        for (CsDecl? b = d.Base; b != null && guard++ < 64; b = b.Base)
+        {
+            foreach (CsMember x in b.Members)
+            {
+                if (x.Kind != CsMemberKind.Method || x.Name != m.Name || x.Static) continue;
+                if (SignatureKey(x) == SignatureKey(m)) return false;
+                sameName = true;
+            }
+        }
+        return sameName;
+    }
+
     private HashSet<string> ElementMembers => _options.ElementMembers ?? DomNames.ElementMembers;
 
     private void FinishHiding()
@@ -670,7 +686,14 @@ internal sealed partial class ProxyMapper
             {
                 if (m.Kind == CsMemberKind.Constructor || m.Kind == CsMemberKind.Indexer) continue;
                 if (!m.Static && Names.HidesObjectMember(m.Name) && m.Params.Count == 0) { m.HidesInherited = true; continue; }
-                if (!m.Static && d.Kind == CsKind.Element && ElementMembers.Contains(m.Name)) { m.HidesInherited = true; continue; }
+                if (!m.Static && d.Kind == CsKind.Element && ElementMembers.Contains(m.Name))
+                {
+                    // A method that only overloads a generated ancestor's method of the same name (an intersection-typed `focus(options)`
+                    // beside the ancestor's `focus(options?: FocusOptions)`) hides nothing: `new` there is warning CS0109.
+                    if (m.Kind == CsMemberKind.Method && OverloadsAncestorMethod(d, m)) continue;
+                    m.HidesInherited = true;
+                    continue;
+                }
                 var b = d.Base;
                 int guard = 0;
                 while (b != null && guard++ < 64)
