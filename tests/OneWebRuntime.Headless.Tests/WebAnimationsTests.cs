@@ -37,7 +37,7 @@ public sealed class WebAnimationsTests
         Frames(p, 16);
         Assert.False(a.Pending);
         Assert.True(a.Ready.IsCompleted);
-        Assert.True(a.CurrentTime is >= 0 and < 100);
+        Assert.True(a.CurrentTime!.Value.As1() is >= 0 and < 100);
         Assert.True(a.Ready.IsCompletedSuccessfully);
     }
 
@@ -47,7 +47,7 @@ public sealed class WebAnimationsTests
         using HeadlessPage p = Pages.Open(Page);
         var log = new List<string>();
         Animation a = El(p, "a").Animate(Fade(), 200);
-        a.FinishEvent += e => log.Add("finish:" + ((AnimationPlaybackEvent)e).CurrentTime);
+        a.FinishEvent += e => log.Add("finish:" + ((AnimationPlaybackEvent)e).CurrentTime?.As1());
         Frames(p, 16);
         Assert.False(a.Finished.IsCompleted);
         Frames(p, 400);
@@ -79,7 +79,7 @@ public sealed class WebAnimationsTests
         Frames(p, 16);
         Assert.Equal(-1, a.PlaybackRate);
         Frames(p, 100);
-        Assert.True(a.CurrentTime < 250);
+        Assert.True(a.CurrentTime!.Value.As1() < 250);
         a.UpdatePlaybackRate(2);
         Frames(p, 16);
         Assert.Equal(2, a.PlaybackRate);
@@ -108,7 +108,7 @@ public sealed class WebAnimationsTests
         using HeadlessPage p = Pages.Open(Page);
         var log = new List<string>();
         Animation a = El(p, "a").Animate(Fade(), 5000);
-        a.CancelEvent += e => log.Add("cancel:" + ((AnimationPlaybackEvent)e).CurrentTime);
+        a.CancelEvent += e => log.Add("cancel:" + ((AnimationPlaybackEvent)e).CurrentTime?.As1());
         a.FinishEvent += _ => log.Add("finish");
         Task<Animation> finished = a.Finished;
         Frames(p, 16);
@@ -243,9 +243,9 @@ public sealed class WebAnimationsTests
     public void Document_timeline_follows_the_host_clock()
     {
         using HeadlessPage p = Pages.Open(Page);
-        double t0 = p.DomDocument.Timeline.CurrentTime!.Value;
+        double t0 = p.DomDocument.Timeline.CurrentTime!.Value.As1();
         Frames(p, 250);
-        Assert.True(p.DomDocument.Timeline.CurrentTime!.Value >= t0 + 200);
+        Assert.True(p.DomDocument.Timeline.CurrentTime!.Value.As1() >= t0 + 200);
         Assert.Null(p.DomDocument.Timeline.Duration);
     }
 

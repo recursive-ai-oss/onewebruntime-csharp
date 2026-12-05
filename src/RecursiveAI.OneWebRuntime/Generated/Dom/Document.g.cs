@@ -51,7 +51,6 @@ public partial class Document : Node
 
     /// <summary>The IDL attribute <c>rootElement</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Svg.SVGSVGElement? RootElement { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Svg.SVGSVGElement? RootElement => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.RootElement");
 
     /// <summary>The IDL attribute <c>scrollingElement</c> (read-only).</summary>
     public virtual partial Element? ScrollingElement { get; }
@@ -1017,6 +1016,34 @@ public partial class Document : Node
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "selectionchange", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "selectionchange", value);
+    }
+
+    /// <summary>Raised for the <c>touchstart</c> event (the IDL attribute <c>ontouchstart</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<Event>? TouchStart
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "touchstart", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "touchstart", value);
+    }
+
+    /// <summary>Raised for the <c>touchend</c> event (the IDL attribute <c>ontouchend</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<Event>? TouchEnd
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "touchend", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "touchend", value);
+    }
+
+    /// <summary>Raised for the <c>touchmove</c> event (the IDL attribute <c>ontouchmove</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<Event>? TouchMove
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "touchmove", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "touchmove", value);
+    }
+
+    /// <summary>Raised for the <c>touchcancel</c> event (the IDL attribute <c>ontouchcancel</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<Event>? TouchCancel
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "touchcancel", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "touchcancel", value);
     }
 
     /// <summary>The IDL operation <c>getElementsByTagName</c>.</summary>

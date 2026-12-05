@@ -43,7 +43,7 @@ internal static class BlobCallbackJs
 
         public void Invoke(global::RecursiveAI.OneWebRuntime.Files.Blob? blob)
         {
-            callback.Invoke(JsValue.Undefined, (blob is { } x1 ? Out.Platform(realm, x1) : JsValue.Null));
+            realm.InvokeCallback(callback, JsValue.Undefined, (blob is { } x1 ? Out.Platform(realm, x1) : JsValue.Null));
         }
     }
 }

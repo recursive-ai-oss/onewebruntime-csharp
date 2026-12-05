@@ -111,7 +111,7 @@ public sealed class PlatformMemberTests
     public void The_CSS_namespace_has_escape_supports_and_registerProperty()
     {
         var w = new ScriptWorld("");
-        Assert.Equal("function|function|function|undefined", w.Eval("[typeof CSS.escape, typeof CSS.supports, typeof CSS.registerProperty, typeof CSS.px].join('|')"));
+        Assert.Equal("function|function|function|function", w.Eval("[typeof CSS.escape, typeof CSS.supports, typeof CSS.registerProperty, typeof CSS.px].join('|')"));
         Assert.Equal("\\31 23\\ a", w.Eval("CSS.escape('123 a')"));
         Assert.Equal("true|false|true|true|false", w.Eval("[CSS.supports('display', 'flex'), CSS.supports('display', 'nonsense'), CSS.supports('(display: flex)'), CSS.supports('display: flex'), CSS.supports('(foo: bar)')].join('|')"));
         Assert.Equal("ok|InvalidModificationError|SyntaxError", w.Eval("""

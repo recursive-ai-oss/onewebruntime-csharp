@@ -3,6 +3,7 @@
     <Project Path="src/RecursiveAI.OneWebRuntime/RecursiveAI.OneWebRuntime.csproj" />
     <Project Path="src/RecursiveAI.OneWebRuntime.Headless/RecursiveAI.OneWebRuntime.Headless.csproj" />
     <Project Path="src/RecursiveAI.OneWebRuntime.Layout/RecursiveAI.OneWebRuntime.Layout.csproj" />
+    <Project Path="src/RecursiveAI.OneWebRuntime.OneApp/RecursiveAI.OneWebRuntime.OneApp.csproj" />
     <Project Path="src/RecursiveAI.OneWebRuntime.Browser/RecursiveAI.OneWebRuntime.Browser.csproj" />
     <Project Path="src/RecursiveAI.OneWebRuntime.Generators/RecursiveAI.OneWebRuntime.Generators.csproj" />
     <Project Path="src/RecursiveAI.OneWebRuntime.Build/RecursiveAI.OneWebRuntime.Build.csproj" />
@@ -10,6 +11,8 @@
   <Folder Name="/tests/">
     <Project Path="tests/OneWebRuntime.Tests/OneWebRuntime.Tests.csproj" />
     <Project Path="tests/OneWebRuntime.Headless.Tests/OneWebRuntime.Headless.Tests.csproj" />
+    <Project Path="tests/OneWebRuntime.Samples.Tests/OneWebRuntime.Samples.Tests.csproj" />
+    <Project Path="tests/OneWebRuntime.OneApp.Tests/OneWebRuntime.OneApp.Tests.csproj" />
     <Project Path="tests/OneWebRuntime.Generators.Tests/OneWebRuntime.Generators.Tests.csproj" />
     <Project Path="tests/OneWebRuntime.Generators.Sample/OneWebRuntime.Generators.Sample.csproj" />
     <Project Path="tests/OneWebRuntime.Build.Tests/OneWebRuntime.Build.Tests.csproj" />
@@ -17,11 +20,16 @@
     <Project Path="tests/Oracle.Tests/Oracle.Tests.csproj" />
     <Project Path="tests/AotSmoke/AotSmoke.csproj" />
     <Project Path="tests/AotSmokeLayout/AotSmokeLayout.csproj" />
+    <Project Path="tests/AotSmokeOneApp/AotSmokeOneApp.csproj" />
     <Project Path="tests/WasmSmoke/WasmSmoke.csproj" />
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/IdlGen/IdlGen.csproj" />
     <Project Path="tools/Oracle/Oracle.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/JsComponents.Elements/JsComponents.Elements.csproj" />
+    <Project Path="samples/JsComponents/JsComponents.csproj" />
   </Folder>
   <Folder Name="/fuzz/">
     <Project Path="fuzz/OneWebRuntime.Fuzz/OneWebRuntime.Fuzz.csproj" />

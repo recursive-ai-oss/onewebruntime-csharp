@@ -9,7 +9,7 @@ namespace RecursiveAI.OneWebRuntime.Animations;
 public partial class AnimationPlaybackEventInit : global::RecursiveAI.OneWebRuntime.Dom.EventInit
 {
     /// <summary>The dictionary member <c>currentTime</c>.</summary>
-    public double? CurrentTime { get; init; } = null;
+    public RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>? CurrentTime { get; init; } = null;
     /// <summary>The dictionary member <c>timelineTime</c>.</summary>
-    public double? TimelineTime { get; init; } = null;
+    public RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>? TimelineTime { get; init; } = null;
 }

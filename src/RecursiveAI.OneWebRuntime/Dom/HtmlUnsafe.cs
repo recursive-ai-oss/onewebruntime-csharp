@@ -17,21 +17,21 @@ public partial class Element
     protected virtual partial void SetHTMLUnsafeCore(string html, SetHTMLUnsafeOptions? options)
     {
         ArgumentNullException.ThrowIfNull(html);
-        Run(() => MNode.SetHtmlUnsafe(html));
+        Run(() => MarkupFragments.SetInnerUnsafe(Doc, MNode, html));
     }
 
     /// <summary>Implements <c>appendHTMLUnsafe</c>: parses <paramref name="html"/> in this element's context and appends the nodes.</summary>
     protected virtual partial void AppendHTMLUnsafeCore(string html, SetHTMLUnsafeOptions? options)
     {
         ArgumentNullException.ThrowIfNull(html);
-        Run(() => FragmentTarget.AppendChild(Doc.ParseFragment(html, MNode, true)));
+        Run(() => FragmentTarget.AppendChild(MarkupFragments.Parse(Doc, html, MNode, true)));
     }
 
     /// <summary>Implements <c>prependHTMLUnsafe</c>: parses <paramref name="html"/> in this element's context and inserts the nodes first.</summary>
     protected virtual partial void PrependHTMLUnsafeCore(string html, SetHTMLUnsafeOptions? options)
     {
         ArgumentNullException.ThrowIfNull(html);
-        Run(() => FragmentTarget.PrependChild(Doc.ParseFragment(html, MNode, true)));
+        Run(() => FragmentTarget.PrependChild(MarkupFragments.Parse(Doc, html, MNode, true)));
     }
 
     /// <summary>Implements <c>beforeHTMLUnsafe</c>: parses in the parent's context and inserts the nodes before this element.</summary>
@@ -45,7 +45,7 @@ public partial class Element
             {
                 return;
             }
-            parent.InsertBefore(Doc.ParseFragment(html, ContextFor(parent), true), MNode);
+            parent.InsertBefore(MarkupFragments.Parse(Doc, html, ContextFor(parent), true), MNode);
         });
     }
 
@@ -60,7 +60,7 @@ public partial class Element
             {
                 return;
             }
-            parent.InsertBefore(Doc.ParseFragment(html, ContextFor(parent), true), MNode.NextSibling);
+            parent.InsertBefore(MarkupFragments.Parse(Doc, html, ContextFor(parent), true), MNode.NextSibling);
         });
     }
 
@@ -75,7 +75,7 @@ public partial class Element
             {
                 return;
             }
-            parent.ReplaceChild(Doc.ParseFragment(html, ContextFor(parent), true), MNode);
+            parent.ReplaceChild(MarkupFragments.Parse(Doc, html, ContextFor(parent), true), MNode);
         });
     }
 
@@ -89,26 +89,32 @@ public partial class ShadowRoot
     protected virtual partial void SetHTMLUnsafeCore(string html, SetHTMLUnsafeOptions? options)
     {
         ArgumentNullException.ThrowIfNull(html);
-        Run(() => MNode.SetHtmlUnsafe(html));
+        Run(() => MarkupFragments.SetInnerUnsafe(Doc, MNode, html));
     }
 
     /// <summary>Implements <c>appendHTMLUnsafe</c>.</summary>
     protected virtual partial void AppendHTMLUnsafeCore(string html, SetHTMLUnsafeOptions? options)
     {
         ArgumentNullException.ThrowIfNull(html);
-        Run(() => MNode.AppendChild(Doc.ParseFragment(html, MNode.Host, true)));
+        Run(() => MNode.AppendChild(MarkupFragments.Parse(Doc, html, MNode.Host, true)));
     }
 
     /// <summary>Implements <c>prependHTMLUnsafe</c>.</summary>
     protected virtual partial void PrependHTMLUnsafeCore(string html, SetHTMLUnsafeOptions? options)
     {
         ArgumentNullException.ThrowIfNull(html);
-        Run(() => MNode.PrependChild(Doc.ParseFragment(html, MNode.Host, true)));
+        Run(() => MNode.PrependChild(MarkupFragments.Parse(Doc, html, MNode.Host, true)));
     }
 
     /// <summary>Implements <c>getHTML(options)</c>: the serialization of the root's children, with shadow roots written as the options say.</summary>
     public virtual partial string GetHTML(GetHTMLOptions? options)
     {
+        if (Doc.IsXmlDocument)
+        {
+            // HTML §13.3 fragment serializing algorithm: the XML syntax in an XML document; declarative shadow roots do not exist there.
+            return Run(() => MNode.SerializeChildrenToXml(true));
+        }
+
         System.Collections.Generic.List<MutableNode>? roots = null;
         if (options is { ShadowRoots.Count: > 0 })
         {

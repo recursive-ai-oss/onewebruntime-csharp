@@ -1545,6 +1545,9 @@ public partial class Element : Node
     public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.ContainerQueryList MatchContainer(string query);
     public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.ContainerQueryList MatchContainer(string query) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.MatchContainer");
 
+    /// <summary>The IDL operation <c>computedStyleMap</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.StylePropertyMapReadOnly ComputedStyleMap();
+
     /// <summary>The IDL operation <c>getClientRects</c>.</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMRectList GetClientRects();
 

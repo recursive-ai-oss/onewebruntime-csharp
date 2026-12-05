@@ -10,4 +10,6 @@ public partial class TimelineRangeOffset
 {
     /// <summary>The dictionary member <c>rangeName</c>.</summary>
     public string? RangeName { get; init; }
+    /// <summary>The dictionary member <c>offset</c>.</summary>
+    public global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue? Offset { get; init; }
 }

@@ -21,7 +21,6 @@ public partial class XMLSerializer : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL operation <c>serializeToString</c>.</summary>
     public virtual partial string SerializeToString(global::RecursiveAI.OneWebRuntime.Dom.Node root);
-    public virtual partial string SerializeToString(global::RecursiveAI.OneWebRuntime.Dom.Node root) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XMLSerializer.SerializeToString");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public XMLSerializer() : this(default(RecursiveAI.OneWebRuntime.InheritanceToken))
@@ -30,8 +29,4 @@ public partial class XMLSerializer : RecursiveAI.OneWebRuntime.PlatformObject
     }
 
     private partial void Construct();
-    private partial void Construct()
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XMLSerializer constructor");
-    }
 }

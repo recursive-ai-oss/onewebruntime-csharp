@@ -16,15 +16,13 @@ namespace RecursiveAI.OneWebRuntime.Html;
 /// <summary>The <c>textarea</c> element (HTML §4.10.11).</summary>
 public partial class HTMLTextAreaElement
 {
-    private string _raw = string.Empty;
-    private bool _dirty;
     private bool _userEdited;
     private string _customValidity = string.Empty;
     private int _selStart, _selEnd;
     private string _selDir = "none";
 
-    // The raw value: the element's own once the dirty value flag is set, else its child text content.
-    private string RawValue => _dirty ? _raw : TextContent ?? string.Empty;
+    // The value lives on the node: its own once the dirty value flag is set, else the child text content (HTML §4.10.11), newlines normalized.
+    private string RawValue => MNode.Value;
 
     private static string NormalizeNewlines(string s) => s.Contains('\r', StringComparison.Ordinal) ? s.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n') : s;
 
@@ -49,8 +47,7 @@ public partial class HTMLTextAreaElement
         {
             ArgumentNullException.ThrowIfNull(value);
             string old = RawValue;
-            _raw = value;
-            _dirty = true;
+            Run(() => MNode.Value = value);
             _userEdited = false;
             if (NormalizeNewlines(old) != NormalizeNewlines(value))
             {
@@ -62,7 +59,7 @@ public partial class HTMLTextAreaElement
     }
 
     /// <summary>The value of a control whose value was set (by script or the user), else null: what a renderer made later must be told.</summary>
-    internal string? DirtyTextValue => _dirty ? NormalizeNewlines(_raw) : null;
+    internal string? DirtyTextValue => MNode.ValueIsDirty ? MNode.Value : null;
 
     /// <summary>As <see cref="HTMLInputElement.SetValueFromUser"/>, for a textarea.</summary>
     /// <param name="value">The new value.</param>
@@ -199,7 +196,7 @@ public partial class HTMLTextAreaElement
         {
             flags |= ValidationProblems.ValueMissing;
         }
-        if (_dirty && _userEdited && value.Length > 0)
+        if (MNode.ValueIsDirty && _userEdited && value.Length > 0)
         {
             // The length counts a line break as one code unit, as the API value does.
             if (Reflect.ParseInteger(GetAttribute("maxlength")) is { } max && max >= 0 && value.Length > max)
@@ -216,9 +213,8 @@ public partial class HTMLTextAreaElement
 
     internal void ResetControl()
     {
-        _dirty = false;
+        Run(() => MNode.ResetFormState());
         _userEdited = false;
-        _raw = string.Empty;
         _selStart = _selEnd = Value.Length;
         _selDir = "none";
         TextControlSync.PushValue(this, Value);

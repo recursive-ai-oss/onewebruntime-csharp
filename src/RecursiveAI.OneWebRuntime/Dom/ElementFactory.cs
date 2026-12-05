@@ -95,8 +95,11 @@ internal static class ElementFactory
             "track" => Html.HTMLTrackElement.NewHTMLTrackElement(),
             "ul" => Html.HTMLUListElement.NewHTMLUListElement(),
             "video" => Html.HTMLVideoElement.NewHTMLVideoElement(),
-            // HTML §4.13.5: an element whose custom element creation failed ("failed" state) is an HTMLUnknownElement.
-            _ when n.LocalName.Contains('-', StringComparison.Ordinal) => IsFailedCustomElement(n) ? Html.HTMLUnknownElement.NewHTMLUnknownElement() : Html.HTMLElement.NewHTMLElement(),
+            // HTML §4.13.5: an element whose custom element creation failed ("failed" state) is an HTMLUnknownElement; otherwise a generated typed
+            // class for this name when the app has one (the object is an HTMLElement either way).
+            _ when n.LocalName.Contains('-', StringComparison.Ordinal) => IsFailedCustomElement(n)
+                ? Html.HTMLUnknownElement.NewHTMLUnknownElement()
+                : Proxies.JsElementRegistry.TryCreate(n.LocalName, out Html.HTMLElement typed) ? typed : Html.HTMLElement.NewHTMLElement(),
             _ when KnownHtml.Contains(n.LocalName) => Html.HTMLElement.NewHTMLElement(),
             _ => Html.HTMLUnknownElement.NewHTMLUnknownElement(),
         };

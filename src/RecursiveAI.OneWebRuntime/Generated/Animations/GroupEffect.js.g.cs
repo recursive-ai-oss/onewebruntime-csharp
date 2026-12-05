@@ -51,7 +51,7 @@ internal static class GroupEffectJs
             {
             var a0 = new Arg(realm, "GroupEffect constructor", "GroupEffect(System.Collections.Generic.IReadOnlyList<AnimationEffect>? children, RecursiveAI.OneWebRuntime.Union<double, EffectTiming>? timing)", "children");
             var a1 = new Arg(realm, "GroupEffect constructor", "GroupEffect(System.Collections.Generic.IReadOnlyList<AnimationEffect>? children, RecursiveAI.OneWebRuntime.Union<double, EffectTiming>? timing)", "timing");
-            return JsValue.FromObject(iface.NewObject(new GroupEffect((args[0].IsNullish ? default(System.Collections.Generic.IReadOnlyList<AnimationEffect>?) : (System.Collections.Generic.IReadOnlyList<AnimationEffect>?)Conv.Sequence(a0, args[0], static (Arg ea, JsValue ev) => Conv.Interface<AnimationEffect>(ea, ev, AnimationEffectJs.Brand))), (args[1].IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<double, EffectTiming>?) : JsUnions.U1(a1, args[1]))), newTarget));
+            return JsValue.FromObject(iface.NewObject(new GroupEffect((args[0].IsNullish ? default(System.Collections.Generic.IReadOnlyList<AnimationEffect>?) : (System.Collections.Generic.IReadOnlyList<AnimationEffect>?)Conv.Sequence(a0, args[0], static (Arg ea, JsValue ev) => Conv.Interface<AnimationEffect>(ea, ev, AnimationEffectJs.Brand))), (args[1].IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<double, EffectTiming>?) : JsUnions.U2(a1, args[1]))), newTarget));
             }
             default:
                 throw Binder.TooFew("GroupEffect constructor", "GroupEffect(System.Collections.Generic.IReadOnlyList<AnimationEffect>? children, RecursiveAI.OneWebRuntime.Union<double, EffectTiming>? timing)", 1, n);

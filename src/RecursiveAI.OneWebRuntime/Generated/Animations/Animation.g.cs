@@ -68,10 +68,10 @@ public partial class Animation : global::RecursiveAI.OneWebRuntime.Dom.EventTarg
     }
 
     /// <summary>The IDL attribute <c>startTime</c>.</summary>
-    public virtual partial double? StartTime { get; set; }
+    public virtual partial RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>? StartTime { get; set; }
 
     /// <summary>The IDL attribute <c>currentTime</c>.</summary>
-    public virtual partial double? CurrentTime { get; set; }
+    public virtual partial RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>? CurrentTime { get; set; }
 
     /// <summary>The IDL attribute <c>overallProgress</c> (read-only).</summary>
     public virtual partial double? OverallProgress { get; }

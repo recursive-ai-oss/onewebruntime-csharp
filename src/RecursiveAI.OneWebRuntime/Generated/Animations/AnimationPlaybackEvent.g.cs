@@ -19,10 +19,10 @@ public partial class AnimationPlaybackEvent : global::RecursiveAI.OneWebRuntime.
     }
 
     /// <summary>The IDL attribute <c>currentTime</c> (read-only).</summary>
-    public virtual partial double? CurrentTime { get; }
+    public virtual partial RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>? CurrentTime { get; }
 
     /// <summary>The IDL attribute <c>timelineTime</c> (read-only).</summary>
-    public virtual partial double? TimelineTime { get; }
+    public virtual partial RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>? TimelineTime { get; }
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public AnimationPlaybackEvent(string type, AnimationPlaybackEventInit? eventInitDict) : this()

@@ -19,16 +19,16 @@ public partial class MouseEvent : UIEvent
     }
 
     /// <summary>The IDL attribute <c>screenX</c> (read-only).</summary>
-    public virtual partial int ScreenX { get; }
+    public virtual partial double ScreenX { get; }
 
     /// <summary>The IDL attribute <c>screenY</c> (read-only).</summary>
-    public virtual partial int ScreenY { get; }
+    public virtual partial double ScreenY { get; }
 
     /// <summary>The IDL attribute <c>clientX</c> (read-only).</summary>
-    public virtual partial int ClientX { get; }
+    public virtual partial double ClientX { get; }
 
     /// <summary>The IDL attribute <c>clientY</c> (read-only).</summary>
-    public virtual partial int ClientY { get; }
+    public virtual partial double ClientY { get; }
 
     /// <summary>The IDL attribute <c>layerX</c> (read-only).</summary>
     public virtual partial int LayerX { get; }

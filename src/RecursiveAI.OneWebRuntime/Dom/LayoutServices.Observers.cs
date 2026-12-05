@@ -17,14 +17,14 @@ internal sealed partial class LayoutServices
 
     private static (double Width, double Height) SizeOf(ILayoutProvider p, ResizeObservation o)
     {
-        if (!o.Target.MNode.IsConnected || !p.TryGetBoxMetrics(o.Target.MNode, out BoxMetrics m))
+        if (!o.Target.MNode.IsConnected || !p.TryGetResizeObservation(o.Target.MNode, out LayoutResizeObservation m))
         {
             return (0, 0);
         }
         return o.Box switch
         {
             ResizeObserverBoxOptions.BorderBox => (m.BorderWidth, m.BorderHeight),
-            ResizeObserverBoxOptions.DevicePixelContentBox => (Math.Round(m.ContentWidth * p.DevicePixelRatio), Math.Round(m.ContentHeight * p.DevicePixelRatio)),
+            ResizeObserverBoxOptions.DevicePixelContentBox => (m.DeviceContentWidth, m.DeviceContentHeight),
             _ => (m.ContentWidth, m.ContentHeight),
         };
     }
@@ -118,18 +118,17 @@ internal sealed partial class LayoutServices
 
     private static ResizeObserverEntry MakeEntry(ILayoutProvider p, ResizeObservation o)
     {
-        BoxMetrics m = default;
+        LayoutResizeObservation m = default;
         if (o.Target.MNode.IsConnected)
         {
-            p.TryGetBoxMetrics(o.Target.MNode, out m);
+            p.TryGetResizeObservation(o.Target.MNode, out m);
         }
-        double dpr = p.DevicePixelRatio;
         return new ResizeObserverEntry(
             o.Target,
-            new DOMRectReadOnly(m.PaddingLeft, m.PaddingTop, m.ContentWidth, m.ContentHeight),
+            new DOMRectReadOnly(m.ContentLeft, m.ContentTop, m.ContentWidth, m.ContentHeight),
             new ResizeObserverSize(m.BorderWidth, m.BorderHeight),
             new ResizeObserverSize(m.ContentWidth, m.ContentHeight),
-            new ResizeObserverSize(Math.Round(m.ContentWidth * dpr), Math.Round(m.ContentHeight * dpr)));
+            new ResizeObserverSize(m.DeviceContentWidth, m.DeviceContentHeight));
     }
 
     // HTML §8.1.7.3 "recalculate styles and update layout", then "broadcast active resize observations" until nothing is active (Resize
@@ -165,91 +164,23 @@ internal sealed partial class LayoutServices
 
     // ---- Intersection Observer §3.2 ----
 
-    private static MutableNode FlatParent(MutableNode n)
-    {
-        MutableNode parent = n.Parent;
-        return parent.IsNull && n.IsShadowRoot ? n.Host : parent;
-    }
-
-    // The intersection of two rectangles, which is a rectangle even when it has no area as long as the two touch (Intersection Observer
-    // §3.2.9 "compute the intersection": edge-adjacent rectangles intersect).
-    private static bool Intersect(LayoutRect a, LayoutRect b, out LayoutRect result)
-    {
-        double left = Math.Max(a.X, b.X);
-        double top = Math.Max(a.Y, b.Y);
-        double right = Math.Min(a.Right, b.Right);
-        double bottom = Math.Min(a.Bottom, b.Bottom);
-        if (left > right || top > bottom)
-        {
-            result = default;
-            return false;
-        }
-        result = new LayoutRect(left, top, right - left, bottom - top);
-        return true;
-    }
-
-    // Intersection Observer §3.2.9: the root intersection rectangle. The implicit root is the viewport; an element root that clips its
-    // overflow gives its content area, otherwise its border box. rootMargin grows it.
-    private static bool TryRootRect(ILayoutProvider p, IntersectionObserver observer, out LayoutRect rect)
-    {
-        Element? root = observer.RootElement;
-        if (root is null)
-        {
-            rect = observer.RootMarginSet.Expand(new LayoutRect(0, 0, p.ViewportWidth, p.ViewportHeight));
-            return true;
-        }
-        rect = default;
-        MutableNode node = root.MNode;
-        if (!node.IsConnected || !p.HasBox(node))
-        {
-            return false;
-        }
-        LayoutRect border = p.GetBoundingClientRect(node);
-        if (p.TryGetClip(node, out _) && p.TryGetBoxMetrics(node, out BoxMetrics m))
-        {
-            border = border.Inflate(-(m.BorderLeft + m.PaddingLeft), -(m.BorderTop + m.PaddingTop), -(m.BorderRight + m.PaddingRight), -(m.BorderBottom + m.PaddingBottom));
-        }
-        rect = observer.RootMarginSet.Expand(border);
-        return true;
-    }
-
-    // Intersection Observer §3.2.7 "update intersection observations steps" for one target: compute the intersection, and queue an entry
-    // when the threshold index or isIntersecting differs from the last one queued.
+    // Intersection Observer §3.2.7 "update intersection observations steps" for one target: compute the intersection (the layout engine
+    // clips along the containing block chain, grows the root by rootMargin and clipping ancestors by scrollMargin), and queue an entry when
+    // the threshold index or isIntersecting differs from the last one queued.
     private static void UpdateIntersection(ILayoutProvider p, IntersectionObserver observer, IntersectionObservation obs, double time)
     {
         MutableNode target = obs.Target.MNode;
-        LayoutRect targetRect = default;
-        LayoutRect intersection = default;
-        bool isIntersecting = false;
-        bool rootUsable = TryRootRect(p, observer, out LayoutRect rootRect);
-        if (rootUsable && target.IsConnected && p.HasBox(target))
+        LayoutIntersection r = default;
+        bool known = target.IsConnected;
+        if (known)
         {
-            targetRect = p.GetBoundingClientRect(target);
             MutableNode rootNode = observer.RootElement?.MNode ?? default;
-            LayoutRect current = targetRect;
-            bool reachedRoot = rootNode.IsNull;
-            bool disjoint = false;
-            for (MutableNode a = FlatParent(target); !a.IsNull; a = FlatParent(a))
-            {
-                if (!rootNode.IsNull && a == rootNode)
-                {
-                    reachedRoot = true;
-                    break;
-                }
-                if (a.Kind == NodeKind.Element && p.TryGetClip(a, out LayoutRect clip) && !Intersect(current, observer.ScrollMarginSet.Expand(clip), out current))
-                {
-                    disjoint = true;
-                    break;
-                }
-            }
-            if (reachedRoot && !disjoint && Intersect(current, rootRect, out LayoutRect final))
-            {
-                isIntersecting = true;
-                intersection = final;
-            }
+            LayoutMargins rootMargin = observer.RootMarginSet.ToLayout();
+            LayoutMargins scrollMargin = observer.ScrollMarginSet.ToLayout();
+            p.ComputeIntersection(target, rootNode, in rootMargin, in scrollMargin, out r);
         }
-        double targetArea = targetRect.Area;
-        double ratio = targetArea > 0 ? Math.Clamp(intersection.Area / targetArea, 0, 1) : (isIntersecting ? 1 : 0);
+        bool isIntersecting = r.IsIntersecting;
+        double ratio = r.IntersectionRatio;
         int index = 0;
         if (isIntersecting)
         {
@@ -261,7 +192,7 @@ internal sealed partial class LayoutServices
         }
         if (index != obs.PreviousThresholdIndex || isIntersecting != obs.PreviousIsIntersecting)
         {
-            observer.Queue.Add(new IntersectionObserverEntry(time, rootUsable ? rootRect : null, targetRect, intersection, isIntersecting, ratio, obs.Target));
+            observer.Queue.Add(new IntersectionObserverEntry(time, r.HasRootBounds ? r.RootBounds : null, r.TargetRect, r.IntersectionRect, isIntersecting, ratio, obs.Target));
             obs.PreviousThresholdIndex = index;
             obs.PreviousIsIntersecting = isIntersecting;
         }

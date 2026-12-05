@@ -64,14 +64,14 @@ public sealed class HeadlessPage : IDisposable
     private readonly ScriptingContext _context;
     private readonly OneRenderLayoutFactory _layout;
     private readonly ImageStore _images;
-    private readonly IncrementalParser _parser;
+    private readonly IncrementalParser? _parser;
     private readonly string _html;
     private readonly RecordingConsole? _recording;
     private double _lastFrameAt;
     private bool _frameOwed;
     private bool _loaded;
 
-    private HeadlessPage(Uri url, HeadlessOptions options, string html)
+    private HeadlessPage(Uri url, HeadlessOptions options, string html, string? xmlContentType)
     {
         _options = options;
         Url = url;
@@ -102,9 +102,18 @@ public sealed class HeadlessPage : IDisposable
             Layout = _layout,
         };
         // The document is built by the incremental parser as the page loads, so scripts see it grow (HTML §13.2).
-        _parser = new IncrementalParser(new IncrementalParserOptions { ContentType = "text/html; charset=utf-8" });
         _html = html;
-        Document = _parser.Document;
+        if (xmlContentType is null)
+        {
+            _parser = new IncrementalParser(new IncrementalParserOptions { ContentType = "text/html; charset=utf-8" });
+            Document = _parser.Document;
+        }
+        else
+        {
+            // HTML §13.3: a response of an XML type is parsed by the XML parser; a text that is not well-formed gives the error document.
+            Document = MutableDocument.ParseXml(html, xmlContentType);
+        }
+
         _context = new ScriptingContext(host, url, Document);
         // The layout seam adds every rendering step of the document: resize, scroll, animations on the host clock, observers, layout and the fonts checkpoint.
     }
@@ -185,7 +194,7 @@ public sealed class HeadlessPage : IDisposable
         byte[] bytes = buffer.ToArray();
         int skip = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF ? 3 : 0;
         string html = System.Text.Encoding.UTF8.GetString(bytes, skip, bytes.Length - skip);
-        var page = new HeadlessPage(url, options, html);
+        var page = new HeadlessPage(url, options, html, XmlTypeOf(response));
         try
         {
             page.RunLoad();
@@ -196,6 +205,24 @@ public sealed class HeadlessPage : IDisposable
             throw;
         }
         return page;
+    }
+
+    // The essence of the Content-Type header when it names an XML type the document parser reads (HTML §7.5.? "XML MIME type"), else null.
+    private static string? XmlTypeOf(ResourceResponse response)
+    {
+        foreach (KeyValuePair<string, string> h in response.Headers)
+        {
+            if (!string.Equals(h.Key, "Content-Type", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            int semicolon = h.Value.IndexOf(';', StringComparison.Ordinal);
+            string essence = (semicolon < 0 ? h.Value : h.Value[..semicolon]).Trim().ToLowerInvariant();
+            return essence is "text/xml" or "application/xml" or "application/xhtml+xml" or "image/svg+xml" ? essence : null;
+        }
+
+        return null;
     }
 
     // ---- loading (HTML §8.4) ----
@@ -225,12 +252,19 @@ public sealed class HeadlessPage : IDisposable
             parsed = true;
             parser.Finished = null;
         };
-        parser.Attach(_parser);
-        OnLoop(() =>
+        if (_parser is null)
         {
-            parser.Feed(_html);
-            parser.End();
-        });
+            OnLoop(parser.AttachParsed);
+        }
+        else
+        {
+            parser.Attach(_parser);
+            OnLoop(() =>
+            {
+                parser.Feed(_html);
+                parser.End();
+            });
+        }
         Drain(() => parsed);
         ScriptElements scripts = context.Scripts!;
         // The live page is the point of this host; ask for it once the document has its elements.
@@ -397,7 +431,9 @@ public sealed class HeadlessPage : IDisposable
                 return new RunResult(StopReason.StepBudget, steps, Clock.MonotonicMilliseconds - start);
             }
             // Timers due at or before the instant run first (their tasks are queued ahead of the rendering task); then the frame.
-            Clock.Advance(TimeSpan.FromMilliseconds(Math.Max(0, next - now)));
+            // Move by whole clock ticks, at least one: a timer due a hair after now (a fraction of a tick, from floating-point millisecond
+            // sums) would otherwise advance by zero ticks forever.
+            Clock.Advance(TimeSpan.FromTicks(next > now ? Math.Max(1, (long)Math.Round((next - now) * TimeSpan.TicksPerMillisecond)) : 0));
             if (frameAt <= next)
             {
                 RenderingUpdateAt(next);

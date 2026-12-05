@@ -19,6 +19,20 @@ public static class JsBridge
         set => s_host = value;
     }
 
+    private static Func<object, JsProxyHost?>? s_resolver;
+
+    /// <summary>
+    /// Finds the host of the realm a target belongs to, so several script environments in one process (several windows, tests) each reach their own
+    /// objects; members without a target (module-level ones) use <see cref="Host"/>. Set by the platform's host; null: <see cref="Host"/> for all.
+    /// </summary>
+    public static Func<object, JsProxyHost?>? HostResolver
+    {
+        get => s_resolver;
+        set => s_resolver = value;
+    }
+
+    private static JsProxyHost HostOf(object target) => s_resolver?.Invoke(target) ?? H;
+
     private static JsProxyHost H => s_host ?? throw new InvalidOperationException("No JavaScript realm is available to this proxy: install a JsProxyHost (JsBridge.Host) first.");
 
     /// <summary>Marks an array argument as the spread of a rest parameter.</summary>
@@ -28,10 +42,10 @@ public static class JsBridge
     public static JsHandle Construct(string moduleSpecifier, string exportName, object?[] args) => H.Construct(moduleSpecifier, exportName, args);
 
     /// <summary>Reads a property.</summary>
-    public static T Get<T>(object target, string name) => H.Convert<T>(H.GetProperty(target, name));
+    public static T Get<T>(object target, string name) => HostOf(target).Convert<T>(HostOf(target).GetProperty(target, name));
 
     /// <summary>Writes a property.</summary>
-    public static void Set<T>(object target, string name, T value) => H.SetProperty(target, name, value);
+    public static void Set<T>(object target, string name, T value) => HostOf(target).SetProperty(target, name, value);
 
     /// <summary>Reads a static property.</summary>
     public static T GetStatic<T>(string moduleSpecifier, string exportName, string name) => H.Convert<T>(H.GetStatic(moduleSpecifier, exportName, name));
@@ -46,40 +60,40 @@ public static class JsBridge
     public static void SetExport<T>(string moduleSpecifier, string path, T value) => H.SetExport(moduleSpecifier, path, value);
 
     /// <summary>Reads an element by key.</summary>
-    public static T GetItem<T>(object target, object key) => H.Convert<T>(H.GetItem(target, key));
+    public static T GetItem<T>(object target, object key) => HostOf(target).Convert<T>(HostOf(target).GetItem(target, key));
 
     /// <summary>Writes an element by key.</summary>
-    public static void SetItem<T>(object target, object key, T value) => H.SetItem(target, key, value);
+    public static void SetItem<T>(object target, object key, T value) => HostOf(target).SetItem(target, key, value);
 
     /// <summary>Calls a method, discarding the result.</summary>
-    public static void Invoke(object target, string name, object?[] args) => H.Invoke(target, name, args);
+    public static void Invoke(object target, string name, object?[] args) => HostOf(target).Invoke(target, name, args);
 
     /// <summary>Calls a method.</summary>
-    public static T Invoke<T>(object target, string name, object?[] args) => H.Convert<T>(H.Invoke(target, name, args));
+    public static T Invoke<T>(object target, string name, object?[] args) => HostOf(target).Convert<T>(HostOf(target).Invoke(target, name, args));
 
     /// <summary>Calls a method that returns a promise.</summary>
-    public static Task InvokeAsync(object target, string name, object?[] args) => H.InvokeAsync(target, name, args);
+    public static Task InvokeAsync(object target, string name, object?[] args) => HostOf(target).InvokeAsync(target, name, args);
 
     /// <summary>Calls a method that returns a promise of a value.</summary>
     public static async Task<T> InvokeAsync<T>(object target, string name, object?[] args)
     {
-        JsProxyHost host = H;
+        JsProxyHost host = HostOf(target);
         return host.Convert<T>(await host.InvokeAsync(target, name, args).ConfigureAwait(true));
     }
 
     /// <summary>Calls a function value, discarding the result.</summary>
-    public static void Call(object target, object?[] args) => H.CallFunction(target, args);
+    public static void Call(object target, object?[] args) => HostOf(target).CallFunction(target, args);
 
     /// <summary>Calls a function value.</summary>
-    public static T Call<T>(object target, object?[] args) => H.Convert<T>(H.CallFunction(target, args));
+    public static T Call<T>(object target, object?[] args) => HostOf(target).Convert<T>(HostOf(target).CallFunction(target, args));
 
     /// <summary>Calls a function value that returns a promise.</summary>
-    public static Task CallAsync(object target, object?[] args) => H.CallFunctionAsync(target, args);
+    public static Task CallAsync(object target, object?[] args) => HostOf(target).CallFunctionAsync(target, args);
 
     /// <summary>Calls a function value that returns a promise of a value.</summary>
     public static async Task<T> CallAsync<T>(object target, object?[] args)
     {
-        JsProxyHost host = H;
+        JsProxyHost host = HostOf(target);
         return host.Convert<T>(await host.CallFunctionAsync(target, args).ConfigureAwait(true));
     }
 
@@ -118,12 +132,12 @@ public static class JsBridge
     /// <summary>Subscribes a handler to a script event; a null handler does nothing.</summary>
     public static void AddListener<TArgs>(object target, string eventName, EventHandler<TArgs>? handler)
     {
-        if (handler is not null) H.AddListener(target, eventName, handler);
+        if (handler is not null) HostOf(target).AddListener<TArgs>(target, eventName, handler);
     }
 
     /// <summary>Removes a handler; a null handler does nothing.</summary>
     public static void RemoveListener<TArgs>(object target, string eventName, EventHandler<TArgs>? handler)
     {
-        if (handler is not null) H.RemoveListener(target, eventName, handler);
+        if (handler is not null) HostOf(target).RemoveListener<TArgs>(target, eventName, handler);
     }
 }

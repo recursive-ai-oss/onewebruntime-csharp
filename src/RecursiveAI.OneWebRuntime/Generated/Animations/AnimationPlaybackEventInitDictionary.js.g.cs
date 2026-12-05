@@ -23,8 +23,8 @@ internal static class AnimationPlaybackEventInitJs
             Bubbles = m0.IsUndefined ? false : Conv.Boolean(m0),
             Cancelable = m1.IsUndefined ? false : Conv.Boolean(m1),
             Composed = m2.IsUndefined ? false : Conv.Boolean(m2),
-            CurrentTime = m3.IsUndefined ? null : (m3.IsNullish ? default(double?) : (double?)Conv.Double(a.Sub("currentTime"), m3)),
-            TimelineTime = m4.IsUndefined ? null : (m4.IsNullish ? default(double?) : (double?)Conv.Double(a.Sub("timelineTime"), m4)),
+            CurrentTime = m3.IsUndefined ? null : (m3.IsNullish ? default(RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>?) : (RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>?)JsUnions.U1(a.Sub("currentTime"), m3)),
+            TimelineTime = m4.IsUndefined ? null : (m4.IsNullish ? default(RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>?) : (RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>?)JsUnions.U1(a.Sub("timelineTime"), m4)),
         };
     }
 
@@ -36,7 +36,7 @@ internal static class AnimationPlaybackEventInitJs
         realm.Js.DefineData(obj, "composed", Out.Bool(value.Composed));
         if (value.CurrentTime is { } m0)
         {
-            realm.Js.DefineData(obj, "currentTime", Out.Number(m0));
+            realm.Js.DefineData(obj, "currentTime", JsUnions.O1(realm, m0));
         }
         else
         {
@@ -44,7 +44,7 @@ internal static class AnimationPlaybackEventInitJs
         }
         if (value.TimelineTime is { } m1)
         {
-            realm.Js.DefineData(obj, "timelineTime", Out.Number(m1));
+            realm.Js.DefineData(obj, "timelineTime", JsUnions.O1(realm, m1));
         }
         else
         {

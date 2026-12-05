@@ -93,9 +93,6 @@ internal sealed partial class DomHost : IDisposable
     /// <summary>The window of the document, the <c>view</c> of the UI events the platform raises; null for a document without one.</summary>
     internal Html.Window? DefaultView { get; set; }
 
-    /// <summary>Pointer capture targets of the document (Pointer Events §9).</summary>
-    internal Events.PointerCaptureState Captures { get; } = new();
-
     /// <summary>Listens for trusted input at the window once a renderer exists; null before.</summary>
     internal Events.InputBridge? InputBridge { get; set; }
 
@@ -445,6 +442,9 @@ internal sealed partial class DomHost : IDisposable
         public override bool IsFocusable(MutableNode element) => Focus.IsFocusableByMarkup(element) && owner.DocumentObject.IsFocusableForHost(element);
 
         public override bool IsInert(MutableNode element) => owner.DocumentObject.IsInertNode(element);
+
+        public override bool BeforeSubmit(MutableNode form, MutableNode submitter) =>
+            (owner.Wrap(form) as Html.HTMLFormElement)?.ValidateBeforeSubmit(owner.Wrap(submitter) as Html.HTMLElement) ?? true;
 
         // The submit event already ran and was not canceled; the rest of the form submission algorithm (HTML §4.10.21.3) follows.
         public override void SubmitForm(MutableNode form, MutableNode submitter) =>

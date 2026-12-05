@@ -53,17 +53,17 @@ public partial class Window
     /// <summary>Implements <c>pageYOffset</c>, an alias of <see cref="ScrollY"/>.</summary>
     public virtual partial double PageYOffset => ScrollY;
 
-    /// <summary>Implements <c>screenX</c>: 0, the window sits at the screen's origin.</summary>
-    public virtual partial int ScreenX => 0;
+    /// <summary>Implements <c>screenX</c>: the window's place on the screen from the host (0 when it gives none).</summary>
+    public virtual partial int ScreenX => Round((LayoutProvider as IInputLayout)?.ScreenOffsetX ?? 0);
 
-    /// <summary>Implements <c>screenLeft</c>: 0.</summary>
-    public virtual partial int ScreenLeft => 0;
+    /// <summary>Implements <c>screenLeft</c>, an alias of <see cref="ScreenX"/>.</summary>
+    public virtual partial int ScreenLeft => ScreenX;
 
-    /// <summary>Implements <c>screenY</c>: 0.</summary>
-    public virtual partial int ScreenY => 0;
+    /// <summary>Implements <c>screenY</c>: the window's place on the screen from the host (0 when it gives none).</summary>
+    public virtual partial int ScreenY => Round((LayoutProvider as IInputLayout)?.ScreenOffsetY ?? 0);
 
-    /// <summary>Implements <c>screenTop</c>: 0.</summary>
-    public virtual partial int ScreenTop => 0;
+    /// <summary>Implements <c>screenTop</c>, an alias of <see cref="ScreenY"/>.</summary>
+    public virtual partial int ScreenTop => ScreenY;
 
     /// <summary>Implements <c>devicePixelRatio</c>: device pixels per CSS pixel; 1 when there is no layout.</summary>
     public virtual partial double DevicePixelRatio => LayoutProvider?.DevicePixelRatio ?? 1;

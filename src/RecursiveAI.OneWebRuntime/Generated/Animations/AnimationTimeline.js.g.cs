@@ -23,8 +23,8 @@ internal static class AnimationTimelineJs
             Parent = parent,
         });
         created = iface;
-        Binder.Attribute(realm, iface, "currentTime", self => (((AnimationTimeline)self.Target).CurrentTime is { } x1 ? Out.Number(x1) : JsValue.Null), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "duration", self => (((AnimationTimeline)self.Target).Duration is { } x2 ? Out.Number(x2) : JsValue.Null), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "currentTime", self => (((AnimationTimeline)self.Target).CurrentTime is { } x1 ? JsUnions.O1(realm, x1) : JsValue.Null), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "duration", self => (((AnimationTimeline)self.Target).Duration is { } x2 ? JsUnions.O1(realm, x2) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "play", 0, (self, args) => Op_play(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
     }

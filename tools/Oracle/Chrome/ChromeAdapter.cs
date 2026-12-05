@@ -30,6 +30,11 @@ public sealed class ChromeOptions
     public string? TempDirectory { get; init; }
     /// <summary>Pass <c>--no-sandbox</c>, for hosts where the sandbox cannot start.</summary>
     public bool NoSandbox { get; init; }
+    /// <summary>
+    /// Starts Chrome with <c>--force-device-scale-factor</c>, so it runs at that ratio as a display of that ratio does (borders and scroll offsets
+    /// snap to device pixels) instead of emulating it. Null leaves the ratio to each page's emulation.
+    /// </summary>
+    public double? ForceDeviceScaleFactor { get; init; }
 }
 
 /// <summary>
@@ -60,6 +65,9 @@ public sealed class ChromeAdapter : IEngineAdapter
     private readonly string _version;
     private readonly string _pidFile;
     private readonly string? _temp;
+    private bool _forced;
+
+    internal bool ForcedScale => _forced;
 
     private ChromeAdapter(Process driver, HttpClient http, string session, string startWindow, string version, string pidFile, string? temp)
     {
@@ -105,6 +113,7 @@ public sealed class ChromeAdapter : IEngineAdapter
             foreach (string f in Flags) { args.Add(f); }
             args.Add("--user-data-dir=" + profile);
             if (options.NoSandbox) { args.Add("--no-sandbox"); }
+            if (options.ForceDeviceScaleFactor is double force) { args.Add("--force-device-scale-factor=" + force.ToString(CultureInfo.InvariantCulture)); }
             JsonObject caps = new()
             {
                 ["capabilities"] = new JsonObject
@@ -121,7 +130,7 @@ public sealed class ChromeAdapter : IEngineAdapter
             string session = created["sessionId"]!.GetValue<string>();
             string version = created["capabilities"]?["browserVersion"]?.GetValue<string>() ?? "unknown";
             JsonNode handle = await GetAsync(http, $"session/{session}/window", cancellationToken).ConfigureAwait(false);
-            return new ChromeAdapter(driver, http, session, handle.GetValue<string>(), version, pidFile, temp);
+            return new ChromeAdapter(driver, http, session, handle.GetValue<string>(), version, pidFile, temp) { _forced = options.ForceDeviceScaleFactor is not null };
         }
         catch
         {
@@ -237,7 +246,8 @@ internal sealed class ChromePage : IEnginePage
         _dpr = spec.DevicePixelRatio;
         await CdpAsync("Emulation.setDeviceMetricsOverride", new JsonObject
         {
-            ["width"] = spec.Width, ["height"] = spec.Height, ["deviceScaleFactor"] = spec.DevicePixelRatio, ["mobile"] = false,
+            ["width"] = spec.Width, ["height"] = spec.Height, // 0 turns the emulation off, leaving the ratio the browser was started with.
+            ["deviceScaleFactor"] = _owner.ForcedScale ? 0 : spec.DevicePixelRatio, ["mobile"] = false,
         }, ct).ConfigureAwait(false);
         await CdpAsync("Page.enable", new JsonObject(), ct).ConfigureAwait(false);
         foreach (string script in spec.InitScripts)

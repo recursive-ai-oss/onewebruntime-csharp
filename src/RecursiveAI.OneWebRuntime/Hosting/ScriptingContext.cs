@@ -96,6 +96,16 @@ public sealed partial class ScriptingContext
         _scriptHost.PrintSink = text => Console.Log(text);
         InstallGlobals();
         InstallWebPlatform();
+        // Generated typed proxies reach script through this; the most recently created environment is the one they use.
+        var proxyHost = new ScriptProxyHost(this);
+        Proxies.JsBridge.Host = proxyHost;
+        ProxyHostsByRealm.AddOrUpdate(Realm, proxyHost);
+        Proxies.JsBridge.HostResolver = HostOfTarget;
+        if (DocumentObject is { } documentObject)
+        {
+            ProxyHostsByDocument.AddOrUpdate(documentObject, proxyHost);
+            Proxies.JsBridge.HostResolver = HostOfTarget;
+        }
         if (document is not null)
         {
             Loop.AddCommitParticipant(new DocumentCommitParticipant(document));
@@ -199,6 +209,21 @@ public sealed partial class ScriptingContext
     /// <summary>The <c>Document</c> platform object of the tree, or null when there is none: the C# face of <c>document</c>, with the same identity script sees.</summary>
     public Dom.Document? DocumentObject => Dom?.Wrap(Document!.Root) as Dom.Document;
 
+    /// <summary>The platform object of a node of the document's tree: the same object every time, and the one script sees (DOM §4.4).</summary>
+    /// <param name="node">A node of <see cref="Document"/>'s tree.</param>
+    /// <returns>The node's object, a typed element class when one is registered for its tag; null when the node is the null node or there is no tree.</returns>
+    public Dom.Node? Wrap(MutableNode node) => Dom?.Wrap(node);
+
+    /// <summary>The node of the document's tree that a platform object stands over.</summary>
+    /// <param name="node">A platform node object.</param>
+    /// <returns>The mutable node.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="node"/> is null.</exception>
+    public static MutableNode MutableNodeOf(Dom.Node node)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        return node.MNode;
+    }
+
     /// <summary>The DOM behaviour of the document (node objects, custom elements), or null when there is no document tree.</summary>
     internal Dom.DomHost? Dom { get; }
 
@@ -261,6 +286,54 @@ public sealed partial class ScriptingContext
     }
 
     private int _scriptDepth;
+
+    // Typed proxies find the environment of the document their target belongs to, so several environments in a process do not take over each other.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Dom.Document, ScriptProxyHost> ProxyHostsByDocument = new();
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<WebRealm, ScriptProxyHost> ProxyHostsByRealm = new();
+
+    private static ScriptProxyHost? HostOfTarget(object target)
+    {
+        WebRealm? realm = target switch
+        {
+            Proxies.JsProxy p => p.Handle.Realm,
+            Proxies.JsHandle h => h.Realm,
+            _ => null,
+        };
+        if (realm is not null)
+        {
+            return ProxyHostsByRealm.TryGetValue(realm, out ScriptProxyHost? byRealm) ? byRealm : null;
+        }
+
+        Dom.Document? document = target switch
+        {
+            Dom.Document d => d,
+            Dom.Node n => n.OwnerDocument,
+            Html.Window w => w.Document,
+            _ => null,
+        };
+        return document is not null && ProxyHostsByDocument.TryGetValue(document, out ScriptProxyHost? host) ? host : null;
+    }
+    private ScriptEntryScope? _entryScope;
+
+    // A callback the platform calls into script (HTML "call a user object's operation"): counted like any other entry, so the checkpoint
+    // that "clean up after running script" asks for happens when the outermost one returns, not while script is running further up.
+    private IDisposable EnterCallbackScope()
+    {
+        _scriptDepth++;
+        return _entryScope ??= new ScriptEntryScope(this);
+    }
+
+    private sealed class ScriptEntryScope(ScriptingContext context) : IDisposable
+    {
+        public void Dispose()
+        {
+            if (--context._scriptDepth == 0)
+            {
+                context.Loop.Microtasks.PerformCheckpoint();
+            }
+        }
+    }
 
     /// <summary>
     /// Runs C# code that enters script and, when the outermost such entry returns, performs a microtask checkpoint (HTML "clean up after
@@ -417,6 +490,7 @@ public sealed partial class ScriptingContext
     private void InstallWebPlatform()
     {
         Realm.Promises = Bridge;
+        Realm.EnterScript = EnterCallbackScope;
         ForeignCloneHost = new ScriptCloneHost(this);
         Environment.IdbValueModel = new ScriptIdbValueModel(this);
         if (Dom is not { } dom)

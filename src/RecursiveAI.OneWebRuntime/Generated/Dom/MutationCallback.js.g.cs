@@ -43,7 +43,7 @@ internal static class MutationCallbackJs
 
         public void Invoke(System.Collections.Generic.IReadOnlyList<MutationRecord> mutations, MutationObserver observer)
         {
-            callback.Invoke(JsValue.Undefined, Out.Array(realm, mutations, static (WebRealm r, MutationRecord x) => Out.Platform(r, x)), Out.Platform(realm, observer));
+            realm.InvokeCallback(callback, JsValue.Undefined, Out.Array(realm, mutations, static (WebRealm r, MutationRecord x) => Out.Platform(r, x)), Out.Platform(realm, observer));
         }
     }
 }

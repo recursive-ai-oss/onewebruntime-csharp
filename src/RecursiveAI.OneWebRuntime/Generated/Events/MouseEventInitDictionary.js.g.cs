@@ -66,13 +66,13 @@ internal static class MouseEventInitJs
             ShiftKey = m19.IsUndefined ? false : Conv.Boolean(m19),
             Button = m20.IsUndefined ? (short)0 : Conv.Short(a.Sub("button"), m20),
             Buttons = m21.IsUndefined ? (ushort)0 : Conv.UShort(a.Sub("buttons"), m21),
-            ClientX = m22.IsUndefined ? (int)0 : Conv.Long(a.Sub("clientX"), m22),
-            ClientY = m23.IsUndefined ? (int)0 : Conv.Long(a.Sub("clientY"), m23),
+            ClientX = m22.IsUndefined ? (double)0 : Conv.Double(a.Sub("clientX"), m22),
+            ClientY = m23.IsUndefined ? (double)0 : Conv.Double(a.Sub("clientY"), m23),
             MovementX = m24.IsUndefined ? (double)0 : Conv.Double(a.Sub("movementX"), m24),
             MovementY = m25.IsUndefined ? (double)0 : Conv.Double(a.Sub("movementY"), m25),
             RelatedTarget = m26.IsUndefined ? null : (m26.IsNullish ? default(global::RecursiveAI.OneWebRuntime.Dom.EventTarget?) : (global::RecursiveAI.OneWebRuntime.Dom.EventTarget?)Conv.Interface<global::RecursiveAI.OneWebRuntime.Dom.EventTarget>(a.Sub("relatedTarget"), m26, global::RecursiveAI.OneWebRuntime.Dom.EventTargetJs.Brand)),
-            ScreenX = m27.IsUndefined ? (int)0 : Conv.Long(a.Sub("screenX"), m27),
-            ScreenY = m28.IsUndefined ? (int)0 : Conv.Long(a.Sub("screenY"), m28),
+            ScreenX = m27.IsUndefined ? (double)0 : Conv.Double(a.Sub("screenX"), m27),
+            ScreenY = m28.IsUndefined ? (double)0 : Conv.Double(a.Sub("screenY"), m28),
         };
     }
 

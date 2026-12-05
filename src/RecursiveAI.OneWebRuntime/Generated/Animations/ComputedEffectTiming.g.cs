@@ -13,11 +13,11 @@ public partial class ComputedEffectTiming : EffectTiming
     /// <summary>The dictionary member <c>currentIteration</c>.</summary>
     public double? CurrentIteration { get; init; }
     /// <summary>The dictionary member <c>startTime</c>.</summary>
-    public double? StartTime { get; init; }
+    public RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>? StartTime { get; init; }
     /// <summary>The dictionary member <c>endTime</c>.</summary>
-    public double? EndTime { get; init; }
+    public RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>? EndTime { get; init; }
     /// <summary>The dictionary member <c>activeDuration</c>.</summary>
-    public double? ActiveDuration { get; init; }
+    public RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>? ActiveDuration { get; init; }
     /// <summary>The dictionary member <c>localTime</c>.</summary>
-    public double? LocalTime { get; init; }
+    public RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>? LocalTime { get; init; }
 }

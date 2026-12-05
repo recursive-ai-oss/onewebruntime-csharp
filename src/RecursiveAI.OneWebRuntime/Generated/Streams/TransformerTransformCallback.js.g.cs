@@ -39,7 +39,7 @@ internal static class TransformerTransformCallbackJs
 
         public System.Threading.Tasks.Task Invoke(object? chunk, TransformStreamDefaultController controller)
         {
-            callback.Invoke(JsValue.Undefined, Out.Any(realm, chunk), Out.Platform(realm, controller));
+            realm.InvokeCallback(callback, JsValue.Undefined, Out.Any(realm, chunk), Out.Platform(realm, controller));
             throw new System.NotSupportedException("Promise results of callbacks are not supported yet.");
         }
     }

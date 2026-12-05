@@ -25,8 +25,8 @@ internal static class AnimationPlaybackEventJs
             ConstructorLength = 1,
         });
         created = iface;
-        Binder.Attribute(realm, iface, "currentTime", self => (((AnimationPlaybackEvent)self.Target).CurrentTime is { } x1 ? Out.Number(x1) : JsValue.Null), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "timelineTime", self => (((AnimationPlaybackEvent)self.Target).TimelineTime is { } x2 ? Out.Number(x2) : JsValue.Null), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "currentTime", self => (((AnimationPlaybackEvent)self.Target).CurrentTime is { } x1 ? JsUnions.O1(realm, x1) : JsValue.Null), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "timelineTime", self => (((AnimationPlaybackEvent)self.Target).TimelineTime is { } x2 ? JsUnions.O1(realm, x2) : JsValue.Null), null, JsExtendedAttributes.None);
         global::RecursiveAI.OneWebRuntime.Dom.EventJs.InstallUnforgeable(realm, iface);
         return iface;
     }

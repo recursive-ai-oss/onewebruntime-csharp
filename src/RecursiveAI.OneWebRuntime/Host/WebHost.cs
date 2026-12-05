@@ -32,7 +32,7 @@ public sealed class WebHost
     /// <summary>The display and preference values media queries are evaluated against. Default: a new <see cref="MediaEnvironment"/> with the default values; the host changes its <see cref="MediaEnvironment.Features"/> when the window or the user's settings change.</summary>
     public MediaEnvironment Media { get; init; } = new MediaEnvironment();
 
-    /// <summary>Answers the layout-dependent half of <c>getComputedStyle</c>. Default: none, so computed values are returned for them.</summary>
+    /// <summary>Answers the layout-dependent half of <c>getComputedStyle</c> ahead of the document's layout provider. Default: none, so the layout provider answers, or the computed value when there is none.</summary>
     public IResolvedStyleProvider? ResolvedStyles { get; init; }
 
     /// <summary>Where navigations that leave the document go (HTML §7.4). Default: <see cref="IgnoreNavigation"/>.</summary>

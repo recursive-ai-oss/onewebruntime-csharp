@@ -43,7 +43,7 @@ internal static class IdleRequestCallbackJs
 
         public void Invoke(IdleDeadline deadline)
         {
-            callback.Invoke(JsValue.Undefined, Out.Platform(realm, deadline));
+            realm.InvokeCallback(callback, JsValue.Undefined, Out.Platform(realm, deadline));
         }
     }
 }

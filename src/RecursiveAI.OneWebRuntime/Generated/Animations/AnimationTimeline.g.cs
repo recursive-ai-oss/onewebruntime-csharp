@@ -19,10 +19,10 @@ public partial class AnimationTimeline : RecursiveAI.OneWebRuntime.PlatformObjec
     }
 
     /// <summary>The IDL attribute <c>currentTime</c> (read-only).</summary>
-    public virtual partial double? CurrentTime { get; }
+    public virtual partial RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>? CurrentTime { get; }
 
     /// <summary>The IDL attribute <c>duration</c> (read-only).</summary>
-    public virtual partial double? Duration { get; }
+    public virtual partial RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>? Duration { get; }
 
     /// <summary>The IDL operation <c>play</c>.</summary>
     public virtual partial Animation Play(AnimationEffect? effect);

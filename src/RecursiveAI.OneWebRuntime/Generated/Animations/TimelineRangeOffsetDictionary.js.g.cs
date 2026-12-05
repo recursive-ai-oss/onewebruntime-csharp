@@ -13,19 +13,25 @@ internal static class TimelineRangeOffsetJs
     internal static TimelineRangeOffset FromJs(in Arg a, JsValue v)
     {
         Conv.CheckDictionary(a, v);
-        var m0 = Conv.Member(a, v, "rangeName");
+        var m0 = Conv.Member(a, v, "offset");
+        var m1 = Conv.Member(a, v, "rangeName");
         return new TimelineRangeOffset
         {
-            RangeName = m0.IsUndefined ? default(string?) : (m0.IsNullish ? default(string?) : (string?)Conv.DomString(a.Sub("rangeName"), m0)),
+            Offset = m0.IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue?) : (global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue?)Conv.Interface<global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>(a.Sub("offset"), m0, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValueJs.Brand),
+            RangeName = m1.IsUndefined ? default(string?) : (m1.IsNullish ? default(string?) : (string?)Conv.DomString(a.Sub("rangeName"), m1)),
         };
     }
 
     internal static JsValue ToJs(WebRealm realm, TimelineRangeOffset value)
     {
         var obj = realm.Js.NewObject();
-        if (value.RangeName is { } m0)
+        if (value.Offset is { } m0)
         {
-            realm.Js.DefineData(obj, "rangeName", Out.Str(m0));
+            realm.Js.DefineData(obj, "offset", Out.Platform(realm, m0));
+        }
+        if (value.RangeName is { } m1)
+        {
+            realm.Js.DefineData(obj, "rangeName", Out.Str(m1));
         }
         else
         {

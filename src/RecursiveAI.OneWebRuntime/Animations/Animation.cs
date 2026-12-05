@@ -1,3 +1,4 @@
+using RecursiveAI.OneWebRuntime.Cssom;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -274,7 +275,7 @@ public partial class Animation
     public virtual partial Task<Animation> Finished => _finished.Task;
 
     /// <summary>Implements <c>startTime</c> in milliseconds on the timeline; null while unresolved.</summary>
-    public virtual partial double? StartTime
+    public virtual partial Union<double, CSSNumericValue>? StartTime
     {
         get => _handle is { } h && !double.IsNaN(h.StartTime) ? h.StartTime : null;
         set
@@ -282,7 +283,7 @@ public partial class Animation
             if (EnsureHandle() is { } h)
             {
                 BeforeOperation();
-                h.StartTime = value ?? double.NaN;
+                h.StartTime = Numberish.ToMilliseconds(value);
                 AfterOperation();
             }
         }
@@ -290,7 +291,7 @@ public partial class Animation
 
     /// <summary>Implements <c>currentTime</c> in milliseconds; null while unresolved. Setting seeks (§4.4.4).</summary>
     /// <exception cref="ArgumentException">Setting null while the animation has a current time.</exception>
-    public virtual partial double? CurrentTime
+    public virtual partial Union<double, CSSNumericValue>? CurrentTime
     {
         get => _handle is { } h && !double.IsNaN(h.CurrentTime) ? h.CurrentTime : null;
         set
@@ -300,7 +301,7 @@ public partial class Animation
                 BeforeOperation();
                 try
                 {
-                    h.CurrentTime = value ?? double.NaN;
+                    h.CurrentTime = Numberish.ToMilliseconds(value);
                 }
                 finally
                 {
@@ -367,13 +368,13 @@ public partial class AnimationPlaybackEvent
         ArgumentNullException.ThrowIfNull(type);
         Inner = new RecursiveAI.OneHtml.Events.DomEvent(type, eventInitDict?.Bubbles ?? false, eventInitDict?.Cancelable ?? false, eventInitDict?.Composed ?? false);
         Inner.HostData = this;
-        _currentTime = eventInitDict?.CurrentTime;
-        _timelineTime = eventInitDict?.TimelineTime;
+        _currentTime = Numberish.ToNullableMilliseconds(eventInitDict?.CurrentTime);
+        _timelineTime = Numberish.ToNullableMilliseconds(eventInitDict?.TimelineTime);
     }
 
     /// <summary>Implements <c>currentTime</c>: the animation's current time when the event was scheduled; null when unresolved.</summary>
-    public virtual partial double? CurrentTime => _currentTime;
+    public virtual partial Union<double, CSSNumericValue>? CurrentTime => _currentTime;
 
     /// <summary>Implements <c>timelineTime</c>: the timeline's time when the event was scheduled.</summary>
-    public virtual partial double? TimelineTime => _timelineTime;
+    public virtual partial Union<double, CSSNumericValue>? TimelineTime => _timelineTime;
 }

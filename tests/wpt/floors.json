@@ -6,25 +6,65 @@
       "filesFullyPassing": 13,
       "subtestsPassed": 1861
     },
+    "css/css-properties-values-api": {
+      "filesFullyPassing": 14,
+      "subtestsPassed": 504
+    },
+    "css/css-typed-om": {
+      "filesFullyPassing": 266,
+      "subtestsPassed": 12054
+    },
+    "css/css-typed-om/stylevalue-normalization": {
+      "filesFullyPassing": 3,
+      "subtestsPassed": 52
+    },
+    "css/css-typed-om/stylevalue-objects": {
+      "filesFullyPassing": 4,
+      "subtestsPassed": 21
+    },
+    "css/css-typed-om/stylevalue-serialization": {
+      "filesFullyPassing": 4,
+      "subtestsPassed": 58
+    },
+    "css/css-typed-om/stylevalue-subclasses": {
+      "filesFullyPassing": 25,
+      "subtestsPassed": 392
+    },
+    "css/css-typed-om/the-stylepropertymap/computed": {
+      "filesFullyPassing": 9,
+      "subtestsPassed": 41
+    },
+    "css/css-typed-om/the-stylepropertymap/declared": {
+      "filesFullyPassing": 14,
+      "subtestsPassed": 94
+    },
+    "css/css-typed-om/the-stylepropertymap/inline": {
+      "filesFullyPassing": 13,
+      "subtestsPassed": 96
+    },
+    "css/css-typed-om/the-stylepropertymap/properties": {
+      "filesFullyPassing": 172,
+      "subtestsPassed": 10953
+    },
     "css/cssom": {
-      "filesFullyPassing": 130,
-      "subtestsPassed": 2498
+      "filesFullyPassing": 135,
+      "subtestsPassed": 2518
     },
     "css/geometry": {
       "filesFullyPassing": 19,
       "subtestsPassed": 654
     },
     "custom-elements": {
-      "filesFullyPassing": 76,
-      "subtestsPassed": 3093
+      "filesFullyPassing": 78,
+      "subtestsPassed": 3098
     },
     "dom/events": {
       "filesFullyPassing": 62,
       "subtestsPassed": 420
     },
     "dom/nodes": {
-      "filesFullyPassing": 187,
-      "subtestsPassed": 4511
+      "filesFullyPassing": 224,
+      "subtestsPassed": 4627
     },
     "dom/ranges": {
       "filesFullyPassing": 18,
@@ -34,25 +74,49 @@
       "filesFullyPassing": 10,
       "subtestsPassed": 51
     },
+    "domparsing": {
+      "filesFullyPassing": 30,
+      "subtestsPassed": 428
+    },
     "html/infrastructure/safe-passing-of-structured-data": {
       "filesFullyPassing": 0,
       "subtestsPassed": 15
+    },
+    "html/semantics/forms": {
+      "filesFullyPassing": 234,
+      "subtestsPassed": 3566
     },
     "html/semantics/scripting-1/the-template-element": {
       "filesFullyPassing": 11,
       "subtestsPassed": 300
     },
+    "html/user-activation": {
+      "filesFullyPassing": 1,
+      "subtestsPassed": 4
+    },
     "html/webappapis/dynamic-markup-insertion": {
-      "filesFullyPassing": 64,
-      "subtestsPassed": 66
+      "filesFullyPassing": 71,
+      "subtestsPassed": 84
     },
     "html/webappapis/scripting/events": {
       "filesFullyPassing": 19,
       "subtestsPassed": 71
     },
+    "pointerevents": {
+      "filesFullyPassing": 98,
+      "subtestsPassed": 1207
+    },
     "shadow-dom": {
       "filesFullyPassing": 106,
       "subtestsPassed": 14416
+    },
+    "touch-events": {
+      "filesFullyPassing": 6,
+      "subtestsPassed": 618
+    },
+    "uievents": {
+      "filesFullyPassing": 37,
+      "subtestsPassed": 111
     },
     "webidl": {
       "filesFullyPassing": 19,

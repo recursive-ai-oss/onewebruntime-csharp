@@ -1,3 +1,4 @@
+using RecursiveAI.OneWebRuntime.Cssom;
 using System;
 using System.Collections.Generic;
 using RecursiveAI.OneWebRuntime.Dom;
@@ -30,14 +31,14 @@ internal static class TimingConvert
     internal static TimingData From(Union<double, KeyframeEffectOptions>? options) => options switch
     {
         null => new TimingData(),
-        { } u when u.Is1 => FromTiming(new EffectTiming { Duration = new Union<double, string>(u.As1()) }),
+        { } u when u.Is1 => FromTiming(new EffectTiming { Duration = new Union<double, CSSNumericValue, string>(u.As1()) }),
         { } u => FromTiming(u.As2()),
     };
 
     internal static TimingData From(Union<double, KeyframeAnimationOptions>? options) => options switch
     {
         null => new TimingData(),
-        { } u when u.Is1 => FromTiming(new EffectTiming { Duration = new Union<double, string>(u.As1()) }),
+        { } u when u.Is1 => FromTiming(new EffectTiming { Duration = new Union<double, CSSNumericValue, string>(u.As1()) }),
         { } u => FromTiming(u.As2()),
     };
 
@@ -74,13 +75,20 @@ internal static class TimingConvert
         return r;
     }
 
-    private static double Duration(Union<double, string> d)
+    private static double Duration(Union<double, string> d) =>
+        d.Is1 ? d.As1() : Duration(new Union<double, CSSNumericValue, string>(d.As2()));
+
+    private static double Duration(Union<double, CSSNumericValue, string> d)
     {
         if (d.Is1)
         {
             return d.As1();
         }
-        string s = d.As2();
+        if (d.Is2)
+        {
+            return Numberish.ToMilliseconds(d.As2());
+        }
+        string s = d.As3();
         return s == "auto" ? double.NaN : throw WebErrors.TypeError("The duration '" + s + "' is not a number or 'auto'.");
     }
 
@@ -116,7 +124,7 @@ internal static class TimingConvert
         Fill = t.Fill,
         IterationStart = t.IterationStart,
         Iterations = t.Iterations,
-        Duration = double.IsNaN(t.Duration) ? new Union<double, string>("auto") : new Union<double, string>(t.Duration),
+        Duration = double.IsNaN(t.Duration) ? new Union<double, CSSNumericValue, string>("auto") : new Union<double, CSSNumericValue, string>(t.Duration),
         Direction = t.Direction,
         Easing = t.Easing,
     };
@@ -128,7 +136,7 @@ internal static class TimingConvert
         Fill = c.Timing.Fill,
         IterationStart = c.Timing.IterationStart,
         Iterations = c.Timing.Iterations,
-        Duration = new Union<double, string>(c.Timing.Duration),
+        Duration = new Union<double, CSSNumericValue, string>(c.Timing.Duration),
         Direction = c.Timing.Direction,
         Easing = c.Timing.Easing,
         StartTime = 0,
@@ -379,7 +387,7 @@ public partial class AnimationTimeline
     /// Implements <c>currentTime</c> in milliseconds: the document clock minus the origin; null when the timeline is inactive, which is
     /// the case for a document the host does not lay out (§6.2.1 "inactive timeline").
     /// </summary>
-    public virtual partial double? CurrentTime
+    public virtual partial Union<double, CSSNumericValue>? CurrentTime
     {
         get
         {
@@ -389,7 +397,7 @@ public partial class AnimationTimeline
     }
 
     /// <summary>Implements <c>duration</c>: null; a document timeline is unbounded.</summary>
-    public virtual partial double? Duration => null;
+    public virtual partial Union<double, CSSNumericValue>? Duration => null;
 
     /// <summary>Implements <c>play()</c> (Web Animations 2 §3.2): <c>new Animation(effect, this)</c> and play it.</summary>
     public virtual partial Animation Play(AnimationEffect? effect)
