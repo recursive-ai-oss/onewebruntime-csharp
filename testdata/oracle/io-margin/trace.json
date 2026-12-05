@@ -1,0 +1,8 @@
+{
+  "name": "io-margin",
+  "page": "index.html",
+  "viewport": { "width": 800, "height": 400, "dpr": 1 },
+  "steps": [
+    { "op": "eval", "label": "root-bounds", "expr": "Promise.all(['0px 0px 50% 0px', '50% 0px 0px 0px', '0px 50% 0px 0px', '10%'].map(m => new Promise(res => { const io = new IntersectionObserver(es => { io.disconnect(); const b = es[0].rootBounds; res([m, b.x, b.y, b.width, b.height]); }, { rootMargin: m }); io.observe(document.getElementById('t')); })))" }
+  ]
+}

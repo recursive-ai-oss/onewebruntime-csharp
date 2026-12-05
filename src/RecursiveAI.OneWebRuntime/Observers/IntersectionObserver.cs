@@ -95,6 +95,11 @@ internal readonly struct MarginSet
         return string.Join(' ', parts);
     }
 
+    /// <summary>The margins as the layout seam takes them.</summary>
+    public LayoutMargins ToLayout() => _values is null
+        ? default
+        : new LayoutMargins(new(_values[0], _percent[0]), new(_values[1], _percent[1]), new(_values[2], _percent[2]), new(_values[3], _percent[3]));
+
     /// <summary>Grows a rectangle by the margins; percentages are of the rectangle's own width (left and right) or height (top and bottom).</summary>
     public LayoutRect Expand(LayoutRect r)
     {
