@@ -45,7 +45,9 @@ internal static class CssStrings
         }
 
         string syntax = info.Syntax ?? string.Empty;
-        return (syntax.Contains("<length", StringComparison.Ordinal) || syntax.Contains("<line-width", StringComparison.Ordinal))
+        // <box-size> (width, height and their min and max), <bg-position> and <'width'> (flex-basis) are defined through lengths.
+        return (syntax.Contains("<length", StringComparison.Ordinal) || syntax.Contains("<line-width", StringComparison.Ordinal) || syntax.Contains("<box-size>", StringComparison.Ordinal)
+            || syntax.Contains("<bg-position>", StringComparison.Ordinal) || syntax.Contains("<'width'>", StringComparison.Ordinal) || syntax.Contains("<'height'>", StringComparison.Ordinal))
             && !syntax.Contains("<number", StringComparison.Ordinal) && !syntax.Contains("<integer", StringComparison.Ordinal);
     }
 

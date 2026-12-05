@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using RecursiveAI.OneHtml.Css;
 
@@ -300,6 +301,14 @@ internal sealed class DeclarationBlock
 
             if (overlaps)
             {
+                // CSS Variables 1 §3.2: a shorthand with var() is held as pending-substitution values for all of its longhands. A later
+                // declaration of some of them only replaces those; the shorthand stays, ahead of it, for the longhands it still sets. Only a
+                // declaration that covers every one of them makes the entry dead.
+                if (d.PendingLonghands is not null && !d.PendingLonghands.All(covered.Contains))
+                {
+                    continue;
+                }
+
                 if (d.Expanded is not null || d.PendingLonghands is not null)
                 {
                     SplitAt(i, covered);
@@ -595,9 +604,17 @@ internal sealed class DeclarationBlock
             }
 
             Append(sb, d.Name, d.Value, d.Important);
-            foreach (string n in d.LonghandNames())
+            // A shorthand with var() does not settle its longhands: one declared after it still overrides it and is written.
+            if (d.PendingLonghands is null)
             {
-                done.Add(n);
+                foreach (string n in d.LonghandNames())
+                {
+                    done.Add(n);
+                }
+            }
+            else
+            {
+                done.Add(d.Name);
             }
         }
 

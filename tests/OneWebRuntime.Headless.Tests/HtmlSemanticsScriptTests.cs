@@ -77,6 +77,95 @@ public sealed class HtmlSemanticsScriptTests
     }
 
     [Fact]
+    public void CloseWatcher_requestClose_fires_cancel_then_close_and_Escape_asks_the_newest_item_of_the_one_stack()
+    {
+        using HeadlessPage page = Pages.Open("""
+            <!doctype html><body><dialog id=d>x</dialog>
+            <script>
+            const w = new CloseWatcher();
+            w.oncancel = () => console.log('cancel');
+            w.onclose = () => console.log('close');
+            w.requestClose();
+            let refuse = true;
+            const v = new CloseWatcher();
+            v.oncancel = e => { console.log('v-cancel'); if (refuse) { refuse = false; e.preventDefault(); } };
+            v.onclose = () => console.log('v-close');
+            // The dialog opens after the watcher, so a close request goes to the dialog first, then to the watcher.
+            d.showModal();
+            d.onclose = () => console.log('dialog-closed');
+            </script>
+            """);
+        page.RunUntilIdle();
+        for (int i = 0; i < 3; i++)
+        {
+            page.Interact(input => input.PressKey("Escape"));
+            page.RunUntilIdle();
+        }
+        Assert.Equal("cancel|close|dialog-closed|v-cancel|v-cancel|v-close", string.Join("|", page.Console.Select(m => m.Text)));
+    }
+
+    [Fact]
+    public void A_range_value_set_by_script_moves_the_renderers_thumb_so_the_next_key_steps_from_it()
+    {
+        using HeadlessPage page = Pages.Open("""
+            <!doctype html><body><input id=r type=range min=0 max=10 value=5>
+            <script>r.value = 3; r.focus(); r.addEventListener('input', () => console.log('input', r.value));
+            // A value set while the control is detached (as a template-driven component does) reaches the renderer when it is inserted.
+            const d = document.createElement('input'); d.type = 'range'; d.min = 0; d.max = 10; d.id = 'd'; d.value = 7;
+            d.addEventListener('input', () => console.log('detached', d.value));
+            document.body.append(d);</script>
+            """);
+        page.RunUntilIdle();
+        page.Interact(input => input.PressKey("ArrowRight"));
+        page.Interact(input => input.PressKey("Tab"));
+        page.Interact(input => input.PressKey("ArrowRight"));
+        page.RunUntilIdle();
+        // The renderer stepped from the script's 3 and 7, not from its own midpoint.
+        Assert.Equal("input 4|detached 8", string.Join("|", page.Console.Select(m => m.Text)));
+    }
+
+    [Fact]
+    public void Computed_border_width_is_the_declared_width_when_the_style_is_not_none()
+    {
+        string log = Run("""
+            <div id=a style="border: 2px solid red"></div><div id=b style="border-top: 3px none red"></div><div id=c style="border-left: thick solid"></div>
+            <script>
+            const t = (el, side) => getComputedStyle(el).getPropertyValue('border-' + side + '-width');
+            console.log(t(a, 'top'), t(b, 'top'), t(c, 'left'));
+            </script>
+            """);
+        Assert.Equal("2px 0px 5px", log);
+    }
+
+    [Fact]
+    public void Computed_colours_of_every_colour_property_are_written_as_rgb()
+    {
+        string log = Run("""
+            <style>:root { --k: hsl(142.1 76.2% 36.3%); }
+            #a { border: solid 1px red; border-top-color: var(--k); outline-color: hsl(0 100% 50%); caret-color: hsl(120 100% 25% / 50%); accent-color: hsl(240 100% 50%); text-decoration-color: var(--k); }</style>
+            <div id=a>a</div>
+            <script>
+            const s = getComputedStyle(a);
+            console.log(s.borderTopColor, s.outlineColor, s.caretColor, s.accentColor, s.textDecorationColor);
+            </script>
+            """);
+        Assert.Equal("rgb(22, 163, 74) rgb(255, 0, 0) rgba(0, 128, 0, 0.5) rgb(0, 0, 255) rgb(22, 163, 74)", log);
+    }
+
+    [Fact]
+    public void A_bare_zero_set_on_a_size_property_is_written_with_its_unit()
+    {
+        string log = Run("""
+            <div id=a></div><div id=b></div>
+            <script>
+            a.style.height = '0'; a.style.setProperty('width', '0'); a.style.backgroundPosition = '0 0'; b.style.minWidth = '0';
+            console.log(a.getAttribute('style'), '|', b.getAttribute('style'), '|', a.style.height);
+            </script>
+            """);
+        Assert.Equal("height: 0px; width: 0px; background-position: 0px 0px; | min-width: 0px; | 0px", log);
+    }
+
+    [Fact]
     public void Dialog_closedby_reflects_and_defaults_by_modality()
     {
         string log = Run("""

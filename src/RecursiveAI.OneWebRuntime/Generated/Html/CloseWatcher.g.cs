@@ -35,15 +35,12 @@ public partial class CloseWatcher : global::RecursiveAI.OneWebRuntime.Dom.EventT
 
     /// <summary>The IDL operation <c>requestClose</c>.</summary>
     public virtual partial void RequestClose();
-    public virtual partial void RequestClose() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CloseWatcher.RequestClose");
 
     /// <summary>The IDL operation <c>close</c>.</summary>
     public virtual partial void Close();
-    public virtual partial void Close() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CloseWatcher.Close");
 
     /// <summary>The IDL operation <c>destroy</c>.</summary>
     public virtual partial void Destroy();
-    public virtual partial void Destroy() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CloseWatcher.Destroy");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public CloseWatcher(CloseWatcherOptions? options) : this(default(RecursiveAI.OneWebRuntime.InheritanceToken))
@@ -52,10 +49,6 @@ public partial class CloseWatcher : global::RecursiveAI.OneWebRuntime.Dom.EventT
     }
 
     private partial void Construct(CloseWatcherOptions? options);
-    private partial void Construct(CloseWatcherOptions? options)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CloseWatcher constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public CloseWatcher() : this(default(CloseWatcherOptions?))

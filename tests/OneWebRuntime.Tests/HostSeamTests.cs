@@ -78,4 +78,20 @@ public sealed class HostSeamTests
         var recording = Assert.IsType<RecordingConsole>(host.Console);
         Assert.Equal("careful", Assert.Single(recording.Messages).Text);
     }
+
+    [Fact]
+    public void SystemScheduler_fires_a_frame_request_whose_handle_was_dropped()
+    {
+        using var fired = new System.Threading.ManualResetEventSlim();
+        var scheduler = new RecursiveAI.OneWebRuntime.Host.SystemScheduler(RecursiveAI.OneWebRuntime.Host.SystemClock.Instance);
+        // The caller keeps nothing: collection must not cancel the request.
+        static void Request(RecursiveAI.OneWebRuntime.Host.SystemScheduler s, System.Threading.ManualResetEventSlim e) => _ = s.RequestFrame(_ => e.Set());
+        Request(scheduler, fired);
+        for (int i = 0; i < 3; i++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+        }
+        Assert.True(fired.Wait(5000));
+    }
 }
