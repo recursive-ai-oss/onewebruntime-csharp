@@ -42,7 +42,7 @@ internal static class EventHandlerNonNullJs
 
         public object? Invoke(global::RecursiveAI.OneWebRuntime.Dom.Event @event)
         {
-            var result = callback.Invoke(JsValue.Undefined, Out.Platform(realm, @event));
+            var result = realm.InvokeCallback(callback, JsValue.Undefined, Out.Platform(realm, @event));
             return Conv.Any(new Arg(realm, "EventHandlerNonNull", "", "return value"), result);
         }
     }

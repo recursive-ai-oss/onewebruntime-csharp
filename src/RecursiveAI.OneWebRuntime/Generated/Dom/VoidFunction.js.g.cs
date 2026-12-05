@@ -43,7 +43,7 @@ internal static class VoidFunctionJs
 
         public void Invoke()
         {
-            callback.Invoke(JsValue.Undefined);
+            realm.InvokeCallback(callback, JsValue.Undefined);
         }
     }
 }

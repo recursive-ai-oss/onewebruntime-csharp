@@ -43,7 +43,7 @@ internal static class IntersectionObserverCallbackJs
 
         public void Invoke(System.Collections.Generic.IReadOnlyList<IntersectionObserverEntry> entries, IntersectionObserver observer)
         {
-            callback.Invoke(JsValue.Undefined, Out.Array(realm, entries, static (WebRealm r, IntersectionObserverEntry x) => Out.Platform(r, x)), Out.Platform(realm, observer));
+            realm.InvokeCallback(callback, JsValue.Undefined, Out.Array(realm, entries, static (WebRealm r, IntersectionObserverEntry x) => Out.Platform(r, x)), Out.Platform(realm, observer));
         }
     }
 }

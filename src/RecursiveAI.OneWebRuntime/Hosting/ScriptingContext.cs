@@ -260,6 +260,26 @@ public sealed partial class ScriptingContext
     }
 
     private int _scriptDepth;
+    private ScriptEntryScope? _entryScope;
+
+    // A callback the platform calls into script (HTML "call a user object's operation"): counted like any other entry, so the checkpoint
+    // that "clean up after running script" asks for happens when the outermost one returns, not while script is running further up.
+    private IDisposable EnterCallbackScope()
+    {
+        _scriptDepth++;
+        return _entryScope ??= new ScriptEntryScope(this);
+    }
+
+    private sealed class ScriptEntryScope(ScriptingContext context) : IDisposable
+    {
+        public void Dispose()
+        {
+            if (--context._scriptDepth == 0)
+            {
+                context.Loop.Microtasks.PerformCheckpoint();
+            }
+        }
+    }
 
     /// <summary>
     /// Runs C# code that enters script and, when the outermost such entry returns, performs a microtask checkpoint (HTML "clean up after
@@ -416,6 +436,7 @@ public sealed partial class ScriptingContext
     private void InstallWebPlatform()
     {
         Realm.Promises = Bridge;
+        Realm.EnterScript = EnterCallbackScope;
         ForeignCloneHost = new ScriptCloneHost(this);
         Environment.IdbValueModel = new ScriptIdbValueModel(this);
         if (Dom is not { } dom)

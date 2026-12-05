@@ -39,7 +39,7 @@ internal static class UnderlyingSinkAbortCallbackJs
 
         public System.Threading.Tasks.Task Invoke(object? reason)
         {
-            callback.Invoke(JsValue.Undefined, Out.Any(realm, reason));
+            realm.InvokeCallback(callback, JsValue.Undefined, Out.Any(realm, reason));
             throw new System.NotSupportedException("Promise results of callbacks are not supported yet.");
         }
     }

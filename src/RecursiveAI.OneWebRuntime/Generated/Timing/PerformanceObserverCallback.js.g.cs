@@ -43,7 +43,7 @@ internal static class PerformanceObserverCallbackJs
 
         public void Invoke(PerformanceObserverEntryList entries, PerformanceObserver observer, PerformanceObserverCallbackOptions? options)
         {
-            callback.Invoke(JsValue.Undefined, Out.Platform(realm, entries), Out.Platform(realm, observer), (options is { } x1 ? PerformanceObserverCallbackOptionsJs.ToJs(realm, x1) : JsValue.Null));
+            realm.InvokeCallback(callback, JsValue.Undefined, Out.Platform(realm, entries), Out.Platform(realm, observer), (options is { } x1 ? PerformanceObserverCallbackOptionsJs.ToJs(realm, x1) : JsValue.Null));
         }
     }
 }

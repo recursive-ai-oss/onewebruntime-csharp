@@ -112,13 +112,13 @@ public static class EventHandlerAdapter
             {
                 // Step 3: at a global object an ErrorEvent calls the handler with five arguments, and a true result cancels the event.
                 JsValue[] args = [JsValue.FromString(error.Message), JsValue.FromString(error.Filename), JsValue.FromNumber(error.Lineno), JsValue.FromNumber(error.Colno), error.ErrorValue];
-                if (callback.TryInvoke(thisValue, args, out var errorResult, out _) && errorResult.IsBoolean && errorResult.AsBoolean)
+                if (realm.TryInvokeCallback(callback, thisValue, args, out var errorResult) && errorResult.IsBoolean && errorResult.AsBoolean)
                 {
                     @event.PreventDefault();
                 }
                 return;
             }
-            if (!callback.TryInvoke(thisValue, [realm.Wrap(@event)], out var result, out _))
+            if (!realm.TryInvokeCallback(callback, thisValue, [realm.Wrap(@event)], out var result))
             {
                 return;
             }

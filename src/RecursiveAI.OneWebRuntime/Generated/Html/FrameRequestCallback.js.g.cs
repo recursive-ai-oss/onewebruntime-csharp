@@ -43,7 +43,7 @@ internal static class FrameRequestCallbackJs
 
         public void Invoke(double time)
         {
-            callback.Invoke(JsValue.Undefined, Out.Number(time));
+            realm.InvokeCallback(callback, JsValue.Undefined, Out.Number(time));
         }
     }
 }
