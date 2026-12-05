@@ -505,8 +505,17 @@ public sealed class HeadlessPage : IDisposable
     // Runs what is queued without moving the clock; with a condition, requires it to hold once the queue is empty.
     private void Drain(Func<bool>? until)
     {
-        while (_sync.RunNext())
+        while (true)
         {
+            while (_sync.RunNext())
+            {
+            }
+
+            // A resolver answer may still be on its way back from the thread pool; wait for it (bounded) before calling the condition unmet.
+            if (until is null || until() || !WaitForExternalOperations())
+            {
+                break;
+            }
         }
         if (until is not null && !until())
         {

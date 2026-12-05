@@ -487,7 +487,8 @@ internal sealed partial class SurfaceEmitter
                 list.Add("rest");
                 continue;
             }
-            bool optionalAny = _keepUndefined && a.Optional && _model.ResolveTypedefs(a.Type) is { Kind: IdlTypeKind.Named, Name: "any" };
+            // IndexedDB keys: an omitted key means "use the store's key generator or key path", not the key undefined.
+            bool optionalAny = _keepUndefined && a.Optional && a.Name != "key" && _model.ResolveTypedefs(a.Type) is { Kind: IdlTypeKind.Named, Name: "any" };
             if (i >= n)
             {
                 if (optionalAny)

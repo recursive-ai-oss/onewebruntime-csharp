@@ -57,13 +57,13 @@ internal static class IDBObjectStoreJs
             case 1:
             {
             var a0 = new Arg(realm, "IDBObjectStore.Put", "Put(object? value, object? key)", "value");
-            return Out.Platform(realm, target.Put(Conv.AnyKeepUndefined(a0, args[0]), RecursiveAI.OneWebRuntime.Html.UndefinedValue.Instance));
+            return Out.Platform(realm, target.Put(Conv.AnyKeepUndefined(a0, args[0])));
             }
             case 2:
             {
             var a0 = new Arg(realm, "IDBObjectStore.Put", "Put(object? value, object? key)", "value");
             var a1 = new Arg(realm, "IDBObjectStore.Put", "Put(object? value, object? key)", "key");
-            return Out.Platform(realm, target.Put(Conv.AnyKeepUndefined(a0, args[0]), (args[1].IsUndefined ? RecursiveAI.OneWebRuntime.Html.UndefinedValue.Instance : Conv.AnyKeepUndefined(a1, args[1]))));
+            return Out.Platform(realm, target.Put(Conv.AnyKeepUndefined(a0, args[0]), (args[1].IsUndefined ? default(object?) : Conv.AnyKeepUndefined(a1, args[1]))));
             }
             default:
                 throw Binder.TooFew("IDBObjectStore.Put", "Put(object? value, object? key)", 1, n);
@@ -81,13 +81,13 @@ internal static class IDBObjectStoreJs
             case 1:
             {
             var a0 = new Arg(realm, "IDBObjectStore.Add", "Add(object? value, object? key)", "value");
-            return Out.Platform(realm, target.Add(Conv.AnyKeepUndefined(a0, args[0]), RecursiveAI.OneWebRuntime.Html.UndefinedValue.Instance));
+            return Out.Platform(realm, target.Add(Conv.AnyKeepUndefined(a0, args[0])));
             }
             case 2:
             {
             var a0 = new Arg(realm, "IDBObjectStore.Add", "Add(object? value, object? key)", "value");
             var a1 = new Arg(realm, "IDBObjectStore.Add", "Add(object? value, object? key)", "key");
-            return Out.Platform(realm, target.Add(Conv.AnyKeepUndefined(a0, args[0]), (args[1].IsUndefined ? RecursiveAI.OneWebRuntime.Html.UndefinedValue.Instance : Conv.AnyKeepUndefined(a1, args[1]))));
+            return Out.Platform(realm, target.Add(Conv.AnyKeepUndefined(a0, args[0]), (args[1].IsUndefined ? default(object?) : Conv.AnyKeepUndefined(a1, args[1]))));
             }
             default:
                 throw Binder.TooFew("IDBObjectStore.Add", "Add(object? value, object? key)", 1, n);
