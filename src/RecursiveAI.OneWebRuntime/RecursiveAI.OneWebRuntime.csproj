@@ -5,7 +5,8 @@
     <Description>The web platform for .NET: the DOM, HTML, events, event loop, scripts and modules, CSSOM, Fetch and storage APIs implemented once in C#, with a typed C# surface and the same objects exposed to JavaScript through OneEcma bindings.</Description>
     <PackageTags>web;dom;html;browser;javascript;webidl;nativeaot;trimmable</PackageTags>
     <!-- CA1716 asks to rename types called Event; the type is the web platform's Event and keeps the specification's name. -->
-    <NoWarn>$(NoWarn);CA1716</NoWarn>
+    <!-- CA1711 asks to rename types ending in Stream; TextEncoderStream and TextDecoderStream are the Encoding Standard's names. -->
+    <NoWarn>$(NoWarn);CA1716;CA1711</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

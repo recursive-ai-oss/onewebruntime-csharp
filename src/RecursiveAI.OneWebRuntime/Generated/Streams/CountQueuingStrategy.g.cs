@@ -20,11 +20,9 @@ public partial class CountQueuingStrategy : RecursiveAI.OneWebRuntime.PlatformOb
 
     /// <summary>The IDL attribute <c>highWaterMark</c> (read-only).</summary>
     public virtual partial double HighWaterMark { get; }
-    public virtual partial double HighWaterMark => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CountQueuingStrategy.HighWaterMark");
 
     /// <summary>The IDL attribute <c>size</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Function Size { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Function Size => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CountQueuingStrategy.Size");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public CountQueuingStrategy(QueuingStrategyInit init) : this()
@@ -33,8 +31,4 @@ public partial class CountQueuingStrategy : RecursiveAI.OneWebRuntime.PlatformOb
     }
 
     private partial void Construct(QueuingStrategyInit init);
-    private partial void Construct(QueuingStrategyInit init)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CountQueuingStrategy constructor");
-    }
 }

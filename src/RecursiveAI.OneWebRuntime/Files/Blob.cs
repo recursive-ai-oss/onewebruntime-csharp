@@ -194,6 +194,9 @@ public partial class Blob
     /// <summary>A copy of the bytes (§3.1 <c>bytes</c>).</summary>
     public virtual partial Task<Memory<byte>> Bytes() => Complete(() => (Memory<byte>)_bytes.ToArray());
 
+    /// <summary>A byte stream over the blob's bytes (§3.1 <c>stream</c>).</summary>
+    public virtual partial Streams.ReadableStream Stream() => Streams.StreamAdapters.FromStream(new BlobStream(_bytes));
+
     private static Task<T> Complete<T>(Func<T> read)
     {
         // §3.1: the promise settles from a queued task on the file reading task source.

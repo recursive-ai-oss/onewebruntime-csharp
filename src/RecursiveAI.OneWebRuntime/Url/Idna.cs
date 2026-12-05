@@ -335,9 +335,9 @@ internal static class Idna
 
     private static string? ToAscii(string domain, bool beStrict)
     {
-        // Fast path: ASCII input without a punycode label maps by lower-casing alone (every ASCII code point is valid or maps to
-        // its lower-case letter) and needs no further checks when CheckHyphens is off.
-        if (IsPlainAscii(domain) && domain.IndexOf("xn--", StringComparison.OrdinalIgnoreCase) < 0)
+        // URL Standard §3.3 "domain to ASCII": when beStrict is false an ASCII domain is only lower-cased, whatever UTS #46 would say,
+        // for web compatibility (an invalid or non-conforming xn-- label is kept as written).
+        if (!beStrict && IsPlainAscii(domain))
         {
             string lower = domain.ToLowerInvariant();
             return beStrict && !DnsLengthOk(lower) ? null : lower;

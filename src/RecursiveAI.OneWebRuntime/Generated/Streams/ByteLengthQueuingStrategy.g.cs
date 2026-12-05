@@ -20,11 +20,9 @@ public partial class ByteLengthQueuingStrategy : RecursiveAI.OneWebRuntime.Platf
 
     /// <summary>The IDL attribute <c>highWaterMark</c> (read-only).</summary>
     public virtual partial double HighWaterMark { get; }
-    public virtual partial double HighWaterMark => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ByteLengthQueuingStrategy.HighWaterMark");
 
     /// <summary>The IDL attribute <c>size</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Function Size { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Function Size => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ByteLengthQueuingStrategy.Size");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public ByteLengthQueuingStrategy(QueuingStrategyInit init) : this()
@@ -33,8 +31,4 @@ public partial class ByteLengthQueuingStrategy : RecursiveAI.OneWebRuntime.Platf
     }
 
     private partial void Construct(QueuingStrategyInit init);
-    private partial void Construct(QueuingStrategyInit init)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ByteLengthQueuingStrategy constructor");
-    }
 }

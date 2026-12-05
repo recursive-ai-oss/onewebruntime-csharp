@@ -21,19 +21,15 @@ public partial class WritableStream : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>locked</c> (read-only).</summary>
     public virtual partial bool Locked { get; }
-    public virtual partial bool Locked => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WritableStream.Locked");
 
     /// <summary>The IDL operation <c>abort</c>.</summary>
     public virtual partial System.Threading.Tasks.Task Abort(object? reason);
-    public virtual partial System.Threading.Tasks.Task Abort(object? reason) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WritableStream.Abort");
 
     /// <summary>The IDL operation <c>close</c>.</summary>
     public virtual partial System.Threading.Tasks.Task Close();
-    public virtual partial System.Threading.Tasks.Task Close() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WritableStream.Close");
 
     /// <summary>The IDL operation <c>getWriter</c>.</summary>
     public virtual partial WritableStreamDefaultWriter GetWriter();
-    public virtual partial WritableStreamDefaultWriter GetWriter() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WritableStream.GetWriter");
 
     /// <summary>Overload of <c>abort</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public System.Threading.Tasks.Task Abort() => Abort(default(object?));
@@ -45,10 +41,6 @@ public partial class WritableStream : RecursiveAI.OneWebRuntime.PlatformObject
     }
 
     private partial void Construct(object? underlyingSink, QueuingStrategy? strategy);
-    private partial void Construct(object? underlyingSink, QueuingStrategy? strategy)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WritableStream constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public WritableStream() : this(default(object?), default(QueuingStrategy?))

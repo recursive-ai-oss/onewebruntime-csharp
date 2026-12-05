@@ -21,11 +21,9 @@ public partial class TransformStream : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>readable</c> (read-only).</summary>
     public virtual partial ReadableStream Readable { get; }
-    public virtual partial ReadableStream Readable => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TransformStream.Readable");
 
     /// <summary>The IDL attribute <c>writable</c> (read-only).</summary>
     public virtual partial WritableStream Writable { get; }
-    public virtual partial WritableStream Writable => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TransformStream.Writable");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public TransformStream(object? transformer, QueuingStrategy? writableStrategy, QueuingStrategy? readableStrategy) : this(default(RecursiveAI.OneWebRuntime.InheritanceToken))
@@ -34,10 +32,6 @@ public partial class TransformStream : RecursiveAI.OneWebRuntime.PlatformObject
     }
 
     private partial void Construct(object? transformer, QueuingStrategy? writableStrategy, QueuingStrategy? readableStrategy);
-    private partial void Construct(object? transformer, QueuingStrategy? writableStrategy, QueuingStrategy? readableStrategy)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TransformStream constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public TransformStream() : this(default(object?), default(QueuingStrategy?), default(QueuingStrategy?))

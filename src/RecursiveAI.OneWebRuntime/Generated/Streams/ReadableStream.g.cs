@@ -21,31 +21,24 @@ public partial class ReadableStream : RecursiveAI.OneWebRuntime.PlatformObject, 
 
     /// <summary>The IDL attribute <c>locked</c> (read-only).</summary>
     public virtual partial bool Locked { get; }
-    public virtual partial bool Locked => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ReadableStream.Locked");
 
     /// <summary>The IDL operation <c>from</c> (static).</summary>
     public static partial ReadableStream From(System.Collections.Generic.IAsyncEnumerable<object?> asyncIterable);
-    public static partial ReadableStream From(System.Collections.Generic.IAsyncEnumerable<object?> asyncIterable) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ReadableStream.From");
 
     /// <summary>The IDL operation <c>cancel</c>.</summary>
     public virtual partial System.Threading.Tasks.Task Cancel(object? reason);
-    public virtual partial System.Threading.Tasks.Task Cancel(object? reason) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ReadableStream.Cancel");
 
     /// <summary>The IDL operation <c>getReader</c>.</summary>
     public virtual partial RecursiveAI.OneWebRuntime.Union<ReadableStreamDefaultReader, ReadableStreamBYOBReader> GetReader(ReadableStreamGetReaderOptions? options);
-    public virtual partial RecursiveAI.OneWebRuntime.Union<ReadableStreamDefaultReader, ReadableStreamBYOBReader> GetReader(ReadableStreamGetReaderOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ReadableStream.GetReader");
 
     /// <summary>The IDL operation <c>pipeThrough</c>.</summary>
     public virtual partial ReadableStream PipeThrough(ReadableWritablePair transform, StreamPipeOptions? options);
-    public virtual partial ReadableStream PipeThrough(ReadableWritablePair transform, StreamPipeOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ReadableStream.PipeThrough");
 
     /// <summary>The IDL operation <c>pipeTo</c>.</summary>
     public virtual partial System.Threading.Tasks.Task PipeTo(WritableStream destination, StreamPipeOptions? options);
-    public virtual partial System.Threading.Tasks.Task PipeTo(WritableStream destination, StreamPipeOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ReadableStream.PipeTo");
 
     /// <summary>The IDL operation <c>tee</c>.</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<ReadableStream> Tee();
-    public virtual partial System.Collections.Generic.IReadOnlyList<ReadableStream> Tee() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ReadableStream.Tee");
 
     /// <summary>Overload of <c>cancel</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public System.Threading.Tasks.Task Cancel() => Cancel(default(object?));
@@ -61,7 +54,6 @@ public partial class ReadableStream : RecursiveAI.OneWebRuntime.PlatformObject, 
 
     /// <summary>Returns an asynchronous enumerator (the IDL async iterator).</summary>
     public virtual partial System.Collections.Generic.IAsyncEnumerator<object?> GetAsyncEnumerator(System.Threading.CancellationToken cancellationToken);
-    public virtual partial System.Collections.Generic.IAsyncEnumerator<object?> GetAsyncEnumerator(System.Threading.CancellationToken cancellationToken) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ReadableStream.GetAsyncEnumerator");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public ReadableStream(object? underlyingSource, QueuingStrategy? strategy) : this(default(RecursiveAI.OneWebRuntime.InheritanceToken))
@@ -70,10 +62,6 @@ public partial class ReadableStream : RecursiveAI.OneWebRuntime.PlatformObject, 
     }
 
     private partial void Construct(object? underlyingSource, QueuingStrategy? strategy);
-    private partial void Construct(object? underlyingSource, QueuingStrategy? strategy)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ReadableStream constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public ReadableStream() : this(default(object?), default(QueuingStrategy?))

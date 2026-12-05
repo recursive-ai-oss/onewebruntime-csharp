@@ -20,31 +20,24 @@ public partial class WritableStreamDefaultWriter : RecursiveAI.OneWebRuntime.Pla
 
     /// <summary>The IDL attribute <c>closed</c> (read-only).</summary>
     public virtual partial System.Threading.Tasks.Task Closed { get; }
-    public virtual partial System.Threading.Tasks.Task Closed => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WritableStreamDefaultWriter.Closed");
 
     /// <summary>The IDL attribute <c>desiredSize</c> (read-only).</summary>
     public virtual partial double? DesiredSize { get; }
-    public virtual partial double? DesiredSize => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WritableStreamDefaultWriter.DesiredSize");
 
     /// <summary>The IDL attribute <c>ready</c> (read-only).</summary>
     public virtual partial System.Threading.Tasks.Task Ready { get; }
-    public virtual partial System.Threading.Tasks.Task Ready => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WritableStreamDefaultWriter.Ready");
 
     /// <summary>The IDL operation <c>abort</c>.</summary>
     public virtual partial System.Threading.Tasks.Task Abort(object? reason);
-    public virtual partial System.Threading.Tasks.Task Abort(object? reason) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WritableStreamDefaultWriter.Abort");
 
     /// <summary>The IDL operation <c>close</c>.</summary>
     public virtual partial System.Threading.Tasks.Task Close();
-    public virtual partial System.Threading.Tasks.Task Close() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WritableStreamDefaultWriter.Close");
 
     /// <summary>The IDL operation <c>releaseLock</c>.</summary>
     public virtual partial void ReleaseLock();
-    public virtual partial void ReleaseLock() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WritableStreamDefaultWriter.ReleaseLock");
 
     /// <summary>The IDL operation <c>write</c>.</summary>
     public virtual partial System.Threading.Tasks.Task Write(object? chunk);
-    public virtual partial System.Threading.Tasks.Task Write(object? chunk) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WritableStreamDefaultWriter.Write");
 
     /// <summary>Overload of <c>abort</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public System.Threading.Tasks.Task Abort() => Abort(default(object?));
@@ -59,8 +52,4 @@ public partial class WritableStreamDefaultWriter : RecursiveAI.OneWebRuntime.Pla
     }
 
     private partial void Construct(WritableStream stream);
-    private partial void Construct(WritableStream stream)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WritableStreamDefaultWriter constructor");
-    }
 }

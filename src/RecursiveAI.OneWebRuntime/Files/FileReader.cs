@@ -14,6 +14,12 @@ public partial class FileReader
     private Dom.DOMException? _error;
     private long _generation;
 
+    /// <summary>Creates a reader (File API §6.2 constructor). Written by hand because the generated surface has no public constructor for this type.</summary>
+    public FileReader()
+        : this(default(InheritanceToken))
+    {
+    }
+
     /// <summary>A hook that sees every event the reader fires, with its loaded and total byte counts, before it is dispatched (for tests and tracing).</summary>
     internal Action<string, ulong, ulong>? EventSink { get; set; }
 

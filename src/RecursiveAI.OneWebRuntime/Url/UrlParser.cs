@@ -391,7 +391,7 @@ internal static class UrlParser
 
                         if (stateOverride == UrlParserState.Hostname)
                         {
-                            return null;
+                            return url;
                         }
 
                         string? host = HostParser.Parse(buffer.ToString(), !url.IsSpecial);
@@ -414,7 +414,7 @@ internal static class UrlParser
 
                         if (hasOverride && buffer.Length == 0 && (url.IncludesCredentials || url.Port is not null))
                         {
-                            return null;
+                            return url;
                         }
 
                         string? host = HostParser.Parse(buffer.ToString(), !url.IsSpecial);
@@ -477,7 +477,7 @@ internal static class UrlParser
 
                         if (hasOverride)
                         {
-                            return null;
+                            return url;
                         }
 
                         state = UrlParserState.PathStart;
@@ -746,7 +746,7 @@ internal static class UrlParser
                     throw new InvalidOperationException("Unknown URL parser state.");
             }
 
-            if (c == -1)
+            if (pointer >= cps.Length)
             {
                 break;
             }

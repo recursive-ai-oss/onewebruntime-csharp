@@ -503,14 +503,7 @@ internal sealed class UrlObject
     /// <summary><c>toJSON()</c>.</summary>
     internal string ToJson() => Href;
 
-    private void ApplyOverride(string value, UrlParserState state)
-    {
-        // The setters change the record in place, but a failing parse can leave it half-modified. Work on a copy and keep it only on success.
-        UrlRecord copy = Record.Clone();
-        UrlRecord? result = UrlParser.BasicParse(value, null, copy, state);
-        if (result is not null)
-        {
-            Record = copy;
-        }
-    }
+    // The setters run the basic URL parser with a state override on the URL record itself; what the parser changed before it stopped
+    // stays (a port that is out of range still keeps the host written before it), as the URL Standard's setters ignore the result.
+    private void ApplyOverride(string value, UrlParserState state) => UrlParser.BasicParse(value, null, Record, state);
 }

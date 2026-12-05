@@ -16,6 +16,7 @@ internal static class BufferSources
             Memory<byte> m => m,
             ReadOnlyMemory<byte> rm => rm,
             ArraySegment<byte> s => s,
+            Streams.ByteView v => v.Memory,
             _ => throw new WebApiException(WebErrorKind.TypeError, member + ": the argument must be an ArrayBuffer or an ArrayBufferView"),
         };
     }
