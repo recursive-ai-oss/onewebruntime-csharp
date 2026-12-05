@@ -327,7 +327,7 @@ internal sealed class NetHarness : IDisposable
 {
     private readonly IDisposable _scope;
 
-    public NetHarness(string pageUrl = "https://app.test/page/index.html", MemoryResolver? resolver = null)
+    public NetHarness(string pageUrl = "https://app.test/page/index.html", MemoryResolver? resolver = null, IResourceResolver? network = null)
     {
         Resolver = resolver ?? new MemoryResolver();
         Clock = new ManualClock(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
@@ -336,15 +336,19 @@ internal sealed class NetHarness : IDisposable
         Context = new WebContext(Loop, WebContext.OriginOf(new Uri(pageUrl)))
         {
             BaseUrl = new Uri(pageUrl),
-            Resolver = Resolver,
+            Resolver = network ?? Resolver,
             Scheduler = Clock,
             Clock = Clock,
         };
         Loop.Environment = Context;
+        Loop.ExceptionObserver = r => Reports.Add(r.ToString() ?? "");
         _scope = WebContext.Enter(Context);
     }
 
     public MemoryResolver Resolver { get; }
+
+    /// <summary>Exceptions the loop reported (an event handler or task threw).</summary>
+    public List<string> Reports { get; } = [];
 
     public ManualClock Clock { get; }
 
@@ -425,7 +429,7 @@ internal sealed class NetHarness : IDisposable
 
             if (DateTime.UtcNow > end)
             {
-                throw new TimeoutException("The condition did not become true.");
+                throw new TimeoutException("The condition did not become true. Reports: " + string.Join(" | ", Reports));
             }
         }
     }

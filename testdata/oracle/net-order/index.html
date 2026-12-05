@@ -1,0 +1,89 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>net-order</title>
+<script>
+// Records the order of XMLHttpRequest events and fetch() settlements. The same scenarios run in C# against the engine and the
+// two logs are compared line by line.
+window.netLog = [];
+window.netDone = false;
+const L = (s) => window.netLog.push(s);
+const EVENTS = ['readystatechange', 'loadstart', 'progress', 'load', 'loadend', 'error', 'abort', 'timeout'];
+
+function xhr(name, method, url, body, setup) {
+  return new Promise((resolve) => {
+    const x = new XMLHttpRequest();
+    for (const t of EVENTS) {
+      x.addEventListener(t, (e) => {
+        L(name + ' ' + (t === 'readystatechange' ? 'rs' + x.readyState : t + ' ' + e.loaded + '/' + e.total + '/' + e.lengthComputable));
+        if (t === 'loadend') resolve();
+        if (setup && setup.on && setup.on[t]) setup.on[t](x);
+      });
+      x.upload.addEventListener(t, (e) => {
+        if (t !== 'readystatechange') L(name + ' up.' + t + ' ' + e.loaded + '/' + e.total + '/' + e.lengthComputable);
+      });
+    }
+    x.open(method, url);
+    if (setup && setup.responseType) x.responseType = setup.responseType;
+    L(name + ' opened ' + x.readyState);
+    x.send(body === undefined ? null : body);
+    L(name + ' sent ' + x.readyState);
+  });
+}
+
+async function main() {
+  await xhr('get', 'GET', 'hello.txt');
+  await xhr('post', 'POST', 'hello.txt', 'payload');
+  await xhr('empty', 'GET', 'empty.txt');
+  await xhr('missing', 'GET', 'missing.txt');
+  await xhr('network', 'GET', 'http://nonexistent.invalid/x');
+  await xhr('abort2', 'GET', 'hello.txt', undefined, { on: { readystatechange: (x) => { if (x.readyState === 2) x.abort(); } } });
+  await xhr('json', 'GET', 'data.json', undefined, { responseType: 'json' });
+
+  const sync = new XMLHttpRequest();
+  for (const t of EVENTS) sync.addEventListener(t, (e) => L('sync ' + (t === 'readystatechange' ? 'rs' + sync.readyState : t + ' ' + e.loaded + '/' + e.total)));
+  sync.open('GET', 'hello.txt', false);
+  sync.send();
+  L('sync after ' + sync.readyState + ' ' + sync.status + ' ' + sync.responseText.length);
+
+  // fetch(): what the promise settles with, and that nothing settles during the call.
+  let order = [];
+  const p = fetch('hello.txt').then((r) => {
+    L('fetch response ' + r.status + ' ' + r.statusText + ' ' + r.type + ' ' + r.ok + ' ' + r.redirected + ' ' + r.url.split('/').pop() + ' ' + r.headers.get('content-type'));
+    return r.text();
+  }).then((t) => L('fetch text ' + JSON.stringify(t)));
+  L('fetch called');
+  await p;
+  await fetch('missing.txt').then((r) => L('fetch missing ' + r.status + ' ' + r.ok));
+  await fetch('http://nonexistent.invalid/x').catch((e) => L('fetch network ' + e.name + ' ' + e.message));
+  const c = new AbortController();
+  const aborted = fetch('hello.txt', { signal: c.signal }).catch((e) => L('fetch abort ' + e.name + ' ' + e.message));
+  c.abort();
+  await aborted;
+  const pre = AbortSignal.abort();
+  await fetch('hello.txt', { signal: pre }).catch((e) => L('fetch preaborted ' + e.name));
+  await fetch('data:text/plain;base64,aGk=').then((r) => r.text()).then((t) => L('fetch data ' + t));
+  const blobUrl = URL.createObjectURL(new Blob(['blob!'], { type: 'text/x-t' }));
+  await fetch(blobUrl).then((r) => { L('fetch blob ' + r.headers.get('content-type') + ' ' + r.headers.get('content-length')); return r.text(); }).then((t) => L('fetch blob text ' + t));
+  await fetch('hello.txt').then((r) => { const c2 = r.clone(); return Promise.all([r.text(), c2.text()]); }).then((a) => L('fetch clone ' + (a[0] === a[1]) + ' ' + a[0].length));
+  await fetch('hello.txt').then(async (r) => { await r.text(); try { await r.text(); } catch (e) { L('fetch reuse ' + e.name); } });
+  await fetch('hello.txt', { redirect: 'manual' }).then((r) => L('fetch manual ' + r.type));
+  await fetch('hello.txt', { method: 'POST', body: new URLSearchParams({ a: '1' }) }).then((r) => L('fetch post ' + r.status));
+
+  // The Headers, Request and Response objects.
+  const h = new Headers([['B', '2'], ['a', '1'], ['b', '3']]);
+  L('headers ' + [...h].map((e) => e.join('=')).join('&'));
+  try { h.append('bad name', 'x'); } catch (e) { L('headers bad ' + e.name); }
+  const rq = new Request('hello.txt', { method: 'put', headers: { 'X-A': '1', Cookie: 'no' }, body: 'b' });
+  L('request ' + rq.method + ' ' + rq.url.split('/').pop() + ' ' + rq.mode + ' ' + rq.credentials + ' ' + rq.headers.get('content-type') + ' ' + rq.headers.has('cookie') + ' ' + rq.referrer);
+  try { new Request('x', { method: 'GET', body: 'b' }); } catch (e) { L('request getbody ' + e.name); }
+  const rs = new Response('body', { status: 201, statusText: 'Made' });
+  L('response ' + rs.status + ' ' + rs.statusText + ' ' + rs.type + ' ' + rs.ok + ' ' + rs.headers.get('content-type') + ' [' + rs.url + ']');
+  try { new Response('x', { status: 204 }); } catch (e) { L('response nullbody ' + e.name); }
+  try { new Response('x', { status: 99 }); } catch (e) { L('response range ' + e.name); }
+  L('redirect ' + Response.redirect('/x', 301).headers.get('location').split('/').pop() + ' ' + Response.redirect('/x', 301).status);
+  L('error ' + Response.error().type + ' ' + Response.error().status);
+  L('json ' + await Response.json({ a: [1, null] }).text());
+  window.netDone = true;
+}
+main();
+</script>

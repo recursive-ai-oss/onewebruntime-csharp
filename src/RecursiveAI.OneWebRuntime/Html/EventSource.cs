@@ -161,11 +161,17 @@ public partial class EventSource
 
     private async Task ReadStreamAsync(long epoch, FetchResponseData response, FetchController controller)
     {
-        EventStreamParser parser = new(
+        EventStreamParser? parser = null;
+        parser = new EventStreamParser(
             e =>
             {
                 _lastEventId = e.LastEventId;
                 DispatchEvent(new MessageEvent(e.Type, new MessageEventInit { Data = e.Data, Origin = _eventOrigin, LastEventId = e.LastEventId }));
+                if (epoch != _epoch)
+                {
+                    // A handler called close(): the rest of the chunk is not dispatched.
+                    parser!.Stopped = true;
+                }
             },
             _lastEventId);
         if (response.Body is null)

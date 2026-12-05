@@ -1,0 +1,9 @@
+{
+  "name": "net-order",
+  "page": "index.html",
+  "viewport": { "width": 320, "height": 200, "dpr": 1 },
+  "steps": [
+    { "op": "wait", "until": "window.netDone === true", "timeoutMs": 20000 },
+    { "op": "eval", "label": "log", "expr": "window.netLog" }
+  ]
+}
