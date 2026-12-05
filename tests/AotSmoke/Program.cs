@@ -1,4 +1,8 @@
 using System;
+using System.Collections.Generic;
+using System.Threading;
+using RecursiveAI.OneWebRuntime.Cssom;
+using RecursiveAI.OneWebRuntime.Html;
 using RecursiveAI.OneEcma;
 using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneWebRuntime.Dom;
@@ -74,7 +78,84 @@ internal static class Program
             return 1;
         }
 
+        if (Css() is { } problem)
+        {
+            Console.Error.WriteLine("cssom: " + problem);
+            return 1;
+        }
+
         Console.WriteLine("ok");
         return 0;
+    }
+
+    /// <summary>A synchronization context that queues what is posted to it, so the smoke app can run the event loop by hand.</summary>
+    private sealed class QueueContext : SynchronizationContext
+    {
+        private readonly Queue<(SendOrPostCallback, object?)> _queue = new();
+
+        public override void Post(SendOrPostCallback d, object? state) => _queue.Enqueue((d, state));
+
+        public void Drain()
+        {
+            while (_queue.TryDequeue(out var item))
+            {
+                item.Item1(item.Item2);
+            }
+        }
+    }
+
+    /// <summary>Walks the CSS object model: sheets, rules, adopted sheets, computed style, media queries, the CSS namespace and descriptors.</summary>
+    private static string? Css()
+    {
+        var context = new QueueContext();
+        var page = new ScriptingContext(new WebHost { SynchronizationContext = context }, new Uri("https://app.test/index.html"),
+            MutableDocument.Parse("<!doctype html><html><head><style id=s>p { color: red } @font-face { font-family: F; src: url(a.woff) }</style></head><body><p id=p>x</p></body></html>"));
+        var dom = page.Dom!;
+        dom.MakeCurrent();
+        var document = (Document)dom.Wrap(dom.Document.Root)!;
+        var sheet = ((HTMLStyleElement)document.GetElementById("s")!).Sheet!;
+        var p = (HTMLElement)document.GetElementById("p")!;
+        if (page.WindowObject.GetComputedStyle(p).GetPropertyValue("color") != "rgb(255, 0, 0)")
+        {
+            return "computed color";
+        }
+
+        sheet.InsertRule("p { margin-top: 2px }", 0);
+        if (sheet.CssRules.Length != 3 || sheet.CssRules[0]!.CssText != "p { margin-top: 2px; }")
+        {
+            return "insertRule";
+        }
+
+        if (((CSSFontFaceRule)sheet.CssRules[2]!).Style.FontFamily != "F")
+        {
+            return "descriptors";
+        }
+
+        var adopted = new CSSStyleSheet();
+        adopted.ReplaceSync("p { padding-top: 5px }");
+        document.AdoptedStyleSheets.Add(adopted);
+        context.Drain();
+        if (page.WindowObject.GetComputedStyle(p).GetPropertyValue("padding-top") != "5px")
+        {
+            return "adopted sheet";
+        }
+
+        p.Style.TrySetPropertyAttribute("backgroundColor", "red");
+        if (p.Style.CssText != "background-color: red;")
+        {
+            return "property attribute";
+        }
+
+        if (!CSS.Supports("display", "grid") || CSS.Supports("display", "nonsense-value-here") || CSS.Escape("a b") != "a\\ b")
+        {
+            return "CSS namespace";
+        }
+
+        if (!page.WindowObject.MatchMedia("(min-width: 1px)").Matches)
+        {
+            return "matchMedia";
+        }
+
+        return null;
     }
 }

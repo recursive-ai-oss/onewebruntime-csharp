@@ -141,7 +141,7 @@ internal sealed class StyleHost : MutationHooks, IDisposable
         return found;
     }
 
-    private string? ResolveUrl(string href)
+    private string? ResolveUrl(string href, string? baseUrl = null)
     {
         if (href.Length == 0)
         {
@@ -150,7 +150,8 @@ internal sealed class StyleHost : MutationHooks, IDisposable
 
         try
         {
-            Uri uri = _host.DocumentUrl is { } b ? new Uri(b, href) : new Uri(href, UriKind.Absolute);
+            Uri? b = baseUrl is not null ? new Uri(baseUrl, UriKind.Absolute) : _host.DocumentUrl;
+            Uri uri = b is not null ? new Uri(b, href) : new Uri(href, UriKind.Absolute);
             return uri.GetLeftPart(UriPartial.Query);
         }
         catch (UriFormatException)
@@ -299,6 +300,7 @@ internal sealed class StyleHost : MutationHooks, IDisposable
 
         if (e.Sheet is not null)
         {
+            LoadImports(e.Sheet, 0, []);
             e.Sheet.DisabledCore = disabled;
             list.Add(e.Sheet);
         }
@@ -350,6 +352,7 @@ internal sealed class StyleHost : MutationHooks, IDisposable
             }
 
             string text = sheet.Serialize();
+            LoadImports(sheet, 0, []);
             if (e.IsLink)
             {
                 if (e.Url is not null)
@@ -366,6 +369,16 @@ internal sealed class StyleHost : MutationHooks, IDisposable
                 Node.Run(() => node.SetTextContent(text));
             }
 
+            return;
+        }
+
+        if (sheet.OwnerRuleCore is not null && sheet.HrefCore is { } importedUrl)
+        {
+            // An imported sheet was edited: the cascade's resolver serves the new text for its URL.
+            _linkText[importedUrl] = sheet.Serialize();
+            _resources++;
+            _host.Loop?.NoteWork();
+            LoadImports(sheet, 0, []);
             return;
         }
 
@@ -395,7 +408,7 @@ internal sealed class StyleHost : MutationHooks, IDisposable
     public DomHost DomHost => _host;
 
     /// <summary>Names registered with <c>CSS.registerProperty</c>.</summary>
-    public HashSet<string> RegisteredProperties { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, PropertyDefinition> Registrations { get; } = new(StringComparer.Ordinal);
 
     // ---- links ----
 
@@ -485,6 +498,115 @@ internal sealed class StyleHost : MutationHooks, IDisposable
         {
             EventDispatcher.Dispatch(new EventTargetRef(node), new DomEvent(type), _host.Document.EventHooks);
         }
+    }
+
+    // ---- @import ----
+
+    /// <summary>How deep imports are followed (and so how many sheets one import chain can make).</summary>
+    private const int MaxImportDepth = 8;
+
+    private readonly Dictionary<string, List<Action>> _importWaiters = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// CSSOM §6.4.2 / CSS Cascade §2: fetches the sheet of each top-level <c>@import</c> rule of <paramref name="sheet"/> through the resolver
+    /// (as a style request) and gives <c>CSSImportRule.styleSheet</c> its value when it arrives. Rules already loaded, cycles and chains
+    /// deeper than <see cref="MaxImportDepth"/> are skipped. The text also goes to the cascade's resolver, which applies the import itself.
+    /// </summary>
+    private void LoadImports(CSSStyleSheet sheet, int depth, HashSet<string> chain)
+    {
+        if (depth >= MaxImportDepth)
+        {
+            return;
+        }
+
+        foreach (CSSRule r in sheet.Store.Items)
+        {
+            if (r is not CSSImportRule rule)
+            {
+                if (r is CSSLayerStatementRule)
+                {
+                    continue;
+                }
+
+                break;
+            }
+
+            if (rule.ImportedSheet is not null)
+            {
+                continue;
+            }
+
+            string? url = ResolveUrl(rule.Href, sheet.HrefCore);
+            if (url is null || chain.Contains(url) || string.Equals(url, sheet.HrefCore, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            if (_linkText.TryGetValue(url, out string? text))
+            {
+                Attach(sheet, rule, url, text, depth, chain);
+            }
+            else if (_host.Loop is { } loop)
+            {
+                if (!_importWaiters.TryGetValue(url, out List<Action>? waiters))
+                {
+                    _importWaiters[url] = waiters = [];
+                    var request = new ResourceRequest(new Uri(url), ResourceKind.Style);
+                    Task<FetchedText> fetch = ScriptFetcher.FetchTextAsync(_host.Seams.Resolver, request, CancellationToken.None).AsTask();
+                    fetch.ContinueWith(
+                        (task, _) => loop.QueueTask(TaskSource.Networking, () => ImportFetched(url, task)),
+                        null,
+                        CancellationToken.None,
+                        TaskContinuationOptions.ExecuteSynchronously,
+                        TaskScheduler.Default);
+                }
+
+                var inChain = new HashSet<string>(chain, StringComparer.Ordinal);
+                waiters.Add(() => Attach(sheet, rule, url, _linkText[url], depth, inChain));
+            }
+        }
+    }
+
+    private void ImportFetched(string url, Task<FetchedText> task)
+    {
+        List<Action>? waiters = _importWaiters.GetValueOrDefault(url);
+        _importWaiters.Remove(url);
+        if (!task.IsCompletedSuccessfully)
+        {
+            return;
+        }
+
+        _linkText[url] = task.Result.Text;
+        _resources++;
+        _dirty = true;
+        _host.Loop?.NoteWork();
+        if (waiters is not null)
+        {
+            foreach (Action a in waiters)
+            {
+                a();
+            }
+        }
+    }
+
+    private void Attach(CSSStyleSheet parent, CSSImportRule rule, string url, string text, int depth, HashSet<string> chain)
+    {
+        if (rule.ImportedSheet is not null)
+        {
+            return;
+        }
+
+        CSSStyleSheet imported = CSSStyleSheet.CreateOwned(this, null, text, rule.Media.MediaText, url, null);
+        imported.ParentSheetCore = parent;
+        imported.OwnerRuleCore = rule;
+        rule.ImportedSheet = imported;
+        var next = new HashSet<string>(chain, StringComparer.Ordinal) { url };
+        if (parent.HrefCore is { } p)
+        {
+            next.Add(p);
+        }
+
+        LoadImports(imported, depth + 1, next);
     }
 
     // ---- the cascade ----
@@ -597,7 +719,13 @@ internal sealed class StyleHost : MutationHooks, IDisposable
     {
         if (name.StartsWith("--", StringComparison.Ordinal))
         {
-            return style.TryGetCustomProperty(name, out string v) ? v : string.Empty;
+            if (style.TryGetCustomProperty(name, out string v))
+            {
+                return v;
+            }
+
+            // CSS Properties and Values §2.1: a registered property that no declaration sets computes to its initial value.
+            return Registrations.TryGetValue(name, out PropertyDefinition? reg) ? reg.InitialValue?.Trim() ?? string.Empty : string.Empty;
         }
 
         if (!PropertyTable.TryGet(name, out PropertyInfo? info))

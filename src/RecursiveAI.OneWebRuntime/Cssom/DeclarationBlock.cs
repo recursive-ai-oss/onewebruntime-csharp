@@ -65,6 +65,9 @@ internal sealed class DeclarationBlock
 
     public int Version { get; private set; }
 
+    /// <summary>True for the block of an at-rule with descriptors (<c>@font-face</c>, <c>@page</c>, <c>@property</c>): names are not checked against the property table and values are kept as written.</summary>
+    public bool IsDescriptors { get; private init; }
+
     public IReadOnlyList<Declaration> Items => _items;
 
     // The shorthands whose value can be rebuilt from their longhands: four-sided boxes and pairs.
@@ -155,7 +158,7 @@ internal sealed class DeclarationBlock
     /// <param name="declarations">Declaration nodes.</param>
     public static DeclarationBlock FromDescriptors(IEnumerable<CssNode> declarations)
     {
-        var block = new DeclarationBlock();
+        var block = new DeclarationBlock { IsDescriptors = true };
         foreach (CssNode n in declarations)
         {
             if (n.Kind == CssNodeKind.Declaration)
@@ -457,6 +460,13 @@ internal sealed class DeclarationBlock
     /// <param name="important">The priority.</param>
     public bool Set(string rawName, string valueText, bool important)
     {
+        if (IsDescriptors)
+        {
+            string dname = rawName.StartsWith("--", StringComparison.Ordinal) ? rawName : CssStrings.AsciiLower(rawName);
+            Put(new Declaration(dname, CssStrings.Normalize(valueText.Trim(), false), important));
+            return true;
+        }
+
         CssTree tree = CssTree.ParseComponentValueList(valueText);
         return SetParsed(rawName, tree.Values, important);
     }
