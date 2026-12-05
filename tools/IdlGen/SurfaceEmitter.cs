@@ -781,7 +781,10 @@ internal sealed partial class SurfaceEmitter
             return;
         }
         string preferred = Naming.EventName(a.Name);
-        if (c.Occupied.TryGetValue(preferred, out var existing) && existing.Any(k => k.StartsWith("m:", StringComparison.Ordinal) || k == "object"))
+        // A handler never takes a plain name that an attribute or method of this type, of an inherited type or of a derived type uses: the
+        // attribute or method keeps the plain name and the handler gets the Event suffix, whatever order the members are emitted in.
+        if ((c.Occupied.TryGetValue(preferred, out var existing) && existing.Any(k => k.StartsWith("m:", StringComparison.Ordinal) || k == "object" || k == "-"))
+            || HandlerNameIsUsedInTree(c.Type, preferred))
         {
             preferred += "Event";
         }
@@ -798,6 +801,58 @@ internal sealed partial class SurfaceEmitter
         c.Body.Append("    public event System.Action<").Append(eventType).Append(">? ").Append(name).Append("\n    {\n        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, ")
             .Append(CsString(type)).Append(", value);\n        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, ").Append(CsString(type)).Append(", value);\n    }\n\n");
         c.Members++;
+    }
+
+    private Dictionary<string, HashSet<string>>? _plainMemberNames;
+
+    // The C# names of the non-handler attributes and the named operations of each interface, own and mixed in.
+    private Dictionary<string, HashSet<string>> PlainMemberNames()
+    {
+        if (_plainMemberNames is { } cached)
+        {
+            return cached;
+        }
+        var all = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        foreach (var iface in _model.Interfaces.Values)
+        {
+            var names = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var m in _model.EffectiveMembers(iface))
+            {
+                if (m is IdlAttribute at && !Naming.IsEventHandlerAttribute(at))
+                {
+                    names.Add(Naming.MemberName(at.Name));
+                }
+                else if (m is IdlOperation op && op.Name is not null)
+                {
+                    names.Add(Naming.MemberName(op.Name));
+                }
+            }
+            all[iface.Name] = names;
+        }
+        return _plainMemberNames = all;
+    }
+
+    private bool HandlerNameIsUsedInTree(string typeName, string preferred)
+    {
+        var names = PlainMemberNames();
+        foreach (var iface in _model.Interfaces.Values)
+        {
+            if (!names[iface.Name].Contains(preferred))
+            {
+                continue;
+            }
+            // iface or one of its ancestors is typeName: the member is on the type itself or on a derived type.
+            string? cur = iface.Name;
+            for (int guard = 0; cur is not null && guard < 64; guard++)
+            {
+                if (cur == typeName)
+                {
+                    return true;
+                }
+                cur = _model.Interfaces.TryGetValue(cur, out var i) ? i.Parent : null;
+            }
+        }
+        return false;
     }
 
     private string? MethodName(IdlOperation op)

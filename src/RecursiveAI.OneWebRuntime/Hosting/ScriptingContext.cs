@@ -28,6 +28,8 @@ public sealed class ScriptingContext
 {
     private readonly WebHost _host;
     private readonly WebScriptHost _scriptHost;
+    private readonly Uri _documentUrl;
+    private DocumentStorage? _documentStorage;
 
     /// <summary>Creates the script environment of a document.</summary>
     /// <param name="host">The host seams. <see cref="WebHost.SynchronizationContext"/> (or the current context) is the loop's thread;
@@ -39,6 +41,7 @@ public sealed class ScriptingContext
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(documentUrl);
         _host = host;
+        _documentUrl = documentUrl;
         SynchronizationContext context = host.SynchronizationContext
             ?? SynchronizationContext.Current
             ?? throw new InvalidOperationException("A document with script needs a SynchronizationContext: set WebHost.SynchronizationContext or create the environment on a thread that has one.");
@@ -78,6 +81,9 @@ public sealed class ScriptingContext
             Scripts = new ScriptElements(this, document);
         }
     }
+
+    /// <summary>The storage of the document (storage key, Web Storage, IndexedDB, <c>navigator.storage</c>), made on first use.</summary>
+    internal DocumentStorage DocumentStorage => _documentStorage ??= new DocumentStorage(this, _host, _documentUrl);
 
     /// <summary>The document's event loop.</summary>
     public HtmlEventLoop Loop { get; }

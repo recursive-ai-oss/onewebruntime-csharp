@@ -20,27 +20,21 @@ public partial class Storage : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>length</c> (read-only).</summary>
     public virtual partial uint Length { get; }
-    public virtual partial uint Length => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Storage.Length");
 
     /// <summary>The IDL operation <c>key</c>.</summary>
     public virtual partial string? Key(uint index);
-    public virtual partial string? Key(uint index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Storage.Key");
 
     /// <summary>The IDL operation <c>getItem</c>.</summary>
     public virtual partial string? GetItem(string key);
-    public virtual partial string? GetItem(string key) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Storage.GetItem");
 
     /// <summary>The IDL operation <c>setItem</c>.</summary>
     public virtual partial void SetItem(string key, string value);
-    public virtual partial void SetItem(string key, string value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Storage.SetItem");
 
     /// <summary>The IDL operation <c>removeItem</c>.</summary>
     public virtual partial void RemoveItem(string key);
-    public virtual partial void RemoveItem(string key) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Storage.RemoveItem");
 
     /// <summary>The IDL operation <c>clear</c>.</summary>
     public virtual partial void Clear();
-    public virtual partial void Clear() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Storage.Clear");
 
     /// <summary>The named property accessor.</summary>
     public string? this[string name] { get => GetItem(name); set => SetItem(name, value!); }

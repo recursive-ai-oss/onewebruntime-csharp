@@ -66,7 +66,7 @@ Members are `virtual`: a subclass overrides one normally (`public override strin
 ## Rules the generator applies
 
 - A member whose C# name equals an inherited member of another kind gets a `_` suffix; one that repeats an inherited member exactly is skipped; a member named like its type gets `_`.
-- An event that would collide with a method of the same name (`onselect` and `select()`) gets `Event` appended: `SelectEvent`.
+- An event that would collide with a method or an attribute of the same name (`onselect` and `select()`, `onerror` and `error`) gets `Event` appended: `SelectEvent`, `ErrorEvent`. (Known gap: an event handler emitted before an attribute of the same name still hides that attribute.)
 - A union with more than eight members is `object`; a union with `undefined` is nullable.
 - A callback whose types are outside the generated files is not emitted (and members that use it are dropped).
 - `DOMException` is a platform object like any other (`PlatformObject`), not a .NET `Exception`; the bindings turn OneHtml's DOM exceptions into it when they cross into script.
@@ -87,3 +87,28 @@ For every interface the generator also emits `<Name>Js` (in `Generated/<Group>/<
 - **Context for members that take no realm.** Statics and constructors such as `AbortSignal.timeout`, `AbortSignal.any`, `new AbortController()` and `new Event(...)` get their settings object from the host: when script calls them, `WebRealm.EnterCall` runs around the call and the host sets its ambient value there (the DOM behaviour reads `DomHost.Current`); from C# with no realm the same code reads the ambient value the host set itself.
 - Trusted Types unions (`(TrustedHTML or DOMString)` and the like) are the C# type `string`: Trusted Types enforcement is not part of the app tier.
 - Not generated yet (`BindingGaps`): maplike and setlike, async iterables, `[LegacyFactoryFunction]`, buffer source arguments, dictionary results, the `onerror`/`onbeforeunload` handler attributes, the `[Global]` window object itself.
+
+## Custom element reactions on the C# surface
+
+A member whose IDL carries `[CEReactions]` (an operation, or an attribute's setter) runs inside the custom element reactions bracket (HTML 4.13.6) for C# callers exactly as for script callers, so a C# call and a script call react in the same order. The generated public member is not virtual: it opens the bracket, calls the behaviour and closes it in a `finally`. The behaviour is a protected virtual partial member named with a `Core` suffix beside it (`SetAttribute` calls `SetAttributeCore`; an attribute `innerHTML` has `InnerHTMLCore`), and the hand-written part implements and overrides that one:
+
+```csharp
+public partial class Element
+{
+    protected virtual partial void SetAttributeCore(string qualifiedName, string value) { ... }
+}
+```
+
+The bracket asks the object for its custom element machinery (`PlatformObject.ReactionHost`; a node asks its document, a token list or attribute map its element, the registry its own host). An object without one, or a document whose registry was never created, pays one virtual call and a null check. The script bindings call the public member and add no bracket of their own.
+
+## Name collisions of event handlers
+
+An event handler attribute (`onseeking`) becomes the C# event `Seeking`. When an attribute or method of the same type, of an inherited type or of any derived type has that plain name, the attribute or method keeps it and the event gets the suffix `Event` (`SeekingEvent`), whatever order the members are emitted in. The derived types are searched too, because a handler declared once for every element (GlobalEventHandlers) must not hide a later attribute such as `HTMLMediaElement.seeking`.
+
+## Buffer sources
+
+`ArrayBuffer`, `SharedArrayBuffer`, `ArrayBufferView`, `DataView`, `BufferSource` and `AllowSharedBufferSource` are one C# type, `Memory<byte>`. An argument is a copy of the bytes the buffer or view covers at the call; a result becomes a new `ArrayBuffer` (a `Uint8Array` for a view type). Typed-array names other than these keep their element types in the C# surface but have no script conversion yet. The copy goes through two helper functions per realm because the script engine has no host access to buffer memory yet (the code is marked as a workaround in `Bindings/Buffers.cs`).
+
+## Script results that are callbacks, callback interfaces and dictionaries
+
+A delegate handed back to script becomes the script function it was made from when it came from the same realm (`customElements.get(name) === Class`), else a function that converts the arguments, calls the delegate and converts the result. A dictionary result becomes a plain object with the members that have a value. A C# object implementing a callback interface cannot be handed to script yet.

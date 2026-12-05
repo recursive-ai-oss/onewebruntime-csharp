@@ -41,15 +41,15 @@ internal static class AbortSignalJs
         {
             case 0:
             {
-            return Out.Platform(realm, AbortSignal.Abort_());
+            return Out.Platform(realm, AbortSignal.Abort());
             }
             case 1:
             {
-            var a0 = new Arg(realm, "AbortSignal.Abort_", "Abort_(object? reason)", "reason");
-            return Out.Platform(realm, AbortSignal.Abort_((args[0].IsUndefined ? default(object?) : Conv.Any(a0, args[0]))));
+            var a0 = new Arg(realm, "AbortSignal.Abort", "Abort(object? reason)", "reason");
+            return Out.Platform(realm, AbortSignal.Abort((args[0].IsUndefined ? default(object?) : Conv.Any(a0, args[0]))));
             }
             default:
-                throw Binder.TooFew("AbortSignal.Abort_", "Abort_(object? reason)", 0, n);
+                throw Binder.TooFew("AbortSignal.Abort", "Abort(object? reason)", 0, n);
         }
     }
 

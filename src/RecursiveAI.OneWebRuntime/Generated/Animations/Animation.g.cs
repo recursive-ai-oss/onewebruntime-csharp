@@ -56,14 +56,14 @@ public partial class Animation : global::RecursiveAI.OneWebRuntime.Dom.EventTarg
     public virtual partial System.Threading.Tasks.Task<Animation> Finished => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Animation.Finished");
 
     /// <summary>Raised for the <c>finish</c> event (the IDL attribute <c>onfinish</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Finish
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? FinishEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "finish", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "finish", value);
     }
 
     /// <summary>Raised for the <c>cancel</c> event (the IDL attribute <c>oncancel</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Cancel
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? CancelEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "cancel", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "cancel", value);
@@ -77,12 +77,12 @@ public partial class Animation : global::RecursiveAI.OneWebRuntime.Dom.EventTarg
     }
 
     /// <summary>The IDL operation <c>cancel</c>.</summary>
-    public virtual partial void Cancel_();
-    public virtual partial void Cancel_() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Animation.Cancel_");
+    public virtual partial void Cancel();
+    public virtual partial void Cancel() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Animation.Cancel");
 
     /// <summary>The IDL operation <c>finish</c>.</summary>
-    public virtual partial void Finish_();
-    public virtual partial void Finish_() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Animation.Finish_");
+    public virtual partial void Finish();
+    public virtual partial void Finish() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Animation.Finish");
 
     /// <summary>The IDL operation <c>play</c>.</summary>
     public virtual partial void Play();

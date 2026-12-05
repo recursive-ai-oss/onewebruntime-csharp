@@ -361,8 +361,8 @@ public partial class HTMLTextAreaElement : HTMLElement
     public virtual partial void SetCustomValidity(string error) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTextAreaElement.SetCustomValidity");
 
     /// <summary>The IDL operation <c>select</c>.</summary>
-    public virtual partial void Select_();
-    public virtual partial void Select_() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTextAreaElement.Select_");
+    public virtual partial void Select();
+    public virtual partial void Select() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTextAreaElement.Select");
 
     /// <summary>The IDL operation <c>setRangeText</c>.</summary>
     public virtual partial void SetRangeText(string replacement);

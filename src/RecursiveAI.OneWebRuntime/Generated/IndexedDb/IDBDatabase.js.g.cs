@@ -77,11 +77,11 @@ internal static class IDBDatabaseJs
         {
             case 0:
             {
-            target.Close_();
+            target.Close();
             return JsValue.Undefined;
             }
             default:
-                throw Binder.TooFew("IDBDatabase.Close_", "Close_()", 0, n);
+                throw Binder.TooFew("IDBDatabase.Close", "Close()", 0, n);
         }
     }
 

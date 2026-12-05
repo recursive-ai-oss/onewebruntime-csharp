@@ -194,11 +194,11 @@ internal static class HTMLInputElementJs
         {
             case 0:
             {
-            target.Select_();
+            target.Select();
             return JsValue.Undefined;
             }
             default:
-                throw Binder.TooFew("HTMLInputElement.Select_", "Select_()", 0, n);
+                throw Binder.TooFew("HTMLInputElement.Select", "Select()", 0, n);
         }
     }
 

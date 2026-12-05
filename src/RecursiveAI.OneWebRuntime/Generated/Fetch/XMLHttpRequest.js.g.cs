@@ -32,6 +32,7 @@ internal static class XMLHttpRequestJs
         iface.Constant("DONE", JsValue.FromNumber(4));
         Binder.Attribute(realm, iface, "onreadystatechange", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "readystatechange"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "readystatechange", value));
         Binder.Attribute(realm, iface, "readyState", self => Out.Number(((XMLHttpRequest)self.Target).ReadyState), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "timeout", self => Out.Number(((XMLHttpRequest)self.Target).Timeout), (self, value) => ((XMLHttpRequest)self.Target).Timeout = Conv.ULong(new Arg(realm, "XMLHttpRequest.Timeout", "Timeout { set; }", "timeout"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "withCredentials", self => Out.Bool(((XMLHttpRequest)self.Target).WithCredentials), (self, value) => ((XMLHttpRequest)self.Target).WithCredentials = Conv.Boolean(value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "upload", self => Out.Platform(realm, ((XMLHttpRequest)self.Target).Upload), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "responseURL", self => Out.Str(((XMLHttpRequest)self.Target).ResponseURL), null, JsExtendedAttributes.None);
@@ -166,11 +167,11 @@ internal static class XMLHttpRequestJs
         {
             case 0:
             {
-            target.Abort_();
+            target.Abort();
             return JsValue.Undefined;
             }
             default:
-                throw Binder.TooFew("XMLHttpRequest.Abort_", "Abort_()", 0, n);
+                throw Binder.TooFew("XMLHttpRequest.Abort", "Abort()", 0, n);
         }
     }
 

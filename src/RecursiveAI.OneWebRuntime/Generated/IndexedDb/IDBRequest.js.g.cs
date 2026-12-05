@@ -29,6 +29,7 @@ internal static class IDBRequestJs
         Binder.Attribute(realm, iface, "transaction", self => (((IDBRequest)self.Target).Transaction is { } x3 ? Out.Platform(realm, x3) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "readyState", self => Out.Str(IDBRequestReadyStateExtensions.ToIdlString(((IDBRequest)self.Target).ReadyState)), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "onsuccess", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "success"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "success", value));
+        Binder.Attribute(realm, iface, "onerror", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "error"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "error", value));
         return iface;
     }
 }

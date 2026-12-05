@@ -117,11 +117,11 @@ internal static class HTMLTextAreaElementJs
         {
             case 0:
             {
-            target.Select_();
+            target.Select();
             return JsValue.Undefined;
             }
             default:
-                throw Binder.TooFew("HTMLTextAreaElement.Select_", "Select_()", 0, n);
+                throw Binder.TooFew("HTMLTextAreaElement.Select", "Select()", 0, n);
         }
     }
 

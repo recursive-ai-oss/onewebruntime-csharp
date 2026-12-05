@@ -165,11 +165,11 @@ internal static class HTMLElementJs
         {
             case 0:
             {
-            target.Click_();
+            target.Click();
             return JsValue.Undefined;
             }
             default:
-                throw Binder.TooFew("HTMLElement.Click_", "Click_()", 0, n);
+                throw Binder.TooFew("HTMLElement.Click", "Click()", 0, n);
         }
     }
 
@@ -259,17 +259,17 @@ internal static class HTMLElementJs
         {
             case 0:
             {
-            target.Focus_();
+            target.Focus();
             return JsValue.Undefined;
             }
             case 1:
             {
-            var a0 = new Arg(realm, "HTMLElement.Focus_", "Focus_(FocusOptions? options)", "options");
-            target.Focus_((args[0].IsUndefined ? default(FocusOptions?) : FocusOptionsJs.FromJs(a0, args[0])));
+            var a0 = new Arg(realm, "HTMLElement.Focus", "Focus(FocusOptions? options)", "options");
+            target.Focus((args[0].IsUndefined ? default(FocusOptions?) : FocusOptionsJs.FromJs(a0, args[0])));
             return JsValue.Undefined;
             }
             default:
-                throw Binder.TooFew("HTMLElement.Focus_", "Focus_(FocusOptions? options)", 0, n);
+                throw Binder.TooFew("HTMLElement.Focus", "Focus(FocusOptions? options)", 0, n);
         }
     }
 
@@ -282,11 +282,11 @@ internal static class HTMLElementJs
         {
             case 0:
             {
-            target.Blur_();
+            target.Blur();
             return JsValue.Undefined;
             }
             default:
-                throw Binder.TooFew("HTMLElement.Blur_", "Blur_()", 0, n);
+                throw Binder.TooFew("HTMLElement.Blur", "Blur()", 0, n);
         }
     }
 }

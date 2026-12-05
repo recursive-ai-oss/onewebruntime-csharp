@@ -103,12 +103,12 @@ public partial class HTMLDialogElement : HTMLElement
     protected virtual partial void ShowModalCore() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDialogElement.ShowModal");
 
     /// <summary>The IDL operation <c>close</c>.</summary>
-    public void Close_(string? returnValue)
+    public void Close(string? returnValue)
     {
         var scope = ReactionHost?.EnterReactions();
         try
         {
-            Close_Core(returnValue);
+            CloseCore(returnValue);
         }
         finally
         {
@@ -116,9 +116,9 @@ public partial class HTMLDialogElement : HTMLElement
         }
     }
 
-    /// <summary>The behaviour of <c>Close_</c>, called inside the custom element reactions bracket.</summary>
-    protected virtual partial void Close_Core(string? returnValue);
-    protected virtual partial void Close_Core(string? returnValue) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDialogElement.Close_");
+    /// <summary>The behaviour of <c>Close</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void CloseCore(string? returnValue);
+    protected virtual partial void CloseCore(string? returnValue) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDialogElement.Close");
 
     /// <summary>The IDL operation <c>requestClose</c>.</summary>
     public void RequestClose(string? returnValue)
@@ -139,7 +139,7 @@ public partial class HTMLDialogElement : HTMLElement
     protected virtual partial void RequestCloseCore(string? returnValue) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDialogElement.RequestClose");
 
     /// <summary>Overload of <c>close</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
-    public void Close_() => Close_(default(string?));
+    public void Close() => Close(default(string?));
 
     /// <summary>Overload of <c>requestClose</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void RequestClose() => RequestClose(default(string?));

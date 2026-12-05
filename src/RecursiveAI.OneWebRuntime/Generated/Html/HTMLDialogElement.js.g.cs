@@ -77,17 +77,17 @@ internal static class HTMLDialogElementJs
         {
             case 0:
             {
-            target.Close_();
+            target.Close();
             return JsValue.Undefined;
             }
             case 1:
             {
-            var a0 = new Arg(realm, "HTMLDialogElement.Close_", "Close_(string? returnValue)", "returnValue");
-            target.Close_((args[0].IsUndefined ? default(string?) : Conv.DomString(a0, args[0])));
+            var a0 = new Arg(realm, "HTMLDialogElement.Close", "Close(string? returnValue)", "returnValue");
+            target.Close((args[0].IsUndefined ? default(string?) : Conv.DomString(a0, args[0])));
             return JsValue.Undefined;
             }
             default:
-                throw Binder.TooFew("HTMLDialogElement.Close_", "Close_(string? returnValue)", 0, n);
+                throw Binder.TooFew("HTMLDialogElement.Close", "Close(string? returnValue)", 0, n);
         }
     }
 

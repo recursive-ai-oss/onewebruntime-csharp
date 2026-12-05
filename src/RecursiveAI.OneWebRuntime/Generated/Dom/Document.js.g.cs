@@ -771,11 +771,11 @@ internal static class DocumentJs
         {
             case 0:
             {
-            target.Close_();
+            target.Close();
             return JsValue.Undefined;
             }
             default:
-                throw Binder.TooFew("Document.Close_", "Close_()", 0, n);
+                throw Binder.TooFew("Document.Close", "Close()", 0, n);
         }
     }
 

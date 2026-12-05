@@ -1,0 +1,10 @@
+{
+  "name": "light-boxes",
+  "page": "index.html",
+  "viewport": { "width": 320, "height": 160, "dpr": 1 },
+  "steps": [
+    { "op": "snapshot", "label": "initial", "pixels": true },
+    { "op": "move", "x": 190, "y": 40 },
+    { "op": "snapshot", "label": "hovering the third box", "pixels": true }
+  ]
+}

@@ -27,7 +27,7 @@ public partial class CloseWatcher : global::RecursiveAI.OneWebRuntime.Dom.EventT
     }
 
     /// <summary>Raised for the <c>close</c> event (the IDL attribute <c>onclose</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Close
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? CloseEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "close", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "close", value);
@@ -38,8 +38,8 @@ public partial class CloseWatcher : global::RecursiveAI.OneWebRuntime.Dom.EventT
     public virtual partial void RequestClose() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CloseWatcher.RequestClose");
 
     /// <summary>The IDL operation <c>close</c>.</summary>
-    public virtual partial void Close_();
-    public virtual partial void Close_() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CloseWatcher.Close_");
+    public virtual partial void Close();
+    public virtual partial void Close() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CloseWatcher.Close");
 
     /// <summary>The IDL operation <c>destroy</c>.</summary>
     public virtual partial void Destroy();

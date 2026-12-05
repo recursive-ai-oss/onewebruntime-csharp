@@ -247,11 +247,11 @@ internal static class WindowJs
         {
             case 0:
             {
-            target.Close_();
+            target.Close();
             return JsValue.Undefined;
             }
             default:
-                throw Binder.TooFew("Window.Close_", "Close_()", 0, n);
+                throw Binder.TooFew("Window.Close", "Close()", 0, n);
         }
     }
 
@@ -281,11 +281,11 @@ internal static class WindowJs
         {
             case 0:
             {
-            target.Focus_();
+            target.Focus();
             return JsValue.Undefined;
             }
             default:
-                throw Binder.TooFew("Window.Focus_", "Focus_()", 0, n);
+                throw Binder.TooFew("Window.Focus", "Focus()", 0, n);
         }
     }
 
@@ -298,11 +298,11 @@ internal static class WindowJs
         {
             case 0:
             {
-            target.Blur_();
+            target.Blur();
             return JsValue.Undefined;
             }
             default:
-                throw Binder.TooFew("Window.Blur_", "Blur_()", 0, n);
+                throw Binder.TooFew("Window.Blur", "Blur()", 0, n);
         }
     }
 
@@ -584,21 +584,21 @@ internal static class WindowJs
         {
             case 0:
             {
-            return Out.Promise(realm, target.Scroll_(), static (WebRealm r, global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult x) => global::RecursiveAI.OneWebRuntime.Cssom.ScrollResultJs.ToJs(r, x));
+            return Out.Promise(realm, target.Scroll(), static (WebRealm r, global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult x) => global::RecursiveAI.OneWebRuntime.Cssom.ScrollResultJs.ToJs(r, x));
             }
             case 1:
             {
-            var a0 = new Arg(realm, "Window.Scroll_", "Scroll_(global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptions? options)", "options");
-            return Out.Promise(realm, target.Scroll_((args[0].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptions?) : global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptionsJs.FromJs(a0, args[0]))), static (WebRealm r, global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult x) => global::RecursiveAI.OneWebRuntime.Cssom.ScrollResultJs.ToJs(r, x));
+            var a0 = new Arg(realm, "Window.Scroll", "Scroll(global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptions? options)", "options");
+            return Out.Promise(realm, target.Scroll((args[0].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptions?) : global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptionsJs.FromJs(a0, args[0]))), static (WebRealm r, global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult x) => global::RecursiveAI.OneWebRuntime.Cssom.ScrollResultJs.ToJs(r, x));
             }
             case 2:
             {
-            var a0 = new Arg(realm, "Window.Scroll_", "Scroll_(double x, double y)", "x");
-            var a1 = new Arg(realm, "Window.Scroll_", "Scroll_(double x, double y)", "y");
-            return Out.Promise(realm, target.Scroll_(Conv.UnrestrictedDouble(a0, args[0]), Conv.UnrestrictedDouble(a1, args[1])), static (WebRealm r, global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult x) => global::RecursiveAI.OneWebRuntime.Cssom.ScrollResultJs.ToJs(r, x));
+            var a0 = new Arg(realm, "Window.Scroll", "Scroll(double x, double y)", "x");
+            var a1 = new Arg(realm, "Window.Scroll", "Scroll(double x, double y)", "y");
+            return Out.Promise(realm, target.Scroll(Conv.UnrestrictedDouble(a0, args[0]), Conv.UnrestrictedDouble(a1, args[1])), static (WebRealm r, global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult x) => global::RecursiveAI.OneWebRuntime.Cssom.ScrollResultJs.ToJs(r, x));
             }
             default:
-                throw Binder.TooFew("Window.Scroll_", "Scroll_(global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptions? options)", 0, n);
+                throw Binder.TooFew("Window.Scroll", "Scroll(global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptions? options)", 0, n);
         }
     }
 

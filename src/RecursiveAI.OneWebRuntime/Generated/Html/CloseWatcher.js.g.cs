@@ -80,11 +80,11 @@ internal static class CloseWatcherJs
         {
             case 0:
             {
-            target.Close_();
+            target.Close();
             return JsValue.Undefined;
             }
             default:
-                throw Binder.TooFew("CloseWatcher.Close_", "Close_()", 0, n);
+                throw Binder.TooFew("CloseWatcher.Close", "Close()", 0, n);
         }
     }
 

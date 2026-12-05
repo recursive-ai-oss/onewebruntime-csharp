@@ -20,27 +20,21 @@ public partial class StorageEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
 
     /// <summary>The IDL attribute <c>key</c> (read-only).</summary>
     public virtual partial string? Key { get; }
-    public virtual partial string? Key => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("StorageEvent.Key");
 
     /// <summary>The IDL attribute <c>oldValue</c> (read-only).</summary>
     public virtual partial string? OldValue { get; }
-    public virtual partial string? OldValue => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("StorageEvent.OldValue");
 
     /// <summary>The IDL attribute <c>newValue</c> (read-only).</summary>
     public virtual partial string? NewValue { get; }
-    public virtual partial string? NewValue => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("StorageEvent.NewValue");
 
     /// <summary>The IDL attribute <c>url</c> (read-only).</summary>
     public virtual partial string Url { get; }
-    public virtual partial string Url => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("StorageEvent.Url");
 
     /// <summary>The IDL attribute <c>storageArea</c> (read-only).</summary>
     public virtual partial Storage? StorageArea { get; }
-    public virtual partial Storage? StorageArea => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("StorageEvent.StorageArea");
 
     /// <summary>The IDL operation <c>initStorageEvent</c>.</summary>
     public virtual partial void InitStorageEvent(string type, bool bubbles, bool cancelable, string? key, string? oldValue, string? newValue, string url, Storage? storageArea);
-    public virtual partial void InitStorageEvent(string type, bool bubbles, bool cancelable, string? key, string? oldValue, string? newValue, string url, Storage? storageArea) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("StorageEvent.InitStorageEvent");
 
     /// <summary>Overload of <c>initStorageEvent</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void InitStorageEvent(string type) => InitStorageEvent(type, false, false, null, null, null, "", null);
@@ -70,10 +64,6 @@ public partial class StorageEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
     }
 
     private partial void Construct(string type, StorageEventInit? eventInitDict);
-    private partial void Construct(string type, StorageEventInit? eventInitDict)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("StorageEvent constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public StorageEvent(string type) : this(type, default(StorageEventInit?))

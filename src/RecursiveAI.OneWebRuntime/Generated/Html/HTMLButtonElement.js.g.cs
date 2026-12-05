@@ -24,6 +24,7 @@ internal static class HTMLButtonElementJs
             Constructor = (args, newTarget) => Binder.HtmlConstructor(realm, created!, newTarget),
         });
         created = iface;
+        Binder.Attribute(realm, iface, "command", self => Out.Str(((HTMLButtonElement)self.Target).Command), (self, value) => ((HTMLButtonElement)self.Target).Command = Conv.DomString(new Arg(realm, "HTMLButtonElement.Command", "Command { set; }", "command"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "commandForElement", self => (((HTMLButtonElement)self.Target).CommandForElement is { } x1 ? Out.Platform(realm, x1) : JsValue.Null), (self, value) => ((HTMLButtonElement)self.Target).CommandForElement = (value.IsNullish ? default(global::RecursiveAI.OneWebRuntime.Dom.Element?) : (global::RecursiveAI.OneWebRuntime.Dom.Element?)Conv.Interface<global::RecursiveAI.OneWebRuntime.Dom.Element>(new Arg(realm, "HTMLButtonElement.CommandForElement", "CommandForElement { set; }", "commandForElement"), value, global::RecursiveAI.OneWebRuntime.Dom.ElementJs.Brand)), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "disabled", self => Out.Bool(((HTMLButtonElement)self.Target).Disabled), (self, value) => ((HTMLButtonElement)self.Target).Disabled = Conv.Boolean(value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "form", self => (((HTMLButtonElement)self.Target).Form is { } x2 ? Out.Platform(realm, x2) : JsValue.Null), null, JsExtendedAttributes.None);

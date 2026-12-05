@@ -132,17 +132,17 @@ internal static class SVGElementJs
         {
             case 0:
             {
-            target.Focus_();
+            target.Focus();
             return JsValue.Undefined;
             }
             case 1:
             {
-            var a0 = new Arg(realm, "SVGElement.Focus_", "Focus_(global::RecursiveAI.OneWebRuntime.Html.FocusOptions? options)", "options");
-            target.Focus_((args[0].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Html.FocusOptions?) : global::RecursiveAI.OneWebRuntime.Html.FocusOptionsJs.FromJs(a0, args[0])));
+            var a0 = new Arg(realm, "SVGElement.Focus", "Focus(global::RecursiveAI.OneWebRuntime.Html.FocusOptions? options)", "options");
+            target.Focus((args[0].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Html.FocusOptions?) : global::RecursiveAI.OneWebRuntime.Html.FocusOptionsJs.FromJs(a0, args[0])));
             return JsValue.Undefined;
             }
             default:
-                throw Binder.TooFew("SVGElement.Focus_", "Focus_(global::RecursiveAI.OneWebRuntime.Html.FocusOptions? options)", 0, n);
+                throw Binder.TooFew("SVGElement.Focus", "Focus(global::RecursiveAI.OneWebRuntime.Html.FocusOptions? options)", 0, n);
         }
     }
 
@@ -155,11 +155,11 @@ internal static class SVGElementJs
         {
             case 0:
             {
-            target.Blur_();
+            target.Blur();
             return JsValue.Undefined;
             }
             default:
-                throw Binder.TooFew("SVGElement.Blur_", "Blur_()", 0, n);
+                throw Binder.TooFew("SVGElement.Blur", "Blur()", 0, n);
         }
     }
 }

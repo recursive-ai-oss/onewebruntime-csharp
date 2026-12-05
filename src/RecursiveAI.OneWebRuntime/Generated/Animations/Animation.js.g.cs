@@ -84,11 +84,11 @@ internal static class AnimationJs
         {
             case 0:
             {
-            target.Cancel_();
+            target.Cancel();
             return JsValue.Undefined;
             }
             default:
-                throw Binder.TooFew("Animation.Cancel_", "Cancel_()", 0, n);
+                throw Binder.TooFew("Animation.Cancel", "Cancel()", 0, n);
         }
     }
 
@@ -101,11 +101,11 @@ internal static class AnimationJs
         {
             case 0:
             {
-            target.Finish_();
+            target.Finish();
             return JsValue.Undefined;
             }
             default:
-                throw Binder.TooFew("Animation.Finish_", "Finish_()", 0, n);
+                throw Binder.TooFew("Animation.Finish", "Finish()", 0, n);
         }
     }
 

@@ -18,6 +18,28 @@ public partial class HTMLButtonElement : HTMLElement
     {
     }
 
+    /// <summary>The IDL attribute <c>command</c>.</summary>
+    public string Command
+    {
+        get => CommandCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                CommandCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Command</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string CommandCore { get; set; }
+    protected virtual partial string CommandCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.Command"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLButtonElement.Command"); }
+
     /// <summary>The IDL attribute <c>commandForElement</c>.</summary>
     public global::RecursiveAI.OneWebRuntime.Dom.Element? CommandForElement
     {

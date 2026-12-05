@@ -82,22 +82,22 @@ internal static class NavigationJs
         var target = (Navigation)self!.Target;
         int n = args.Length;
         if (n > 2) { n = 2; }
-        if (n < 1) { throw Binder.TooFew("Navigation.Navigate_", "Navigate_(string url, NavigationNavigateOptions? options)", 1, n); }
+        if (n < 1) { throw Binder.TooFew("Navigation.Navigate", "Navigate(string url, NavigationNavigateOptions? options)", 1, n); }
         switch (n)
         {
             case 1:
             {
-            var a0 = new Arg(realm, "Navigation.Navigate_", "Navigate_(string url, NavigationNavigateOptions? options)", "url");
-            return NavigationResultJs.ToJs(realm, target.Navigate_(Conv.UsvString(a0, args[0])));
+            var a0 = new Arg(realm, "Navigation.Navigate", "Navigate(string url, NavigationNavigateOptions? options)", "url");
+            return NavigationResultJs.ToJs(realm, target.Navigate(Conv.UsvString(a0, args[0])));
             }
             case 2:
             {
-            var a0 = new Arg(realm, "Navigation.Navigate_", "Navigate_(string url, NavigationNavigateOptions? options)", "url");
-            var a1 = new Arg(realm, "Navigation.Navigate_", "Navigate_(string url, NavigationNavigateOptions? options)", "options");
-            return NavigationResultJs.ToJs(realm, target.Navigate_(Conv.UsvString(a0, args[0]), (args[1].IsUndefined ? default(NavigationNavigateOptions?) : NavigationNavigateOptionsJs.FromJs(a1, args[1]))));
+            var a0 = new Arg(realm, "Navigation.Navigate", "Navigate(string url, NavigationNavigateOptions? options)", "url");
+            var a1 = new Arg(realm, "Navigation.Navigate", "Navigate(string url, NavigationNavigateOptions? options)", "options");
+            return NavigationResultJs.ToJs(realm, target.Navigate(Conv.UsvString(a0, args[0]), (args[1].IsUndefined ? default(NavigationNavigateOptions?) : NavigationNavigateOptionsJs.FromJs(a1, args[1]))));
             }
             default:
-                throw Binder.TooFew("Navigation.Navigate_", "Navigate_(string url, NavigationNavigateOptions? options)", 1, n);
+                throw Binder.TooFew("Navigation.Navigate", "Navigate(string url, NavigationNavigateOptions? options)", 1, n);
         }
     }
 

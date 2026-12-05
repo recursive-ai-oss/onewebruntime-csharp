@@ -45,6 +45,10 @@ public partial class XMLHttpRequest : XMLHttpRequestEventTarget
     public virtual partial ushort ReadyState { get; }
     public virtual partial ushort ReadyState => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XMLHttpRequest.ReadyState");
 
+    /// <summary>The IDL attribute <c>timeout</c>.</summary>
+    public virtual partial uint Timeout { get; set; }
+    public virtual partial uint Timeout { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XMLHttpRequest.Timeout"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XMLHttpRequest.Timeout"); }
+
     /// <summary>The IDL attribute <c>withCredentials</c>.</summary>
     public virtual partial bool WithCredentials { get; set; }
     public virtual partial bool WithCredentials { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XMLHttpRequest.WithCredentials"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XMLHttpRequest.WithCredentials"); }
@@ -98,8 +102,8 @@ public partial class XMLHttpRequest : XMLHttpRequestEventTarget
     public virtual partial void Send(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Document, global::RecursiveAI.OneWebRuntime.Files.Blob, System.Memory<byte>, FormData, global::RecursiveAI.OneWebRuntime.Url.URLSearchParams, string>? body) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XMLHttpRequest.Send");
 
     /// <summary>The IDL operation <c>abort</c>.</summary>
-    public virtual partial void Abort_();
-    public virtual partial void Abort_() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XMLHttpRequest.Abort_");
+    public virtual partial void Abort();
+    public virtual partial void Abort() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XMLHttpRequest.Abort");
 
     /// <summary>The IDL operation <c>getResponseHeader</c>.</summary>
     public virtual partial string? GetResponseHeader(string name);

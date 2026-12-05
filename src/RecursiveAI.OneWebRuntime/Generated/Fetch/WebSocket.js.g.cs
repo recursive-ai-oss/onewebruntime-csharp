@@ -32,6 +32,7 @@ internal static class WebSocketJs
         Binder.Attribute(realm, iface, "url", self => Out.Str(((WebSocket)self.Target).Url), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "readyState", self => Out.Number(((WebSocket)self.Target).ReadyState), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "bufferedAmount", self => Out.Number(((WebSocket)self.Target).BufferedAmount), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "onopen", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "open"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "open", value));
         Binder.Attribute(realm, iface, "onerror", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "error"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "error", value));
         Binder.Attribute(realm, iface, "onclose", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "close"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "close", value));
         Binder.Attribute(realm, iface, "extensions", self => Out.Str(((WebSocket)self.Target).Extensions), null, JsExtendedAttributes.None);
@@ -76,24 +77,24 @@ internal static class WebSocketJs
         {
             case 0:
             {
-            target.Close_();
+            target.Close();
             return JsValue.Undefined;
             }
             case 1:
             {
-            var a0 = new Arg(realm, "WebSocket.Close_", "Close_(ushort? code, string? reason)", "code");
-            target.Close_((args[0].IsUndefined ? default(ushort?) : Conv.UShort(a0, args[0], IntFlags.Clamp)));
+            var a0 = new Arg(realm, "WebSocket.Close", "Close(ushort? code, string? reason)", "code");
+            target.Close((args[0].IsUndefined ? default(ushort?) : Conv.UShort(a0, args[0], IntFlags.Clamp)));
             return JsValue.Undefined;
             }
             case 2:
             {
-            var a0 = new Arg(realm, "WebSocket.Close_", "Close_(ushort? code, string? reason)", "code");
-            var a1 = new Arg(realm, "WebSocket.Close_", "Close_(ushort? code, string? reason)", "reason");
-            target.Close_((args[0].IsUndefined ? default(ushort?) : Conv.UShort(a0, args[0], IntFlags.Clamp)), (args[1].IsUndefined ? default(string?) : Conv.UsvString(a1, args[1])));
+            var a0 = new Arg(realm, "WebSocket.Close", "Close(ushort? code, string? reason)", "code");
+            var a1 = new Arg(realm, "WebSocket.Close", "Close(ushort? code, string? reason)", "reason");
+            target.Close((args[0].IsUndefined ? default(ushort?) : Conv.UShort(a0, args[0], IntFlags.Clamp)), (args[1].IsUndefined ? default(string?) : Conv.UsvString(a1, args[1])));
             return JsValue.Undefined;
             }
             default:
-                throw Binder.TooFew("WebSocket.Close_", "Close_(ushort? code, string? reason)", 0, n);
+                throw Binder.TooFew("WebSocket.Close", "Close(ushort? code, string? reason)", 0, n);
         }
     }
 

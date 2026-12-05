@@ -131,6 +131,10 @@ public partial class HTMLMediaElement : HTMLElement
     public virtual partial ushort ReadyState { get; }
     public virtual partial ushort ReadyState => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMediaElement.ReadyState");
 
+    /// <summary>The IDL attribute <c>seeking</c> (read-only).</summary>
+    public virtual partial bool Seeking { get; }
+    public virtual partial bool Seeking => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMediaElement.Seeking");
+
     /// <summary>The IDL attribute <c>currentTime</c>.</summary>
     public virtual partial double CurrentTime { get; set; }
     public virtual partial double CurrentTime { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMediaElement.CurrentTime"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMediaElement.CurrentTime"); }
@@ -162,6 +166,10 @@ public partial class HTMLMediaElement : HTMLElement
     /// <summary>The IDL attribute <c>seekable</c> (read-only).</summary>
     public virtual partial TimeRanges Seekable { get; }
     public virtual partial TimeRanges Seekable => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMediaElement.Seekable");
+
+    /// <summary>The IDL attribute <c>ended</c> (read-only).</summary>
+    public virtual partial bool Ended { get; }
+    public virtual partial bool Ended => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMediaElement.Ended");
 
     /// <summary>The IDL attribute <c>autoplay</c>.</summary>
     public bool Autoplay
@@ -294,8 +302,8 @@ public partial class HTMLMediaElement : HTMLElement
     public virtual partial TextTrackList TextTracks => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMediaElement.TextTracks");
 
     /// <summary>The IDL operation <c>load</c>.</summary>
-    public virtual partial void Load_();
-    public virtual partial void Load_() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMediaElement.Load_");
+    public virtual partial void Load();
+    public virtual partial void Load() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMediaElement.Load");
 
     /// <summary>The IDL operation <c>canPlayType</c>.</summary>
     public virtual partial CanPlayTypeResult CanPlayType(string type);
@@ -310,12 +318,12 @@ public partial class HTMLMediaElement : HTMLElement
     public virtual partial object GetStartDate() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMediaElement.GetStartDate");
 
     /// <summary>The IDL operation <c>play</c>.</summary>
-    public virtual partial System.Threading.Tasks.Task Play_();
-    public virtual partial System.Threading.Tasks.Task Play_() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMediaElement.Play_");
+    public virtual partial System.Threading.Tasks.Task Play();
+    public virtual partial System.Threading.Tasks.Task Play() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMediaElement.Play");
 
     /// <summary>The IDL operation <c>pause</c>.</summary>
-    public virtual partial void Pause_();
-    public virtual partial void Pause_() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMediaElement.Pause_");
+    public virtual partial void Pause();
+    public virtual partial void Pause() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMediaElement.Pause");
 
     /// <summary>The IDL operation <c>addTextTrack</c>.</summary>
     public virtual partial TextTrack AddTextTrack(TextTrackKind kind, string label, string language);

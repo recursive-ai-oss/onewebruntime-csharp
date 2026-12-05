@@ -40,6 +40,7 @@ internal static class HTMLMediaElementJs
         Binder.Attribute(realm, iface, "preload", self => Out.Str(((HTMLMediaElement)self.Target).Preload), (self, value) => ((HTMLMediaElement)self.Target).Preload = Conv.DomString(new Arg(realm, "HTMLMediaElement.Preload", "Preload { set; }", "preload"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "buffered", self => Out.Platform(realm, ((HTMLMediaElement)self.Target).Buffered), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "readyState", self => Out.Number(((HTMLMediaElement)self.Target).ReadyState), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "seeking", self => Out.Bool(((HTMLMediaElement)self.Target).Seeking), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "currentTime", self => Out.Number(((HTMLMediaElement)self.Target).CurrentTime), (self, value) => ((HTMLMediaElement)self.Target).CurrentTime = Conv.Double(new Arg(realm, "HTMLMediaElement.CurrentTime", "CurrentTime { set; }", "currentTime"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "duration", self => Out.Number(((HTMLMediaElement)self.Target).Duration), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "paused", self => Out.Bool(((HTMLMediaElement)self.Target).Paused), null, JsExtendedAttributes.None);
@@ -48,6 +49,7 @@ internal static class HTMLMediaElementJs
         Binder.Attribute(realm, iface, "preservesPitch", self => Out.Bool(((HTMLMediaElement)self.Target).PreservesPitch), (self, value) => ((HTMLMediaElement)self.Target).PreservesPitch = Conv.Boolean(value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "played", self => Out.Platform(realm, ((HTMLMediaElement)self.Target).Played), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "seekable", self => Out.Platform(realm, ((HTMLMediaElement)self.Target).Seekable), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "ended", self => Out.Bool(((HTMLMediaElement)self.Target).Ended), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "autoplay", self => Out.Bool(((HTMLMediaElement)self.Target).Autoplay), (self, value) => ((HTMLMediaElement)self.Target).Autoplay = Conv.Boolean(value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "loop", self => Out.Bool(((HTMLMediaElement)self.Target).Loop), (self, value) => ((HTMLMediaElement)self.Target).Loop = Conv.Boolean(value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "controls", self => Out.Bool(((HTMLMediaElement)self.Target).Controls), (self, value) => ((HTMLMediaElement)self.Target).Controls = Conv.Boolean(value), JsExtendedAttributes.None);
@@ -77,11 +79,11 @@ internal static class HTMLMediaElementJs
         {
             case 0:
             {
-            target.Load_();
+            target.Load();
             return JsValue.Undefined;
             }
             default:
-                throw Binder.TooFew("HTMLMediaElement.Load_", "Load_()", 0, n);
+                throw Binder.TooFew("HTMLMediaElement.Load", "Load()", 0, n);
         }
     }
 
@@ -147,10 +149,10 @@ internal static class HTMLMediaElementJs
         {
             case 0:
             {
-            return Out.Promise(realm, target.Play_());
+            return Out.Promise(realm, target.Play());
             }
             default:
-                throw Binder.TooFew("HTMLMediaElement.Play_", "Play_()", 0, n);
+                throw Binder.TooFew("HTMLMediaElement.Play", "Play()", 0, n);
         }
     }
 
@@ -163,11 +165,11 @@ internal static class HTMLMediaElementJs
         {
             case 0:
             {
-            target.Pause_();
+            target.Pause();
             return JsValue.Undefined;
             }
             default:
-                throw Binder.TooFew("HTMLMediaElement.Pause_", "Pause_()", 0, n);
+                throw Binder.TooFew("HTMLMediaElement.Pause", "Pause()", 0, n);
         }
     }
 

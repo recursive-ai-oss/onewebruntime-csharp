@@ -188,7 +188,7 @@ public sealed class TarballTests
     public void Links_inside_the_package_are_dropped_not_created()
     {
         byte[] tgz = FakeRegistry.MakeRawTarball(
-            new UstarTarEntry(TarEntryType.RegularFile, "package/a.js") { DataStream = new MemoryStream(Encoding.UTF8.GetBytes("1")) },
+            new UstarTarEntry(TarEntryType.RegularFile, "package/a.js") { DataStream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("1")) },
             new UstarTarEntry(TarEntryType.SymbolicLink, "package/alias.js") { LinkName = "a.js" });
         var skipped = new List<string>();
         SortedDictionary<string, byte[]> files = TarballReader.Read(tgz, "t@1.0.0", null, skipped);
@@ -209,6 +209,6 @@ public sealed class TarballTests
     [Fact]
     public void Garbage_is_a_typed_error()
     {
-        Assert.Equal("OWRN031", Rejects(Encoding.UTF8.GetBytes("this is not a tarball")).Code);
+        Assert.Equal("OWRN031", Rejects(System.Text.Encoding.UTF8.GetBytes("this is not a tarball")).Code);
     }
 }

@@ -62,7 +62,7 @@ public partial class SVGElement : global::RecursiveAI.OneWebRuntime.Dom.Element
     }
 
     /// <summary>Raised for the <c>blur</c> event (the IDL attribute <c>onblur</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Blur
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? BlurEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "blur", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "blur", value);
@@ -237,7 +237,7 @@ public partial class SVGElement : global::RecursiveAI.OneWebRuntime.Dom.Element
     }
 
     /// <summary>Raised for the <c>focus</c> event (the IDL attribute <c>onfocus</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Focus
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? FocusEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "focus", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "focus", value);
@@ -699,13 +699,13 @@ public partial class SVGElement : global::RecursiveAI.OneWebRuntime.Dom.Element
     public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleProperties Style => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGElement.Style");
 
     /// <summary>The IDL operation <c>focus</c>.</summary>
-    public virtual partial void Focus_(global::RecursiveAI.OneWebRuntime.Html.FocusOptions? options);
-    public virtual partial void Focus_(global::RecursiveAI.OneWebRuntime.Html.FocusOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGElement.Focus_");
+    public virtual partial void Focus(global::RecursiveAI.OneWebRuntime.Html.FocusOptions? options);
+    public virtual partial void Focus(global::RecursiveAI.OneWebRuntime.Html.FocusOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGElement.Focus");
 
     /// <summary>The IDL operation <c>blur</c>.</summary>
-    public virtual partial void Blur_();
-    public virtual partial void Blur_() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGElement.Blur_");
+    public virtual partial void Blur();
+    public virtual partial void Blur() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGElement.Blur");
 
     /// <summary>Overload of <c>focus</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
-    public void Focus_() => Focus_(default(global::RecursiveAI.OneWebRuntime.Html.FocusOptions?));
+    public void Focus() => Focus(default(global::RecursiveAI.OneWebRuntime.Html.FocusOptions?));
 }

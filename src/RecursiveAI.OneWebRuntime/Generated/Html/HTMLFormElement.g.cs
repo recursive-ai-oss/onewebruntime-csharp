@@ -251,20 +251,20 @@ public partial class HTMLFormElement : HTMLElement
     public virtual partial uint Length => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFormElement.Length");
 
     /// <summary>The IDL operation <c>submit</c>.</summary>
-    public virtual partial void Submit_();
-    public virtual partial void Submit_() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFormElement.Submit_");
+    public virtual partial void Submit();
+    public virtual partial void Submit() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFormElement.Submit");
 
     /// <summary>The IDL operation <c>requestSubmit</c>.</summary>
     public virtual partial void RequestSubmit(HTMLElement? submitter);
     public virtual partial void RequestSubmit(HTMLElement? submitter) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFormElement.RequestSubmit");
 
     /// <summary>The IDL operation <c>reset</c>.</summary>
-    public void Reset_()
+    public void Reset()
     {
         var scope = ReactionHost?.EnterReactions();
         try
         {
-            Reset_Core();
+            ResetCore();
         }
         finally
         {
@@ -272,9 +272,9 @@ public partial class HTMLFormElement : HTMLElement
         }
     }
 
-    /// <summary>The behaviour of <c>Reset_</c>, called inside the custom element reactions bracket.</summary>
-    protected virtual partial void Reset_Core();
-    protected virtual partial void Reset_Core() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFormElement.Reset_");
+    /// <summary>The behaviour of <c>Reset</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void ResetCore();
+    protected virtual partial void ResetCore() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFormElement.Reset");
 
     /// <summary>The IDL operation <c>checkValidity</c>.</summary>
     public virtual partial bool CheckValidity();

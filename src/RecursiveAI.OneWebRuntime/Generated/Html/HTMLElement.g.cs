@@ -482,7 +482,7 @@ public partial class HTMLElement : global::RecursiveAI.OneWebRuntime.Dom.Element
     }
 
     /// <summary>Raised for the <c>blur</c> event (the IDL attribute <c>onblur</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Blur
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? BlurEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "blur", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "blur", value);
@@ -517,21 +517,21 @@ public partial class HTMLElement : global::RecursiveAI.OneWebRuntime.Dom.Element
     }
 
     /// <summary>Raised for the <c>click</c> event (the IDL attribute <c>onclick</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Click
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? ClickEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "click", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "click", value);
     }
 
     /// <summary>Raised for the <c>close</c> event (the IDL attribute <c>onclose</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Close
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? CloseEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "close", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "close", value);
     }
 
     /// <summary>Raised for the <c>command</c> event (the IDL attribute <c>oncommand</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Command
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? CommandEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "command", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "command", value);
@@ -650,14 +650,14 @@ public partial class HTMLElement : global::RecursiveAI.OneWebRuntime.Dom.Element
     }
 
     /// <summary>Raised for the <c>ended</c> event (the IDL attribute <c>onended</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Ended
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? EndedEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "ended", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "ended", value);
     }
 
     /// <summary>Raised for the <c>focus</c> event (the IDL attribute <c>onfocus</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Focus
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? FocusEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "focus", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "focus", value);
@@ -706,7 +706,7 @@ public partial class HTMLElement : global::RecursiveAI.OneWebRuntime.Dom.Element
     }
 
     /// <summary>Raised for the <c>load</c> event (the IDL attribute <c>onload</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Load
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? LoadEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "load", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "load", value);
@@ -790,14 +790,14 @@ public partial class HTMLElement : global::RecursiveAI.OneWebRuntime.Dom.Element
     }
 
     /// <summary>Raised for the <c>pause</c> event (the IDL attribute <c>onpause</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Pause
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? PauseEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "pause", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "pause", value);
     }
 
     /// <summary>Raised for the <c>play</c> event (the IDL attribute <c>onplay</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Play
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? PlayEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "play", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "play", value);
@@ -825,7 +825,7 @@ public partial class HTMLElement : global::RecursiveAI.OneWebRuntime.Dom.Element
     }
 
     /// <summary>Raised for the <c>reset</c> event (the IDL attribute <c>onreset</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Reset
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? ResetEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "reset", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "reset", value);
@@ -867,14 +867,14 @@ public partial class HTMLElement : global::RecursiveAI.OneWebRuntime.Dom.Element
     }
 
     /// <summary>Raised for the <c>seeking</c> event (the IDL attribute <c>onseeking</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Seeking
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? SeekingEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "seeking", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "seeking", value);
     }
 
     /// <summary>Raised for the <c>select</c> event (the IDL attribute <c>onselect</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Select
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? SelectEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "select", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "select", value);
@@ -895,7 +895,7 @@ public partial class HTMLElement : global::RecursiveAI.OneWebRuntime.Dom.Element
     }
 
     /// <summary>Raised for the <c>submit</c> event (the IDL attribute <c>onsubmit</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Submit
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? SubmitEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "submit", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "submit", value);
@@ -1184,8 +1184,8 @@ public partial class HTMLElement : global::RecursiveAI.OneWebRuntime.Dom.Element
     protected virtual partial int TabIndexCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLElement.TabIndex"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLElement.TabIndex"); }
 
     /// <summary>The IDL operation <c>click</c>.</summary>
-    public virtual partial void Click_();
-    public virtual partial void Click_() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLElement.Click_");
+    public virtual partial void Click();
+    public virtual partial void Click() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLElement.Click");
 
     /// <summary>The IDL operation <c>attachInternals</c>.</summary>
     public virtual partial ElementInternals AttachInternals();
@@ -1203,12 +1203,12 @@ public partial class HTMLElement : global::RecursiveAI.OneWebRuntime.Dom.Element
     public virtual partial bool TogglePopover(RecursiveAI.OneWebRuntime.Union<TogglePopoverOptions, bool>? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLElement.TogglePopover");
 
     /// <summary>The IDL operation <c>focus</c>.</summary>
-    public virtual partial void Focus_(FocusOptions? options);
-    public virtual partial void Focus_(FocusOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLElement.Focus_");
+    public virtual partial void Focus(FocusOptions? options);
+    public virtual partial void Focus(FocusOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLElement.Focus");
 
     /// <summary>The IDL operation <c>blur</c>.</summary>
-    public virtual partial void Blur_();
-    public virtual partial void Blur_() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLElement.Blur_");
+    public virtual partial void Blur();
+    public virtual partial void Blur() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLElement.Blur");
 
     /// <summary>Overload of <c>showPopover</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void ShowPopover() => ShowPopover(default(ShowPopoverOptions?));
@@ -1217,5 +1217,5 @@ public partial class HTMLElement : global::RecursiveAI.OneWebRuntime.Dom.Element
     public bool TogglePopover() => TogglePopover(default(RecursiveAI.OneWebRuntime.Union<TogglePopoverOptions, bool>?));
 
     /// <summary>Overload of <c>focus</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
-    public void Focus_() => Focus_(default(FocusOptions?));
+    public void Focus() => Focus(default(FocusOptions?));
 }

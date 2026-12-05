@@ -107,7 +107,6 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
 
     /// <summary>The IDL attribute <c>navigator</c> (read-only).</summary>
     public virtual partial Navigator Navigator { get; }
-    public virtual partial Navigator Navigator => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Navigator");
 
     /// <summary>The IDL attribute <c>clientInformation</c> (read-only).</summary>
     public virtual partial Navigator ClientInformation { get; }
@@ -221,7 +220,7 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
     }
 
     /// <summary>Raised for the <c>blur</c> event (the IDL attribute <c>onblur</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Blur
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? BlurEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "blur", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "blur", value);
@@ -263,7 +262,7 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
     }
 
     /// <summary>Raised for the <c>close</c> event (the IDL attribute <c>onclose</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Close
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? CloseEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "close", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "close", value);
@@ -396,7 +395,7 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
     }
 
     /// <summary>Raised for the <c>focus</c> event (the IDL attribute <c>onfocus</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Focus
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? FocusEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "focus", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "focus", value);
@@ -578,7 +577,7 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
     }
 
     /// <summary>Raised for the <c>scroll</c> event (the IDL attribute <c>onscroll</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Scroll
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? ScrollEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "scroll", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "scroll", value);
@@ -934,7 +933,6 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
 
     /// <summary>The IDL attribute <c>indexedDB</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.IndexedDb.IDBFactory IndexedDB { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.IndexedDb.IDBFactory IndexedDB => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.IndexedDB");
 
     /// <summary>The IDL attribute <c>performance</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Performance.Performance Performance { get; }
@@ -946,27 +944,25 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
 
     /// <summary>The IDL attribute <c>sessionStorage</c> (read-only).</summary>
     public virtual partial Storage SessionStorage { get; }
-    public virtual partial Storage SessionStorage => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.SessionStorage");
 
     /// <summary>The IDL attribute <c>localStorage</c> (read-only).</summary>
     public virtual partial Storage LocalStorage { get; }
-    public virtual partial Storage LocalStorage => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.LocalStorage");
 
     /// <summary>The IDL operation <c>close</c>.</summary>
-    public virtual partial void Close_();
-    public virtual partial void Close_() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Close_");
+    public virtual partial void Close();
+    public virtual partial void Close() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Close");
 
     /// <summary>The IDL operation <c>stop</c>.</summary>
     public virtual partial void Stop();
     public virtual partial void Stop() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Stop");
 
     /// <summary>The IDL operation <c>focus</c>.</summary>
-    public virtual partial void Focus_();
-    public virtual partial void Focus_() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Focus_");
+    public virtual partial void Focus();
+    public virtual partial void Focus() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Focus");
 
     /// <summary>The IDL operation <c>blur</c>.</summary>
-    public virtual partial void Blur_();
-    public virtual partial void Blur_() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Blur_");
+    public virtual partial void Blur();
+    public virtual partial void Blur() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Blur");
 
     /// <summary>The IDL operation <c>open</c>.</summary>
     public virtual partial Window? Open(string url, string target, string features);
@@ -1021,12 +1017,12 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
     public virtual partial void ResizeBy(int x, int y) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.ResizeBy");
 
     /// <summary>The IDL operation <c>scroll</c>.</summary>
-    public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> Scroll_(global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptions? options);
-    public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> Scroll_(global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Scroll_");
+    public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> Scroll(global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptions? options);
+    public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> Scroll(global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Scroll");
 
     /// <summary>The IDL operation <c>scroll</c>.</summary>
-    public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> Scroll_(double x, double y);
-    public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> Scroll_(double x, double y) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Scroll_");
+    public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> Scroll(double x, double y);
+    public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> Scroll(double x, double y) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Scroll");
 
     /// <summary>The IDL operation <c>scrollTo</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> ScrollTo(global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptions? options);
@@ -1131,7 +1127,7 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
     public void PostMessage(object? message) => PostMessage(message, default(WindowPostMessageOptions?));
 
     /// <summary>Overload of <c>scroll</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
-    public System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> Scroll_() => Scroll_(default(global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptions?));
+    public System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> Scroll() => Scroll(default(global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptions?));
 
     /// <summary>Overload of <c>scrollTo</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> ScrollTo() => ScrollTo(default(global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptions?));

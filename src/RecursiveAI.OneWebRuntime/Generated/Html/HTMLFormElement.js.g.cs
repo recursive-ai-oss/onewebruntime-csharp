@@ -89,11 +89,11 @@ internal static class HTMLFormElementJs
         {
             case 0:
             {
-            target.Submit_();
+            target.Submit();
             return JsValue.Undefined;
             }
             default:
-                throw Binder.TooFew("HTMLFormElement.Submit_", "Submit_()", 0, n);
+                throw Binder.TooFew("HTMLFormElement.Submit", "Submit()", 0, n);
         }
     }
 
@@ -129,11 +129,11 @@ internal static class HTMLFormElementJs
         {
             case 0:
             {
-            target.Reset_();
+            target.Reset();
             return JsValue.Undefined;
             }
             default:
-                throw Binder.TooFew("HTMLFormElement.Reset_", "Reset_()", 0, n);
+                throw Binder.TooFew("HTMLFormElement.Reset", "Reset()", 0, n);
         }
     }
 

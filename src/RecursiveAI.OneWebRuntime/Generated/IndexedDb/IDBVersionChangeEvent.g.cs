@@ -20,11 +20,9 @@ public partial class IDBVersionChangeEvent : global::RecursiveAI.OneWebRuntime.D
 
     /// <summary>The IDL attribute <c>oldVersion</c> (read-only).</summary>
     public virtual partial ulong OldVersion { get; }
-    public virtual partial ulong OldVersion => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBVersionChangeEvent.OldVersion");
 
     /// <summary>The IDL attribute <c>newVersion</c> (read-only).</summary>
     public virtual partial ulong? NewVersion { get; }
-    public virtual partial ulong? NewVersion => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBVersionChangeEvent.NewVersion");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public IDBVersionChangeEvent(string type, IDBVersionChangeEventInit? eventInitDict) : this()
@@ -33,10 +31,6 @@ public partial class IDBVersionChangeEvent : global::RecursiveAI.OneWebRuntime.D
     }
 
     private partial void Construct(string type, IDBVersionChangeEventInit? eventInitDict);
-    private partial void Construct(string type, IDBVersionChangeEventInit? eventInitDict)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBVersionChangeEvent constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public IDBVersionChangeEvent(string type) : this(type, default(IDBVersionChangeEventInit?))

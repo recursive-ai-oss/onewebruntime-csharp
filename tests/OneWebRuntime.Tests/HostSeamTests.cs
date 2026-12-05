@@ -58,7 +58,7 @@ public sealed class HostSeamTests
         var area = host.Storage.Resolve(new StorageLocation(StorageKind.LocalStorage, "https://example.test"));
         await using (var w = await area.OpenAsync("k", StorageMode.Write, CancellationToken.None))
         {
-            w.Write(Encoding.UTF8.GetBytes("v"));
+            w.Write(System.Text.Encoding.UTF8.GetBytes("v"));
         }
         using (var r = new StreamReader(await area.OpenAsync("k", StorageMode.Read, CancellationToken.None)))
         {

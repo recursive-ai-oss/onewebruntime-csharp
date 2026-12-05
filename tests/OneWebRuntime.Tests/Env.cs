@@ -50,7 +50,7 @@ internal sealed class TestResolver : IResourceResolver
         {
             headers.Add(new KeyValuePair<string, string>("Content-Type", file.Type));
         }
-        return new ResourceResponse(file.Status, new MemoryStream(Encoding.UTF8.GetBytes(file.Body))) { Headers = headers, FinalUrl = request.Url };
+        return new ResourceResponse(file.Status, new MemoryStream(System.Text.Encoding.UTF8.GetBytes(file.Body))) { Headers = headers, FinalUrl = request.Url };
     }
 
     public ValueTask<IWebSocketChannel> ConnectWebSocketAsync(Uri url, IReadOnlyList<string> protocols, string? initiatorOrigin, CancellationToken cancellationToken) =>

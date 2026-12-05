@@ -62,10 +62,17 @@ public partial class FileReader : global::RecursiveAI.OneWebRuntime.Dom.EventTar
     }
 
     /// <summary>Raised for the <c>abort</c> event (the IDL attribute <c>onabort</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Abort
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? AbortEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "abort", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "abort", value);
+    }
+
+    /// <summary>Raised for the <c>error</c> event (the IDL attribute <c>onerror</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? ErrorEvent
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "error", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "error", value);
     }
 
     /// <summary>Raised for the <c>loadend</c> event (the IDL attribute <c>onloadend</c>); a handler added here is an event listener for it.</summary>
@@ -92,8 +99,8 @@ public partial class FileReader : global::RecursiveAI.OneWebRuntime.Dom.EventTar
     public virtual partial void ReadAsDataURL(Blob blob) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("FileReader.ReadAsDataURL");
 
     /// <summary>The IDL operation <c>abort</c>.</summary>
-    public virtual partial void Abort_();
-    public virtual partial void Abort_() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("FileReader.Abort_");
+    public virtual partial void Abort();
+    public virtual partial void Abort() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("FileReader.Abort");
 
     /// <summary>Overload of <c>readAsText</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void ReadAsText(Blob blob) => ReadAsText(blob, default(string?));

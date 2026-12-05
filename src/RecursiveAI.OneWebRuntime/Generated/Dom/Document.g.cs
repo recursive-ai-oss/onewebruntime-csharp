@@ -463,7 +463,7 @@ public partial class Document : Node
     }
 
     /// <summary>Raised for the <c>close</c> event (the IDL attribute <c>onclose</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<Event>? Close
+    public event System.Action<Event>? CloseEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "close", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "close", value);
@@ -1159,12 +1159,12 @@ public partial class Document : Node
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.Window? Open(string url, string name, string features) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Open");
 
     /// <summary>The IDL operation <c>close</c>.</summary>
-    public void Close_()
+    public void Close()
     {
         var scope = ReactionHost?.EnterReactions();
         try
         {
-            Close_Core();
+            CloseCore();
         }
         finally
         {
@@ -1172,9 +1172,9 @@ public partial class Document : Node
         }
     }
 
-    /// <summary>The behaviour of <c>Close_</c>, called inside the custom element reactions bracket.</summary>
-    protected virtual partial void Close_Core();
-    protected virtual partial void Close_Core() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Close_");
+    /// <summary>The behaviour of <c>Close</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void CloseCore();
+    protected virtual partial void CloseCore() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Close");
 
     /// <summary>The IDL operation <c>write</c>.</summary>
     public void Write(params System.Collections.Generic.IReadOnlyList<string> text)

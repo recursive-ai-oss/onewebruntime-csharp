@@ -35,6 +35,7 @@ internal static class FileReaderJs
         Binder.Attribute(realm, iface, "onprogress", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "progress"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "progress", value));
         Binder.Attribute(realm, iface, "onload", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "load"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "load", value));
         Binder.Attribute(realm, iface, "onabort", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "abort"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "abort", value));
+        Binder.Attribute(realm, iface, "onerror", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "error"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "error", value));
         Binder.Attribute(realm, iface, "onloadend", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "loadend"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "loadend", value));
         Binder.Operation(realm, iface, "readAsArrayBuffer", 1, (self, args) => Op_readAsArrayBuffer(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "readAsBinaryString", 1, (self, args) => Op_readAsBinaryString(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
@@ -152,11 +153,11 @@ internal static class FileReaderJs
         {
             case 0:
             {
-            target.Abort_();
+            target.Abort();
             return JsValue.Undefined;
             }
             default:
-                throw Binder.TooFew("FileReader.Abort_", "Abort_()", 0, n);
+                throw Binder.TooFew("FileReader.Abort", "Abort()", 0, n);
         }
     }
 }

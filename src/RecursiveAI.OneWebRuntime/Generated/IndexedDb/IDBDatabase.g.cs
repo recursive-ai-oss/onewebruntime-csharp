@@ -20,15 +20,12 @@ public partial class IDBDatabase : global::RecursiveAI.OneWebRuntime.Dom.EventTa
 
     /// <summary>The IDL attribute <c>name</c> (read-only).</summary>
     public virtual partial string Name { get; }
-    public virtual partial string Name => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBDatabase.Name");
 
     /// <summary>The IDL attribute <c>version</c> (read-only).</summary>
     public virtual partial ulong Version { get; }
-    public virtual partial ulong Version => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBDatabase.Version");
 
     /// <summary>The IDL attribute <c>objectStoreNames</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.DOMStringList ObjectStoreNames { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Html.DOMStringList ObjectStoreNames => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBDatabase.ObjectStoreNames");
 
     /// <summary>Raised for the <c>abort</c> event (the IDL attribute <c>onabort</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Abort
@@ -38,7 +35,7 @@ public partial class IDBDatabase : global::RecursiveAI.OneWebRuntime.Dom.EventTa
     }
 
     /// <summary>Raised for the <c>close</c> event (the IDL attribute <c>onclose</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Close
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? CloseEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "close", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "close", value);
@@ -60,19 +57,15 @@ public partial class IDBDatabase : global::RecursiveAI.OneWebRuntime.Dom.EventTa
 
     /// <summary>The IDL operation <c>transaction</c>.</summary>
     public virtual partial IDBTransaction Transaction(RecursiveAI.OneWebRuntime.Union<string, System.Collections.Generic.IReadOnlyList<string>> storeNames, IDBTransactionMode mode, IDBTransactionOptions? options);
-    public virtual partial IDBTransaction Transaction(RecursiveAI.OneWebRuntime.Union<string, System.Collections.Generic.IReadOnlyList<string>> storeNames, IDBTransactionMode mode, IDBTransactionOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBDatabase.Transaction");
 
     /// <summary>The IDL operation <c>close</c>.</summary>
-    public virtual partial void Close_();
-    public virtual partial void Close_() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBDatabase.Close_");
+    public virtual partial void Close();
 
     /// <summary>The IDL operation <c>createObjectStore</c>.</summary>
     public virtual partial IDBObjectStore CreateObjectStore(string name, IDBObjectStoreParameters? options);
-    public virtual partial IDBObjectStore CreateObjectStore(string name, IDBObjectStoreParameters? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBDatabase.CreateObjectStore");
 
     /// <summary>The IDL operation <c>deleteObjectStore</c>.</summary>
     public virtual partial void DeleteObjectStore(string name);
-    public virtual partial void DeleteObjectStore(string name) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBDatabase.DeleteObjectStore");
 
     /// <summary>Overload of <c>transaction</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public IDBTransaction Transaction(RecursiveAI.OneWebRuntime.Union<string, System.Collections.Generic.IReadOnlyList<string>> storeNames) => Transaction(storeNames, IDBTransactionMode.Readonly, default(IDBTransactionOptions?));

@@ -25,11 +25,18 @@ public partial class EventTarget
         {
             if (_hostTarget is null)
             {
-                _hostTarget = new HostEventTarget { HostData = this };
+                _hostTarget = CreateHostTarget();
+                _hostTarget.HostData = this;
             }
             return _hostTarget;
         }
     }
+
+    /// <summary>Makes the dispatcher-side target; a subclass whose "get the parent" is not a node's returns its own kind.</summary>
+    internal virtual HostEventTarget CreateHostTarget() => new();
+
+    /// <summary>Dispatches an event the platform itself fires, with the caller's host hooks (they see listener exceptions).</summary>
+    internal bool DispatchWithHooks(Event e, EventHostHooks hooks) => DispatchCore(e.Inner, hooks);
 
     /// <summary>The document behaviour used to resolve node targets and to report listener exceptions; null for a free-standing target.</summary>
     internal virtual DomHost? Context => null;
@@ -153,6 +160,15 @@ public partial class Event
     }
 
     internal void BindHost(DomHost host) => _host ??= host;
+
+    /// <summary>Makes an event the platform fires itself (not constructed by script or C# callers).</summary>
+    internal static Event CreatePlain(string type, bool bubbles, bool cancelable)
+    {
+        var e = new Event();
+        e.Inner = new DomEvent(type, bubbles, cancelable, false);
+        e.Inner.HostData = e;
+        return e;
+    }
 
     private partial void Construct(string type, EventInit? eventInitDict)
     {
@@ -345,7 +361,7 @@ public partial class AbortSignal : IDisposable
 
     /// <summary>Implements <c>AbortSignal.abort(reason)</c>: a signal that is already aborted, with the reason as given.</summary>
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "The name comes from the IDL naming rules: abort() would collide with the Abort event.")]
-    public static partial AbortSignal Abort_(object? reason) => AbortedWith(reason ?? new DomException("signal is aborted without reason", "AbortError"), DomHost.Current);
+    public static partial AbortSignal Abort(object? reason) => AbortedWith(reason ?? new DomException("signal is aborted without reason", "AbortError"), DomHost.Current);
 
     /// <summary>The already aborted signal with the default <c>AbortError</c> reason.</summary>
     internal static AbortSignal AbortedByDefault(DomHost? context = null) =>

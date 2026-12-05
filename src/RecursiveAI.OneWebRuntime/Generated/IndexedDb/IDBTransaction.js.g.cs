@@ -30,6 +30,7 @@ internal static class IDBTransactionJs
         Binder.Attribute(realm, iface, "error", self => (((IDBTransaction)self.Target).Error is { } x1 ? Out.Platform(realm, x1) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "onabort", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "abort"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "abort", value));
         Binder.Attribute(realm, iface, "oncomplete", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "complete"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "complete", value));
+        Binder.Attribute(realm, iface, "onerror", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "error"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "error", value));
         Binder.Operation(realm, iface, "objectStore", 1, (self, args) => Op_objectStore(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "commit", 0, (self, args) => Op_commit(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "abort", 0, (self, args) => Op_abort(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
@@ -80,11 +81,11 @@ internal static class IDBTransactionJs
         {
             case 0:
             {
-            target.Abort_();
+            target.Abort();
             return JsValue.Undefined;
             }
             default:
-                throw Binder.TooFew("IDBTransaction.Abort_", "Abort_()", 0, n);
+                throw Binder.TooFew("IDBTransaction.Abort", "Abort()", 0, n);
         }
     }
 }

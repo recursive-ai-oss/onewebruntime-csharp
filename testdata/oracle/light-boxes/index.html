@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>light boxes</title>
+<style>
+  html, body { margin: 0; background: #fff; }
+  .row { display: flex; gap: 10px; padding: 10px; }
+  .box { width: 80px; height: 60px; border: 3px solid #123; border-radius: 8px; box-sizing: border-box; }
+  #a { background: #e33; }
+  #b { background: #3a3; }
+  #c { background: #36e; }
+  #c:hover { background: #fc0; }
+  .bar { margin: 0 10px; height: 20px; background: linear-gradient(90deg, #f00, #00f); opacity: 0.8; }
+  .tall { margin: 10px; width: 120px; height: 30px; background: #888; box-shadow: 4px 4px 0 #444; transform: rotate(3deg); }
+</style>
+<div class="row"><div class="box" id="a"></div><div class="box" id="b"></div><div class="box" id="c"></div></div>
+<div class="bar"></div>
+<div class="tall"></div>
