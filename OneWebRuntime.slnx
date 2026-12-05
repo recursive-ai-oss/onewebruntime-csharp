@@ -30,6 +30,8 @@
   <Folder Name="/samples/">
     <Project Path="samples/JsComponents.Elements/JsComponents.Elements.csproj" />
     <Project Path="samples/JsComponents/JsComponents.csproj" />
+    <Project Path="samples/ReactApp.Elements/ReactApp.Elements.csproj" />
+    <Project Path="samples/ReactApp/ReactApp.csproj" />
   </Folder>
   <Folder Name="/fuzz/">
     <Project Path="fuzz/OneWebRuntime.Fuzz/OneWebRuntime.Fuzz.csproj" />

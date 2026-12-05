@@ -101,6 +101,41 @@ public partial class HTMLSelectElement
     /// <summary>Called when options came or went or an attribute that decides the selectedness setting algorithm changed: it runs again at the next read.</summary>
     internal void SelectednessChanged() => _needsNormalize = true;
 
+    // What script set is part of how the control is drawn: tell the renderer's page (HTML §4.10.7), if one draws this document yet. A multiple
+    // select keeps its own per-option state and has no single index to give.
+    internal void PushSelectedIndex()
+    {
+        MirrorSelectedness();
+        if (!HasAttribute("multiple") && Ctx.CreatedInputLayout is { } layout)
+        {
+            layout.SetSelectedIndex(MNode, SelectedIndexCore);
+        }
+    }
+
+    // HTML §4.10.10 selectedness is one fact: selectors (:checked, Selectors §14) and the accessibility tree read OneHtml's form state, so what script
+    // set here is mirrored there. Deselections go first so selecting one option does not undo the others' mirror in a different order.
+    private void MirrorSelectedness()
+    {
+        var options = OptionList();
+        NormalizeSelectedness();
+        foreach (var o in options)
+        {
+            if (!o.RawSelected && o.MNode.Checked)
+            {
+                var node = o.MNode;
+                Run(() => node.Checked = false);
+            }
+        }
+        foreach (var o in options)
+        {
+            if (o.RawSelected && !o.MNode.Checked)
+            {
+                var node = o.MNode;
+                Run(() => node.Checked = true);
+            }
+        }
+    }
+
     /// <summary>Implements <c>type</c>: <c>select-one</c> or <c>select-multiple</c>.</summary>
     public virtual partial string Type => HasAttribute("multiple") ? "select-multiple" : "select-one";
 
@@ -249,6 +284,7 @@ public partial class HTMLSelectElement
             {
                 o[value].SelectednessOverride = true;
             }
+            PushSelectedIndex();
         }
     }
 
@@ -284,6 +320,7 @@ public partial class HTMLSelectElement
                 }
                 o.DirtySelectedness = true;
             }
+            PushSelectedIndex();
         }
     }
 
@@ -362,6 +399,7 @@ public partial class HTMLSelectElement
         }
         _needsNormalize = true;
         NormalizeSelectedness();
+        PushSelectedIndex();
     }
 
     internal void AppendEntries(Fetch.FormData entries)
@@ -465,6 +503,7 @@ public partial class HTMLOptionElement
                 }
                 s.SelectednessChanged();
                 s.NormalizeSelectedness();
+                s.PushSelectedIndex();
             }
         }
     }

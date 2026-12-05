@@ -322,4 +322,53 @@ public sealed class MappingTests
         Assert.Contains("IReadOnlyList<string> z", s);
         Assert.Equal(0, r.Stats.Fallback);
     }
+
+    [Fact]
+    public void A_namespace_with_some_export_modifiers_exports_all_its_declarations_and_the_export_equals_target_is_the_module()
+    {
+        // @types/react writes "export function" for some members of its namespace and a plain "function" for the rest; both are exported.
+        Map("declare namespace R { export function a(): string; function b(x: number): number; } export = R;", out string s);
+        Assert.Contains("string A()", s);
+        Assert.Contains("double B(double x)", s);
+    }
+
+    [Fact]
+    public void An_indexed_access_over_an_empty_interface_is_never_and_a_recursive_alias_is_a_script_value()
+    {
+        Map("interface Extra {} export type Node = string | number | Iterable<Node> | Extra[keyof Extra]; export declare function render(n: Node): void; export type Box = string | Extra[keyof Extra]; export declare function box(b: Box): void;", out string s);
+        Assert.Contains("void Render(global::RecursiveAI.OneEcma.JsValue n)", s);
+        Assert.Contains("void Box(string b)", s);
+    }
+
+    [Fact]
+    public void An_intersection_of_attributes_and_a_type_parameter_is_the_type_parameter()
+    {
+        Map("export interface Attributes { key?: string; } export declare function create<P extends {}>(type: string, props?: Attributes & P | null): P;", out string s);
+        Assert.Contains("P Create<P>(string type, P? props = default)", s);
+    }
+
+    [Fact]
+    public void Delegate_arguments_and_properties_are_wrapped_for_script_and_results_of_generated_classes_register_themselves()
+    {
+        Map("export interface Opts { onDone?: (n: number) => void; } export declare class Made { value: string; } export declare function use(cb: (n: number) => string, o?: Opts): Made;", out string s);
+        Assert.Contains("ProxyCallback.From(cb)", s);
+        Assert.Contains("ProxyCallback.From(value)", s);
+        Assert.Contains("InvokeExportR<Made>(", s);
+        Assert.Contains("IJsRegistered<Made>.RegisterSelf()", s);
+    }
+
+    [Fact]
+    public void Packages_that_share_a_namespace_write_each_type_once()
+    {
+        var p = new TestPackage()
+            .Package("lib", "export interface Shared { a: string; } export declare function make(): Shared;")
+            .Package("app", "import { Shared } from 'lib'; export declare function use(s: Shared): void;");
+        var emitted = new System.Collections.Generic.HashSet<string>();
+        PackageRequest Req(string n) { var r = p.Request(n); r.Namespace = "T.Both"; return r; }
+        ProxyBuilder.Build(p.Files, Req("app"), out string first, out _, null, emitted);
+        ProxyBuilder.Build(p.Files, Req("lib"), out string second, out _, null, emitted);
+        Assert.Contains("class Shared", first);
+        Assert.DoesNotContain("class Shared", second);
+        Assert.Contains("Shared Make()", second);
+    }
 }

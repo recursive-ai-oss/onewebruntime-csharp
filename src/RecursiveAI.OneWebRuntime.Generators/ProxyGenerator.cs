@@ -56,6 +56,7 @@ public sealed class ProxyGenerator : IIncrementalGenerator
         public bool Root;
         public string Directory = "";
         public string? CustomElements;
+        public string BaseDir = "";
     }
 
     private sealed class PackageOptions
@@ -78,6 +79,10 @@ public sealed class ProxyGenerator : IIncrementalGenerator
 
         var options = ReadOptions(inputs.Where(f => f.Kind == "Options"));
         var used = new HashSet<string>(StringComparer.Ordinal);
+        // Every index contributes its packages to one module tree, so a package of the app's own (declared next to the project) can import the
+        // npm packages the build resolved, and the other way round.
+        var emitted = new HashSet<string>(StringComparer.Ordinal);
+        var packages = new List<PackageEntry>();
         foreach (var index in indexes)
         {
             var parsed = JsonReader.Parse(index.Text, out string? err);
@@ -87,7 +92,6 @@ public sealed class ProxyGenerator : IIncrementalGenerator
                 continue;
             }
             string baseDir = Dir(index.Path);
-            var packages = new List<PackageEntry>();
             foreach (var p in parsed["packages"].AsArray)
             {
                 var e = new PackageEntry
@@ -97,6 +101,7 @@ public sealed class ProxyGenerator : IIncrementalGenerator
                     Root = p["root"].IsTrue,
                     Directory = p["directory"].AsString ?? "",
                     CustomElements = p["customElements"].AsString,
+                    BaseDir = baseDir,
                 };
                 if (e.Name.Length == 0 || e.Directory.Length == 0 || e.Directory.Contains(".."))
                 {
@@ -105,6 +110,8 @@ public sealed class ProxyGenerator : IIncrementalGenerator
                 }
                 packages.Add(e);
             }
+        }
+        {
 
             // Mount each package's files at /owr/node_modules/<name>/…; of two versions of one name the root, then the highest version, is the one
             // other packages' imports find (the build's import map scopes tell the runtime which copy each importer gets; declarations only need one).
@@ -120,7 +127,7 @@ public sealed class ProxyGenerator : IIncrementalGenerator
                 if (f.Kind != "Declaration" && f.Kind != "Manifest" && f.Kind != "PackageJson") continue;
                 foreach (var p in mounted.Values)
                 {
-                    string prefix = baseDir + "/" + p.Directory.Trim('/') + "/";
+                    string prefix = p.BaseDir + "/" + p.Directory.Trim('/') + "/";
                     if (!f.Path.StartsWith(prefix, StringComparison.Ordinal)) continue;
                     string rel = f.Path.Substring(prefix.Length);
                     texts[Mount + p.Name + "/" + rel] = f.Text;
@@ -151,7 +158,7 @@ public sealed class ProxyGenerator : IIncrementalGenerator
                 request.Namespace = opt?.Namespace ?? rootNamespace + "." + facadeName;
                 request.ManifestText = manifestOf.TryGetValue(p.Name, out string? m) ? m : anyManifest.TryGetValue(p.Name, out m) ? m : null;
 
-                var result = ProxyBuilder.Build(provider, request, out string source, out _, members.Names);
+                var result = ProxyBuilder.Build(provider, request, out string source, out _, members.Names, emitted);
                 foreach (var d in result.Diagnostics)
                     spc.ReportDiagnostic(Diagnostic.Create(Diagnostics.ForId(d.Id), Location.None, d.Message));
                 var s = result.Stats;
