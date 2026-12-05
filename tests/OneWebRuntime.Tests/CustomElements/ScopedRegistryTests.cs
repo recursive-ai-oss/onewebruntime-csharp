@@ -3,12 +3,25 @@ using Xunit;
 namespace RecursiveAI.OneWebRuntime.Tests;
 
 /// <summary>Scoped custom element registries (HTML 4.13.4), <c>ElementInternals.shadowRoot</c> and <c>adoptedCallback</c> across documents, from script.</summary>
-public sealed class ScopedRegistryTests
+public sealed class ScopedRegistryTests : System.IDisposable
 {
+    private System.IDisposable? _current;
+
+    // Platform constructors (new CustomElementRegistry()) read the ambient context; a real page's tasks set it, a bare world sets it here
+    // and the test class gives it back so no other test on the thread sees it.
+    private ScriptWorld World(string html)
+    {
+        var world = new ScriptWorld(html);
+        _current = world.Context.MakeCurrent();
+        return world;
+    }
+
+    public void Dispose() => _current?.Dispose();
+
     [Fact]
     public void A_scoped_registry_upgrades_elements_of_its_shadow_root_only()
     {
-        var w = new ScriptWorld("<div id=h></div><x-s id=g></x-s>");
+        var w = World("<div id=h></div><x-s id=g></x-s>");
         Assert.Equal("true|true|false|true|false", w.Eval("""
             const reg = new CustomElementRegistry();
             class S extends HTMLElement { constructor() { super(); log('ctor'); } }
@@ -25,7 +38,7 @@ public sealed class ScopedRegistryTests
     [Fact]
     public void The_document_and_its_elements_report_the_global_registry_and_a_scoped_one_applies_through_options()
     {
-        var w = new ScriptWorld("<div id=r></div>");
+        var w = World("<div id=r></div>");
         Assert.Equal("true|true|true|true|true|true", w.Eval("""
             const reg = new CustomElementRegistry();
             class T extends HTMLElement {}
@@ -44,7 +57,7 @@ public sealed class ScopedRegistryTests
     [Fact]
     public void Initialize_gives_a_registry_to_a_subtree_and_upgrades_it()
     {
-        var w = new ScriptWorld("<div id=r></div>");
+        var w = World("<div id=r></div>");
         Assert.Equal("false|true|true", w.Eval("""
             const reg = new CustomElementRegistry();
             class U extends HTMLElement { constructor() { super(); log('u'); } }
@@ -63,7 +76,7 @@ public sealed class ScopedRegistryTests
     [Fact]
     public void Scoped_when_defined_resolves_for_its_own_definitions()
     {
-        var w = new ScriptWorld("<div id=r></div>");
+        var w = World("<div id=r></div>");
         w.RunOnLoop("""
             const reg = new CustomElementRegistry();
             reg.whenDefined('x-w').then(c => log('scoped', c === W));
@@ -77,7 +90,7 @@ public sealed class ScopedRegistryTests
     [Fact]
     public void A_scoped_registry_refuses_customized_built_ins()
     {
-        var w = new ScriptWorld("<div></div>");
+        var w = World("<div></div>");
         Assert.Equal("NotSupportedError", w.Eval("""
             const reg = new CustomElementRegistry();
             try { reg.define('x-b', class extends HTMLElement {}, { extends: 'div' }); 'none' } catch (e) { e.name }
@@ -87,7 +100,7 @@ public sealed class ScopedRegistryTests
     [Fact]
     public void Element_internals_expose_a_closed_shadow_root_to_the_element_only()
     {
-        var w = new ScriptWorld("<div id=r></div>");
+        var w = World("<div id=r></div>");
         Assert.Equal("true|true|true", w.Eval("""
             class I extends HTMLElement {
               constructor() { super(); this.i = this.attachInternals(); this.attachShadow({ mode: 'closed' }); }
@@ -101,7 +114,7 @@ public sealed class ScopedRegistryTests
     [Fact]
     public void Adopting_a_custom_element_into_another_document_runs_adoptedCallback_with_both_documents()
     {
-        var w = new ScriptWorld("<div id=r></div>");
+        var w = World("<div id=r></div>");
         w.RunOnLoop("""
             class A extends HTMLElement {
               adoptedCallback(oldDoc, newDoc) { log('adopted', oldDoc === document, newDoc === other); }

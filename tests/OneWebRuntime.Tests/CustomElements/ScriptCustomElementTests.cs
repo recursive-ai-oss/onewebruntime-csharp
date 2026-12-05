@@ -32,8 +32,6 @@ internal sealed class ScriptWorld
         Sync = new ManualSynchronizationContext();
         var host = new WebHost { Console = new RecordingConsole(), SynchronizationContext = Sync };
         Context = new ScriptingContext(host, new Uri("https://example.test/"), document);
-        // Platform constructors (new CustomElementRegistry()) read the ambient context; a real page's tasks set it, a bare world sets it here.
-        _ = Context.MakeCurrent();
         var reported = new List<Exception>();
         Context.Loop.ExceptionObserver = r => reported.Add(r.Exception ?? new InvalidOperationException(r.Message));
         Dom = new ScriptDom(document, reported);
