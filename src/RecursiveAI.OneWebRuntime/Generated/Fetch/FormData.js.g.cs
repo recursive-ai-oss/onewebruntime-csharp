@@ -33,15 +33,11 @@ internal static class FormDataJs
         Binder.Operation(realm, iface, "set", 2, (self, args) => Op_set(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         iface.PairIterable((JsHostObject self, int index, out JsValue key, out JsValue value) =>
         {
-            int i = 0;
-            foreach (var pair in (FormData)self.Target)
+            if (PairCursor<string, RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.File, string>>.At((FormData)self.Target, index, out var pair))
             {
-                if (i++ == index)
-                {
-                    key = Out.Str(pair.Key);
-                    value = JsUnions.O1(realm, pair.Value);
-                    return true;
-                }
+                key = Out.Str(pair.Key);
+                value = JsUnions.O1(realm, pair.Value);
+                return true;
             }
             key = default;
             value = default;

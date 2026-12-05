@@ -62,7 +62,7 @@ internal static class BroadcastChannelJs
             case 1:
             {
             var a0 = new Arg(realm, "BroadcastChannel.PostMessage", "PostMessage(object? message)", "message");
-            target.PostMessage(Conv.Any(a0, args[0]));
+            target.PostMessage(Conv.AnyKeepUndefined(a0, args[0]));
             return JsValue.Undefined;
             }
             default:

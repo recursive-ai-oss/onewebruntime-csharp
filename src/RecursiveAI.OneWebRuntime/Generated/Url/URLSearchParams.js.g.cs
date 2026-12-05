@@ -36,15 +36,11 @@ internal static class URLSearchParamsJs
         Binder.Operation(realm, iface, "toString", 0, (self, args) => Out.Str(((URLSearchParams)self.Target).ToString()));
         iface.PairIterable((JsHostObject self, int index, out JsValue key, out JsValue value) =>
         {
-            int i = 0;
-            foreach (var pair in (URLSearchParams)self.Target)
+            if (PairCursor<string, string>.At((URLSearchParams)self.Target, index, out var pair))
             {
-                if (i++ == index)
-                {
-                    key = Out.Str(pair.Key);
-                    value = Out.Str(pair.Value);
-                    return true;
-                }
+                key = Out.Str(pair.Key);
+                value = Out.Str(pair.Value);
+                return true;
             }
             key = default;
             value = default;

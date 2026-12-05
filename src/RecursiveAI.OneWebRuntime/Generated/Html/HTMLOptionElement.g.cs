@@ -154,7 +154,6 @@ public partial class HTMLOptionElement : HTMLElement
 
     /// <summary>The legacy factory function <c>Option</c>: creates the object the way script's <c>Option(...)</c> does.</summary>
     public static partial HTMLOptionElement NewOption(string text, string? value, bool defaultSelected, bool selected);
-    public static partial HTMLOptionElement NewOption(string text, string? value, bool defaultSelected, bool selected) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptionElement.NewOption");
 
     /// <summary>The legacy factory function, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public static HTMLOptionElement NewOption() => NewOption("", default(string?), false, false);

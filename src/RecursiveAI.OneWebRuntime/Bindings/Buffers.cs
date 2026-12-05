@@ -58,6 +58,24 @@ internal static class Buffers
     public static bool IsBufferSource(WebRealm realm, JsValue v) =>
         v.IsObject && realm.Js.Call(HelpersOf(realm)[0], JsValue.Undefined, v) is { IsBoolean: true, AsBoolean: true };
 
+    /// <summary>The bytes of a buffer source value (a copy), or false when the value is not an <c>ArrayBuffer</c>, <c>SharedArrayBuffer</c> or view.</summary>
+    public static bool TryBytes(WebRealm realm, JsValue v, out byte[] bytes)
+    {
+        var text = v.IsObject ? realm.Js.Call(HelpersOf(realm)[1], JsValue.Undefined, v) : JsValue.Undefined;
+        if (!text.IsString)
+        {
+            bytes = [];
+            return false;
+        }
+        string s = text.AsString;
+        bytes = new byte[s.Length];
+        for (int i = 0; i < bytes.Length; i++)
+        {
+            bytes[i] = (byte)s[i];
+        }
+        return true;
+    }
+
     /// <summary>Converts a buffer source argument to its bytes (a copy).</summary>
     /// <exception cref="JsException">The value is not a buffer source: a <c>TypeError</c> naming the member and argument.</exception>
     public static Memory<byte> ToBytes(in Arg a, JsValue v)

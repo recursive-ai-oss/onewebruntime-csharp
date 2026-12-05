@@ -447,7 +447,7 @@ internal static class WindowJs
             case 1:
             {
             var a0 = new Arg(realm, "Window.PostMessage", "PostMessage(object? message, WindowPostMessageOptions? options)", "message");
-            target.PostMessage(Conv.Any(a0, args[0]));
+            target.PostMessage(Conv.AnyKeepUndefined(a0, args[0]));
             return JsValue.Undefined;
             }
             case 2:
@@ -458,14 +458,14 @@ internal static class WindowJs
                     {
             var a0 = new Arg(realm, "Window.PostMessage", "PostMessage(object? message, string targetOrigin, System.Collections.Generic.IReadOnlyList<object> transfer)", "message");
             var a1 = new Arg(realm, "Window.PostMessage", "PostMessage(object? message, string targetOrigin, System.Collections.Generic.IReadOnlyList<object> transfer)", "targetOrigin");
-            target.PostMessage(Conv.Any(a0, args[0]), Conv.UsvString(a1, args[1]));
+            target.PostMessage(Conv.AnyKeepUndefined(a0, args[0]), Conv.UsvString(a1, args[1]));
             return JsValue.Undefined;
                     }
                     case 1:
                     {
             var a0 = new Arg(realm, "Window.PostMessage", "PostMessage(object? message, WindowPostMessageOptions? options)", "message");
             var a1 = new Arg(realm, "Window.PostMessage", "PostMessage(object? message, WindowPostMessageOptions? options)", "options");
-            target.PostMessage(Conv.Any(a0, args[0]), (args[1].IsUndefined ? default(WindowPostMessageOptions?) : WindowPostMessageOptionsJs.FromJs(a1, args[1])));
+            target.PostMessage(Conv.AnyKeepUndefined(a0, args[0]), (args[1].IsUndefined ? default(WindowPostMessageOptions?) : WindowPostMessageOptionsJs.FromJs(a1, args[1])));
             return JsValue.Undefined;
                     }
                     default:
@@ -477,7 +477,7 @@ internal static class WindowJs
             var a0 = new Arg(realm, "Window.PostMessage", "PostMessage(object? message, string targetOrigin, System.Collections.Generic.IReadOnlyList<object> transfer)", "message");
             var a1 = new Arg(realm, "Window.PostMessage", "PostMessage(object? message, string targetOrigin, System.Collections.Generic.IReadOnlyList<object> transfer)", "targetOrigin");
             var a2 = new Arg(realm, "Window.PostMessage", "PostMessage(object? message, string targetOrigin, System.Collections.Generic.IReadOnlyList<object> transfer)", "transfer");
-            target.PostMessage(Conv.Any(a0, args[0]), Conv.UsvString(a1, args[1]), (args[2].IsUndefined ? [] : Conv.Sequence(a2, args[2], static (Arg ea, JsValue ev) => Conv.Object(ea, ev))));
+            target.PostMessage(Conv.AnyKeepUndefined(a0, args[0]), Conv.UsvString(a1, args[1]), (args[2].IsUndefined ? [] : Conv.Sequence(a2, args[2], static (Arg ea, JsValue ev) => Conv.Object(ea, ev))));
             return JsValue.Undefined;
             }
             default:
@@ -1014,13 +1014,13 @@ internal static class WindowJs
             case 1:
             {
             var a0 = new Arg(realm, "Window.StructuredClone", "StructuredClone(object? value, StructuredSerializeOptions? options)", "value");
-            return Out.Any(realm, target.StructuredClone(Conv.Any(a0, args[0])));
+            return Out.Any(realm, target.StructuredClone(Conv.AnyKeepUndefined(a0, args[0])));
             }
             case 2:
             {
             var a0 = new Arg(realm, "Window.StructuredClone", "StructuredClone(object? value, StructuredSerializeOptions? options)", "value");
             var a1 = new Arg(realm, "Window.StructuredClone", "StructuredClone(object? value, StructuredSerializeOptions? options)", "options");
-            return Out.Any(realm, target.StructuredClone(Conv.Any(a0, args[0]), (args[1].IsUndefined ? default(StructuredSerializeOptions?) : StructuredSerializeOptionsJs.FromJs(a1, args[1]))));
+            return Out.Any(realm, target.StructuredClone(Conv.AnyKeepUndefined(a0, args[0]), (args[1].IsUndefined ? default(StructuredSerializeOptions?) : StructuredSerializeOptionsJs.FromJs(a1, args[1]))));
             }
             default:
                 throw Binder.TooFew("Window.StructuredClone", "StructuredClone(object? value, StructuredSerializeOptions? options)", 1, n);

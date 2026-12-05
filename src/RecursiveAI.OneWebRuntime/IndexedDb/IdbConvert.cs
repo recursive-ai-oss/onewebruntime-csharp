@@ -14,7 +14,8 @@ internal static class IdbConvert
     /// <summary>A request result as a public value: "no value" is C# <c>null</c>; handles and cursors become their platform objects.</summary>
     public static object? Result(object? value) => value switch
     {
-        IdbUndefined => null,
+        // "No value" is script undefined for a document with script, and C# null for plain C# callers.
+        IdbUndefined => WebContext.Current.IdbValueModel is null ? null : Html.UndefinedValue.Instance,
         IdbConnection c => IDBDatabase.For(c),
         Cursor c => IDBCursor.For(c),
         RecordSnapshot r => IDBRecord.For(r),

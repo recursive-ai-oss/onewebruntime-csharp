@@ -33,15 +33,11 @@ internal static class HeadersJs
         Binder.Operation(realm, iface, "set", 2, (self, args) => Op_set(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         iface.PairIterable((JsHostObject self, int index, out JsValue key, out JsValue value) =>
         {
-            int i = 0;
-            foreach (var pair in (Headers)self.Target)
+            if (PairCursor<string, string>.At((Headers)self.Target, index, out var pair))
             {
-                if (i++ == index)
-                {
-                    key = Out.Str(pair.Key);
-                    value = Out.Str(pair.Value);
-                    return true;
-                }
+                key = Out.Str(pair.Key);
+                value = Out.Str(pair.Value);
+                return true;
             }
             key = default;
             value = default;

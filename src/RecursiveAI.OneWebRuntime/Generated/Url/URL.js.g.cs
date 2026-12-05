@@ -40,6 +40,7 @@ internal static class URLJs
         Binder.StaticOperation(realm, iface, "parse", 1, (thisValue, args) => Op_static_parse(realm, thisValue, null, args));
         Binder.StaticOperation(realm, iface, "canParse", 1, (thisValue, args) => Op_static_canParse(realm, thisValue, null, args));
         Binder.Operation(realm, iface, "toJSON", 0, (self, args) => Op_toJSON(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.StaticOperation(realm, iface, "createObjectURL", 1, (thisValue, args) => Op_static_createObjectURL(realm, thisValue, null, args));
         Binder.StaticOperation(realm, iface, "revokeObjectURL", 1, (thisValue, args) => Op_static_revokeObjectURL(realm, thisValue, null, args));
         Binder.Operation(realm, iface, "toString", 0, (self, args) => Out.Str(((URL)self.Target).ToString()));
         return iface;
@@ -128,6 +129,23 @@ internal static class URLJs
             }
             default:
                 throw Binder.TooFew("URL.ToJSON", "ToJSON()", 0, n);
+        }
+    }
+
+    private static JsValue Op_static_createObjectURL(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("URL.CreateObjectURL", "CreateObjectURL(global::RecursiveAI.OneWebRuntime.Files.Blob obj)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "URL.CreateObjectURL", "CreateObjectURL(global::RecursiveAI.OneWebRuntime.Files.Blob obj)", "obj");
+            return Out.Str(URL.CreateObjectURL(Conv.Interface<global::RecursiveAI.OneWebRuntime.Files.Blob>(a0, args[0], global::RecursiveAI.OneWebRuntime.Files.BlobJs.Brand)));
+            }
+            default:
+                throw Binder.TooFew("URL.CreateObjectURL", "CreateObjectURL(global::RecursiveAI.OneWebRuntime.Files.Blob obj)", 1, n);
         }
     }
 

@@ -138,7 +138,7 @@ internal sealed partial class SurfaceEmitter
         switch (type.Kind)
         {
             case IdlTypeKind.Named:
-                if (inUnion && TypeMapper.IsTrustedType(type.Name))
+                if (inUnion && TypeMapper.IsSkippedUnionMember(type.Name))
                 {
                     return true;
                 }
