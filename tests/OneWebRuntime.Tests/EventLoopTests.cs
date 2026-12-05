@@ -199,8 +199,8 @@ public sealed class EventLoopTests
         var seen = new List<string>();
         env.Page.GlobalEventTarget.AddEventListener("error", e =>
         {
-            ErrorReport r = ((ErrorEvent)e).Report;
-            seen.Add(r.Message + "@" + r.Source + ":" + r.Line);
+            var r = (RecursiveAI.OneWebRuntime.Html.ErrorEvent)e.HostData!;
+            seen.Add(r.Message + "@" + r.Filename + ":" + r.Lineno);
         });
         env.Script("\n\nthrow new Error('boom');", "thrower.js");
         Assert.Single(seen);

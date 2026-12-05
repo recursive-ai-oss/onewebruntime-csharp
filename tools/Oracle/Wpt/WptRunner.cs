@@ -216,6 +216,8 @@ public sealed class WptResolver : IResourceResolver
 {
     /// <summary>Installed in place of <c>/resources/testharnessreport.js</c>: stores the completion result where the runner polls for it.</summary>
     public const string ReportScript = """
+        // Like wptrunner: results go to the callback, not into a rendered report (which would need a laid-out page).
+        setup({ output: false });
         add_completion_callback(function (tests, harness) {
           window.__owrWpt = {
             harness: { status: harness.status, message: harness.message === null || harness.message === undefined ? '' : String(harness.message) },

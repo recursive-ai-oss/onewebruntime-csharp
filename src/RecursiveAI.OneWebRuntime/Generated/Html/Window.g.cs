@@ -19,20 +19,16 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
     }
 
     /// <summary>The IDL attribute <c>window</c> (read-only).</summary>
-    public virtual partial Window Window_ { get; }
-    public virtual partial Window Window_ => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Window_");
+    public virtual partial Window WindowProxy { get; }
 
     /// <summary>The IDL attribute <c>self</c> (read-only).</summary>
     public virtual partial Window Self { get; }
-    public virtual partial Window Self => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Self");
 
     /// <summary>The IDL attribute <c>document</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Document Document { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Document Document => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Document");
 
     /// <summary>The IDL attribute <c>name</c>.</summary>
     public virtual partial string Name { get; set; }
-    public virtual partial string Name { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Name"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Name"); }
 
     /// <summary>The IDL attribute <c>location</c> (read-only).</summary>
     public virtual partial Location Location { get; }
@@ -73,35 +69,27 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
 
     /// <summary>The IDL attribute <c>status</c>.</summary>
     public virtual partial string Status { get; set; }
-    public virtual partial string Status { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Status"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Status"); }
 
     /// <summary>The IDL attribute <c>closed</c> (read-only).</summary>
     public virtual partial bool Closed { get; }
-    public virtual partial bool Closed => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Closed");
 
     /// <summary>The IDL attribute <c>frames</c> (read-only).</summary>
     public virtual partial Window Frames { get; }
-    public virtual partial Window Frames => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Frames");
 
     /// <summary>The IDL attribute <c>length</c> (read-only).</summary>
     public virtual partial uint Length { get; }
-    public virtual partial uint Length => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Length");
 
     /// <summary>The IDL attribute <c>top</c> (read-only).</summary>
     public virtual partial Window? Top { get; }
-    public virtual partial Window? Top => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Top");
 
     /// <summary>The IDL attribute <c>opener</c>.</summary>
     public virtual partial object? Opener { get; set; }
-    public virtual partial object? Opener { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Opener"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Opener"); }
 
     /// <summary>The IDL attribute <c>parent</c> (read-only).</summary>
     public virtual partial Window? Parent { get; }
-    public virtual partial Window? Parent => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Parent");
 
     /// <summary>The IDL attribute <c>frameElement</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Element? FrameElement { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Element? FrameElement => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.FrameElement");
 
     /// <summary>The IDL attribute <c>navigator</c> (read-only).</summary>
     public virtual partial Navigator Navigator { get; }
@@ -112,7 +100,6 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
 
     /// <summary>The IDL attribute <c>originAgentCluster</c> (read-only).</summary>
     public virtual partial bool OriginAgentCluster { get; }
-    public virtual partial bool OriginAgentCluster => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.OriginAgentCluster");
 
     /// <summary>The IDL attribute <c>screen</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.Screen Screen { get; }
@@ -161,7 +148,6 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
 
     /// <summary>The IDL attribute <c>event</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Event? Event { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Event? Event => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Event");
 
     /// <summary>The IDL attribute <c>external</c> (read-only).</summary>
     public virtual partial External External { get; }
@@ -956,43 +942,33 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
 
     /// <summary>The IDL operation <c>close</c>.</summary>
     public virtual partial void Close();
-    public virtual partial void Close() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Close");
 
     /// <summary>The IDL operation <c>stop</c>.</summary>
     public virtual partial void Stop();
-    public virtual partial void Stop() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Stop");
 
     /// <summary>The IDL operation <c>focus</c>.</summary>
     public virtual partial void Focus();
-    public virtual partial void Focus() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Focus");
 
     /// <summary>The IDL operation <c>blur</c>.</summary>
     public virtual partial void Blur();
-    public virtual partial void Blur() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Blur");
 
     /// <summary>The IDL operation <c>open</c>.</summary>
     public virtual partial Window? Open(string url, string target, string features);
-    public virtual partial Window? Open(string url, string target, string features) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Open");
 
     /// <summary>The IDL operation <c>alert</c>.</summary>
     public virtual partial void Alert();
-    public virtual partial void Alert() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Alert");
 
     /// <summary>The IDL operation <c>alert</c>.</summary>
     public virtual partial void Alert(string message);
-    public virtual partial void Alert(string message) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Alert");
 
     /// <summary>The IDL operation <c>confirm</c>.</summary>
     public virtual partial bool Confirm(string message);
-    public virtual partial bool Confirm(string message) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Confirm");
 
     /// <summary>The IDL operation <c>prompt</c>.</summary>
     public virtual partial string? Prompt(string message, string @default);
-    public virtual partial string? Prompt(string message, string @default) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Prompt");
 
     /// <summary>The IDL operation <c>print</c>.</summary>
     public virtual partial void Print();
-    public virtual partial void Print() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Print");
 
     /// <summary>The IDL operation <c>postMessage</c>.</summary>
     public virtual partial void PostMessage(object? message, string targetOrigin, System.Collections.Generic.IReadOnlyList<object> transfer);
@@ -1042,11 +1018,9 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
 
     /// <summary>The IDL operation <c>captureEvents</c>.</summary>
     public virtual partial void CaptureEvents();
-    public virtual partial void CaptureEvents() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.CaptureEvents");
 
     /// <summary>The IDL operation <c>releaseEvents</c>.</summary>
     public virtual partial void ReleaseEvents();
-    public virtual partial void ReleaseEvents() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.ReleaseEvents");
 
     /// <summary>The IDL operation <c>requestIdleCallback</c>.</summary>
     public virtual partial uint RequestIdleCallback(IdleRequestCallback callback, IdleRequestOptions? options);
@@ -1069,14 +1043,12 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
 
     /// <summary>The IDL operation <c>setTimeout</c>.</summary>
     public virtual partial int SetTimeout(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler, int timeout, params System.Collections.Generic.IReadOnlyList<object?> arguments);
-    public virtual partial int SetTimeout(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler, int timeout, params System.Collections.Generic.IReadOnlyList<object?> arguments) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.SetTimeout");
 
     /// <summary>The IDL operation <c>clearTimeout</c>.</summary>
     public virtual partial void ClearTimeout(int id);
 
     /// <summary>The IDL operation <c>setInterval</c>.</summary>
     public virtual partial int SetInterval(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler, int timeout, params System.Collections.Generic.IReadOnlyList<object?> arguments);
-    public virtual partial int SetInterval(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler, int timeout, params System.Collections.Generic.IReadOnlyList<object?> arguments) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.SetInterval");
 
     /// <summary>The IDL operation <c>clearInterval</c>.</summary>
     public virtual partial void ClearInterval(int id);
@@ -1164,5 +1136,4 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
 
     /// <summary>The named property accessor.</summary>
     public virtual partial object this[string name] { get; }
-    public virtual partial object this[string name] { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.this"); }
 }

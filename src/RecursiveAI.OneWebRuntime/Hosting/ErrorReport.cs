@@ -81,22 +81,6 @@ public sealed class ErrorReport
     }
 }
 
-/// <summary>The <c>ErrorEvent</c> the loop fires at the global object (HTML §8.1.4.6 step 6). Cancelable; a listener that cancels it silences the console.</summary>
-public sealed class ErrorEvent : DomEvent
-{
-    /// <summary>Creates an <c>error</c> event for a report.</summary>
-    /// <param name="report">The report the event describes.</param>
-    public ErrorEvent(ErrorReport report)
-        : base("error", false, true)
-    {
-        ArgumentNullException.ThrowIfNull(report);
-        Report = report;
-    }
-
-    /// <summary>The report: message, <c>filename</c>, <c>lineno</c>, <c>colno</c> and <c>error</c> of the IDL interface.</summary>
-    public ErrorReport Report { get; }
-}
-
 /// <summary>The <c>PromiseRejectionEvent</c> (HTML §8.1.7.3): <c>unhandledrejection</c> and <c>rejectionhandled</c>.</summary>
 public sealed class PromiseRejectionEvent : DomEvent
 {
