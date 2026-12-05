@@ -1,0 +1,57 @@
+using System;
+using RecursiveAI.OneHtml.Mutation;
+using RecursiveAI.OneWebRuntime.Dom;
+using RecursiveAI.OneWebRuntime.Host;
+using RecursiveAI.OneWebRuntime.Hosting;
+using RecursiveAI.OneWebRuntime.Layout;
+using RecursiveAI.OneWebRuntime.Observers;
+
+namespace RecursiveAI.OneWebRuntime.AotSmokeLayout;
+
+/// <summary>
+/// A document laid out through the OneRender layout provider: a rectangle, a metric, a scroll and a resize observation, so a NativeAOT
+/// publish checks the layout seam and its package for trim and AOT problems and a run proves them.
+/// </summary>
+internal static class Program
+{
+    private static int Main()
+    {
+        var clock = new ManualClock(DateTimeOffset.UnixEpoch);
+        var context = new ManualSynchronizationContext();
+        var host = new WebHost
+        {
+            Clock = clock,
+            Scheduler = clock,
+            SynchronizationContext = context,
+            Layout = new OneRenderLayoutFactory { ViewportWidth = 300, ViewportHeight = 200 },
+        };
+        var tree = MutableDocument.Parse("<body style='margin:0'><div id=a style='width:100px;height:400px;overflow:auto'><div style='height:900px'></div></div></body>");
+        var page = new ScriptingContext(host, new Uri("https://smoke.test/"), tree);
+        Document document = page.DocumentObject!;
+        Element a = document.GetElementById("a")!;
+        if (a.GetBoundingClientRect().Width != 100 || a.ScrollHeight != 900)
+        {
+            Console.Error.WriteLine("layout queries gave the wrong numbers");
+            return 1;
+        }
+        a.ScrollTop = 50;
+        if (a.ScrollTop != 50)
+        {
+            Console.Error.WriteLine("scrolling did not move the element");
+            return 1;
+        }
+        double reported = 0;
+        var observer = new ResizeObserver((entries, _) => reported = entries[0].ContentBoxSize[0].InlineSize);
+        observer.Observe(a);
+        clock.Advance(TimeSpan.FromMilliseconds(16));
+        clock.RunFrame();
+        context.RunUntilEmpty();
+        if (reported != 85)
+        {
+            Console.Error.WriteLine("the resize observer reported " + reported);
+            return 1;
+        }
+        Console.WriteLine("ok");
+        return 0;
+    }
+}
