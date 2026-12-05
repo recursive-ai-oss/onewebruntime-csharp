@@ -83,7 +83,7 @@ internal sealed class StructuredSerializer
         }
     }
 
-    internal static WebApiException Error(string message) => new(WebErrorKind.DomException, message, "DataCloneError");
+    internal static Exception Error(string message) => WebErrors.Dom(message, "DataCloneError");
 
     private static byte[]? BackingArray(Memory<byte> m) =>
         System.Runtime.InteropServices.MemoryMarshal.TryGetArray((ReadOnlyMemory<byte>)m, out ArraySegment<byte> seg) ? seg.Array : null;

@@ -39,7 +39,6 @@ public partial class Blob : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL operation <c>textStream</c>.</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Streams.ReadableStream TextStream();
-    public virtual partial global::RecursiveAI.OneWebRuntime.Streams.ReadableStream TextStream() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Blob.TextStream");
 
     /// <summary>The IDL operation <c>bytes</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<System.Memory<byte>> Bytes();

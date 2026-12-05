@@ -85,6 +85,13 @@ internal static class Program
             return 1;
         }
 
+        string? failure = WebApiSmoke.Run();
+        if (failure is not null)
+        {
+            Console.Error.WriteLine(failure);
+            return 1;
+        }
+
         // The HTML behaviour layer: forms, validation, tables, popover invokers and focus on a parsed document.
         var html = new DomHost(MutableDocument.Parse("<form id=f><input id=i name=n required><select name=s><option>a</option><option selected>b</option></select></form><table id=t><tr><td>1</td></tr></table><button id=b popovertarget=p></button><div id=p popover></div>"), new WebHost());
         html.MakeCurrent();

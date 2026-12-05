@@ -22,12 +22,12 @@ public partial class TransformStream
 
         if (dict?.ReadableType is not null)
         {
-            throw new WebApiException(WebErrorKind.RangeError, "TransformStream: the transformer's readableType must be undefined");
+            throw WebErrors.RangeError("TransformStream: the transformer's readableType must be undefined");
         }
 
         if (dict?.WritableType is not null)
         {
-            throw new WebApiException(WebErrorKind.RangeError, "TransformStream: the transformer's writableType must be undefined");
+            throw WebErrors.RangeError("TransformStream: the transformer's writableType must be undefined");
         }
 
         double readableHwm = StreamOps.ExtractHighWaterMark(readableStrategy, 0);
