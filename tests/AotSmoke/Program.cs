@@ -223,6 +223,12 @@ internal static class Program
             return 1;
         }
 
+        if (WorkerSmoke.Run() is { } worker)
+        {
+            Console.Error.WriteLine("workers: " + worker);
+            return 1;
+        }
+
         Console.WriteLine("ok");
         return 0;
     }

@@ -527,4 +527,65 @@ public sealed class WorkerTests
         Assert.Equal("hello from an embedded asset", received[0]);
         UntilWorkersGone(baseline);
     }
+
+    [Fact]
+    public void A_syntax_error_in_the_script_fires_a_plain_event_and_a_runtime_error_handler_gets_five_arguments()
+    {
+        int baseline = WorkerAgent.LiveCount;
+        var p = new Page()
+            .Worker("bad.js", "var = ;")
+            .Worker("five.js", "onerror = function () { postMessage(arguments.length + ':' + typeof arguments[4] + ':' + arguments[4]); return true; }; throw 'hello';");
+        p.Script("const b = new Worker('bad.js'); b.onerror = e => log('bad ' + e.constructor.name); const f = new Worker('five.js'); f.onmessage = e => { log(e.data); f.terminate(); };");
+        p.UntilLog(2);
+        Assert.Contains("bad Event", p.Lines);
+        Assert.Contains("5:string:hello", p.Lines);
+        UntilWorkersGone(baseline);
+    }
+
+    [Fact]
+    public void An_error_in_a_shared_worker_does_not_reach_the_SharedWorker_object_and_connect_carries_the_port_as_source()
+    {
+        int baseline = WorkerAgent.LiveCount;
+        var p = new Page().Worker("s.js", "onconnect = e => { e.source.postMessage(String(e.source === e.ports[0])); throw new Error('inside'); };");
+        p.Script("const w = new SharedWorker('s.js'); w.onerror = e => log('error at SharedWorker'); w.port.onmessage = e => log('msg ' + e.data);");
+        p.UntilLog(1);
+        p.Script("");
+        Thread.Sleep(100);
+        p.Script("");
+        Assert.Equal(["msg true"], p.Lines);
+        p.Context.TerminateWorkers();
+        UntilWorkersGone(baseline);
+    }
+
+    [Fact]
+    public void A_transfer_list_with_a_plain_object_throws_DataCloneError_and_WorkerLocation_is_a_global_in_the_worker()
+    {
+        int baseline = WorkerAgent.LiveCount;
+        var p = new Page().Worker("l.js", "postMessage(typeof WorkerLocation + ' ' + typeof WorkerNavigator);");
+        p.Script("const w = new Worker('l.js'); const c = new MessageChannel(); try { w.postMessage('x', [c.port1, {}, c.port2]); } catch (e) { log(e.name); } w.onmessage = e => log(e.data);");
+        p.UntilLog(2);
+        Assert.Contains("DataCloneError", p.Lines);
+        Assert.Contains("function function", p.Lines);
+        p.Context.TerminateWorkers();
+        UntilWorkersGone(baseline);
+    }
+
+    [Fact]
+    public void A_worker_that_closes_still_posts_what_follows_but_its_new_channels_deliver_nothing_and_a_worker_can_run_a_blob_worker()
+    {
+        int baseline = WorkerAgent.LiveCount;
+        var p = new Page().Worker("outer.js", """
+            const code = "onmessage = () => { close(); const mc = new MessageChannel(); mc.port1.onmessage = () => postMessage('late'); mc.port2.postMessage(42); postMessage('done'); };";
+            const w = new Worker(URL.createObjectURL(new Blob([code], { type: 'application/javascript' })));
+            w.onmessage = e => postMessage('inner ' + e.data);
+            w.postMessage('');
+            """);
+        p.Script("const w = new Worker('outer.js'); w.onmessage = e => log(e.data);");
+        p.UntilLog(1);
+        Thread.Sleep(200);
+        p.Script("");
+        Assert.Equal(["inner done"], p.Lines);
+        p.Context.TerminateWorkers();
+        UntilWorkersGone(baseline);
+    }
 }

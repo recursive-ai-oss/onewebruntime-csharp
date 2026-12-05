@@ -109,7 +109,7 @@ internal sealed class WorkerAgent : IDisposable
                 context = _context;
             }
 
-            return context is null || context.Loop.IsRunningTask || context.Loop.PendingTasks > 0 || context.Loop.ExternalOperations > 0;
+            return context is null || context.Loop.IsRunningTask || context.Loop.PendingTasks > 0 || context.Loop.ExternalOperations > 0 || context.Loop.WorkerOperations > 0;
         }
     }
 
@@ -225,8 +225,8 @@ internal sealed class WorkerAgent : IDisposable
     private static void FireConnect(ScriptingContext context, PortState state)
     {
         var port = new MessagePort(context.Messaging, state);
-        // HTML §10.2.5 "run a worker" step 12.2: the connect event is a MessageEvent whose data is the empty string and whose ports hold the new port.
-        var e = new MessageEvent("connect", new MessageEventInit { Data = "", Ports = [port] });
+        // HTML §10.2.5 "run a worker" step 12.2: the connect event is a MessageEvent whose data is the empty string and whose source and ports are the new port.
+        var e = new MessageEvent("connect", new MessageEventInit { Data = "", Source = port, Ports = [port] }).Trust();
         context.WorkerGlobal!.DispatchEventReportingErrors(e, context.Loop);
     }
 
@@ -512,6 +512,14 @@ internal sealed class WorkerAgent : IDisposable
 
         if (classicSource is not null)
         {
+            // A script that does not parse never runs: the worker object gets a plain event named error, not an ErrorEvent (HTML §10.2.5 step 14.1
+            // treats it as a failed fetch of a valid script; observed in Chrome).
+            if (RecursiveAI.OneEcma.Syntax.JsParser.Parse(classicSource, new RecursiveAI.OneEcma.Syntax.ParseOptions { FileName = context.DocumentUrl.AbsoluteUri }).HasErrors)
+            {
+                FailLoad();
+                return;
+            }
+
             context.RunClassicScript(classicSource, context.DocumentUrl.AbsoluteUri);
         }
         else
@@ -549,7 +557,7 @@ internal sealed class WorkerAgent : IDisposable
 
                 // A graph that failed to fetch fires error at the worker object (HTML "run a worker" step 14.1 for module workers); a module that
                 // threw is a reported exception (the global's error event, then the worker object's).
-                if (WebModuleLoader.IsFetchFailure(context.Realm.Js, value))
+                if (WebModuleLoader.IsFetchFailure(context.Realm.Js, value) || IsSyntaxError(context.Realm.Js, value))
                 {
                     FailLoad();
                 }
@@ -565,9 +573,18 @@ internal sealed class WorkerAgent : IDisposable
         }
     }
 
-    // HTML §10.2.5 "report an error" for a worker, step 4: an error event nobody cancelled in the worker is fired at the worker object of each owner.
+    private static bool IsSyntaxError(JsRealm realm, JsValue reason) =>
+        reason.IsObject && realm.Get(reason.AsObject!, "name") is { IsString: true } name && name.AsString == "SyntaxError";
+
+    // HTML §10.2.5 "report an error" for a worker, step 4: an error event nobody cancelled in a dedicated worker is fired at the worker object of its owner.
+    // A shared worker's errors stay in the worker (its console); only a script that fails to load reaches the SharedWorker object.
     private void ReportToClients(ErrorReport report)
     {
+        if (_spec.Kind != Exposure.DedicatedWorker)
+        {
+            return;
+        }
+
         // A listener at the worker object that does not cancel the event leaves the error unhandled there too: it is reported in the owner's own
         // environment (the window's error event, then the console), as for any uncaught exception (HTML §10.2.5 "report an error" step 4).
         FireClients(

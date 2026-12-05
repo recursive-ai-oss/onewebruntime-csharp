@@ -148,12 +148,12 @@ internal sealed class MessagingHub
         try
         {
             object? data = Deserialize(message, out IReadOnlyList<MessagePort> ports);
-            ev = new MessageEvent("message", new MessageEventInit { Data = data, Ports = ports });
+            ev = new MessageEvent("message", new MessageEventInit { Data = data, Ports = ports }).Trust();
         }
         catch (Exception e) when (e is DomException or InvalidOperationException)
         {
             // §9.5.3 step: deserialization failed in this realm: fire messageerror instead.
-            ev = new MessageEvent("messageerror", new MessageEventInit());
+            ev = new MessageEvent("messageerror", new MessageEventInit()).Trust();
         }
 
         (owner.DeliveryTarget ?? owner).DispatchEventReportingErrors(ev, Loop);

@@ -265,7 +265,9 @@ public sealed class WptResolver : IResourceResolver
     }
 
     // x.any.worker.html -> x.any.worker.js, x.any.sharedworker-module.html -> x.any.sharedworker-module.js.
-    private static string WorkerScriptUrl(string pageUrl) => pageUrl[..^".html".Length] + ".js";
+    // A shared worker runs the same generated script as the dedicated one, so the name carries "worker" for both.
+    private static string WorkerScriptUrl(string pageUrl) =>
+        pageUrl.Replace(".sharedworker-module.html", ".worker-module.html", StringComparison.Ordinal).Replace(".sharedworker.html", ".worker.html", StringComparison.Ordinal) is var p ? p[..^".html".Length] + ".js" : pageUrl;
 
     // The worker script WPT builds for a .any.js test: the global marker, the harness, the META scripts, the test file, then done().
     private static string WorkerScript(WptTest t)
