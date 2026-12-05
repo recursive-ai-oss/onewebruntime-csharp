@@ -765,8 +765,6 @@ internal sealed partial class ProxyMapper
         AddCallbackOverload(d, m, what);
     }
 
-    private const string UnionPrefix = "global::RecursiveAI.OneWebRuntime.Union<";
-
     // Rule: a C# lambda converts to a delegate type but not to a union that has a delegate among its members, so a method whose parameter is such a
     // union (d3's `attr(name, value: string | number | ((d, i, nodes) => string | number))`) also gets an overload that takes the delegate alone.
     private void AddCallbackOverload(CsDecl d, CsMember m, string what)
@@ -774,6 +772,8 @@ internal sealed partial class ProxyMapper
         if (m.Kind != CsMemberKind.Method) return;
         for (int i = 0; i < m.Params.Count; i++)
         {
+            // An optional parameter would make the overload ambiguous with the union one at a call that leaves it out.
+            if (m.Params[i].Optional) continue;
             string text = m.Params[i].Type.Text.TrimEnd('?');
             if (!text.StartsWith(UnionPrefix, StringComparison.Ordinal) || !text.EndsWith(">", StringComparison.Ordinal)) continue;
             string inner = text.Substring(UnionPrefix.Length, text.Length - UnionPrefix.Length - 1);
