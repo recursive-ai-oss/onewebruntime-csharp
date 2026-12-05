@@ -253,7 +253,7 @@ public sealed class StoragePlatformTests
     }
 
     [Fact]
-    public void Databases_lists_what_was_opened_and_delete_removes_it()
+    public async Task Databases_lists_what_was_opened_and_delete_removes_it()
     {
         var p = new Page();
         var open = p.Window.IndexedDB.Open("listed", 3);
@@ -264,7 +264,7 @@ public sealed class StoragePlatformTests
         p.Run();
         // The list is produced inside a loop task, so the task is complete once the loop has run; no wall-clock wait.
         Assert.True(listing!.IsCompleted);
-        IReadOnlyList<IDBDatabaseInfo> infos = listing.Result;
+        IReadOnlyList<IDBDatabaseInfo> infos = await listing;
         Assert.Equal("listed", Assert.Single(infos).Name);
         Assert.Equal(3UL, infos[0].Version);
 
