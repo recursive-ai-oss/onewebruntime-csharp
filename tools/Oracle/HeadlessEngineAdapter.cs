@@ -66,12 +66,12 @@ public sealed class HeadlessEngineAdapter : IEngineAdapter
             if (r.Reason != StopReason.Condition)
             {
                 // What the page said before it stopped is the quickest way to see why it never reported.
-                var said = page.UncaughtErrors.Take(2).Select(e => "uncaught: " + e.Message + " (" + e.Source + ":" + e.Line + ")")
+                var said = page.UncaughtErrors.Take(2).Select(e => "uncaught: " + e.Message + " (" + e.Source + ":" + e.Line + ":" + e.Column + ")" + (e.Exception is { } ex ? " [" + ex.GetType().Name + ": " + ex.Message + "]" : "") + (e.Stack is { } st ? " stack: " + st.ReplaceLineEndings(" / ") : ""))
                     .Concat(page.Console.Where(m => m.Level == ConsoleLevel.Error).Take(2).Select(m => "console: " + m.Text));
                 string text = string.Join(" | ", said);
                 if (text.Length > 0)
                 {
-                    reason += "; " + (text.Length > 300 ? text[..300] : text);
+                    reason += "; " + (text.Length > 900 ? text[..900] : text);
                 }
             }
             return r.Reason == StopReason.Condition;
