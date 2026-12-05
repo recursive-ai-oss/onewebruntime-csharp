@@ -69,4 +69,8 @@ public partial class HTMLStyleElement : HTMLElement
     /// <summary>The behaviour of <c>Type</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string TypeCore { get; set; }
     protected virtual partial string TypeCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLStyleElement.Type"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLStyleElement.Type"); }
+
+    /// <summary>The IDL attribute <c>sheet</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheet? Sheet { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheet? Sheet => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLStyleElement.Sheet");
 }

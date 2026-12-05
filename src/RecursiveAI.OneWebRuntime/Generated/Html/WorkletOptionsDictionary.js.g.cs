@@ -13,14 +13,17 @@ internal static class WorkletOptionsJs
     internal static WorkletOptions FromJs(in Arg a, JsValue v)
     {
         Conv.CheckDictionary(a, v);
+        var m0 = Conv.Member(a, v, "credentials");
         return new WorkletOptions
         {
+            Credentials = m0.IsUndefined ? global::RecursiveAI.OneWebRuntime.Fetch.RequestCredentials.SameOrigin : Conv.Enum<global::RecursiveAI.OneWebRuntime.Fetch.RequestCredentials>(a.Sub("credentials"), m0, global::RecursiveAI.OneWebRuntime.Fetch.RequestCredentialsExtensions.TryParse, "RequestCredentials"),
         };
     }
 
     internal static JsValue ToJs(WebRealm realm, WorkletOptions value)
     {
         var obj = realm.Js.NewObject();
+        realm.Js.DefineData(obj, "credentials", Out.Str(global::RecursiveAI.OneWebRuntime.Fetch.RequestCredentialsExtensions.ToIdlString(value.Credentials)));
         return JsValue.FromObject(obj);
     }
 }

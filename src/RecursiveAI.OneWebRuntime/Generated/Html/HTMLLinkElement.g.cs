@@ -381,4 +381,8 @@ public partial class HTMLLinkElement : HTMLElement
     /// <summary>The behaviour of <c>Target</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string TargetCore { get; set; }
     protected virtual partial string TargetCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLLinkElement.Target"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLLinkElement.Target"); }
+
+    /// <summary>The IDL attribute <c>sheet</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheet? Sheet { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheet? Sheet => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLLinkElement.Sheet");
 }

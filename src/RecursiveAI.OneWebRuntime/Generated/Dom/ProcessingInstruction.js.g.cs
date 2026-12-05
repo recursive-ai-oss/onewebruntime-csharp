@@ -26,6 +26,7 @@ internal static class ProcessingInstructionJs
         });
         created = iface;
         Binder.Attribute(realm, iface, "target", self => Out.Str(((ProcessingInstruction)self.Target).Target), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "sheet", self => (((ProcessingInstruction)self.Target).Sheet is { } x1 ? Out.Platform(realm, x1) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "hasAttributes", 0, (self, args) => Op_hasAttributes(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getAttributeNames", 0, (self, args) => Op_getAttributeNames(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getAttribute", 1, (self, args) => Op_getAttribute(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
@@ -103,7 +104,7 @@ internal static class ProcessingInstructionJs
             case 1:
             {
             var a0 = new Arg(realm, "ProcessingInstruction.GetAttribute", "GetAttribute(string name)", "name");
-            return (target.GetAttribute(Conv.DomString(a0, args[0])) is { } x1 ? Out.Str(x1) : JsValue.Null);
+            return (target.GetAttribute(Conv.DomString(a0, args[0])) is { } x2 ? Out.Str(x2) : JsValue.Null);
             }
             default:
                 throw Binder.TooFew("ProcessingInstruction.GetAttribute", "GetAttribute(string name)", 1, n);

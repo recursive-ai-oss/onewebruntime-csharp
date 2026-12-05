@@ -41,14 +41,14 @@ internal static class HTMLOptionsCollectionJs
             case 1:
             {
             var a0 = new Arg(realm, "HTMLOptionsCollection.Add", "Add(RecursiveAI.OneWebRuntime.Union<HTMLOptionElement, HTMLOptGroupElement> element, RecursiveAI.OneWebRuntime.Union<HTMLElement, int>? before)", "element");
-            target.Add(JsUnions.U7(a0, args[0]));
+            target.Add(JsUnions.U10(a0, args[0]));
             return JsValue.Undefined;
             }
             case 2:
             {
             var a0 = new Arg(realm, "HTMLOptionsCollection.Add", "Add(RecursiveAI.OneWebRuntime.Union<HTMLOptionElement, HTMLOptGroupElement> element, RecursiveAI.OneWebRuntime.Union<HTMLElement, int>? before)", "element");
             var a1 = new Arg(realm, "HTMLOptionsCollection.Add", "Add(RecursiveAI.OneWebRuntime.Union<HTMLOptionElement, HTMLOptGroupElement> element, RecursiveAI.OneWebRuntime.Union<HTMLElement, int>? before)", "before");
-            target.Add(JsUnions.U7(a0, args[0]), (args[1].IsUndefined ? null : (args[1].IsNullish ? default(RecursiveAI.OneWebRuntime.Union<HTMLElement, int>?) : (RecursiveAI.OneWebRuntime.Union<HTMLElement, int>?)JsUnions.U8(a1, args[1]))));
+            target.Add(JsUnions.U10(a0, args[0]), (args[1].IsUndefined ? null : (args[1].IsNullish ? default(RecursiveAI.OneWebRuntime.Union<HTMLElement, int>?) : (RecursiveAI.OneWebRuntime.Union<HTMLElement, int>?)JsUnions.U11(a1, args[1]))));
             return JsValue.Undefined;
             }
             default:

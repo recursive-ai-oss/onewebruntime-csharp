@@ -50,6 +50,8 @@ internal static class RangeJs
         Binder.Operation(realm, iface, "isPointInRange", 2, (self, args) => Op_isPointInRange(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "comparePoint", 2, (self, args) => Op_comparePoint(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "intersectsNode", 1, (self, args) => Op_intersectsNode(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "getClientRects", 0, (self, args) => Op_getClientRects(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "getBoundingClientRect", 0, (self, args) => Op_getBoundingClientRect(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "createContextualFragment", 1, (self, args) => Op_createContextualFragment(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "toString", 0, (self, args) => Out.Str(((Range)self.Target).ToString()));
         return iface;
@@ -440,6 +442,38 @@ internal static class RangeJs
             }
             default:
                 throw Binder.TooFew("Range.IntersectsNode", "IntersectsNode(Node node)", 1, n);
+        }
+    }
+
+    private static JsValue Op_getClientRects(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (Range)self!.Target;
+        int n = args.Length;
+        if (n > 0) { n = 0; }
+        switch (n)
+        {
+            case 0:
+            {
+            return Out.Platform(realm, target.GetClientRects());
+            }
+            default:
+                throw Binder.TooFew("Range.GetClientRects", "GetClientRects()", 0, n);
+        }
+    }
+
+    private static JsValue Op_getBoundingClientRect(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (Range)self!.Target;
+        int n = args.Length;
+        if (n > 0) { n = 0; }
+        switch (n)
+        {
+            case 0:
+            {
+            return Out.Platform(realm, target.GetBoundingClientRect());
+            }
+            default:
+                throw Binder.TooFew("Range.GetBoundingClientRect", "GetBoundingClientRect()", 0, n);
         }
     }
 

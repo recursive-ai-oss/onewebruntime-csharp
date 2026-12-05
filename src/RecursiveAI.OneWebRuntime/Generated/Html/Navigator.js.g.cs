@@ -23,7 +23,10 @@ internal static class NavigatorJs
             Parent = parent,
         });
         created = iface;
+        Binder.Attribute(realm, iface, "clipboard", self => Out.Platform(realm, ((Navigator)self.Target).Clipboard), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "userActivation", self => Out.Platform(realm, ((Navigator)self.Target).UserActivation), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "permissions", self => Out.Platform(realm, ((Navigator)self.Target).Permissions), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "maxTouchPoints", self => Out.Number(((Navigator)self.Target).MaxTouchPoints), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "appCodeName", self => Out.Str(((Navigator)self.Target).AppCodeName), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "appName", self => Out.Str(((Navigator)self.Target).AppName), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "appVersion", self => Out.Str(((Navigator)self.Target).AppVersion), null, JsExtendedAttributes.None);
@@ -42,6 +45,7 @@ internal static class NavigatorJs
         Binder.Attribute(realm, iface, "mimeTypes", self => Out.Platform(realm, ((Navigator)self.Target).MimeTypes), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "pdfViewerEnabled", self => Out.Bool(((Navigator)self.Target).PdfViewerEnabled), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "hardwareConcurrency", self => Out.Number(((Navigator)self.Target).HardwareConcurrency), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "storage", self => Out.Platform(realm, ((Navigator)self.Target).Storage), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "taintEnabled", 0, (self, args) => Op_taintEnabled(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "registerProtocolHandler", 2, (self, args) => Op_registerProtocolHandler(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "unregisterProtocolHandler", 2, (self, args) => Op_unregisterProtocolHandler(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);

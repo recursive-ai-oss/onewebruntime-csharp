@@ -31,10 +31,11 @@ internal static class NavigateEventJs
         Binder.Attribute(realm, iface, "userInitiated", self => Out.Bool(((NavigateEvent)self.Target).UserInitiated), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "hashChange", self => Out.Bool(((NavigateEvent)self.Target).HashChange), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "signal", self => Out.Platform(realm, ((NavigateEvent)self.Target).Signal), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "downloadRequest", self => (((NavigateEvent)self.Target).DownloadRequest is { } x1 ? Out.Str(x1) : JsValue.Null), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "formData", self => (((NavigateEvent)self.Target).FormData is { } x1 ? Out.Platform(realm, x1) : JsValue.Null), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "downloadRequest", self => (((NavigateEvent)self.Target).DownloadRequest is { } x2 ? Out.Str(x2) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "info", self => Out.Any(realm, ((NavigateEvent)self.Target).Info), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "hasUAVisualTransition", self => Out.Bool(((NavigateEvent)self.Target).HasUAVisualTransition), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "sourceElement", self => (((NavigateEvent)self.Target).SourceElement is { } x2 ? Out.Platform(realm, x2) : JsValue.Null), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "sourceElement", self => (((NavigateEvent)self.Target).SourceElement is { } x3 ? Out.Platform(realm, x3) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "intercept", 0, (self, args) => Op_intercept(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "scroll", 0, (self, args) => Op_scroll(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;

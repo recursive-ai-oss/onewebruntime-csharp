@@ -21,8 +21,8 @@ internal static class SanitizerElementNamespaceWithAttributesJs
         {
             Name = m0.IsUndefined ? throw a.Sub("name").Missing("string") : Conv.DomString(a.Sub("name"), m0),
             Namespace = m1.IsUndefined ? "http://www.w3.org/1999/xhtml" : (m1.IsNullish ? default(string?) : (string?)Conv.DomString(a.Sub("namespace"), m1)),
-            Attributes = m2.IsUndefined ? default(System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<string, SanitizerAttributeNamespace>>?) : (System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<string, SanitizerAttributeNamespace>>?)Conv.Sequence(a.Sub("attributes"), m2, static (Arg ea, JsValue ev) => JsUnions.U17(ea, ev)),
-            RemoveAttributes = m3.IsUndefined ? default(System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<string, SanitizerAttributeNamespace>>?) : (System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<string, SanitizerAttributeNamespace>>?)Conv.Sequence(a.Sub("removeAttributes"), m3, static (Arg ea, JsValue ev) => JsUnions.U17(ea, ev)),
+            Attributes = m2.IsUndefined ? default(System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<string, SanitizerAttributeNamespace>>?) : (System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<string, SanitizerAttributeNamespace>>?)Conv.Sequence(a.Sub("attributes"), m2, static (Arg ea, JsValue ev) => JsUnions.U20(ea, ev)),
+            RemoveAttributes = m3.IsUndefined ? default(System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<string, SanitizerAttributeNamespace>>?) : (System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<string, SanitizerAttributeNamespace>>?)Conv.Sequence(a.Sub("removeAttributes"), m3, static (Arg ea, JsValue ev) => JsUnions.U20(ea, ev)),
         };
     }
 
@@ -39,11 +39,11 @@ internal static class SanitizerElementNamespaceWithAttributesJs
         }
         if (value.Attributes is { } m2)
         {
-            realm.Js.DefineData(obj, "attributes", Out.Array(realm, m2, static (WebRealm r, RecursiveAI.OneWebRuntime.Union<string, SanitizerAttributeNamespace> x) => JsUnions.O17(r, x)));
+            realm.Js.DefineData(obj, "attributes", Out.Array(realm, m2, static (WebRealm r, RecursiveAI.OneWebRuntime.Union<string, SanitizerAttributeNamespace> x) => JsUnions.O20(r, x)));
         }
         if (value.RemoveAttributes is { } m3)
         {
-            realm.Js.DefineData(obj, "removeAttributes", Out.Array(realm, m3, static (WebRealm r, RecursiveAI.OneWebRuntime.Union<string, SanitizerAttributeNamespace> x) => JsUnions.O17(r, x)));
+            realm.Js.DefineData(obj, "removeAttributes", Out.Array(realm, m3, static (WebRealm r, RecursiveAI.OneWebRuntime.Union<string, SanitizerAttributeNamespace> x) => JsUnions.O20(r, x)));
         }
         return JsValue.FromObject(obj);
     }

@@ -342,6 +342,14 @@ public partial class HTMLImageElement : HTMLElement
     protected virtual partial string FetchPriorityCore { get; set; }
     protected virtual partial string FetchPriorityCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLImageElement.FetchPriority"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLImageElement.FetchPriority"); }
 
+    /// <summary>The IDL attribute <c>x</c> (read-only).</summary>
+    public virtual partial int X { get; }
+    public virtual partial int X => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLImageElement.X");
+
+    /// <summary>The IDL attribute <c>y</c> (read-only).</summary>
+    public virtual partial int Y { get; }
+    public virtual partial int Y => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLImageElement.Y");
+
     /// <summary>The IDL attribute <c>name</c>.</summary>
     public string Name
     {

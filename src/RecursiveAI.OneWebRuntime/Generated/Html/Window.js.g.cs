@@ -50,7 +50,22 @@ internal static class WindowJs
         Binder.Attribute(realm, iface, "navigator", self => Out.Platform(realm, ((Window)self.Target).Navigator), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "clientInformation", self => Out.Platform(realm, ((Window)self.Target).ClientInformation), null, JsExtendedAttributes.Replaceable);
         Binder.Attribute(realm, iface, "originAgentCluster", self => Out.Bool(((Window)self.Target).OriginAgentCluster), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "event", self => (((Window)self.Target).Event is { } x4 ? Out.Platform(realm, x4) : JsValue.Undefined), null, JsExtendedAttributes.Replaceable);
+        Binder.Attribute(realm, iface, "screen", self => Out.Platform(realm, ((Window)self.Target).Screen), null, JsExtendedAttributes.Replaceable);
+        Binder.Attribute(realm, iface, "visualViewport", self => (((Window)self.Target).VisualViewport is { } x4 ? Out.Platform(realm, x4) : JsValue.Null), null, JsExtendedAttributes.Replaceable);
+        Binder.Attribute(realm, iface, "innerWidth", self => Out.Number(((Window)self.Target).InnerWidth), null, JsExtendedAttributes.Replaceable);
+        Binder.Attribute(realm, iface, "innerHeight", self => Out.Number(((Window)self.Target).InnerHeight), null, JsExtendedAttributes.Replaceable);
+        Binder.Attribute(realm, iface, "scrollX", self => Out.Number(((Window)self.Target).ScrollX), null, JsExtendedAttributes.Replaceable);
+        Binder.Attribute(realm, iface, "pageXOffset", self => Out.Number(((Window)self.Target).PageXOffset), null, JsExtendedAttributes.Replaceable);
+        Binder.Attribute(realm, iface, "scrollY", self => Out.Number(((Window)self.Target).ScrollY), null, JsExtendedAttributes.Replaceable);
+        Binder.Attribute(realm, iface, "pageYOffset", self => Out.Number(((Window)self.Target).PageYOffset), null, JsExtendedAttributes.Replaceable);
+        Binder.Attribute(realm, iface, "screenX", self => Out.Number(((Window)self.Target).ScreenX), null, JsExtendedAttributes.Replaceable);
+        Binder.Attribute(realm, iface, "screenLeft", self => Out.Number(((Window)self.Target).ScreenLeft), null, JsExtendedAttributes.Replaceable);
+        Binder.Attribute(realm, iface, "screenY", self => Out.Number(((Window)self.Target).ScreenY), null, JsExtendedAttributes.Replaceable);
+        Binder.Attribute(realm, iface, "screenTop", self => Out.Number(((Window)self.Target).ScreenTop), null, JsExtendedAttributes.Replaceable);
+        Binder.Attribute(realm, iface, "outerWidth", self => Out.Number(((Window)self.Target).OuterWidth), null, JsExtendedAttributes.Replaceable);
+        Binder.Attribute(realm, iface, "outerHeight", self => Out.Number(((Window)self.Target).OuterHeight), null, JsExtendedAttributes.Replaceable);
+        Binder.Attribute(realm, iface, "devicePixelRatio", self => Out.Number(((Window)self.Target).DevicePixelRatio), null, JsExtendedAttributes.Replaceable);
+        Binder.Attribute(realm, iface, "event", self => (((Window)self.Target).Event is { } x5 ? Out.Platform(realm, x5) : JsValue.Undefined), null, JsExtendedAttributes.Replaceable);
         Binder.Attribute(realm, iface, "external", self => Out.Platform(realm, ((Window)self.Target).External), null, JsExtendedAttributes.Replaceable);
         Binder.Attribute(realm, iface, "onabort", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "abort"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "abort", value));
         Binder.Attribute(realm, iface, "onauxclick", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "auxclick"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "auxclick", value));
@@ -127,6 +142,19 @@ internal static class WindowJs
         Binder.Attribute(realm, iface, "onwebkitanimationstart", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "webkitanimationstart"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "webkitanimationstart", value));
         Binder.Attribute(realm, iface, "onwebkittransitionend", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "webkittransitionend"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "webkittransitionend", value));
         Binder.Attribute(realm, iface, "onwheel", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "wheel"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "wheel", value));
+        Binder.Attribute(realm, iface, "onpointerover", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "pointerover"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "pointerover", value));
+        Binder.Attribute(realm, iface, "onpointerenter", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "pointerenter"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "pointerenter", value));
+        Binder.Attribute(realm, iface, "onpointerdown", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "pointerdown"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "pointerdown", value));
+        Binder.Attribute(realm, iface, "onpointermove", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "pointermove"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "pointermove", value));
+        Binder.Attribute(realm, iface, "onpointerrawupdate", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "pointerrawupdate"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "pointerrawupdate", value));
+        Binder.Attribute(realm, iface, "onpointerup", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "pointerup"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "pointerup", value));
+        Binder.Attribute(realm, iface, "onpointercancel", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "pointercancel"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "pointercancel", value));
+        Binder.Attribute(realm, iface, "onpointerout", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "pointerout"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "pointerout", value));
+        Binder.Attribute(realm, iface, "onpointerleave", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "pointerleave"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "pointerleave", value));
+        Binder.Attribute(realm, iface, "ongotpointercapture", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "gotpointercapture"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "gotpointercapture", value));
+        Binder.Attribute(realm, iface, "onlostpointercapture", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "lostpointercapture"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "lostpointercapture", value));
+        Binder.Attribute(realm, iface, "onselectstart", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "selectstart"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "selectstart", value));
+        Binder.Attribute(realm, iface, "onselectionchange", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "selectionchange"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "selectionchange", value));
         Binder.Attribute(realm, iface, "onafterprint", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "afterprint"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "afterprint", value));
         Binder.Attribute(realm, iface, "onbeforeprint", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "beforeprint"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "beforeprint", value));
         Binder.Attribute(realm, iface, "onhashchange", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "hashchange"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "hashchange", value));
@@ -147,6 +175,9 @@ internal static class WindowJs
         Binder.Attribute(realm, iface, "origin", self => Out.Str(((Window)self.Target).Origin), null, JsExtendedAttributes.Replaceable);
         Binder.Attribute(realm, iface, "isSecureContext", self => Out.Bool(((Window)self.Target).IsSecureContext), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "crossOriginIsolated", self => Out.Bool(((Window)self.Target).CrossOriginIsolated), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "indexedDB", self => Out.Platform(realm, ((Window)self.Target).IndexedDB), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "performance", self => Out.Platform(realm, ((Window)self.Target).Performance), null, JsExtendedAttributes.Replaceable);
+        Binder.Attribute(realm, iface, "crypto", self => Out.Platform(realm, ((Window)self.Target).Crypto), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "sessionStorage", self => Out.Platform(realm, ((Window)self.Target).SessionStorage), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "localStorage", self => Out.Platform(realm, ((Window)self.Target).LocalStorage), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "close", 0, (self, args) => Op_close(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
@@ -159,8 +190,19 @@ internal static class WindowJs
         Binder.Operation(realm, iface, "prompt", 0, (self, args) => Op_prompt(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "print", 0, (self, args) => Op_print(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "postMessage", 1, (self, args) => Op_postMessage(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "matchMedia", 1, (self, args) => Op_matchMedia(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "moveTo", 2, (self, args) => Op_moveTo(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "moveBy", 2, (self, args) => Op_moveBy(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "resizeTo", 2, (self, args) => Op_resizeTo(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "resizeBy", 2, (self, args) => Op_resizeBy(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "scroll", 0, (self, args) => Op_scroll(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, promise: true);
+        Binder.Operation(realm, iface, "scrollTo", 0, (self, args) => Op_scrollTo(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, promise: true);
+        Binder.Operation(realm, iface, "scrollBy", 0, (self, args) => Op_scrollBy(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, promise: true);
+        Binder.Operation(realm, iface, "getComputedStyle", 1, (self, args) => Op_getComputedStyle(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "fetchLater", 1, (self, args) => Op_fetchLater(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "captureEvents", 0, (self, args) => Op_captureEvents(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "releaseEvents", 0, (self, args) => Op_releaseEvents(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "getSelection", 0, (self, args) => Op_getSelection(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "reportError", 1, (self, args) => Op_reportError(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "btoa", 1, (self, args) => Op_btoa(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "atob", 1, (self, args) => Op_atob(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
@@ -170,6 +212,7 @@ internal static class WindowJs
         Binder.Operation(realm, iface, "clearInterval", 0, (self, args) => Op_clearInterval(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "queueMicrotask", 1, (self, args) => Op_queueMicrotask(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "structuredClone", 1, (self, args) => Op_structuredClone(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "fetch", 1, (self, args) => Op_fetch(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, promise: true);
         Binder.Operation(realm, iface, "requestAnimationFrame", 1, (self, args) => Op_requestAnimationFrame(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "cancelAnimationFrame", 1, (self, args) => Op_cancelAnimationFrame(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
@@ -272,25 +315,25 @@ internal static class WindowJs
         {
             case 0:
             {
-            return (target.Open() is { } x5 ? Out.Platform(realm, x5) : JsValue.Null);
+            return (target.Open() is { } x6 ? Out.Platform(realm, x6) : JsValue.Null);
             }
             case 1:
             {
             var a0 = new Arg(realm, "Window.Open", "Open(string url, string target, string features)", "url");
-            return (target.Open((args[0].IsUndefined ? "" : Conv.UsvString(a0, args[0]))) is { } x6 ? Out.Platform(realm, x6) : JsValue.Null);
+            return (target.Open((args[0].IsUndefined ? "" : Conv.UsvString(a0, args[0]))) is { } x7 ? Out.Platform(realm, x7) : JsValue.Null);
             }
             case 2:
             {
             var a0 = new Arg(realm, "Window.Open", "Open(string url, string target, string features)", "url");
             var a1 = new Arg(realm, "Window.Open", "Open(string url, string target, string features)", "target");
-            return (target.Open((args[0].IsUndefined ? "" : Conv.UsvString(a0, args[0])), (args[1].IsUndefined ? "_blank" : Conv.DomString(a1, args[1]))) is { } x7 ? Out.Platform(realm, x7) : JsValue.Null);
+            return (target.Open((args[0].IsUndefined ? "" : Conv.UsvString(a0, args[0])), (args[1].IsUndefined ? "_blank" : Conv.DomString(a1, args[1]))) is { } x8 ? Out.Platform(realm, x8) : JsValue.Null);
             }
             case 3:
             {
             var a0 = new Arg(realm, "Window.Open", "Open(string url, string target, string features)", "url");
             var a1 = new Arg(realm, "Window.Open", "Open(string url, string target, string features)", "target");
             var a2 = new Arg(realm, "Window.Open", "Open(string url, string target, string features)", "features");
-            return (target.Open((args[0].IsUndefined ? "" : Conv.UsvString(a0, args[0])), (args[1].IsUndefined ? "_blank" : Conv.DomString(a1, args[1])), (args[2].IsUndefined ? "" : Conv.NullToEmptyString(a2, args[2]))) is { } x8 ? Out.Platform(realm, x8) : JsValue.Null);
+            return (target.Open((args[0].IsUndefined ? "" : Conv.UsvString(a0, args[0])), (args[1].IsUndefined ? "_blank" : Conv.DomString(a1, args[1])), (args[2].IsUndefined ? "" : Conv.NullToEmptyString(a2, args[2]))) is { } x9 ? Out.Platform(realm, x9) : JsValue.Null);
             }
             default:
                 throw Binder.TooFew("Window.Open", "Open(string url, string target, string features)", 0, n);
@@ -350,18 +393,18 @@ internal static class WindowJs
         {
             case 0:
             {
-            return (target.Prompt() is { } x9 ? Out.Str(x9) : JsValue.Null);
+            return (target.Prompt() is { } x10 ? Out.Str(x10) : JsValue.Null);
             }
             case 1:
             {
             var a0 = new Arg(realm, "Window.Prompt", "Prompt(string message, string @default)", "message");
-            return (target.Prompt((args[0].IsUndefined ? "" : Conv.DomString(a0, args[0]))) is { } x10 ? Out.Str(x10) : JsValue.Null);
+            return (target.Prompt((args[0].IsUndefined ? "" : Conv.DomString(a0, args[0]))) is { } x11 ? Out.Str(x11) : JsValue.Null);
             }
             case 2:
             {
             var a0 = new Arg(realm, "Window.Prompt", "Prompt(string message, string @default)", "message");
             var a1 = new Arg(realm, "Window.Prompt", "Prompt(string message, string @default)", "default");
-            return (target.Prompt((args[0].IsUndefined ? "" : Conv.DomString(a0, args[0])), (args[1].IsUndefined ? "" : Conv.DomString(a1, args[1]))) is { } x11 ? Out.Str(x11) : JsValue.Null);
+            return (target.Prompt((args[0].IsUndefined ? "" : Conv.DomString(a0, args[0])), (args[1].IsUndefined ? "" : Conv.DomString(a1, args[1]))) is { } x12 ? Out.Str(x12) : JsValue.Null);
             }
             default:
                 throw Binder.TooFew("Window.Prompt", "Prompt(string message, string @default)", 0, n);
@@ -434,6 +477,233 @@ internal static class WindowJs
         }
     }
 
+    private static JsValue Op_matchMedia(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (Window)self!.Target;
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("Window.MatchMedia", "MatchMedia(string query)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "Window.MatchMedia", "MatchMedia(string query)", "query");
+            return Out.Platform(realm, target.MatchMedia(Conv.DomString(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("Window.MatchMedia", "MatchMedia(string query)", 1, n);
+        }
+    }
+
+    private static JsValue Op_moveTo(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (Window)self!.Target;
+        int n = args.Length;
+        if (n > 2) { n = 2; }
+        if (n < 2) { throw Binder.TooFew("Window.MoveTo", "MoveTo(int x, int y)", 2, n); }
+        switch (n)
+        {
+            case 2:
+            {
+            var a0 = new Arg(realm, "Window.MoveTo", "MoveTo(int x, int y)", "x");
+            var a1 = new Arg(realm, "Window.MoveTo", "MoveTo(int x, int y)", "y");
+            target.MoveTo(Conv.Long(a0, args[0]), Conv.Long(a1, args[1]));
+            return JsValue.Undefined;
+            }
+            default:
+                throw Binder.TooFew("Window.MoveTo", "MoveTo(int x, int y)", 2, n);
+        }
+    }
+
+    private static JsValue Op_moveBy(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (Window)self!.Target;
+        int n = args.Length;
+        if (n > 2) { n = 2; }
+        if (n < 2) { throw Binder.TooFew("Window.MoveBy", "MoveBy(int x, int y)", 2, n); }
+        switch (n)
+        {
+            case 2:
+            {
+            var a0 = new Arg(realm, "Window.MoveBy", "MoveBy(int x, int y)", "x");
+            var a1 = new Arg(realm, "Window.MoveBy", "MoveBy(int x, int y)", "y");
+            target.MoveBy(Conv.Long(a0, args[0]), Conv.Long(a1, args[1]));
+            return JsValue.Undefined;
+            }
+            default:
+                throw Binder.TooFew("Window.MoveBy", "MoveBy(int x, int y)", 2, n);
+        }
+    }
+
+    private static JsValue Op_resizeTo(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (Window)self!.Target;
+        int n = args.Length;
+        if (n > 2) { n = 2; }
+        if (n < 2) { throw Binder.TooFew("Window.ResizeTo", "ResizeTo(int width, int height)", 2, n); }
+        switch (n)
+        {
+            case 2:
+            {
+            var a0 = new Arg(realm, "Window.ResizeTo", "ResizeTo(int width, int height)", "width");
+            var a1 = new Arg(realm, "Window.ResizeTo", "ResizeTo(int width, int height)", "height");
+            target.ResizeTo(Conv.Long(a0, args[0]), Conv.Long(a1, args[1]));
+            return JsValue.Undefined;
+            }
+            default:
+                throw Binder.TooFew("Window.ResizeTo", "ResizeTo(int width, int height)", 2, n);
+        }
+    }
+
+    private static JsValue Op_resizeBy(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (Window)self!.Target;
+        int n = args.Length;
+        if (n > 2) { n = 2; }
+        if (n < 2) { throw Binder.TooFew("Window.ResizeBy", "ResizeBy(int x, int y)", 2, n); }
+        switch (n)
+        {
+            case 2:
+            {
+            var a0 = new Arg(realm, "Window.ResizeBy", "ResizeBy(int x, int y)", "x");
+            var a1 = new Arg(realm, "Window.ResizeBy", "ResizeBy(int x, int y)", "y");
+            target.ResizeBy(Conv.Long(a0, args[0]), Conv.Long(a1, args[1]));
+            return JsValue.Undefined;
+            }
+            default:
+                throw Binder.TooFew("Window.ResizeBy", "ResizeBy(int x, int y)", 2, n);
+        }
+    }
+
+    private static JsValue Op_scroll(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (Window)self!.Target;
+        int n = args.Length;
+        if (n > 2) { n = 2; }
+        switch (n)
+        {
+            case 0:
+            {
+            return Out.Promise(realm, target.Scroll_(), static (WebRealm r, global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult x) => global::RecursiveAI.OneWebRuntime.Cssom.ScrollResultJs.ToJs(r, x));
+            }
+            case 1:
+            {
+            var a0 = new Arg(realm, "Window.Scroll_", "Scroll_(global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptions? options)", "options");
+            return Out.Promise(realm, target.Scroll_((args[0].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptions?) : global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptionsJs.FromJs(a0, args[0]))), static (WebRealm r, global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult x) => global::RecursiveAI.OneWebRuntime.Cssom.ScrollResultJs.ToJs(r, x));
+            }
+            case 2:
+            {
+            var a0 = new Arg(realm, "Window.Scroll_", "Scroll_(double x, double y)", "x");
+            var a1 = new Arg(realm, "Window.Scroll_", "Scroll_(double x, double y)", "y");
+            return Out.Promise(realm, target.Scroll_(Conv.UnrestrictedDouble(a0, args[0]), Conv.UnrestrictedDouble(a1, args[1])), static (WebRealm r, global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult x) => global::RecursiveAI.OneWebRuntime.Cssom.ScrollResultJs.ToJs(r, x));
+            }
+            default:
+                throw Binder.TooFew("Window.Scroll_", "Scroll_(global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptions? options)", 0, n);
+        }
+    }
+
+    private static JsValue Op_scrollTo(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (Window)self!.Target;
+        int n = args.Length;
+        if (n > 2) { n = 2; }
+        switch (n)
+        {
+            case 0:
+            {
+            return Out.Promise(realm, target.ScrollTo(), static (WebRealm r, global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult x) => global::RecursiveAI.OneWebRuntime.Cssom.ScrollResultJs.ToJs(r, x));
+            }
+            case 1:
+            {
+            var a0 = new Arg(realm, "Window.ScrollTo", "ScrollTo(global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptions? options)", "options");
+            return Out.Promise(realm, target.ScrollTo((args[0].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptions?) : global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptionsJs.FromJs(a0, args[0]))), static (WebRealm r, global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult x) => global::RecursiveAI.OneWebRuntime.Cssom.ScrollResultJs.ToJs(r, x));
+            }
+            case 2:
+            {
+            var a0 = new Arg(realm, "Window.ScrollTo", "ScrollTo(double x, double y)", "x");
+            var a1 = new Arg(realm, "Window.ScrollTo", "ScrollTo(double x, double y)", "y");
+            return Out.Promise(realm, target.ScrollTo(Conv.UnrestrictedDouble(a0, args[0]), Conv.UnrestrictedDouble(a1, args[1])), static (WebRealm r, global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult x) => global::RecursiveAI.OneWebRuntime.Cssom.ScrollResultJs.ToJs(r, x));
+            }
+            default:
+                throw Binder.TooFew("Window.ScrollTo", "ScrollTo(global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptions? options)", 0, n);
+        }
+    }
+
+    private static JsValue Op_scrollBy(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (Window)self!.Target;
+        int n = args.Length;
+        if (n > 2) { n = 2; }
+        switch (n)
+        {
+            case 0:
+            {
+            return Out.Promise(realm, target.ScrollBy(), static (WebRealm r, global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult x) => global::RecursiveAI.OneWebRuntime.Cssom.ScrollResultJs.ToJs(r, x));
+            }
+            case 1:
+            {
+            var a0 = new Arg(realm, "Window.ScrollBy", "ScrollBy(global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptions? options)", "options");
+            return Out.Promise(realm, target.ScrollBy((args[0].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptions?) : global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptionsJs.FromJs(a0, args[0]))), static (WebRealm r, global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult x) => global::RecursiveAI.OneWebRuntime.Cssom.ScrollResultJs.ToJs(r, x));
+            }
+            case 2:
+            {
+            var a0 = new Arg(realm, "Window.ScrollBy", "ScrollBy(double x, double y)", "x");
+            var a1 = new Arg(realm, "Window.ScrollBy", "ScrollBy(double x, double y)", "y");
+            return Out.Promise(realm, target.ScrollBy(Conv.UnrestrictedDouble(a0, args[0]), Conv.UnrestrictedDouble(a1, args[1])), static (WebRealm r, global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult x) => global::RecursiveAI.OneWebRuntime.Cssom.ScrollResultJs.ToJs(r, x));
+            }
+            default:
+                throw Binder.TooFew("Window.ScrollBy", "ScrollBy(global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptions? options)", 0, n);
+        }
+    }
+
+    private static JsValue Op_getComputedStyle(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (Window)self!.Target;
+        int n = args.Length;
+        if (n > 2) { n = 2; }
+        if (n < 1) { throw Binder.TooFew("Window.GetComputedStyle", "GetComputedStyle(global::RecursiveAI.OneWebRuntime.Dom.Element elt, string? pseudoElt)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "Window.GetComputedStyle", "GetComputedStyle(global::RecursiveAI.OneWebRuntime.Dom.Element elt, string? pseudoElt)", "elt");
+            return Out.Platform(realm, target.GetComputedStyle(Conv.Interface<global::RecursiveAI.OneWebRuntime.Dom.Element>(a0, args[0], global::RecursiveAI.OneWebRuntime.Dom.ElementJs.Brand)));
+            }
+            case 2:
+            {
+            var a0 = new Arg(realm, "Window.GetComputedStyle", "GetComputedStyle(global::RecursiveAI.OneWebRuntime.Dom.Element elt, string? pseudoElt)", "elt");
+            var a1 = new Arg(realm, "Window.GetComputedStyle", "GetComputedStyle(global::RecursiveAI.OneWebRuntime.Dom.Element elt, string? pseudoElt)", "pseudoElt");
+            return Out.Platform(realm, target.GetComputedStyle(Conv.Interface<global::RecursiveAI.OneWebRuntime.Dom.Element>(a0, args[0], global::RecursiveAI.OneWebRuntime.Dom.ElementJs.Brand), (args[1].IsUndefined ? default(string?) : (args[1].IsNullish ? default(string?) : (string?)Conv.DomString(a1, args[1])))));
+            }
+            default:
+                throw Binder.TooFew("Window.GetComputedStyle", "GetComputedStyle(global::RecursiveAI.OneWebRuntime.Dom.Element elt, string? pseudoElt)", 1, n);
+        }
+    }
+
+    private static JsValue Op_fetchLater(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (Window)self!.Target;
+        int n = args.Length;
+        if (n > 2) { n = 2; }
+        if (n < 1) { throw Binder.TooFew("Window.FetchLater", "FetchLater(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input, global::RecursiveAI.OneWebRuntime.Fetch.DeferredRequestInit? init)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "Window.FetchLater", "FetchLater(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input, global::RecursiveAI.OneWebRuntime.Fetch.DeferredRequestInit? init)", "input");
+            return Out.Platform(realm, target.FetchLater(JsUnions.U4(a0, args[0])));
+            }
+            case 2:
+            {
+            var a0 = new Arg(realm, "Window.FetchLater", "FetchLater(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input, global::RecursiveAI.OneWebRuntime.Fetch.DeferredRequestInit? init)", "input");
+            var a1 = new Arg(realm, "Window.FetchLater", "FetchLater(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input, global::RecursiveAI.OneWebRuntime.Fetch.DeferredRequestInit? init)", "init");
+            return Out.Platform(realm, target.FetchLater(JsUnions.U4(a0, args[0]), (args[1].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Fetch.DeferredRequestInit?) : global::RecursiveAI.OneWebRuntime.Fetch.DeferredRequestInitJs.FromJs(a1, args[1]))));
+            }
+            default:
+                throw Binder.TooFew("Window.FetchLater", "FetchLater(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input, global::RecursiveAI.OneWebRuntime.Fetch.DeferredRequestInit? init)", 1, n);
+        }
+    }
+
     private static JsValue Op_captureEvents(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
     {
         var target = (Window)self!.Target;
@@ -465,6 +735,22 @@ internal static class WindowJs
             }
             default:
                 throw Binder.TooFew("Window.ReleaseEvents", "ReleaseEvents()", 0, n);
+        }
+    }
+
+    private static JsValue Op_getSelection(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (Window)self!.Target;
+        int n = args.Length;
+        if (n > 0) { n = 0; }
+        switch (n)
+        {
+            case 0:
+            {
+            return (target.GetSelection() is { } x13 ? Out.Platform(realm, x13) : JsValue.Null);
+            }
+            default:
+                throw Binder.TooFew("Window.GetSelection", "GetSelection()", 0, n);
         }
     }
 
@@ -533,7 +819,7 @@ internal static class WindowJs
             case 1:
             {
             var a0 = new Arg(realm, "Window.SetTimeout", "SetTimeout(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler, int timeout, params System.Collections.Generic.IReadOnlyList<object?> arguments)", "handler");
-            return Out.Number(target.SetTimeout(JsUnions.U2(a0, args[0])));
+            return Out.Number(target.SetTimeout(JsUnions.U3(a0, args[0])));
             }
             case 2:
             {
@@ -544,7 +830,7 @@ internal static class WindowJs
             {
                 rest.Add(Conv.Any(new Arg(realm, "Window.SetTimeout", "SetTimeout(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler, int timeout, params System.Collections.Generic.IReadOnlyList<object?> arguments)", "arguments").Item(i - 2), args[i]));
             }
-            return Out.Number(target.SetTimeout(JsUnions.U2(a0, args[0]), (args[1].IsUndefined ? (int)0 : Conv.Long(a1, args[1])), rest));
+            return Out.Number(target.SetTimeout(JsUnions.U3(a0, args[0]), (args[1].IsUndefined ? (int)0 : Conv.Long(a1, args[1])), rest));
             }
             case >= 3:
             {
@@ -555,7 +841,7 @@ internal static class WindowJs
             {
                 rest.Add(Conv.Any(new Arg(realm, "Window.SetTimeout", "SetTimeout(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler, int timeout, params System.Collections.Generic.IReadOnlyList<object?> arguments)", "arguments").Item(i - 2), args[i]));
             }
-            return Out.Number(target.SetTimeout(JsUnions.U2(a0, args[0]), (args[1].IsUndefined ? (int)0 : Conv.Long(a1, args[1])), rest));
+            return Out.Number(target.SetTimeout(JsUnions.U3(a0, args[0]), (args[1].IsUndefined ? (int)0 : Conv.Long(a1, args[1])), rest));
             }
             default:
                 throw Binder.TooFew("Window.SetTimeout", "SetTimeout(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler, int timeout, params System.Collections.Generic.IReadOnlyList<object?> arguments)", 1, n);
@@ -595,7 +881,7 @@ internal static class WindowJs
             case 1:
             {
             var a0 = new Arg(realm, "Window.SetInterval", "SetInterval(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler, int timeout, params System.Collections.Generic.IReadOnlyList<object?> arguments)", "handler");
-            return Out.Number(target.SetInterval(JsUnions.U2(a0, args[0])));
+            return Out.Number(target.SetInterval(JsUnions.U3(a0, args[0])));
             }
             case 2:
             {
@@ -606,7 +892,7 @@ internal static class WindowJs
             {
                 rest.Add(Conv.Any(new Arg(realm, "Window.SetInterval", "SetInterval(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler, int timeout, params System.Collections.Generic.IReadOnlyList<object?> arguments)", "arguments").Item(i - 2), args[i]));
             }
-            return Out.Number(target.SetInterval(JsUnions.U2(a0, args[0]), (args[1].IsUndefined ? (int)0 : Conv.Long(a1, args[1])), rest));
+            return Out.Number(target.SetInterval(JsUnions.U3(a0, args[0]), (args[1].IsUndefined ? (int)0 : Conv.Long(a1, args[1])), rest));
             }
             case >= 3:
             {
@@ -617,7 +903,7 @@ internal static class WindowJs
             {
                 rest.Add(Conv.Any(new Arg(realm, "Window.SetInterval", "SetInterval(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler, int timeout, params System.Collections.Generic.IReadOnlyList<object?> arguments)", "arguments").Item(i - 2), args[i]));
             }
-            return Out.Number(target.SetInterval(JsUnions.U2(a0, args[0]), (args[1].IsUndefined ? (int)0 : Conv.Long(a1, args[1])), rest));
+            return Out.Number(target.SetInterval(JsUnions.U3(a0, args[0]), (args[1].IsUndefined ? (int)0 : Conv.Long(a1, args[1])), rest));
             }
             default:
                 throw Binder.TooFew("Window.SetInterval", "SetInterval(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler, int timeout, params System.Collections.Generic.IReadOnlyList<object?> arguments)", 1, n);
@@ -687,6 +973,30 @@ internal static class WindowJs
             }
             default:
                 throw Binder.TooFew("Window.StructuredClone", "StructuredClone(object? value, StructuredSerializeOptions? options)", 1, n);
+        }
+    }
+
+    private static JsValue Op_fetch(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (Window)self!.Target;
+        int n = args.Length;
+        if (n > 2) { n = 2; }
+        if (n < 1) { throw Binder.TooFew("Window.Fetch", "Fetch(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input, global::RecursiveAI.OneWebRuntime.Fetch.RequestInit? init)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "Window.Fetch", "Fetch(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input, global::RecursiveAI.OneWebRuntime.Fetch.RequestInit? init)", "input");
+            return Out.Promise(realm, target.Fetch(JsUnions.U4(a0, args[0])), static (WebRealm r, global::RecursiveAI.OneWebRuntime.Fetch.Response x) => Out.Platform(r, x));
+            }
+            case 2:
+            {
+            var a0 = new Arg(realm, "Window.Fetch", "Fetch(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input, global::RecursiveAI.OneWebRuntime.Fetch.RequestInit? init)", "input");
+            var a1 = new Arg(realm, "Window.Fetch", "Fetch(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input, global::RecursiveAI.OneWebRuntime.Fetch.RequestInit? init)", "init");
+            return Out.Promise(realm, target.Fetch(JsUnions.U4(a0, args[0]), (args[1].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Fetch.RequestInit?) : global::RecursiveAI.OneWebRuntime.Fetch.RequestInitJs.FromJs(a1, args[1]))), static (WebRealm r, global::RecursiveAI.OneWebRuntime.Fetch.Response x) => Out.Platform(r, x));
+            }
+            default:
+                throw Binder.TooFew("Window.Fetch", "Fetch(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input, global::RecursiveAI.OneWebRuntime.Fetch.RequestInit? init)", 1, n);
         }
     }
 

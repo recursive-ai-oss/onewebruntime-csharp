@@ -25,7 +25,7 @@ internal static class DataTransferItemListJs
         });
         created = iface;
         Binder.Attribute(realm, iface, "length", self => Out.Number(((DataTransferItemList)self.Target).Length), null, JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "add", 2, (self, args) => Op_add(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "add", 1, (self, args) => Op_add(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "remove", 1, (self, args) => Op_remove(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "clear", 0, (self, args) => Op_clear(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
@@ -55,17 +55,22 @@ internal static class DataTransferItemListJs
         var target = (DataTransferItemList)self!.Target;
         int n = args.Length;
         if (n > 2) { n = 2; }
-        if (n < 2) { throw Binder.TooFew("DataTransferItemList.Add", "Add(string data, string type)", 2, n); }
+        if (n < 1) { throw Binder.TooFew("DataTransferItemList.Add", "Add(string data, string type)", 1, n); }
         switch (n)
         {
+            case 1:
+            {
+            var a0 = new Arg(realm, "DataTransferItemList.Add", "Add(global::RecursiveAI.OneWebRuntime.Files.File data)", "data");
+            return (target.Add(Conv.Interface<global::RecursiveAI.OneWebRuntime.Files.File>(a0, args[0], global::RecursiveAI.OneWebRuntime.Files.FileJs.Brand)) is { } x1 ? Out.Platform(realm, x1) : JsValue.Null);
+            }
             case 2:
             {
             var a0 = new Arg(realm, "DataTransferItemList.Add", "Add(string data, string type)", "data");
             var a1 = new Arg(realm, "DataTransferItemList.Add", "Add(string data, string type)", "type");
-            return (target.Add(Conv.DomString(a0, args[0]), Conv.DomString(a1, args[1])) is { } x1 ? Out.Platform(realm, x1) : JsValue.Null);
+            return (target.Add(Conv.DomString(a0, args[0]), Conv.DomString(a1, args[1])) is { } x2 ? Out.Platform(realm, x2) : JsValue.Null);
             }
             default:
-                throw Binder.TooFew("DataTransferItemList.Add", "Add(string data, string type)", 2, n);
+                throw Binder.TooFew("DataTransferItemList.Add", "Add(string data, string type)", 1, n);
         }
     }
 

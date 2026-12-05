@@ -10,9 +10,9 @@ namespace RecursiveAI.OneWebRuntime.Html;
 
 internal static class DragEventJs
 {
-    internal static readonly JsBrand Brand = new("DragEvent", null);
+    internal static readonly JsBrand Brand = new("DragEvent", global::RecursiveAI.OneWebRuntime.Events.MouseEventJs.Brand);
 
-    internal static readonly InterfaceBinding Binding = new(typeof(DragEvent), "DragEvent", Brand, null, Exposure.Window, Install);
+    internal static readonly InterfaceBinding Binding = new(typeof(DragEvent), "DragEvent", Brand, global::RecursiveAI.OneWebRuntime.Events.MouseEventJs.Binding, Exposure.Window, Install);
 
     private static JsInterface Install(WebRealm realm, JsInterface? parent)
     {

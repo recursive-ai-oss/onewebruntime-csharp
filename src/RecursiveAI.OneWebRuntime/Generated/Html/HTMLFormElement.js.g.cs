@@ -69,7 +69,7 @@ internal static class HTMLFormElementJs
         public override bool TryGetNamed(JsHostObject self, string name, out JsValue value)
         {
             var item = ((HTMLFormElement)self.Target)[name];
-            value = JsUnions.O6(realm, item);
+            value = JsUnions.O9(realm, item);
             if (value.IsNull)
             {
                 value = default;

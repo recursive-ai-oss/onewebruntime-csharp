@@ -77,6 +77,18 @@ public partial class WorkerGlobalScope : global::RecursiveAI.OneWebRuntime.Dom.E
     public virtual partial bool CrossOriginIsolated { get; }
     public virtual partial bool CrossOriginIsolated => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.CrossOriginIsolated");
 
+    /// <summary>The IDL attribute <c>indexedDB</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.IndexedDb.IDBFactory IndexedDB { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.IndexedDb.IDBFactory IndexedDB => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.IndexedDB");
+
+    /// <summary>The IDL attribute <c>performance</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Performance.Performance Performance { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.Performance.Performance Performance => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.Performance");
+
+    /// <summary>The IDL attribute <c>crypto</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Crypto.Crypto Crypto { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.Crypto.Crypto Crypto => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.Crypto");
+
     /// <summary>The IDL operation <c>importScripts</c>.</summary>
     public virtual partial void ImportScripts(params System.Collections.Generic.IReadOnlyList<string> urls);
     public virtual partial void ImportScripts(params System.Collections.Generic.IReadOnlyList<string> urls) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.ImportScripts");
@@ -117,6 +129,10 @@ public partial class WorkerGlobalScope : global::RecursiveAI.OneWebRuntime.Dom.E
     public virtual partial object? StructuredClone(object? value, StructuredSerializeOptions? options);
     public virtual partial object? StructuredClone(object? value, StructuredSerializeOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.StructuredClone");
 
+    /// <summary>The IDL operation <c>fetch</c>.</summary>
+    public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Fetch.Response> Fetch(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input, global::RecursiveAI.OneWebRuntime.Fetch.RequestInit? init);
+    public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Fetch.Response> Fetch(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input, global::RecursiveAI.OneWebRuntime.Fetch.RequestInit? init) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.Fetch");
+
     /// <summary>Overload of <c>importScripts</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void ImportScripts() => ImportScripts([]);
 
@@ -140,4 +156,7 @@ public partial class WorkerGlobalScope : global::RecursiveAI.OneWebRuntime.Dom.E
 
     /// <summary>Overload of <c>structuredClone</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public object? StructuredClone(object? value) => StructuredClone(value, default(StructuredSerializeOptions?));
+
+    /// <summary>Overload of <c>fetch</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Fetch.Response> Fetch(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input) => Fetch(input, default(global::RecursiveAI.OneWebRuntime.Fetch.RequestInit?));
 }

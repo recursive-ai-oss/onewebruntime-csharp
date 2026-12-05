@@ -13,18 +13,21 @@ internal static class WorkerOptionsJs
     internal static WorkerOptions FromJs(in Arg a, JsValue v)
     {
         Conv.CheckDictionary(a, v);
-        var m0 = Conv.Member(a, v, "name");
-        var m1 = Conv.Member(a, v, "type");
+        var m0 = Conv.Member(a, v, "credentials");
+        var m1 = Conv.Member(a, v, "name");
+        var m2 = Conv.Member(a, v, "type");
         return new WorkerOptions
         {
-            Name = m0.IsUndefined ? "" : Conv.DomString(a.Sub("name"), m0),
-            Type = m1.IsUndefined ? WorkerType.Classic : Conv.Enum<WorkerType>(a.Sub("type"), m1, WorkerTypeExtensions.TryParse, "WorkerType"),
+            Credentials = m0.IsUndefined ? global::RecursiveAI.OneWebRuntime.Fetch.RequestCredentials.SameOrigin : Conv.Enum<global::RecursiveAI.OneWebRuntime.Fetch.RequestCredentials>(a.Sub("credentials"), m0, global::RecursiveAI.OneWebRuntime.Fetch.RequestCredentialsExtensions.TryParse, "RequestCredentials"),
+            Name = m1.IsUndefined ? "" : Conv.DomString(a.Sub("name"), m1),
+            Type = m2.IsUndefined ? WorkerType.Classic : Conv.Enum<WorkerType>(a.Sub("type"), m2, WorkerTypeExtensions.TryParse, "WorkerType"),
         };
     }
 
     internal static JsValue ToJs(WebRealm realm, WorkerOptions value)
     {
         var obj = realm.Js.NewObject();
+        realm.Js.DefineData(obj, "credentials", Out.Str(global::RecursiveAI.OneWebRuntime.Fetch.RequestCredentialsExtensions.ToIdlString(value.Credentials)));
         realm.Js.DefineData(obj, "name", Out.Str(value.Name));
         realm.Js.DefineData(obj, "type", Out.Str(WorkerTypeExtensions.ToIdlString(value.Type)));
         return JsValue.FromObject(obj);

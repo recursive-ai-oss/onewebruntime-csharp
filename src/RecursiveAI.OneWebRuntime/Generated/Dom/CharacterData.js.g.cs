@@ -35,6 +35,9 @@ internal static class CharacterDataJs
         Binder.Operation(realm, iface, "beforeHTML", 1, (self, args) => Op_beforeHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "afterHTML", 1, (self, args) => Op_afterHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "replaceWithHTML", 1, (self, args) => Op_replaceWithHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "streamBeforeHTML", 0, (self, args) => Op_streamBeforeHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "streamAfterHTML", 0, (self, args) => Op_streamAfterHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "streamReplaceWithHTML", 0, (self, args) => Op_streamReplaceWithHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "before", 0, (self, args) => Op_before(realm, JsValue.Undefined, self, args), JsExtendedAttributes.Unscopable);
         Binder.Operation(realm, iface, "after", 0, (self, args) => Op_after(realm, JsValue.Undefined, self, args), JsExtendedAttributes.Unscopable);
         Binder.Operation(realm, iface, "replaceWith", 0, (self, args) => Op_replaceWith(realm, JsValue.Undefined, self, args), JsExtendedAttributes.Unscopable);
@@ -216,6 +219,69 @@ internal static class CharacterDataJs
             }
             default:
                 throw Binder.TooFew("CharacterData.ReplaceWithHTML", "ReplaceWithHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", 1, n);
+        }
+    }
+
+    private static JsValue Op_streamBeforeHTML(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (CharacterData)self!.Target;
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        switch (n)
+        {
+            case 0:
+            {
+            return Out.Platform(realm, target.StreamBeforeHTML());
+            }
+            case 1:
+            {
+            var a0 = new Arg(realm, "CharacterData.StreamBeforeHTML", "StreamBeforeHTML(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", "options");
+            return Out.Platform(realm, target.StreamBeforeHTML((args[0].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions?) : global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptionsJs.FromJs(a0, args[0]))));
+            }
+            default:
+                throw Binder.TooFew("CharacterData.StreamBeforeHTML", "StreamBeforeHTML(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", 0, n);
+        }
+    }
+
+    private static JsValue Op_streamAfterHTML(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (CharacterData)self!.Target;
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        switch (n)
+        {
+            case 0:
+            {
+            return Out.Platform(realm, target.StreamAfterHTML());
+            }
+            case 1:
+            {
+            var a0 = new Arg(realm, "CharacterData.StreamAfterHTML", "StreamAfterHTML(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", "options");
+            return Out.Platform(realm, target.StreamAfterHTML((args[0].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions?) : global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptionsJs.FromJs(a0, args[0]))));
+            }
+            default:
+                throw Binder.TooFew("CharacterData.StreamAfterHTML", "StreamAfterHTML(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", 0, n);
+        }
+    }
+
+    private static JsValue Op_streamReplaceWithHTML(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (CharacterData)self!.Target;
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        switch (n)
+        {
+            case 0:
+            {
+            return Out.Platform(realm, target.StreamReplaceWithHTML());
+            }
+            case 1:
+            {
+            var a0 = new Arg(realm, "CharacterData.StreamReplaceWithHTML", "StreamReplaceWithHTML(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", "options");
+            return Out.Platform(realm, target.StreamReplaceWithHTML((args[0].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions?) : global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptionsJs.FromJs(a0, args[0]))));
+            }
+            default:
+                throw Binder.TooFew("CharacterData.StreamReplaceWithHTML", "StreamReplaceWithHTML(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", 0, n);
         }
     }
 

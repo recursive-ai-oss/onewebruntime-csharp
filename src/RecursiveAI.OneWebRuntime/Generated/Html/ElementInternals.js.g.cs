@@ -30,10 +30,37 @@ internal static class ElementInternalsJs
         Binder.Attribute(realm, iface, "validationMessage", self => Out.Str(((ElementInternals)self.Target).ValidationMessage), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "labels", self => Out.Platform(realm, ((ElementInternals)self.Target).Labels), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "states", self => Out.Platform(realm, ((ElementInternals)self.Target).States), null, JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "setFormValue", 1, (self, args) => Op_setFormValue(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "setValidity", 0, (self, args) => Op_setValidity(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "checkValidity", 0, (self, args) => Op_checkValidity(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "reportValidity", 0, (self, args) => Op_reportValidity(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
+    }
+
+    private static JsValue Op_setFormValue(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (ElementInternals)self!.Target;
+        int n = args.Length;
+        if (n > 2) { n = 2; }
+        if (n < 1) { throw Binder.TooFew("ElementInternals.SetFormValue", "SetFormValue(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.File, string, global::RecursiveAI.OneWebRuntime.Fetch.FormData>? value, RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.File, string, global::RecursiveAI.OneWebRuntime.Fetch.FormData>? state)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "ElementInternals.SetFormValue", "SetFormValue(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.File, string, global::RecursiveAI.OneWebRuntime.Fetch.FormData>? value, RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.File, string, global::RecursiveAI.OneWebRuntime.Fetch.FormData>? state)", "value");
+            target.SetFormValue((args[0].IsNullish ? default(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.File, string, global::RecursiveAI.OneWebRuntime.Fetch.FormData>?) : (RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.File, string, global::RecursiveAI.OneWebRuntime.Fetch.FormData>?)JsUnions.U5(a0, args[0])));
+            return JsValue.Undefined;
+            }
+            case 2:
+            {
+            var a0 = new Arg(realm, "ElementInternals.SetFormValue", "SetFormValue(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.File, string, global::RecursiveAI.OneWebRuntime.Fetch.FormData>? value, RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.File, string, global::RecursiveAI.OneWebRuntime.Fetch.FormData>? state)", "value");
+            var a1 = new Arg(realm, "ElementInternals.SetFormValue", "SetFormValue(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.File, string, global::RecursiveAI.OneWebRuntime.Fetch.FormData>? value, RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.File, string, global::RecursiveAI.OneWebRuntime.Fetch.FormData>? state)", "state");
+            target.SetFormValue((args[0].IsNullish ? default(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.File, string, global::RecursiveAI.OneWebRuntime.Fetch.FormData>?) : (RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.File, string, global::RecursiveAI.OneWebRuntime.Fetch.FormData>?)JsUnions.U5(a0, args[0])), (args[1].IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.File, string, global::RecursiveAI.OneWebRuntime.Fetch.FormData>?) : (args[1].IsNullish ? default(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.File, string, global::RecursiveAI.OneWebRuntime.Fetch.FormData>?) : (RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.File, string, global::RecursiveAI.OneWebRuntime.Fetch.FormData>?)JsUnions.U5(a1, args[1]))));
+            return JsValue.Undefined;
+            }
+            default:
+                throw Binder.TooFew("ElementInternals.SetFormValue", "SetFormValue(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.File, string, global::RecursiveAI.OneWebRuntime.Fetch.FormData>? value, RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.File, string, global::RecursiveAI.OneWebRuntime.Fetch.FormData>? state)", 1, n);
+        }
     }
 
     private static JsValue Op_setValidity(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)

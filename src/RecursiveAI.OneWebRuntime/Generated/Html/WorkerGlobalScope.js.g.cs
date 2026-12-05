@@ -34,6 +34,9 @@ internal static class WorkerGlobalScopeJs
         Binder.Attribute(realm, iface, "origin", self => Out.Str(((WorkerGlobalScope)self.Target).Origin), null, JsExtendedAttributes.Replaceable);
         Binder.Attribute(realm, iface, "isSecureContext", self => Out.Bool(((WorkerGlobalScope)self.Target).IsSecureContext), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "crossOriginIsolated", self => Out.Bool(((WorkerGlobalScope)self.Target).CrossOriginIsolated), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "indexedDB", self => Out.Platform(realm, ((WorkerGlobalScope)self.Target).IndexedDB), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "performance", self => Out.Platform(realm, ((WorkerGlobalScope)self.Target).Performance), null, JsExtendedAttributes.Replaceable);
+        Binder.Attribute(realm, iface, "crypto", self => Out.Platform(realm, ((WorkerGlobalScope)self.Target).Crypto), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "importScripts", 0, (self, args) => Op_importScripts(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "reportError", 1, (self, args) => Op_reportError(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "btoa", 1, (self, args) => Op_btoa(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
@@ -44,6 +47,7 @@ internal static class WorkerGlobalScopeJs
         Binder.Operation(realm, iface, "clearInterval", 0, (self, args) => Op_clearInterval(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "queueMicrotask", 1, (self, args) => Op_queueMicrotask(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "structuredClone", 1, (self, args) => Op_structuredClone(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "fetch", 1, (self, args) => Op_fetch(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, promise: true);
         return iface;
     }
 
@@ -143,7 +147,7 @@ internal static class WorkerGlobalScopeJs
             case 1:
             {
             var a0 = new Arg(realm, "WorkerGlobalScope.SetTimeout", "SetTimeout(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler, int timeout, params System.Collections.Generic.IReadOnlyList<object?> arguments)", "handler");
-            return Out.Number(target.SetTimeout(JsUnions.U2(a0, args[0])));
+            return Out.Number(target.SetTimeout(JsUnions.U3(a0, args[0])));
             }
             case 2:
             {
@@ -154,7 +158,7 @@ internal static class WorkerGlobalScopeJs
             {
                 rest.Add(Conv.Any(new Arg(realm, "WorkerGlobalScope.SetTimeout", "SetTimeout(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler, int timeout, params System.Collections.Generic.IReadOnlyList<object?> arguments)", "arguments").Item(i - 2), args[i]));
             }
-            return Out.Number(target.SetTimeout(JsUnions.U2(a0, args[0]), (args[1].IsUndefined ? (int)0 : Conv.Long(a1, args[1])), rest));
+            return Out.Number(target.SetTimeout(JsUnions.U3(a0, args[0]), (args[1].IsUndefined ? (int)0 : Conv.Long(a1, args[1])), rest));
             }
             case >= 3:
             {
@@ -165,7 +169,7 @@ internal static class WorkerGlobalScopeJs
             {
                 rest.Add(Conv.Any(new Arg(realm, "WorkerGlobalScope.SetTimeout", "SetTimeout(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler, int timeout, params System.Collections.Generic.IReadOnlyList<object?> arguments)", "arguments").Item(i - 2), args[i]));
             }
-            return Out.Number(target.SetTimeout(JsUnions.U2(a0, args[0]), (args[1].IsUndefined ? (int)0 : Conv.Long(a1, args[1])), rest));
+            return Out.Number(target.SetTimeout(JsUnions.U3(a0, args[0]), (args[1].IsUndefined ? (int)0 : Conv.Long(a1, args[1])), rest));
             }
             default:
                 throw Binder.TooFew("WorkerGlobalScope.SetTimeout", "SetTimeout(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler, int timeout, params System.Collections.Generic.IReadOnlyList<object?> arguments)", 1, n);
@@ -205,7 +209,7 @@ internal static class WorkerGlobalScopeJs
             case 1:
             {
             var a0 = new Arg(realm, "WorkerGlobalScope.SetInterval", "SetInterval(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler, int timeout, params System.Collections.Generic.IReadOnlyList<object?> arguments)", "handler");
-            return Out.Number(target.SetInterval(JsUnions.U2(a0, args[0])));
+            return Out.Number(target.SetInterval(JsUnions.U3(a0, args[0])));
             }
             case 2:
             {
@@ -216,7 +220,7 @@ internal static class WorkerGlobalScopeJs
             {
                 rest.Add(Conv.Any(new Arg(realm, "WorkerGlobalScope.SetInterval", "SetInterval(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler, int timeout, params System.Collections.Generic.IReadOnlyList<object?> arguments)", "arguments").Item(i - 2), args[i]));
             }
-            return Out.Number(target.SetInterval(JsUnions.U2(a0, args[0]), (args[1].IsUndefined ? (int)0 : Conv.Long(a1, args[1])), rest));
+            return Out.Number(target.SetInterval(JsUnions.U3(a0, args[0]), (args[1].IsUndefined ? (int)0 : Conv.Long(a1, args[1])), rest));
             }
             case >= 3:
             {
@@ -227,7 +231,7 @@ internal static class WorkerGlobalScopeJs
             {
                 rest.Add(Conv.Any(new Arg(realm, "WorkerGlobalScope.SetInterval", "SetInterval(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler, int timeout, params System.Collections.Generic.IReadOnlyList<object?> arguments)", "arguments").Item(i - 2), args[i]));
             }
-            return Out.Number(target.SetInterval(JsUnions.U2(a0, args[0]), (args[1].IsUndefined ? (int)0 : Conv.Long(a1, args[1])), rest));
+            return Out.Number(target.SetInterval(JsUnions.U3(a0, args[0]), (args[1].IsUndefined ? (int)0 : Conv.Long(a1, args[1])), rest));
             }
             default:
                 throw Binder.TooFew("WorkerGlobalScope.SetInterval", "SetInterval(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler, int timeout, params System.Collections.Generic.IReadOnlyList<object?> arguments)", 1, n);
@@ -297,6 +301,30 @@ internal static class WorkerGlobalScopeJs
             }
             default:
                 throw Binder.TooFew("WorkerGlobalScope.StructuredClone", "StructuredClone(object? value, StructuredSerializeOptions? options)", 1, n);
+        }
+    }
+
+    private static JsValue Op_fetch(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (WorkerGlobalScope)self!.Target;
+        int n = args.Length;
+        if (n > 2) { n = 2; }
+        if (n < 1) { throw Binder.TooFew("WorkerGlobalScope.Fetch", "Fetch(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input, global::RecursiveAI.OneWebRuntime.Fetch.RequestInit? init)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "WorkerGlobalScope.Fetch", "Fetch(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input, global::RecursiveAI.OneWebRuntime.Fetch.RequestInit? init)", "input");
+            return Out.Promise(realm, target.Fetch(JsUnions.U4(a0, args[0])), static (WebRealm r, global::RecursiveAI.OneWebRuntime.Fetch.Response x) => Out.Platform(r, x));
+            }
+            case 2:
+            {
+            var a0 = new Arg(realm, "WorkerGlobalScope.Fetch", "Fetch(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input, global::RecursiveAI.OneWebRuntime.Fetch.RequestInit? init)", "input");
+            var a1 = new Arg(realm, "WorkerGlobalScope.Fetch", "Fetch(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input, global::RecursiveAI.OneWebRuntime.Fetch.RequestInit? init)", "init");
+            return Out.Promise(realm, target.Fetch(JsUnions.U4(a0, args[0]), (args[1].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Fetch.RequestInit?) : global::RecursiveAI.OneWebRuntime.Fetch.RequestInitJs.FromJs(a1, args[1]))), static (WebRealm r, global::RecursiveAI.OneWebRuntime.Fetch.Response x) => Out.Platform(r, x));
+            }
+            default:
+                throw Binder.TooFew("WorkerGlobalScope.Fetch", "Fetch(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input, global::RecursiveAI.OneWebRuntime.Fetch.RequestInit? init)", 1, n);
         }
     }
 }

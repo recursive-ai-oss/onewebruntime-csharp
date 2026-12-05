@@ -162,6 +162,9 @@ public sealed class WebRealm
         return (T)adapter;
     }
 
+    /// <summary>The helper functions of <see cref="Bindings.Buffers"/>, made on first use.</summary>
+    internal JsValue[]? BufferHelpers { get; set; }
+
     /// <summary>The global <c>String</c> function, for the ToString conversions of Web IDL.</summary>
     internal JsValue StringFunction => _stringFunction.IsUndefined ? (_stringFunction = Js.Get(Js.Global, "String")) : _stringFunction;
 

@@ -10,9 +10,9 @@ namespace RecursiveAI.OneWebRuntime.Html;
 
 internal static class VisibilityStateEntryJs
 {
-    internal static readonly JsBrand Brand = new("VisibilityStateEntry", null);
+    internal static readonly JsBrand Brand = new("VisibilityStateEntry", global::RecursiveAI.OneWebRuntime.Performance.PerformanceEntryJs.Brand);
 
-    internal static readonly InterfaceBinding Binding = new(typeof(VisibilityStateEntry), "VisibilityStateEntry", Brand, null, Exposure.Window, Install);
+    internal static readonly InterfaceBinding Binding = new(typeof(VisibilityStateEntry), "VisibilityStateEntry", Brand, global::RecursiveAI.OneWebRuntime.Performance.PerformanceEntryJs.Binding, Exposure.Window, Install);
 
     private static JsInterface Install(WebRealm realm, JsInterface? parent)
     {
@@ -23,10 +23,6 @@ internal static class VisibilityStateEntryJs
             Parent = parent,
         });
         created = iface;
-        Binder.Attribute(realm, iface, "name", self => Out.Str(((VisibilityStateEntry)self.Target).Name), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "entryType", self => Out.Str(((VisibilityStateEntry)self.Target).EntryType), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "startTime", self => Out.Number(((VisibilityStateEntry)self.Target).StartTime), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "duration", self => Out.Number(((VisibilityStateEntry)self.Target).Duration), null, JsExtendedAttributes.None);
         return iface;
     }
 }

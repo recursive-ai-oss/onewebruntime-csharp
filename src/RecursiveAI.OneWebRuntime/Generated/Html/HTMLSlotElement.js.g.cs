@@ -84,7 +84,7 @@ internal static class HTMLSlotElementJs
             var rest = new System.Collections.Generic.List<RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Element, global::RecursiveAI.OneWebRuntime.Dom.Text>>();
             for (int i = 0; i < args.Length; i++)
             {
-                rest.Add(JsUnions.U9(new Arg(realm, "HTMLSlotElement.Assign", "Assign(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Element, global::RecursiveAI.OneWebRuntime.Dom.Text>> nodes)", "nodes").Item(i - 0), args[i]));
+                rest.Add(JsUnions.U12(new Arg(realm, "HTMLSlotElement.Assign", "Assign(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Element, global::RecursiveAI.OneWebRuntime.Dom.Text>> nodes)", "nodes").Item(i - 0), args[i]));
             }
             target.Assign(rest);
             return JsValue.Undefined;
@@ -94,7 +94,7 @@ internal static class HTMLSlotElementJs
             var rest = new System.Collections.Generic.List<RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Element, global::RecursiveAI.OneWebRuntime.Dom.Text>>();
             for (int i = 0; i < args.Length; i++)
             {
-                rest.Add(JsUnions.U9(new Arg(realm, "HTMLSlotElement.Assign", "Assign(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Element, global::RecursiveAI.OneWebRuntime.Dom.Text>> nodes)", "nodes").Item(i - 0), args[i]));
+                rest.Add(JsUnions.U12(new Arg(realm, "HTMLSlotElement.Assign", "Assign(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Element, global::RecursiveAI.OneWebRuntime.Dom.Text>> nodes)", "nodes").Item(i - 0), args[i]));
             }
             target.Assign(rest);
             return JsValue.Undefined;

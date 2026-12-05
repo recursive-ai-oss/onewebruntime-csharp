@@ -25,6 +25,7 @@ internal static class FormDataEventJs
             ConstructorLength = 2,
         });
         created = iface;
+        Binder.Attribute(realm, iface, "formData", self => Out.Platform(realm, ((FormDataEvent)self.Target).FormData), null, JsExtendedAttributes.None);
         return iface;
     }
 

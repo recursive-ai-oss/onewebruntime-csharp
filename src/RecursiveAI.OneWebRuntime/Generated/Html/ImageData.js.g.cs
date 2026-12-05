@@ -27,7 +27,7 @@ internal static class ImageDataJs
         created = iface;
         Binder.Attribute(realm, iface, "width", self => Out.Number(((ImageData)self.Target).Width), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "height", self => Out.Number(((ImageData)self.Target).Height), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "data", self => JsUnions.O11(realm, ((ImageData)self.Target).Data), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "data", self => JsUnions.O14(realm, ((ImageData)self.Target).Data), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "pixelFormat", self => Out.Str(ImageDataPixelFormatExtensions.ToIdlString(((ImageData)self.Target).PixelFormat)), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "colorSpace", self => Out.Str(PredefinedColorSpaceExtensions.ToIdlString(((ImageData)self.Target).ColorSpace)), null, JsExtendedAttributes.None);
         return iface;
@@ -55,7 +55,7 @@ internal static class ImageDataJs
                     {
             var a0 = new Arg(realm, "ImageData constructor", "ImageData(RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, System.Memory<System.Half>> data, uint sw, uint? sh, ImageDataSettings? settings)", "data");
             var a1 = new Arg(realm, "ImageData constructor", "ImageData(RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, System.Memory<System.Half>> data, uint sw, uint? sh, ImageDataSettings? settings)", "sw");
-            return JsValue.FromObject(iface.NewObject(new ImageData(JsUnions.U11(a0, args[0]), Conv.ULong(a1, args[1])), newTarget));
+            return JsValue.FromObject(iface.NewObject(new ImageData(JsUnions.U14(a0, args[0]), Conv.ULong(a1, args[1])), newTarget));
                     }
                     default:
                         throw new Arg(realm, "ImageData constructor", "ImageData(uint sw, uint sh, ImageDataSettings? settings)", "sw").Fail("a value of one of the overloaded types", args[0]);
@@ -77,7 +77,7 @@ internal static class ImageDataJs
             var a0 = new Arg(realm, "ImageData constructor", "ImageData(RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, System.Memory<System.Half>> data, uint sw, uint? sh, ImageDataSettings? settings)", "data");
             var a1 = new Arg(realm, "ImageData constructor", "ImageData(RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, System.Memory<System.Half>> data, uint sw, uint? sh, ImageDataSettings? settings)", "sw");
             var a2 = new Arg(realm, "ImageData constructor", "ImageData(RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, System.Memory<System.Half>> data, uint sw, uint? sh, ImageDataSettings? settings)", "sh");
-            return JsValue.FromObject(iface.NewObject(new ImageData(JsUnions.U11(a0, args[0]), Conv.ULong(a1, args[1]), (args[2].IsUndefined ? default(uint?) : Conv.ULong(a2, args[2]))), newTarget));
+            return JsValue.FromObject(iface.NewObject(new ImageData(JsUnions.U14(a0, args[0]), Conv.ULong(a1, args[1]), (args[2].IsUndefined ? default(uint?) : Conv.ULong(a2, args[2]))), newTarget));
                     }
                     default:
                         throw new Arg(realm, "ImageData constructor", "ImageData(uint sw, uint sh, ImageDataSettings? settings)", "sw").Fail("a value of one of the overloaded types", args[0]);
@@ -89,7 +89,7 @@ internal static class ImageDataJs
             var a1 = new Arg(realm, "ImageData constructor", "ImageData(RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, System.Memory<System.Half>> data, uint sw, uint? sh, ImageDataSettings? settings)", "sw");
             var a2 = new Arg(realm, "ImageData constructor", "ImageData(RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, System.Memory<System.Half>> data, uint sw, uint? sh, ImageDataSettings? settings)", "sh");
             var a3 = new Arg(realm, "ImageData constructor", "ImageData(RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, System.Memory<System.Half>> data, uint sw, uint? sh, ImageDataSettings? settings)", "settings");
-            return JsValue.FromObject(iface.NewObject(new ImageData(JsUnions.U11(a0, args[0]), Conv.ULong(a1, args[1]), (args[2].IsUndefined ? default(uint?) : Conv.ULong(a2, args[2])), (args[3].IsUndefined ? default(ImageDataSettings?) : ImageDataSettingsJs.FromJs(a3, args[3]))), newTarget));
+            return JsValue.FromObject(iface.NewObject(new ImageData(JsUnions.U14(a0, args[0]), Conv.ULong(a1, args[1]), (args[2].IsUndefined ? default(uint?) : Conv.ULong(a2, args[2])), (args[3].IsUndefined ? default(ImageDataSettings?) : ImageDataSettingsJs.FromJs(a3, args[3]))), newTarget));
             }
             default:
                 throw Binder.TooFew("ImageData constructor", "ImageData(uint sw, uint sh, ImageDataSettings? settings)", 2, n);

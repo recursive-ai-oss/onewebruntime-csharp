@@ -16,11 +16,13 @@ internal static class FormDataEventInitJs
         var m0 = Conv.Member(a, v, "bubbles");
         var m1 = Conv.Member(a, v, "cancelable");
         var m2 = Conv.Member(a, v, "composed");
+        var m3 = Conv.Member(a, v, "formData");
         return new FormDataEventInit
         {
             Bubbles = m0.IsUndefined ? false : Conv.Boolean(m0),
             Cancelable = m1.IsUndefined ? false : Conv.Boolean(m1),
             Composed = m2.IsUndefined ? false : Conv.Boolean(m2),
+            FormData = m3.IsUndefined ? throw a.Sub("formData").Missing("global::RecursiveAI.OneWebRuntime.Fetch.FormData") : Conv.Interface<global::RecursiveAI.OneWebRuntime.Fetch.FormData>(a.Sub("formData"), m3, global::RecursiveAI.OneWebRuntime.Fetch.FormDataJs.Brand),
         };
     }
 
@@ -30,6 +32,10 @@ internal static class FormDataEventInitJs
         realm.Js.DefineData(obj, "bubbles", Out.Bool(value.Bubbles));
         realm.Js.DefineData(obj, "cancelable", Out.Bool(value.Cancelable));
         realm.Js.DefineData(obj, "composed", Out.Bool(value.Composed));
+        if (value.FormData is { } m0)
+        {
+            realm.Js.DefineData(obj, "formData", Out.Platform(realm, m0));
+        }
         return JsValue.FromObject(obj);
     }
 }

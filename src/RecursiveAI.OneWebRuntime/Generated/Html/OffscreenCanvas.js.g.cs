@@ -30,6 +30,7 @@ internal static class OffscreenCanvasJs
         Binder.Attribute(realm, iface, "oncontextlost", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "contextlost"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "contextlost", value));
         Binder.Attribute(realm, iface, "oncontextrestored", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "contextrestored"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "contextrestored", value));
         Binder.Operation(realm, iface, "transferToImageBitmap", 0, (self, args) => Op_transferToImageBitmap(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "convertToBlob", 0, (self, args) => Op_convertToBlob(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, promise: true);
         return iface;
     }
 
@@ -65,6 +66,27 @@ internal static class OffscreenCanvasJs
             }
             default:
                 throw Binder.TooFew("OffscreenCanvas.TransferToImageBitmap", "TransferToImageBitmap()", 0, n);
+        }
+    }
+
+    private static JsValue Op_convertToBlob(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (OffscreenCanvas)self!.Target;
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        switch (n)
+        {
+            case 0:
+            {
+            return Out.Promise(realm, target.ConvertToBlob(), static (WebRealm r, global::RecursiveAI.OneWebRuntime.Files.Blob x) => Out.Platform(r, x));
+            }
+            case 1:
+            {
+            var a0 = new Arg(realm, "OffscreenCanvas.ConvertToBlob", "ConvertToBlob(ImageEncodeOptions? options)", "options");
+            return Out.Promise(realm, target.ConvertToBlob((args[0].IsUndefined ? default(ImageEncodeOptions?) : ImageEncodeOptionsJs.FromJs(a0, args[0]))), static (WebRealm r, global::RecursiveAI.OneWebRuntime.Files.Blob x) => Out.Platform(r, x));
+            }
+            default:
+                throw Binder.TooFew("OffscreenCanvas.ConvertToBlob", "ConvertToBlob(ImageEncodeOptions? options)", 0, n);
         }
     }
 }

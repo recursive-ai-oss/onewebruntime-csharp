@@ -25,6 +25,7 @@ internal static class Path2DJs
             ConstructorLength = 0,
         });
         created = iface;
+        Binder.Operation(realm, iface, "addPath", 1, (self, args) => Op_addPath(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "closePath", 0, (self, args) => Op_closePath(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "moveTo", 2, (self, args) => Op_moveTo(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "lineTo", 2, (self, args) => Op_lineTo(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
@@ -32,6 +33,7 @@ internal static class Path2DJs
         Binder.Operation(realm, iface, "bezierCurveTo", 6, (self, args) => Op_bezierCurveTo(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "arcTo", 5, (self, args) => Op_arcTo(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "rect", 4, (self, args) => Op_rect(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "roundRect", 4, (self, args) => Op_roundRect(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "arc", 5, (self, args) => Op_arc(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "ellipse", 7, (self, args) => Op_ellipse(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
@@ -51,10 +53,36 @@ internal static class Path2DJs
             case 1:
             {
             var a0 = new Arg(realm, "Path2D constructor", "Path2D(RecursiveAI.OneWebRuntime.Union<Path2D, string>? path)", "path");
-            return JsValue.FromObject(iface.NewObject(new Path2D((args[0].IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<Path2D, string>?) : JsUnions.U12(a0, args[0]))), newTarget));
+            return JsValue.FromObject(iface.NewObject(new Path2D((args[0].IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<Path2D, string>?) : JsUnions.U15(a0, args[0]))), newTarget));
             }
             default:
                 throw Binder.TooFew("Path2D constructor", "Path2D(RecursiveAI.OneWebRuntime.Union<Path2D, string>? path)", 0, n);
+        }
+    }
+
+    private static JsValue Op_addPath(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (Path2D)self!.Target;
+        int n = args.Length;
+        if (n > 2) { n = 2; }
+        if (n < 1) { throw Binder.TooFew("Path2D.AddPath", "AddPath(Path2D path, global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix2DInit? transform)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "Path2D.AddPath", "AddPath(Path2D path, global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix2DInit? transform)", "path");
+            target.AddPath(Conv.Interface<Path2D>(a0, args[0], Path2DJs.Brand));
+            return JsValue.Undefined;
+            }
+            case 2:
+            {
+            var a0 = new Arg(realm, "Path2D.AddPath", "AddPath(Path2D path, global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix2DInit? transform)", "path");
+            var a1 = new Arg(realm, "Path2D.AddPath", "AddPath(Path2D path, global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix2DInit? transform)", "transform");
+            target.AddPath(Conv.Interface<Path2D>(a0, args[0], Path2DJs.Brand), (args[1].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix2DInit?) : global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix2DInitJs.FromJs(a1, args[1])));
+            return JsValue.Undefined;
+            }
+            default:
+                throw Binder.TooFew("Path2D.AddPath", "AddPath(Path2D path, global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix2DInit? transform)", 1, n);
         }
     }
 
@@ -203,6 +231,38 @@ internal static class Path2DJs
             }
             default:
                 throw Binder.TooFew("Path2D.Rect", "Rect(double x, double y, double w, double h)", 4, n);
+        }
+    }
+
+    private static JsValue Op_roundRect(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (Path2D)self!.Target;
+        int n = args.Length;
+        if (n > 5) { n = 5; }
+        if (n < 4) { throw Binder.TooFew("Path2D.RoundRect", "RoundRect(double x, double y, double w, double h, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>> radii)", 4, n); }
+        switch (n)
+        {
+            case 4:
+            {
+            var a0 = new Arg(realm, "Path2D.RoundRect", "RoundRect(double x, double y, double w, double h, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>> radii)", "x");
+            var a1 = new Arg(realm, "Path2D.RoundRect", "RoundRect(double x, double y, double w, double h, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>> radii)", "y");
+            var a2 = new Arg(realm, "Path2D.RoundRect", "RoundRect(double x, double y, double w, double h, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>> radii)", "w");
+            var a3 = new Arg(realm, "Path2D.RoundRect", "RoundRect(double x, double y, double w, double h, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>> radii)", "h");
+            target.RoundRect(Conv.UnrestrictedDouble(a0, args[0]), Conv.UnrestrictedDouble(a1, args[1]), Conv.UnrestrictedDouble(a2, args[2]), Conv.UnrestrictedDouble(a3, args[3]));
+            return JsValue.Undefined;
+            }
+            case 5:
+            {
+            var a0 = new Arg(realm, "Path2D.RoundRect", "RoundRect(double x, double y, double w, double h, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>> radii)", "x");
+            var a1 = new Arg(realm, "Path2D.RoundRect", "RoundRect(double x, double y, double w, double h, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>> radii)", "y");
+            var a2 = new Arg(realm, "Path2D.RoundRect", "RoundRect(double x, double y, double w, double h, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>> radii)", "w");
+            var a3 = new Arg(realm, "Path2D.RoundRect", "RoundRect(double x, double y, double w, double h, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>> radii)", "h");
+            var a4 = new Arg(realm, "Path2D.RoundRect", "RoundRect(double x, double y, double w, double h, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>> radii)", "radii");
+            target.RoundRect(Conv.UnrestrictedDouble(a0, args[0]), Conv.UnrestrictedDouble(a1, args[1]), Conv.UnrestrictedDouble(a2, args[2]), Conv.UnrestrictedDouble(a3, args[3]), (args[4].IsUndefined ? new RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>>((double)0) : JsUnions.U2(a4, args[4])));
+            return JsValue.Undefined;
+            }
+            default:
+                throw Binder.TooFew("Path2D.RoundRect", "RoundRect(double x, double y, double w, double h, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>> radii)", 4, n);
         }
     }
 

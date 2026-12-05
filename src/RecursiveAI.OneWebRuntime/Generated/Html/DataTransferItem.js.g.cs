@@ -26,6 +26,7 @@ internal static class DataTransferItemJs
         Binder.Attribute(realm, iface, "kind", self => Out.Str(((DataTransferItem)self.Target).Kind), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "type", self => Out.Str(((DataTransferItem)self.Target).Type), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getAsString", 1, (self, args) => Op_getAsString(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "getAsFile", 0, (self, args) => Op_getAsFile(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
     }
 
@@ -45,6 +46,22 @@ internal static class DataTransferItemJs
             }
             default:
                 throw Binder.TooFew("DataTransferItem.GetAsString", "GetAsString(FunctionStringCallback? callback)", 1, n);
+        }
+    }
+
+    private static JsValue Op_getAsFile(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (DataTransferItem)self!.Target;
+        int n = args.Length;
+        if (n > 0) { n = 0; }
+        switch (n)
+        {
+            case 0:
+            {
+            return (target.GetAsFile() is { } x1 ? Out.Platform(realm, x1) : JsValue.Null);
+            }
+            default:
+                throw Binder.TooFew("DataTransferItem.GetAsFile", "GetAsFile()", 0, n);
         }
     }
 }

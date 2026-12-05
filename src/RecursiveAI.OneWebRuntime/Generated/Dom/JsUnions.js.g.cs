@@ -61,7 +61,24 @@ internal static class JsUnions
         return JsValue.Undefined;
     }
 
-    internal static RecursiveAI.OneWebRuntime.Union<string, ElementCreationOptions> U4(in Arg a, JsValue v)
+    internal static RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Html.HTMLScriptElement, global::RecursiveAI.OneWebRuntime.Svg.SVGScriptElement> U4(in Arg a, JsValue v)
+    {
+        switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Interface, global::RecursiveAI.OneWebRuntime.Html.HTMLScriptElementJs.Brand, false), new TypeTest(TypeKind.Interface, global::RecursiveAI.OneWebRuntime.Svg.SVGScriptElementJs.Brand, false)))
+        {
+            case 0: return new RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Html.HTMLScriptElement, global::RecursiveAI.OneWebRuntime.Svg.SVGScriptElement>((global::RecursiveAI.OneWebRuntime.Html.HTMLScriptElement)Conv.Interface<global::RecursiveAI.OneWebRuntime.Html.HTMLScriptElement>(a, v, global::RecursiveAI.OneWebRuntime.Html.HTMLScriptElementJs.Brand));
+            case 1: return new RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Html.HTMLScriptElement, global::RecursiveAI.OneWebRuntime.Svg.SVGScriptElement>((global::RecursiveAI.OneWebRuntime.Svg.SVGScriptElement)Conv.Interface<global::RecursiveAI.OneWebRuntime.Svg.SVGScriptElement>(a, v, global::RecursiveAI.OneWebRuntime.Svg.SVGScriptElementJs.Brand));
+            default: throw a.Fail("one of: HTMLScriptElement, SVGScriptElement", v);
+        }
+    }
+
+    internal static JsValue O4(WebRealm realm, RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Html.HTMLScriptElement, global::RecursiveAI.OneWebRuntime.Svg.SVGScriptElement> u)
+    {
+        if (u.Is1) { return Out.Platform(realm, u.As1()); }
+        if (u.Is2) { return Out.Platform(realm, u.As2()); }
+        return JsValue.Undefined;
+    }
+
+    internal static RecursiveAI.OneWebRuntime.Union<string, ElementCreationOptions> U5(in Arg a, JsValue v)
     {
         switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.String, null, false), new TypeTest(TypeKind.Dictionary, null, false)))
         {
@@ -71,14 +88,14 @@ internal static class JsUnions
         }
     }
 
-    internal static JsValue O4(WebRealm realm, RecursiveAI.OneWebRuntime.Union<string, ElementCreationOptions> u)
+    internal static JsValue O5(WebRealm realm, RecursiveAI.OneWebRuntime.Union<string, ElementCreationOptions> u)
     {
         if (u.Is1) { return Out.Str(u.As1()); }
         if (u.Is2) { return ElementCreationOptionsJs.ToJs(realm, u.As2()); }
         return JsValue.Undefined;
     }
 
-    internal static RecursiveAI.OneWebRuntime.Union<bool, ImportNodeOptions> U5(in Arg a, JsValue v)
+    internal static RecursiveAI.OneWebRuntime.Union<bool, ImportNodeOptions> U6(in Arg a, JsValue v)
     {
         switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Boolean, null, false), new TypeTest(TypeKind.Dictionary, null, false)))
         {
@@ -88,10 +105,44 @@ internal static class JsUnions
         }
     }
 
-    internal static JsValue O5(WebRealm realm, RecursiveAI.OneWebRuntime.Union<bool, ImportNodeOptions> u)
+    internal static JsValue O6(WebRealm realm, RecursiveAI.OneWebRuntime.Union<bool, ImportNodeOptions> u)
     {
         if (u.Is1) { return Out.Bool(u.As1()); }
         if (u.Is2) { return ImportNodeOptionsJs.ToJs(realm, u.As2()); }
+        return JsValue.Undefined;
+    }
+
+    internal static RecursiveAI.OneWebRuntime.Union<bool, global::RecursiveAI.OneWebRuntime.Cssom.ScrollIntoViewOptions> U7(in Arg a, JsValue v)
+    {
+        switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Boolean, null, false), new TypeTest(TypeKind.Dictionary, null, false)))
+        {
+            case 0: return new RecursiveAI.OneWebRuntime.Union<bool, global::RecursiveAI.OneWebRuntime.Cssom.ScrollIntoViewOptions>((bool)Conv.Boolean(v));
+            case 1: return new RecursiveAI.OneWebRuntime.Union<bool, global::RecursiveAI.OneWebRuntime.Cssom.ScrollIntoViewOptions>((global::RecursiveAI.OneWebRuntime.Cssom.ScrollIntoViewOptions)global::RecursiveAI.OneWebRuntime.Cssom.ScrollIntoViewOptionsJs.FromJs(a, v));
+            default: throw a.Fail("one of: boolean, ScrollIntoViewOptions", v);
+        }
+    }
+
+    internal static JsValue O7(WebRealm realm, RecursiveAI.OneWebRuntime.Union<bool, global::RecursiveAI.OneWebRuntime.Cssom.ScrollIntoViewOptions> u)
+    {
+        if (u.Is1) { return Out.Bool(u.As1()); }
+        if (u.Is2) { return global::RecursiveAI.OneWebRuntime.Cssom.ScrollIntoViewOptionsJs.ToJs(realm, u.As2()); }
+        return JsValue.Undefined;
+    }
+
+    internal static RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Animations.KeyframeAnimationOptions> U8(in Arg a, JsValue v)
+    {
+        switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Numeric, null, false), new TypeTest(TypeKind.Dictionary, null, false)))
+        {
+            case 0: return new RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Animations.KeyframeAnimationOptions>((double)Conv.UnrestrictedDouble(a, v));
+            case 1: return new RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Animations.KeyframeAnimationOptions>((global::RecursiveAI.OneWebRuntime.Animations.KeyframeAnimationOptions)global::RecursiveAI.OneWebRuntime.Animations.KeyframeAnimationOptionsJs.FromJs(a, v));
+            default: throw a.Fail("one of: unrestricted double, KeyframeAnimationOptions", v);
+        }
+    }
+
+    internal static JsValue O8(WebRealm realm, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Animations.KeyframeAnimationOptions> u)
+    {
+        if (u.Is1) { return Out.Number(u.As1()); }
+        if (u.Is2) { return global::RecursiveAI.OneWebRuntime.Animations.KeyframeAnimationOptionsJs.ToJs(realm, u.As2()); }
         return JsValue.Undefined;
     }
 

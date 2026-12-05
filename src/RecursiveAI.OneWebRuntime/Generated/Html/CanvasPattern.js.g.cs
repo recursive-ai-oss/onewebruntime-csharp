@@ -23,6 +23,30 @@ internal static class CanvasPatternJs
             Parent = parent,
         });
         created = iface;
+        Binder.Operation(realm, iface, "setTransform", 0, (self, args) => Op_setTransform(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
+    }
+
+    private static JsValue Op_setTransform(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (CanvasPattern)self!.Target;
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        switch (n)
+        {
+            case 0:
+            {
+            target.SetTransform();
+            return JsValue.Undefined;
+            }
+            case 1:
+            {
+            var a0 = new Arg(realm, "CanvasPattern.SetTransform", "SetTransform(global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix2DInit? transform)", "transform");
+            target.SetTransform((args[0].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix2DInit?) : global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix2DInitJs.FromJs(a0, args[0])));
+            return JsValue.Undefined;
+            }
+            default:
+                throw Binder.TooFew("CanvasPattern.SetTransform", "SetTransform(global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix2DInit? transform)", 0, n);
+        }
     }
 }

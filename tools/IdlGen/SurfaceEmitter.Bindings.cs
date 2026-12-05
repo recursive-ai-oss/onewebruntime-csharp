@@ -62,6 +62,7 @@ internal sealed partial class SurfaceEmitter
             "bigint" => ("BigInt", null),
             "any" => ("Any", null),
             "WindowProxy" => ("Interface", QualifyJs("Window") + ".Brand"),
+            _ when IdlModel.IsBufferName(n) => ("Buffer", null),
             _ when _model.Callbacks.ContainsKey(n) => ("CallbackFunction", null),
             _ when _model.Dictionaries.ContainsKey(n) => ("Dictionary", null),
             _ when _model.Interfaces.TryGetValue(n, out var i) => i.IsCallback ? ("CallbackInterface", null) : ("Interface", QualifyJs(n) + ".Brand"),
@@ -136,6 +137,7 @@ internal sealed partial class SurfaceEmitter
             case "ByteString": return "Conv.ByteString(" + a + ", " + v + ")";
             case "any" or "symbol": return "Conv.Any(" + a + ", " + v + ")";
             case "object": return "Conv.Object(" + a + ", " + v + ")";
+            case "ArrayBuffer" or "SharedArrayBuffer" or "ArrayBufferView" or "BufferSource" or "AllowSharedBufferSource" or "DataView": return "Buffers.ToBytes(" + a + ", " + v + ")";
             case "WindowProxy": return "Conv.Interface<" + Qualify("Window") + ">(" + a + ", " + v + ", " + QualifyJs("Window") + ".Brand)";
         }
         if (_model.Enums.ContainsKey(n))
@@ -323,6 +325,10 @@ internal sealed partial class SurfaceEmitter
         if (s_stringNames.Contains(n))
         {
             return "Out.Str(" + e + ")";
+        }
+        if (IdlModel.IsBufferName(n))
+        {
+            return "Buffers.FromBytes(" + realm + ", " + e + ", " + (n is "ArrayBufferView" or "DataView" ? "true" : "false") + ")";
         }
         if (n is "any" or "object" or "symbol")
         {

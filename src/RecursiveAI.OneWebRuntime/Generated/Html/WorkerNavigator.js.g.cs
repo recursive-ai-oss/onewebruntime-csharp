@@ -23,6 +23,7 @@ internal static class WorkerNavigatorJs
             Parent = parent,
         });
         created = iface;
+        Binder.Attribute(realm, iface, "permissions", self => Out.Platform(realm, ((WorkerNavigator)self.Target).Permissions), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "appCodeName", self => Out.Str(((WorkerNavigator)self.Target).AppCodeName), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "appName", self => Out.Str(((WorkerNavigator)self.Target).AppName), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "appVersion", self => Out.Str(((WorkerNavigator)self.Target).AppVersion), null, JsExtendedAttributes.None);
@@ -37,6 +38,7 @@ internal static class WorkerNavigatorJs
         Binder.Attribute(realm, iface, "languages", self => Out.Array(realm, ((WorkerNavigator)self.Target).Languages, static (WebRealm r, string x) => Out.Str(x)), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "onLine", self => Out.Bool(((WorkerNavigator)self.Target).OnLine), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "hardwareConcurrency", self => Out.Number(((WorkerNavigator)self.Target).HardwareConcurrency), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "storage", self => Out.Platform(realm, ((WorkerNavigator)self.Target).Storage), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "taintEnabled", 0, (self, args) => Op_taintEnabled(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
     }

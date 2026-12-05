@@ -19,13 +19,14 @@ internal static class NavigateEventInitJs
         var m3 = Conv.Member(a, v, "canIntercept");
         var m4 = Conv.Member(a, v, "destination");
         var m5 = Conv.Member(a, v, "downloadRequest");
-        var m6 = Conv.Member(a, v, "hasUAVisualTransition");
-        var m7 = Conv.Member(a, v, "hashChange");
-        var m8 = Conv.Member(a, v, "info");
-        var m9 = Conv.Member(a, v, "navigationType");
-        var m10 = Conv.Member(a, v, "signal");
-        var m11 = Conv.Member(a, v, "sourceElement");
-        var m12 = Conv.Member(a, v, "userInitiated");
+        var m6 = Conv.Member(a, v, "formData");
+        var m7 = Conv.Member(a, v, "hasUAVisualTransition");
+        var m8 = Conv.Member(a, v, "hashChange");
+        var m9 = Conv.Member(a, v, "info");
+        var m10 = Conv.Member(a, v, "navigationType");
+        var m11 = Conv.Member(a, v, "signal");
+        var m12 = Conv.Member(a, v, "sourceElement");
+        var m13 = Conv.Member(a, v, "userInitiated");
         return new NavigateEventInit
         {
             Bubbles = m0.IsUndefined ? false : Conv.Boolean(m0),
@@ -34,13 +35,14 @@ internal static class NavigateEventInitJs
             CanIntercept = m3.IsUndefined ? false : Conv.Boolean(m3),
             Destination = m4.IsUndefined ? throw a.Sub("destination").Missing("NavigationDestination") : Conv.Interface<NavigationDestination>(a.Sub("destination"), m4, NavigationDestinationJs.Brand),
             DownloadRequest = m5.IsUndefined ? null : (m5.IsNullish ? default(string?) : (string?)Conv.DomString(a.Sub("downloadRequest"), m5)),
-            HasUAVisualTransition = m6.IsUndefined ? false : Conv.Boolean(m6),
-            HashChange = m7.IsUndefined ? false : Conv.Boolean(m7),
-            Info = m8.IsUndefined ? default(object?) : Conv.Any(a.Sub("info"), m8),
-            NavigationType = m9.IsUndefined ? NavigationType.Push : Conv.Enum<NavigationType>(a.Sub("navigationType"), m9, NavigationTypeExtensions.TryParse, "NavigationType"),
-            Signal = m10.IsUndefined ? throw a.Sub("signal").Missing("global::RecursiveAI.OneWebRuntime.Dom.AbortSignal") : Conv.Interface<global::RecursiveAI.OneWebRuntime.Dom.AbortSignal>(a.Sub("signal"), m10, global::RecursiveAI.OneWebRuntime.Dom.AbortSignalJs.Brand),
-            SourceElement = m11.IsUndefined ? null : (m11.IsNullish ? default(global::RecursiveAI.OneWebRuntime.Dom.Element?) : (global::RecursiveAI.OneWebRuntime.Dom.Element?)Conv.Interface<global::RecursiveAI.OneWebRuntime.Dom.Element>(a.Sub("sourceElement"), m11, global::RecursiveAI.OneWebRuntime.Dom.ElementJs.Brand)),
-            UserInitiated = m12.IsUndefined ? false : Conv.Boolean(m12),
+            FormData = m6.IsUndefined ? null : (m6.IsNullish ? default(global::RecursiveAI.OneWebRuntime.Fetch.FormData?) : (global::RecursiveAI.OneWebRuntime.Fetch.FormData?)Conv.Interface<global::RecursiveAI.OneWebRuntime.Fetch.FormData>(a.Sub("formData"), m6, global::RecursiveAI.OneWebRuntime.Fetch.FormDataJs.Brand)),
+            HasUAVisualTransition = m7.IsUndefined ? false : Conv.Boolean(m7),
+            HashChange = m8.IsUndefined ? false : Conv.Boolean(m8),
+            Info = m9.IsUndefined ? default(object?) : Conv.Any(a.Sub("info"), m9),
+            NavigationType = m10.IsUndefined ? NavigationType.Push : Conv.Enum<NavigationType>(a.Sub("navigationType"), m10, NavigationTypeExtensions.TryParse, "NavigationType"),
+            Signal = m11.IsUndefined ? throw a.Sub("signal").Missing("global::RecursiveAI.OneWebRuntime.Dom.AbortSignal") : Conv.Interface<global::RecursiveAI.OneWebRuntime.Dom.AbortSignal>(a.Sub("signal"), m11, global::RecursiveAI.OneWebRuntime.Dom.AbortSignalJs.Brand),
+            SourceElement = m12.IsUndefined ? null : (m12.IsNullish ? default(global::RecursiveAI.OneWebRuntime.Dom.Element?) : (global::RecursiveAI.OneWebRuntime.Dom.Element?)Conv.Interface<global::RecursiveAI.OneWebRuntime.Dom.Element>(a.Sub("sourceElement"), m12, global::RecursiveAI.OneWebRuntime.Dom.ElementJs.Brand)),
+            UserInitiated = m13.IsUndefined ? false : Conv.Boolean(m13),
         };
     }
 
@@ -59,20 +61,24 @@ internal static class NavigateEventInitJs
         {
             realm.Js.DefineData(obj, "downloadRequest", Out.Str(m1));
         }
+        if (value.FormData is { } m2)
+        {
+            realm.Js.DefineData(obj, "formData", Out.Platform(realm, m2));
+        }
         realm.Js.DefineData(obj, "hasUAVisualTransition", Out.Bool(value.HasUAVisualTransition));
         realm.Js.DefineData(obj, "hashChange", Out.Bool(value.HashChange));
-        if (value.Info is { } m2)
+        if (value.Info is { } m3)
         {
-            realm.Js.DefineData(obj, "info", Out.Any(realm, m2));
+            realm.Js.DefineData(obj, "info", Out.Any(realm, m3));
         }
         realm.Js.DefineData(obj, "navigationType", Out.Str(NavigationTypeExtensions.ToIdlString(value.NavigationType)));
-        if (value.Signal is { } m3)
+        if (value.Signal is { } m4)
         {
-            realm.Js.DefineData(obj, "signal", Out.Platform(realm, m3));
+            realm.Js.DefineData(obj, "signal", Out.Platform(realm, m4));
         }
-        if (value.SourceElement is { } m4)
+        if (value.SourceElement is { } m5)
         {
-            realm.Js.DefineData(obj, "sourceElement", Out.Platform(realm, m4));
+            realm.Js.DefineData(obj, "sourceElement", Out.Platform(realm, m5));
         }
         realm.Js.DefineData(obj, "userInitiated", Out.Bool(value.UserInitiated));
         return JsValue.FromObject(obj);

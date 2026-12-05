@@ -28,6 +28,7 @@ public static class DomBindings
          NamedNodeMapJs.Binding,
          NodeIteratorJs.Binding,
          NodeListJs.Binding,
+         SelectionJs.Binding,
          TreeWalkerJs.Binding,
          XPathEvaluatorJs.Binding,
          XPathExpressionJs.Binding,

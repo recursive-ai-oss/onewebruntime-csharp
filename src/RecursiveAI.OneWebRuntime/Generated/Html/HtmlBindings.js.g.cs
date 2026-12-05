@@ -28,7 +28,6 @@ public static class HtmlBindings
          DataTransferJs.Binding,
          DataTransferItemJs.Binding,
          DataTransferItemListJs.Binding,
-         DragEventJs.Binding,
          ElementInternalsJs.Binding,
          ExternalJs.Binding,
          HTMLAllCollectionJs.Binding,
@@ -61,7 +60,6 @@ public static class HtmlBindings
          UserActivationJs.Binding,
          ValidityStateJs.Binding,
          VideoTrackJs.Binding,
-         VisibilityStateEntryJs.Binding,
          WorkerLocationJs.Binding,
          WorkerNavigatorJs.Binding,
          WorkletJs.Binding,
@@ -100,11 +98,13 @@ public static class HtmlBindings
          ToggleEventJs.Binding,
          TrackEventJs.Binding,
          VideoTrackListJs.Binding,
+         VisibilityStateEntryJs.Binding,
          WindowJs.Binding,
          WorkerJs.Binding,
          WorkerGlobalScopeJs.Binding,
          DedicatedWorkerGlobalScopeJs.Binding,
          SharedWorkerGlobalScopeJs.Binding,
+         DragEventJs.Binding,
          HTMLElementJs.Binding,
          HTMLAnchorElementJs.Binding,
          HTMLAreaElementJs.Binding,
@@ -177,7 +177,7 @@ public static class HtmlBindings
          HTMLUnknownElementJs.Binding,
          HTMLAudioElementJs.Binding,
          HTMLVideoElementJs.Binding],
-        [global::RecursiveAI.OneWebRuntime.Dom.DomBindings.Group],
+        [global::RecursiveAI.OneWebRuntime.Dom.DomBindings.Group, global::RecursiveAI.OneWebRuntime.Events.EventsBindings.Group, global::RecursiveAI.OneWebRuntime.Performance.PerformanceBindings.Group],
         InstallGlobals);
 
     private static void InstallGlobals(WebRealm realm)

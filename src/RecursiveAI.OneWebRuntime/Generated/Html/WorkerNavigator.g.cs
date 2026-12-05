@@ -18,6 +18,10 @@ public partial class WorkerNavigator : RecursiveAI.OneWebRuntime.PlatformObject
     {
     }
 
+    /// <summary>The IDL attribute <c>permissions</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Permissions.Permissions Permissions { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.Permissions.Permissions Permissions => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerNavigator.Permissions");
+
     /// <summary>The IDL attribute <c>appCodeName</c> (read-only).</summary>
     public virtual partial string AppCodeName { get; }
     public virtual partial string AppCodeName => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerNavigator.AppCodeName");
@@ -73,6 +77,10 @@ public partial class WorkerNavigator : RecursiveAI.OneWebRuntime.PlatformObject
     /// <summary>The IDL attribute <c>hardwareConcurrency</c> (read-only).</summary>
     public virtual partial ulong HardwareConcurrency { get; }
     public virtual partial ulong HardwareConcurrency => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerNavigator.HardwareConcurrency");
+
+    /// <summary>The IDL attribute <c>storage</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Storage.StorageManager Storage { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.Storage.StorageManager Storage => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerNavigator.Storage");
 
     /// <summary>The IDL operation <c>taintEnabled</c>.</summary>
     public virtual partial bool TaintEnabled();

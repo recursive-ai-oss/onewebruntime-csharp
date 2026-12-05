@@ -43,6 +43,7 @@ internal static class HTMLLinkElementJs
         Binder.Attribute(realm, iface, "charset", self => Out.Str(((HTMLLinkElement)self.Target).Charset), (self, value) => ((HTMLLinkElement)self.Target).Charset = Conv.DomString(new Arg(realm, "HTMLLinkElement.Charset", "Charset { set; }", "charset"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "rev", self => Out.Str(((HTMLLinkElement)self.Target).Rev), (self, value) => ((HTMLLinkElement)self.Target).Rev = Conv.DomString(new Arg(realm, "HTMLLinkElement.Rev", "Rev { set; }", "rev"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "target", self => Out.Str(((HTMLLinkElement)self.Target).Target), (self, value) => ((HTMLLinkElement)self.Target).Target = Conv.DomString(new Arg(realm, "HTMLLinkElement.Target", "Target { set; }", "target"), value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "sheet", self => (((HTMLLinkElement)self.Target).Sheet is { } x2 ? Out.Platform(realm, x2) : JsValue.Null), null, JsExtendedAttributes.None);
         return iface;
     }
 }

@@ -60,7 +60,8 @@ internal static class OffscreenCanvasRenderingContext2DJs
         Binder.Operation(realm, iface, "rotate", 1, (self, args) => Op_rotate(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "translate", 2, (self, args) => Op_translate(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "transform", 6, (self, args) => Op_transform(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "setTransform", 6, (self, args) => Op_setTransform(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "getTransform", 0, (self, args) => Op_getTransform(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "setTransform", 0, (self, args) => Op_setTransform(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "resetTransform", 0, (self, args) => Op_resetTransform(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "createLinearGradient", 4, (self, args) => Op_createLinearGradient(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "createRadialGradient", 6, (self, args) => Op_createRadialGradient(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
@@ -89,6 +90,7 @@ internal static class OffscreenCanvasRenderingContext2DJs
         Binder.Operation(realm, iface, "bezierCurveTo", 6, (self, args) => Op_bezierCurveTo(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "arcTo", 5, (self, args) => Op_arcTo(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "rect", 4, (self, args) => Op_rect(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "roundRect", 4, (self, args) => Op_roundRect(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "arc", 5, (self, args) => Op_arc(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "ellipse", 7, (self, args) => Op_ellipse(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
@@ -260,14 +262,40 @@ internal static class OffscreenCanvasRenderingContext2DJs
         }
     }
 
+    private static JsValue Op_getTransform(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (OffscreenCanvasRenderingContext2D)self!.Target;
+        int n = args.Length;
+        if (n > 0) { n = 0; }
+        switch (n)
+        {
+            case 0:
+            {
+            return Out.Platform(realm, target.GetTransform());
+            }
+            default:
+                throw Binder.TooFew("OffscreenCanvasRenderingContext2D.GetTransform", "GetTransform()", 0, n);
+        }
+    }
+
     private static JsValue Op_setTransform(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
     {
         var target = (OffscreenCanvasRenderingContext2D)self!.Target;
         int n = args.Length;
         if (n > 6) { n = 6; }
-        if (n < 6) { throw Binder.TooFew("OffscreenCanvasRenderingContext2D.SetTransform", "SetTransform(double a, double b, double c, double d, double e, double f)", 6, n); }
         switch (n)
         {
+            case 0:
+            {
+            target.SetTransform();
+            return JsValue.Undefined;
+            }
+            case 1:
+            {
+            var a0 = new Arg(realm, "OffscreenCanvasRenderingContext2D.SetTransform", "SetTransform(global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix2DInit? transform)", "transform");
+            target.SetTransform((args[0].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix2DInit?) : global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix2DInitJs.FromJs(a0, args[0])));
+            return JsValue.Undefined;
+            }
             case 6:
             {
             var a0 = new Arg(realm, "OffscreenCanvasRenderingContext2D.SetTransform", "SetTransform(double a, double b, double c, double d, double e, double f)", "a");
@@ -280,7 +308,7 @@ internal static class OffscreenCanvasRenderingContext2DJs
             return JsValue.Undefined;
             }
             default:
-                throw Binder.TooFew("OffscreenCanvasRenderingContext2D.SetTransform", "SetTransform(double a, double b, double c, double d, double e, double f)", 6, n);
+                throw Binder.TooFew("OffscreenCanvasRenderingContext2D.SetTransform", "SetTransform(double a, double b, double c, double d, double e, double f)", 0, n);
         }
     }
 
@@ -986,6 +1014,38 @@ internal static class OffscreenCanvasRenderingContext2DJs
             }
             default:
                 throw Binder.TooFew("OffscreenCanvasRenderingContext2D.Rect", "Rect(double x, double y, double w, double h)", 4, n);
+        }
+    }
+
+    private static JsValue Op_roundRect(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (OffscreenCanvasRenderingContext2D)self!.Target;
+        int n = args.Length;
+        if (n > 5) { n = 5; }
+        if (n < 4) { throw Binder.TooFew("OffscreenCanvasRenderingContext2D.RoundRect", "RoundRect(double x, double y, double w, double h, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>> radii)", 4, n); }
+        switch (n)
+        {
+            case 4:
+            {
+            var a0 = new Arg(realm, "OffscreenCanvasRenderingContext2D.RoundRect", "RoundRect(double x, double y, double w, double h, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>> radii)", "x");
+            var a1 = new Arg(realm, "OffscreenCanvasRenderingContext2D.RoundRect", "RoundRect(double x, double y, double w, double h, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>> radii)", "y");
+            var a2 = new Arg(realm, "OffscreenCanvasRenderingContext2D.RoundRect", "RoundRect(double x, double y, double w, double h, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>> radii)", "w");
+            var a3 = new Arg(realm, "OffscreenCanvasRenderingContext2D.RoundRect", "RoundRect(double x, double y, double w, double h, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>> radii)", "h");
+            target.RoundRect(Conv.UnrestrictedDouble(a0, args[0]), Conv.UnrestrictedDouble(a1, args[1]), Conv.UnrestrictedDouble(a2, args[2]), Conv.UnrestrictedDouble(a3, args[3]));
+            return JsValue.Undefined;
+            }
+            case 5:
+            {
+            var a0 = new Arg(realm, "OffscreenCanvasRenderingContext2D.RoundRect", "RoundRect(double x, double y, double w, double h, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>> radii)", "x");
+            var a1 = new Arg(realm, "OffscreenCanvasRenderingContext2D.RoundRect", "RoundRect(double x, double y, double w, double h, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>> radii)", "y");
+            var a2 = new Arg(realm, "OffscreenCanvasRenderingContext2D.RoundRect", "RoundRect(double x, double y, double w, double h, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>> radii)", "w");
+            var a3 = new Arg(realm, "OffscreenCanvasRenderingContext2D.RoundRect", "RoundRect(double x, double y, double w, double h, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>> radii)", "h");
+            var a4 = new Arg(realm, "OffscreenCanvasRenderingContext2D.RoundRect", "RoundRect(double x, double y, double w, double h, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>> radii)", "radii");
+            target.RoundRect(Conv.UnrestrictedDouble(a0, args[0]), Conv.UnrestrictedDouble(a1, args[1]), Conv.UnrestrictedDouble(a2, args[2]), Conv.UnrestrictedDouble(a3, args[3]), (args[4].IsUndefined ? new RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>>((double)0) : JsUnions.U2(a4, args[4])));
+            return JsValue.Undefined;
+            }
+            default:
+                throw Binder.TooFew("OffscreenCanvasRenderingContext2D.RoundRect", "RoundRect(double x, double y, double w, double h, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>> radii)", 4, n);
         }
     }
 

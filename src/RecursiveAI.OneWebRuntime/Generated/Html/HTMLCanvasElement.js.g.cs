@@ -27,6 +27,7 @@ internal static class HTMLCanvasElementJs
         Binder.Attribute(realm, iface, "width", self => Out.Number(((HTMLCanvasElement)self.Target).Width), (self, value) => ((HTMLCanvasElement)self.Target).Width = Conv.ULong(new Arg(realm, "HTMLCanvasElement.Width", "Width { set; }", "width"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "height", self => Out.Number(((HTMLCanvasElement)self.Target).Height), (self, value) => ((HTMLCanvasElement)self.Target).Height = Conv.ULong(new Arg(realm, "HTMLCanvasElement.Height", "Height { set; }", "height"), value), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "toDataURL", 0, (self, args) => Op_toDataURL(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "toBlob", 1, (self, args) => Op_toBlob(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "transferControlToOffscreen", 0, (self, args) => Op_transferControlToOffscreen(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
     }
@@ -55,6 +56,40 @@ internal static class HTMLCanvasElementJs
             }
             default:
                 throw Binder.TooFew("HTMLCanvasElement.ToDataURL", "ToDataURL(string type, object? quality)", 0, n);
+        }
+    }
+
+    private static JsValue Op_toBlob(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (HTMLCanvasElement)self!.Target;
+        int n = args.Length;
+        if (n > 3) { n = 3; }
+        if (n < 1) { throw Binder.TooFew("HTMLCanvasElement.ToBlob", "ToBlob(BlobCallback callback, string type, object? quality)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "HTMLCanvasElement.ToBlob", "ToBlob(BlobCallback callback, string type, object? quality)", "callback");
+            target.ToBlob(BlobCallbackJs.FromJs(a0, args[0], false)!);
+            return JsValue.Undefined;
+            }
+            case 2:
+            {
+            var a0 = new Arg(realm, "HTMLCanvasElement.ToBlob", "ToBlob(BlobCallback callback, string type, object? quality)", "callback");
+            var a1 = new Arg(realm, "HTMLCanvasElement.ToBlob", "ToBlob(BlobCallback callback, string type, object? quality)", "type");
+            target.ToBlob(BlobCallbackJs.FromJs(a0, args[0], false)!, (args[1].IsUndefined ? "image/png" : Conv.DomString(a1, args[1])));
+            return JsValue.Undefined;
+            }
+            case 3:
+            {
+            var a0 = new Arg(realm, "HTMLCanvasElement.ToBlob", "ToBlob(BlobCallback callback, string type, object? quality)", "callback");
+            var a1 = new Arg(realm, "HTMLCanvasElement.ToBlob", "ToBlob(BlobCallback callback, string type, object? quality)", "type");
+            var a2 = new Arg(realm, "HTMLCanvasElement.ToBlob", "ToBlob(BlobCallback callback, string type, object? quality)", "quality");
+            target.ToBlob(BlobCallbackJs.FromJs(a0, args[0], false)!, (args[1].IsUndefined ? "image/png" : Conv.DomString(a1, args[1])), (args[2].IsUndefined ? default(object?) : Conv.Any(a2, args[2])));
+            return JsValue.Undefined;
+            }
+            default:
+                throw Binder.TooFew("HTMLCanvasElement.ToBlob", "ToBlob(BlobCallback callback, string type, object? quality)", 1, n);
         }
     }
 

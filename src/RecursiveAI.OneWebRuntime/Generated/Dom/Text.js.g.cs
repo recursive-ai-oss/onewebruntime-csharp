@@ -28,6 +28,7 @@ internal static class TextJs
         Binder.Attribute(realm, iface, "wholeText", self => Out.Str(((Text)self.Target).WholeText), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "assignedSlot", self => (((Text)self.Target).AssignedSlot is { } x1 ? Out.Platform(realm, x1) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "splitText", 1, (self, args) => Op_splitText(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "getBoxQuads", 0, (self, args) => Op_getBoxQuads(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
     }
 
@@ -67,6 +68,27 @@ internal static class TextJs
             }
             default:
                 throw Binder.TooFew("Text.SplitText", "SplitText(uint offset)", 1, n);
+        }
+    }
+
+    private static JsValue Op_getBoxQuads(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (Text)self!.Target;
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        switch (n)
+        {
+            case 0:
+            {
+            return Out.Array(realm, target.GetBoxQuads(), static (WebRealm r, global::RecursiveAI.OneWebRuntime.Geometry.DOMQuad x) => Out.Platform(r, x));
+            }
+            case 1:
+            {
+            var a0 = new Arg(realm, "Text.GetBoxQuads", "GetBoxQuads(global::RecursiveAI.OneWebRuntime.Cssom.BoxQuadOptions? options)", "options");
+            return Out.Array(realm, target.GetBoxQuads((args[0].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Cssom.BoxQuadOptions?) : global::RecursiveAI.OneWebRuntime.Cssom.BoxQuadOptionsJs.FromJs(a0, args[0]))), static (WebRealm r, global::RecursiveAI.OneWebRuntime.Geometry.DOMQuad x) => Out.Platform(r, x));
+            }
+            default:
+                throw Binder.TooFew("Text.GetBoxQuads", "GetBoxQuads(global::RecursiveAI.OneWebRuntime.Cssom.BoxQuadOptions? options)", 0, n);
         }
     }
 }

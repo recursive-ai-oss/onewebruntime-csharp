@@ -25,16 +25,16 @@ internal static class SanitizerConfigJs
         var m9 = Conv.Member(a, v, "replaceWithChildrenElements");
         return new SanitizerConfig
         {
-            Attributes = m0.IsUndefined ? default(System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<string, SanitizerAttributeNamespace>>?) : (System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<string, SanitizerAttributeNamespace>>?)Conv.Sequence(a.Sub("attributes"), m0, static (Arg ea, JsValue ev) => JsUnions.U17(ea, ev)),
+            Attributes = m0.IsUndefined ? default(System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<string, SanitizerAttributeNamespace>>?) : (System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<string, SanitizerAttributeNamespace>>?)Conv.Sequence(a.Sub("attributes"), m0, static (Arg ea, JsValue ev) => JsUnions.U20(ea, ev)),
             Comments = m1.IsUndefined ? default(bool?) : (bool?)Conv.Boolean(m1),
             DataAttributes = m2.IsUndefined ? default(bool?) : (bool?)Conv.Boolean(m2),
-            Elements = m3.IsUndefined ? default(System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<string, SanitizerElementNamespaceWithAttributes>>?) : (System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<string, SanitizerElementNamespaceWithAttributes>>?)Conv.Sequence(a.Sub("elements"), m3, static (Arg ea, JsValue ev) => JsUnions.U14(ea, ev)),
+            Elements = m3.IsUndefined ? default(System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<string, SanitizerElementNamespaceWithAttributes>>?) : (System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<string, SanitizerElementNamespaceWithAttributes>>?)Conv.Sequence(a.Sub("elements"), m3, static (Arg ea, JsValue ev) => JsUnions.U17(ea, ev)),
             JavascriptURLs = m4.IsUndefined ? default(bool?) : (bool?)Conv.Boolean(m4),
-            ProcessingInstructions = m5.IsUndefined ? default(System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<string, SanitizerProcessingInstruction>>?) : (System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<string, SanitizerProcessingInstruction>>?)Conv.Sequence(a.Sub("processingInstructions"), m5, static (Arg ea, JsValue ev) => JsUnions.U16(ea, ev)),
-            RemoveAttributes = m6.IsUndefined ? default(System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<string, SanitizerAttributeNamespace>>?) : (System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<string, SanitizerAttributeNamespace>>?)Conv.Sequence(a.Sub("removeAttributes"), m6, static (Arg ea, JsValue ev) => JsUnions.U17(ea, ev)),
-            RemoveElements = m7.IsUndefined ? default(System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<string, SanitizerElementNamespace>>?) : (System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<string, SanitizerElementNamespace>>?)Conv.Sequence(a.Sub("removeElements"), m7, static (Arg ea, JsValue ev) => JsUnions.U15(ea, ev)),
-            RemoveProcessingInstructions = m8.IsUndefined ? default(System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<string, SanitizerProcessingInstruction>>?) : (System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<string, SanitizerProcessingInstruction>>?)Conv.Sequence(a.Sub("removeProcessingInstructions"), m8, static (Arg ea, JsValue ev) => JsUnions.U16(ea, ev)),
-            ReplaceWithChildrenElements = m9.IsUndefined ? default(System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<string, SanitizerElementNamespace>>?) : (System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<string, SanitizerElementNamespace>>?)Conv.Sequence(a.Sub("replaceWithChildrenElements"), m9, static (Arg ea, JsValue ev) => JsUnions.U15(ea, ev)),
+            ProcessingInstructions = m5.IsUndefined ? default(System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<string, SanitizerProcessingInstruction>>?) : (System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<string, SanitizerProcessingInstruction>>?)Conv.Sequence(a.Sub("processingInstructions"), m5, static (Arg ea, JsValue ev) => JsUnions.U19(ea, ev)),
+            RemoveAttributes = m6.IsUndefined ? default(System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<string, SanitizerAttributeNamespace>>?) : (System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<string, SanitizerAttributeNamespace>>?)Conv.Sequence(a.Sub("removeAttributes"), m6, static (Arg ea, JsValue ev) => JsUnions.U20(ea, ev)),
+            RemoveElements = m7.IsUndefined ? default(System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<string, SanitizerElementNamespace>>?) : (System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<string, SanitizerElementNamespace>>?)Conv.Sequence(a.Sub("removeElements"), m7, static (Arg ea, JsValue ev) => JsUnions.U18(ea, ev)),
+            RemoveProcessingInstructions = m8.IsUndefined ? default(System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<string, SanitizerProcessingInstruction>>?) : (System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<string, SanitizerProcessingInstruction>>?)Conv.Sequence(a.Sub("removeProcessingInstructions"), m8, static (Arg ea, JsValue ev) => JsUnions.U19(ea, ev)),
+            ReplaceWithChildrenElements = m9.IsUndefined ? default(System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<string, SanitizerElementNamespace>>?) : (System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<string, SanitizerElementNamespace>>?)Conv.Sequence(a.Sub("replaceWithChildrenElements"), m9, static (Arg ea, JsValue ev) => JsUnions.U18(ea, ev)),
         };
     }
 
@@ -43,7 +43,7 @@ internal static class SanitizerConfigJs
         var obj = realm.Js.NewObject();
         if (value.Attributes is { } m0)
         {
-            realm.Js.DefineData(obj, "attributes", Out.Array(realm, m0, static (WebRealm r, RecursiveAI.OneWebRuntime.Union<string, SanitizerAttributeNamespace> x) => JsUnions.O17(r, x)));
+            realm.Js.DefineData(obj, "attributes", Out.Array(realm, m0, static (WebRealm r, RecursiveAI.OneWebRuntime.Union<string, SanitizerAttributeNamespace> x) => JsUnions.O20(r, x)));
         }
         if (value.Comments is { } m1)
         {
@@ -55,7 +55,7 @@ internal static class SanitizerConfigJs
         }
         if (value.Elements is { } m3)
         {
-            realm.Js.DefineData(obj, "elements", Out.Array(realm, m3, static (WebRealm r, RecursiveAI.OneWebRuntime.Union<string, SanitizerElementNamespaceWithAttributes> x) => JsUnions.O14(r, x)));
+            realm.Js.DefineData(obj, "elements", Out.Array(realm, m3, static (WebRealm r, RecursiveAI.OneWebRuntime.Union<string, SanitizerElementNamespaceWithAttributes> x) => JsUnions.O17(r, x)));
         }
         if (value.JavascriptURLs is { } m4)
         {
@@ -63,23 +63,23 @@ internal static class SanitizerConfigJs
         }
         if (value.ProcessingInstructions is { } m5)
         {
-            realm.Js.DefineData(obj, "processingInstructions", Out.Array(realm, m5, static (WebRealm r, RecursiveAI.OneWebRuntime.Union<string, SanitizerProcessingInstruction> x) => JsUnions.O16(r, x)));
+            realm.Js.DefineData(obj, "processingInstructions", Out.Array(realm, m5, static (WebRealm r, RecursiveAI.OneWebRuntime.Union<string, SanitizerProcessingInstruction> x) => JsUnions.O19(r, x)));
         }
         if (value.RemoveAttributes is { } m6)
         {
-            realm.Js.DefineData(obj, "removeAttributes", Out.Array(realm, m6, static (WebRealm r, RecursiveAI.OneWebRuntime.Union<string, SanitizerAttributeNamespace> x) => JsUnions.O17(r, x)));
+            realm.Js.DefineData(obj, "removeAttributes", Out.Array(realm, m6, static (WebRealm r, RecursiveAI.OneWebRuntime.Union<string, SanitizerAttributeNamespace> x) => JsUnions.O20(r, x)));
         }
         if (value.RemoveElements is { } m7)
         {
-            realm.Js.DefineData(obj, "removeElements", Out.Array(realm, m7, static (WebRealm r, RecursiveAI.OneWebRuntime.Union<string, SanitizerElementNamespace> x) => JsUnions.O15(r, x)));
+            realm.Js.DefineData(obj, "removeElements", Out.Array(realm, m7, static (WebRealm r, RecursiveAI.OneWebRuntime.Union<string, SanitizerElementNamespace> x) => JsUnions.O18(r, x)));
         }
         if (value.RemoveProcessingInstructions is { } m8)
         {
-            realm.Js.DefineData(obj, "removeProcessingInstructions", Out.Array(realm, m8, static (WebRealm r, RecursiveAI.OneWebRuntime.Union<string, SanitizerProcessingInstruction> x) => JsUnions.O16(r, x)));
+            realm.Js.DefineData(obj, "removeProcessingInstructions", Out.Array(realm, m8, static (WebRealm r, RecursiveAI.OneWebRuntime.Union<string, SanitizerProcessingInstruction> x) => JsUnions.O19(r, x)));
         }
         if (value.ReplaceWithChildrenElements is { } m9)
         {
-            realm.Js.DefineData(obj, "replaceWithChildrenElements", Out.Array(realm, m9, static (WebRealm r, RecursiveAI.OneWebRuntime.Union<string, SanitizerElementNamespace> x) => JsUnions.O15(r, x)));
+            realm.Js.DefineData(obj, "replaceWithChildrenElements", Out.Array(realm, m9, static (WebRealm r, RecursiveAI.OneWebRuntime.Union<string, SanitizerElementNamespace> x) => JsUnions.O18(r, x)));
         }
         return JsValue.FromObject(obj);
     }

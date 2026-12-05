@@ -30,7 +30,7 @@ internal static class OnErrorEventHandlerNonNullJs
 
         return JsValue.FromObject(realm.Js.NewFunction("OnErrorEventHandlerNonNull", 1, (thisValue, args) =>
         {
-            return Out.Any(realm, value(JsUnions.U20(new Arg(realm, "OnErrorEventHandlerNonNull", "", "event"), (args.Length > 0 ? args[0] : JsValue.Undefined)), Conv.DomString(new Arg(realm, "OnErrorEventHandlerNonNull", "", "source"), (args.Length > 1 ? args[1] : JsValue.Undefined)), Conv.ULong(new Arg(realm, "OnErrorEventHandlerNonNull", "", "lineno"), (args.Length > 2 ? args[2] : JsValue.Undefined)), Conv.ULong(new Arg(realm, "OnErrorEventHandlerNonNull", "", "colno"), (args.Length > 3 ? args[3] : JsValue.Undefined)), Conv.Any(new Arg(realm, "OnErrorEventHandlerNonNull", "", "error"), (args.Length > 4 ? args[4] : JsValue.Undefined))));
+            return Out.Any(realm, value(JsUnions.U23(new Arg(realm, "OnErrorEventHandlerNonNull", "", "event"), (args.Length > 0 ? args[0] : JsValue.Undefined)), Conv.DomString(new Arg(realm, "OnErrorEventHandlerNonNull", "", "source"), (args.Length > 1 ? args[1] : JsValue.Undefined)), Conv.ULong(new Arg(realm, "OnErrorEventHandlerNonNull", "", "lineno"), (args.Length > 2 ? args[2] : JsValue.Undefined)), Conv.ULong(new Arg(realm, "OnErrorEventHandlerNonNull", "", "colno"), (args.Length > 3 ? args[3] : JsValue.Undefined)), Conv.Any(new Arg(realm, "OnErrorEventHandlerNonNull", "", "error"), (args.Length > 4 ? args[4] : JsValue.Undefined))));
         }));
     }
 
@@ -42,7 +42,7 @@ internal static class OnErrorEventHandlerNonNullJs
 
         public object? Invoke(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Event, string> @event, string? source, uint? lineno, uint? colno, object? error)
         {
-            var result = callback.Invoke(JsValue.Undefined, JsUnions.O20(realm, @event), (source is { } x1 ? Out.Str(x1) : JsValue.Null), (lineno is { } x2 ? Out.Number(x2) : JsValue.Null), (colno is { } x3 ? Out.Number(x3) : JsValue.Null), Out.Any(realm, error));
+            var result = callback.Invoke(JsValue.Undefined, JsUnions.O23(realm, @event), (source is { } x1 ? Out.Str(x1) : JsValue.Null), (lineno is { } x2 ? Out.Number(x2) : JsValue.Null), (colno is { } x3 ? Out.Number(x3) : JsValue.Null), Out.Any(realm, error));
             return Conv.Any(new Arg(realm, "OnErrorEventHandlerNonNull", "", "return value"), result);
         }
     }

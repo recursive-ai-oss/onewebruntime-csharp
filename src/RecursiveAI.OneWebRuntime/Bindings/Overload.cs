@@ -9,6 +9,7 @@ internal enum TypeKind
 {
     Any,
     Object,
+    Buffer,
     Interface,
     CallbackFunction,
     CallbackInterface,
@@ -57,6 +58,10 @@ internal static class Overload
                         return i;
                     }
                 }
+            }
+            if (First(candidates, TypeKind.Buffer) is var bf and >= 0 && Buffers.IsBufferSource(realm, v))
+            {
+                return bf;
             }
             if (JsRealm.IsCallable(v) && First(candidates, TypeKind.CallbackFunction) is var f and >= 0)
             {

@@ -140,7 +140,7 @@ internal sealed class IdlModel
     /// <summary>Follows typedefs until a non-typedef type, keeping nullability and the first type's extended attributes. Cycles stop after a fixed number of steps.</summary>
     public IdlType ResolveTypedefs(IdlType type)
     {
-        for (int guard = 0; guard < 32 && type.Kind == IdlTypeKind.Named && Typedefs.TryGetValue(type.Name, out var td); guard++)
+        for (int guard = 0; guard < 32 && type.Kind == IdlTypeKind.Named && !IsBufferName(type.Name) && Typedefs.TryGetValue(type.Name, out var td); guard++)
         {
             var target = td.Type;
             type = target with
@@ -151,6 +151,9 @@ internal sealed class IdlModel
         }
         return type;
     }
+
+    /// <summary>The buffer source names that stay whole instead of expanding to their typedef's list of typed arrays: C# sees one <c>Memory&lt;byte&gt;</c>.</summary>
+    public static bool IsBufferName(string name) => name is "ArrayBuffer" or "SharedArrayBuffer" or "ArrayBufferView" or "BufferSource" or "AllowSharedBufferSource" or "DataView";
 
     /// <summary>Whether <paramref name="name"/> is a built-in type or a name defined in this model.</summary>
     public bool IsKnownType(string name) =>
