@@ -47,6 +47,37 @@ internal sealed class CSharpWriter
             WriteDecl(d);
             Line();
         }
+        WriteElementRegistration(r, package);
+    }
+
+    // Tells the runtime which C# class stands for each tag and how to make each record class, so the element made from markup, createElement or a script constructor is
+    // the typed proxy itself (one object, two languages). A module initializer runs once when the assembly is first used; no reflection.
+    private void WriteElementRegistration(MappingResult r, string package)
+    {
+        var elements = r.Types.Where(t => t.Kind == CsKind.Element && t.Tag != null && !t.Abstract && t.TypeParams.Count == 0).OrderBy(t => t.Name, StringComparer.Ordinal).ToList();
+        var records = r.Types.Where(t => t.Kind == CsKind.Record && !t.Abstract && t.TypeParams.Count == 0).OrderBy(t => t.Name, StringComparer.Ordinal).ToList();
+        if (elements.Count == 0 && records.Count == 0) return;
+        var id = new StringBuilder();
+        foreach (char c in package) id.Append(char.IsLetterOrDigit(c) && c < 128 ? c : '_');
+        Line("/// <summary>Registers the custom element classes of " + Names.Xml(package) + " with the runtime.</summary>");
+        Line("internal static class OwrElementRegistration_" + id);
+        Line("{");
+        _indent++;
+        Line("#pragma warning disable CA2255 // Generated registration: runs when the assembly is first used, before any document asks for the element.");
+        Line("[global::System.Runtime.CompilerServices.ModuleInitializer]");
+        Line("#pragma warning restore CA2255");
+        Line("internal static void Register()");
+        Line("{");
+        _indent++;
+        foreach (var e in elements)
+            Line(P + ".JsElementRegistry.Register(" + Quote(e.Tag!) + ", static () => new " + e.Name + "());");
+        foreach (var rec in records)
+            Line(P + ".JsRecordFactory.Register<" + rec.Name + ">(static () => new " + rec.Name + "());");
+        _indent--;
+        Line("}");
+        _indent--;
+        Line("}");
+        Line();
     }
 
     private void WriteDecl(CsDecl d)

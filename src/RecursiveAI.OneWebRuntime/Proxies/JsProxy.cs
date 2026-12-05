@@ -64,6 +64,9 @@ public sealed class JsElementAttribute : Attribute
 /// <typeparam name="TDetail">The type of <c>detail</c>.</typeparam>
 public sealed class CustomEvent<TDetail> : JsProxy
 {
+    // Lets the host make this type from an event's script wrapper without reflection (see ScriptProxyHost.AddListener).
+    static CustomEvent() => Hosting.EventArgsFactory<CustomEvent<TDetail>>.Create = static handle => new CustomEvent<TDetail>(handle);
+
     /// <summary>Wraps the script event.</summary>
     public CustomEvent(JsHandle handle)
         : base(handle)

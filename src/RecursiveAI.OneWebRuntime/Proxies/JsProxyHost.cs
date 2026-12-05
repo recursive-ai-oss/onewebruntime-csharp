@@ -67,11 +67,15 @@ public abstract class JsProxyHost
     /// <summary>Calls a function value whose result is a promise.</summary>
     public abstract Task<object?> CallFunctionAsync(object target, object?[] args);
 
-    /// <summary>Subscribes a C# handler to a script event (DOM §2.7 <c>addEventListener</c>); the same delegate removes it again.</summary>
-    public abstract void AddListener(object target, string eventName, Delegate handler);
+    /// <summary>
+    /// Subscribes a C# handler to a script event (DOM §2.7 <c>addEventListener</c> on the platform object <paramref name="target"/>). The handler gets
+    /// the target as <c>sender</c> and the event as <typeparamref name="TArgs"/>: the platform <c>Event</c> object itself, or a generated
+    /// proxy such as <see cref="CustomEvent{TDetail}"/> over the event's script wrapper. The same delegate removes it again.
+    /// </summary>
+    public abstract void AddListener<TArgs>(object target, string eventName, EventHandler<TArgs> handler);
 
-    /// <summary>Removes a handler added by <see cref="AddListener"/>.</summary>
-    public abstract void RemoveListener(object target, string eventName, Delegate handler);
+    /// <summary>Removes a handler added by <see cref="AddListener{TArgs}"/>; a handler that was never added is ignored.</summary>
+    public abstract void RemoveListener<TArgs>(object target, string eventName, EventHandler<TArgs> handler);
 
     /// <summary>
     /// Converts a script result to the C# type a generated member declares. A script object becomes a proxy through

@@ -118,12 +118,12 @@ public static class JsBridge
     /// <summary>Subscribes a handler to a script event; a null handler does nothing.</summary>
     public static void AddListener<TArgs>(object target, string eventName, EventHandler<TArgs>? handler)
     {
-        if (handler is not null) H.AddListener(target, eventName, handler);
+        if (handler is not null) H.AddListener<TArgs>(target, eventName, handler);
     }
 
     /// <summary>Removes a handler; a null handler does nothing.</summary>
     public static void RemoveListener<TArgs>(object target, string eventName, EventHandler<TArgs>? handler)
     {
-        if (handler is not null) H.RemoveListener(target, eventName, handler);
+        if (handler is not null) H.RemoveListener<TArgs>(target, eventName, handler);
     }
 }

@@ -96,6 +96,8 @@ public sealed partial class ScriptingContext
         _scriptHost.PrintSink = text => Console.Log(text);
         InstallGlobals();
         InstallWebPlatform();
+        // Generated typed proxies reach script through this; the most recently created environment is the one they use.
+        Proxies.JsBridge.Host = new ScriptProxyHost(this);
         if (document is not null)
         {
             Loop.AddCommitParticipant(new DocumentCommitParticipant(document));

@@ -1,0 +1,40 @@
+{
+  "schemaVersion": "1.0.0",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "index.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "OwrCounterCard",
+          "tagName": "owr-counter-card",
+          "customElement": true,
+          "description": "A card with a title, a counter and two buttons.",
+          "superclass": { "name": "LitElement", "package": "lit" },
+          "attributes": [
+            { "name": "heading", "fieldName": "heading", "type": { "text": "string" } },
+            { "name": "count", "fieldName": "count", "type": { "text": "number" } },
+            { "name": "step", "fieldName": "step", "type": { "text": "number" } },
+            { "name": "theme", "fieldName": "theme", "type": { "text": "'light' | 'dark'" } }
+          ],
+          "members": [
+            { "kind": "field", "name": "heading", "type": { "text": "string" }, "attribute": "heading" },
+            { "kind": "field", "name": "count", "type": { "text": "number" }, "attribute": "count" },
+            { "kind": "field", "name": "step", "type": { "text": "number" }, "attribute": "step" },
+            { "kind": "field", "name": "theme", "type": { "text": "'light' | 'dark'" }, "attribute": "theme" },
+            { "kind": "method", "name": "increment", "parameters": [{ "name": "by", "optional": true, "type": { "text": "number" } }], "return": { "type": { "text": "number" } } },
+            { "kind": "method", "name": "reset", "return": { "type": { "text": "void" } } }
+          ],
+          "events": [{ "name": "count-change", "type": { "text": "CustomEvent<CountChange>" }, "description": "Fired after the count changed; `detail` has the old and new value." }],
+          "slots": [{ "name": "", "description": "The card's body." }, { "name": "title", "description": "The heading; the `heading` property is shown when the slot is empty." }],
+          "cssParts": [{ "name": "card", "description": "The card's box." }, { "name": "value", "description": "The element showing the count." }]
+        }
+      ],
+      "exports": [
+        { "kind": "js", "name": "OwrCounterCard", "declaration": { "name": "OwrCounterCard", "module": "index.js" } },
+        { "kind": "custom-element-definition", "name": "owr-counter-card", "declaration": { "name": "OwrCounterCard", "module": "index.js" } }
+      ]
+    }
+  ]
+}

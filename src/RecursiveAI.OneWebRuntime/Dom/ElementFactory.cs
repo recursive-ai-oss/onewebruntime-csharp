@@ -95,7 +95,8 @@ internal static class ElementFactory
             "track" => Html.HTMLTrackElement.NewHTMLTrackElement(),
             "ul" => Html.HTMLUListElement.NewHTMLUListElement(),
             "video" => Html.HTMLVideoElement.NewHTMLVideoElement(),
-            _ when n.LocalName.Contains('-', StringComparison.Ordinal) => Html.HTMLElement.NewHTMLElement(),
+            // A generated typed class for this custom element name, when the app has one (HTML 4.13: the object is an HTMLElement either way).
+            _ when n.LocalName.Contains('-', StringComparison.Ordinal) => Proxies.JsElementRegistry.TryCreate(n.LocalName, out Html.HTMLElement typed) ? typed : Html.HTMLElement.NewHTMLElement(),
             _ when KnownHtml.Contains(n.LocalName) => Html.HTMLElement.NewHTMLElement(),
             _ => Html.HTMLUnknownElement.NewHTMLUnknownElement(),
         };
