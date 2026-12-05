@@ -25,6 +25,8 @@ Paths are kept in device space, as the specification has it, and handed to the s
 The renderer has no public hook for a canvas bitmap yet, so `HeadlessPage.Capture` composites each canvas over the captured image
 (`CanvasOverlay`, marked as a workaround in the source and meant to go when the renderer paints canvas bitmaps itself).
 
+A OneApp window gets the same host: `OneAppWebRuntimeOptions.Canvas` (default an `OneImageCanvasHost`) is passed to `WebPageOptions.Canvas`, so canvas scripts run. The window does not draw the bitmaps either; `OneAppWebRuntime.PaintCanvases(frame, scale)` composites them into a frame from `AppWindow.CaptureRasterized` the way `CanvasOverlay` does for the headless page.
+
 ## Deviations and limits
 
 - `filter` is stored and serialized but not applied; `CanvasFilter` and layers (`beginLayer`/`endLayer`) do not exist.

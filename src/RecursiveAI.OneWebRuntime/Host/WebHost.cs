@@ -23,6 +23,12 @@ public sealed class WebHost
     /// <summary>The timer and frame source. Default: none; a host must supply one (or a <see cref="ManualClock"/>) before a page can use timers.</summary>
     public IScheduler? Scheduler { get; init; }
 
+    /// <summary>
+    /// The timer and frame source of worker threads. Default: a <see cref="SystemScheduler"/> over <see cref="Clock"/>, so workers wait in real time
+    /// beside a page whose own <see cref="Scheduler"/> is a manual one. A scheduler given here is called from every worker's thread and must be safe for that.
+    /// </summary>
+    public IScheduler? WorkerScheduler { get; init; }
+
     /// <summary>Where console output goes. Default <see cref="DiscardConsole"/>.</summary>
     public IConsoleSink Console { get; init; } = DiscardConsole.Instance;
 

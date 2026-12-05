@@ -96,6 +96,16 @@ internal sealed class ScriptProxyHost(ScriptingContext context) : JsProxyHost
                 return JsValue.FromObject(Js.NewFunction("callback", callback.Length, (_, args) => ToJs(callback.Invoke(this, args.ToArray()), false)));
             case Delegate d:
                 throw new NotSupportedException("A C# delegate (" + d.GetType().Name + ") cannot be passed to script by a proxy unless the generated member wraps it (ProxyCallback); subscribe with the generated event instead.");
+            case System.Collections.IDictionary map:
+            {
+                // A Dictionary<string, T> becomes a plain object, each value converted as an argument is.
+                var o = Js.NewObject();
+                foreach (System.Collections.DictionaryEntry entry in map)
+                {
+                    Js.Set(o, (string)entry.Key, ToJs(entry.Value, false));
+                }
+                return JsValue.FromObject(o);
+            }
             case IEnumerable sequence:
             {
                 var items = new List<JsValue>();

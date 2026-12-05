@@ -20,7 +20,6 @@ public partial class SharedWorker : global::RecursiveAI.OneWebRuntime.Dom.EventT
 
     /// <summary>The IDL attribute <c>port</c> (read-only).</summary>
     public virtual partial MessagePort Port { get; }
-    public virtual partial MessagePort Port => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SharedWorker.Port");
 
     /// <summary>Raised for the <c>error</c> event (the IDL attribute <c>onerror</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Error
@@ -36,10 +35,6 @@ public partial class SharedWorker : global::RecursiveAI.OneWebRuntime.Dom.EventT
     }
 
     private partial void Construct(string scriptURL, RecursiveAI.OneWebRuntime.Union<string, SharedWorkerOptions>? options);
-    private partial void Construct(string scriptURL, RecursiveAI.OneWebRuntime.Union<string, SharedWorkerOptions>? options)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SharedWorker constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public SharedWorker(string scriptURL) : this(scriptURL, default(RecursiveAI.OneWebRuntime.Union<string, SharedWorkerOptions>?))

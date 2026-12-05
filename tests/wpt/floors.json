@@ -346,9 +346,17 @@
       "filesFullyPassing": 20,
       "subtestsPassed": 224
     },
+    "webmessaging": {
+      "filesFullyPassing": 95,
+      "subtestsPassed": 207
+    },
     "webstorage": {
       "filesFullyPassing": 21,
       "subtestsPassed": 1247
+    },
+    "workers": {
+      "filesFullyPassing": 183,
+      "subtestsPassed": 481
     }
   },
   "known": {}

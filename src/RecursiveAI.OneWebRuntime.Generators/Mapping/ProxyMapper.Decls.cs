@@ -381,7 +381,60 @@ internal sealed partial class ProxyMapper
                 case TypeAliasDeclaration ta when ta.Type is ObjectType ot:
                     into.Add(new MemberSource { Members = ot.Members, Ctx = local });
                     break;
+                case TypeAliasDeclaration { Type: MappedType { Constraint: TypeOperator { Operator: "keyof", Type: TypeReference keyed }, NameType: null, Value: not null } mapped } alias when keyed.Name.Count == 1 && alias.TypeParameters.Any(p => p.Name == keyed.Name[0]):
+                    GatherMappedSources(alias, mapped, keyed.Name[0], d, args, ctx, local, into, depth);
+                    break;
             }
+        }
+    }
+
+    /// <summary>
+    /// Rule: an interface that extends <c>{ [P in keyof T]: V }</c> (Chart.js's <c>ScriptableAndArrayOptions&lt;Options, Context&gt;</c>) has the members of
+    /// <c>T</c>, each typed as <c>V</c> with <c>T[P]</c> replaced by the member's own type.
+    /// </summary>
+    private void GatherMappedSources(TypeAliasDeclaration alias, MappedType mapped, string subject, Declaration decl, List<TsType> args, TypeCtx callerCtx, TypeCtx local, List<MemberSource> into, int depth)
+    {
+        int index = alias.TypeParameters.FindIndex(p => p.Name == subject);
+        if (index < 0 || index >= args.Count || depth > 12) return;
+        // The arguments name the options type the way a use does: through Omit, Pick or Partial (shape-preserving) to an interface.
+        TsType subjectType = args[index];
+        for (int i = 0; i < 6 && subjectType is TypeReference wrapper && wrapper.Arguments.Count > 0 && ResolveTypeEntity(callerCtx.Scope, wrapper.Name) == null; i++) subjectType = wrapper.Arguments[0];
+        if (subjectType is not TypeReference target) return;
+        var sym = ResolveTypeEntity(callerCtx.Scope, target.Name);
+        if (sym == null) return;
+        var inner = new List<MemberSource>();
+        GatherSources(sym, target.Arguments, callerCtx, inner, depth + 1);
+        var env = new TypeCtx { Scope = decl.Scope, Hint = local.Hint, ThisType = local.ThisType, Depth = local.Depth };
+        for (int i = 0; i < alias.TypeParameters.Count; i++)
+            if (i != index) env.Env[alias.TypeParameters[i].Name] = i < args.Count ? MapType(args[i], callerCtx) : (alias.TypeParameters[i].Default != null ? MapType(alias.TypeParameters[i].Default, env) : Fb("missing type argument for '" + alias.Name + "'"));
+        var members = new List<Member>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var source in inner)
+            foreach (var m in source.Members)
+                if (m.Name != null && m.Kind == MemberKind.Property && m.Type != null && !m.Static && seen.Add(m.Name))
+                    members.Add(new Member { Kind = MemberKind.Property, Name = m.Name, Optional = m.Optional, ReadOnly = m.ReadOnly, Type = SubstituteIndexed(mapped.Value!, subject, mapped.ParameterName, m.Type), Doc = m.Doc, Line = m.Line });
+        if (members.Count > 0) into.Add(new MemberSource { Members = members, Ctx = env });
+    }
+
+    /// <summary>Replaces <c>subject[key]</c> in a type with <paramref name="replacement"/>.</summary>
+    private static TsType SubstituteIndexed(TsType t, string subject, string key, TsType replacement)
+    {
+        switch (t)
+        {
+            case IndexedAccessType { Object: TypeReference o, Index: TypeReference i } when o.Name.Count == 1 && o.Name[0] == subject && i.Name.Count == 1 && i.Name[0] == key:
+                return replacement;
+            case TypeReference r when r.Arguments.Count > 0:
+                return new TypeReference { Name = r.Name, Arguments = r.Arguments.Select(a => SubstituteIndexed(a, subject, key, replacement)).ToList() };
+            case UnionType u:
+                return new UnionType { Types = u.Types.Select(x => SubstituteIndexed(x, subject, key, replacement)).ToList() };
+            case IntersectionType x:
+                return new IntersectionType { Types = x.Types.Select(y => SubstituteIndexed(y, subject, key, replacement)).ToList() };
+            case ArrayType a:
+                return new ArrayType { Element = SubstituteIndexed(a.Element, subject, key, replacement) };
+            case TypeOperator op:
+                return new TypeOperator { Operator = op.Operator, Type = SubstituteIndexed(op.Type, subject, key, replacement) };
+            default:
+                return t;
         }
     }
 
@@ -455,6 +508,14 @@ internal sealed partial class ProxyMapper
                             AddProperty(decl, m.Name!, type, false, g == null ? false : st == null, m.Static, g?.Doc ?? st?.Doc, ctx, what, false);
                         }
                         else AddProperty(decl, m.Name!, m.Type, m.Optional, m.ReadOnly, m.Static, m.Doc, ctx, what, m.Optional);
+                        break;
+                    }
+                    case MemberKind.Method when decl.Kind == CsKind.Record && !m.Static && m.TypeParameters.Count == 0:
+                    {
+                        // Rule: a method of a record (an options object that script reads and calls: Chart.js's onClick) is a callback the caller
+                        // supplies, so it is a delegate property; a record has no script object whose method C# could call.
+                        var fn = new FunctionType { Parameters = m.Parameters, Return = m.Type };
+                        AddProperty(decl, m.Name!, fn, true, false, false, m.Doc, ctx, what, true);
                         break;
                     }
                     case MemberKind.Method:
