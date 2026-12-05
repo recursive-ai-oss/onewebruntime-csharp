@@ -63,7 +63,6 @@ public sealed class HeadlessPage : IDisposable
     private readonly ScriptingContext _context;
     private readonly OneRenderLayoutFactory _layout;
     private readonly ImageStore _images;
-    private readonly FontFaceSet _fonts = new();
     private readonly RecordingConsole? _recording;
     private double _lastFrameAt;
     private bool _frameOwed;
@@ -103,16 +102,7 @@ public sealed class HeadlessPage : IDisposable
         _context = new ScriptingContext(host, url, Document);
         // The layout provider is made on first use; the live page is the point of this host, so ask for it now.
         _ = _context.DocumentObject!.DocumentElement!.GetBoundingClientRect();
-        // The layout seam adds the resize, scroll, observer and layout steps; these two are the host's: animations on the host clock
-        // (HTML §8.1.7.3 "update animations and send events") and the end of the update.
-        _context.Loop.AddRenderingStep(new Step(RenderingStepKind.Animations, t => View.Advance(t)));
-        _context.Loop.AddRenderingStep(new Step(RenderingStepKind.Paint, _ =>
-        {
-            if (_loaded)
-            {
-                _fonts.MarkLoaded();
-            }
-        }));
+        // The layout seam adds every rendering step of the document: resize, scroll, animations on the host clock, observers, layout and the fonts checkpoint.
     }
 
     /// <summary>The address the document was loaded from.</summary>
@@ -137,7 +127,7 @@ public sealed class HeadlessPage : IDisposable
     public OneRenderLayoutProvider Layout => _layout.Current!;
 
     /// <summary>The page's <c>document.fonts</c> as far as the host reports it.</summary>
-    public FontFaceSet Fonts => _fonts;
+    public RecursiveAI.OneWebRuntime.Fonts.FontFaceSet Fonts => DomDocument.Fonts;
 
     /// <summary>Console messages written so far when the options named no sink; empty otherwise.</summary>
     public IReadOnlyList<ConsoleMessage> Console => _recording?.Messages ?? [];

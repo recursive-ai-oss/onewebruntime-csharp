@@ -12,4 +12,12 @@ public partial class ComputedEffectTiming : EffectTiming
     public double? Progress { get; init; }
     /// <summary>The dictionary member <c>currentIteration</c>.</summary>
     public double? CurrentIteration { get; init; }
+    /// <summary>The dictionary member <c>startTime</c>.</summary>
+    public double? StartTime { get; init; }
+    /// <summary>The dictionary member <c>endTime</c>.</summary>
+    public double? EndTime { get; init; }
+    /// <summary>The dictionary member <c>activeDuration</c>.</summary>
+    public double? ActiveDuration { get; init; }
+    /// <summary>The dictionary member <c>localTime</c>.</summary>
+    public double? LocalTime { get; init; }
 }

@@ -66,9 +66,10 @@ internal sealed class TypeMapper
 
     /// <summary>
     /// Trusted Types members of unions (<c>(TrustedHTML or DOMString)</c>): the union is the string type, since Trusted Types enforcement is not part of this
-    /// library's app tier and the string conversion of the bindings applies.
+    /// library's app tier and the string conversion of the bindings applies. The same rule drops <c>CSSNumericValue</c> from <c>CSSNumberish</c> and the
+    /// animation durations: Typed OM numeric values are not generated, so those members are plain numbers in milliseconds.
     /// </summary>
-    public static bool IsTrustedType(string name) => name is "TrustedHTML" or "TrustedScript" or "TrustedScriptURL";
+    public static bool IsTrustedType(string name) => name is "TrustedHTML" or "TrustedScript" or "TrustedScriptURL" or "CSSNumericValue";
 
     /// <summary>Whether <paramref name="name"/> is an IDL built-in type with a fixed C# mapping.</summary>
     public static bool IsBuiltin(string name) => s_primitives.ContainsKey(name);

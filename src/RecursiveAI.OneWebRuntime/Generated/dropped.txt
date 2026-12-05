@@ -1,4 +1,4 @@
-AnimationEventInit.animation: type CSSAnimation is outside the generated groups
+Animation.trigger: type AnimationTrigger is outside the generated groups
 BoxQuadOptions.relativeTo: type CSSPseudoElement is outside the generated groups
 CSSFontFaceDescriptors.ascent-override: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
 CSSFontFaceDescriptors.descent-override: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
@@ -35,16 +35,12 @@ CharacterData.replaceWithHTMLUnsafe: type TrustedHTMLParserOptions is outside th
 CharacterData.streamAfterHTMLUnsafe: type TrustedHTMLParserOptions is outside the generated groups
 CharacterData.streamBeforeHTMLUnsafe: type TrustedHTMLParserOptions is outside the generated groups
 CharacterData.streamReplaceWithHTMLUnsafe: type TrustedHTMLParserOptions is outside the generated groups
-ComputedEffectTiming.activeDuration: type CSSNumericValue is outside the generated groups
-ComputedEffectTiming.endTime: type CSSNumericValue is outside the generated groups
-ComputedEffectTiming.localTime: type CSSNumericValue is outside the generated groups
-ComputedEffectTiming.startTime: type CSSNumericValue is outside the generated groups
 Document.convertPointFromNode: type CSSPseudoElement is outside the generated groups
 Document.convertQuadFromNode: type CSSPseudoElement is outside the generated groups
 Document.convertRectFromNode: type CSSPseudoElement is outside the generated groups
 Document.onerror: handler type OnErrorEventHandler has no C# event
 Document.parseHTMLUnsafe: type TrustedHTMLParserOptions is outside the generated groups
-EffectTiming.duration: type CSSNumericValue is outside the generated groups
+EffectCallback: callback not emitted, type CSSPseudoElement is outside the generated groups
 Element.afterHTMLUnsafe: type TrustedHTMLParserOptions is outside the generated groups
 Element.appendHTMLUnsafe: type TrustedHTMLParserOptions is outside the generated groups
 Element.beforeHTMLUnsafe: type TrustedHTMLParserOptions is outside the generated groups
@@ -65,10 +61,9 @@ HTMLCanvasElement.getContext: type WebGLRenderingContext is outside the generate
 HTMLElement.onerror: handler type OnErrorEventHandler has no C# event
 HTMLFrameSetElement.onbeforeunload: handler type OnBeforeUnloadEventHandler has no C# event
 HTMLMediaElement.srcObject: type MediaStream is outside the generated groups
-KeyframeAnimationOptions.rangeEnd: type TimelineRangeOffset is outside the generated groups
-KeyframeAnimationOptions.rangeStart: type TimelineRangeOffset is outside the generated groups
+KeyframeAnimationOptions.rangeEnd: type CSSKeywordValue is outside the generated groups
+KeyframeAnimationOptions.rangeStart: type CSSKeywordValue is outside the generated groups
 KeyframeAnimationOptions.trigger: type AnimationTrigger is outside the generated groups
-KeyframeEffectOptions.iterationComposite: type IterationCompositeOperation is outside the generated groups
 MessageEvent.initMessageEvent: type ServiceWorker is outside the generated groups
 MessageEvent.source: type ServiceWorker is outside the generated groups
 MessageEventInit.source: type ServiceWorker is outside the generated groups
@@ -123,6 +118,7 @@ SharedWorkerOptions.sameSiteCookies: type SameSiteCookiesType is outside the gen
 Text.convertPointFromNode: type CSSPseudoElement is outside the generated groups
 Text.convertQuadFromNode: type CSSPseudoElement is outside the generated groups
 Text.convertRectFromNode: type CSSPseudoElement is outside the generated groups
+TimelineRangeOffset.offset: type CSSNumericValue is outside the generated groups
 UIEventInit.sourceCapabilities: type InputDeviceCapabilities is outside the generated groups
 URL.createObjectURL: type MediaSource is outside the generated groups
 Window.createImageBitmap: type VideoFrame is outside the generated groups

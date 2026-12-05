@@ -21,39 +21,30 @@ public partial class Animation : global::RecursiveAI.OneWebRuntime.Dom.EventTarg
 
     /// <summary>The IDL attribute <c>id</c>.</summary>
     public virtual partial string Id { get; set; }
-    public virtual partial string Id { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Animation.Id"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Animation.Id"); }
 
     /// <summary>The IDL attribute <c>effect</c>.</summary>
     public virtual partial AnimationEffect? Effect { get; set; }
-    public virtual partial AnimationEffect? Effect { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Animation.Effect"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Animation.Effect"); }
 
     /// <summary>The IDL attribute <c>timeline</c>.</summary>
     public virtual partial AnimationTimeline? Timeline { get; set; }
-    public virtual partial AnimationTimeline? Timeline { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Animation.Timeline"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Animation.Timeline"); }
 
     /// <summary>The IDL attribute <c>playbackRate</c>.</summary>
     public virtual partial double PlaybackRate { get; set; }
-    public virtual partial double PlaybackRate { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Animation.PlaybackRate"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Animation.PlaybackRate"); }
 
     /// <summary>The IDL attribute <c>playState</c> (read-only).</summary>
     public virtual partial AnimationPlayState PlayState { get; }
-    public virtual partial AnimationPlayState PlayState => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Animation.PlayState");
 
     /// <summary>The IDL attribute <c>replaceState</c> (read-only).</summary>
     public virtual partial AnimationReplaceState ReplaceState { get; }
-    public virtual partial AnimationReplaceState ReplaceState => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Animation.ReplaceState");
 
     /// <summary>The IDL attribute <c>pending</c> (read-only).</summary>
     public virtual partial bool Pending { get; }
-    public virtual partial bool Pending => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Animation.Pending");
 
     /// <summary>The IDL attribute <c>ready</c> (read-only).</summary>
     public virtual partial System.Threading.Tasks.Task<Animation> Ready { get; }
-    public virtual partial System.Threading.Tasks.Task<Animation> Ready => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Animation.Ready");
 
     /// <summary>The IDL attribute <c>finished</c> (read-only).</summary>
     public virtual partial System.Threading.Tasks.Task<Animation> Finished { get; }
-    public virtual partial System.Threading.Tasks.Task<Animation> Finished => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Animation.Finished");
 
     /// <summary>Raised for the <c>finish</c> event (the IDL attribute <c>onfinish</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? FinishEvent
@@ -76,33 +67,36 @@ public partial class Animation : global::RecursiveAI.OneWebRuntime.Dom.EventTarg
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "remove", value);
     }
 
+    /// <summary>The IDL attribute <c>startTime</c>.</summary>
+    public virtual partial double? StartTime { get; set; }
+
+    /// <summary>The IDL attribute <c>currentTime</c>.</summary>
+    public virtual partial double? CurrentTime { get; set; }
+
+    /// <summary>The IDL attribute <c>overallProgress</c> (read-only).</summary>
+    public virtual partial double? OverallProgress { get; }
+    public virtual partial double? OverallProgress => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Animation.OverallProgress");
+
     /// <summary>The IDL operation <c>cancel</c>.</summary>
     public virtual partial void Cancel();
-    public virtual partial void Cancel() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Animation.Cancel");
 
     /// <summary>The IDL operation <c>finish</c>.</summary>
     public virtual partial void Finish();
-    public virtual partial void Finish() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Animation.Finish");
 
     /// <summary>The IDL operation <c>play</c>.</summary>
     public virtual partial void Play();
-    public virtual partial void Play() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Animation.Play");
 
     /// <summary>The IDL operation <c>pause</c>.</summary>
     public virtual partial void Pause();
-    public virtual partial void Pause() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Animation.Pause");
 
     /// <summary>The IDL operation <c>updatePlaybackRate</c>.</summary>
     public virtual partial void UpdatePlaybackRate(double playbackRate);
-    public virtual partial void UpdatePlaybackRate(double playbackRate) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Animation.UpdatePlaybackRate");
 
     /// <summary>The IDL operation <c>reverse</c>.</summary>
     public virtual partial void Reverse();
-    public virtual partial void Reverse() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Animation.Reverse");
 
     /// <summary>The IDL operation <c>persist</c>.</summary>
     public virtual partial void Persist();
-    public virtual partial void Persist() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Animation.Persist");
 
     /// <summary>The IDL operation <c>commitStyles</c>.</summary>
     public void CommitStyles()
@@ -120,7 +114,6 @@ public partial class Animation : global::RecursiveAI.OneWebRuntime.Dom.EventTarg
 
     /// <summary>The behaviour of <c>CommitStyles</c>, called inside the custom element reactions bracket.</summary>
     protected virtual partial void CommitStylesCore();
-    protected virtual partial void CommitStylesCore() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Animation.CommitStyles");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public Animation(AnimationEffect? effect, AnimationTimeline? timeline) : this(default(RecursiveAI.OneWebRuntime.InheritanceToken))
@@ -129,10 +122,6 @@ public partial class Animation : global::RecursiveAI.OneWebRuntime.Dom.EventTarg
     }
 
     private partial void Construct(AnimationEffect? effect, AnimationTimeline? timeline);
-    private partial void Construct(AnimationEffect? effect, AnimationTimeline? timeline)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Animation constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public Animation() : this(null, default(AnimationTimeline?))

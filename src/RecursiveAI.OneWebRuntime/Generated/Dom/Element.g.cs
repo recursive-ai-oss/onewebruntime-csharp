@@ -778,11 +778,9 @@ public partial class Element : Node
 
     /// <summary>The IDL operation <c>animate</c>.</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Animations.Animation Animate(object? keyframes, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Animations.KeyframeAnimationOptions>? options);
-    public virtual partial global::RecursiveAI.OneWebRuntime.Animations.Animation Animate(object? keyframes, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Animations.KeyframeAnimationOptions>? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.Animate");
 
     /// <summary>The IDL operation <c>getAnimations</c>.</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Animations.Animation> GetAnimations(global::RecursiveAI.OneWebRuntime.Animations.GetAnimationsOptions? options);
-    public virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Animations.Animation> GetAnimations(global::RecursiveAI.OneWebRuntime.Animations.GetAnimationsOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.GetAnimations");
 
     /// <summary>Overload of <c>toggleAttribute</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public bool ToggleAttribute(string qualifiedName) => ToggleAttribute(qualifiedName, default(bool?));

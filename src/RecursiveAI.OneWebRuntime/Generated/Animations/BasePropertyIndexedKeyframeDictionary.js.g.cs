@@ -18,9 +18,9 @@ internal static class BasePropertyIndexedKeyframeJs
         var m2 = Conv.Member(a, v, "offset");
         return new BasePropertyIndexedKeyframe
         {
-            Composite = m0.IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<CompositeOperationOrAuto, System.Collections.Generic.IReadOnlyList<CompositeOperationOrAuto>>?) : (RecursiveAI.OneWebRuntime.Union<CompositeOperationOrAuto, System.Collections.Generic.IReadOnlyList<CompositeOperationOrAuto>>?)JsUnions.U2(a.Sub("composite"), m0),
-            Easing = m1.IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<string, System.Collections.Generic.IReadOnlyList<string>>?) : (RecursiveAI.OneWebRuntime.Union<string, System.Collections.Generic.IReadOnlyList<string>>?)JsUnions.U3(a.Sub("easing"), m1),
-            Offset = m2.IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<double, System.Collections.Generic.IReadOnlyList<double?>>?) : JsUnions.U4(a.Sub("offset"), m2),
+            Composite = m0.IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<CompositeOperationOrAuto, System.Collections.Generic.IReadOnlyList<CompositeOperationOrAuto>>?) : (RecursiveAI.OneWebRuntime.Union<CompositeOperationOrAuto, System.Collections.Generic.IReadOnlyList<CompositeOperationOrAuto>>?)JsUnions.U3(a.Sub("composite"), m0),
+            Easing = m1.IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<string, System.Collections.Generic.IReadOnlyList<string>>?) : (RecursiveAI.OneWebRuntime.Union<string, System.Collections.Generic.IReadOnlyList<string>>?)JsUnions.U4(a.Sub("easing"), m1),
+            Offset = m2.IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<double, System.Collections.Generic.IReadOnlyList<double?>>?) : JsUnions.U5(a.Sub("offset"), m2),
         };
     }
 
@@ -29,15 +29,15 @@ internal static class BasePropertyIndexedKeyframeJs
         var obj = realm.Js.NewObject();
         if (value.Composite is { } m0)
         {
-            realm.Js.DefineData(obj, "composite", JsUnions.O2(realm, m0));
+            realm.Js.DefineData(obj, "composite", JsUnions.O3(realm, m0));
         }
         if (value.Easing is { } m1)
         {
-            realm.Js.DefineData(obj, "easing", JsUnions.O3(realm, m1));
+            realm.Js.DefineData(obj, "easing", JsUnions.O4(realm, m1));
         }
         if (value.Offset is { } m2)
         {
-            realm.Js.DefineData(obj, "offset", JsUnions.O4(realm, m2));
+            realm.Js.DefineData(obj, "offset", JsUnions.O5(realm, m2));
         }
         return JsValue.FromObject(obj);
     }

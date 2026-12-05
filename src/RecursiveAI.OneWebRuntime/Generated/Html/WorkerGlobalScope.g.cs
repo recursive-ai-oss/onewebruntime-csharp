@@ -65,6 +65,10 @@ public partial class WorkerGlobalScope : global::RecursiveAI.OneWebRuntime.Dom.E
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "unhandledrejection", value);
     }
 
+    /// <summary>The IDL attribute <c>fonts</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Fonts.FontFaceSet Fonts { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.Fonts.FontFaceSet Fonts => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.Fonts");
+
     /// <summary>The IDL attribute <c>origin</c> (read-only).</summary>
     public virtual partial string Origin { get; }
     public virtual partial string Origin => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.Origin");

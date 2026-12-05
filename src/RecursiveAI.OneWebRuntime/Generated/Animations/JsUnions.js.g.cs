@@ -10,7 +10,24 @@ namespace RecursiveAI.OneWebRuntime.Animations;
 
 internal static class JsUnions
 {
-    internal static RecursiveAI.OneWebRuntime.Union<double, KeyframeEffectOptions> U1(in Arg a, JsValue v)
+    internal static RecursiveAI.OneWebRuntime.Union<double, EffectTiming> U1(in Arg a, JsValue v)
+    {
+        switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Numeric, null, false), new TypeTest(TypeKind.Dictionary, null, false)))
+        {
+            case 0: return new RecursiveAI.OneWebRuntime.Union<double, EffectTiming>((double)Conv.UnrestrictedDouble(a, v));
+            case 1: return new RecursiveAI.OneWebRuntime.Union<double, EffectTiming>((EffectTiming)EffectTimingJs.FromJs(a, v));
+            default: throw a.Fail("one of: unrestricted double, EffectTiming", v);
+        }
+    }
+
+    internal static JsValue O1(WebRealm realm, RecursiveAI.OneWebRuntime.Union<double, EffectTiming> u)
+    {
+        if (u.Is1) { return Out.Number(u.As1()); }
+        if (u.Is2) { return EffectTimingJs.ToJs(realm, u.As2()); }
+        return JsValue.Undefined;
+    }
+
+    internal static RecursiveAI.OneWebRuntime.Union<double, KeyframeEffectOptions> U2(in Arg a, JsValue v)
     {
         switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Numeric, null, false), new TypeTest(TypeKind.Dictionary, null, false)))
         {
@@ -20,14 +37,14 @@ internal static class JsUnions
         }
     }
 
-    internal static JsValue O1(WebRealm realm, RecursiveAI.OneWebRuntime.Union<double, KeyframeEffectOptions> u)
+    internal static JsValue O2(WebRealm realm, RecursiveAI.OneWebRuntime.Union<double, KeyframeEffectOptions> u)
     {
         if (u.Is1) { return Out.Number(u.As1()); }
         if (u.Is2) { return KeyframeEffectOptionsJs.ToJs(realm, u.As2()); }
         return JsValue.Undefined;
     }
 
-    internal static RecursiveAI.OneWebRuntime.Union<CompositeOperationOrAuto, System.Collections.Generic.IReadOnlyList<CompositeOperationOrAuto>> U2(in Arg a, JsValue v)
+    internal static RecursiveAI.OneWebRuntime.Union<CompositeOperationOrAuto, System.Collections.Generic.IReadOnlyList<CompositeOperationOrAuto>> U3(in Arg a, JsValue v)
     {
         switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.String, null, false), new TypeTest(TypeKind.Sequence, null, false)))
         {
@@ -37,14 +54,14 @@ internal static class JsUnions
         }
     }
 
-    internal static JsValue O2(WebRealm realm, RecursiveAI.OneWebRuntime.Union<CompositeOperationOrAuto, System.Collections.Generic.IReadOnlyList<CompositeOperationOrAuto>> u)
+    internal static JsValue O3(WebRealm realm, RecursiveAI.OneWebRuntime.Union<CompositeOperationOrAuto, System.Collections.Generic.IReadOnlyList<CompositeOperationOrAuto>> u)
     {
         if (u.Is1) { return Out.Str(CompositeOperationOrAutoExtensions.ToIdlString(u.As1())); }
         if (u.Is2) { return Out.Array(realm, u.As2(), static (WebRealm r, CompositeOperationOrAuto x) => Out.Str(CompositeOperationOrAutoExtensions.ToIdlString(x))); }
         return JsValue.Undefined;
     }
 
-    internal static RecursiveAI.OneWebRuntime.Union<string, System.Collections.Generic.IReadOnlyList<string>> U3(in Arg a, JsValue v)
+    internal static RecursiveAI.OneWebRuntime.Union<string, System.Collections.Generic.IReadOnlyList<string>> U4(in Arg a, JsValue v)
     {
         switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.String, null, false), new TypeTest(TypeKind.Sequence, null, false)))
         {
@@ -54,14 +71,14 @@ internal static class JsUnions
         }
     }
 
-    internal static JsValue O3(WebRealm realm, RecursiveAI.OneWebRuntime.Union<string, System.Collections.Generic.IReadOnlyList<string>> u)
+    internal static JsValue O4(WebRealm realm, RecursiveAI.OneWebRuntime.Union<string, System.Collections.Generic.IReadOnlyList<string>> u)
     {
         if (u.Is1) { return Out.Str(u.As1()); }
         if (u.Is2) { return Out.Array(realm, u.As2(), static (WebRealm r, string x) => Out.Str(x)); }
         return JsValue.Undefined;
     }
 
-    internal static RecursiveAI.OneWebRuntime.Union<double, System.Collections.Generic.IReadOnlyList<double?>> U4(in Arg a, JsValue v)
+    internal static RecursiveAI.OneWebRuntime.Union<double, System.Collections.Generic.IReadOnlyList<double?>> U5(in Arg a, JsValue v)
     {
         switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Numeric, null, false), new TypeTest(TypeKind.Sequence, null, false)))
         {
@@ -71,14 +88,14 @@ internal static class JsUnions
         }
     }
 
-    internal static JsValue O4(WebRealm realm, RecursiveAI.OneWebRuntime.Union<double, System.Collections.Generic.IReadOnlyList<double?>> u)
+    internal static JsValue O5(WebRealm realm, RecursiveAI.OneWebRuntime.Union<double, System.Collections.Generic.IReadOnlyList<double?>> u)
     {
         if (u.Is1) { return Out.Number(u.As1()); }
         if (u.Is2) { return Out.Array(realm, u.As2(), static (WebRealm r, double? x) => (x is { } x1 ? Out.Number(x1) : JsValue.Null)); }
         return JsValue.Undefined;
     }
 
-    internal static RecursiveAI.OneWebRuntime.Union<double, string> U5(in Arg a, JsValue v)
+    internal static RecursiveAI.OneWebRuntime.Union<double, string> U6(in Arg a, JsValue v)
     {
         switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Numeric, null, false), new TypeTest(TypeKind.String, null, false)))
         {
@@ -88,7 +105,7 @@ internal static class JsUnions
         }
     }
 
-    internal static JsValue O5(WebRealm realm, RecursiveAI.OneWebRuntime.Union<double, string> u)
+    internal static JsValue O6(WebRealm realm, RecursiveAI.OneWebRuntime.Union<double, string> u)
     {
         if (u.Is1) { return Out.Number(u.As1()); }
         if (u.Is2) { return Out.Str(u.As2()); }

@@ -41,6 +41,9 @@ internal static class Out
         sbyte sb => JsValue.FromNumber(sb),
         BigInteger big => JsValue.FromBigInt(big),
         PlatformObject p => realm.Wrap(p),
+        // Plain data a platform object hands to script (getKeyframes() entries): a dictionary is an object with its keys in order, a list an array.
+        IReadOnlyDictionary<string, object?> dict => Record(realm, dict, Any),
+        IReadOnlyList<object?> list => Array(realm, list, Any),
         _ => throw new InvalidOperationException("A value of type " + o.GetType().FullName + " has no script representation."),
     };
 

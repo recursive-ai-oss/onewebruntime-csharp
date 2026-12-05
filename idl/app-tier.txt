@@ -59,3 +59,6 @@ uievents.idl
 pointerevents.idl
 input-events.idl
 pointerlock.idl
+web-animations-2.idl
+css-animations-2.idl
+css-font-loading.idl

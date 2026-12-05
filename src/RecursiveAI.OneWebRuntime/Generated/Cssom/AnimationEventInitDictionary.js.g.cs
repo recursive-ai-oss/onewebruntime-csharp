@@ -16,17 +16,19 @@ internal static class AnimationEventInitJs
         var m0 = Conv.Member(a, v, "bubbles");
         var m1 = Conv.Member(a, v, "cancelable");
         var m2 = Conv.Member(a, v, "composed");
-        var m3 = Conv.Member(a, v, "animationName");
-        var m4 = Conv.Member(a, v, "elapsedTime");
-        var m5 = Conv.Member(a, v, "pseudoElement");
+        var m3 = Conv.Member(a, v, "animation");
+        var m4 = Conv.Member(a, v, "animationName");
+        var m5 = Conv.Member(a, v, "elapsedTime");
+        var m6 = Conv.Member(a, v, "pseudoElement");
         return new AnimationEventInit
         {
             Bubbles = m0.IsUndefined ? false : Conv.Boolean(m0),
             Cancelable = m1.IsUndefined ? false : Conv.Boolean(m1),
             Composed = m2.IsUndefined ? false : Conv.Boolean(m2),
-            AnimationName = m3.IsUndefined ? "" : Conv.DomString(a.Sub("animationName"), m3),
-            ElapsedTime = m4.IsUndefined ? (double)0.0 : Conv.Double(a.Sub("elapsedTime"), m4),
-            PseudoElement = m5.IsUndefined ? "" : Conv.DomString(a.Sub("pseudoElement"), m5),
+            Animation = m3.IsUndefined ? null : (m3.IsNullish ? default(CSSAnimation?) : (CSSAnimation?)Conv.Interface<CSSAnimation>(a.Sub("animation"), m3, CSSAnimationJs.Brand)),
+            AnimationName = m4.IsUndefined ? "" : Conv.DomString(a.Sub("animationName"), m4),
+            ElapsedTime = m5.IsUndefined ? (double)0.0 : Conv.Double(a.Sub("elapsedTime"), m5),
+            PseudoElement = m6.IsUndefined ? "" : Conv.DomString(a.Sub("pseudoElement"), m6),
         };
     }
 
@@ -36,6 +38,10 @@ internal static class AnimationEventInitJs
         realm.Js.DefineData(obj, "bubbles", Out.Bool(value.Bubbles));
         realm.Js.DefineData(obj, "cancelable", Out.Bool(value.Cancelable));
         realm.Js.DefineData(obj, "composed", Out.Bool(value.Composed));
+        if (value.Animation is { } m0)
+        {
+            realm.Js.DefineData(obj, "animation", Out.Platform(realm, m0));
+        }
         realm.Js.DefineData(obj, "animationName", Out.Str(value.AnimationName));
         realm.Js.DefineData(obj, "elapsedTime", Out.Number(value.ElapsedTime));
         realm.Js.DefineData(obj, "pseudoElement", Out.Str(value.PseudoElement));

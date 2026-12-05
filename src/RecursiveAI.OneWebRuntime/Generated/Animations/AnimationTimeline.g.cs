@@ -17,4 +17,16 @@ public partial class AnimationTimeline : RecursiveAI.OneWebRuntime.PlatformObjec
     protected AnimationTimeline()
     {
     }
+
+    /// <summary>The IDL attribute <c>currentTime</c> (read-only).</summary>
+    public virtual partial double? CurrentTime { get; }
+
+    /// <summary>The IDL attribute <c>duration</c> (read-only).</summary>
+    public virtual partial double? Duration { get; }
+
+    /// <summary>The IDL operation <c>play</c>.</summary>
+    public virtual partial Animation Play(AnimationEffect? effect);
+
+    /// <summary>Overload of <c>play</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public Animation Play() => Play(null);
 }

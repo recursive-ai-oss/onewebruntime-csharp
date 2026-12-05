@@ -167,7 +167,6 @@ public partial class ShadowRoot : DocumentFragment
 
     /// <summary>The IDL operation <c>getAnimations</c>.</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Animations.Animation> GetAnimations();
-    public virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Animations.Animation> GetAnimations() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ShadowRoot.GetAnimations");
 
     /// <summary>Overload of <c>setHTML</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void SetHTML(string html) => SetHTML(html, default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions?));

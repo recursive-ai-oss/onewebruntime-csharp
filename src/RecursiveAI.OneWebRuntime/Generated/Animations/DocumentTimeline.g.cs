@@ -26,10 +26,6 @@ public partial class DocumentTimeline : AnimationTimeline
     }
 
     private partial void Construct(DocumentTimelineOptions? options);
-    private partial void Construct(DocumentTimelineOptions? options)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DocumentTimeline constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public DocumentTimeline() : this(default(DocumentTimelineOptions?))

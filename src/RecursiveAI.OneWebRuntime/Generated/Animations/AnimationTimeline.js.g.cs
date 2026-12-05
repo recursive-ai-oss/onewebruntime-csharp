@@ -23,6 +23,30 @@ internal static class AnimationTimelineJs
             Parent = parent,
         });
         created = iface;
+        Binder.Attribute(realm, iface, "currentTime", self => (((AnimationTimeline)self.Target).CurrentTime is { } x1 ? Out.Number(x1) : JsValue.Null), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "duration", self => (((AnimationTimeline)self.Target).Duration is { } x2 ? Out.Number(x2) : JsValue.Null), null, JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "play", 0, (self, args) => Op_play(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
+    }
+
+    private static JsValue Op_play(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (AnimationTimeline)self!.Target;
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        switch (n)
+        {
+            case 0:
+            {
+            return Out.Platform(realm, target.Play());
+            }
+            case 1:
+            {
+            var a0 = new Arg(realm, "AnimationTimeline.Play", "Play(AnimationEffect? effect)", "effect");
+            return Out.Platform(realm, target.Play((args[0].IsUndefined ? null : (args[0].IsNullish ? default(AnimationEffect?) : (AnimationEffect?)Conv.Interface<AnimationEffect>(a0, args[0], AnimationEffectJs.Brand)))));
+            }
+            default:
+                throw Binder.TooFew("AnimationTimeline.Play", "Play(AnimationEffect? effect)", 0, n);
+        }
     }
 }

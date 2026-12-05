@@ -364,6 +364,7 @@ public sealed partial class ScriptingContext
         // Layout queries (getBoundingClientRect, getClientRects, event offsets) hand script DOMRect objects.
         Realm.Install(global::RecursiveAI.OneWebRuntime.Geometry.GeometryBindings.Group);
         Realm.EnterCall = _ => dom.MakeCurrent();
+        dom.ScriptRealm = Realm;
         Realm.HtmlConstructor = (realm, iface, newTarget) =>
             (dom.CustomElements ?? throw new InvalidOperationException("The document has no event loop."))
                 .ConstructForScript(realm, newTarget, iface.Constructor, global::RecursiveAI.OneWebRuntime.Dom.HtmlInterfaceNames.LocalNamesOf(iface.Name));

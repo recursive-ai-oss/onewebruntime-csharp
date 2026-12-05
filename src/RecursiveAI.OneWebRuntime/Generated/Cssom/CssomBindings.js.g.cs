@@ -42,6 +42,7 @@ public static class CssomBindings
          MediaQueryListJs.Binding,
          MediaQueryListEventJs.Binding,
          VisualViewportJs.Binding,
+         CSSAnimationJs.Binding,
          CSSConditionRuleJs.Binding,
          CSSLayerBlockRuleJs.Binding,
          CSSPageRuleJs.Binding,

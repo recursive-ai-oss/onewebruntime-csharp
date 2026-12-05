@@ -61,7 +61,8 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(documentUrl);
-        var options = new HtmlPageOptions(Fonts ?? FontProviders.CreateDefault())
+        IFontProvider fonts = Fonts ?? FontProviders.CreateDefault();
+        var options = new HtmlPageOptions(fonts)
         {
             ViewportWidth = ViewportWidth,
             ViewportHeight = ViewportHeight,
@@ -72,7 +73,7 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
             Images = Images,
             Replaced = Images,
         };
-        var provider = new OneRenderLayoutProvider(InteractivePage.Create(document, options), Media);
+        var provider = new OneRenderLayoutProvider(InteractivePage.Create(document, options), Media, fonts);
         Current = provider;
         Created?.Invoke(provider);
         return provider;
@@ -83,16 +84,20 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
 /// The layout of one document on OneRender's <see cref="InteractivePage"/>. Every query commits the document's pending edits and
 /// brings the page up to date first (CSSOM View §6 "update style and layout"); the page itself stays available for painting and input.
 /// </summary>
-public sealed class OneRenderLayoutProvider : ILayoutProvider, IInputLayout
+public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLayout
 {
     private readonly InteractivePage _page;
     private readonly MediaEnvironment? _media;
     private readonly List<LayoutRect> _scratch = [];
     private long _version;
 
-    internal OneRenderLayoutProvider(InteractivePage page, MediaEnvironment? media)
+    private readonly IFontProvider _fonts;
+
+    internal OneRenderLayoutProvider(InteractivePage page, MediaEnvironment? media, IFontProvider fonts)
     {
         _page = page;
+        _fonts = fonts;
+        _page.FontFacesChanged += (_, _) => FontFacesChangedCore?.Invoke();
         _media = media;
         SyncMedia();
     }
