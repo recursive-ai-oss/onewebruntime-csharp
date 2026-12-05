@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
@@ -43,6 +44,57 @@ internal static class JsonValueCodec
         }
     }
 
+    // JSON.parse (ECMA-262 §25.5.1) accepts an escaped lone surrogate ("\ud800"), which GetString rejects, so those strings are unescaped by hand.
+    private static string ReadString(ref Utf8JsonReader reader)
+    {
+        try
+        {
+            return reader.GetString()!;
+        }
+        catch (InvalidOperationException)
+        {
+            return Unescape(reader.HasValueSequence ? reader.ValueSequence.ToArray() : reader.ValueSpan);
+        }
+    }
+
+    private static string Unescape(ReadOnlySpan<byte> raw)
+    {
+        StringBuilder sb = new(raw.Length);
+        int i = 0;
+        while (i < raw.Length)
+        {
+            int start = i;
+            while (i < raw.Length && raw[i] != (byte)'\\')
+            {
+                i++;
+            }
+
+            sb.Append(System.Text.Encoding.UTF8.GetString(raw[start..i]));
+            if (i >= raw.Length)
+            {
+                break;
+            }
+
+            i++;
+            byte c = raw[i++];
+            switch (c)
+            {
+                case (byte)'b': sb.Append('\b'); break;
+                case (byte)'f': sb.Append('\f'); break;
+                case (byte)'n': sb.Append('\n'); break;
+                case (byte)'r': sb.Append('\r'); break;
+                case (byte)'t': sb.Append('\t'); break;
+                case (byte)'u':
+                    sb.Append((char)int.Parse(System.Text.Encoding.ASCII.GetString(raw.Slice(i, 4)), NumberStyles.HexNumber, CultureInfo.InvariantCulture));
+                    i += 4;
+                    break;
+                default: sb.Append((char)c); break;
+            }
+        }
+
+        return sb.ToString();
+    }
+
     private static object? ReadValue(ref Utf8JsonReader reader)
     {
         switch (reader.TokenType)
@@ -54,7 +106,7 @@ internal static class JsonValueCodec
             case JsonTokenType.False:
                 return false;
             case JsonTokenType.String:
-                return reader.GetString();
+                return ReadString(ref reader);
             case JsonTokenType.Number:
                 return double.Parse(System.Text.Encoding.UTF8.GetString(reader.ValueSpan), NumberStyles.Float, CultureInfo.InvariantCulture);
             case JsonTokenType.StartArray:
@@ -73,7 +125,7 @@ internal static class JsonValueCodec
                     Dictionary<string, object?> map = new(StringComparer.Ordinal);
                     while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
                     {
-                        string name = reader.GetString()!;
+                        string name = ReadString(ref reader);
                         reader.Read();
                         map[name] = ReadValue(ref reader);
                     }

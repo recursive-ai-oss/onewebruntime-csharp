@@ -92,12 +92,12 @@ internal static class ReadableStreamDefaultReaderJs
         {
             case 0:
             {
-            return Out.Promise(realm, target.Cancel());
+            return Out.Promise(realm, target.Cancel(RecursiveAI.OneWebRuntime.Html.UndefinedValue.Instance));
             }
             case 1:
             {
             var a0 = new Arg(realm, "ReadableStreamDefaultReader.Cancel", "Cancel(object? reason)", "reason");
-            return Out.Promise(realm, target.Cancel((args[0].IsUndefined ? default(object?) : Conv.Any(a0, args[0]))));
+            return Out.Promise(realm, target.Cancel((args[0].IsUndefined ? RecursiveAI.OneWebRuntime.Html.UndefinedValue.Instance : Conv.AnyKeepUndefined(a0, args[0]))));
             }
             default:
                 throw Binder.TooFew("ReadableStreamDefaultReader.Cancel", "Cancel(object? reason)", 0, n);

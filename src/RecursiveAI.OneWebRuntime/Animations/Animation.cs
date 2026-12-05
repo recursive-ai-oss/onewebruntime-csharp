@@ -22,6 +22,7 @@ public partial class Animation
     private AnimationHandle? _handle;
     private AnimationEffect? _effect;
     private AnimationTimeline? _timeline;
+    private bool _effectCleared;
     private string _id = string.Empty;
     private double _rate = 1;
     private TaskCompletionSource<Animation> _ready = null!;
@@ -81,7 +82,7 @@ public partial class Animation
             return null;
         }
         double origin = (_timeline as DocumentTimeline)?.OriginTime ?? 0;
-        _handle = layout.Animate(target.MNode, ke.KeyframeList, ke.TimingValue, ke.CompositeValue, origin, play: false);
+        _handle = layout.Animate(target.MNode, ke.PseudoElement, ke.KeyframeList, ke.TimingValue, ke.CompositeValue, origin, play: false);
         _handle.Id = _id;
         if (_rate != 1)
         {
@@ -198,14 +199,14 @@ public partial class Animation
     }
 
     /// <summary>
-    /// Implements <c>effect</c>. A script animation takes its effect once; replacing the effect of an animation the model already holds is not
-    /// supported (<c>NotSupportedError</c>).
+    /// Implements <c>effect</c> (§4.4.3 "set the associated effect"): the animation takes the new effect's keyframes, timing, composite operation and
+    /// target; the previous effect keeps what it held and belongs to no animation. A new effect that another animation plays leaves that one.
     /// </summary>
     public virtual partial AnimationEffect? Effect
     {
         get
         {
-            if (_effect is null && _handle is { } h)
+            if (_effect is null && !_effectCleared && _handle is { } h)
             {
                 _effect = KeyframeEffect.ForHandle(this, h);
             }
@@ -217,29 +218,64 @@ public partial class Animation
             {
                 return;
             }
-            if (_handle is not null && value is null) { _handle.Cancel(); return; }
-            if (_handle is not null)
+            if (value is not null and not KeyframeEffect)
             {
-                throw new DomException("The effect of an animation that is already running cannot be replaced.", "NotSupportedError");
+                throw new DomException("Only a KeyframeEffect can be the effect of an animation here.", "NotSupportedError");
             }
+            var incoming = value as KeyframeEffect;
+            if (incoming?.BoundAnimation is { } other && !ReferenceEquals(other, this))
+            {
+                other.Effect = null;
+            }
+            if (_handle is { } h)
+            {
+                var previous = Effect as KeyframeEffect;
+                previous?.Detach();
+                if (incoming is not null)
+                {
+                    var (keyframes, timing, composite) = incoming.Snapshot();
+                    h.SetKeyframes(keyframes);
+                    h.SetTiming(timing);
+                    h.Composite = composite;
+                    h.SetTarget(incoming.Target?.MNode, incoming.PseudoElement);
+                }
+                else
+                {
+                    h.SetTarget(null, null);
+                }
+                _effectCleared = incoming is null;
+                _effect = incoming;
+                incoming?.Bind(this);
+                AfterOperation();
+                return;
+            }
+            (_effect as KeyframeEffect)?.Detach();
             _effect = value;
-            (value as KeyframeEffect)?.Bind(this);
+            _effectCleared = value is null;
+            incoming?.Bind(this);
         }
     }
 
-    /// <summary>Implements <c>timeline</c>. Setting a different timeline of an animation the model holds is not supported (<c>NotSupportedError</c>).</summary>
+    /// <summary>Implements <c>timeline</c> (§4.4.3): a start time stays and now counts on the new timeline, so the current time can jump. Only document timelines exist.</summary>
     public virtual partial AnimationTimeline? Timeline
     {
-        get => _handle is { } h && _animations is { } a ? a.TimelineFor(h.TimelineOrigin) : _timeline;
+        get => _handle is { } h && _animations is { } a ? (_timeline is DocumentTimeline t && t.OriginTime == h.TimelineOrigin ? t : a.TimelineFor(h.TimelineOrigin)) : _timeline;
         set
         {
             if (ReferenceEquals(value, Timeline))
             {
                 return;
             }
-            if (_handle is not null)
+            if (_handle is { } h)
             {
-                throw new DomException("The timeline of an animation that is already running cannot be replaced.", "NotSupportedError");
+                if (value is not DocumentTimeline dt)
+                {
+                    throw new DomException("An animation here needs a document timeline.", "NotSupportedError");
+                }
+                h.TimelineOrigin = dt.OriginTime;
+                _timeline = dt;
+                AfterOperation();
+                return;
             }
             _timeline = value;
         }
@@ -334,8 +370,30 @@ public partial class Animation
     /// <summary>Implements <c>persist()</c>: keeps the animation from being removed when others replace it.</summary>
     public virtual partial void Persist() => Operate(h => h.Persist(), pending: false);
 
-    /// <summary>Implements <c>commitStyles()</c>. The renderer does not offer it yet: <c>NotSupportedError</c>.</summary>
-    protected virtual partial void CommitStylesCore() => Operate(h => h.CommitStyles(), pending: false);
+    /// <summary>
+    /// Implements <c>commitStyles()</c> (§6.4): writes the effect's current values for the properties it animates into the target's inline style.
+    /// </summary>
+    /// <exception cref="DomException"><c>NoModificationAllowedError</c> for a pseudo-element target or a target without a style attribute; <c>InvalidStateError</c> when the target is not rendered.</exception>
+    protected virtual partial void CommitStylesCore()
+    {
+        if (Effect is not KeyframeEffect { Target: { } target } ke)
+        {
+            return;
+        }
+        if (ke.PseudoElement is not null || target is not Html.HTMLElement html)
+        {
+            throw new DomException("The target of this animation has no inline style to commit to.", "NoModificationAllowedError");
+        }
+        if (EnsureHandle() is not { } h)
+        {
+            return;
+        }
+        foreach (KeyValuePair<string, string> declaration in h.ComputeCommitStyles())
+        {
+            html.Style.SetProperty(declaration.Key, declaration.Value, string.Empty);
+        }
+        _animations?.Changed();
+    }
 
     private void Operate(Action<AnimationHandle> operation, bool pending = true)
     {

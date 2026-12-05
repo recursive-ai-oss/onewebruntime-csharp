@@ -45,6 +45,62 @@ internal sealed class CSharpWriter
         return _madeClasses.Contains(name) && (lt < 0 || t.EndsWith(">", StringComparison.Ordinal)) ? t : null;
     }
 
+    /// <summary>
+    /// The registrations a result of this type needs before the proxy host can convert it: delegates and value tuples, whose type arguments only
+    /// the generated code knows, and the package's own generic classes inside them (see <c>JsConversions</c>).
+    /// </summary>
+    private string ConversionCalls(string type)
+    {
+        var calls = new List<string>();
+        WalkConversions(type, calls);
+        return string.Concat(calls.Distinct(StringComparer.Ordinal).Select(c => c + " "));
+    }
+
+    private void WalkConversions(string text, List<string> calls)
+    {
+        string t = text.Trim();
+        if (t.EndsWith("?", StringComparison.Ordinal)) t = t.Substring(0, t.Length - 1);
+        if (t.Length == 0) return;
+        if (t[0] == '(' && t[t.Length - 1] == ')')
+        {
+            var parts = SplitTopLevel(t.Substring(1, t.Length - 2));
+            foreach (var part in parts) WalkConversions(part, calls);
+            if (parts.Count >= 2 && parts.Count <= 7) calls.Add(P + ".JsConversions.Tuple<" + string.Join(", ", parts) + ">();");
+            return;
+        }
+        int lt = t.IndexOf('<');
+        if (lt < 0 || !t.EndsWith(">", StringComparison.Ordinal))
+        {
+            if (t == "global::System.Action") calls.Add(P + ".JsConversions.Action();");
+            return;
+        }
+        string name = t.Substring(0, lt);
+        var args = SplitTopLevel(t.Substring(lt + 1, t.Length - lt - 2));
+        foreach (var a in args) WalkConversions(a, calls);
+        if (name == "global::System.Func" && args.Count <= 9) calls.Add(P + ".JsConversions.Func<" + string.Join(", ", args) + ">();");
+        else if (name == "global::System.Action" && args.Count <= 8) calls.Add(P + ".JsConversions.Action<" + string.Join(", ", args) + ">();");
+        else if (MadeClass(t) is { } made) calls.Add(P + ".JsConversions.Class<" + made + ">();");
+    }
+
+    private static List<string> SplitTopLevel(string text)
+    {
+        var parts = new List<string>();
+        int depth = 0, start = 0;
+        for (int i = 0; i < text.Length; i++)
+        {
+            char c = text[i];
+            if (c == '<' || c == '(') depth++;
+            else if (c == '>' || c == ')') depth--;
+            else if (c == ',' && depth == 0)
+            {
+                parts.Add(text.Substring(start, i - start).Trim());
+                start = i + 1;
+            }
+        }
+        parts.Add(text.Substring(start).Trim());
+        return parts;
+    }
+
     private static bool IsDelegateText(string text)
     {
         string t = text.EndsWith("?", StringComparison.Ordinal) ? text.Substring(0, text.Length - 1) : text;
@@ -456,7 +512,8 @@ internal sealed class CSharpWriter
                 _indent++;
                 if (e == null)
                 {
-                    Line("get => " + GetCall(type) + ";");
+                    string prep = ConversionCalls(type);
+                    Line(prep.Length == 0 ? "get => " + GetCall(type) + ";" : "get { " + prep + "return " + GetCall(type) + "; }");
                     if (!m.ReadOnly) Line("set => " + SetCall("value", type) + ";");
                 }
                 else
@@ -489,7 +546,8 @@ internal sealed class CSharpWriter
                 else if (m.Type.IsVoid) call = P + ".JsBridge." + verb + "(" + where + ", " + argArray + ")";
                 else if (MadeClass(ret) is { } madeRet) call = P + ".JsBridge." + verb + "R<" + madeRet + ">(" + where + ", " + argArray + ")";
                 else call = P + ".JsBridge." + verb + "<" + ret + ">(" + where + ", " + argArray + ")";
-                Line(sb + ret + " " + m.Name + generics + "(" + ParamList(m) + ") => " + call + ";");
+                string prepare = m.Type.IsVoid ? "" : ConversionCalls(ret);
+                Line(sb + ret + " " + m.Name + generics + "(" + ParamList(m) + ")" + (prepare.Length == 0 ? " => " + call + ";" : " { " + prepare + "return " + call + "; }"));
                 break;
             }
             case CsMemberKind.Constructor:
@@ -505,11 +563,11 @@ internal sealed class CSharpWriter
                 string kt = m.Params[0].Type.Text;
                 string t = m.Type.Text;
                 if (d.Members.Any(x => x.Name == "Item" && x.Kind != CsMemberKind.Indexer)) Line("[global::System.Runtime.CompilerServices.IndexerName(\"ItemAt\")]");
-                Line("public " + t + " this[" + kt + " key]");
+                Line("public " + (m.HidesInherited ? "new " : "") + t + " this[" + kt + " key]");
                 Line("{");
                 _indent++;
                 if (record) { Line("get => Get<" + t + ">(key.ToString()!);"); if (!m.ReadOnly) Line("set => Set<" + t + ">(key.ToString()!, value);"); }
-                else { Line("get => " + P + ".JsBridge.GetItem<" + t + ">(this, key);"); if (!m.ReadOnly) Line("set => " + P + ".JsBridge.SetItem<" + t + ">(this, key, value);"); }
+                else { string prep = ConversionCalls(t); Line(prep.Length == 0 ? "get => " + P + ".JsBridge.GetItem<" + t + ">(this, key);" : "get { " + prep + "return " + P + ".JsBridge.GetItem<" + t + ">(this, key); }"); if (!m.ReadOnly) Line("set => " + P + ".JsBridge.SetItem<" + t + ">(this, key, value);"); }
                 _indent--;
                 Line("}");
                 break;

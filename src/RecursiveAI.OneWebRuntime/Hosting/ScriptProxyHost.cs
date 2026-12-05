@@ -43,6 +43,7 @@ internal sealed class ScriptProxyHost(ScriptingContext context) : JsProxyHost
     {
         PlatformObject p => Realm.Wrap(p),
         JsProxy proxy => proxy.Handle.Value,
+        JsRecord { Source: { } source } => source.Value,
         JsHandle h => h.Value,
         JsValue v => v,
         _ => throw new ArgumentException("A proxy call needs a platform object, a proxy or a handle as its target; got " + target.GetType().FullName + ".", nameof(target)),
@@ -78,6 +79,16 @@ internal sealed class ScriptProxyHost(ScriptingContext context) : JsProxyHost
                 foreach (KeyValuePair<string, object?> kv in record.Properties)
                 {
                     Js.Set(o, kv.Key, ToJs(kv.Value, false));
+                }
+                return JsValue.FromObject(o);
+            }
+            case IReadOnlyDictionary<string, JsValue> bag:
+            {
+                // A TypeScript Record<string, unknown> argument made in C#: its entries become the object's own properties.
+                JsObject o = Js.NewObject();
+                foreach (KeyValuePair<string, JsValue> kv in bag)
+                {
+                    Js.Set(o, kv.Key, kv.Value);
                 }
                 return JsValue.FromObject(o);
             }
@@ -462,6 +473,15 @@ internal sealed class ScriptProxyHost(ScriptingContext context) : JsProxyHost
         if (t == typeof(BigInteger))
         {
             return v.IsBigInt ? (T)(object)v.AsBigInt : throw Cannot(v, t);
+        }
+        // A delegate or a value tuple the generated code registered (JsConversions) before asking for this result type.
+        if (DelegateMaker<T>.Create is { } makeDelegate)
+        {
+            return v.IsNullish ? default! : JsRealm.IsCallable(v) ? makeDelegate(new JsHandle(Realm, v)) : throw Cannot(v, t);
+        }
+        if (TupleMaker<T>.Create is { } makeTuple)
+        {
+            return v.IsNullish ? default! : makeTuple(this, ListOf<JsValue>(v, t));
         }
         if (typeof(JsProxy).IsAssignableFrom(t))
         {

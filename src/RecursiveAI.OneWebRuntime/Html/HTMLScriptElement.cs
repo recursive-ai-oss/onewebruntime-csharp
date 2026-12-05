@@ -124,8 +124,6 @@ public partial class HTMLScriptElement
         return type is "classic" or "module" or "importmap";
     }
 
-    // Element.setAttribute is not part of the generated surface yet (its TrustedHTML union is outside the generated groups), so string
-    // reflection waits for the DOM's attribute setter.
-    private static void Reflect(string attribute, string value) =>
-        throw PlatformMemberNotImplementedException.For("Element.SetAttribute (reflecting '" + attribute + "'; value '" + value + "')");
+    // The setters run inside the reactions bracket the generated property opens, so this is the plain content attribute write.
+    private void Reflect(string attribute, string value) => SetAttribute(attribute, value);
 }

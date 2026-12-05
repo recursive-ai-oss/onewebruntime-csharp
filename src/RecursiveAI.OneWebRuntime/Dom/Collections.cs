@@ -467,11 +467,12 @@ internal sealed class DomStringMapImpl : DOMStringMap
 
     internal DomStringMapImpl(Element element) => _element = element;
 
-    /// <summary>The value of the property (empty string when absent through the indexer's getter semantics of the binding), setting adds the attribute.</summary>
+    /// <summary>The value of the property; setting adds the attribute.</summary>
+    /// <exception cref="KeyNotFoundException">The name is not a supported property name (the named getter has no such property).</exception>
     /// <exception cref="DomException"><c>SyntaxError</c> when the name has a hyphen followed by an ASCII lower-case letter.</exception>
     public override string this[string name]
     {
-        get => _element.MNode.GetAttribute(AttributeNameOf(name, validate: false)) ?? string.Empty;
+        get => TryGet(name) ?? throw new KeyNotFoundException(name);
         set
         {
             ArgumentNullException.ThrowIfNull(value);
@@ -480,7 +481,19 @@ internal sealed class DomStringMapImpl : DOMStringMap
     }
 
     /// <summary>The value of the property, or null when the element has no such <c>data-</c> attribute.</summary>
-    public string? TryGet(string name) => _element.MNode.GetAttribute(AttributeNameOf(name, validate: false));
+    public string? TryGet(string name)
+    {
+        // HTML 3.2.6.6: a name with a hyphen before a lower-case letter is not a supported property name.
+        for (int i = 0; i + 1 < name.Length; i++)
+        {
+            if (name[i] == '-' && name[i + 1] is >= 'a' and <= 'z')
+            {
+                return null;
+            }
+        }
+
+        return _element.MNode.GetAttribute(AttributeNameOf(name, validate: false));
+    }
 
     /// <summary>Implements the named deleter: removes the attribute.</summary>
     protected override void DeleteNamedCore(string name)

@@ -56,9 +56,22 @@ internal sealed partial class SurfaceEmitter
         "Window.StructuredClone", "WorkerGlobalScope.StructuredClone", "Window.PostMessage", "MessagePort.PostMessage", "BroadcastChannel.PostMessage",
         "DedicatedWorkerGlobalScope.PostMessage", "Worker.PostMessage", "History.PushState", "History.ReplaceState",
         "IDBObjectStore.Put", "IDBObjectStore.Add", "IDBCursor.Update",
+        // Streams: an error, reason or chunk of undefined is a value of its own (Streams §4).
+        "ReadableStream.Cancel", "ReadableStreamDefaultReader.Cancel", "ReadableStreamBYOBReader.Cancel", "ReadableStreamDefaultController.Enqueue",
+        "ReadableStreamDefaultController.Error", "ReadableByteStreamController.Error", "WritableStream.Abort", "WritableStreamDefaultWriter.Abort",
+        "WritableStreamDefaultWriter.Write", "WritableStreamDefaultController.Error", "TransformStreamDefaultController.Enqueue",
+        "TransformStreamDefaultController.Error",
     };
 
+    // Operations where script's null differs from an absent argument: abort(null) aborts with the reason null, abort() with an AbortError.
+    // The C# side receives NullKey for the former.
+    private static readonly HashSet<string> s_keepNullMembers = new(StringComparer.Ordinal) { "AbortController.Abort", "AbortSignal.Abort" };
+
+    // Dictionaries whose callbacks the spec invokes with the dictionary object as this (Streams: underlying source, sink and transformer).
+    private static readonly HashSet<string> s_thisBoundDictionaries = new(StringComparer.Ordinal) { "UnderlyingSource", "UnderlyingSink", "Transformer" };
+
     private bool _keepUndefined;
+    private bool _keepNull;
 
     // Interfaces whose members are defined the first time the realm wraps an object of them (see InterfaceBinding.OnFirstInstance): the property
     // attributes of CSSStyleProperties number in the thousands and are not in the IDL, so a table of hand-written code defines them on demand.
@@ -112,6 +125,12 @@ internal sealed partial class SurfaceEmitter
     // The C# expression that converts script value <v> (an expression) to the IDL type, reporting errors through <a> (an Arg expression).
     private string C(IdlType type, string v, string a)
     {
+        if (type.Kind == IdlTypeKind.Named && type.Name == "BlobPart" && !type.Nullable)
+        {
+            // (BufferSource or Blob or USVString): the order of the union steps (Web IDL 3.2.23) matters, so it has its own conversion.
+            return "Conv.BlobPart(" + a + ", " + v + ")";
+        }
+
         var t = _model.ResolveTypedefs(type);
         string inner = CInner(t with { Nullable = false }, v, a, t);
         if (!t.Nullable || t.Name == "any" && t.Kind == IdlTypeKind.Named)
@@ -162,7 +181,7 @@ internal sealed partial class SurfaceEmitter
                 return original.HasExtAttr("LegacyNullToEmptyString") ? "Conv.NullToEmptyString(" + a + ", " + v + ")" : "Conv.DomString(" + a + ", " + v + ")";
             case "USVString": return "Conv.UsvString(" + a + ", " + v + ")";
             case "ByteString": return "Conv.ByteString(" + a + ", " + v + ")";
-            case "any" or "symbol": return (_keepUndefined && n == "any" ? "Conv.AnyKeepUndefined(" : "Conv.Any(") + a + ", " + v + ")";
+            case "any" or "symbol": return (_keepUndefined && n == "any" ? "Conv.AnyKeepUndefined(" : _keepNull && n == "any" ? "Conv.AnyKeepNull(" : "Conv.Any(") + a + ", " + v + ")";
             case "object": return "Conv.Object(" + a + ", " + v + ")";
             case "ArrayBuffer": return "Buffers.ToArrayBuffer(" + a + ", " + v + ")";
             case "SharedArrayBuffer": return "Buffers.ToSharedArrayBuffer(" + a + ", " + v + ")";
@@ -462,6 +481,7 @@ internal sealed partial class SurfaceEmitter
     {
         var list = new List<string>();
         _keepUndefined = s_keepUndefinedMembers.Contains(memberText);
+        _keepNull = s_keepNullMembers.Contains(memberText);
         for (int i = 0; i < ov.Total; i++)
         {
             var a = ov.Args[i];
@@ -474,13 +494,26 @@ internal sealed partial class SurfaceEmitter
                 list.Add("rest");
                 continue;
             }
+            // IndexedDB keys: an omitted key means "use the store's key generator or key path", not the key undefined.
+            bool optionalAny = _keepUndefined && a.Optional && a.Name != "key" && _model.ResolveTypedefs(a.Type) is { Kind: IdlTypeKind.Named, Name: "any" };
             if (i >= n)
             {
+                if (optionalAny)
+                {
+                    // An omitted `any` is undefined, which these members tell apart from null.
+                    list.Add("RecursiveAI.OneWebRuntime.Html.UndefinedValue.Instance");
+                    continue;
+                }
+
                 break;
             }
             pre.Append(indent).Append(ArgVar(memberText, sig, a, i)).Append('\n');
             string conv = C(a.Type, "args[" + Naming.Invariant(i) + "]", "a" + Naming.Invariant(i));
-            if (a.Optional)
+            if (optionalAny)
+            {
+                list.Add("(args[" + Naming.Invariant(i) + "].IsUndefined ? RecursiveAI.OneWebRuntime.Html.UndefinedValue.Instance : " + conv + ")");
+            }
+            else if (a.Optional)
             {
                 ParamDecl(a, false, out string? fwd);
                 list.Add("args[" + Naming.Invariant(i) + "].IsUndefined ? " + (fwd ?? "default") + " : " + conv);
@@ -492,6 +525,7 @@ internal sealed partial class SurfaceEmitter
             }
         }
         _keepUndefined = false;
+        _keepNull = false;
         return string.Join(", ", list);
     }
 
@@ -713,6 +747,11 @@ internal sealed partial class SurfaceEmitter
             return;
         }
         string get = OutExpr(a.Type, recv + "." + csName, "realm");
+        if (member == "AbortSignal.Reason")
+        {
+            // DOM §3.2: the reason is undefined until the signal aborts.
+            get = "(" + recv + ".Aborted ? " + get + " : JsValue.Undefined)";
+        }
         bool promise = _model.ResolveTypedefs(a.Type).Name == "Promise";
         if (promise && !isStatic && a.IsReadonly && get.StartsWith("Out.Promise(realm, ", StringComparison.Ordinal))
         {
@@ -1052,13 +1091,32 @@ internal sealed partial class SurfaceEmitter
         }
         else if (ret.Name == "Promise")
         {
-            sb.Append("            ").Append(call).Append(";\n            throw new System.NotSupportedException(\"Promise results of callback interfaces are not supported yet.\");\n");
+            sb.Append(PromiseCallbackBody(ret, call, CsString(T + "." + opName)));
         }
         else
         {
             sb.Append("            var result = ").Append(call).Append(";\n            return ").Append(C(op.ReturnType, "result", "new Arg(realm, " + CsString(T + "." + opName) + ", \"\", \"return value\")")).Append(";\n");
         }
         sb.Append("        }\n    }\n}\n");
+        return sb.ToString();
+    }
+
+    // A promise-returning callback: the script result is followed as a promise (Web IDL 3.2.19 "invoke a callback function": an abrupt
+    // completion becomes a rejected promise).
+    private string PromiseCallbackBody(IdlType ret, string call, string member)
+    {
+        var inner = _model.ResolveTypedefs(ret.Arguments[0]);
+        var sb = new StringBuilder();
+        sb.Append("            try\n            {\n                var result = ").Append(call).Append(";\n");
+        if (inner.Is("undefined"))
+        {
+            sb.Append("                return Conv.PromiseTask(realm, result);\n            }\n            catch (System.Exception e) when (e is not System.OutOfMemoryException)\n            {\n                return System.Threading.Tasks.Task.FromException(e);\n            }\n");
+        }
+        else
+        {
+            string cs = _types.Map(inner);
+            sb.Append("                return Conv.PromiseTask(realm, result, resolved => ").Append(C(inner, "resolved", "new Arg(realm, " + member + ", \"\", \"return value\")")).Append(");\n            }\n            catch (System.Exception e) when (e is not System.OutOfMemoryException)\n            {\n                return System.Threading.Tasks.Task.FromException<").Append(cs).Append(">(e);\n            }\n");
+        }
         return sb.ToString();
     }
 
@@ -1071,19 +1129,19 @@ internal sealed partial class SurfaceEmitter
         string paramDecl = string.Join(", ", ps.Select(p => ParamDecl(p, true, out _)));
         string outs = OutArgs(ps);
         var ret = _model.ResolveTypedefs(cb.ReturnType);
-        string call = "realm.InvokeCallback(callback, JsValue.Undefined" + (ps.Count > 0 ? ", " + outs : "") + ")";
+        string call = "realm.InvokeCallback(callback, thisValue" + (ps.Count > 0 ? ", " + outs : "") + ")";
         var sb = new StringBuilder();
         sb.Append("internal static class ").Append(name).Append("Js\n{\n");
-        sb.Append("    internal static ").Append(name).Append("? FromJs(in Arg a, JsValue v, bool nullable)\n    {\n        var callback = Conv.CallbackFunction(a, v, nullable").Append(cb.HasExtAttr("LegacyTreatNonObjectAsNull") ? ", true" : "").Append(");\n        if (callback is null)\n        {\n            return null;\n        }\n        var realm = a.Realm;\n        return realm.CallbackAdapter(callback.ScriptObject, ").Append(CsString(name)).Append(", () => new Adapter(realm, callback)).Invoke;\n    }\n\n");
+        sb.Append("    internal static ").Append(name).Append("? FromJs(in Arg a, JsValue v, bool nullable, JsValue? thisValue = null)\n    {\n        var callback = Conv.CallbackFunction(a, v, nullable").Append(cb.HasExtAttr("LegacyTreatNonObjectAsNull") ? ", true" : "").Append(");\n        if (callback is null)\n        {\n            return null;\n        }\n        var realm = a.Realm;\n        // A callback read from a dictionary the spec says to invoke with that dictionary as this (Streams) is not shared between objects.\n        if (thisValue is { } boundThis)\n        {\n            return new Adapter(realm, callback, boundThis).Invoke;\n        }\n        return realm.CallbackAdapter(callback.ScriptObject, ").Append(CsString(name)).Append(", () => new Adapter(realm, callback, JsValue.Undefined)).Invoke;\n    }\n\n");
         sb.Append(CallbackToJs(cb));
-        sb.Append("    private sealed class Adapter(WebRealm realm, JsCallback callback) : IScriptCallable\n    {\n        public WebRealm Realm => realm;\n\n        public JsObject ScriptObject => callback.ScriptObject;\n\n        public ").Append(_types.Map(cb.ReturnType)).Append(" Invoke(").Append(paramDecl).Append(")\n        {\n");
+        sb.Append("    private sealed class Adapter(WebRealm realm, JsCallback callback, JsValue thisValue) : IScriptCallable\n    {\n        public WebRealm Realm => realm;\n\n        public JsObject ScriptObject => callback.ScriptObject;\n\n        public ").Append(_types.Map(cb.ReturnType)).Append(" Invoke(").Append(paramDecl).Append(")\n        {\n");
         if (ret.Is("undefined"))
         {
             sb.Append("            ").Append(call).Append(";\n");
         }
         else if (ret.Name == "Promise")
         {
-            sb.Append("            ").Append(call).Append(";\n            throw new System.NotSupportedException(\"Promise results of callbacks are not supported yet.\");\n");
+            sb.Append(PromiseCallbackBody(ret, call, CsString(name)));
         }
         else
         {
@@ -1102,16 +1160,23 @@ internal sealed partial class SurfaceEmitter
         var ret = _model.ResolveTypedefs(cb.ReturnType);
         var sb = new StringBuilder();
         sb.Append("    internal static JsValue ToJs(WebRealm realm, ").Append(name).Append(" value)\n    {\n        if (value.Target is IScriptCallable adapter && adapter.Realm == realm)\n        {\n            return JsValue.FromObject(adapter.ScriptObject);\n        }\n\n");
-        if (ret.Name == "Promise" || ps.Any(p => p.Variadic))
+        if (ps.Any(p => p.Variadic && p != ps[^1]))
         {
             sb.Append("        throw new System.NotSupportedException(\"A C# ").Append(name).Append(" cannot be handed to script yet.\");\n    }\n\n");
             return sb.ToString();
         }
-        sb.Append("        return JsValue.FromObject(realm.Js.NewFunction(").Append(CsString(name)).Append(", ").Append(Naming.Invariant(ps.Count(p => !p.Optional))).Append(", (thisValue, args) =>\n        {\n");
+        sb.Append("        // One script function per delegate and realm, so `strategy.size === strategy.size` and two strategies share it.\n        return realm.NativeCallback(value, () => JsValue.FromObject(realm.Js.NewFunction(").Append(CsString(name)).Append(", ").Append(Naming.Invariant(ps.Count(p => !p.Optional))).Append(", (thisValue, args) =>\n        {\n");
         var callArgs = new List<string>();
         int i = 0;
         foreach (var p in ps)
         {
+            if (p.Variadic)
+            {
+                callArgs.Add("Conv.Variadic(args, " + Naming.Invariant(i) + ", rest => " + C(p.Type, "rest", "new Arg(realm, " + CsString(name) + ", \"\", " + CsString(p.Name) + ")") + ")");
+                i++;
+                continue;
+            }
+
             string v = "(args.Length > " + Naming.Invariant(i) + " ? args[" + Naming.Invariant(i) + "] : JsValue.Undefined)";
             callArgs.Add(C(p.Type, v, "new Arg(realm, " + CsString(name) + ", \"\", " + CsString(p.Name) + ")"));
             i++;
@@ -1125,7 +1190,7 @@ internal sealed partial class SurfaceEmitter
         {
             sb.Append("            return ").Append(OutExpr(cb.ReturnType, call, "realm")).Append(";\n");
         }
-        sb.Append("        }));\n    }\n\n");
+        sb.Append("        })));\n    }\n\n");
         return sb.ToString();
     }
 
@@ -1154,6 +1219,11 @@ internal sealed partial class SurfaceEmitter
                 string arg = "a.Sub(" + CsString(m.Name) + ")";
                 sb.Append("        var ").Append(mv).Append(" = Conv.Member(a, v, ").Append(CsString(m.Name)).Append(");\n");
                 string conv = C(m.Type, mv, arg);
+                if (s_thisBoundDictionaries.Contains(d.Name) && conv.Contains("CallbackJs.FromJs(", StringComparison.Ordinal))
+                {
+                    conv = conv.Replace(", false)", ", false, v)", StringComparison.Ordinal);
+                }
+
                 string cs = _types.Map(m.Type);
                 if (m.Required)
                 {
@@ -1176,6 +1246,15 @@ internal sealed partial class SurfaceEmitter
         }
         sb.Append("        };\n    }\n\n");
         sb.Append("    internal static JsValue ToJs(WebRealm realm, ").Append(d.Name).Append(" value)\n    {\n        var obj = realm.Js.NewObject();\n");
+        if (d.Name == "ReadableStreamReadResult")
+        {
+            // Streams §4.2: a read result always has both properties, value first; the value of a finished read is undefined.
+            sb.Append("        realm.Js.DefineData(obj, \"value\", value.Value is { } v ? Out.Any(realm, v) : value.Done == true ? JsValue.Undefined : JsValue.Null);\n");
+            sb.Append("        realm.Js.DefineData(obj, \"done\", Out.Bool(value.Done ?? false));\n");
+            sb.Append("        return JsValue.FromObject(obj);\n    }\n}\n");
+            return sb.ToString();
+        }
+
         int k = 0;
         foreach (var dict in chain)
         {

@@ -225,7 +225,6 @@ public partial class Document : Node
 
     /// <summary>The behaviour of <c>FgColor</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string FgColorCore { get; set; }
-    protected virtual partial string FgColorCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.FgColor"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.FgColor"); }
 
     /// <summary>The IDL attribute <c>linkColor</c>.</summary>
     public string LinkColor
@@ -247,7 +246,6 @@ public partial class Document : Node
 
     /// <summary>The behaviour of <c>LinkColor</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string LinkColorCore { get; set; }
-    protected virtual partial string LinkColorCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.LinkColor"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.LinkColor"); }
 
     /// <summary>The IDL attribute <c>vlinkColor</c>.</summary>
     public string VlinkColor
@@ -269,7 +267,6 @@ public partial class Document : Node
 
     /// <summary>The behaviour of <c>VlinkColor</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string VlinkColorCore { get; set; }
-    protected virtual partial string VlinkColorCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.VlinkColor"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.VlinkColor"); }
 
     /// <summary>The IDL attribute <c>alinkColor</c>.</summary>
     public string AlinkColor
@@ -291,7 +288,6 @@ public partial class Document : Node
 
     /// <summary>The behaviour of <c>AlinkColor</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string AlinkColorCore { get; set; }
-    protected virtual partial string AlinkColorCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.AlinkColor"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.AlinkColor"); }
 
     /// <summary>The IDL attribute <c>bgColor</c>.</summary>
     public string BgColor
@@ -313,7 +309,6 @@ public partial class Document : Node
 
     /// <summary>The behaviour of <c>BgColor</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string BgColorCore { get; set; }
-    protected virtual partial string BgColorCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.BgColor"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.BgColor"); }
 
     /// <summary>The IDL attribute <c>anchors</c> (read-only).</summary>
     public virtual partial HTMLCollection Anchors { get; }

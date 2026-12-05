@@ -1,0 +1,25 @@
+.page { box-sizing: border-box; padding: 16px 20px; font-family: sans-serif; font-size: 14px; color: #09090b; background: #fafafa; min-height: 100vh; }
+:global(#app h1) { margin: 0 0 6px; font-size: 20px; }
+:global(#app h2) { margin: 12px 0 6px; font-size: 15px; }
+:global(#app section) { margin-bottom: 8px; }
+:global(#app p) { margin: 4px 0; }
+:global(#app form) { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+:global(#app input[type=text]) { width: 120px; height: 24px; }
+:global(#app textarea) { width: 160px; height: 36px; }
+:global(#app select) { height: 24px; }
+:global(#app select[multiple]) { height: 52px; }
+:global(#app button) { height: 24px; }
+:global(#app ul) { margin: 4px 0; padding: 0; list-style: none; }
+:global(#app li) { height: 22px; line-height: 22px; padding: 0 6px; cursor: pointer; }
+:global(#app li.done) { color: #71717a; text-decoration: line-through; }
+:global(#app li[data-tint="done"]) { background: #e4e4e7; }
+:global(#app li[data-tint="open"]) { background: #dbeafe; }
+:global(#app .tab) { margin: 4px 0; padding: 4px 8px; border: 1px solid #d4d4d8; background: #ffffff; }
+:global(#app #boundary-error) { color: #b91c1c; }
+:global(#app #outer) { padding: 6px; background: #f4f4f5; }
+#portal { margin: 6px 0; min-height: 20px; padding: 2px 6px; background: #ecfccb; }
+/* The window scopes a component's style sheet to the elements its own template made; the rules for what script makes under #app are :global. */
+:global(#app .fade-enter-active), :global(#app .fade-leave-active) { transition: opacity 0.2s linear; }
+:global(#app .fade-enter-from), :global(#app .fade-leave-to) { opacity: 0; }
+:global(#app #fader) { margin: 4px 0; padding: 6px; background: #fde68a; }
+.status { margin-top: 10px; color: #52525b; }

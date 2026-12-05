@@ -282,7 +282,7 @@ public partial class HTMLTextAreaElement : HTMLElement
 
     /// <summary>The behaviour of <c>Wrap</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string WrapCore { get; set; }
-    protected virtual partial string WrapCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetEnumerated(this, "wrap", ["soft", "hard"], null, "soft", "soft")!; set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "wrap", value); }
+    protected virtual partial string WrapCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "wrap"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "wrap", value); }
 
     /// <summary>The IDL attribute <c>type</c> (read-only).</summary>
     public virtual partial string Type { get; }

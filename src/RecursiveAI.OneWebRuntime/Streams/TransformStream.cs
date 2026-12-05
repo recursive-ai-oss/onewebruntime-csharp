@@ -14,11 +14,7 @@ public partial class TransformStream
 
     private partial void Construct(object? transformer, QueuingStrategy? writableStrategy, QueuingStrategy? readableStrategy)
     {
-        Transformer? dict = transformer as Transformer;
-        if (transformer is not null && dict is null)
-        {
-            throw StreamOps.TypeError("TransformStream: the transformer must be a Transformer");
-        }
+        Transformer? dict = StreamOps.ToDictionary(transformer, "TransformStream constructor", "transformer", TransformerJs.FromJs);
 
         if (dict?.ReadableType is not null)
         {
@@ -40,7 +36,7 @@ public partial class TransformStream
         controller.SetUp(this, dict);
         if (dict?.Start is not null)
         {
-            startPromise.Resolve(dict.Start(controller));
+            startPromise.Resolve(StreamOps.PromiseResolve(dict.Start(controller)));
         }
         else
         {

@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Drives the samples headless, from C# through the generated proxies: JsComponents (a Lit component and a vanilla custom element) ReactApp (a React application, and React components rendered from C#) and SvelteApp (a Svelte application compiled during the build, and Svelte components mounted from C#). -->
+  <!-- Drives the samples headless, from C# through the generated proxies: JsComponents (a Lit component and a vanilla custom element) ReactApp (a React application, and React components rendered from C#) SolidApp (a Solid application, and Solid components and a signal driven from C#), VueApp, and SvelteApp (a Svelte application compiled during the build, and Svelte components mounted from C#). -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsTestProject>true</IsTestProject>
@@ -12,6 +12,8 @@
   <ItemGroup>
     <ProjectReference Include="../../samples/JsComponents/JsComponents.csproj" />
     <ProjectReference Include="../../samples/ReactApp/ReactApp.csproj" />
+    <ProjectReference Include="../../samples/SolidApp/SolidApp.csproj" />
     <ProjectReference Include="../../samples/SvelteApp/SvelteApp.csproj" />
+    <ProjectReference Include="../../samples/VueApp/VueApp.csproj" />
   </ItemGroup>
 </Project>

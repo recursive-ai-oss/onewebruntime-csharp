@@ -1031,6 +1031,12 @@ internal sealed partial class SurfaceEmitter
             {
                 c.Names[op] = name;
             }
+            else if (!op.IsStatic && op.Arguments.Count == 0)
+            {
+                // An overload the interface repeats from an inherited member (select.remove() is ChildNode's remove()): the C# method is the
+                // inherited one, and the script binding still needs it in the overload set.
+                c.Names[op] = name;
+            }
             return;
         }
         name = claimed;

@@ -478,7 +478,8 @@ internal sealed class UrlObject
             string input = value[0] == '?' ? value[1..] : value;
             Record.Query = "";
             ApplyOverride(input, UrlParserState.Query);
-            SearchParams.List = FormUrlEncoded.Parse(input);
+            // URL Standard §6.1 query setter step 7: the list is parsed from the stored query, which the parser has stripped of tabs and newlines.
+            SearchParams.List = FormUrlEncoded.Parse(Record.Query ?? "");
         }
     }
 

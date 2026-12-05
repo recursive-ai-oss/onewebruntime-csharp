@@ -10,7 +10,7 @@ namespace RecursiveAI.OneWebRuntime.Html;
 
 internal static class OnErrorEventHandlerNonNullJs
 {
-    internal static OnErrorEventHandlerNonNull? FromJs(in Arg a, JsValue v, bool nullable)
+    internal static OnErrorEventHandlerNonNull? FromJs(in Arg a, JsValue v, bool nullable, JsValue? thisValue = null)
     {
         var callback = Conv.CallbackFunction(a, v, nullable, true);
         if (callback is null)
@@ -18,7 +18,12 @@ internal static class OnErrorEventHandlerNonNullJs
             return null;
         }
         var realm = a.Realm;
-        return realm.CallbackAdapter(callback.ScriptObject, "OnErrorEventHandlerNonNull", () => new Adapter(realm, callback)).Invoke;
+        // A callback read from a dictionary the spec says to invoke with that dictionary as this (Streams) is not shared between objects.
+        if (thisValue is { } boundThis)
+        {
+            return new Adapter(realm, callback, boundThis).Invoke;
+        }
+        return realm.CallbackAdapter(callback.ScriptObject, "OnErrorEventHandlerNonNull", () => new Adapter(realm, callback, JsValue.Undefined)).Invoke;
     }
 
     internal static JsValue ToJs(WebRealm realm, OnErrorEventHandlerNonNull value)
@@ -28,13 +33,14 @@ internal static class OnErrorEventHandlerNonNullJs
             return JsValue.FromObject(adapter.ScriptObject);
         }
 
-        return JsValue.FromObject(realm.Js.NewFunction("OnErrorEventHandlerNonNull", 1, (thisValue, args) =>
+        // One script function per delegate and realm, so `strategy.size === strategy.size` and two strategies share it.
+        return realm.NativeCallback(value, () => JsValue.FromObject(realm.Js.NewFunction("OnErrorEventHandlerNonNull", 1, (thisValue, args) =>
         {
             return Out.Any(realm, value(JsUnions.U23(new Arg(realm, "OnErrorEventHandlerNonNull", "", "event"), (args.Length > 0 ? args[0] : JsValue.Undefined)), Conv.DomString(new Arg(realm, "OnErrorEventHandlerNonNull", "", "source"), (args.Length > 1 ? args[1] : JsValue.Undefined)), Conv.ULong(new Arg(realm, "OnErrorEventHandlerNonNull", "", "lineno"), (args.Length > 2 ? args[2] : JsValue.Undefined)), Conv.ULong(new Arg(realm, "OnErrorEventHandlerNonNull", "", "colno"), (args.Length > 3 ? args[3] : JsValue.Undefined)), Conv.Any(new Arg(realm, "OnErrorEventHandlerNonNull", "", "error"), (args.Length > 4 ? args[4] : JsValue.Undefined))));
-        }));
+        })));
     }
 
-    private sealed class Adapter(WebRealm realm, JsCallback callback) : IScriptCallable
+    private sealed class Adapter(WebRealm realm, JsCallback callback, JsValue thisValue) : IScriptCallable
     {
         public WebRealm Realm => realm;
 
@@ -42,7 +48,7 @@ internal static class OnErrorEventHandlerNonNullJs
 
         public object? Invoke(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Event, string> @event, string? source, uint? lineno, uint? colno, object? error)
         {
-            var result = realm.InvokeCallback(callback, JsValue.Undefined, JsUnions.O23(realm, @event), (source is { } x1 ? Out.Str(x1) : JsValue.Null), (lineno is { } x2 ? Out.Number(x2) : JsValue.Null), (colno is { } x3 ? Out.Number(x3) : JsValue.Null), Out.Any(realm, error));
+            var result = realm.InvokeCallback(callback, thisValue, JsUnions.O23(realm, @event), (source is { } x1 ? Out.Str(x1) : JsValue.Null), (lineno is { } x2 ? Out.Number(x2) : JsValue.Null), (colno is { } x3 ? Out.Number(x3) : JsValue.Null), Out.Any(realm, error));
             return Conv.Any(new Arg(realm, "OnErrorEventHandlerNonNull", "", "return value"), result);
         }
     }

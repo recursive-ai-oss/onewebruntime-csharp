@@ -314,6 +314,10 @@ public partial class FontFace
             _unicodeRange = data.UnicodeRange,
             _display = data.Display,
         };
+        if (data.Overrides is { } o)
+        {
+            (f._ascent, f._descent, f._lineGap, f._feature, f._variation) = (o.AscentOverride, o.DescentOverride, o.LineGapOverride, o.FeatureSettings, o.VariationSettings);
+        }
         f.ApplyState(data.State);
         return f;
     }

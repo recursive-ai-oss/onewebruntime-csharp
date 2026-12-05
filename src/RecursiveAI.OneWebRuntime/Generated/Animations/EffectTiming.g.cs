@@ -22,8 +22,6 @@ public partial class EffectTiming
     public double? Delay { get; init; }
     /// <summary>The dictionary member <c>endDelay</c>.</summary>
     public double? EndDelay { get; init; }
-    /// <summary>The dictionary member <c>playbackRate</c>.</summary>
-    public double PlaybackRate { get; init; } = (double)1.0;
     /// <summary>The dictionary member <c>duration</c>.</summary>
     public RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue, string> Duration { get; init; } = new RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue, string>("auto");
 }

@@ -21,11 +21,11 @@ internal static class TransformerJs
         var m5 = Conv.Member(a, v, "writableType");
         return new Transformer
         {
-            Cancel = m0.IsUndefined ? default(TransformerCancelCallback?) : (TransformerCancelCallback?)TransformerCancelCallbackJs.FromJs(a.Sub("cancel"), m0, false)!,
-            Flush = m1.IsUndefined ? default(TransformerFlushCallback?) : (TransformerFlushCallback?)TransformerFlushCallbackJs.FromJs(a.Sub("flush"), m1, false)!,
+            Cancel = m0.IsUndefined ? default(TransformerCancelCallback?) : (TransformerCancelCallback?)TransformerCancelCallbackJs.FromJs(a.Sub("cancel"), m0, false, v)!,
+            Flush = m1.IsUndefined ? default(TransformerFlushCallback?) : (TransformerFlushCallback?)TransformerFlushCallbackJs.FromJs(a.Sub("flush"), m1, false, v)!,
             ReadableType = m2.IsUndefined ? default(object?) : Conv.Any(a.Sub("readableType"), m2),
-            Start = m3.IsUndefined ? default(TransformerStartCallback?) : (TransformerStartCallback?)TransformerStartCallbackJs.FromJs(a.Sub("start"), m3, false)!,
-            Transform = m4.IsUndefined ? default(TransformerTransformCallback?) : (TransformerTransformCallback?)TransformerTransformCallbackJs.FromJs(a.Sub("transform"), m4, false)!,
+            Start = m3.IsUndefined ? default(TransformerStartCallback?) : (TransformerStartCallback?)TransformerStartCallbackJs.FromJs(a.Sub("start"), m3, false, v)!,
+            Transform = m4.IsUndefined ? default(TransformerTransformCallback?) : (TransformerTransformCallback?)TransformerTransformCallbackJs.FromJs(a.Sub("transform"), m4, false, v)!,
             WritableType = m5.IsUndefined ? default(object?) : Conv.Any(a.Sub("writableType"), m5),
         };
     }

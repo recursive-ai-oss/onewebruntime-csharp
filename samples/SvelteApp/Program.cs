@@ -10,21 +10,6 @@ string? capture = args.SkipWhile(a => a != "--capture").Skip(1).FirstOrDefault()
 
 using var app = SvelteAppHost.Start(headless);
 app.Mount();
-// DEBUG-BEGIN
-string? evalJs = Environment.GetEnvironmentVariable("OWR_EVAL");
-if (evalJs is not null)
-{
-    app.Web.RunScript("window.addEventListener('error', e => console.error('window error: ' + e.message)); window.addEventListener('unhandledrejection', e => console.error('unhandled rejection: ' + e.reason));");
-    foreach (string js in evalJs.Split("|||"))
-    {
-        if (js.StartsWith("click:", StringComparison.Ordinal)) { app.Click(app.Web.Document.QuerySelector(js[6..])!); continue; }
-        try { Console.WriteLine("> " + js + " => " + app.Web.Script.Engine.ToDisplayString(app.Web.Script.Engine.Evaluate(js))); } catch (Exception e) { Console.WriteLine("! " + e.Message); }
-        app.Settle();
-    }
-    foreach (string entry in app.Log) Console.WriteLine("page: " + entry);
-    return 0;
-}
-// DEBUG-END
 
 if (headless || capture is not null)
 {

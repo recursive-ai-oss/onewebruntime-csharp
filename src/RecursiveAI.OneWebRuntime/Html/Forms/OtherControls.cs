@@ -259,10 +259,10 @@ public partial class HTMLButtonElement
     /// <summary>Implements <c>form</c>.</summary>
     public virtual partial HTMLFormElement? Form => Forms.FormOwner(this);
 
-    /// <summary>Implements <c>formAction</c>: the resolved <c>formaction</c>, empty when absent.</summary>
+    /// <summary>Implements <c>formAction</c>: the resolved <c>formaction</c> URL, the document URL when absent or empty (HTML §4.10.18.6).</summary>
     protected virtual partial string FormActionCore
     {
-        get => Reflect.GetUrl(this, "formaction");
+        get => string.IsNullOrEmpty(GetAttribute("formaction")) ? NodeDocument.URL : Reflect.GetUrl(this, "formaction");
         set => SetAttribute("formaction", value);
     }
 

@@ -205,6 +205,7 @@ public partial class AnimationEffect
 public partial class KeyframeEffect
 {
     private Element? _target;
+    private string? _pseudo;
     private Animation? _animation;
     private AnimationHandle? _handle;
     private DomHost? _host;
@@ -226,10 +227,52 @@ public partial class KeyframeEffect
     {
         var e = new KeyframeEffect { _handle = handle, _animation = animation, _host = animation.Context };
         e._target = handle.Target is { IsNull: false } n ? e._host?.Wrap(n) as Element : null;
+        e._pseudo = handle.PseudoElement;
         return e;
     }
 
     internal void Bind(Animation animation) => _animation = animation;
+
+    internal Animation? BoundAnimation => _animation;
+
+    /// <summary>The keyframes, timing and composite operation this effect holds now, from the model when an animation plays it.</summary>
+    internal (List<KeyframeData> Keyframes, TimingData Timing, CompositeOperation Composite) Snapshot() =>
+        BoundHandle is { } h ? ([.. h.GetKeyframes()], h.GetTiming(), h.Composite) : (_keyframes, TimingValue, _composite);
+
+    /// <summary>The effect stops being the effect of its animation (Web Animations 1 §4.4.3, step on the previous effect): it keeps what it held.</summary>
+    internal void Detach()
+    {
+        (_keyframes, TimingValue, _composite) = Snapshot();
+        _animation = null;
+        _handle = null;
+    }
+
+    /// <summary>
+    /// The normal form of a <c>pseudoElement</c> value (Web Animations 1 §6.6): <c>::before</c> and <c>::after</c> (also with one colon) are supported;
+    /// other pseudo-elements are valid selectors the renderer does not animate (<c>NotSupportedError</c>); anything else is a <c>SyntaxError</c>.
+    /// </summary>
+    internal static string? NormalizePseudoElement(string? value)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return null;
+        }
+        string v = value.ToLowerInvariant();
+        if (v is "::before" or ":before")
+        {
+            return "::before";
+        }
+        if (v is "::after" or ":after")
+        {
+            return "::after";
+        }
+        bool pseudoSyntax = v.Length > 2 && v.StartsWith("::", StringComparison.Ordinal) && char.IsAsciiLetter(v[2]) && v.AsSpan(2).IndexOfAnyExcept("abcdefghijklmnopqrstuvwxyz-".AsSpan()) < 0;
+        if (pseudoSyntax || v is ":first-line" or ":first-letter")
+        {
+            throw new DomException("The pseudo-element '" + value + "' cannot be animated; only ::before and ::after can.", "NotSupportedError");
+        }
+        throw new DomException("'" + value + "' is not a pseudo-element selector.", "SyntaxError");
+    }
 
     private partial void Construct(Element? target, object? keyframes, Union<double, KeyframeEffectOptions>? options)
     {
@@ -240,10 +283,7 @@ public partial class KeyframeEffect
         if (options is { } o && o.Is2)
         {
             _composite = o.As2().Composite;
-            if (!string.IsNullOrEmpty(o.As2().PseudoElement))
-            {
-                throw new DomException("Pseudo-element targets are not supported yet.", "NotSupportedError");
-            }
+            _pseudo = NormalizePseudoElement(o.As2().PseudoElement);
         }
     }
 
@@ -252,12 +292,13 @@ public partial class KeyframeEffect
         ArgumentNullException.ThrowIfNull(source);
         _host = source._host;
         _target = source._target;
+        _pseudo = source._pseudo;
         _composite = source.Composite;
         _keyframes = [.. source.BoundHandle?.GetKeyframes() ?? source._keyframes];
         TimingValue = source.BoundHandle?.GetTiming() ?? source.TimingValue;
     }
 
-    /// <summary>Implements <c>target</c>. Changing the target of an effect the model already plays is not supported (<c>NotSupportedError</c>).</summary>
+    /// <summary>Implements <c>target</c>: the animation the effect belongs to applies to the new element from its current time, at once.</summary>
     public virtual partial Element? Target
     {
         get => _target;
@@ -267,25 +308,21 @@ public partial class KeyframeEffect
             {
                 return;
             }
-            if (BoundHandle is not null)
-            {
-                throw new DomException("The target of an effect that is already running cannot be changed.", "NotSupportedError");
-            }
+            BoundHandle?.SetTarget(value?.MNode, _pseudo);
             _target = value;
             _host ??= value?.Ctx;
         }
     }
 
-    /// <summary>Implements <c>pseudoElement</c>: always null; pseudo-element targets are not supported yet.</summary>
+    /// <summary>Implements <c>pseudoElement</c>: <c>::before</c>, <c>::after</c> or null for the element itself; other pseudo-elements are a <c>NotSupportedError</c>, a value that is no pseudo-element a <c>SyntaxError</c>.</summary>
     public virtual partial string? PseudoElement
     {
-        get => null;
+        get => _pseudo;
         set
         {
-            if (value is not null)
-            {
-                throw new DomException("Pseudo-element targets are not supported yet.", "NotSupportedError");
-            }
+            string? normal = NormalizePseudoElement(value);
+            BoundHandle?.SetTarget(_target?.MNode, normal);
+            _pseudo = normal;
         }
     }
 

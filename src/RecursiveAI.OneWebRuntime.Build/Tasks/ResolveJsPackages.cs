@@ -88,7 +88,8 @@ public sealed class ResolveJsPackages : Microsoft.Build.Utilities.Task, ICancela
         foreach (ITaskItem item in Packages)
         {
             string version = item.GetMetadata("Version");
-            options.Packages.Add(new JsPackageRequest(item.ItemSpec, version));
+            string entry = item.GetMetadata("Entry");
+            options.Packages.Add(new JsPackageRequest(item.ItemSpec, version, string.IsNullOrWhiteSpace(entry) ? null : entry.Trim()));
         }
 
         try

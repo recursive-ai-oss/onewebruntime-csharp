@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -415,17 +416,9 @@ public sealed class HeadlessPage : IDisposable
             {
                 return new RunResult(StopReason.Condition, steps, Clock.MonotonicMilliseconds - start);
             }
-            // A task that finished on another thread posts its promise's settlement to the loop a moment later: give it that moment
-            // (real time, at most 250 ms per run) before deciding nothing is left to do.
-            if (_context.Bridge.InFlight > 0 && _sync.Pending == 0 && graceMs > 0)
+            if (WaitForExternalOperations(ref graceMs))
             {
-                long began = Environment.TickCount64;
-                System.Threading.SpinWait.SpinUntil(() => _sync.Pending > 0 || _context.Bridge.InFlight == 0, Math.Min(graceMs, 50));
-                graceMs -= (int)Math.Max(1, Environment.TickCount64 - began);
-                if (_sync.Pending > 0)
-                {
-                    continue;
-                }
+                continue;
             }
             double now = Clock.MonotonicMilliseconds;
             double timerAt = Clock.NextTimerDue ?? double.PositiveInfinity;
@@ -469,6 +462,53 @@ public sealed class HeadlessPage : IDisposable
         }
     }
 
+    // The clock moves on whenever nothing is queued, but work that has already finished elsewhere may be on its way to the queue: a continuation
+    // that hopped to the thread pool, or an operation the loop counts as in flight (HtmlEventLoop.ExternalOperations, which includes the tasks
+    // handed to script). Without a wait every timer overtakes it and the run depends on machine load, so the page waits in real time, boundedly
+    // (at most 250 ms in all per run, so a promise that never settles costs a fixed amount), until the pool is quiet and nothing is counted.
+    private bool WaitForExternalOperations(ref int graceMs)
+    {
+        if (_sync.Pending > 0)
+        {
+            return true;
+        }
+
+        HtmlEventLoop loop = _context.Loop;
+        long began = Stopwatch.GetTimestamp();
+        long deadline = began + Stopwatch.Frequency / 1000 * Math.Max(graceMs, 0);
+        int quiet = 0;
+        bool result = false;
+        while (quiet < 2)
+        {
+            ThreadPool.GetMaxThreads(out int maxWorkers, out _);
+            ThreadPool.GetAvailableThreads(out int availableWorkers, out _);
+            bool busy = loop.ExternalOperations > 0 || ThreadPool.PendingWorkItemCount > 0 || maxWorkers - availableWorkers > 0;
+            if (_sync.Pending > 0)
+            {
+                result = true;
+                break;
+            }
+
+            if (!busy)
+            {
+                quiet++;
+            }
+            else
+            {
+                quiet = 0;
+                if (Stopwatch.GetTimestamp() > deadline)
+                {
+                    break;
+                }
+            }
+
+            Thread.Sleep(0);
+        }
+
+        graceMs -= (int)((Stopwatch.GetTimestamp() - began) * 1000 / Stopwatch.Frequency);
+        return result || _sync.Pending > 0;
+    }
+
     private void RenderingUpdateAt(double at)
     {
         _lastFrameAt = at;
@@ -486,8 +526,18 @@ public sealed class HeadlessPage : IDisposable
     // Runs what is queued without moving the clock; with a condition, requires it to hold once the queue is empty.
     private void Drain(Func<bool>? until)
     {
-        while (_sync.RunNext())
+        int drainGrace = 250;
+        while (true)
         {
+            while (_sync.RunNext())
+            {
+            }
+
+            // A resolver answer may still be on its way back from the thread pool; wait for it (bounded) before calling the condition unmet.
+            if (until is null || until() || !WaitForExternalOperations(ref drainGrace))
+            {
+                break;
+            }
         }
         if (until is not null && !until())
         {

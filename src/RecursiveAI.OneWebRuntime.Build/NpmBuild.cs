@@ -14,7 +14,8 @@ namespace RecursiveAI.OneWebRuntime.Build;
 /// <summary>An npm dependency the app asks for: a package name and a version range or dist-tag.</summary>
 /// <param name="Name">The package name, such as <c>lit</c> or <c>@lit/reactive-element</c>.</param>
 /// <param name="Range">An npm version range (<c>3.3.3</c>, <c>^3.0.0</c>), or a dist-tag such as <c>latest</c>.</param>
-public sealed record JsPackageRequest(string Name, string Range);
+/// <param name="Entry">The file the bare package name maps to, relative to the package root; null keeps what its <c>exports</c> say.</param>
+public sealed record JsPackageRequest(string Name, string Range, string? Entry = null);
 
 /// <summary>Everything the npm build step needs. Paths are absolute.</summary>
 public sealed class NpmBuildOptions
@@ -160,6 +161,7 @@ public static class NpmBuild
             }
         }
 
+        var entries = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (JsPackageRequest r in options.Packages)
         {
             if (string.IsNullOrWhiteSpace(r.Name) || r.Name.Contains("..", StringComparison.Ordinal) || r.Name.Contains('\\', StringComparison.Ordinal))
@@ -168,6 +170,10 @@ public static class NpmBuild
             }
 
             roots[r.Name.Trim()] = string.IsNullOrWhiteSpace(r.Range) ? "latest" : r.Range.Trim();
+            if (!string.IsNullOrWhiteSpace(r.Entry))
+            {
+                entries[r.Name.Trim()] = r.Entry;
+            }
         }
 
         if (roots.Count == 0)
@@ -241,6 +247,10 @@ public static class NpmBuild
                     LoadedPackage root = loaded[name + "@" + r.Version];
                     root.IsRoot = true;
                     graph.AddRoot(root);
+                    if (entries.TryGetValue(name, out string? entry))
+                    {
+                        graph.SetEntry(root, entry);
+                    }
                 }
 
                 graph.Complete();
