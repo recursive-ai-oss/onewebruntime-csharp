@@ -410,6 +410,24 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     }
 
     /// <inheritdoc/>
+    public bool TryGetRangeClientRects(MutableNode startNode, int startOffset, MutableNode endNode, int endOffset, List<LayoutRect> into)
+    {
+        into.Clear();
+        LayoutQueries queries = Q;
+        var buffer = new OrRect[16];
+        int n;
+        while ((n = queries.GetRangeClientRects(startNode, startOffset, endNode, endOffset, buffer)) == buffer.Length)
+        {
+            buffer = new OrRect[buffer.Length * 4];
+        }
+        for (int i = 0; i < n; i++)
+        {
+            into.Add(Convert(buffer[i]));
+        }
+        return true;
+    }
+
+    /// <inheritdoc/>
     public LayoutRect GetBoundingClientRect(MutableNode element) => Convert(Q.GetBoundingClientRect(element));
 
     /// <inheritdoc/>
@@ -507,7 +525,20 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     }
 
     /// <inheritdoc/>
-    public int DispatchPendingScrollEvents() => _page.DispatchPendingScrollEvents();
+    public int DispatchPendingScrollEvents()
+    {
+        try
+        {
+            return _page.DispatchPendingScrollEvents();
+        }
+        catch (ArgumentException)
+        {
+            // Workaround: onerender: a scroll queued for an element is held as a node of the page's numbering at the time, and edits that rebuilt the page before the
+            // rendering step make it a node of an older numbering ("The target belongs to another document"). The renderer drops the rest of the batch and the
+            // exception would end the whole rendering update, including the animation frame callbacks an editor measures in. The events of that batch are lost.
+            return 0;
+        }
+    }
 
     /// <inheritdoc/>
     public int PendingScrollEventCount => _page.PendingScrollEventCount;

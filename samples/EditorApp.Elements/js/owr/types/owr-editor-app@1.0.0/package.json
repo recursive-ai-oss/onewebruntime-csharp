@@ -1,0 +1,6 @@
+{
+  "name": "owr-editor-app",
+  "version": "1.0.0",
+  "description": "Declarations for what the sample's own module (app/editor.js) exports",
+  "types": "index.d.ts"
+}

@@ -59,7 +59,7 @@ The engine computes the intersection (`ComputeIntersection`): the target's box i
 ## Known gaps
 
 - `checkVisibility` is the engine's: box existence, `content-visibility`, `opacity: 0`, `visibility`; it is not told apart from `contentVisibilityAuto` skipping that the engine does not report as skipped.
-- `getBoxQuads`, `convertQuadFromNode` and friends, `Range.getClientRects/getBoundingClientRect` and `Text.getBoxQuads` are not implemented (they throw "not implemented").
+- `getBoxQuads`, `convertQuadFromNode` and friends, `Text.getBoxQuads` are not implemented (they throw "not implemented"). `Range.getClientRects/getBoundingClientRect` report the line fragments of a range's characters in text nodes (`ILayoutProvider.TryGetRangeClientRects`, answered by the renderer's `LayoutQueries.GetRangeClientRects`; see `codemirror.md`).
 - `CaretPosition.getClientRect()` is null.
 - `scrollParent` is not implemented. `currentCSSZoom` is not implemented.
 - `DOMRect` setters, `DOMMatrix`, `DOMPoint`, `DOMQuad` have no behaviour yet.

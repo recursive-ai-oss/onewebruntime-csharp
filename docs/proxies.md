@@ -153,6 +153,14 @@ A library may choose a type by a type parameter: Chart.js's `ChartOptions<TType>
 
 The record is named for its owner and member and ends in `Options` (`ChartOptions<TType>`, `ChartDatasetOptions<TData, TType>`). Type parameters that only select an alternative are not parameters of the record.
 
+## Classes reached through imports, abstract classes and callbacks
+
+- A class that a package only reaches through an import (a signature of `@codemirror/view` names `EditorState` from `@codemirror/state`) is exported by the package that declares it, not by the one being mapped. The mapper finds the name that package's entry module exports it under, so the class's constructor and statics call `Construct("<package>", "<export>", …)` and `InvokeStatic("<package>", "<export>", …)` on the right module.
+- An abstract class (`abstract class Text`) is emitted as an ordinary proxy class. It has no constructor (script cannot `new` it), but script returns instances of its subclasses, and a proxy that could not be made would make every such result fail to convert.
+- A class named alone in a callback's parameters (`(update: ViewUpdate) => void`) is registered with the delegate's conversions, so the argument script passes converts. A bare name that is a type parameter of the enclosing class or method (`Facet<Input>`) is never taken for a class of that name.
+- A C# delegate passed where a generic parameter stands (`Facet<Input>.of(value)` with `Input` an `Action<ViewUpdate>`) is wrapped as a callback when its closed type was registered by a member that names it (the facet's own accessor does); one that was not stays an error that says so.
+- Extensions of CodeMirror's kind (`type Extension = { extension: Extension } | readonly Extension[]`, a recursive alias) are opaque script values (`JsValue`).
+
 ## Diagnostics
 
 Each diagnostic says what was skipped or changed and why. The generator never fails the build on an input it does not understand.

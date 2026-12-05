@@ -315,7 +315,7 @@ internal sealed partial class ProxyMapper
         }
         decl.Doc = Names.DocSummary(sources.Select(s => s.Doc).FirstOrDefault(x => x != null));
         decl.Abstract = cls != null && cls.Abstract;
-        if (_exportPaths.TryGetValue(sym, out var path)) { decl.JsModule = path.Key; decl.JsExport = path.Value; }
+        if (_exportPaths.TryGetValue(sym, out var path) || TryFindPackageExport(sym, out path)) { decl.JsModule = path.Key; decl.JsExport = path.Value; }
 
         // Heritage.
         if (cls?.Extends != null)
@@ -911,5 +911,34 @@ internal sealed partial class ProxyMapper
                 }
             }
         }
+    }
+}
+
+internal sealed partial class ProxyMapper
+{
+    // A class that this package only reaches through an import (a state class that a view's declarations name) is exported by the package that
+    // declares it, not by this one. Script reaches its statics and constructor through that package's entry module, so find the name that module exports it under.
+    private bool TryFindPackageExport(Symbol sym, out KeyValuePair<string, string> path)
+    {
+        path = default;
+        if (sym.Declarations.Count == 0) return false;
+        string file = sym.Declarations[0].Scope.File.Path.Replace('\\', '/');
+        int at = file.LastIndexOf("node_modules/", StringComparison.Ordinal);
+        if (at < 0) return false;
+        string[] parts = file.Substring(at + "node_modules/".Length).Split('/');
+        string package = parts.Length > 1 && parts[0].StartsWith("@", StringComparison.Ordinal) ? parts[0] + "/" + parts[1] : parts[0];
+        if (package.Length == 0 || package == _options.Package) return false;
+        var module = _program.ResolveModuleScope(package, new SourceFile { Path = _options.AnchorFile });
+        if (module == null) return false;
+        foreach (string name in _program.GetExportNames(module))
+        {
+            if (_program.Resolve(_program.GetExport(module, name)) == sym)
+            {
+                path = new KeyValuePair<string, string>(package, name);
+                _exportPaths[sym] = path;
+                return true;
+            }
+        }
+        return false;
     }
 }

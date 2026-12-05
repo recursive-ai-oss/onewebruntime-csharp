@@ -1,0 +1,51 @@
+{
+  "name": "codemirror-timing",
+  "root": "fixture",
+  "page": "index.html",
+  "viewport": {
+    "width": 800,
+    "height": 760,
+    "dpr": 1
+  },
+  "steps": [
+    {
+      "op": "wait",
+      "until": "window.__ready === true && window.__idle()",
+      "timeoutMs": 30000
+    },
+    {
+      "op": "eval",
+      "label": "ready",
+      "expr": "({ readyAt: window.__readyAt })"
+    },
+    {
+      "op": "click",
+      "x": 200,
+      "y": 70
+    },
+    {
+      "op": "wait",
+      "until": "window.__idle()",
+      "timeoutMs": 8000
+    },
+    {
+      "op": "eval",
+      "label": "start",
+      "expr": "({ now: performance.now() })"
+    },
+    {
+      "op": "type",
+      "text": "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij"
+    },
+    {
+      "op": "wait",
+      "until": "window.__idle()",
+      "timeoutMs": 30000
+    },
+    {
+      "op": "eval",
+      "label": "end",
+      "expr": "({ lastActivity: window.__lastActivity(), length: window.__views['main-editor'].state.doc.length })"
+    }
+  ]
+}
