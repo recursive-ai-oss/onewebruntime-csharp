@@ -178,4 +178,31 @@ public sealed class CanvasTests
         Assert.Equal("0,0,255,255|0,0,255,255", Run(
             "const s = document.createElement('canvas'); s.width = 2; s.height = 2; const sx = s.getContext('2d'); sx.fillStyle = 'blue'; sx.fillRect(0, 0, 2, 2); x.fillStyle = x.createPattern(s, 'repeat'); x.fillRect(0, 0, 40, 30); console.log(x.getImageData(1, 1, 1, 1).data.join(',')); console.log(x.getImageData(33, 21, 1, 1).data.join(','));"));
     }
+
+    [Fact]
+    public void Global_alpha_scales_every_drawing_operation()
+    {
+        Assert.Equal("0,0,0,0|255,0,0,128", Run(
+            "x.strokeStyle = 'red'; x.lineWidth = 50; x.globalAlpha = 0; x.strokeRect(25, 24, 5, 2); console.log(x.getImageData(27, 25, 1, 1).data.join(',')); x.globalAlpha = 0.5; x.fillStyle = 'red'; x.fillRect(0, 0, 5, 5); console.log(x.getImageData(2, 2, 1, 1).data.join(','));"));
+    }
+
+    [Fact]
+    public void Is_point_in_path_uses_canvas_coordinates_and_a_zero_size_rect_strokes_nothing()
+    {
+        Assert.Equal("false|true|0,0,0,0", Run(
+            "x.translate(20, 0); x.rect(0, 0, 10, 10); console.log(x.isPointInPath(5, 5)); console.log(x.isPointInPath(25, 5)); x.beginPath(); x.rect(10, 10, 0, 0); x.lineWidth = 30; x.lineCap = 'round'; x.strokeStyle = 'red'; x.stroke(); console.log(x.getImageData(30, 10, 1, 1).data.join(','));"));
+    }
+
+    [Fact]
+    public void Shadow_of_a_shape_outside_the_bitmap_is_drawn_inside_it()
+    {
+        Assert.Equal("0,255,0,255", Run(
+            "x.shadowColor = '#0f0'; x.shadowOffsetY = 30; x.fillStyle = 'red'; x.fillRect(0, -30, 40, 30); console.log(x.getImageData(20, 15, 1, 1).data.join(','));"));
+    }
+
+    [Fact]
+    public void An_invalid_enumerated_value_is_ignored()
+    {
+        Assert.Equal("butt", Run("x.lineCap = 'invalid'; console.log(x.lineCap);"));
+    }
 }

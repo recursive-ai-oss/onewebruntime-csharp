@@ -320,7 +320,7 @@ public partial class ImageData
         long pixels = (long)sw * sh;
         if (pixels > MaxPixels)
         {
-            throw WebErrors.RangeError("The requested image data is too large.");
+            throw WebErrors.Dom("The requested image data is too large.", "IndexSizeError");
         }
 
         _width = sw;
@@ -332,6 +332,11 @@ public partial class ImageData
     private partial void Construct(Union<Memory<byte>, Memory<Half>> data, uint sw, uint? sh, ImageDataSettings? settings)
     {
         int length = data.Is1 ? data.As1().Length : data.As2().Length;
+        if (length == 0)
+        {
+            throw WebErrors.Dom("The input data has zero elements.", "InvalidStateError");
+        }
+
         _format = data.Is2 ? ImageDataPixelFormat.RgbaFloat16 : ImageDataPixelFormat.RgbaUnorm8;
         if (settings is { PixelFormat: var pf } && pf != _format)
         {

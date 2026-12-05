@@ -229,26 +229,28 @@ internal sealed class OneImageSurface : ICanvasSurface
             return;
         }
 
-        if (st.HasShadow || ClearsOutsideShape(st.Composite))
+        (BlendMode blend, AlphaComposition comp) = Operator(st.Composite);
+        if (st.HasShadow)
         {
-            // The shape is drawn alone on a transparent layer first; the layer is then composited over the whole canvas (so operators that
-            // clear what the shape does not cover reach the whole clip) and gives the shadow its alpha.
+            // The shadow is the shape's alpha, moved by the offset (so a shape just outside the bitmap still casts one), blurred and tinted; it is
+            // composited first, with the same operator and clip as the shape.
+            using var shadowLayer = new Canvas(Width, Height, PixelFormat.Rgba8);
+            DrawOn(shadowLayer, path, rule, pen, brush, alpha, BlendMode.Normal, AlphaComposition.SrcOver, t * Matrix3x2.CreateTranslation((float)st.ShadowOffsetX, (float)st.ShadowOffsetY), null);
+            byte[] shadow = MakeShadow(ReadAll(shadowLayer), st);
+            _canvas.Fill(new RasterBrush(shadow, Width, Height, Matrix3x2.Identity, new RectangleF(0, 0, Width, Height), false, false, false), Path.Rectangle(0, 0, Width, Height), true, IntersectionRule.NonZero, 1f, blend, comp, false, null, clip, IntersectionRule.NonZero);
+        }
+
+        if (ClearsOutsideShape(st.Composite))
+        {
+            // The shape is drawn alone on a transparent layer first; the layer is then composited over the whole canvas, so operators that clear what
+            // the shape does not cover reach the whole clip.
             using var layer = new Canvas(Width, Height, PixelFormat.Rgba8);
             DrawOn(layer, path, rule, pen, brush, alpha, BlendMode.Normal, AlphaComposition.SrcOver, t, null);
-            byte[] layerBytes = ReadAll(layer);
-            (BlendMode blend, AlphaComposition comp) = Operator(st.Composite);
-            if (st.HasShadow)
-            {
-                byte[] shadow = MakeShadow(layerBytes, st);
-                _canvas.Fill(new RasterBrush(shadow, Width, Height, Matrix3x2.Identity, new RectangleF(0, 0, Width, Height), false, false, false), Path.Rectangle(0, 0, Width, Height), true, IntersectionRule.NonZero, 1f, blend, comp, false, null, clip, IntersectionRule.NonZero);
-            }
-
-            _canvas.Fill(new RasterBrush(layerBytes, Width, Height, Matrix3x2.Identity, new RectangleF(0, 0, Width, Height), false, false, false), Path.Rectangle(0, 0, Width, Height), true, IntersectionRule.NonZero, 1f, blend, comp, false, null, clip, IntersectionRule.NonZero);
+            _canvas.Fill(new RasterBrush(ReadAll(layer), Width, Height, Matrix3x2.Identity, new RectangleF(0, 0, Width, Height), false, false, false), Path.Rectangle(0, 0, Width, Height), true, IntersectionRule.NonZero, 1f, blend, comp, false, null, clip, IntersectionRule.NonZero);
             return;
         }
 
-        (BlendMode b, AlphaComposition c) = Operator(st.Composite);
-        DrawOn(_canvas, path, rule, pen, brush, alpha, b, c, t, clip);
+        DrawOn(_canvas, path, rule, pen, brush, alpha, blend, comp, t, clip);
     }
 
     private static void DrawOn(Canvas target, Path path, IntersectionRule rule, Pen? pen, Brush brush, float alpha, BlendMode blend, AlphaComposition comp, Matrix3x2 t, Path? clip)
@@ -297,25 +299,14 @@ internal sealed class OneImageSurface : ICanvasSurface
             Blur(a, w, h, (float)Math.Min(sigma, 250));
         }
 
-        int ox = (int)Math.Round(st.ShadowOffsetX), oy = (int)Math.Round(st.ShadowOffsetY);
         byte[] result = new byte[w * h * 4];
         CanvasColor col = st.ShadowColor;
         for (int y = 0; y < h; y++)
         {
-            int sy = y - oy;
-            if ((uint)sy >= (uint)h)
-            {
-                continue;
-            }
-
+            int sy = y;
             for (int x = 0; x < w; x++)
             {
-                int sx = x - ox;
-                if ((uint)sx >= (uint)w)
-                {
-                    continue;
-                }
-
+                int sx = x;
                 float v = a[(sy * w) + sx] * (float)col.A;
                 int o = ((y * w) + x) * 4;
                 result[o] = col.R;
@@ -403,7 +394,55 @@ internal sealed class OneImageSurface : ICanvasSurface
     }
 
     public void Stroke(CanvasShape shape, CanvasStrokeStyle stroke, CanvasPaint paint, CanvasDrawState state) =>
-        Draw(BuildPath(shape), IntersectionRule.NonZero, PenOf(stroke), BrushOf(paint, state), state);
+        Draw(BuildPath(PruneDegenerate(shape)), IntersectionRule.NonZero, PenOf(stroke), BrushOf(paint, state), state);
+
+    // A closed subpath whose points are all the same has no length and strokes to nothing, whatever the caps are (a rect of zero size).
+    private static CanvasShape PruneDegenerate(CanvasShape shape)
+    {
+        ReadOnlySpan<CanvasPathVerb> verbs = shape.Verbs.Span;
+        ReadOnlySpan<double> c = shape.Coords.Span;
+        bool any = false;
+        var outVerbs = new List<CanvasPathVerb>(verbs.Length);
+        var outCoords = new List<double>(c.Length);
+        int i = 0, start = 0, startCoord = 0;
+        for (int v = 0; v < verbs.Length; v++)
+        {
+            int n = verbs[v] switch { CanvasPathVerb.MoveTo or CanvasPathVerb.LineTo => 2, CanvasPathVerb.QuadTo => 4, CanvasPathVerb.CubicTo => 6, _ => 0 };
+            if (verbs[v] == CanvasPathVerb.MoveTo)
+            {
+                start = v;
+                startCoord = i;
+            }
+
+            if (verbs[v] == CanvasPathVerb.Close)
+            {
+                bool same = true;
+                for (int k = startCoord + 2; k < i && same; k += 2)
+                {
+                    same = c[k] == c[startCoord] && c[k + 1] == c[startCoord + 1];
+                }
+
+                if (same && i > startCoord + 2)
+                {
+                    // Drop the whole subpath: verbs start..v and its coordinates.
+                    outVerbs.RemoveRange(outVerbs.Count - (v - start), v - start);
+                    outCoords.RemoveRange(outCoords.Count - (i - startCoord), i - startCoord);
+                    any = true;
+                    continue;
+                }
+            }
+
+            outVerbs.Add(verbs[v]);
+            for (int k = 0; k < n; k++)
+            {
+                outCoords.Add(c[i + k]);
+            }
+
+            i += n;
+        }
+
+        return any ? new CanvasShape([.. outVerbs], [.. outCoords]) : shape;
+    }
 
     public void Erase(CanvasShape shape, CanvasDrawState state)
     {
@@ -480,9 +519,11 @@ internal sealed class OneImageSurface : ICanvasSurface
             {
                 Rgba32 p = px[(row * cw) + col];
                 int o = ((((y0 - y) + row) * width) + (x0 - x) + col) * 4;
-                rgba[o] = p.R;
-                rgba[o + 1] = p.G;
-                rgba[o + 2] = p.B;
+                // A fully transparent pixel reads as transparent black, as with a premultiplied backing store.
+                bool clear = p.A == 0;
+                rgba[o] = clear ? (byte)0 : p.R;
+                rgba[o + 1] = clear ? (byte)0 : p.G;
+                rgba[o + 2] = clear ? (byte)0 : p.B;
                 rgba[o + 3] = p.A;
             }
         }

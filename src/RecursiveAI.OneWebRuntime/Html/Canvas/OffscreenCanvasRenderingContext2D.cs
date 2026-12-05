@@ -181,7 +181,7 @@ public partial class OffscreenCanvasRenderingContext2D
     public virtual partial bool IsPointInPath(double x, double y, CanvasFillRule fillRule) => _e.IsPointInPath(x, y, fillRule);
 
     /// <summary>Implements <c>isPointInPath</c> (see <see cref="Canvas2DEngine"/>).</summary>
-    public virtual partial bool IsPointInPath(Path2D path, double x, double y, CanvasFillRule fillRule) => Canvas2DEngine.IsPointInPath(path, x, y, fillRule);
+    public virtual partial bool IsPointInPath(Path2D path, double x, double y, CanvasFillRule fillRule) => _e.IsPointInPath(path, x, y, fillRule);
 
     /// <summary>Implements <c>isPointInStroke</c> (see <see cref="Canvas2DEngine"/>).</summary>
     public virtual partial bool IsPointInStroke(double x, double y) => _e.IsPointInStroke(x, y);

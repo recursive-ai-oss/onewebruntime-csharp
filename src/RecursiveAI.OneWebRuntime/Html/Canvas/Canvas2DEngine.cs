@@ -803,21 +803,14 @@ internal sealed class Canvas2DEngine
         AddClip(path.Data.ToShape(_s.Transform), fillRule);
     }
 
-    internal bool IsPointInPath(double x, double y, CanvasFillRule fillRule)
-    {
-        if (!double.IsFinite(x) || !double.IsFinite(y))
-        {
-            return false;
-        }
+    // HTML §4.12.5.1: the point is in canvas coordinates, not mapped through the current transformation matrix; the default path is kept in them.
+    internal bool IsPointInPath(double x, double y, CanvasFillRule fillRule) =>
+        double.IsFinite(x) && double.IsFinite(y) && CanvasPathData.Contains(_path.ToShape(), x, y, fillRule);
 
-        (double dx, double dy) = _s.Transform.Apply(x, y);
-        return CanvasPathData.Contains(_path.ToShape(), dx, dy, fillRule);
-    }
-
-    internal static bool IsPointInPath(Path2D path, double x, double y, CanvasFillRule fillRule)
+    internal bool IsPointInPath(Path2D path, double x, double y, CanvasFillRule fillRule)
     {
         ArgumentNullException.ThrowIfNull(path);
-        return double.IsFinite(x) && double.IsFinite(y) && CanvasPathData.Contains(path.Data.ToShape(), x, y, fillRule);
+        return double.IsFinite(x) && double.IsFinite(y) && CanvasPathData.Contains(path.Data.ToShape(_s.Transform), x, y, fillRule);
     }
 
     internal bool IsPointInStroke(double x, double y)
