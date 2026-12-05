@@ -20,49 +20,37 @@ public partial class TextMetrics : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>width</c> (read-only).</summary>
     public virtual partial double Width { get; }
-    public virtual partial double Width => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextMetrics.Width");
 
     /// <summary>The IDL attribute <c>actualBoundingBoxLeft</c> (read-only).</summary>
     public virtual partial double ActualBoundingBoxLeft { get; }
-    public virtual partial double ActualBoundingBoxLeft => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextMetrics.ActualBoundingBoxLeft");
 
     /// <summary>The IDL attribute <c>actualBoundingBoxRight</c> (read-only).</summary>
     public virtual partial double ActualBoundingBoxRight { get; }
-    public virtual partial double ActualBoundingBoxRight => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextMetrics.ActualBoundingBoxRight");
 
     /// <summary>The IDL attribute <c>fontBoundingBoxAscent</c> (read-only).</summary>
     public virtual partial double FontBoundingBoxAscent { get; }
-    public virtual partial double FontBoundingBoxAscent => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextMetrics.FontBoundingBoxAscent");
 
     /// <summary>The IDL attribute <c>fontBoundingBoxDescent</c> (read-only).</summary>
     public virtual partial double FontBoundingBoxDescent { get; }
-    public virtual partial double FontBoundingBoxDescent => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextMetrics.FontBoundingBoxDescent");
 
     /// <summary>The IDL attribute <c>actualBoundingBoxAscent</c> (read-only).</summary>
     public virtual partial double ActualBoundingBoxAscent { get; }
-    public virtual partial double ActualBoundingBoxAscent => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextMetrics.ActualBoundingBoxAscent");
 
     /// <summary>The IDL attribute <c>actualBoundingBoxDescent</c> (read-only).</summary>
     public virtual partial double ActualBoundingBoxDescent { get; }
-    public virtual partial double ActualBoundingBoxDescent => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextMetrics.ActualBoundingBoxDescent");
 
     /// <summary>The IDL attribute <c>emHeightAscent</c> (read-only).</summary>
     public virtual partial double EmHeightAscent { get; }
-    public virtual partial double EmHeightAscent => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextMetrics.EmHeightAscent");
 
     /// <summary>The IDL attribute <c>emHeightDescent</c> (read-only).</summary>
     public virtual partial double EmHeightDescent { get; }
-    public virtual partial double EmHeightDescent => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextMetrics.EmHeightDescent");
 
     /// <summary>The IDL attribute <c>hangingBaseline</c> (read-only).</summary>
     public virtual partial double HangingBaseline { get; }
-    public virtual partial double HangingBaseline => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextMetrics.HangingBaseline");
 
     /// <summary>The IDL attribute <c>alphabeticBaseline</c> (read-only).</summary>
     public virtual partial double AlphabeticBaseline { get; }
-    public virtual partial double AlphabeticBaseline => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextMetrics.AlphabeticBaseline");
 
     /// <summary>The IDL attribute <c>ideographicBaseline</c> (read-only).</summary>
     public virtual partial double IdeographicBaseline { get; }
-    public virtual partial double IdeographicBaseline => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextMetrics.IdeographicBaseline");
 }

@@ -29,26 +29,51 @@ internal static class JsUnions
         return JsValue.Undefined;
     }
 
-    internal static RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>> U2(in Arg a, JsValue v)
+    internal static RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> U2(in Arg a, JsValue v)
+    {
+        switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Interface, HTMLImageElementJs.Brand, false), new TypeTest(TypeKind.Interface, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElementJs.Brand, false), new TypeTest(TypeKind.Interface, HTMLVideoElementJs.Brand, false), new TypeTest(TypeKind.Interface, HTMLCanvasElementJs.Brand, false), new TypeTest(TypeKind.Interface, ImageBitmapJs.Brand, false), new TypeTest(TypeKind.Interface, OffscreenCanvasJs.Brand, false)))
+        {
+            case 0: return new RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas>((HTMLImageElement)Conv.Interface<HTMLImageElement>(a, v, HTMLImageElementJs.Brand));
+            case 1: return new RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas>((global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement)Conv.Interface<global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement>(a, v, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElementJs.Brand));
+            case 2: return new RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas>((HTMLVideoElement)Conv.Interface<HTMLVideoElement>(a, v, HTMLVideoElementJs.Brand));
+            case 3: return new RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas>((HTMLCanvasElement)Conv.Interface<HTMLCanvasElement>(a, v, HTMLCanvasElementJs.Brand));
+            case 4: return new RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas>((ImageBitmap)Conv.Interface<ImageBitmap>(a, v, ImageBitmapJs.Brand));
+            case 5: return new RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas>((OffscreenCanvas)Conv.Interface<OffscreenCanvas>(a, v, OffscreenCanvasJs.Brand));
+            default: throw a.Fail("one of: HTMLImageElement, SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas", v);
+        }
+    }
+
+    internal static JsValue O2(WebRealm realm, RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> u)
+    {
+        if (u.Is1) { return Out.Platform(realm, u.As1()); }
+        if (u.Is2) { return Out.Platform(realm, u.As2()); }
+        if (u.Is3) { return Out.Platform(realm, u.As3()); }
+        if (u.Is4) { return Out.Platform(realm, u.As4()); }
+        if (u.Is5) { return Out.Platform(realm, u.As5()); }
+        if (u.Is6) { return Out.Platform(realm, u.As6()); }
+        return JsValue.Undefined;
+    }
+
+    internal static RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>> U3(in Arg a, JsValue v)
     {
         switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Numeric, null, false), new TypeTest(TypeKind.Dictionary, null, false), new TypeTest(TypeKind.Sequence, null, false)))
         {
             case 0: return new RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>>((double)Conv.UnrestrictedDouble(a, v));
             case 1: return new RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>>((global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit)global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInitJs.FromJs(a, v));
-            case 2: return new RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>>((System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>)Conv.Sequence(a, v, static (Arg ea, JsValue ev) => JsUnions.U25(ea, ev)));
+            case 2: return new RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>>((System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>)Conv.Sequence(a, v, static (Arg ea, JsValue ev) => JsUnions.U29(ea, ev)));
             default: throw a.Fail("one of: unrestricted double, DOMPointInit, sequence<(unrestricted double or DOMPointInit)>", v);
         }
     }
 
-    internal static JsValue O2(WebRealm realm, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>> u)
+    internal static JsValue O3(WebRealm realm, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>> u)
     {
         if (u.Is1) { return Out.Number(u.As1()); }
         if (u.Is2) { return global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInitJs.ToJs(realm, u.As2()); }
-        if (u.Is3) { return Out.Array(realm, u.As3(), static (WebRealm r, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit> x) => JsUnions.O25(r, x)); }
+        if (u.Is3) { return Out.Array(realm, u.As3(), static (WebRealm r, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit> x) => JsUnions.O29(r, x)); }
         return JsValue.Undefined;
     }
 
-    internal static RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> U3(in Arg a, JsValue v)
+    internal static RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> U4(in Arg a, JsValue v)
     {
         switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.String, null, false), new TypeTest(TypeKind.CallbackFunction, null, false)))
         {
@@ -58,14 +83,43 @@ internal static class JsUnions
         }
     }
 
-    internal static JsValue O3(WebRealm realm, RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> u)
+    internal static JsValue O4(WebRealm realm, RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> u)
     {
         if (u.Is1) { return Out.Str(u.As1()); }
         if (u.Is2) { return global::RecursiveAI.OneWebRuntime.Dom.FunctionJs.ToJs(realm, u.As2()); }
         return JsValue.Undefined;
     }
 
-    internal static RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> U4(in Arg a, JsValue v)
+    internal static RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> U5(in Arg a, JsValue v)
+    {
+        switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Interface, HTMLImageElementJs.Brand, false), new TypeTest(TypeKind.Interface, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElementJs.Brand, false), new TypeTest(TypeKind.Interface, HTMLVideoElementJs.Brand, false), new TypeTest(TypeKind.Interface, HTMLCanvasElementJs.Brand, false), new TypeTest(TypeKind.Interface, ImageBitmapJs.Brand, false), new TypeTest(TypeKind.Interface, OffscreenCanvasJs.Brand, false), new TypeTest(TypeKind.Interface, global::RecursiveAI.OneWebRuntime.Files.BlobJs.Brand, false), new TypeTest(TypeKind.Interface, ImageDataJs.Brand, false)))
+        {
+            case 0: return new RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData>((HTMLImageElement)Conv.Interface<HTMLImageElement>(a, v, HTMLImageElementJs.Brand));
+            case 1: return new RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData>((global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement)Conv.Interface<global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement>(a, v, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElementJs.Brand));
+            case 2: return new RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData>((HTMLVideoElement)Conv.Interface<HTMLVideoElement>(a, v, HTMLVideoElementJs.Brand));
+            case 3: return new RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData>((HTMLCanvasElement)Conv.Interface<HTMLCanvasElement>(a, v, HTMLCanvasElementJs.Brand));
+            case 4: return new RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData>((ImageBitmap)Conv.Interface<ImageBitmap>(a, v, ImageBitmapJs.Brand));
+            case 5: return new RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData>((OffscreenCanvas)Conv.Interface<OffscreenCanvas>(a, v, OffscreenCanvasJs.Brand));
+            case 6: return new RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData>((global::RecursiveAI.OneWebRuntime.Files.Blob)Conv.Interface<global::RecursiveAI.OneWebRuntime.Files.Blob>(a, v, global::RecursiveAI.OneWebRuntime.Files.BlobJs.Brand));
+            case 7: return new RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData>((ImageData)Conv.Interface<ImageData>(a, v, ImageDataJs.Brand));
+            default: throw a.Fail("one of: HTMLImageElement, SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, Blob, ImageData", v);
+        }
+    }
+
+    internal static JsValue O5(WebRealm realm, RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> u)
+    {
+        if (u.Is1) { return Out.Platform(realm, u.As1()); }
+        if (u.Is2) { return Out.Platform(realm, u.As2()); }
+        if (u.Is3) { return Out.Platform(realm, u.As3()); }
+        if (u.Is4) { return Out.Platform(realm, u.As4()); }
+        if (u.Is5) { return Out.Platform(realm, u.As5()); }
+        if (u.Is6) { return Out.Platform(realm, u.As6()); }
+        if (u.Is7) { return Out.Platform(realm, u.As7()); }
+        if (u.Is8) { return Out.Platform(realm, u.As8()); }
+        return JsValue.Undefined;
+    }
+
+    internal static RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> U6(in Arg a, JsValue v)
     {
         switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Interface, global::RecursiveAI.OneWebRuntime.Fetch.RequestJs.Brand, false), new TypeTest(TypeKind.String, null, false)))
         {
@@ -75,14 +129,14 @@ internal static class JsUnions
         }
     }
 
-    internal static JsValue O4(WebRealm realm, RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> u)
+    internal static JsValue O6(WebRealm realm, RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> u)
     {
         if (u.Is1) { return Out.Platform(realm, u.As1()); }
         if (u.Is2) { return Out.Str(u.As2()); }
         return JsValue.Undefined;
     }
 
-    internal static RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.File, string, global::RecursiveAI.OneWebRuntime.Fetch.FormData> U5(in Arg a, JsValue v)
+    internal static RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.File, string, global::RecursiveAI.OneWebRuntime.Fetch.FormData> U7(in Arg a, JsValue v)
     {
         switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Interface, global::RecursiveAI.OneWebRuntime.Files.FileJs.Brand, false), new TypeTest(TypeKind.String, null, false), new TypeTest(TypeKind.Interface, global::RecursiveAI.OneWebRuntime.Fetch.FormDataJs.Brand, false)))
         {
@@ -93,7 +147,7 @@ internal static class JsUnions
         }
     }
 
-    internal static JsValue O5(WebRealm realm, RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.File, string, global::RecursiveAI.OneWebRuntime.Fetch.FormData> u)
+    internal static JsValue O7(WebRealm realm, RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.File, string, global::RecursiveAI.OneWebRuntime.Fetch.FormData> u)
     {
         if (u.Is1) { return Out.Platform(realm, u.As1()); }
         if (u.Is2) { return Out.Str(u.As2()); }
@@ -101,7 +155,7 @@ internal static class JsUnions
         return JsValue.Undefined;
     }
 
-    internal static RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.HTMLCollection, global::RecursiveAI.OneWebRuntime.Dom.Element> U6(in Arg a, JsValue v)
+    internal static RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.HTMLCollection, global::RecursiveAI.OneWebRuntime.Dom.Element> U8(in Arg a, JsValue v)
     {
         switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Interface, global::RecursiveAI.OneWebRuntime.Dom.HTMLCollectionJs.Brand, false), new TypeTest(TypeKind.Interface, global::RecursiveAI.OneWebRuntime.Dom.ElementJs.Brand, false)))
         {
@@ -111,14 +165,14 @@ internal static class JsUnions
         }
     }
 
-    internal static JsValue O6(WebRealm realm, RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.HTMLCollection, global::RecursiveAI.OneWebRuntime.Dom.Element> u)
+    internal static JsValue O8(WebRealm realm, RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.HTMLCollection, global::RecursiveAI.OneWebRuntime.Dom.Element> u)
     {
         if (u.Is1) { return Out.Platform(realm, u.As1()); }
         if (u.Is2) { return Out.Platform(realm, u.As2()); }
         return JsValue.Undefined;
     }
 
-    internal static RecursiveAI.OneWebRuntime.Union<bool, double, string> U7(in Arg a, JsValue v)
+    internal static RecursiveAI.OneWebRuntime.Union<bool, double, string> U9(in Arg a, JsValue v)
     {
         switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Boolean, null, false), new TypeTest(TypeKind.Numeric, null, false), new TypeTest(TypeKind.String, null, false)))
         {
@@ -129,7 +183,7 @@ internal static class JsUnions
         }
     }
 
-    internal static JsValue O7(WebRealm realm, RecursiveAI.OneWebRuntime.Union<bool, double, string> u)
+    internal static JsValue O9(WebRealm realm, RecursiveAI.OneWebRuntime.Union<bool, double, string> u)
     {
         if (u.Is1) { return Out.Bool(u.As1()); }
         if (u.Is2) { return Out.Number(u.As2()); }
@@ -137,7 +191,7 @@ internal static class JsUnions
         return JsValue.Undefined;
     }
 
-    internal static RecursiveAI.OneWebRuntime.Union<TogglePopoverOptions, bool> U8(in Arg a, JsValue v)
+    internal static RecursiveAI.OneWebRuntime.Union<TogglePopoverOptions, bool> U10(in Arg a, JsValue v)
     {
         switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Dictionary, null, false), new TypeTest(TypeKind.Boolean, null, false)))
         {
@@ -147,14 +201,31 @@ internal static class JsUnions
         }
     }
 
-    internal static JsValue O8(WebRealm realm, RecursiveAI.OneWebRuntime.Union<TogglePopoverOptions, bool> u)
+    internal static JsValue O10(WebRealm realm, RecursiveAI.OneWebRuntime.Union<TogglePopoverOptions, bool> u)
     {
         if (u.Is1) { return TogglePopoverOptionsJs.ToJs(realm, u.As1()); }
         if (u.Is2) { return Out.Bool(u.As2()); }
         return JsValue.Undefined;
     }
 
-    internal static RecursiveAI.OneWebRuntime.Union<RadioNodeList, global::RecursiveAI.OneWebRuntime.Dom.Element> U9(in Arg a, JsValue v)
+    internal static RecursiveAI.OneWebRuntime.Union<CanvasRenderingContext2D, ImageBitmapRenderingContext> U11(in Arg a, JsValue v)
+    {
+        switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Interface, CanvasRenderingContext2DJs.Brand, false), new TypeTest(TypeKind.Interface, ImageBitmapRenderingContextJs.Brand, false)))
+        {
+            case 0: return new RecursiveAI.OneWebRuntime.Union<CanvasRenderingContext2D, ImageBitmapRenderingContext>((CanvasRenderingContext2D)Conv.Interface<CanvasRenderingContext2D>(a, v, CanvasRenderingContext2DJs.Brand));
+            case 1: return new RecursiveAI.OneWebRuntime.Union<CanvasRenderingContext2D, ImageBitmapRenderingContext>((ImageBitmapRenderingContext)Conv.Interface<ImageBitmapRenderingContext>(a, v, ImageBitmapRenderingContextJs.Brand));
+            default: throw a.Fail("one of: CanvasRenderingContext2D, ImageBitmapRenderingContext", v);
+        }
+    }
+
+    internal static JsValue O11(WebRealm realm, RecursiveAI.OneWebRuntime.Union<CanvasRenderingContext2D, ImageBitmapRenderingContext> u)
+    {
+        if (u.Is1) { return Out.Platform(realm, u.As1()); }
+        if (u.Is2) { return Out.Platform(realm, u.As2()); }
+        return JsValue.Undefined;
+    }
+
+    internal static RecursiveAI.OneWebRuntime.Union<RadioNodeList, global::RecursiveAI.OneWebRuntime.Dom.Element> U12(in Arg a, JsValue v)
     {
         switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Interface, RadioNodeListJs.Brand, false), new TypeTest(TypeKind.Interface, global::RecursiveAI.OneWebRuntime.Dom.ElementJs.Brand, false)))
         {
@@ -164,14 +235,14 @@ internal static class JsUnions
         }
     }
 
-    internal static JsValue O9(WebRealm realm, RecursiveAI.OneWebRuntime.Union<RadioNodeList, global::RecursiveAI.OneWebRuntime.Dom.Element> u)
+    internal static JsValue O12(WebRealm realm, RecursiveAI.OneWebRuntime.Union<RadioNodeList, global::RecursiveAI.OneWebRuntime.Dom.Element> u)
     {
         if (u.Is1) { return Out.Platform(realm, u.As1()); }
         if (u.Is2) { return Out.Platform(realm, u.As2()); }
         return JsValue.Undefined;
     }
 
-    internal static RecursiveAI.OneWebRuntime.Union<HTMLOptionElement, HTMLOptGroupElement> U10(in Arg a, JsValue v)
+    internal static RecursiveAI.OneWebRuntime.Union<HTMLOptionElement, HTMLOptGroupElement> U13(in Arg a, JsValue v)
     {
         switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Interface, HTMLOptionElementJs.Brand, false), new TypeTest(TypeKind.Interface, HTMLOptGroupElementJs.Brand, false)))
         {
@@ -181,14 +252,14 @@ internal static class JsUnions
         }
     }
 
-    internal static JsValue O10(WebRealm realm, RecursiveAI.OneWebRuntime.Union<HTMLOptionElement, HTMLOptGroupElement> u)
+    internal static JsValue O13(WebRealm realm, RecursiveAI.OneWebRuntime.Union<HTMLOptionElement, HTMLOptGroupElement> u)
     {
         if (u.Is1) { return Out.Platform(realm, u.As1()); }
         if (u.Is2) { return Out.Platform(realm, u.As2()); }
         return JsValue.Undefined;
     }
 
-    internal static RecursiveAI.OneWebRuntime.Union<HTMLElement, int> U11(in Arg a, JsValue v)
+    internal static RecursiveAI.OneWebRuntime.Union<HTMLElement, int> U14(in Arg a, JsValue v)
     {
         switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Interface, HTMLElementJs.Brand, false), new TypeTest(TypeKind.Numeric, null, false)))
         {
@@ -198,14 +269,14 @@ internal static class JsUnions
         }
     }
 
-    internal static JsValue O11(WebRealm realm, RecursiveAI.OneWebRuntime.Union<HTMLElement, int> u)
+    internal static JsValue O14(WebRealm realm, RecursiveAI.OneWebRuntime.Union<HTMLElement, int> u)
     {
         if (u.Is1) { return Out.Platform(realm, u.As1()); }
         if (u.Is2) { return Out.Number(u.As2()); }
         return JsValue.Undefined;
     }
 
-    internal static RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Element, global::RecursiveAI.OneWebRuntime.Dom.Text> U12(in Arg a, JsValue v)
+    internal static RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Element, global::RecursiveAI.OneWebRuntime.Dom.Text> U15(in Arg a, JsValue v)
     {
         switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Interface, global::RecursiveAI.OneWebRuntime.Dom.ElementJs.Brand, false), new TypeTest(TypeKind.Interface, global::RecursiveAI.OneWebRuntime.Dom.TextJs.Brand, false)))
         {
@@ -215,14 +286,14 @@ internal static class JsUnions
         }
     }
 
-    internal static JsValue O12(WebRealm realm, RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Element, global::RecursiveAI.OneWebRuntime.Dom.Text> u)
+    internal static JsValue O15(WebRealm realm, RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Element, global::RecursiveAI.OneWebRuntime.Dom.Text> u)
     {
         if (u.Is1) { return Out.Platform(realm, u.As1()); }
         if (u.Is2) { return Out.Platform(realm, u.As2()); }
         return JsValue.Undefined;
     }
 
-    internal static RecursiveAI.OneWebRuntime.Union<HTMLCanvasElement, OffscreenCanvas> U13(in Arg a, JsValue v)
+    internal static RecursiveAI.OneWebRuntime.Union<HTMLCanvasElement, OffscreenCanvas> U16(in Arg a, JsValue v)
     {
         switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Interface, HTMLCanvasElementJs.Brand, false), new TypeTest(TypeKind.Interface, OffscreenCanvasJs.Brand, false)))
         {
@@ -232,14 +303,14 @@ internal static class JsUnions
         }
     }
 
-    internal static JsValue O13(WebRealm realm, RecursiveAI.OneWebRuntime.Union<HTMLCanvasElement, OffscreenCanvas> u)
+    internal static JsValue O16(WebRealm realm, RecursiveAI.OneWebRuntime.Union<HTMLCanvasElement, OffscreenCanvas> u)
     {
         if (u.Is1) { return Out.Platform(realm, u.As1()); }
         if (u.Is2) { return Out.Platform(realm, u.As2()); }
         return JsValue.Undefined;
     }
 
-    internal static RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, System.Memory<System.Half>> U14(in Arg a, JsValue v)
+    internal static RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, System.Memory<System.Half>> U17(in Arg a, JsValue v)
     {
         switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Buffer, null, false), new TypeTest(TypeKind.Buffer, null, false)))
         {
@@ -249,14 +320,31 @@ internal static class JsUnions
         }
     }
 
-    internal static JsValue O14(WebRealm realm, RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, System.Memory<System.Half>> u)
+    internal static JsValue O17(WebRealm realm, RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, System.Memory<System.Half>> u)
     {
         if (u.Is1) { return Buffers.FromTyped<byte>(realm, u.As1(), JsTypedArrayKind.Uint8ClampedArray); }
         if (u.Is2) { return Buffers.FromTyped<System.Half>(realm, u.As2(), JsTypedArrayKind.Float16Array); }
         return JsValue.Undefined;
     }
 
-    internal static RecursiveAI.OneWebRuntime.Union<Path2D, string> U15(in Arg a, JsValue v)
+    internal static RecursiveAI.OneWebRuntime.Union<OffscreenCanvasRenderingContext2D, ImageBitmapRenderingContext> U18(in Arg a, JsValue v)
+    {
+        switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Interface, OffscreenCanvasRenderingContext2DJs.Brand, false), new TypeTest(TypeKind.Interface, ImageBitmapRenderingContextJs.Brand, false)))
+        {
+            case 0: return new RecursiveAI.OneWebRuntime.Union<OffscreenCanvasRenderingContext2D, ImageBitmapRenderingContext>((OffscreenCanvasRenderingContext2D)Conv.Interface<OffscreenCanvasRenderingContext2D>(a, v, OffscreenCanvasRenderingContext2DJs.Brand));
+            case 1: return new RecursiveAI.OneWebRuntime.Union<OffscreenCanvasRenderingContext2D, ImageBitmapRenderingContext>((ImageBitmapRenderingContext)Conv.Interface<ImageBitmapRenderingContext>(a, v, ImageBitmapRenderingContextJs.Brand));
+            default: throw a.Fail("one of: OffscreenCanvasRenderingContext2D, ImageBitmapRenderingContext", v);
+        }
+    }
+
+    internal static JsValue O18(WebRealm realm, RecursiveAI.OneWebRuntime.Union<OffscreenCanvasRenderingContext2D, ImageBitmapRenderingContext> u)
+    {
+        if (u.Is1) { return Out.Platform(realm, u.As1()); }
+        if (u.Is2) { return Out.Platform(realm, u.As2()); }
+        return JsValue.Undefined;
+    }
+
+    internal static RecursiveAI.OneWebRuntime.Union<Path2D, string> U19(in Arg a, JsValue v)
     {
         switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Interface, Path2DJs.Brand, false), new TypeTest(TypeKind.String, null, false)))
         {
@@ -266,14 +354,14 @@ internal static class JsUnions
         }
     }
 
-    internal static JsValue O15(WebRealm realm, RecursiveAI.OneWebRuntime.Union<Path2D, string> u)
+    internal static JsValue O19(WebRealm realm, RecursiveAI.OneWebRuntime.Union<Path2D, string> u)
     {
         if (u.Is1) { return Out.Platform(realm, u.As1()); }
         if (u.Is2) { return Out.Str(u.As2()); }
         return JsValue.Undefined;
     }
 
-    internal static RecursiveAI.OneWebRuntime.Union<SanitizerConfig, SanitizerPresets> U16(in Arg a, JsValue v)
+    internal static RecursiveAI.OneWebRuntime.Union<SanitizerConfig, SanitizerPresets> U20(in Arg a, JsValue v)
     {
         switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Dictionary, null, false), new TypeTest(TypeKind.String, null, false)))
         {
@@ -283,14 +371,14 @@ internal static class JsUnions
         }
     }
 
-    internal static JsValue O16(WebRealm realm, RecursiveAI.OneWebRuntime.Union<SanitizerConfig, SanitizerPresets> u)
+    internal static JsValue O20(WebRealm realm, RecursiveAI.OneWebRuntime.Union<SanitizerConfig, SanitizerPresets> u)
     {
         if (u.Is1) { return SanitizerConfigJs.ToJs(realm, u.As1()); }
         if (u.Is2) { return Out.Str(SanitizerPresetsExtensions.ToIdlString(u.As2())); }
         return JsValue.Undefined;
     }
 
-    internal static RecursiveAI.OneWebRuntime.Union<string, SanitizerElementNamespaceWithAttributes> U17(in Arg a, JsValue v)
+    internal static RecursiveAI.OneWebRuntime.Union<string, SanitizerElementNamespaceWithAttributes> U21(in Arg a, JsValue v)
     {
         switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.String, null, false), new TypeTest(TypeKind.Dictionary, null, false)))
         {
@@ -300,14 +388,14 @@ internal static class JsUnions
         }
     }
 
-    internal static JsValue O17(WebRealm realm, RecursiveAI.OneWebRuntime.Union<string, SanitizerElementNamespaceWithAttributes> u)
+    internal static JsValue O21(WebRealm realm, RecursiveAI.OneWebRuntime.Union<string, SanitizerElementNamespaceWithAttributes> u)
     {
         if (u.Is1) { return Out.Str(u.As1()); }
         if (u.Is2) { return SanitizerElementNamespaceWithAttributesJs.ToJs(realm, u.As2()); }
         return JsValue.Undefined;
     }
 
-    internal static RecursiveAI.OneWebRuntime.Union<string, SanitizerElementNamespace> U18(in Arg a, JsValue v)
+    internal static RecursiveAI.OneWebRuntime.Union<string, SanitizerElementNamespace> U22(in Arg a, JsValue v)
     {
         switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.String, null, false), new TypeTest(TypeKind.Dictionary, null, false)))
         {
@@ -317,14 +405,14 @@ internal static class JsUnions
         }
     }
 
-    internal static JsValue O18(WebRealm realm, RecursiveAI.OneWebRuntime.Union<string, SanitizerElementNamespace> u)
+    internal static JsValue O22(WebRealm realm, RecursiveAI.OneWebRuntime.Union<string, SanitizerElementNamespace> u)
     {
         if (u.Is1) { return Out.Str(u.As1()); }
         if (u.Is2) { return SanitizerElementNamespaceJs.ToJs(realm, u.As2()); }
         return JsValue.Undefined;
     }
 
-    internal static RecursiveAI.OneWebRuntime.Union<string, SanitizerProcessingInstruction> U19(in Arg a, JsValue v)
+    internal static RecursiveAI.OneWebRuntime.Union<string, SanitizerProcessingInstruction> U23(in Arg a, JsValue v)
     {
         switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.String, null, false), new TypeTest(TypeKind.Dictionary, null, false)))
         {
@@ -334,14 +422,14 @@ internal static class JsUnions
         }
     }
 
-    internal static JsValue O19(WebRealm realm, RecursiveAI.OneWebRuntime.Union<string, SanitizerProcessingInstruction> u)
+    internal static JsValue O23(WebRealm realm, RecursiveAI.OneWebRuntime.Union<string, SanitizerProcessingInstruction> u)
     {
         if (u.Is1) { return Out.Str(u.As1()); }
         if (u.Is2) { return SanitizerProcessingInstructionJs.ToJs(realm, u.As2()); }
         return JsValue.Undefined;
     }
 
-    internal static RecursiveAI.OneWebRuntime.Union<string, SanitizerAttributeNamespace> U20(in Arg a, JsValue v)
+    internal static RecursiveAI.OneWebRuntime.Union<string, SanitizerAttributeNamespace> U24(in Arg a, JsValue v)
     {
         switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.String, null, false), new TypeTest(TypeKind.Dictionary, null, false)))
         {
@@ -351,14 +439,14 @@ internal static class JsUnions
         }
     }
 
-    internal static JsValue O20(WebRealm realm, RecursiveAI.OneWebRuntime.Union<string, SanitizerAttributeNamespace> u)
+    internal static JsValue O24(WebRealm realm, RecursiveAI.OneWebRuntime.Union<string, SanitizerAttributeNamespace> u)
     {
         if (u.Is1) { return Out.Str(u.As1()); }
         if (u.Is2) { return SanitizerAttributeNamespaceJs.ToJs(realm, u.As2()); }
         return JsValue.Undefined;
     }
 
-    internal static RecursiveAI.OneWebRuntime.Union<string, SharedWorkerOptions> U21(in Arg a, JsValue v)
+    internal static RecursiveAI.OneWebRuntime.Union<string, SharedWorkerOptions> U25(in Arg a, JsValue v)
     {
         switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.String, null, false), new TypeTest(TypeKind.Dictionary, null, false)))
         {
@@ -368,14 +456,14 @@ internal static class JsUnions
         }
     }
 
-    internal static JsValue O21(WebRealm realm, RecursiveAI.OneWebRuntime.Union<string, SharedWorkerOptions> u)
+    internal static JsValue O25(WebRealm realm, RecursiveAI.OneWebRuntime.Union<string, SharedWorkerOptions> u)
     {
         if (u.Is1) { return Out.Str(u.As1()); }
         if (u.Is2) { return SharedWorkerOptionsJs.ToJs(realm, u.As2()); }
         return JsValue.Undefined;
     }
 
-    internal static RecursiveAI.OneWebRuntime.Union<VideoTrack, AudioTrack, TextTrack> U22(in Arg a, JsValue v)
+    internal static RecursiveAI.OneWebRuntime.Union<VideoTrack, AudioTrack, TextTrack> U26(in Arg a, JsValue v)
     {
         switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Interface, VideoTrackJs.Brand, false), new TypeTest(TypeKind.Interface, AudioTrackJs.Brand, false), new TypeTest(TypeKind.Interface, TextTrackJs.Brand, false)))
         {
@@ -386,7 +474,7 @@ internal static class JsUnions
         }
     }
 
-    internal static JsValue O22(WebRealm realm, RecursiveAI.OneWebRuntime.Union<VideoTrack, AudioTrack, TextTrack> u)
+    internal static JsValue O26(WebRealm realm, RecursiveAI.OneWebRuntime.Union<VideoTrack, AudioTrack, TextTrack> u)
     {
         if (u.Is1) { return Out.Platform(realm, u.As1()); }
         if (u.Is2) { return Out.Platform(realm, u.As2()); }
@@ -394,7 +482,7 @@ internal static class JsUnions
         return JsValue.Undefined;
     }
 
-    internal static RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Event, string> U23(in Arg a, JsValue v)
+    internal static RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Event, string> U27(in Arg a, JsValue v)
     {
         switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Interface, global::RecursiveAI.OneWebRuntime.Dom.EventJs.Brand, false), new TypeTest(TypeKind.String, null, false)))
         {
@@ -404,14 +492,14 @@ internal static class JsUnions
         }
     }
 
-    internal static JsValue O23(WebRealm realm, RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Event, string> u)
+    internal static JsValue O27(WebRealm realm, RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Event, string> u)
     {
         if (u.Is1) { return Out.Platform(realm, u.As1()); }
         if (u.Is2) { return Out.Str(u.As2()); }
         return JsValue.Undefined;
     }
 
-    internal static RecursiveAI.OneWebRuntime.Union<Sanitizer, SanitizerConfig, SanitizerPresets> U24(in Arg a, JsValue v)
+    internal static RecursiveAI.OneWebRuntime.Union<Sanitizer, SanitizerConfig, SanitizerPresets> U28(in Arg a, JsValue v)
     {
         switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Interface, SanitizerJs.Brand, false), new TypeTest(TypeKind.Dictionary, null, false), new TypeTest(TypeKind.String, null, false)))
         {
@@ -422,7 +510,7 @@ internal static class JsUnions
         }
     }
 
-    internal static JsValue O24(WebRealm realm, RecursiveAI.OneWebRuntime.Union<Sanitizer, SanitizerConfig, SanitizerPresets> u)
+    internal static JsValue O28(WebRealm realm, RecursiveAI.OneWebRuntime.Union<Sanitizer, SanitizerConfig, SanitizerPresets> u)
     {
         if (u.Is1) { return Out.Platform(realm, u.As1()); }
         if (u.Is2) { return SanitizerConfigJs.ToJs(realm, u.As2()); }
@@ -430,7 +518,7 @@ internal static class JsUnions
         return JsValue.Undefined;
     }
 
-    internal static RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit> U25(in Arg a, JsValue v)
+    internal static RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit> U29(in Arg a, JsValue v)
     {
         switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Numeric, null, false), new TypeTest(TypeKind.Dictionary, null, false)))
         {
@@ -440,7 +528,7 @@ internal static class JsUnions
         }
     }
 
-    internal static JsValue O25(WebRealm realm, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit> u)
+    internal static JsValue O29(WebRealm realm, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit> u)
     {
         if (u.Is1) { return Out.Number(u.As1()); }
         if (u.Is2) { return global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInitJs.ToJs(realm, u.As2()); }

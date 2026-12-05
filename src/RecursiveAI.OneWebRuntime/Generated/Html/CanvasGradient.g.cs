@@ -20,5 +20,4 @@ public partial class CanvasGradient : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL operation <c>addColorStop</c>.</summary>
     public virtual partial void AddColorStop(double offset, string color);
-    public virtual partial void AddColorStop(double offset, string color) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasGradient.AddColorStop");
 }

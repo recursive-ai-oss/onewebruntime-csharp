@@ -10,6 +10,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- Canvas: `CanvasRenderingContext2D`, `OffscreenCanvasRenderingContext2D`, `Path2D`, `ImageData`, `ImageBitmap`, `createImageBitmap`, `OffscreenCanvas`, `TextMetrics`, gradients and patterns, `toDataURL`/`toBlob`, over a host rasterizer seam (`WebHost.Canvas`); `OneImageCanvasHost` in `.Layout` rasterizes with OneImage and shapes text with OneRender's fonts, and the headless page composites canvases into its captures. See `docs/canvas.md`.
 - Sample `samples/SvelteApp`: a Svelte 5 application from npm in a OneApp window, with components compiled during the build by Svelte's own compiler running on OneEcma (`<SvelteComponent>` items, cached by content hash, custom-element components get a generated manifest); runes, `bind:` on every form control, keyed `each`, `await`, snippets, context, actions, transitions, `svelte:boundary` and `svelte:window`; C# mounts Svelte components through proxies generated from Svelte's declarations. See `docs/svelte.md`.
 - Proxy generator: conditional types inside intersections, constructor types in unions, `any` type arguments and `Record<string, any>` parameters map (Svelte's `mount` options).
 - Listeners the platform calls from the window's own input run in the document's settings object and get `this` as `currentTarget`; `Element.currentCSSZoom`.

@@ -110,6 +110,162 @@
       "filesFullyPassing": 10,
       "subtestsPassed": 270
     },
+    "html/canvas/element": {
+      "filesFullyPassing": 4,
+      "subtestsPassed": 4
+    },
+    "html/canvas/element/canvas-context": {
+      "filesFullyPassing": 11,
+      "subtestsPassed": 11
+    },
+    "html/canvas/element/canvas-host": {
+      "filesFullyPassing": 36,
+      "subtestsPassed": 50
+    },
+    "html/canvas/element/color-type": {
+      "filesFullyPassing": 2,
+      "subtestsPassed": 2
+    },
+    "html/canvas/element/compositing": {
+      "filesFullyPassing": 95,
+      "subtestsPassed": 95
+    },
+    "html/canvas/element/conformance-requirements": {
+      "filesFullyPassing": 4,
+      "subtestsPassed": 4
+    },
+    "html/canvas/element/drawing-images-to-the-canvas": {
+      "filesFullyPassing": 30,
+      "subtestsPassed": 30
+    },
+    "html/canvas/element/drawing-rectangles-to-the-canvas": {
+      "filesFullyPassing": 32,
+      "subtestsPassed": 32
+    },
+    "html/canvas/element/fill-and-stroke-styles": {
+      "filesFullyPassing": 220,
+      "subtestsPassed": 220
+    },
+    "html/canvas/element/filters": {
+      "filesFullyPassing": 1,
+      "subtestsPassed": 1
+    },
+    "html/canvas/element/global-hdr-headroom": {
+      "filesFullyPassing": 3,
+      "subtestsPassed": 10
+    },
+    "html/canvas/element/layers": {
+      "filesFullyPassing": 4,
+      "subtestsPassed": 4
+    },
+    "html/canvas/element/line-styles": {
+      "filesFullyPassing": 32,
+      "subtestsPassed": 32
+    },
+    "html/canvas/element/path-objects": {
+      "filesFullyPassing": 194,
+      "subtestsPassed": 194
+    },
+    "html/canvas/element/pixel-manipulation": {
+      "filesFullyPassing": 66,
+      "subtestsPassed": 66
+    },
+    "html/canvas/element/reset": {
+      "filesFullyPassing": 29,
+      "subtestsPassed": 29
+    },
+    "html/canvas/element/shadows": {
+      "filesFullyPassing": 53,
+      "subtestsPassed": 53
+    },
+    "html/canvas/element/text": {
+      "filesFullyPassing": 74,
+      "subtestsPassed": 75
+    },
+    "html/canvas/element/the-canvas-state": {
+      "filesFullyPassing": 23,
+      "subtestsPassed": 68
+    },
+    "html/canvas/element/transformations": {
+      "filesFullyPassing": 22,
+      "subtestsPassed": 22
+    },
+    "html/canvas/offscreen": {
+      "filesFullyPassing": 3,
+      "subtestsPassed": 3
+    },
+    "html/canvas/offscreen/canvas-context": {
+      "filesFullyPassing": 14,
+      "subtestsPassed": 14
+    },
+    "html/canvas/offscreen/canvas-host": {
+      "filesFullyPassing": 35,
+      "subtestsPassed": 46
+    },
+    "html/canvas/offscreen/color-type": {
+      "filesFullyPassing": 2,
+      "subtestsPassed": 2
+    },
+    "html/canvas/offscreen/compositing": {
+      "filesFullyPassing": 95,
+      "subtestsPassed": 95
+    },
+    "html/canvas/offscreen/conformance-requirements": {
+      "filesFullyPassing": 2,
+      "subtestsPassed": 2
+    },
+    "html/canvas/offscreen/drawing-images-to-the-canvas": {
+      "filesFullyPassing": 24,
+      "subtestsPassed": 24
+    },
+    "html/canvas/offscreen/drawing-rectangles-to-the-canvas": {
+      "filesFullyPassing": 32,
+      "subtestsPassed": 32
+    },
+    "html/canvas/offscreen/fill-and-stroke-styles": {
+      "filesFullyPassing": 242,
+      "subtestsPassed": 242
+    },
+    "html/canvas/offscreen/filters": {
+      "filesFullyPassing": 1,
+      "subtestsPassed": 1
+    },
+    "html/canvas/offscreen/layers": {
+      "filesFullyPassing": 4,
+      "subtestsPassed": 4
+    },
+    "html/canvas/offscreen/line-styles": {
+      "filesFullyPassing": 32,
+      "subtestsPassed": 32
+    },
+    "html/canvas/offscreen/path-objects": {
+      "filesFullyPassing": 195,
+      "subtestsPassed": 195
+    },
+    "html/canvas/offscreen/pixel-manipulation": {
+      "filesFullyPassing": 57,
+      "subtestsPassed": 57
+    },
+    "html/canvas/offscreen/reset": {
+      "filesFullyPassing": 29,
+      "subtestsPassed": 29
+    },
+    "html/canvas/offscreen/shadows": {
+      "filesFullyPassing": 56,
+      "subtestsPassed": 56
+    },
+    "html/canvas/offscreen/text": {
+      "filesFullyPassing": 76,
+      "subtestsPassed": 76
+    },
+    "html/canvas/offscreen/the-canvas-state": {
+      "filesFullyPassing": 20,
+      "subtestsPassed": 56
+    },
+    "html/canvas/offscreen/transformations": {
+      "filesFullyPassing": 22,
+      "subtestsPassed": 22
+    },
     "html/dom": {
       "filesFullyPassing": 130,
       "subtestsPassed": 64039

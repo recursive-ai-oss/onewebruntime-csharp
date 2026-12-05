@@ -20,13 +20,10 @@ public partial class ImageBitmap : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>width</c> (read-only).</summary>
     public virtual partial uint Width { get; }
-    public virtual partial uint Width => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ImageBitmap.Width");
 
     /// <summary>The IDL attribute <c>height</c> (read-only).</summary>
     public virtual partial uint Height { get; }
-    public virtual partial uint Height => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ImageBitmap.Height");
 
     /// <summary>The IDL operation <c>close</c>.</summary>
     public virtual partial void Close();
-    public virtual partial void Close() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ImageBitmap.Close");
 }

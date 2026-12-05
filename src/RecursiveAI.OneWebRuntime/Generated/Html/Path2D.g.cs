@@ -21,47 +21,36 @@ public partial class Path2D : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL operation <c>addPath</c>.</summary>
     public virtual partial void AddPath(Path2D path, global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix2DInit? transform);
-    public virtual partial void AddPath(Path2D path, global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix2DInit? transform) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Path2D.AddPath");
 
     /// <summary>The IDL operation <c>closePath</c>.</summary>
     public virtual partial void ClosePath();
-    public virtual partial void ClosePath() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Path2D.ClosePath");
 
     /// <summary>The IDL operation <c>moveTo</c>.</summary>
     public virtual partial void MoveTo(double x, double y);
-    public virtual partial void MoveTo(double x, double y) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Path2D.MoveTo");
 
     /// <summary>The IDL operation <c>lineTo</c>.</summary>
     public virtual partial void LineTo(double x, double y);
-    public virtual partial void LineTo(double x, double y) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Path2D.LineTo");
 
     /// <summary>The IDL operation <c>quadraticCurveTo</c>.</summary>
     public virtual partial void QuadraticCurveTo(double cpx, double cpy, double x, double y);
-    public virtual partial void QuadraticCurveTo(double cpx, double cpy, double x, double y) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Path2D.QuadraticCurveTo");
 
     /// <summary>The IDL operation <c>bezierCurveTo</c>.</summary>
     public virtual partial void BezierCurveTo(double cp1x, double cp1y, double cp2x, double cp2y, double x, double y);
-    public virtual partial void BezierCurveTo(double cp1x, double cp1y, double cp2x, double cp2y, double x, double y) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Path2D.BezierCurveTo");
 
     /// <summary>The IDL operation <c>arcTo</c>.</summary>
     public virtual partial void ArcTo(double x1, double y1, double x2, double y2, double radius);
-    public virtual partial void ArcTo(double x1, double y1, double x2, double y2, double radius) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Path2D.ArcTo");
 
     /// <summary>The IDL operation <c>rect</c>.</summary>
     public virtual partial void Rect(double x, double y, double w, double h);
-    public virtual partial void Rect(double x, double y, double w, double h) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Path2D.Rect");
 
     /// <summary>The IDL operation <c>roundRect</c>.</summary>
     public virtual partial void RoundRect(double x, double y, double w, double h, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>> radii);
-    public virtual partial void RoundRect(double x, double y, double w, double h, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>> radii) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Path2D.RoundRect");
 
     /// <summary>The IDL operation <c>arc</c>.</summary>
     public virtual partial void Arc(double x, double y, double radius, double startAngle, double endAngle, bool counterclockwise);
-    public virtual partial void Arc(double x, double y, double radius, double startAngle, double endAngle, bool counterclockwise) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Path2D.Arc");
 
     /// <summary>The IDL operation <c>ellipse</c>.</summary>
     public virtual partial void Ellipse(double x, double y, double radiusX, double radiusY, double rotation, double startAngle, double endAngle, bool counterclockwise);
-    public virtual partial void Ellipse(double x, double y, double radiusX, double radiusY, double rotation, double startAngle, double endAngle, bool counterclockwise) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Path2D.Ellipse");
 
     /// <summary>Overload of <c>addPath</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void AddPath(Path2D path) => AddPath(path, default(global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix2DInit?));
@@ -82,10 +71,6 @@ public partial class Path2D : RecursiveAI.OneWebRuntime.PlatformObject
     }
 
     private partial void Construct(RecursiveAI.OneWebRuntime.Union<Path2D, string>? path);
-    private partial void Construct(RecursiveAI.OneWebRuntime.Union<Path2D, string>? path)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Path2D constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public Path2D() : this(default(RecursiveAI.OneWebRuntime.Union<Path2D, string>?))

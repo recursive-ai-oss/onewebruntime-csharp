@@ -82,7 +82,7 @@ internal static class HTMLFormElementJs
             try
             {
                 var item = ((HTMLFormElement)self.Target)[name];
-                value = JsUnions.O9(realm, item);
+                value = JsUnions.O12(realm, item);
             }
             catch (System.Collections.Generic.KeyNotFoundException)
             {

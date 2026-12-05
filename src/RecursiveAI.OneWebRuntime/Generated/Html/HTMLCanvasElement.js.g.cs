@@ -26,10 +26,35 @@ internal static class HTMLCanvasElementJs
         created = iface;
         Binder.Attribute(realm, iface, "width", self => Out.Number(((HTMLCanvasElement)self.Target).Width), (self, value) => ((HTMLCanvasElement)self.Target).Width = Conv.ULong(new Arg(realm, "HTMLCanvasElement.Width", "Width { set; }", "width"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "height", self => Out.Number(((HTMLCanvasElement)self.Target).Height), (self, value) => ((HTMLCanvasElement)self.Target).Height = Conv.ULong(new Arg(realm, "HTMLCanvasElement.Height", "Height { set; }", "height"), value), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "getContext", 1, (self, args) => Op_getContext(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "toDataURL", 0, (self, args) => Op_toDataURL(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "toBlob", 1, (self, args) => Op_toBlob(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "transferControlToOffscreen", 0, (self, args) => Op_transferControlToOffscreen(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
+    }
+
+    private static JsValue Op_getContext(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (HTMLCanvasElement)self!.Target;
+        int n = args.Length;
+        if (n > 2) { n = 2; }
+        if (n < 1) { throw Binder.TooFew("HTMLCanvasElement.GetContext", "GetContext(string contextId, object? options)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "HTMLCanvasElement.GetContext", "GetContext(string contextId, object? options)", "contextId");
+            return (target.GetContext(Conv.DomString(a0, args[0])) is { } x1 ? JsUnions.O11(realm, x1) : JsValue.Null);
+            }
+            case 2:
+            {
+            var a0 = new Arg(realm, "HTMLCanvasElement.GetContext", "GetContext(string contextId, object? options)", "contextId");
+            var a1 = new Arg(realm, "HTMLCanvasElement.GetContext", "GetContext(string contextId, object? options)", "options");
+            return (target.GetContext(Conv.DomString(a0, args[0]), (args[1].IsUndefined ? null : Conv.Any(a1, args[1]))) is { } x2 ? JsUnions.O11(realm, x2) : JsValue.Null);
+            }
+            default:
+                throw Binder.TooFew("HTMLCanvasElement.GetContext", "GetContext(string contextId, object? options)", 1, n);
+        }
     }
 
     private static JsValue Op_toDataURL(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)

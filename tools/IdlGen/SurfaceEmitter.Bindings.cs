@@ -763,6 +763,13 @@ internal sealed partial class SurfaceEmitter
         {
             string conv = C(a.Type, "value", "new Arg(realm, " + CsString(member) + ", " + CsString(csName + " { set; }") + ", " + CsString(a.Name) + ")");
             setter = isStatic ? "null" : "(self, value) => " + recv + "." + csName + " = " + conv;
+            if (!isStatic && member.Contains("RenderingContext2D", StringComparison.Ordinal) && _model.Enums.ContainsKey(_model.ResolveTypedefs(a.Type).Name))
+            {
+                // HTML §4.12.5.1: the enumerated attributes of the 2D context ignore a value that is not one of theirs instead of throwing.
+                string en = Qualify(_model.ResolveTypedefs(a.Type).Name);
+                string arg = "new Arg(realm, " + CsString(member) + ", " + CsString(csName + " { set; }") + ", " + CsString(a.Name) + ")";
+                setter = "(self, value) => { if (Conv.TryEnum<" + en + ">(" + arg + ", value, " + en + "Extensions.TryParse, out var parsed)) { " + recv + "." + csName + " = parsed; } }";
+            }
         }
         else if (a.GetExtAttr("PutForwards") is { Value: { } forwarded })
         {
