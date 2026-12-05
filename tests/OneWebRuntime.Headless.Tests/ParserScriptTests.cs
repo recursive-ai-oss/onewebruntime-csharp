@@ -115,4 +115,30 @@ public sealed class ParserScriptTests
         Assert.Contains("async-src", log);
         Assert.Equal("block-src,inline loading,rsc interactive,defer-src interactive,dcl interactive,rsc complete,load", log.Replace("async-src,", ""));
     }
+
+    private const string FontCss = "/* roboto-latin-400-normal */\n@font-face {\n  font-family: 'R';\n  font-style: normal;\n  font-display: swap;\n  font-weight: 400;\n  src: url(./files/r4.woff2) format('woff2'), url(./files/r4.woff) format('woff');\n}\n@font-face{font-family:'R';font-style:normal;font-display:swap;font-weight:500;src:url(./files/r5.woff2) format('woff2'), url(./files/r5.woff) format('woff')}";
+
+    [Theory]
+    [InlineData("static link", "<link rel=stylesheet href=f.css><script>console.log(document.fonts.size)</script>")]
+    [InlineData("link added by script", "<script>const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'f.css'; document.head.append(l); l.onload = () => console.log(document.fonts.size);</script>")]
+    [InlineData("link added after the first frame", "<p style='font-family:R'>text</p><script>setTimeout(() => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'f.css'; document.head.append(l); l.onload = () => setTimeout(() => console.log(document.fonts.size), 50); }, 100);</script>")]
+    [InlineData("link in a subdirectory", "<link rel=stylesheet href=/_npm/pkg/f.css><script>setTimeout(() => console.log(document.fonts.size), 50)</script>")]
+    public void Font_faces_of_style_sheets_the_document_uses_are_in_document_fonts(string what, string body)
+    {
+        // CSS Font Loading 3 section 4.1: the set holds the CSS-connected faces of the document's @font-face rules, whatever sheet they came from.
+        var files = new MapResolver().Add("/f.css", FontCss, "text/css");
+        files.Add("/_npm/pkg/f.css", FontCss, "text/css");
+        files.Add("/index.html", "<!doctype html><head></head><body>" + body);
+        using HeadlessPage page = HeadlessPage.Load(new System.Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = files });
+        page.RunUntilIdle();
+        Assert.True(Log(page).Split(',').Contains("2"), what);
+    }
+
+    [Fact(Skip = "The renderer lists @font-face rules only from the document's style and link sheets, not from adoptedStyleSheets, so document.fonts misses them.")]
+    public void Font_faces_of_an_adopted_style_sheet_are_in_document_fonts()
+    {
+        using HeadlessPage page = Pages.Open("<script>const s = new CSSStyleSheet(); s.replaceSync(\"@font-face{font-family:R;font-weight:500;src:url(r.ttf)}\"); document.adoptedStyleSheets = [s]; setTimeout(() => console.log(document.fonts.size), 0);</script>");
+        page.RunUntilIdle();
+        Assert.Equal("1", string.Join(",", page.Console.Select(m => m.Text)));
+    }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using OneRender;
 using OneRender.Image;
@@ -273,6 +274,31 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
         {
             // Host-fed state (a popover opening, a dialog becoming modal) restyled the page without an edit to the tree.
             _version++;
+        }
+        ApplyRangeValues();
+    }
+
+    // A range's value that script set before the renderer had the element (a component sets it while it renders) waits here until it has.
+    private readonly Dictionary<MutableNode, string> _rangeValues = [];
+
+    private void ApplyRangeValues()
+    {
+        if (_rangeValues.Count == 0)
+        {
+            return;
+        }
+        foreach (KeyValuePair<MutableNode, string> pair in _rangeValues.ToArray())
+        {
+            Node n = _page.NodeOfEventNode(pair.Key);
+            if (n.IsNull)
+            {
+                continue;
+            }
+            _rangeValues.Remove(pair.Key);
+            if (double.TryParse(pair.Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double v))
+            {
+                _page.SetRangeValue(n, v);
+            }
         }
     }
 
@@ -706,6 +732,12 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
         Sync();
         Node n = _page.NodeOfEventNode(control);
         return n.IsNull ? null : _page.GetRangeValue(n).ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    /// <inheritdoc/>
+    public void SetRangeValue(MutableNode control, string value)
+    {
+        _rangeValues[control] = value;
     }
 
     /// <inheritdoc/>

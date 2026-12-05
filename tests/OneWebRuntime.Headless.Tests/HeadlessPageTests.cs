@@ -54,6 +54,91 @@ public sealed class HeadlessPageTests
     }
 
     [Fact]
+    public void A_click_on_a_range_input_sets_its_value_plain_and_in_a_shadow_root()
+    {
+        const string html = "<input id=r type=range min=0 max=100 step=1 value=30 style='position:absolute;left:10px;top:10px;width:200px;margin:0'>" +
+            "<div id=h style='position:absolute;left:10px;top:60px;width:220px;height:30px'></div><script>" +
+            "const root = document.getElementById('h').attachShadow({mode: 'open'});" +
+            "root.innerHTML = '<input id=s type=range min=0 max=100 step=1 value=30 style=\\'width:200px;margin:0\\'>';" +
+            "const log = e => console.log(e.type + ':' + (e.target.id) + ':' + Math.round(e.composedPath()[0].value / 10));" +
+            "document.addEventListener('input', log); document.addEventListener('change', log);</script>";
+        using HeadlessPage page = Pages.Open(html);
+        page.Interact(i => i.ClickAt(110, 20));
+        Assert.Equal("input:r:5,change:r:5", Log(page));
+        page.Interact(i => i.ClickAt(110, 68));
+        Assert.EndsWith("input:h:5", Log(page));
+    }
+
+    [Fact]
+    public void A_click_on_a_range_input_whose_value_script_set_steps_from_that_value()
+    {
+        // The shape Material's slider gives its native input: invisible, unstyled, filling a positioned container.
+        const string html = "<div id=h style='position:absolute;left:10px;top:60px;width:220px;height:40px'></div><script>" +
+            "const root = document.getElementById('h').attachShadow({mode: 'open'});" +
+            "root.innerHTML = '<style>:host{display:inline-flex;position:relative}.c{position:relative;width:100%;height:100%}input{opacity:0;position:absolute;box-sizing:border-box;height:100%;width:100%;margin:0;background:transparent;appearance:none;-webkit-appearance:none}::-webkit-slider-runnable-track{-webkit-appearance:none}::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;block-size:20px;inline-size:20px;opacity:0;z-index:2}</style><div class=c><input id=s type=range min=0 max=100 step=1></div>'; root.getElementById('s').value = '30';" +
+            "document.addEventListener('input', e => console.log('input:' + Math.round(e.composedPath()[0].value)));</script>";
+        using HeadlessPage page = Pages.Open(html);
+        page.Interact(i => i.ClickAt(120, 80));
+        Assert.Equal("input:50", Log(page));
+    }
+
+    [Fact(Skip = "The renderer updates its focused element after it fires blur and focusout; Chrome updates it before.")]
+    public void During_blur_and_focusout_the_old_element_no_longer_matches_focus_after_a_key_move()
+    {
+        // Material's text field decides it is focused by asking its input whether it matches :focus when focusin or focusout arrives.
+        const string html = "<input id=a style='position:absolute;left:10px;top:10px'><input id=b style='position:absolute;left:10px;top:50px'><script>" +
+            "const a = document.getElementById('a'), b = document.getElementById('b');" +
+            "for (const t of ['blur', 'focusout']) a.addEventListener(t, () => console.log(t + ':' + a.matches(':focus') + ':' + (document.activeElement === a)));" +
+            "a.focus();</script>";
+        using HeadlessPage page = Pages.Open(html);
+        page.Interact(i => i.PressKey("Tab"));
+        Assert.Equal("blur:false:false,focusout:false:false", Log(page));
+    }
+
+    [Fact(Skip = "The renderer updates its focused element after it fires blur and focusout; Chrome updates it before.")]
+    public void During_blur_and_focusout_the_old_element_no_longer_matches_focus_after_a_script_move()
+    {
+        const string html = "<input id=a><input id=b><script>" +
+            "const a = document.getElementById('a'), b = document.getElementById('b');" +
+            "for (const t of ['blur', 'focusout']) a.addEventListener(t, () => console.log(t + ':' + a.matches(':focus') + ':' + (document.activeElement === a)));" +
+            "a.focus(); setTimeout(() => b.focus(), 0);</script>";
+        using HeadlessPage page = Pages.Open(html);
+        page.RunUntilIdle();
+        Assert.Equal("blur:false:false,focusout:false:false", Log(page));
+    }
+
+    [Fact(Skip = "The renderer keeps :focus-visible in its own state and does not write MutableDocument.FocusVisible, so script sees the default (true) after a pointer press.")]
+    public void Script_focus_after_a_pointer_press_and_after_a_key_follow_the_focus_visible_heuristic()
+    {
+        const string html = "<button id=a style='position:absolute;left:10px;top:10px;width:80px;height:30px'>a</button><button id=b style='position:absolute;left:10px;top:60px;width:80px;height:30px'>b</button><dialog id=d style='margin:0'><button id=c>c</button></dialog><script>" +
+            "const q = id => document.getElementById(id);" +
+            "q('a').addEventListener('focus', () => console.log('a focus:' + q('a').matches(':focus-visible')));q('a').addEventListener('click', () => { console.log('a click:' + q('a').matches(':focus-visible') + q('a').matches(':focus')); setTimeout(() => console.log('a later:' + q('a').matches(':focus-visible')), 0); q('b').focus(); console.log('after pointer:' + q('b').matches(':focus-visible')); });" +
+            "q('b').addEventListener('keydown', e => { if (e.key === 'x') { q('d').showModal(); console.log('dialog after key:' + document.activeElement.id + ':' + q('c').matches(':focus-visible')); } });</script>";
+        using HeadlessPage page = Pages.Open(html);
+        page.Interact(i => i.ClickAt(20, 20));
+        page.RunUntilIdle(0);
+        Assert.Equal("after pointer:false", Log(page));
+    }
+
+    [Fact]
+    public void A_range_created_and_given_a_value_after_the_first_frame_steps_from_that_value_on_click()
+    {
+        // A component builds its input, sets .value while it is not yet in the tree, then inserts it (as Lit does).
+        const string html = "<div id=h style='position:absolute;left:10px;top:60px;width:220px;height:30px'></div><script>" +
+            "document.addEventListener('input', e => console.log('input:' + Math.round(e.composedPath()[0].value)));" +
+            "requestAnimationFrame(() => requestAnimationFrame(() => { const root = document.getElementById('h').attachShadow({mode: 'open'});" +
+            "const r = document.createElement('input'); r.type = 'range'; r.style.cssText = 'width:200px;margin:0'; r.min = '0'; r.max = '100'; r.step = '1'; r.value = '30'; root.append(r); }));</script>";
+        using HeadlessPage page = Pages.Open(html);
+        for (int i = 0; i < 4; i++)
+        {
+            page.AdvanceTime(16);
+            page.RenderingUpdate();
+        }
+        page.Interact(i => i.ClickAt(110, 68));
+        Assert.Equal("input:50", Log(page));
+    }
+
+    [Fact]
     public void Unforgeable_members_of_a_base_interface_are_own_properties_of_derived_instances()
     {
         using HeadlessPage page = Pages.Open("<script>const m = new MouseEvent('y'); console.log([m.isTrusted, Object.getOwnPropertyNames(m).join('|')].join(' ; '))</script>");
