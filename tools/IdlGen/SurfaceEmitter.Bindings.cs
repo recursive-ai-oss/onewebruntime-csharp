@@ -924,6 +924,13 @@ internal sealed partial class SurfaceEmitter
         var col = c.Collection;
         if (col is null)
         {
+            // Web IDL 3.7.6: indexed getter and an integer length, no iterable declaration: @@iterator is Array.prototype.values.
+            if (c.Names.Any(kv => kv.Key is IdlAttribute { Name: "length" })
+                && c.All.OfType<IdlOperation>().Any(o => (o.Special & IdlSpecial.Getter) != 0 && IndexKind(o) == "uint"))
+            {
+                body.Append("        ScriptValues.ArrayIterator(realm, iface.Prototype);\n");
+            }
+
             return;
         }
         string T = c.Type;

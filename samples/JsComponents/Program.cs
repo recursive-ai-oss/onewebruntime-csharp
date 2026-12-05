@@ -13,14 +13,29 @@ app.Mount();
 
 if (headless || capture is not null)
 {
+    if (args.Contains("--debug"))
+    {
+        Console.WriteLine("card shadow: " + (app.Card.ShadowRoot is null ? "none" : app.Card.ShadowRoot.InnerHTML));
+        Console.WriteLine("log: " + string.Join(" | ", app.Log));
+    }
     if (capture is not null)
     {
         Directory.CreateDirectory(capture);
         app.Capture().SavePng(Path.Combine(capture, "1-mounted.png"));
     }
-    foreach (string line in Tour.Run(app))
+    try
     {
-        Console.WriteLine(line);
+        foreach (string line in Tour.Run(app))
+        {
+            Console.WriteLine(line);
+        }
+    }
+    finally
+    {
+        foreach (string entry in app.Log)
+        {
+            Console.Error.WriteLine("page: " + entry);
+        }
     }
     if (capture is not null)
     {

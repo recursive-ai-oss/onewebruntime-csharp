@@ -32,6 +32,7 @@ internal static class NamedNodeMapJs
         Binder.Operation(realm, iface, "setNamedItemNS", 1, (self, args) => Op_setNamedItemNS(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "removeNamedItem", 1, (self, args) => Op_removeNamedItem(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "removeNamedItemNS", 2, (self, args) => Op_removeNamedItemNS(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        ScriptValues.ArrayIterator(realm, iface.Prototype);
         return iface;
     }
 

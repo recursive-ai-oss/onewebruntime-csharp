@@ -51,6 +51,7 @@ internal static class ScriptValues
               Object.defineProperty(proto, Symbol.iterator, { value: f, writable: true, configurable: true });
               if (alias !== undefined) { Object.defineProperty(proto, alias, { value: f, writable: true, configurable: true, enumerable: true }); }
             },
+            proto => { Object.defineProperty(proto, Symbol.iterator, { value: Array.prototype.values, writable: true, configurable: true }); },
           ];
         })()
         """;
@@ -63,7 +64,7 @@ internal static class ScriptValues
         }
 
         var list = realm.Js.Evaluate(HelperSource, "value helpers");
-        var helpers = new JsValue[11];
+        var helpers = new JsValue[12];
         for (int i = 0; i < helpers.Length; i++)
         {
             helpers[i] = realm.Js.Get(list.AsObject!, i.ToString(System.Globalization.CultureInfo.InvariantCulture));
@@ -109,4 +110,8 @@ internal static class ScriptValues
     /// <summary>Makes <c>@@iterator</c> (and <paramref name="alias"/>, when given) on a prototype the very function <paramref name="source"/> is.</summary>
     public static void Alias(WebRealm realm, JsObject prototype, string source, string? alias) =>
         realm.Js.Call(HelpersOf(realm)[10], JsValue.Undefined, JsValue.FromObject(prototype), JsValue.FromString(source), alias is null ? JsValue.Undefined : JsValue.FromString(alias));
+
+    /// <summary>Web IDL §3.7.6: an interface with an indexed getter and an integer <c>length</c> but no iterable declaration gets <c>@@iterator</c> = <c>Array.prototype.values</c> (what makes <c>[...element.children]</c> work).</summary>
+    public static void ArrayIterator(WebRealm realm, JsObject prototype) =>
+        realm.Js.Call(HelpersOf(realm)[11], JsValue.Undefined, JsValue.FromObject(prototype));
 }

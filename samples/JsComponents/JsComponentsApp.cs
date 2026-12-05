@@ -131,7 +131,7 @@ public sealed class JsComponentsApp : IDisposable
         // The window makes its page on its first turn; Setup hands it over.
         app._host.Step(0);
         app._page = made ?? throw new InvalidOperationException("The window did not make its page.");
-        app.Web = OneAppWebGlue.Attach(app._page, BaseUrl, resources, app._host.Invalidate, new LogConsole(app.Log));
+        app.Web = OneAppWebGlue.Attach(app._host.MainWindow, BaseUrl, resources, new LogConsole(app.Log));
         return app;
     }
 
@@ -203,7 +203,7 @@ public sealed class JsComponentsApp : IDisposable
 
     /// <summary>A task that completes when a Lit element has finished its pending update (<c>updateComplete</c>); the generated proxy of a Lit component does not carry Lit's base members yet.</summary>
     /// <param name="element">A Lit element.</param>
-    public Task<bool> Updated(RecursiveAI.OneWebRuntime.Dom.Element element) => RecursiveAI.OneWebRuntime.Proxies.JsBridge.Get<Task<bool>>(element, "updateComplete");
+    public static Task<bool> Updated(RecursiveAI.OneWebRuntime.Dom.Element element) => RecursiveAI.OneWebRuntime.Proxies.JsBridge.Get<Task<bool>>(element, "updateComplete");
 
     /// <summary>Runs the window for a few turns so frames, timers and promise jobs that are due have run.</summary>
     public void Settle()

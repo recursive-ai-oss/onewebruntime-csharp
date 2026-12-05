@@ -173,12 +173,18 @@ public sealed class WebPage : IDisposable
 
     /// <summary>
     /// Runs one "update the rendering" (HTML §8.1.7.3) as a task of the event loop: resize and scroll steps, media queries, animation frame
-    /// callbacks, style and layout with the Resize Observer steps, and the Intersection Observer steps. Call it once per frame the host presents.
+    /// callbacks, style and layout with the Resize Observer steps, and the Intersection Observer steps. Call it once per frame the host presents; it does nothing until script has been used (<see cref="HasScript"/>).
     /// </summary>
     /// <param name="timestampMilliseconds">The frame's time on the host clock's monotonic scale; default: the clock's reading now.</param>
     public void RenderingOpportunity(double? timestampMilliseconds = null)
     {
-        ScriptingContext context = Script;
+        // Nothing can have registered a frame callback or an observer before script exists: do not create the engine for a frame.
+        if (_context is null)
+        {
+            return;
+        }
+
+        ScriptingContext context = _context;
         context.Loop.RenderingOpportunity(timestampMilliseconds ?? _clock.MonotonicMilliseconds);
     }
 

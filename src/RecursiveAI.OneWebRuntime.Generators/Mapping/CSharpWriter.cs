@@ -209,9 +209,12 @@ internal sealed class CSharpWriter
         Doc(d.Doc ?? ("Typed proxy for " + d.Name + "."), element && d.Tag != null ? new[] { "Custom element <" + d.Tag + ">; created from markup or by tag name." } : Array.Empty<string>());
         if (element && d.Tag != null)
             Line("[" + P + ".JsElement(" + Quote(d.Tag) + (d.ElementModule != null ? ", Module = " + Quote(d.ElementModule) : "") + ")]");
+        if (element)
+            foreach (var slot in d.Slots)
+                if (slot.Key.Length > 0) Line("[" + P + ".JsSlot(" + Quote(slot.Key) + ")]");
         string mods = "public " + (d.Abstract ? "abstract " : "") + "partial class ";
         bool factory = d.Kind == CsKind.Proxy && !d.Abstract;
-        Line(mods + d.Name + generics + " : " + baseType + (factory ? ", " + P + ".IJsProxyFactory<" + d.Name + generics + ">" : ""));
+        Line(mods + d.Name + generics + " : " + baseType + (factory ? ", " + P + ".IJsProxyFactory<" + d.Name + generics + ">" : "") + (element && !AncestorHas(d, b => b.Kind == CsKind.Element) ? ", " + P + ".IJsTextProperties" : ""));
         Line("{");
         _indent++;
         bool first = true;
@@ -240,6 +243,11 @@ internal sealed class CSharpWriter
         {
             Gap();
             WriteMember(d, m, record);
+        }
+        if (element)
+        {
+            Gap();
+            WriteTextProperties(d);
         }
         WriteNamedConstants(d, "Slots", d.Slots, "Slot names", b => b.Slots.Count > 0, ref first);
         WriteNamedConstants(d, "Parts", d.Parts, "CSS part names", b => b.Parts.Count > 0, ref first);
@@ -310,6 +318,57 @@ internal sealed class CSharpWriter
         if (m.Static) sb.Append("static ");
     }
 
+    // What a host that holds property values as text (a markup template) sets through: the same conversions, no reflection.
+    private void WriteTextProperties(CsDecl d)
+    {
+        bool root = !AncestorHas(d, b => b.Kind == CsKind.Element);
+        Line("/// <summary>Sets a property from its text form (strings as is, <c>true</c>/<c>false</c>, invariant-culture numbers, enum member names); false when this element has no such settable property of a text-convertible type or the text does not parse.</summary>");
+        Line("/// <param name=\"name\">The script property name.</param>");
+        Line("/// <param name=\"text\">The value as text; null sets null.</param>");
+        Line("public " + (root ? "virtual" : "override") + " bool TrySetPropertyFromText(string name, string? text)");
+        Line("{");
+        _indent++;
+        var cases = new List<KeyValuePair<string, string>>();
+        foreach (var m in d.Members)
+        {
+            if (m.Kind != CsMemberKind.Property || m.Static || m.ReadOnly || m.JsName.Length == 0) continue;
+            string t = m.Type.Text;
+            bool nullable = t.EndsWith("?", StringComparison.Ordinal);
+            string core = nullable ? t.Substring(0, t.Length - 1) : t;
+            string inv = "global::System.Globalization.CultureInfo.InvariantCulture";
+            string? body = null;
+            if (m.Type.StringEnum is { } e)
+                body = "{ var __v = " + e.Name + "Js.FromJs(text); " + (nullable ? "" : "if (text is null) return false; ") + m.Name + " = " + (nullable ? "__v" : "__v ?? default") + "; return true; }";
+            else if (core == "string")
+                body = "{ " + m.Name + " = text" + (nullable ? "" : "!") + "; return true; }";
+            else if (core == "bool")
+                body = "{ " + m.Name + " = " + (nullable ? "text is null ? null : text == \"true\"" : "text == \"true\"") + "; return true; }";
+            else if (core is "double" or "int" or "long" or "float")
+                body = "{ if (text is null) { " + (nullable ? m.Name + " = null; return true; " : "return false; ") + "} if (!" + core + ".TryParse(text, global::System.Globalization.NumberStyles.Float, " + inv + ", out var __n)) return false; " + m.Name + " = __n; return true; }";
+            if (body == null) continue;
+            if (!cases.Exists(c => c.Key == m.JsName)) cases.Add(new KeyValuePair<string, string>(m.JsName, body));
+        }
+        if (cases.Count > 0)
+        {
+            Line("switch (name)");
+            Line("{");
+            _indent++;
+            foreach (var c in cases)
+            {
+                Line("case " + Quote(c.Key) + ":");
+                _indent++;
+                Line(c.Value);
+                _indent--;
+            }
+            _indent--;
+            Line("}");
+        }
+
+        Line(root ? "return false;" : "return base.TrySetPropertyFromText(name, text);");
+        _indent--;
+        Line("}");
+    }
+
     private void WriteMember(CsDecl d, CsMember m, bool record)
     {
         string module = m.Module ?? d.JsModule ?? "";
@@ -321,6 +380,8 @@ internal sealed class CSharpWriter
         string GetCall(string type) => record && !m.Static ? "Get<" + type + ">(" + Quote(m.JsName) + ")" : P + ".JsBridge." + (m.Static ? (facade ? "GetExport" : "GetStatic") : "Get") + "<" + type + ">(" + Target() + ")";
         string SetCall(string valueExpr, string type) => record && !m.Static ? "Set<" + type + ">(" + Quote(m.JsName) + ", " + valueExpr + ")" : P + ".JsBridge." + (m.Static ? (facade ? "SetExport" : "SetStatic") : "Set") + "<" + type + ">(" + Target() + ", " + valueExpr + ")";
         Doc(m.Doc);
+        if (m.Kind is CsMemberKind.Property or CsMemberKind.Method or CsMemberKind.Event && m.JsName.Length > 0)
+            Line("[" + P + ".JsName(" + Quote(m.JsName) + ")]");
         var sb = new StringBuilder();
         switch (m.Kind)
         {

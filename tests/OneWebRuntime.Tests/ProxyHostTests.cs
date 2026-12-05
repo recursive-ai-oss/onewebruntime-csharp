@@ -136,7 +136,8 @@ public sealed class ProxyHostTests
         Assert.Equal(["js 2"], w.Log);
         element.Changed -= changed;
         element.Increment();
-        Assert.Equal(2, seen.Count);
+        // The removed handler is not called again; the other event still is.
+        Assert.Equal(["changed True 0->2", "plain plain", "plain plain"], seen);
     }
 
     [Fact]

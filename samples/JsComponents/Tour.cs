@@ -99,7 +99,7 @@ public static class Tour
 
         // Properties, set from C# on the Lit element; its update runs before the awaited task completes.
         app.Card.Count = 5;
-        app.Await(app.Updated(app.Card));
+        app.Await(JsComponentsApp.Updated(app.Card));
         Note("count set from C#");
 
         // The window's own input: a click on the button inside the Lit element's shadow root.
@@ -116,7 +116,7 @@ public static class Tour
         // Typing into the page's text field; the C# listener installed by Mount copies it to the card's heading.
         app.Click(doc.GetElementById("name")!);
         app.Type("Ada");
-        app.Await(app.Updated(app.Card));
+        app.Await(JsComponentsApp.Updated(app.Card));
         Note("typed");
 
         // Slots: fill the named one from C#, then read back what the shadow tree's slots hold.
@@ -124,7 +124,7 @@ public static class Tour
         title.Slot = "title";
         title.TextContent = "From C#";
         app.Card.AppendChild(title);
-        app.Await(app.Updated(app.Card));
+        app.Await(JsComponentsApp.Updated(app.Card));
         Note("title slot filled");
 
         // Walk and edit the tab container's light DOM: a fourth tab and its panel.

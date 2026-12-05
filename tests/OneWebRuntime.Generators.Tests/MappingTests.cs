@@ -243,6 +243,22 @@ public sealed class MappingTests
     }
 
     [Fact]
+    public void Elements_carry_script_names_named_slots_and_a_text_property_setter()
+    {
+        var p = new TestPackage()
+            .Package("el2", "/** An element.\n * @event el-go - Fired on go.\n * @slot - Content.\n * @slot header - The header. */\nexport declare class MyEl2 extends HTMLElement { maxItems: number; label: string; open: boolean; go(): void; }\ndeclare global { interface HTMLElementTagNameMap { 'my-el2': MyEl2 } interface HTMLElementEventMap { 'el-go': CustomEvent<{ n: number }> } }");
+        p.Generate("el2", out string s);
+        Assert.Contains("[global::RecursiveAI.OneWebRuntime.Proxies.JsSlot(\"header\")]", s);
+        Assert.DoesNotContain("JsSlot(\"\")", s);
+        Assert.Contains("[global::RecursiveAI.OneWebRuntime.Proxies.JsName(\"maxItems\")]", s);
+        Assert.Contains("[global::RecursiveAI.OneWebRuntime.Proxies.JsName(\"go\")]", s);
+        Assert.Contains("[global::RecursiveAI.OneWebRuntime.Proxies.JsName(\"el-go\")]", s);
+        Assert.Contains("IJsTextProperties", s);
+        Assert.Contains("case \"maxItems\":", s);
+        Assert.Contains("case \"open\":", s);
+    }
+
+    [Fact]
     public void A_manifest_only_element_is_built_from_the_manifest_and_reported()
     {
         var p = new TestPackage().Package("mo", "export {};", "{\"schemaVersion\":\"1.0.0\",\"modules\":[{\"path\":\"x.js\",\"declarations\":[{\"kind\":\"class\",\"name\":\"Gone\",\"tagName\":\"x-gone\",\"customElement\":true,\"members\":[{\"kind\":\"field\",\"name\":\"n\",\"type\":{\"text\":\"number\"}}],\"events\":[{\"name\":\"x-ev\"}]}]}]}");

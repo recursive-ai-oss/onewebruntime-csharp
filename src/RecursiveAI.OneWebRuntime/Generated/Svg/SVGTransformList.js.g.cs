@@ -35,6 +35,7 @@ internal static class SVGTransformListJs
         Binder.Operation(realm, iface, "appendItem", 1, (self, args) => Op_appendItem(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "createSVGTransformFromMatrix", 0, (self, args) => Op_createSVGTransformFromMatrix(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "consolidate", 0, (self, args) => Op_consolidate(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        ScriptValues.ArrayIterator(realm, iface.Prototype);
         return iface;
     }
 
