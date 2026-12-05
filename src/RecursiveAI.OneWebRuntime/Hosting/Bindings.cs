@@ -32,13 +32,13 @@ public enum Exposure
 }
 
 /// <summary>
-/// Builds the script-side class for one interface in one realm: creates the constructor and prototype, defines the members on the
-/// prototype and publishes the constructor as a property of the realm's global. Generated code supplies one per interface.
+/// Builds the script-side class for one interface in one realm: defines the interface through the engine's platform-object layer, adds
+/// its members and publishes the interface object on the realm's global. Generated code supplies one per interface.
 /// </summary>
 /// <param name="realm">The realm to install into.</param>
-/// <param name="parentPrototype">The prototype of the parent interface in this realm, or <c>null</c> when the interface has none.</param>
-/// <returns>The new interface's prototype object.</returns>
-public delegate JsObject InterfaceInstaller(WebRealm realm, JsObject? parentPrototype);
+/// <param name="parent">The parent interface in this realm, or <c>null</c> when the interface has none.</param>
+/// <returns>The new interface (interface object and prototype object).</returns>
+public delegate JsInterface InterfaceInstaller(WebRealm realm, JsInterface? parent);
 
 /// <summary>The description of one Web IDL interface for the script side: its C# type, script name, parent and exposure, and how to install it.</summary>
 /// <remarks>Generated; one static instance per interface, reachable only through its <see cref="BindingGroup"/>, so an interface whose group is never referenced is trimmed.</remarks>
@@ -47,14 +47,17 @@ public sealed class InterfaceBinding
     /// <summary>Creates a binding description.</summary>
     /// <param name="clrType">The C# type of the interface. Platform objects of this type, or a subclass, wrap to instances of the class installed.</param>
     /// <param name="jsName">The interface name in script (<c>HTMLElement</c>).</param>
+    /// <param name="brand">The interface's brand, shared by every realm; its parent is the parent interface's brand.</param>
     /// <param name="parent">The binding of the parent interface, or null.</param>
     /// <param name="exposure">The globals the interface is exposed to.</param>
     /// <param name="install">Builds the class in a realm.</param>
-    public InterfaceBinding(Type clrType, string jsName, InterfaceBinding? parent, Exposure exposure, InterfaceInstaller install)
+    public InterfaceBinding(Type clrType, string jsName, JsBrand brand, InterfaceBinding? parent, Exposure exposure, InterfaceInstaller install)
     {
         ArgumentNullException.ThrowIfNull(clrType);
         ArgumentException.ThrowIfNullOrEmpty(jsName);
+        ArgumentNullException.ThrowIfNull(brand);
         ArgumentNullException.ThrowIfNull(install);
+        Brand = brand;
         ClrType = clrType;
         JsName = jsName;
         Parent = parent;
@@ -67,6 +70,9 @@ public sealed class InterfaceBinding
 
     /// <summary>The interface name in script.</summary>
     public string JsName { get; }
+
+    /// <summary>The brand platform objects of this interface carry in every realm.</summary>
+    public JsBrand Brand { get; }
 
     /// <summary>The parent interface's binding, or null.</summary>
     public InterfaceBinding? Parent { get; }
@@ -135,4 +141,17 @@ public sealed class BindingRegistry
         }
         return this;
     }
+}
+
+/// <summary>
+/// The seam <c>[CEReactions]</c> members call (HTML 4.13.6 "custom element reactions"): a member that carries the extended attribute pushes a
+/// new element queue before its steps run and pops it, running the queued reactions, after they finish. OneHtml's custom element machinery implements it.
+/// </summary>
+public interface ICustomElementReactions
+{
+    /// <summary>Pushes a new element queue onto the custom element reactions stack.</summary>
+    void Enter();
+
+    /// <summary>Pops the element queue and invokes the reactions in it, in order.</summary>
+    void Leave();
 }

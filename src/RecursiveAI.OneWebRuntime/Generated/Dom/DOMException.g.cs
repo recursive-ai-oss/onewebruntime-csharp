@@ -96,15 +96,12 @@ public partial class DOMException : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>name</c> (read-only).</summary>
     public virtual partial string Name { get; }
-    public virtual partial string Name => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMException.Name");
 
     /// <summary>The IDL attribute <c>message</c> (read-only).</summary>
     public virtual partial string Message { get; }
-    public virtual partial string Message => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMException.Message");
 
     /// <summary>The IDL attribute <c>code</c> (read-only).</summary>
     public virtual partial ushort Code { get; }
-    public virtual partial ushort Code => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMException.Code");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public DOMException(string message, string name) : this(default(RecursiveAI.OneWebRuntime.InheritanceToken))
@@ -113,10 +110,6 @@ public partial class DOMException : RecursiveAI.OneWebRuntime.PlatformObject
     }
 
     private partial void Construct(string message, string name);
-    private partial void Construct(string message, string name)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMException constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public DOMException() : this("", "Error")

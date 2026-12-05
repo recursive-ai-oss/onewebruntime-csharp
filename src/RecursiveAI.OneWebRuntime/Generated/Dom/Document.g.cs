@@ -826,6 +826,14 @@ public partial class Document : Node
     public virtual partial void Close_();
     public virtual partial void Close_() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Close_");
 
+    /// <summary>The IDL operation <c>write</c>.</summary>
+    public virtual partial void Write(params System.Collections.Generic.IReadOnlyList<string> text);
+    public virtual partial void Write(params System.Collections.Generic.IReadOnlyList<string> text) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Write");
+
+    /// <summary>The IDL operation <c>writeln</c>.</summary>
+    public virtual partial void Writeln(params System.Collections.Generic.IReadOnlyList<string> text);
+    public virtual partial void Writeln(params System.Collections.Generic.IReadOnlyList<string> text) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Writeln");
+
     /// <summary>The IDL operation <c>hasFocus</c>.</summary>
     public virtual partial bool HasFocus();
     public virtual partial bool HasFocus() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.HasFocus");
@@ -936,6 +944,12 @@ public partial class Document : Node
     /// <summary>Overload of <c>open</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public Document Open(string? unused1) => Open(unused1, default(string?));
 
+    /// <summary>Overload of <c>write</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public void Write() => Write([]);
+
+    /// <summary>Overload of <c>writeln</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public void Writeln() => Writeln([]);
+
     /// <summary>Overload of <c>execCommand</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public bool ExecCommand(string commandId) => ExecCommand(commandId, false, "");
 
@@ -966,4 +980,16 @@ public partial class Document : Node
     /// <summary>The named property accessor.</summary>
     public virtual partial object this[string name] { get; }
     public virtual partial object this[string name] { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.this"); }
+
+    /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
+    public Document() : this(default(RecursiveAI.OneWebRuntime.InheritanceToken))
+    {
+        Construct();
+    }
+
+    private partial void Construct();
+    private partial void Construct()
+    {
+        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document constructor");
+    }
 }

@@ -37,4 +37,9 @@ public partial class CommandEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
     {
         throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CommandEvent constructor");
     }
+
+    /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
+    public CommandEvent(string type) : this(type, default(CommandEventInit?))
+    {
+    }
 }

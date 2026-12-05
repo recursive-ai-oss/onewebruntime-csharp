@@ -11,7 +11,7 @@ namespace RecursiveAI.OneWebRuntime.IdlGen;
 /// per type, in the namespace of its spec group. Members that behaviour implements are <c>partial</c> declarations; the emitter adds a
 /// not-implemented body for each one the hand-written code has not implemented yet.
 /// </summary>
-internal sealed class SurfaceEmitter
+internal sealed partial class SurfaceEmitter
 {
     private static readonly HashSet<string> s_objectMembers = new(StringComparer.Ordinal)
     {
@@ -102,6 +102,10 @@ internal sealed class SurfaceEmitter
 
     public void Emit()
     {
+        foreach (var d in _model.Dictionaries.Values)
+        {
+            _dictMembers[d.Name] = [];
+        }
         foreach (var i in _model.Interfaces.Values.Where(i => InTier(i.Source)).OrderBy(i => i.Name, StringComparer.Ordinal))
         {
             EmitInterface(i);
@@ -122,17 +126,22 @@ internal sealed class SurfaceEmitter
         {
             EmitNamespace(n);
         }
+        EmitGroupJs();
     }
 
     // ---- availability ----
 
-    private bool Available(IdlType type, out string missing)
+    private bool Available(IdlType type, out string missing, bool inUnion = false)
     {
         missing = "";
         type = _model.ResolveTypedefs(type);
         switch (type.Kind)
         {
             case IdlTypeKind.Named:
+                if (inUnion && TypeMapper.IsTrustedType(type.Name))
+                {
+                    return true;
+                }
                 if (TypeMapper.IsBuiltin(type.Name) || _typeNamespace.ContainsKey(type.Name))
                 {
                     return true;
@@ -142,7 +151,7 @@ internal sealed class SurfaceEmitter
             default:
                 foreach (var a in type.Arguments)
                 {
-                    if (!Available(a, out missing))
+                    if (!Available(a, out missing, type.Kind == IdlTypeKind.Union))
                     {
                         return false;
                     }
@@ -278,6 +287,7 @@ internal sealed class SurfaceEmitter
         Doc(sb, "", "The Web IDL callback function <c>" + c.Name + "</c>.");
         sb.Append("public delegate ").Append(_types.Map(c.ReturnType)).Append(' ').Append(c.Name).Append('(').Append(ParamText(c.Arguments, true)).Append(");\n");
         Add(_ns, c.Name, c.Source, sb.ToString());
+        AddJs(_ns, c.Name, c.Source, BuildCallbackJs(c));
     }
 
     private void EmitDictionary(IdlDictionary d)
@@ -302,6 +312,10 @@ internal sealed class SurfaceEmitter
                 name += "_";
             }
             Count(_ns)[5]++;
+            _dictMembers.TryAdd(d.Name, []);
+            _dictMembers[d.Name].Add(m);
+            _dictNames.TryAdd(d.Name, []);
+            _dictNames[d.Name][m] = name;
             Doc(sb, "    ", "The dictionary member <c>" + m.Name + "</c>" + (m.Required ? " (required)" : "") + ".");
             if (m.Required)
             {
@@ -476,6 +490,11 @@ internal sealed class SurfaceEmitter
         public readonly List<string> Bases = [];
         public readonly List<(string Index, string Type, string Doc, string? Get, string? Set, bool Partial, string Name)> Indexers = [];
         public bool Callback;
+        public readonly Dictionary<IdlMember, string> Names = new(ReferenceEqualityComparer.Instance);
+        public readonly List<IdlConstructor> Ctors = [];
+        public IdlCollection? Collection;
+        public readonly HashSet<string> CtorKeys = [];
+        public List<IdlMember> All = [];
         public int Members;
         public int Stubs;
     }
@@ -510,6 +529,7 @@ internal sealed class SurfaceEmitter
         _ns = ns;
         var ctx = new Ctx { Type = iface.Name, Iface = iface, Occupied = occ, Body = new StringBuilder(), Callback = iface.IsCallback };
         var members = _model.EffectiveMembers(iface).Where(m => InTier(m.Source)).ToList();
+        ctx.All = members;
 
         foreach (var m in members.OfType<IdlConst>())
         {
@@ -574,6 +594,14 @@ internal sealed class SurfaceEmitter
         }
         sb.Append("}\n");
         Add(ns, iface.Name, iface.Source, sb.ToString());
+        if (!iface.IsCallback)
+        {
+            AddJs(ns, iface.Name, iface.Source, BuildInterfaceJs(ctx, parentName));
+        }
+        else
+        {
+            AddJs(ns, iface.Name, iface.Source, BuildCallbackInterfaceJs(ctx));
+        }
         var c0 = Count(ns);
         c0[0]++;
         c0[5] += ctx.Members;
@@ -613,6 +641,7 @@ internal sealed class SurfaceEmitter
         Doc(sb, "", "The Web IDL namespace <c>" + n.Name + "</c>.");
         sb.Append("public static partial class ").Append(n.Name).Append("\n{\n").Append(ctx.Body).Append("}\n");
         Add(_ns, n.Name, n.Source, sb.ToString());
+        AddJs(_ns, n.Name, n.Source, BuildNamespaceJs(ctx, n));
         var c0 = Count(_ns);
         c0[4]++;
         c0[5] += ctx.Members;
@@ -659,6 +688,7 @@ internal sealed class SurfaceEmitter
         {
             return;
         }
+        c.Names[k] = name;
         string type = _types.Map(k.Type);
         string value = k.Value.Kind switch
         {
@@ -695,6 +725,7 @@ internal sealed class SurfaceEmitter
         {
             return;
         }
+        c.Names[a] = name;
         string type = _types.Map(a.Type);
         Doc(c.Body, "    ", "The IDL attribute <c>" + a.Name + "</c>" + (a.IsReadonly ? " (read-only)" : "") + ".");
         c.Members++;
@@ -716,6 +747,7 @@ internal sealed class SurfaceEmitter
         {
             if (c.Occupied["ToString"].Add("stringifier"))
             {
+                c.Names[a] = name;
                 c.Body.Append("    /// <summary>The stringifier: the value of <see cref=\"").Append(name).Append("\"/>.</summary>\n    public override string ToString() => ").Append(name).Append(" ?? string.Empty;\n\n");
             }
         }
@@ -739,6 +771,7 @@ internal sealed class SurfaceEmitter
         {
             return;
         }
+        c.Names[a] = name;
         string eventType = Qualify("Event");
         _ = eventNs;
         string type = Naming.EventType(a.Name);
@@ -783,6 +816,7 @@ internal sealed class SurfaceEmitter
         {
             if (c.Occupied["ToString"].Add("stringifier") && !c.Callback)
             {
+                c.Names[op] = "ToString";
                 Doc(c.Body, "    ", "The stringifier of <c>" + c.Type + "</c>.");
                 c.Body.Append("    public override partial string ToString();\n");
                 if (!Implemented(c, "ToString", ""))
@@ -816,6 +850,7 @@ internal sealed class SurfaceEmitter
             return;
         }
         name = claimed;
+        c.Names[op] = name;
         string ret = _types.Map(op.ReturnType);
         Doc(c.Body, "    ", "The IDL operation <c>" + (op.Name ?? "") + "</c>" + (op.IsStatic ? " (static)" : "") + ".");
         c.Members++;
@@ -1015,6 +1050,7 @@ internal sealed class SurfaceEmitter
             Dropped.Add(c.Type + "." + col.Kind + ": type " + missing + " is outside the generated groups");
             return;
         }
+        c.Collection = col;
         string self = c.Type;
         string v = _types.Map(col.ValueType);
         string k = col.KeyType is null ? "uint" : _types.Map(col.KeyType);
@@ -1145,14 +1181,12 @@ internal sealed class SurfaceEmitter
         var args = ctor.Arguments;
         string full = ParamText(args, false);
         string norm = ImplementedScanner.Normalize(full);
-        if (!c.Occupied.TryGetValue("constructor", out var keys))
-        {
-            c.Occupied["constructor"] = keys = [];
-        }
+        var keys = c.CtorKeys;
         if (!keys.Add(norm))
         {
             return;
         }
+        c.Ctors.Add(ctor);
         Doc(c.Body, "    ", "Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.");
         string callArgs = string.Join(", ", args.Select(a => Naming.ParameterName(a.Name)));
         c.Body.Append("    public ").Append(c.Type).Append('(').Append(full).Append(") : ").Append(ChainThis(c.Iface)).Append("\n    {\n        Construct(").Append(callArgs).Append(");\n    }\n\n");

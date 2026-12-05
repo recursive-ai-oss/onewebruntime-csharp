@@ -77,6 +77,10 @@ public partial class WorkerGlobalScope : global::RecursiveAI.OneWebRuntime.Dom.E
     public virtual partial bool CrossOriginIsolated { get; }
     public virtual partial bool CrossOriginIsolated => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.CrossOriginIsolated");
 
+    /// <summary>The IDL operation <c>importScripts</c>.</summary>
+    public virtual partial void ImportScripts(params System.Collections.Generic.IReadOnlyList<string> urls);
+    public virtual partial void ImportScripts(params System.Collections.Generic.IReadOnlyList<string> urls) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.ImportScripts");
+
     /// <summary>The IDL operation <c>reportError</c>.</summary>
     public virtual partial void ReportError(object? e);
     public virtual partial void ReportError(object? e) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.ReportError");
@@ -89,9 +93,17 @@ public partial class WorkerGlobalScope : global::RecursiveAI.OneWebRuntime.Dom.E
     public virtual partial string Atob(string data);
     public virtual partial string Atob(string data) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.Atob");
 
+    /// <summary>The IDL operation <c>setTimeout</c>.</summary>
+    public virtual partial int SetTimeout(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler, int timeout, params System.Collections.Generic.IReadOnlyList<object?> arguments);
+    public virtual partial int SetTimeout(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler, int timeout, params System.Collections.Generic.IReadOnlyList<object?> arguments) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.SetTimeout");
+
     /// <summary>The IDL operation <c>clearTimeout</c>.</summary>
     public virtual partial void ClearTimeout(int id);
     public virtual partial void ClearTimeout(int id) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.ClearTimeout");
+
+    /// <summary>The IDL operation <c>setInterval</c>.</summary>
+    public virtual partial int SetInterval(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler, int timeout, params System.Collections.Generic.IReadOnlyList<object?> arguments);
+    public virtual partial int SetInterval(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler, int timeout, params System.Collections.Generic.IReadOnlyList<object?> arguments) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.SetInterval");
 
     /// <summary>The IDL operation <c>clearInterval</c>.</summary>
     public virtual partial void ClearInterval(int id);
@@ -105,8 +117,23 @@ public partial class WorkerGlobalScope : global::RecursiveAI.OneWebRuntime.Dom.E
     public virtual partial object? StructuredClone(object? value, StructuredSerializeOptions? options);
     public virtual partial object? StructuredClone(object? value, StructuredSerializeOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.StructuredClone");
 
+    /// <summary>Overload of <c>importScripts</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public void ImportScripts() => ImportScripts([]);
+
+    /// <summary>Overload of <c>setTimeout</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public int SetTimeout(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler) => SetTimeout(handler, (int)0, []);
+
+    /// <summary>Overload of <c>setTimeout</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public int SetTimeout(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler, int timeout) => SetTimeout(handler, timeout, []);
+
     /// <summary>Overload of <c>clearTimeout</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void ClearTimeout() => ClearTimeout((int)0);
+
+    /// <summary>Overload of <c>setInterval</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public int SetInterval(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler) => SetInterval(handler, (int)0, []);
+
+    /// <summary>Overload of <c>setInterval</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public int SetInterval(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler, int timeout) => SetInterval(handler, timeout, []);
 
     /// <summary>Overload of <c>clearInterval</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void ClearInterval() => ClearInterval((int)0);

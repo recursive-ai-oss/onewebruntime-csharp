@@ -49,6 +49,10 @@ public partial class ShadowRoot : DocumentFragment
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "slotchange", value);
     }
 
+    /// <summary>The IDL attribute <c>innerHTML</c>.</summary>
+    public virtual partial string InnerHTML { get; set; }
+    public virtual partial string InnerHTML { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ShadowRoot.InnerHTML"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ShadowRoot.InnerHTML"); }
+
     /// <summary>The IDL attribute <c>customElementRegistry</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.CustomElementRegistry? CustomElementRegistry { get; }
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.CustomElementRegistry? CustomElementRegistry => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ShadowRoot.CustomElementRegistry");

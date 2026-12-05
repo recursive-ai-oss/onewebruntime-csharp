@@ -22,6 +22,10 @@ public partial class HTMLIFrameElement : HTMLElement
     public virtual partial string Src { get; set; }
     public virtual partial string Src { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Src"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Src"); }
 
+    /// <summary>The IDL attribute <c>srcdoc</c>.</summary>
+    public virtual partial string Srcdoc { get; set; }
+    public virtual partial string Srcdoc { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Srcdoc"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Srcdoc"); }
+
     /// <summary>The IDL attribute <c>name</c>.</summary>
     public virtual partial string Name { get; set; }
     public virtual partial string Name { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Name"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.Name"); }

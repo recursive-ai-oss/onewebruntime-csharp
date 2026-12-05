@@ -18,4 +18,10 @@ public abstract class PlatformObject
     protected PlatformObject()
     {
     }
+
+    /// <summary>
+    /// The names of the object's supported named properties, for interfaces with a named property getter (Web IDL "supported property names"): script
+    /// sees them as own properties, in this order. Empty unless the behaviour overrides it.
+    /// </summary>
+    public virtual System.Collections.Generic.IReadOnlyList<string> SupportedPropertyNames => [];
 }

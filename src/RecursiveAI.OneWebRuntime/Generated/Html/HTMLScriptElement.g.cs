@@ -22,6 +22,10 @@ public partial class HTMLScriptElement : HTMLElement
     public virtual partial string Type { get; set; }
     public virtual partial string Type { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.Type"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.Type"); }
 
+    /// <summary>The IDL attribute <c>src</c>.</summary>
+    public virtual partial string Src { get; set; }
+    public virtual partial string Src { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.Src"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.Src"); }
+
     /// <summary>The IDL attribute <c>noModule</c>.</summary>
     public virtual partial bool NoModule { get; set; }
     public virtual partial bool NoModule { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.NoModule"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.NoModule"); }
@@ -53,6 +57,10 @@ public partial class HTMLScriptElement : HTMLElement
     /// <summary>The IDL attribute <c>fetchPriority</c>.</summary>
     public virtual partial string FetchPriority { get; set; }
     public virtual partial string FetchPriority { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.FetchPriority"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.FetchPriority"); }
+
+    /// <summary>The IDL attribute <c>text</c>.</summary>
+    public virtual partial string Text { get; set; }
+    public virtual partial string Text { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.Text"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.Text"); }
 
     /// <summary>The IDL attribute <c>charset</c>.</summary>
     public virtual partial string Charset { get; set; }

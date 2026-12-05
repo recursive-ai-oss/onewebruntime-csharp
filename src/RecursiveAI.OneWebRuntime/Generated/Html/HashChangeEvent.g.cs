@@ -37,4 +37,9 @@ public partial class HashChangeEvent : global::RecursiveAI.OneWebRuntime.Dom.Eve
     {
         throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HashChangeEvent constructor");
     }
+
+    /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
+    public HashChangeEvent(string type) : this(type, default(HashChangeEventInit?))
+    {
+    }
 }

@@ -119,6 +119,10 @@ public partial class Range : NodeRange
     public override partial string ToString();
     public override partial string ToString() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Range.ToString");
 
+    /// <summary>The IDL operation <c>createContextualFragment</c>.</summary>
+    public virtual partial DocumentFragment CreateContextualFragment(string @string);
+    public virtual partial DocumentFragment CreateContextualFragment(string @string) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Range.CreateContextualFragment");
+
     /// <summary>Overload of <c>collapse</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void Collapse() => Collapse(false);
 

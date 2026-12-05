@@ -62,6 +62,14 @@ public partial class Element : Node
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.CustomElementRegistry? CustomElementRegistry { get; }
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.CustomElementRegistry? CustomElementRegistry => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.CustomElementRegistry");
 
+    /// <summary>The IDL attribute <c>innerHTML</c>.</summary>
+    public virtual partial string InnerHTML { get; set; }
+    public virtual partial string InnerHTML { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.InnerHTML"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.InnerHTML"); }
+
+    /// <summary>The IDL attribute <c>outerHTML</c>.</summary>
+    public virtual partial string OuterHTML { get; set; }
+    public virtual partial string OuterHTML { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.OuterHTML"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.OuterHTML"); }
+
     /// <summary>The IDL attribute <c>children</c> (read-only).</summary>
     public virtual partial HTMLCollection Children { get; }
     public virtual partial HTMLCollection Children => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.Children");
@@ -105,6 +113,14 @@ public partial class Element : Node
     /// <summary>The IDL operation <c>getAttributeNS</c>.</summary>
     public virtual partial string? GetAttributeNS(string? @namespace, string localName);
     public virtual partial string? GetAttributeNS(string? @namespace, string localName) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.GetAttributeNS");
+
+    /// <summary>The IDL operation <c>setAttribute</c>.</summary>
+    public virtual partial void SetAttribute(string qualifiedName, string value);
+    public virtual partial void SetAttribute(string qualifiedName, string value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.SetAttribute");
+
+    /// <summary>The IDL operation <c>setAttributeNS</c>.</summary>
+    public virtual partial void SetAttributeNS(string? @namespace, string qualifiedName, string value);
+    public virtual partial void SetAttributeNS(string? @namespace, string qualifiedName, string value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.SetAttributeNS");
 
     /// <summary>The IDL operation <c>removeAttribute</c>.</summary>
     public virtual partial void RemoveAttribute(string qualifiedName);
@@ -197,6 +213,10 @@ public partial class Element : Node
     /// <summary>The IDL operation <c>getHTML</c>.</summary>
     public virtual partial string GetHTML(global::RecursiveAI.OneWebRuntime.Html.GetHTMLOptions? options);
     public virtual partial string GetHTML(global::RecursiveAI.OneWebRuntime.Html.GetHTMLOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.GetHTML");
+
+    /// <summary>The IDL operation <c>insertAdjacentHTML</c>.</summary>
+    public virtual partial void InsertAdjacentHTML(string position, string @string);
+    public virtual partial void InsertAdjacentHTML(string position, string @string) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.InsertAdjacentHTML");
 
     /// <summary>The IDL operation <c>prepend</c>.</summary>
     public virtual partial void Prepend(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<Node, string>> nodes);

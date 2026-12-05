@@ -46,4 +46,9 @@ public partial class CustomEvent : Event
     {
         throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CustomEvent constructor");
     }
+
+    /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
+    public CustomEvent(string type) : this(type, default(CustomEventInit?))
+    {
+    }
 }

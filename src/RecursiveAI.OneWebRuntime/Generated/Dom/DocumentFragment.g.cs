@@ -71,4 +71,16 @@ public partial class DocumentFragment : Node
 
     /// <summary>Overload of <c>replaceChildren</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void ReplaceChildren() => ReplaceChildren([]);
+
+    /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
+    public DocumentFragment() : this(default(RecursiveAI.OneWebRuntime.InheritanceToken))
+    {
+        Construct();
+    }
+
+    private partial void Construct();
+    private partial void Construct()
+    {
+        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DocumentFragment constructor");
+    }
 }

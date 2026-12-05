@@ -45,4 +45,9 @@ public partial class MessageEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
     {
         throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MessageEvent constructor");
     }
+
+    /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
+    public MessageEvent(string type) : this(type, default(MessageEventInit?))
+    {
+    }
 }

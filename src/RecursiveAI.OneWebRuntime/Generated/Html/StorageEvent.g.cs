@@ -74,4 +74,9 @@ public partial class StorageEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
     {
         throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("StorageEvent constructor");
     }
+
+    /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
+    public StorageEvent(string type) : this(type, default(StorageEventInit?))
+    {
+    }
 }

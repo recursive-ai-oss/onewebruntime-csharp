@@ -56,4 +56,9 @@ public partial class CloseWatcher : global::RecursiveAI.OneWebRuntime.Dom.EventT
     {
         throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CloseWatcher constructor");
     }
+
+    /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
+    public CloseWatcher() : this(default(CloseWatcherOptions?))
+    {
+    }
 }
