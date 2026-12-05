@@ -20,11 +20,9 @@ public partial class ProcessingInstruction : CharacterData
 
     /// <summary>The IDL attribute <c>target</c> (read-only).</summary>
     public virtual partial string Target { get; }
-    public virtual partial string Target => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ProcessingInstruction.Target");
 
     /// <summary>The IDL attribute <c>sheet</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheet? Sheet { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheet? Sheet => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ProcessingInstruction.Sheet");
 
     /// <summary>The IDL operation <c>hasAttributes</c>.</summary>
     public virtual partial bool HasAttributes();

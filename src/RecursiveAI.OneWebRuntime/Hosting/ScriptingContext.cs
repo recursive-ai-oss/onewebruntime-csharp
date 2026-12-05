@@ -93,6 +93,7 @@ public sealed partial class ScriptingContext
             document.MutationObserverMicrotaskRequested = () => Loop.QueueMicrotask(document.NotifyMutationObservers);
             document.MutationObserverExceptionReporter = e => Loop.ReportException(ErrorReport.FromException(e));
             Scripts = new ScriptElements(this, document);
+            Dom!.CurrentScriptSource = () => Scripts.CurrentScript;
         }
     }
 

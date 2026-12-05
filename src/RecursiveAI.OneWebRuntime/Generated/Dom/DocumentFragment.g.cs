@@ -125,8 +125,4 @@ public partial class DocumentFragment : Node
     }
 
     private partial void Construct();
-    private partial void Construct()
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DocumentFragment constructor");
-    }
 }

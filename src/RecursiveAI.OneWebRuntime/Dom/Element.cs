@@ -18,24 +18,19 @@ public partial class Element
 
     private TokenList? _classList;
     private AttributeMap? _attributes;
-    internal Dictionary<(AttributeNamespace, string), AttrImpl>? AttrObjects;
+    private List<AttrImpl>? _attrKeep;
 
     /// <summary>Implements <c>namespaceURI</c>.</summary>
-    public virtual partial string? NamespaceURI => MNode.Namespace switch
-    {
-        ElementNamespace.Html => HtmlNamespace,
-        ElementNamespace.Svg => SvgNamespace,
-        _ => MathMlNamespace,
-    };
+    public virtual partial string? NamespaceURI => MNode.NamespaceUri;
 
-    /// <summary>Implements <c>prefix</c>: always null until namespace-aware creation exists in the mutable layer.</summary>
-    public virtual partial string? Prefix => null;
+    /// <summary>Implements <c>prefix</c>.</summary>
+    public virtual partial string? Prefix => MNode.Prefix;
 
     /// <summary>Implements <c>localName</c>.</summary>
     public virtual partial string LocalName => MNode.LocalName;
 
-    /// <summary>Implements <c>tagName</c>: upper-cased for HTML elements in an HTML document (DOM §4.9 "HTML-uppercased qualified name").</summary>
-    public virtual partial string TagName => MNode.Namespace == ElementNamespace.Html ? MNode.LocalName.ToUpperInvariantAscii() : MNode.LocalName;
+    /// <summary>Implements <c>tagName</c>: the qualified name, upper-cased for an HTML element in an HTML document (DOM §4.9 "HTML-uppercased qualified name").</summary>
+    public virtual partial string TagName => MNode.TagName;
 
     /// <summary>Implements <c>id</c>.</summary>
     protected virtual partial string IdCore
@@ -88,21 +83,14 @@ public partial class Element
     /// <summary>Implements <c>getAttributeNames()</c>: qualified names in order.</summary>
     public virtual partial IReadOnlyList<string> GetAttributeNames()
     {
-        var names = new List<string>(MNode.Attributes.Count);
-        foreach (var a in MNode.Attributes)
+        int count = MNode.AttributeCount;
+        var names = new List<string>(count);
+        for (int i = 0; i < count; i++)
         {
-            names.Add(QualifiedName(a));
+            names.Add(MNode.AttributeNodeAt(i).Name);
         }
         return names;
     }
-
-    internal static string QualifiedName(MutableAttr a) => a.Namespace switch
-    {
-        AttributeNamespace.XLink => "xlink:" + a.LocalName,
-        AttributeNamespace.Xml => "xml:" + a.LocalName,
-        AttributeNamespace.Xmlns => a.LocalName == "xmlns" ? "xmlns" : "xmlns:" + a.LocalName,
-        _ => a.LocalName,
-    };
 
     /// <summary>Implements <c>getAttribute(qualifiedName)</c>; null when absent.</summary>
     public virtual partial string? GetAttribute(string qualifiedName)
@@ -111,8 +99,12 @@ public partial class Element
         return MNode.GetAttribute(qualifiedName);
     }
 
-    /// <summary>Implements <c>getAttributeNS(namespace, localName)</c> for the null and well-known attribute namespaces.</summary>
-    public virtual partial string? GetAttributeNS(string? @namespace, string localName) => GetAttributeNodeNS(@namespace, localName)?.Value;
+    /// <summary>Implements <c>getAttributeNS(namespace, localName)</c>.</summary>
+    public virtual partial string? GetAttributeNS(string? @namespace, string localName)
+    {
+        ArgumentNullException.ThrowIfNull(localName);
+        return MNode.GetAttributeNS(@namespace, localName);
+    }
 
     /// <summary>Implements <c>hasAttribute(qualifiedName)</c>.</summary>
     public virtual partial bool HasAttribute(string qualifiedName)
@@ -122,7 +114,11 @@ public partial class Element
     }
 
     /// <summary>Implements <c>hasAttributeNS(namespace, localName)</c>.</summary>
-    public virtual partial bool HasAttributeNS(string? @namespace, string localName) => GetAttributeNodeNS(@namespace, localName) is not null;
+    public virtual partial bool HasAttributeNS(string? @namespace, string localName)
+    {
+        ArgumentNullException.ThrowIfNull(localName);
+        return MNode.HasAttributeNS(@namespace, localName);
+    }
 
     /// <summary>
     /// <c>setAttribute(qualifiedName, value)</c>. The generated surface leaves it out until the trusted-types unions are mapped; this member
@@ -140,25 +136,29 @@ public partial class Element
     protected virtual partial void RemoveAttributeCore(string qualifiedName)
     {
         ArgumentNullException.ThrowIfNull(qualifiedName);
-        KeepRemovedValue(qualifiedName);
         Run(() => MNode.RemoveAttribute(qualifiedName));
     }
 
-    /// <summary>Implements <c>removeAttributeNS(namespace, localName)</c> for the well-known namespaces.</summary>
+    /// <summary>Implements <c>removeAttributeNS(namespace, localName)</c>.</summary>
     protected virtual partial void RemoveAttributeNSCore(string? @namespace, string localName)
     {
-        var attr = GetAttributeNodeNS(@namespace, localName);
-        if (attr is not null)
-        {
-            RemoveAttribute(attr.Name);
-        }
+        ArgumentNullException.ThrowIfNull(localName);
+        Run(() => MNode.RemoveAttributeNS(@namespace, localName));
+    }
+
+    /// <summary>Implements <c>setAttributeNS(namespace, qualifiedName, value)</c> (DOM §4.9: validate and extract, then set).</summary>
+    /// <exception cref="DomException"><c>InvalidCharacterError</c> or <c>NamespaceError</c> for a name or namespace the DOM refuses.</exception>
+    protected virtual partial void SetAttributeNSCore(string? @namespace, string qualifiedName, string value)
+    {
+        ArgumentNullException.ThrowIfNull(qualifiedName);
+        ArgumentNullException.ThrowIfNull(value);
+        Run(() => MNode.SetAttributeNS(@namespace, qualifiedName, value));
     }
 
     /// <summary>Implements <c>toggleAttribute(qualifiedName, force)</c>.</summary>
     protected virtual partial bool ToggleAttributeCore(string qualifiedName, bool? force)
     {
         ArgumentNullException.ThrowIfNull(qualifiedName);
-        KeepRemovedValue(qualifiedName);
         return Run(() => MNode.ToggleAttribute(qualifiedName, force));
     }
 
@@ -166,59 +166,54 @@ public partial class Element
     public virtual partial Attr? GetAttributeNode(string qualifiedName)
     {
         ArgumentNullException.ThrowIfNull(qualifiedName);
-        string lowered = MNode.Namespace == ElementNamespace.Html ? qualifiedName.ToLowerInvariantAscii() : qualifiedName;
-        foreach (var a in MNode.Attributes)
-        {
-            if (QualifiedName(a) == lowered)
-            {
-                return AttrFor(a.Namespace, a.LocalName);
-            }
-        }
-        return null;
+        return AttrOf(MNode.GetAttributeNode(qualifiedName));
     }
 
-    /// <summary>Implements <c>getAttributeNodeNS(namespace, localName)</c> for the null and well-known attribute namespaces.</summary>
+    /// <summary>Implements <c>getAttributeNodeNS(namespace, localName)</c>.</summary>
     public virtual partial Attr? GetAttributeNodeNS(string? @namespace, string localName)
     {
         ArgumentNullException.ThrowIfNull(localName);
-        foreach (var a in MNode.Attributes)
-        {
-            if (a.LocalName == localName && AttrImpl.NamespaceOf(a.Namespace) == (string.IsNullOrEmpty(@namespace) ? null : @namespace))
-            {
-                return AttrFor(a.Namespace, a.LocalName);
-            }
-        }
-        return null;
+        return AttrOf(MNode.GetAttributeNodeNS(@namespace, localName));
     }
 
-    // DOM §4.9 "remove an attribute": the Attr object outlives its removal and keeps the value it had, so record it before the attribute goes.
-    private void KeepRemovedValue(string qualifiedName)
+    /// <summary>Implements <c>setAttributeNode(attr)</c> (DOM §4.9 "set an attribute"): the replaced attr, or null.</summary>
+    /// <exception cref="DomException"><c>InUseAttributeError</c> when the attr belongs to another element.</exception>
+    protected virtual partial Attr? SetAttributeNodeCore(Attr attr)
     {
-        if (AttrObjects is null)
-        {
-            return;
-        }
-        string lowered = MNode.Namespace == ElementNamespace.Html ? qualifiedName.ToLowerInvariantAscii() : qualifiedName;
-        foreach (var a in MNode.Attributes)
-        {
-            if (QualifiedName(a) == lowered)
-            {
-                if (AttrObjects.TryGetValue((a.Namespace, a.LocalName), out var existing))
-                {
-                    existing.Detach(a.Value);
-                }
-                return;
-            }
-        }
+        ArgumentNullException.ThrowIfNull(attr);
+        var impl = (AttrImpl)attr;
+        return AttrOf(Run(() => MNode.SetAttributeNode(impl.Handle)));
     }
 
-    internal AttrImpl AttrFor(AttributeNamespace ns, string localName)
+    /// <summary>Implements <c>setAttributeNodeNS(attr)</c>: the same operation as <c>setAttributeNode</c>.</summary>
+    protected virtual partial Attr? SetAttributeNodeNSCore(Attr attr) => SetAttributeNodeCore(attr);
+
+    /// <summary>Implements <c>removeAttributeNode(attr)</c>: the attr stays valid, detached, with its value.</summary>
+    /// <exception cref="DomException"><c>NotFoundError</c> when the attr is not in this element.</exception>
+    protected virtual partial Attr RemoveAttributeNodeCore(Attr attr)
     {
-        AttrObjects ??= [];
-        if (!AttrObjects.TryGetValue((ns, localName), out var attr))
+        ArgumentNullException.ThrowIfNull(attr);
+        var impl = (AttrImpl)attr;
+        Run(() => MNode.RemoveAttributeNode(impl.Handle));
+        return attr;
+    }
+
+    /// <summary>Implements <c>getElementsByTagNameNS(namespace, localName)</c>.</summary>
+    public virtual partial HTMLCollection GetElementsByTagNameNS(string? @namespace, string localName)
+    {
+        ArgumentNullException.ThrowIfNull(localName);
+        return LiveHtmlCollection.ForTagNameNS(this, @namespace, localName);
+    }
+
+    private AttrImpl? AttrOf(MutableAttrNode node) => node.IsNull ? null : AttrFor(node);
+
+    internal AttrImpl AttrFor(MutableAttrNode node)
+    {
+        var attr = Ctx.WrapAttr(node);
+        _attrKeep ??= [];
+        if (!_attrKeep.Contains(attr))
         {
-            attr = new AttrImpl(this, ns, localName);
-            AttrObjects[(ns, localName)] = attr;
+            _attrKeep.Add(attr);
         }
         return attr;
     }

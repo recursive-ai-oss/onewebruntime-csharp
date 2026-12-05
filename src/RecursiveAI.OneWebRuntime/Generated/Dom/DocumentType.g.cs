@@ -20,15 +20,12 @@ public partial class DocumentType : Node
 
     /// <summary>The IDL attribute <c>name</c> (read-only).</summary>
     public virtual partial string Name { get; }
-    public virtual partial string Name => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DocumentType.Name");
 
     /// <summary>The IDL attribute <c>publicId</c> (read-only).</summary>
     public virtual partial string PublicId { get; }
-    public virtual partial string PublicId => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DocumentType.PublicId");
 
     /// <summary>The IDL attribute <c>systemId</c> (read-only).</summary>
     public virtual partial string SystemId { get; }
-    public virtual partial string SystemId => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DocumentType.SystemId");
 
     /// <summary>The IDL operation <c>before</c>.</summary>
     public void Before(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<Node, string>> nodes)
@@ -46,7 +43,6 @@ public partial class DocumentType : Node
 
     /// <summary>The behaviour of <c>Before</c>, called inside the custom element reactions bracket.</summary>
     protected virtual partial void BeforeCore(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<Node, string>> nodes);
-    protected virtual partial void BeforeCore(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<Node, string>> nodes) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DocumentType.Before");
 
     /// <summary>The IDL operation <c>after</c>.</summary>
     public void After(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<Node, string>> nodes)
@@ -64,7 +60,6 @@ public partial class DocumentType : Node
 
     /// <summary>The behaviour of <c>After</c>, called inside the custom element reactions bracket.</summary>
     protected virtual partial void AfterCore(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<Node, string>> nodes);
-    protected virtual partial void AfterCore(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<Node, string>> nodes) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DocumentType.After");
 
     /// <summary>The IDL operation <c>replaceWith</c>.</summary>
     public void ReplaceWith(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<Node, string>> nodes)
@@ -82,7 +77,6 @@ public partial class DocumentType : Node
 
     /// <summary>The behaviour of <c>ReplaceWith</c>, called inside the custom element reactions bracket.</summary>
     protected virtual partial void ReplaceWithCore(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<Node, string>> nodes);
-    protected virtual partial void ReplaceWithCore(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<Node, string>> nodes) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DocumentType.ReplaceWith");
 
     /// <summary>The IDL operation <c>remove</c>.</summary>
     public void Remove()
@@ -100,7 +94,6 @@ public partial class DocumentType : Node
 
     /// <summary>The behaviour of <c>Remove</c>, called inside the custom element reactions bracket.</summary>
     protected virtual partial void RemoveCore();
-    protected virtual partial void RemoveCore() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DocumentType.Remove");
 
     /// <summary>Overload of <c>before</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void Before() => Before([]);

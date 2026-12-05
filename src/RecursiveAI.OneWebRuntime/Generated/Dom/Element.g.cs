@@ -241,7 +241,6 @@ public partial class Element : Node
 
     /// <summary>The behaviour of <c>SetAttributeNS</c>, called inside the custom element reactions bracket.</summary>
     protected virtual partial void SetAttributeNSCore(string? @namespace, string qualifiedName, string value);
-    protected virtual partial void SetAttributeNSCore(string? @namespace, string qualifiedName, string value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.SetAttributeNS");
 
     /// <summary>The IDL operation <c>removeAttribute</c>.</summary>
     public void RemoveAttribute(string qualifiedName)
@@ -322,7 +321,6 @@ public partial class Element : Node
 
     /// <summary>The behaviour of <c>SetAttributeNode</c>, called inside the custom element reactions bracket.</summary>
     protected virtual partial Attr? SetAttributeNodeCore(Attr attr);
-    protected virtual partial Attr? SetAttributeNodeCore(Attr attr) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.SetAttributeNode");
 
     /// <summary>The IDL operation <c>setAttributeNodeNS</c>.</summary>
     public Attr? SetAttributeNodeNS(Attr attr)
@@ -340,7 +338,6 @@ public partial class Element : Node
 
     /// <summary>The behaviour of <c>SetAttributeNodeNS</c>, called inside the custom element reactions bracket.</summary>
     protected virtual partial Attr? SetAttributeNodeNSCore(Attr attr);
-    protected virtual partial Attr? SetAttributeNodeNSCore(Attr attr) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.SetAttributeNodeNS");
 
     /// <summary>The IDL operation <c>removeAttributeNode</c>.</summary>
     public Attr RemoveAttributeNode(Attr attr)
@@ -358,7 +355,6 @@ public partial class Element : Node
 
     /// <summary>The behaviour of <c>RemoveAttributeNode</c>, called inside the custom element reactions bracket.</summary>
     protected virtual partial Attr RemoveAttributeNodeCore(Attr attr);
-    protected virtual partial Attr RemoveAttributeNodeCore(Attr attr) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.RemoveAttributeNode");
 
     /// <summary>The IDL operation <c>attachShadow</c>.</summary>
     public virtual partial ShadowRoot AttachShadow(ShadowRootInit init);
@@ -377,7 +373,6 @@ public partial class Element : Node
 
     /// <summary>The IDL operation <c>getElementsByTagNameNS</c>.</summary>
     public virtual partial HTMLCollection GetElementsByTagNameNS(string? @namespace, string localName);
-    public virtual partial HTMLCollection GetElementsByTagNameNS(string? @namespace, string localName) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.GetElementsByTagNameNS");
 
     /// <summary>The IDL operation <c>getElementsByClassName</c>.</summary>
     public virtual partial HTMLCollection GetElementsByClassName(string classNames);
