@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>RecursiveAI.OneWebRuntime.WasmSmoke</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.Browser/RecursiveAI.OneWebRuntime.Browser.csproj" />
+  </ItemGroup>
+</Project>

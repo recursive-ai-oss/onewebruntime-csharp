@@ -1,0 +1,25 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/RecursiveAI.OneWebRuntime/RecursiveAI.OneWebRuntime.csproj" />
+    <Project Path="src/RecursiveAI.OneWebRuntime.Browser/RecursiveAI.OneWebRuntime.Browser.csproj" />
+    <Project Path="src/RecursiveAI.OneWebRuntime.Generators/RecursiveAI.OneWebRuntime.Generators.csproj" />
+    <Project Path="src/RecursiveAI.OneWebRuntime.Build/RecursiveAI.OneWebRuntime.Build.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/OneWebRuntime.Tests/OneWebRuntime.Tests.csproj" />
+    <Project Path="tests/OneWebRuntime.Generators.Tests/OneWebRuntime.Generators.Tests.csproj" />
+    <Project Path="tests/OneWebRuntime.Build.Tests/OneWebRuntime.Build.Tests.csproj" />
+    <Project Path="tests/IdlGen.Tests/IdlGen.Tests.csproj" />
+    <Project Path="tests/AotSmoke/AotSmoke.csproj" />
+    <Project Path="tests/WasmSmoke/WasmSmoke.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/IdlGen/IdlGen.csproj" />
+  </Folder>
+  <Folder Name="/fuzz/">
+    <Project Path="fuzz/OneWebRuntime.Fuzz/OneWebRuntime.Fuzz.csproj" />
+  </Folder>
+  <Folder Name="/bench/">
+    <Project Path="bench/OneWebRuntime.Bench/OneWebRuntime.Bench.csproj" />
+  </Folder>
+</Solution>

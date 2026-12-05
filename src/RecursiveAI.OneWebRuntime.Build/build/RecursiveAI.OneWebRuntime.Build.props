@@ -1,0 +1,3 @@
+<Project>
+  <!-- JsPackage items are declared by the consuming project; the targets file resolves them. -->
+</Project>

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Description>The web platform for .NET: the DOM, HTML, events, event loop, scripts and modules, CSSOM, Fetch and storage APIs implemented once in C#, with a typed C# surface and the same objects exposed to JavaScript through OneEcma bindings.</Description>
+    <PackageTags>web;dom;html;browser;javascript;webidl;nativeaot;trimmable</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="RecursiveAI.OneHtml" />
+    <PackageReference Include="RecursiveAI.OneEcma" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="OneWebRuntime.Tests" />
+    <InternalsVisibleTo Include="RecursiveAI.OneWebRuntime.Browser" />
+  </ItemGroup>
+
+</Project>

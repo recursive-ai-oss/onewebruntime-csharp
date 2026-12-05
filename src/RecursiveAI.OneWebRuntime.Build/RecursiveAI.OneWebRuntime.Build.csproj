@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- MSBuild tasks load into the dotnet CLI's MSBuild, which runs on the current .NET. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <IsAotCompatible>false</IsAotCompatible>
+    <IsTrimmable>false</IsTrimmable>
+    <DevelopmentDependency>true</DevelopmentDependency>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <!-- The dll ships under analyzers/ or tasks/, so there is no lib/ for a symbol package to describe. -->
+    <IncludeSymbols>false</IncludeSymbols>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <NoWarn>$(NoWarn);NU5100;NU5128</NoWarn>
+    <Description>MSBuild integration that resolves JsPackage items from the npm registry at build time, converts CommonJS to ES modules, generates import maps and embeds the assets, with no Node.js at build or run time.</Description>
+    <PackageTags>npm;msbuild;esm;commonjs;import-maps;javascript</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Compile-time only: MSBuild supplies these assemblies when it loads the task. -->
+    <PackageReference Include="Microsoft.Build.Utilities.Core" PrivateAssets="all" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="$(TargetPath)" Pack="true" PackagePath="tasks/net10.0" Visible="false" />
+    <None Include="build/**" Pack="true" PackagePath="build" />
+  </ItemGroup>
+
+</Project>

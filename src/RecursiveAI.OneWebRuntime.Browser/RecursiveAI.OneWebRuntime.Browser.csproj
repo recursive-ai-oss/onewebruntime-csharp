@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- net10.0 carries the shared API surface; net10.0-browser is the target the browser-wasm backend compiles for. -->
+    <TargetFramework></TargetFramework>
+    <TargetFrameworks>net10.0;net10.0-browser</TargetFrameworks>
+    <Description>The OneWebRuntime web API over the browser's real DOM: the same C# types as RecursiveAI.OneWebRuntime, implemented with JSImport and JSExport in browser-wasm.</Description>
+    <PackageTags>web;dom;browser;wasm;webassembly;blazor;javascript</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../RecursiveAI.OneWebRuntime/RecursiveAI.OneWebRuntime.csproj" />
+  </ItemGroup>
+
+</Project>
