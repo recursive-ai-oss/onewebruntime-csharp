@@ -36,6 +36,23 @@ internal static class TextControlSync
     /// <summary>Takes the renderer's value and selection of <paramref name="control"/> into the element, without pushing them back.</summary>
     public static void Pull(HTMLElement control)
     {
+        if (control is HTMLInputElement { Type: "range" } range)
+        {
+            // A range has no editing state: the renderer steps and drags it, and the value it holds is the user's.
+            if (control.Ctx.CreatedInputLayout?.GetRangeValue(control.MNode) is { } v)
+            {
+                s_applying = true;
+                try
+                {
+                    range.SetValueFromUser(v);
+                }
+                finally
+                {
+                    s_applying = false;
+                }
+            }
+            return;
+        }
         if (control.Ctx.CreatedInputLayout is not { } layout || layout.GetTextValue(control.MNode) is not { } value)
         {
             return;

@@ -327,6 +327,17 @@ public partial class Event
     }
 }
 
+/// <summary>Marks events the user agent itself creates and dispatches (a message from a port, a socket or a stream).</summary>
+internal static class TrustedEvents
+{
+    /// <summary>Sets <c>isTrusted</c> (DOM §2.2): only events the user agent dispatches carry it.</summary>
+    internal static T Trust<T>(this T e) where T : Event
+    {
+        e.Inner.IsTrusted = true;
+        return e;
+    }
+}
+
 /// <summary>The behaviour of <c>CustomEvent</c> (DOM §2.3).</summary>
 public partial class CustomEvent
 {

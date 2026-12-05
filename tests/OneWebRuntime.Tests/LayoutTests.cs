@@ -113,6 +113,7 @@ public sealed class LayoutQueryTests
         Assert.Equal((114, 64, 10, 10), (h.OffsetWidth, h.OffsetHeight, h.OffsetLeft, h.OffsetTop));
         Assert.Equal((110, 60, 2, 2), (a.ClientWidth, a.ClientHeight, a.ClientLeft, a.ClientTop));
         Assert.Equal((110, 60), (a.ScrollWidth, a.ScrollHeight));
+        Assert.Equal(1.0, a.CurrentCSSZoom);
         Assert.Same(env.Document.Body, h.OffsetParent);
     }
 

@@ -123,7 +123,7 @@ internal sealed partial class InputBridge
 
     private void OnInput(H.DomEvent e)
     {
-        if (!e.IsTrusted || e is not H.InputEvent)
+        if (!e.IsTrusted)
         {
             return;
         }

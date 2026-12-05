@@ -1,0 +1,272 @@
+{
+ "name": "material",
+ "root": "fixture",
+ "page": "index.html",
+ "viewport": {
+  "width": 900,
+  "height": 1100,
+  "dpr": 1
+ },
+ "steps": [
+  {
+   "op": "wait",
+   "until": "window.__materialReady === true",
+   "timeoutMs": 5000
+  },
+  {
+   "op": "eval",
+   "label": "mounted",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "snapshot",
+   "label": "mounted",
+   "observe": {
+    "dom": false,
+    "events": false
+   },
+   "pixels": true
+  },
+  {
+   "op": "click",
+   "target": "#name"
+  },
+  {
+   "op": "type",
+   "text": "Al"
+  },
+  {
+   "op": "eval",
+   "label": "typed a short name",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "key",
+   "key": "Tab"
+  },
+  {
+   "op": "eval",
+   "label": "Tab leaves the name",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "click",
+   "target": "#name"
+  },
+  {
+   "op": "type",
+   "text": "a"
+  },
+  {
+   "op": "eval",
+   "label": "typed a valid name",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "snapshot",
+   "label": "form",
+   "observe": {
+    "dom": false,
+    "events": false
+   },
+   "pixels": true
+  },
+  {
+   "op": "click",
+   "target": "#email"
+  },
+  {
+   "op": "type",
+   "text": "not-an-address"
+  },
+  {
+   "op": "eval",
+   "label": "typed a bad email",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "click",
+   "target": "#agree"
+  },
+  {
+   "op": "eval",
+   "label": "checked agree",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "click",
+   "target": "#notify"
+  },
+  {
+   "op": "eval",
+   "label": "switched notify",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "click",
+   "target": "#size-s"
+  },
+  {
+   "op": "eval",
+   "label": "chose size s",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "key",
+   "key": "ArrowDown"
+  },
+  {
+   "op": "eval",
+   "label": "ArrowDown in the radio group",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "click",
+   "target": "#chip-a"
+  },
+  {
+   "op": "eval",
+   "label": "selected chip a",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "click",
+   "target": "#fav"
+  },
+  {
+   "op": "eval",
+   "label": "toggled the icon button",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "click",
+   "target": "#tab-two"
+  },
+  {
+   "op": "eval",
+   "label": "clicked the second tab",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "key",
+   "key": "ArrowRight"
+  },
+  {
+   "op": "eval",
+   "label": "ArrowRight in the tabs",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "click",
+   "target": "#volume"
+  },
+  {
+   "op": "eval",
+   "label": "clicked the slider",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "key",
+   "key": "ArrowRight"
+  },
+  {
+   "op": "key",
+   "key": "ArrowRight"
+  },
+  {
+   "op": "key",
+   "key": "ArrowRight"
+  },
+  {
+   "op": "key",
+   "key": "ArrowRight"
+  },
+  {
+   "op": "key",
+   "key": "ArrowRight"
+  },
+  {
+   "op": "eval",
+   "label": "ArrowRight five times on the slider",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "click",
+   "target": "#menu-button"
+  },
+  {
+   "op": "wait",
+   "until": "window.__events.includes('menu:opened')",
+   "timeoutMs": 5000
+  },
+  {
+   "op": "eval",
+   "label": "menu open",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "key",
+   "key": "ArrowDown"
+  },
+  {
+   "op": "key",
+   "key": "Enter"
+  },
+  {
+   "op": "wait",
+   "until": "window.__events.includes('menu:closed')",
+   "timeoutMs": 5000
+  },
+  {
+   "op": "eval",
+   "label": "menu item chosen",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "click",
+   "target": "#open-dialog"
+  },
+  {
+   "op": "wait",
+   "until": "window.__events.includes('dialog:opened')",
+   "timeoutMs": 5000
+  },
+  {
+   "op": "eval",
+   "label": "dialog open",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "snapshot",
+   "label": "dialog",
+   "observe": {
+    "dom": false,
+    "events": false
+   },
+   "pixels": true
+  },
+  {
+   "op": "key",
+   "key": "Escape"
+  },
+  {
+   "op": "wait",
+   "until": "window.__events.includes('dialog:closed')",
+   "timeoutMs": 5000
+  },
+  {
+   "op": "eval",
+   "label": "dialog closed by Escape",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "click",
+   "target": "#submit"
+  },
+  {
+   "op": "eval",
+   "label": "submitted",
+   "expr": "window.__facts()"
+  }
+ ]
+}

@@ -1,0 +1,34 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Router</title>
+<script type="importmap">
+/*IMPORTMAP*/
+</script>
+<style>
+html, body { margin: 0; }
+/*SHELL-CSS*/
+</style>
+</head>
+<body>
+<main class="page">
+  <div id="root"></div>
+  <p class="status" id="status">starting</p>
+</main>
+<script>
+// The fixture is served at /index.html; the window's page starts at /. Both must start at the same URL before the router reads it.
+history.replaceState(null, "", "/");
+/*FACTS*/
+// The page's facts once the router has finished and the timers that follow an interaction have run (the C# tour waits for the router to be idle the same way).
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+window.__factsSoon = async () => {
+  await sleep(30);
+  while (window.__router.state.navigation.state !== "idle") await sleep(10);
+  await sleep(30);
+  return window.__facts();
+};
+</script>
+<script type="module" src="/app/main.js"></script>
+</body>
+</html>

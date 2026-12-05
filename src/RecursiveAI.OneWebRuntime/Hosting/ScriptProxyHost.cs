@@ -493,13 +493,13 @@ internal sealed class ScriptProxyHost(ScriptingContext context) : JsProxyHost
         {
             return v.IsNullish ? default! : makeTuple(this, ListOf<JsValue>(v, t));
         }
-        if (DictionaryMaker<T>.Create is { } makeDictionary)
-        {
-            return v.IsNullish ? default! : makeDictionary(this, EntriesOf(v, t));
-        }
         if (ListMaker<T>.Create is { } makeList)
         {
             return v.IsNullish ? default! : makeList(this, ListOf<JsValue>(v, t));
+        }
+        if (DictionaryMaker<T>.Create is { } makeDictionary)
+        {
+            return v.IsNullish ? default! : makeDictionary(this, EntriesOf(v, t));
         }
         if (typeof(JsProxy).IsAssignableFrom(t))
         {
@@ -623,6 +623,24 @@ internal sealed class ScriptProxyHost(ScriptingContext context) : JsProxyHost
 
     private InvalidCastException Cannot(JsValue v, Type t) => new("The script value " + Js.Describe(v) + " is not a " + t.Name + ".");
 
+    // The own enumerable string-keyed properties of a script object, in order.
+    private List<KeyValuePair<string, JsValue>> EntriesOf(JsValue v, Type t)
+    {
+        if (v.AsObject is not { } obj || Js.IsArray(v))
+        {
+            throw Cannot(v, t);
+        }
+        var entries = new List<KeyValuePair<string, JsValue>>();
+        foreach (JsValue key in Js.OwnKeys(obj, onlyEnumerable: true))
+        {
+            if (key.IsString)
+            {
+                entries.Add(new KeyValuePair<string, JsValue>(key.AsString, Js.Get(obj, key.AsString)));
+            }
+        }
+        return entries;
+    }
+
     private List<TItem> ListOf<TItem>(JsValue v, Type t)
     {
         if (v.IsNullish)
@@ -640,22 +658,6 @@ internal sealed class ScriptProxyHost(ScriptingContext context) : JsProxyHost
             list.Add(Convert<TItem>(Js.Get(array, JsValue.FromString(i.ToString(CultureInfo.InvariantCulture)))));
         }
         return list;
-    }
-
-    /// <summary>The own enumerable properties of a script object, in property order (a record type's entries).</summary>
-    private List<KeyValuePair<string, JsValue>> EntriesOf(JsValue v, Type t)
-    {
-        if (v.AsObject is not { } obj || Js.IsArray(v))
-        {
-            throw Cannot(v, t);
-        }
-        var entries = new List<KeyValuePair<string, JsValue>>();
-        foreach (JsValue key in Js.OwnKeys(obj, true))
-        {
-            string name = key.AsString;
-            entries.Add(new KeyValuePair<string, JsValue>(name, Js.Get(obj, name)));
-        }
-        return entries;
     }
 
     private async Task AwaitVoid(JsValue v) => _ = await context.Bridge.ToTask(Realm, v).ConfigureAwait(true);

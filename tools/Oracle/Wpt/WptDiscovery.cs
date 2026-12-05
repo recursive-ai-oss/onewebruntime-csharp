@@ -17,6 +17,23 @@ public enum WptKind
     ScriptInWindow,
 }
 
+/// <summary>The global a script test runs in (the WPT <c>global</c> meta values).</summary>
+public enum WptGlobal
+{
+    /// <summary>A window page.</summary>
+    Window,
+    /// <summary>A dedicated worker started by a page that relays its results (<c>.any.worker.html</c>, <c>.worker.html</c>).</summary>
+    DedicatedWorker,
+    /// <summary>A shared worker (<c>.any.sharedworker.html</c>).</summary>
+    SharedWorker,
+    /// <summary>A dedicated module worker (<c>.any.worker-module.html</c>).</summary>
+    DedicatedWorkerModule,
+    /// <summary>A shared module worker (<c>.any.sharedworker-module.html</c>).</summary>
+    SharedWorkerModule,
+    /// <summary>A <c>.worker.js</c> file: the file itself is the dedicated worker's script.</summary>
+    WorkerFile,
+}
+
 /// <summary>One runnable testharness.js test: a file and, when it declares variants, one query.</summary>
 public sealed class WptTest
 {
@@ -32,6 +49,9 @@ public sealed class WptTest
     public required WptKind Kind { get; init; }
     /// <summary>True when the file asks for the long timeout.</summary>
     public bool LongTimeout { get; init; }
+    /// <summary>For script tests: the global the test runs in.</summary>
+    public WptGlobal Global { get; init; } = WptGlobal.Window;
+
     /// <summary>For script tests: extra scripts from <c>META: script=</c> lines, as absolute page paths.</summary>
     public IReadOnlyList<string> MetaScripts { get; init; } = [];
 }
@@ -68,7 +88,10 @@ public static partial class WptDiscovery
     private static readonly HashSet<string> NonTestDirectories = new(StringComparer.Ordinal) { "resources", "support", "support-files", "tools", "common", "helpers" };
 
     /// <summary>Discovers tests under <paramref name="directories"/> (paths relative to <paramref name="checkout"/>, e.g. <c>dom/nodes</c>).</summary>
-    public static WptDiscoveryResult Discover(string checkout, IEnumerable<string> directories)
+    /// <param name="checkout">The WPT checkout.</param>
+    /// <param name="directories">Directories relative to the checkout.</param>
+    /// <param name="includeWorkers">Also runs <c>.any.js</c> tests in the worker globals their <c>global</c> meta lists (the default list is window and dedicated worker) and <c>.worker.js</c> tests, each as its own test.</param>
+    public static WptDiscoveryResult Discover(string checkout, IEnumerable<string> directories, bool includeWorkers = false)
     {
         ArgumentNullException.ThrowIfNull(checkout);
         ArgumentNullException.ThrowIfNull(directories);
@@ -81,13 +104,13 @@ public static partial class WptDiscovery
             {
                 string rel = Path.GetRelativePath(checkout, file).Replace('\\', '/');
                 if (rel.Split('/')[..^1].Any(NonTestDirectories.Contains)) { continue; }
-                Classify(checkout, rel, result);
+                Classify(checkout, rel, result, includeWorkers);
             }
         }
         return result;
     }
 
-    private static void Classify(string checkout, string rel, WptDiscoveryResult result)
+    private static void Classify(string checkout, string rel, WptDiscoveryResult result, bool includeWorkers)
     {
         string name = rel[(rel.LastIndexOf('/') + 1)..];
         string dirName = rel.Contains('/', StringComparison.Ordinal) ? rel[..rel.LastIndexOf('/')] : "";
@@ -95,21 +118,40 @@ public static partial class WptDiscovery
         bool windowScript = name.EndsWith(".window.js", StringComparison.Ordinal);
         bool script = windowScript || name.EndsWith(".any.js", StringComparison.Ordinal);
         bool workerScript = name.EndsWith(".worker.js", StringComparison.Ordinal) || name.EndsWith(".serviceworker.js", StringComparison.Ordinal) || name.EndsWith(".sharedworker.js", StringComparison.Ordinal);
-        if (workerScript) { Skip(result, "worker-only"); return; }
+        if (workerScript && !(includeWorkers && name.EndsWith(".worker.js", StringComparison.Ordinal) && !name.Contains(".any.", StringComparison.Ordinal))) { Skip(result, name.EndsWith(".serviceworker.js", StringComparison.Ordinal) ? "serviceworker" : "worker-only"); return; }
         if (!html && !script) { return; }
         if (name.Contains("-manual.", StringComparison.Ordinal)) { Skip(result, "manual"); return; }
         if (name.Contains("-ref.", StringComparison.Ordinal) || name.Contains("-notref.", StringComparison.Ordinal)) { return; }
         // Files that need the WPT server's template or handler substitutions cannot be served from a static resolver.
         if (name.Contains(".sub.", StringComparison.Ordinal)) { Skip(result, "needs-server"); return; }
         string text = File.ReadAllText(Path.Combine(checkout, rel), System.Text.Encoding.UTF8);
+        if (workerScript)
+        {
+            // A .worker.js file is the dedicated worker's script itself; the page that starts it and relays its results is generated.
+            string workerStem = name[..^".worker.js".Length];
+            string workerPage = "/" + (dirName.Length > 0 ? dirName + "/" : "") + workerStem + ".worker.html";
+            List<(string Key, string Value)> workerMetas = [.. MetaLine().Matches(text).Select(m => (m.Groups[1].Value, m.Groups[2].Value.Trim()))];
+            bool workerLong = workerMetas.Any(m => m.Key == "timeout" && m.Value == "long");
+            string[] workerVariants = [.. workerMetas.Where(m => m.Key == "variant").Select(m => m.Value)];
+            foreach (string v in workerVariants.Length == 0 ? [""] : workerVariants)
+            {
+                result.Tests.Add(new WptTest { Id = workerPage + v, File = rel, Url = workerPage + v, Directory = dirName, Kind = WptKind.ScriptInWindow, Global = WptGlobal.WorkerFile, LongTimeout = workerLong });
+            }
+            return;
+        }
         if (script)
         {
             List<(string Key, string Value)> metas = [.. MetaLine().Matches(text).Select(m => (m.Groups[1].Value, m.Groups[2].Value.Trim()))];
             string[] globals = [.. metas.Where(m => m.Key == "global").SelectMany(m => m.Value.Split(',', StringSplitOptions.TrimEntries))];
+            if (includeWorkers && !windowScript)
+            {
+                AddWorkerTests(result, rel, dirName, name, globals, metas);
+            }
             // A .any.js test runs in every global it lists; the default set includes the window. Only a list without it is worker-only.
             if (!windowScript && globals.Length > 0 && !globals.Contains("window", StringComparer.Ordinal) && !globals.Any(g => g.StartsWith('!')))
             {
-                Skip(result, "worker-only"); return;
+                if (!includeWorkers) { Skip(result, "worker-only"); }
+                return;
             }
             string suffix = windowScript ? ".window.js" : ".any.js";
             string stem = name[..^suffix.Length];
@@ -135,6 +177,48 @@ public static partial class WptDiscovery
             string url = "/" + rel + v;
             result.Tests.Add(new WptTest { Id = url, File = rel, Url = url, Directory = dirName, Kind = WptKind.Html, LongTimeout = longTimeout });
         }
+    }
+
+    // WPT "global" values: window, dedicatedworker, sharedworker, serviceworker, worker (all three), a -module suffix for module workers, and ! to leave one out.
+    // The default is window plus dedicatedworker. The window page is made by the caller; this adds the worker pages.
+    private static void AddWorkerTests(WptDiscoveryResult result, string rel, string dirName, string name, string[] globals, List<(string Key, string Value)> metas)
+    {
+        HashSet<string> set = new(StringComparer.Ordinal);
+        if (globals.Length == 0 || globals.All(g => g.StartsWith('!')))
+        {
+            set.UnionWith(["window", "dedicatedworker"]);
+        }
+        foreach (string g in globals.Where(g => !g.StartsWith('!')))
+        {
+            if (g == "worker") { set.UnionWith(["dedicatedworker", "sharedworker", "serviceworker"]); }
+            else { set.Add(g); }
+        }
+        foreach (string g in globals.Where(g => g.StartsWith('!')))
+        {
+            string x = g[1..];
+            if (x == "worker") { set.ExceptWith(["dedicatedworker", "sharedworker", "serviceworker"]); }
+            else { set.Remove(x); }
+        }
+        string stem = name[..^".any.js".Length];
+        string[] variants = [.. metas.Where(m => m.Key == "variant").Select(m => m.Value)];
+        IReadOnlyList<string> extra = [.. metas.Where(m => m.Key == "script").Select(m => Absolute(dirName, m.Value))];
+        bool isLong = metas.Any(m => m.Key == "timeout" && m.Value == "long");
+        foreach ((string key, string suffix, WptGlobal kind) in new[]
+        {
+            ("dedicatedworker", ".any.worker.html", WptGlobal.DedicatedWorker),
+            ("sharedworker", ".any.sharedworker.html", WptGlobal.SharedWorker),
+            ("dedicatedworker-module", ".any.worker-module.html", WptGlobal.DedicatedWorkerModule),
+            ("sharedworker-module", ".any.sharedworker-module.html", WptGlobal.SharedWorkerModule),
+        })
+        {
+            if (!set.Contains(key)) { continue; }
+            string baseUrl = "/" + (dirName.Length > 0 ? dirName + "/" : "") + stem + suffix;
+            foreach (string v in variants.Length == 0 ? [""] : variants)
+            {
+                result.Tests.Add(new WptTest { Id = baseUrl + v, File = rel, Url = baseUrl + v, Directory = dirName, Kind = WptKind.ScriptInWindow, Global = kind, LongTimeout = isLong, MetaScripts = extra });
+            }
+        }
+        if (set.Contains("serviceworker") || set.Contains("serviceworker-module")) { Skip(result, "serviceworker"); }
     }
 
     private static string Absolute(string dir, string src) => src.StartsWith('/') ? src : "/" + (dir.Length > 0 ? dir + "/" : "") + src;

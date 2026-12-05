@@ -41,15 +41,12 @@ public partial class Worker : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
 
     /// <summary>The IDL operation <c>terminate</c>.</summary>
     public virtual partial void Terminate();
-    public virtual partial void Terminate() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Worker.Terminate");
 
     /// <summary>The IDL operation <c>postMessage</c>.</summary>
     public virtual partial void PostMessage(object? message, System.Collections.Generic.IReadOnlyList<object> transfer);
-    public virtual partial void PostMessage(object? message, System.Collections.Generic.IReadOnlyList<object> transfer) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Worker.PostMessage");
 
     /// <summary>The IDL operation <c>postMessage</c>.</summary>
     public virtual partial void PostMessage(object? message, StructuredSerializeOptions? options);
-    public virtual partial void PostMessage(object? message, StructuredSerializeOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Worker.PostMessage");
 
     /// <summary>Overload of <c>postMessage</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void PostMessage(object? message) => PostMessage(message, default(StructuredSerializeOptions?));
@@ -61,10 +58,6 @@ public partial class Worker : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
     }
 
     private partial void Construct(string scriptURL, WorkerOptions? options);
-    private partial void Construct(string scriptURL, WorkerOptions? options)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Worker constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public Worker(string scriptURL) : this(scriptURL, default(WorkerOptions?))

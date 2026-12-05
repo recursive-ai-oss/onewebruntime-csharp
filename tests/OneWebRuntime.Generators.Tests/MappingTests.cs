@@ -399,4 +399,37 @@ public sealed class MappingTests
         Assert.Contains("JsConversions.Action();", s);
         Assert.Contains("JsConversions.Func<double>();", s);
     }
+
+    [Fact]
+    public void A_package_without_a_root_declaration_gets_its_elements_from_the_manifest_modules()
+    {
+        var p = new TestPackage()
+            .Add("nr/package.json", "{\"name\":\"nr\",\"version\":\"1.0.0\"}")
+            .Add("nr/button/btn.d.ts", "export declare class MdBtn extends HTMLElement { label: string; focus(options?: FocusOptions & { trailing?: boolean }): void; } declare global { interface HTMLElementTagNameMap { 'md-btn': MdBtn } }")
+            .Add("nr/custom-elements.json", "{\"schemaVersion\":\"1.0.0\",\"modules\":[{\"kind\":\"javascript-module\",\"path\":\"button/btn.js\",\"declarations\":[{\"kind\":\"class\",\"name\":\"MdBtn\",\"tagName\":\"md-btn\",\"customElement\":true}]}]}");
+        var result = p.Generate("nr", out string source);
+        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "OWR007");
+        Assert.Contains("class MdBtn", source);
+        Assert.Contains("\"md-btn\"", source);
+        Assert.Contains("Label", source);
+    }
+
+    [Fact]
+    public void An_element_method_that_only_overloads_an_ancestors_method_has_no_hiding_modifier()
+    {
+        // Without the check the second focus() is generated `new` and the compiler warns that it hides nothing.
+        Map("export declare class A extends HTMLElement { focus(options?: FocusOptions): void; } export declare class B extends A { focus(options?: FocusOptions & { trailing?: boolean }): void; } declare global { interface HTMLElementTagNameMap { 'x-a': A; 'x-b': B } }", out string s);
+        Assert.Contains("new void Focus(global::RecursiveAI.OneWebRuntime.Html.FocusOptions? options = default)", s);
+        Assert.DoesNotContain("new void Focus(global::RecursiveAI.OneEcma.JsValue", s);
+    }
+
+    [Fact]
+    public void A_base_that_is_a_constant_typed_as_mixin_applications_contributes_its_class_and_instance_members()
+    {
+        Map("export type Ctor<I = object> = abstract new (...args: any[]) => I; export type Mixed<B, I = object> = (abstract new (...args: any[]) => I) & B; export interface Validation { readonly valid: boolean; reportValidity(): boolean; } export interface Named { name: string; } export declare class Base extends HTMLElement { baseValue: number; } declare const withNamed: Mixed<typeof Base, Named>; declare const both: Mixed<typeof withNamed, Validation>; export declare class Field extends both { text: string; } declare global { interface HTMLElementTagNameMap { 'x-field': Field } }", out string s);
+        Assert.Contains("class Field : Base", s);
+        Assert.Contains("public bool ReportValidity()", s);
+        Assert.Contains("public bool Valid", s);
+        Assert.Contains("public string Name", s);
+    }
 }

@@ -1,0 +1,79 @@
+<main class="page">
+  <h1 class="title">Material Web</h1>
+  <p class="sub">Material Web components from npm, in a OneApp window.</p>
+
+  <section id="buttons" class="row">
+    <md-filled-button id="save" ref="{Save}" on:click="OnSave">Save</md-filled-button>
+    <md-outlined-button id="outlined">Outlined</md-outlined-button>
+    <md-elevated-button id="elevated">Elevated</md-elevated-button>
+    <md-filled-tonal-button id="tonal" disabled>Tonal</md-filled-tonal-button>
+    <md-text-button id="text">Text</md-text-button>
+    <md-icon-button id="fav" toggle aria-label="Favourite"><md-icon><svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></md-icon></md-icon-button>
+    <md-fab id="fab" aria-label="Add" size="{SmallFab}"><md-icon slot="icon"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></md-icon></md-fab>
+  </section>
+
+  <form id="form" class="col" on:submit="OnSubmit">
+    <md-outlined-text-field id="name" ref="{Name}" name="name" label="Name" required supporting-text="Required" minlength="3"></md-outlined-text-field>
+    <md-filled-text-field id="email" ref="{Email}" name="email" label="Email" type="email"></md-filled-text-field>
+    <md-outlined-select id="colour" ref="{Colour}" name="colour" label="Colour">
+      <md-select-option value="red"><div slot="headline">Red</div></md-select-option>
+      <md-select-option value="green" selected><div slot="headline">Green</div></md-select-option>
+      <md-select-option value="blue"><div slot="headline">Blue</div></md-select-option>
+    </md-outlined-select>
+    <label class="inline"><md-checkbox id="agree" ref="{Agree}" name="agree"></md-checkbox> I agree</label>
+    <div class="inline" id="sizes">
+      <label class="inline"><md-radio id="size-s" name="size" value="s"></md-radio> Small</label>
+      <label class="inline"><md-radio id="size-m" name="size" value="m" checked></md-radio> Medium</label>
+      <label class="inline"><md-radio id="size-l" name="size" value="l"></md-radio> Large</label>
+    </div>
+    <label class="inline">Notify <md-switch id="notify" ref="{Notify}" name="notify"></md-switch></label>
+    <md-slider id="volume" ref="{Volume}" name="volume" min="0" max="100" value="30" labeled></md-slider>
+    <md-chip-set id="chips">
+      <md-filter-chip id="chip-a" label="Alpha"></md-filter-chip>
+      <md-filter-chip id="chip-b" label="Beta" selected></md-filter-chip>
+      <md-assist-chip id="chip-c" label="Gamma"></md-assist-chip>
+    </md-chip-set>
+    <div class="row">
+      <md-filled-button id="submit" type="submit">Submit</md-filled-button>
+      <md-text-button id="reset" type="reset">Reset</md-text-button>
+    </div>
+  </form>
+
+  <md-tabs id="tabs" ref="{Tabs}">
+    <md-primary-tab id="tab-one">Overview</md-primary-tab>
+    <md-primary-tab id="tab-two">Details</md-primary-tab>
+    <md-primary-tab id="tab-three">Notes</md-primary-tab>
+  </md-tabs>
+
+  <section class="row">
+    <div class="anchor">
+      <md-outlined-button id="menu-button" on:click="OnMenuButton">Menu</md-outlined-button>
+      <md-menu id="menu" ref="{Menu}" anchor="menu-button">
+        <md-menu-item id="item-a"><div slot="headline">First</div></md-menu-item>
+        <md-menu-item id="item-b"><div slot="headline">Second</div></md-menu-item>
+        <md-menu-item id="item-c"><div slot="headline">Third</div></md-menu-item>
+      </md-menu>
+    </div>
+    <md-filled-tonal-button id="open-dialog" ref="{OpenDialog}" on:click="OnOpenDialog">Open dialog</md-filled-tonal-button>
+  </section>
+
+  <md-list id="list">
+    <md-list-item><div slot="headline">Inbox</div><div slot="supporting-text">3 new</div></md-list-item>
+    <md-divider></md-divider>
+    <md-list-item><div slot="headline">Sent</div></md-list-item>
+  </md-list>
+
+  <md-linear-progress id="progress" value="0.4"></md-linear-progress>
+  <md-circular-progress id="spinner" indeterminate></md-circular-progress>
+
+  <md-dialog id="dialog" ref="{Dialog}">
+    <div slot="headline">Discard changes?</div>
+    <div slot="content">Unsaved changes will be lost.</div>
+    <div slot="actions">
+      <md-text-button id="dialog-cancel" on:click="OnDialogCancel">Cancel</md-text-button>
+      <md-text-button id="dialog-ok" on:click="OnDialogOk">Discard</md-text-button>
+    </div>
+  </md-dialog>
+
+  <p class="status" id="status">{Status}</p>
+</main>

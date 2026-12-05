@@ -109,7 +109,8 @@ public partial class ElementInternals
             return true;
         }
 
-        _host.Bridge.FireEvent(_element, "invalid", bubbles: false, cancelable: true);
+        // HTML §4.10.18.3: the user agent fires it, so it is a trusted event (a component's listener may check isTrusted to tell it from a script's).
+        Fire.Simple(_element, "invalid", bubbles: false, cancelable: true);
         return false;
     }
 

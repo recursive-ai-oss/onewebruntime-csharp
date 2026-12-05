@@ -190,4 +190,44 @@ public sealed class HtmlSemanticsScriptTests
         Assert.Contains("load /ok.js", log);
         Assert.Contains("error /missing.js", log);
     }
+
+    [Fact]
+    public void Showing_a_modal_dialog_inside_a_shadow_tree_focuses_the_first_focusable_slotted_or_delegated_area()
+    {
+        // HTML §6.6.4 focus delegate over the flat tree: the dialog is in a shadow tree and the controls are its host's light children, reached through
+        // a slot; the second host delegates focus to the button in its own shadow tree.
+        string log = Run("""
+            <x-box id=a><span slot=head>title</span><x-btn id=b></x-btn></x-box>
+            <script>
+            class Btn extends HTMLElement { constructor() { super(); this.attachShadow({mode: 'open', delegatesFocus: true}).innerHTML = '<button id=inner>go</button>'; } }
+            customElements.define('x-btn', Btn);
+            class Box extends HTMLElement { constructor() { super(); this.attachShadow({mode: 'open'}).innerHTML = '<dialog><slot name=head></slot><div><slot></slot></div></dialog>'; } }
+            customElements.define('x-box', Box);
+            const d = a.shadowRoot.querySelector('dialog');
+            d.showModal();
+            const host = document.activeElement; console.log(host.localName + '#' + host.id, host.shadowRoot ? host.shadowRoot.activeElement && host.shadowRoot.activeElement.id : '-');
+            </script>
+            """);
+        Assert.Equal("x-btn#b inner", log);
+    }
+
+    [Fact]
+    public void A_form_associated_custom_element_fires_invalid_when_its_internals_check_validity()
+    {
+        // HTML §4.10.18.3 constraint validation: checkValidity() fires a cancelable invalid event at an element that is suffering from a constraint.
+        string log = Run("""
+            <x-f id=f></x-f>
+            <script>
+            class F extends HTMLElement {
+              static formAssociated = true;
+              constructor() { super(); this.i = this.attachInternals(); }
+            }
+            customElements.define('x-f', F);
+            f.i.setValidity({valueMissing: true}, 'needed');
+            f.addEventListener('invalid', (e) => console.log('invalid', e.cancelable, e.target.id, e.isTrusted));
+            console.log(f.i.checkValidity(), f.i.reportValidity(), f.i.validity.valueMissing, f.i.validationMessage);
+            </script>
+            """);
+        Assert.Equal("invalid true f true|invalid true f true|false false true needed", log);
+    }
 }

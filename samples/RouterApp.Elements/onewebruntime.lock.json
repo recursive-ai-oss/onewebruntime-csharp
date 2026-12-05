@@ -1,0 +1,81 @@
+{
+  "lockfileVersion": 1,
+  "roots": {
+    "@types/react": {
+      "range": "19.3.1",
+      "version": "19.3.1"
+    },
+    "@types/react-dom": {
+      "range": "19.3.0",
+      "version": "19.3.0"
+    },
+    "react": {
+      "range": "19.3.1",
+      "version": "19.3.1"
+    },
+    "react-dom": {
+      "range": "19.3.1",
+      "version": "19.3.1"
+    },
+    "react-router": {
+      "range": "8.5.3",
+      "version": "8.5.3"
+    }
+  },
+  "packages": {
+    "@remix-run/route-pattern@0.22.1": {
+      "resolved": "https://registry.npmjs.org/@remix-run/route-pattern/-/route-pattern-0.22.1.tgz",
+      "integrity": "sha512-czdGJWh09Lapvcqt7Vb09KlrU2PhRJ8xQaI+AItTuD9aDJ5MAgxnS38lnys6Ll+6RJEqPiaUqTwIQhVLwFvv+w=="
+    },
+    "@types/react-dom@19.3.0": {
+      "resolved": "https://registry.npmjs.org/@types/react-dom/-/react-dom-19.3.0.tgz",
+      "integrity": "sha512-ZI7bU42mZXXKHn/qNLEw2IrbiINU7X5+vfgdixBHkCNpYWXjKgfQ/P+uyGb5CjOLB9UcnTeg3rylQtV2hym44Q==",
+      "dependencies": {
+        "@types/react": "19.3.1"
+      }
+    },
+    "@types/react@19.3.1": {
+      "resolved": "https://registry.npmjs.org/@types/react/-/react-19.3.1.tgz",
+      "integrity": "sha512-HNTkBIm8zmHX8LUXX2vtZ/ONzehrV1J3abl2fUIiZ5qxTYRCj/z+rDeFwOltqCLl9lRdUTKWT41OLtYuFV/Arg==",
+      "dependencies": {
+        "csstype": "3.2.4"
+      }
+    },
+    "cookie-es@3.1.1": {
+      "resolved": "https://registry.npmjs.org/cookie-es/-/cookie-es-3.1.1.tgz",
+      "integrity": "sha512-UaXxwISYJPTr9hwQxMFYZ7kNhSXboMXP+Z3TRX6f1/NyaGPfuNUZOWP1pUEb75B2HjfklIYLVRfWiFZJyC6Npg=="
+    },
+    "csstype@3.2.4": {
+      "resolved": "https://registry.npmjs.org/csstype/-/csstype-3.2.4.tgz",
+      "integrity": "sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ=="
+    },
+    "react-dom@19.3.1": {
+      "resolved": "https://registry.npmjs.org/react-dom/-/react-dom-19.3.1.tgz",
+      "integrity": "sha512-Y0bARz53lhEC1NMCASs0/j+faB/zqt3R8hpvg1e8+61ZVJ4UL0UdC4cBbXfZMcIuhrfgeILTLe+ZeBCavQPtKQ==",
+      "dependencies": {
+        "react": "19.3.1",
+        "scheduler": "0.28.0"
+      }
+    },
+    "react-router@8.5.3": {
+      "resolved": "https://registry.npmjs.org/react-router/-/react-router-8.5.3.tgz",
+      "integrity": "sha512-oPYDMFH4CFeJ8n2dKvKHPAByYQhEikuvUf6OruNMuxgrq2hvZn7jz0cO/IdFW//EH1a/Vcwi84v405B2Q/gxTw==",
+      "dependencies": {
+        "@remix-run/route-pattern": "0.22.1",
+        "@types/react": "19.3.1",
+        "@types/react-dom": "19.3.0",
+        "cookie-es": "3.1.1",
+        "react": "19.3.1",
+        "react-dom": "19.3.1"
+      }
+    },
+    "react@19.3.1": {
+      "resolved": "https://registry.npmjs.org/react/-/react-19.3.1.tgz",
+      "integrity": "sha512-QNhWdt7nrgVWWQG58QuGsAR3jv3Hbe4mb4vz7w2csnHavciZJgda1CPNaldF6eVxv90ud3jUXpKlHL69gO38yw=="
+    },
+    "scheduler@0.28.0": {
+      "resolved": "https://registry.npmjs.org/scheduler/-/scheduler-0.28.0.tgz",
+      "integrity": "sha512-juorfCmIkIw8tT+p5BXSm6PJjQF/ycEYmKyzURCIt/RaZIhL+PulbQ9Yu2z1HdOJDdqDTlxA1+xKBmHXJsczAw=="
+    }
+  }
+}

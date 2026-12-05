@@ -166,7 +166,7 @@ public partial class EventSource
             e =>
             {
                 _lastEventId = e.LastEventId;
-                DispatchEvent(new MessageEvent(e.Type, new MessageEventInit { Data = e.Data, Origin = _eventOrigin, LastEventId = e.LastEventId }));
+                DispatchEvent(new MessageEvent(e.Type, new MessageEventInit { Data = e.Data, Origin = _eventOrigin, LastEventId = e.LastEventId }).Trust());
                 if (epoch != _epoch)
                 {
                     // A handler called close(): the rest of the chunk is not dispatched.

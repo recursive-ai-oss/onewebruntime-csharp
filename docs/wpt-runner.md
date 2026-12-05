@@ -21,6 +21,11 @@ The manifest is the files themselves; no WPT Python tooling is needed. Under eac
 - Not run, counted by reason: `worker-only` (worker globals), `needs-server` (`.sub.` files, which need the WPT server's substitutions),
   `manual`, `reftest`, `not-testharness`.
 
+- With `--workers`, a `.any.js` also runs in each global its `// META: global=` names: the runner serves the generated page that starts
+  the worker (`<name>.any.worker.html`, `.any.sharedworker.html`, `-module` variants) and the generated worker script, and `.worker.js`
+  files run as workers too. Files under `workers/` that are plain pages run as pages. `<file>.headers` files set the response
+  `Content-Type` of the file they sit beside.
+
 `oracle wpt discover --dir dom/nodes --dir shadow-dom` prints the counts per directory and the skipped counts.
 
 ## Running
