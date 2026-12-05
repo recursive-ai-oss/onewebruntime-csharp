@@ -40,7 +40,7 @@
 
   <ItemGroup>
     <!-- The files the page serves from the assembly. -->
-    <EmbeddedResource Include="js/app/*.js;js/app/*.json" LogicalName="app/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="js/app/*.js;js/app/*.json;js/app/*.css" LogicalName="app/%(Filename)%(Extension)" />
   </ItemGroup>
 
   <Import Project="../../src/RecursiveAI.OneWebRuntime.Build/build/RecursiveAI.OneWebRuntime.Build.targets" />
