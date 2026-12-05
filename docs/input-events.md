@@ -44,7 +44,7 @@ events. Of the 98 lines of the fixture only three kinds differ, all from how Chr
 - **Click count in the trace runner.** The trace op `click` with `count: 2` sends one press with a click count of 2 to Chrome; our run is two `Click` calls on the clock, which count 1 and 2 and fire `dblclick` as a browser does (the lines after the first click of the double click differ by that one extra click).
 - **A move before the secondary click.** The runner's `click` moves first; Chrome reports a `pointermove` even when the pointer is already there, our `PageInput.MoveTo` sends nothing for a pointer that has not moved.
 
-`offsetX` and `offsetY` are relative to the padding edge of the target; read after dispatch (a library that keeps the event for the next animation frame, as Chart.js does) they are still relative to the target, measured at the first read and kept, which is what Chrome gives (CSSOM View's text says the page position then). `testdata/oracle/mouse-offset` is the trace that compares the two.
+`offsetX` and `offsetY` are relative to the padding edge of the target; read after dispatch (a library that keeps the event for the next animation frame, as Chart.js does) they are still relative to the target, measured at the first read and kept, which was observed in Chrome 156 (CSSOM View's text says the page position then). `testdata/oracle/mouse-offset` is the trace; both engines report the same values.
 
 Coordinates follow what Chrome does for events of every origin (probed with a trace on Chrome 156): pointer events keep the fractions of the
 device position, except `click`, `auxclick` and `contextmenu`; `MouseEvent`, `WheelEvent` and `DragEvent` report whole CSS pixels rounded

@@ -31,13 +31,13 @@ public sealed class ChartAppTests
         using var app = Start();
         IReadOnlyList<string> lines = Tour.Run(app);
 
-        // Mounted: four charts, the plugin's marker, the scales Chart.js chose, a pixel of each dataset where it drew its point, bar or slice.
+        // Mounted: four charts, the plugin's marker, the scales Chart.js chose, a pixel inside solid colour (bars, slices, legend boxes).
         Assert.Equal(["line", "bar", "doughnut", "scatter"], [.. Step(lines, "mounted")["charts"]!.AsObject().Select(p => p.Key)]);
         JsonNode line = ChartFacts(lines, "mounted", "line");
         Assert.Equal("#ff00ff", line["badge"]!.GetValue<string>());
         Assert.Equal(2, line["scales"]!["y"]!["min"]!.GetValue<double>());
         Assert.Equal(20, line["scales"]!["y"]!["max"]!.GetValue<double>());
-        Assert.All(line["probes"]!.AsArray(), p => Assert.Equal("#2563eb", p!["pixel"]!.GetValue<string>()));
+        Assert.Equal(["#2563eb", "#dc2626"], line["probes"]!.AsArray().Select(p => p!["pixel"]!.GetValue<string>()));
         Assert.Equal("#dc2626", ChartFacts(lines, "mounted", "bar")["probes"]![0]!["pixel"]!.GetValue<string>());
         Assert.Equal([330d, 230d], [.. line["canvas"]!.AsArray().Select(n => n!.GetValue<double>())]);
 

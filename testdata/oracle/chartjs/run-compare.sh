@@ -2,7 +2,7 @@
 # Compares the Chart.js sample with Chrome for Testing: the same trace (mount, hover over a point, click a legend item, data from a timer and from a
 # script, a resize, a scatter hover) on Chrome and on the sample's window, the facts after every step, and pixels at three steps. It also runs the
 # small offsetX trace, which settles what a mouse event reports after dispatch.
-#   run-compare.sh <work folder>        run from anywhere; needs dotnet on PATH, python3, and the fetched Chrome and fonts (tools/Oracle/fetch)
+#   bash run-compare.sh <work folder>   (bash, not sh: it uses pipefail) run from anywhere; needs dotnet on PATH, python3, and the fetched Chrome and fonts (tools/Oracle/fetch)
 # Prints the facts differences, the pixel differences and where the captures are. Exit status is 1 when anything differs.
 set -euo pipefail
 work=$(mkdir -p "$1" && cd "$1" && pwd)

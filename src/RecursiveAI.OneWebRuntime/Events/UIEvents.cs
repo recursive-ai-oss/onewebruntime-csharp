@@ -412,7 +412,7 @@ public partial class MouseEvent
     /// <summary>
     /// Implements <c>offsetX</c> (CSSOM View §9): the position relative to the padding edge of the target element. A script that keeps the event and
     /// reads it after dispatch (a library that handles pointer events on the next animation frame) still gets the position relative to the target,
-    /// as Chrome gives it, computed at the first read and kept; the specification's text would give the page position then. A target that is not an
+    /// as observed in Chrome 156 (testdata/oracle/mouse-offset gives identical results on both engines), computed at the first read and kept; the specification's text would give the page position then. A target that is not an
     /// element has the page position.
     /// </summary>
     public virtual partial double OffsetX => (_offsetX = OffsetFromTarget(horizontal: true, _offsetX)).Value;

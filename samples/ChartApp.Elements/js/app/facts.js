@@ -9,11 +9,15 @@ window.__facts = () => {
     const scales = {};
     for (const [sid, s] of Object.entries(c.scales)) scales[sid] = { min: r(s.min), max: r(s.max) };
     const meta = c.getDatasetMeta(0);
-    // The centre pixel of the first three elements of the first dataset: a solid colour where Chart.js drew its point, bar or slice.
-    const probes = meta.data.slice(0, 3).map((e) => {
-      const p = e.getCenterPoint ? e.getCenterPoint() : e;
-      return { x: Math.round(p.x), y: Math.round(p.y), pixel: meta.hidden ? null : px(c, p.x, p.y) };
-    });
+    // A pixel inside solid colour, never on an antialiased edge: the centre of the first three bars or slices, and for the line and scatter charts the
+    // middle of each legend box (a filled rectangle in the dataset's colour).
+    const solid = c.config.type === "bar" || c.config.type === "doughnut";
+    const probes = solid
+      ? meta.data.slice(0, 3).map((e) => {
+        const p = e.getCenterPoint();
+        return { x: Math.round(p.x), y: Math.round(p.y), pixel: meta.hidden ? null : px(c, p.x, p.y) };
+      })
+      : c.legend.legendHitBoxes.map((h) => ({ x: Math.round(h.left + 20), y: Math.round(h.top + h.height / 2), pixel: px(c, h.left + 20, h.top + h.height / 2) }));
     const t = c.tooltip;
     out.charts[id] = {
       canvas: [c.canvas.width, c.canvas.height],
