@@ -1,0 +1,77 @@
+# The generated C# surface and how behaviour plugs into it
+
+`tools/IdlGen` turns the IDL snapshot in `idl/` into the public C# types of the web platform. Behaviour is hand-written C# in partial classes beside the generated files; nothing about the surface is written by hand. Names and types follow [naming.md](naming.md).
+
+## Running it
+
+```
+dotnet run --project tools/IdlGen -- surface            # regenerate src/RecursiveAI.OneWebRuntime/Generated
+dotnet run --project tools/IdlGen -- surface --check    # fail when the committed files differ (drift check)
+dotnet run --project tools/IdlGen -- implemented src/RecursiveAI.OneWebRuntime   # list the members the generator sees as implemented
+```
+
+The output is checked in, deterministic and sorted. Run `surface` after every change to hand-written partial members (see below) and commit the result with it.
+
+- **Which IDL files are generated:** `idl/app-tier.txt`, one file name per line. A group is opted in by adding its file; each file's namespace comes from the table in `Naming.cs`. Members that mention a type from a file that is not listed are left out and recorded in `Generated/dropped.txt`; they appear by themselves when that file is added. `Generated/COVERAGE.md` counts what was emitted per namespace.
+- **Layout:** `src/RecursiveAI.OneWebRuntime/Generated/<Group>/<Type>.g.cs`, one file per type (enums, callbacks and dictionaries too). Hand-written files live outside `Generated/`, conventionally `src/RecursiveAI.OneWebRuntime/<Group>/<Type>.cs`.
+
+## What the generator emits for an interface
+
+`public partial class X : <parent interface, or PlatformObject>`, with:
+
+| IDL | Generated | Who writes the behaviour |
+|---|---|---|
+| attribute | `public virtual partial T Name { get; set; }` | you, as the implementing declaration |
+| operation | `public virtual partial R Name(params)` with every parameter required | you |
+| `static` member | `public static partial ...` | you |
+| operation with trailing `optional` or variadic arguments | extra non-virtual overloads that leave them out and forward the IDL defaults to the full method | nobody |
+| constant | `public const` | nobody |
+| `constructor(...)` | `public X(params) : this() { Construct(params); }` and `private partial void Construct(params)`; shorter overloads for optional arguments | you write `Construct` |
+| no constructor in the IDL | only `protected X()` | you add your own constructors to the partial class |
+| anonymous `getter`/`setter` | `public virtual partial T this[uint index]` or `this[string name]` | you |
+| named `getter`/`setter` (`item`, `getItem`) | the named method as above, plus a non-virtual indexer that calls it | you write the named method |
+| `stringifier` | `public override partial string ToString()`; for a stringifier attribute, a generated `ToString()` over the property | you / nobody |
+| `iterable<V>` / `iterable<K,V>` | the type implements `IEnumerable<V>` / `IEnumerable<KeyValuePair<K,V>>`; `partial GetEnumerator()`; generated `Keys()`, `Values()`, `Entries()`, `ForEach(...)` | you write `GetEnumerator` |
+| `async_iterable` | `IAsyncEnumerable<...>`; `partial GetAsyncEnumerator(CancellationToken)` | you |
+| `maplike` / `setlike` | `Size`, `Has`, `Get`, `Entries()` or `Values()`, and (when not read-only) `Set`/`Add`, `Delete`, `Clear` as partial members; the rest generated | you |
+| event handler attribute `onclick` (type `EventHandler`) | `public event System.Action<Event>? Click`, implemented by the generator over `AddEventListener`/`RemoveEventListener` (`Dom.EventHandlerAdapter`) | nobody |
+
+The other two handler types (`onerror` with `OnErrorEventHandler`, `onbeforeunload`) have other signatures and have no C# event yet; they are listed in `dropped.txt`.
+
+A callback interface becomes a C# `interface`, a callback function a `delegate`, a dictionary an `init`-only class (members with a default get it as initializer; a member with no default, or a default C# cannot express, is nullable; `required` members use `required`), an enumeration a C# `enum` plus `<Name>Extensions.ToIdlString()` and `TryParse()`. A namespace becomes a `static partial class`.
+
+## Implementing a member
+
+1. Open (or create) the hand-written partial class: `public partial class Node` in `Dom/Node.cs`.
+2. Copy the member's declaration from the generated file and give it a body. The declaration must match the generated one in name, accessibility and modifiers (`public virtual partial`) and in parameter types and return type; parameter names and default values may differ.
+   ```csharp
+   public partial class Node
+   {
+       public virtual partial Node? ParentNode => _parent;
+       public virtual partial Node? InsertBefore(Node node, Node? child) { ... }
+   }
+   ```
+3. Run `surface`. The generator finds the implementing declaration and stops emitting the not-implemented body for that member. Building without step 3 fails with a duplicate-implementation error, and a mistyped declaration fails with "no defining declaration", so a mismatch is never silent.
+
+Members are `virtual`: a subclass overrides one normally (`public override string NodeName => "#text";`), and the base member may stay unimplemented. Anything that is not a generated member (fields, helpers, internal API, extra constructors) is ordinary C# in the same partial class.
+
+**Not yet implemented.** A member nobody implemented throws `PlatformMemberNotImplementedException` naming it (`Node.NodeName is not implemented.`). Script sees it as an error with the .NET stack. Nothing returns a made-up value.
+
+**Constructors.** Every generated class has a `protected X()` that chains to its parent's, so a hand-written constructor chains with `: this()` and never names the parent. A class whose interface has a public parameterless constructor (`EventTarget`, `Text`, `DOMException`) has `protected X(InheritanceToken token)` instead, because the two would have the same signature; chain to it with `: this(default(InheritanceToken))`. For an IDL constructor, implement `private partial void Construct(...)`: it runs the interface's own constructor steps after the object exists; it does not call the parent interface's `Construct`, so do that explicitly where the spec's steps say so.
+
+**Indexers.** When a class also has a member named `Item` (IDL `item()`), the generated indexers carry `[IndexerName("Indexer")]` and a hand-written partial indexer must repeat it.
+
+**Nullability and defaults.** An `optional` argument with no default is nullable (`int?`); one with a default is the plain type and the default is forwarded by the shorter overload; a dictionary default `{}` is `null`.
+
+## Rules the generator applies
+
+- A member whose C# name equals an inherited member of another kind gets a `_` suffix; one that repeats an inherited member exactly is skipped; a member named like its type gets `_`.
+- An event that would collide with a method of the same name (`onselect` and `select()`) gets `Event` appended: `SelectEvent`.
+- A union with more than eight members is `object`; a union with `undefined` is nullable.
+- A callback whose types are outside the generated files is not emitted (and members that use it are dropped).
+- `DOMException` is a platform object like any other (`PlatformObject`), not a .NET `Exception`; the bindings turn OneHtml's DOM exceptions into it when they cross into script.
+- Members and types are `virtual` and `partial` only where behaviour is needed; nothing is `sealed`.
+
+The generated files carry `#nullable enable` and an auto-generated header, so analyzers skip them; the hand-written side is analysed normally. The project suppresses CA1716 because the spec's `Event` type would otherwise have to be renamed.
+
+The script bindings (interface objects, conversions, brand checks, registration per spec group) are generated by the same tool from the same IDL and are not part of this contract: they call the public members above, so implementing a member makes it work from script too.

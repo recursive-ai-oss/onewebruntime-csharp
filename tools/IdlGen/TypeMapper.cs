@@ -61,6 +61,12 @@ internal sealed class TypeMapper
     /// <summary>Creates a mapper. With a model, typedefs resolve; without one every non-built-in name maps to itself.</summary>
     public TypeMapper(IdlModel? model = null) => _model = model;
 
+    /// <summary>Qualifies the name of a generated type for use from the current file (empty-handed when the mapper has no emitter behind it).</summary>
+    public Func<string, string>? Qualify { get; set; }
+
+    /// <summary>Whether <paramref name="name"/> is an IDL built-in type with a fixed C# mapping.</summary>
+    public static bool IsBuiltin(string name) => s_primitives.ContainsKey(name);
+
     /// <summary>The C# text for <paramref name="type"/>. <c>undefined</c> maps to <c>void</c>; the caller turns a <c>void</c> promise result into <c>Task</c>.</summary>
     public string Map(IdlType type)
     {
@@ -81,9 +87,9 @@ internal sealed class TypeMapper
                 if (s_primitives.TryGetValue(type.Name, out var p))
                 {
                     alreadyNullable = p.EndsWith('?');
-                    return p;
+                    return p == "Window" && Qualify is not null ? Qualify(p) : p;
                 }
-                return Naming.TypeName(type.Name);
+                return Qualify is not null ? Qualify(Naming.TypeName(type.Name)) : Naming.TypeName(type.Name);
 
             case IdlTypeKind.Generic:
                 return type.Name switch
@@ -99,6 +105,15 @@ internal sealed class TypeMapper
             default:
                 return MapUnion(type, out alreadyNullable);
         }
+    }
+
+    /// <summary>The C# types of the flattened members of a union type, in order (after typedef resolution, nested unions merged, equal C# types collapsed).</summary>
+    public IReadOnlyList<string> UnionMemberTypes(IdlType union)
+    {
+        bool nullable = false;
+        var members = new List<string>();
+        Flatten(_model is null ? union : _model.ResolveTypedefs(union), members, ref nullable);
+        return members;
     }
 
     private string PromiseOf(IdlType result)
@@ -126,6 +141,12 @@ internal sealed class TypeMapper
             return only;
         }
         alreadyNullable = false;
+        if (members.Count > 8)
+        {
+            // Unions are generated up to 8 members; a wider one is passed as object and checked by the bindings.
+            alreadyNullable = nullable;
+            return nullable ? "object?" : "object";
+        }
         string text = "RecursiveAI.OneWebRuntime.Union<" + string.Join(", ", members) + ">";
         if (nullable)
         {
@@ -148,6 +169,12 @@ internal sealed class TypeMapper
             }
             nullable |= m.Nullable;
             string text = Map(m with { Nullable = false });
+            if (text == "void")
+            {
+                // 'undefined' in a union is the absent value: the union is nullable.
+                nullable = true;
+                continue;
+            }
             if (text == "object?")
             {
                 // 'any' inside a union already admits null.
