@@ -29,6 +29,8 @@
   </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/JsComponents.Elements/JsComponents.Elements.csproj" />
+    <Project Path="samples/MaterialApp.Elements/MaterialApp.Elements.csproj" />
+    <Project Path="samples/MaterialApp/MaterialApp.csproj" />
     <Project Path="samples/JsComponents/JsComponents.csproj" />
     <Project Path="samples/ReactApp.Elements/ReactApp.Elements.csproj" />
     <Project Path="samples/ReactApp/ReactApp.csproj" />
@@ -38,6 +40,8 @@
     <Project Path="samples/SvelteApp/SvelteApp.csproj" />
     <Project Path="samples/VueApp.Elements/VueApp.Elements.csproj" />
     <Project Path="samples/VueApp/VueApp.csproj" />
+    <Project Path="samples/RouterApp.Elements/RouterApp.Elements.csproj" />
+    <Project Path="samples/RouterApp/RouterApp.csproj" />
   </Folder>
   <Folder Name="/fuzz/">
     <Project Path="fuzz/OneWebRuntime.Fuzz/OneWebRuntime.Fuzz.csproj" />

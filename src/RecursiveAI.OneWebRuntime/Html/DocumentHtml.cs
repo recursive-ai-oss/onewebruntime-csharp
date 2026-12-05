@@ -253,8 +253,13 @@ public partial class Document
         return !insideModal;
     }
 
+    // The parent in the flat tree (DOM §4.2.2.1 / HTML §6.6.3): a node assigned to a slot is rendered inside that slot, not under its DOM parent.
     private static MutableNode FlatParent(MutableNode n)
     {
+        if (n.Kind is NodeKind.Element or NodeKind.Text && n.AssignedSlot is { IsNull: false } slot)
+        {
+            return slot;
+        }
         var p = n.Parent;
         if (p.IsNull)
         {

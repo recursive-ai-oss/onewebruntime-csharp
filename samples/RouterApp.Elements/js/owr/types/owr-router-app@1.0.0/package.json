@@ -1,0 +1,6 @@
+{
+  "name": "owr-router-app",
+  "version": "1.0.0",
+  "description": "Declarations for what the sample's own module (app/router.js) exports",
+  "types": "index.d.ts"
+}

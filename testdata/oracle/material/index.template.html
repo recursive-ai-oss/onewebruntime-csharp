@@ -1,0 +1,29 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Material Web</title>
+<script type="importmap">
+/*IMPORTMAP*/
+</script>
+<style>
+html, body { margin: 0; }
+/*SHELL-CSS*/
+</style>
+</head>
+<body>
+/*SHELL-HTML*/
+<script>/*FACTS*/</script>
+<script>
+// What the window's component does in C#: the same handlers, written in script.
+const $ = (id) => document.getElementById(id);
+$("menu-button").addEventListener("click", () => { $("menu").open = !$("menu").open; });
+$("open-dialog").addEventListener("click", () => { $("dialog").show(); });
+$("dialog-cancel").addEventListener("click", () => { $("dialog").close("cancel"); });
+$("dialog-ok").addEventListener("click", () => { $("dialog").close("ok"); });
+$("dialog").addEventListener("closed", () => { $("status").textContent = "dialog closed"; });
+$("form").addEventListener("submit", (e) => { e.preventDefault(); $("status").textContent = "submitted"; });
+</script>
+<script type="module" src="/app/main.js"></script>
+</body>
+</html>
