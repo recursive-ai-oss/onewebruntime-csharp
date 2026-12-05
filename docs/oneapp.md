@@ -6,7 +6,7 @@ Nothing of the web platform loads until a window needs it: an app that reference
 
 ## Set up
 
-One runtime serves one window. Give it to the window as its element hook and its setup callback, then join it to the host:
+One runtime serves one window. Wire it into the window's options and create the host:
 
 ```csharp
 var web = new OneAppWebRuntime(new OneAppWebRuntimeOptions
@@ -15,14 +15,12 @@ var web = new OneAppWebRuntime(new OneAppWebRuntimeOptions
     Assets = typeof(OwrCards.OwrCounterCard).Assembly,   // files and npm packages built into this assembly
 });
 
-using AppHost host = AppHost.Create(new AppOptions(new Shell())
-{
-    ElementInterop = web,     // OneUI templates may use custom elements and typed proxies
-    Setup = web.Setup,        // the window's page, once OneApp makes it
-}).UseWebRuntime(web);        // rendering steps before each frame, drawing what script changed
+using AppHost host = new AppOptions(new Shell()) { Title = "My app" }.CreateHost(web);
 ```
 
-For a second window use `AppWindowOptions` with its own `OneAppWebRuntime` and `window.UseWebRuntime(runtime)`: each window has its own realm, its own `document` and its own global object, and nothing crosses between them.
+`CreateHost` is `AppHost.Create(options.UseWebRuntime(web)).UseWebRuntime(web)`. `options.UseWebRuntime(web)` returns a copy of the options with the runtime as the window's `ElementInterop` (OneUI templates may use custom elements and typed proxies) and as its `Setup` (a `Setup` the options had still runs first). `host.UseWebRuntime(web)` joins the runtime to the main window so the rendering steps run before each frame and what script changed is drawn; it is a separate call because the window does not exist until the host does.
+
+For a second window use `host.OpenWindow(windowOptions.UseWebRuntime(runtime)).UseWebRuntime(runtime)` with its own `OneAppWebRuntime`: each window has its own realm, its own `document` and its own global object, and nothing crosses between them.
 
 `OneAppWebRuntimeOptions`:
 
@@ -69,7 +67,7 @@ private void OnTabChanged(TabContainerChangeEvent e) => Status = "tab: " + e.Tab
 - **Removed elements.** OneApp drops the proxy of an element that leaves the document and disposes it when it is `IDisposable`.
 - **Slots.** Children with `slot="title"` fill the element's named slots; `JsSlot` on the proxy lets the compiler warn about names it does not have.
 
-**The proxies live in a library project.** OneUI's markup compiler reads typed elements from referenced assemblies; it does not see classes that another generator writes into the project it is compiling. Put the `<JsPackage>` items, the packages' own scripts and the generator in a class library (the sample's `JsComponents.Elements`) and reference it from the app; point `Assets` at that library's assembly. OneUI's compiler writes the type of a state property without its namespace, so an app with enum state from a proxy imports the proxies' namespace with a `global using`.
+**The proxies live in a library project.** OneUI's markup compiler reads typed elements from referenced assemblies; it does not see classes that another generator writes into the project it is compiling. Put the `<JsPackage>` items, the packages' own scripts and the generator in a class library (the sample's `JsComponents.Elements`) and reference it from the app; point `Assets` at that library's assembly. The compiler writes a state property's type as written in your source, so the file that declares a component with enum state from a proxy needs `using` for the proxies' namespace.
 
 ## Offer OneUI components to script
 

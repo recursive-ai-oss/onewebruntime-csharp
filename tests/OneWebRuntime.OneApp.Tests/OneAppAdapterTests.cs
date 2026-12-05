@@ -28,13 +28,7 @@ internal sealed class TestWindow : IDisposable
         Registration.Ensure();
         var web = new OneAppWebRuntime(new OneAppWebRuntimeOptions { Components = components ?? new ComponentRegistry() });
         beforeStart?.Invoke(web);
-        AppHost host = AppHost.Create(new AppOptions(root)
-        {
-            Backend = PlatformBackendKind.Headless,
-            UseGpu = false,
-            ElementInterop = web,
-            Setup = web.Setup,
-        }).UseWebRuntime(web);
+        AppHost host = new AppOptions(root) { Backend = PlatformBackendKind.Headless, UseGpu = false }.CreateHost(web);
         host.Step(0);
         return new TestWindow(host, web, root);
     }
@@ -157,7 +151,7 @@ public sealed class OneAppAdapterTests
         using var first = TestWindow.Start(new Probe());
         var second = new OneAppWebRuntime(new OneAppWebRuntimeOptions { Components = new ComponentRegistry() });
         var secondProbe = new Probe();
-        AppWindow window = first.Host.OpenWindow(new AppWindowOptions(secondProbe) { ElementInterop = second, Setup = second.Setup }).UseWebRuntime(second);
+        AppWindow window = first.Host.OpenWindow(new AppWindowOptions(secondProbe).UseWebRuntime(second)).UseWebRuntime(second);
         first.Host.Step(0);
         Assert.NotSame(first.Web.Web.Window, second.Web.Window);
         first.Eval("window.owner = 'first'; document.getElementById('player').level = 1; '1'");
@@ -171,6 +165,22 @@ public sealed class OneAppAdapterTests
         Assert.NotSame(first.Web.Web.Document.GetElementById("player"), secondProbe.Player.Proxy);
         window.Close();
         second.Dispose();
+    }
+
+    [Fact]
+    public void An_existing_Setup_still_runs_and_the_options_are_not_changed()
+    {
+        int setups = 0;
+        var web = new OneAppWebRuntime(new OneAppWebRuntimeOptions { Components = new ComponentRegistry() });
+        var options = new AppOptions(new Plain()) { Backend = PlatformBackendKind.Headless, UseGpu = false, Setup = _ => setups++ };
+        AppOptions wired = options.UseWebRuntime(web);
+        Assert.Null(options.ElementInterop);
+        Assert.Same(web, wired.ElementInterop);
+        using var host = AppHost.Create(wired).UseWebRuntime(web);
+        host.Step(0);
+        Assert.Equal(1, setups);
+        Assert.Throws<InvalidOperationException>(() => wired.UseWebRuntime(new OneAppWebRuntime(new OneAppWebRuntimeOptions())));
+        web.Dispose();
     }
 
     [Fact]
