@@ -1,0 +1,50 @@
+using Xunit;
+
+namespace RecursiveAI.OneWebRuntime.Tests;
+
+/// <summary>The realm's global object is the Window platform object seen through its WindowProxy (HTML 7.2.2, 7.3).</summary>
+public sealed class WindowGlobalTests
+{
+    [Fact]
+    public void The_global_is_one_window_under_every_name()
+    {
+        var w = new ScriptWorld("<p id=p></p>");
+        Assert.Equal("true|true|true|true|true|true|true|[object Window]", w.Eval("""
+            [window === self, self === globalThis, window === window.window, this === window, parent === window, top === window, frames === window,
+             Object.prototype.toString.call(window)].join('|')
+            """));
+        Assert.Equal("function|true|true", w.Eval("[typeof Window, window instanceof Window, window instanceof EventTarget].join('|')"));
+        Assert.Equal("true", w.Eval("String(Object.getPrototypeOf(Object.getPrototypeOf(window)) !== null)"));
+    }
+
+    [Fact]
+    public void The_window_is_an_event_target_and_receives_events_that_bubble_from_the_document()
+    {
+        var w = new ScriptWorld("<p id=p></p>");
+        Assert.Equal("p|p", w.Eval("""
+            const out = [];
+            addEventListener('ping', e => out.push(e.target.id));
+            window.addEventListener('ping', e => out.push(e.target.id));
+            document.getElementById('p').dispatchEvent(new Event('ping', { bubbles: true }));
+            out.join('|')
+            """));
+    }
+
+    [Fact]
+    public void Document_and_timers_are_the_generated_members()
+    {
+        var w = new ScriptWorld("<p id=p></p>");
+        Assert.Equal("true|true|number", w.Eval("[document === window.document, setTimeout === window.setTimeout, typeof setTimeout(() => {}, 0)].join('|')"));
+        Assert.Equal("HTMLParagraphElement", w.Eval("p.constructor.name"));
+    }
+
+    [Fact]
+    public void Onerror_gets_five_arguments_and_a_true_result_cancels_the_report()
+    {
+        var w = new ScriptWorld("");
+        w.Eval("var seen; window.onerror = function (m, f, l, c, e) { seen = [typeof m, typeof f, typeof l, typeof c, e instanceof Error].join(); return true; }; reportError(new Error('boom'));");
+        Assert.Equal("string,string,number,number,true", w.Eval("seen"));
+        Assert.Equal("function", w.Eval("typeof window.onerror"));
+        Assert.Equal("null", w.Eval("String(window.onbeforeunload)"));
+    }
+}

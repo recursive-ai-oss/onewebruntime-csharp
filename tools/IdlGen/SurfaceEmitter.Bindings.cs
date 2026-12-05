@@ -638,6 +638,13 @@ internal sealed partial class SurfaceEmitter
         return sb.ToString();
     }
 
+    private static string HandlerKind(IdlAttribute a) => a.Type.Name switch
+    {
+        "OnErrorEventHandler" => ", global::RecursiveAI.OneWebRuntime.Dom.EventHandlerKind.Error",
+        "OnBeforeUnloadEventHandler" => ", global::RecursiveAI.OneWebRuntime.Dom.EventHandlerKind.BeforeUnload",
+        _ => "",
+    };
+
     private void BuildAttribute(Ctx c, IdlAttribute a, string csName, StringBuilder body, StringBuilder methods)
     {
         string T = c.Type;
@@ -650,8 +657,8 @@ internal sealed partial class SurfaceEmitter
         if (Naming.IsEventHandlerAttribute(a))
         {
             string evType = CsString(Naming.EventType(a.Name));
-            body.Append("        Binder.Attribute(realm, iface, ").Append(CsString(a.Name)).Append(", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, ").Append(evType)
-                .Append("), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, ").Append(evType).Append(", value));\n");
+            body.Append("        Binder.Attribute(realm, iface, ").Append(CsString(a.Name)).Append(", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, ").Append(evType).Append(HandlerKind(a))
+                .Append("), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, ").Append(evType).Append(", value").Append(HandlerKind(a)).Append("));\n");
             return;
         }
         string get = OutExpr(a.Type, recv + "." + csName, "realm");

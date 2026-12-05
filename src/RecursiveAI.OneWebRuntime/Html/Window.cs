@@ -1,4 +1,5 @@
 using System;
+using RecursiveAI.OneEcma;
 using RecursiveAI.OneWebRuntime.Dom;
 using RecursiveAI.OneWebRuntime.Hosting;
 
@@ -89,6 +90,14 @@ public partial class Window
 
     /// <summary>HTML §8.1.4.6 <c>reportError</c>: reports <paramref name="e"/> as an uncaught exception without throwing it.</summary>
     /// <param name="e">The error: an <see cref="Exception"/> or any value.</param>
-    public virtual partial void ReportError(object? e) =>
-        Scripting.Loop.ReportException(e is Exception ex ? ErrorReport.FromException(ex) : new ErrorReport(Convert.ToString(e, System.Globalization.CultureInfo.InvariantCulture) ?? "null"));
+    public virtual partial void ReportError(object? e)
+    {
+        // A script value keeps its identity in the event's error attribute (HTML §8.1.4.6 step 6: the thrown value, not its text).
+        JsValue? thrown = e switch { JsValue v => v, JsObject o => JsValue.FromObject(o), _ => null };
+        Scripting.Loop.ReportException(e is Exception ex
+            ? ErrorReport.FromException(ex)
+            : thrown is { } value
+                ? new ErrorReport(Scripting.Realm.Js.ToDisplayString(value)) { Value = value }
+                : new ErrorReport(Convert.ToString(e, System.Globalization.CultureInfo.InvariantCulture) ?? "null"));
+    }
 }
