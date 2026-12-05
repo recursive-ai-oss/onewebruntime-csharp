@@ -32,6 +32,9 @@ public partial class Document
     /// <summary>Implements <c>defaultView</c> (HTML): the window of the document; null for a document with no browsing context (<c>createHTMLDocument</c>, <c>new Document()</c>).</summary>
     public virtual partial Window? DefaultView => Ctx.DefaultView;
 
+    /// <summary>Implements <c>location</c> (HTML): the window's location; null for a document with no browsing context.</summary>
+    public virtual partial Location? Location => Ctx.DefaultView?.Location;
+
     /// <summary>Implements <c>doctype</c>: the document's first doctype child, or null.</summary>
     public virtual partial DocumentType? Doctype => (DocumentType?)Ctx.Wrap(Doc.Doctype);
 
@@ -192,7 +195,7 @@ public partial class DocumentFragment
 {
     private partial void Construct()
     {
-        var host = DomHost.Current ?? throw new InvalidOperationException("A document fragment is made while script of a document runs.");
+        var host = DomHost.ForConstructor();
         host.BindNew(this, host.Document.CreateDocumentFragment());
     }
 }
@@ -201,7 +204,7 @@ public partial class Text
 {
     private partial void Construct(string data)
     {
-        var host = DomHost.Current ?? throw new InvalidOperationException("A text node is made while script of a document runs.");
+        var host = DomHost.ForConstructor();
         host.BindNew(this, host.Document.CreateTextNode(data));
     }
 }
@@ -210,7 +213,7 @@ public partial class Comment
 {
     private partial void Construct(string data)
     {
-        var host = DomHost.Current ?? throw new InvalidOperationException("A comment is made while script of a document runs.");
+        var host = DomHost.ForConstructor();
         host.BindNew(this, host.Document.CreateComment(data));
     }
 }
@@ -220,7 +223,7 @@ public partial class Document
     // DOM §4.5 "new Document()": an XML document with no content, made for the current global's document.
     private partial void Construct()
     {
-        var host = DomHost.Current ?? throw new InvalidOperationException("A document is made while script of a document runs.");
+        var host = DomHost.ForConstructor();
         var document = MutableDocument.CreateEmpty();
         host.CreateSibling(document, this);
     }

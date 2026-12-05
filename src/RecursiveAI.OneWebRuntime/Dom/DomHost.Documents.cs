@@ -10,6 +10,10 @@ internal sealed partial class DomHost
 {
     private Dictionary<ulong, WeakReference<AttrImpl>>? _attrObjects;
 
+    /// <summary>The document a platform constructor (<c>new Text()</c>) makes its node in: the ambient one, else the one whose loop is running.</summary>
+    internal static DomHost ForConstructor() =>
+        Current ?? ScriptingContext.Current?.Dom ?? throw new InvalidOperationException("No document is active on this thread. Create the object inside a task of the page's event loop, or call ScriptingContext.MakeCurrent().");
+
     /// <summary>The parser driver of the document, for <c>document.write</c>; null for a document that has no script environment.</summary>
     internal Func<Html.DocumentParser>? ParserSource { get; set; }
 
@@ -82,16 +86,16 @@ internal sealed partial class DomHost
     // ---- live ranges and node iterators (DOM §5.5, §6.1) ----
     // The mutable layer holds registered ranges and iterators until they are unregistered, so the objects here are tracked weakly and
     // unregistered after they are collected.
-    private List<(WeakReference<RangeImpl> Range, LiveRange Live)>? _ranges;
+    private List<(WeakReference<Range> Range, LiveRange Live)>? _ranges;
     private List<(WeakReference<NodeIteratorImpl> Iterator, LiveNodeIterator Live)>? _iterators;
 
-    internal void TrackRange(RangeImpl range, LiveRange live)
+    internal void TrackRange(Range range, LiveRange live)
     {
         PruneLive();
-        (_ranges ??= []).Add((new WeakReference<RangeImpl>(range), live));
+        (_ranges ??= []).Add((new WeakReference<Range>(range), live));
     }
 
-    internal void ForgetRange(RangeImpl range)
+    internal void ForgetRange(Range range)
     {
         _ranges?.RemoveAll(e => e.Range.TryGetTarget(out var r) && ReferenceEquals(r, range));
     }

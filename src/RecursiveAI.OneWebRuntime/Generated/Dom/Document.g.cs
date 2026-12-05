@@ -58,7 +58,6 @@ public partial class Document : Node
 
     /// <summary>The IDL attribute <c>location</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.Location? Location { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Html.Location? Location => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Location");
 
     /// <summary>The IDL attribute <c>domain</c>.</summary>
     public virtual partial string Domain { get; set; }

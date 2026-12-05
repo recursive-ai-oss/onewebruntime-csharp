@@ -251,7 +251,7 @@ public partial class Document
     }
 
     /// <summary>Implements <c>createRange()</c>: a range collapsed at the start of the document.</summary>
-    public virtual partial Range CreateRange() => new RangeImpl(this);
+    public virtual partial Range CreateRange() => new Range(this);
 
     /// <summary>Implements <c>createNodeIterator(root, whatToShow, filter)</c>.</summary>
     public virtual partial NodeIterator CreateNodeIterator(Node root, uint whatToShow, NodeFilter? filter) => new NodeIteratorImpl(root, whatToShow, filter);

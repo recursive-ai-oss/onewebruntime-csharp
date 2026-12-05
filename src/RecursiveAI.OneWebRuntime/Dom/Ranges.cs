@@ -49,8 +49,16 @@ public partial class StaticRange
 /// A boundary point keeps its container's object alive, so a range in a detached tree keeps the tree.
 /// </summary>
 /// <remarks>Threading: event-loop thread only.</remarks>
-internal sealed class RangeImpl : Range
+public partial class Range
 {
+    // new Range() (DOM §5.5): collapsed at the start of the current document, followed by the live range registry from then on.
+    private partial void Construct()
+    {
+        var host = DomHost.ForConstructor();
+        var root = host.Wrap(host.Document.Root)!;
+        Register(host, root, 0, root, 0);
+    }
+
     internal override Html.CustomElementsHost? ReactionHost => _startNode.ReactionHost;
 
     // A registered range reads its boundary points from the mutable layer's live range, which the tree edits adjust (DOM §5.5);
@@ -140,16 +148,16 @@ internal sealed class RangeImpl : Range
     }
 
     /// <summary><c>new Range()</c> / <c>document.createRange()</c>: collapsed at (document, 0).</summary>
-    internal RangeImpl(Node document)
-        : base(default(InheritanceToken))
+    internal Range(Node document)
+        : this(default(InheritanceToken))
     {
         var root = document.Ctx.Wrap(document.Ctx.Document.Root)!;
         Register(document.Ctx, root, 0, root, 0);
     }
 
     // A temporary range of an algorithm (DOM §5.2 "extract"): not followed by the live range set.
-    private RangeImpl(Node sn, int so, Node en, int eo)
-        : base(default(InheritanceToken))
+    private Range(Node sn, int so, Node en, int eo)
+        : this(default(InheritanceToken))
     {
         _sn = sn;
         _so = so;
@@ -175,7 +183,7 @@ internal sealed class RangeImpl : Range
     public override bool Collapsed => ReferenceEquals(_startNode, _endNode) && _startOffset == _endOffset;
 
     /// <summary><c>commonAncestorContainer</c>.</summary>
-    public override Node CommonAncestorContainer
+    public virtual partial Node CommonAncestorContainer
     {
         get
         {
@@ -261,14 +269,14 @@ internal sealed class RangeImpl : Range
     }
 
     /// <summary><c>setStart(node, offset)</c>.</summary>
-    public override void SetStart(Node node, uint offset)
+    public virtual partial void SetStart(Node node, uint offset)
     {
         ValidateBoundary(node, Off(offset));
         Place(true, node, Off(offset));
     }
 
     /// <summary><c>setEnd(node, offset)</c>.</summary>
-    public override void SetEnd(Node node, uint offset)
+    public virtual partial void SetEnd(Node node, uint offset)
     {
         ValidateBoundary(node, Off(offset));
         Place(false, node, Off(offset));
@@ -286,35 +294,35 @@ internal sealed class RangeImpl : Range
     }
 
     /// <summary><c>setStartBefore(node)</c>.</summary>
-    public override void SetStartBefore(Node node)
+    public virtual partial void SetStartBefore(Node node)
     {
         var (p, i) = Beside(node);
         Place(true, p, i);
     }
 
     /// <summary><c>setStartAfter(node)</c>.</summary>
-    public override void SetStartAfter(Node node)
+    public virtual partial void SetStartAfter(Node node)
     {
         var (p, i) = Beside(node);
         Place(true, p, i + 1);
     }
 
     /// <summary><c>setEndBefore(node)</c>.</summary>
-    public override void SetEndBefore(Node node)
+    public virtual partial void SetEndBefore(Node node)
     {
         var (p, i) = Beside(node);
         Place(false, p, i);
     }
 
     /// <summary><c>setEndAfter(node)</c>.</summary>
-    public override void SetEndAfter(Node node)
+    public virtual partial void SetEndAfter(Node node)
     {
         var (p, i) = Beside(node);
         Place(false, p, i + 1);
     }
 
     /// <summary><c>collapse(toStart)</c>.</summary>
-    public override void Collapse(bool toStart)
+    public virtual partial void Collapse(bool toStart)
     {
         if (toStart)
         {
@@ -327,14 +335,14 @@ internal sealed class RangeImpl : Range
     }
 
     /// <summary><c>selectNode(node)</c>.</summary>
-    public override void SelectNode(Node node)
+    public virtual partial void SelectNode(Node node)
     {
         var (p, i) = Beside(node);
         Store(p, i, p, i + 1);
     }
 
     /// <summary><c>selectNodeContents(node)</c>.</summary>
-    public override void SelectNodeContents(Node node)
+    public virtual partial void SelectNodeContents(Node node)
     {
         ArgumentNullException.ThrowIfNull(node);
         if (node.MKind == NodeKind.DocumentType)
@@ -346,10 +354,10 @@ internal sealed class RangeImpl : Range
 
     /// <summary><c>compareBoundaryPoints(how, sourceRange)</c>.</summary>
     /// <exception cref="DomException"><c>NotSupportedError</c> for an unknown <paramref name="how"/>, <c>WrongDocumentError</c> for ranges in different trees.</exception>
-    public override short CompareBoundaryPoints(ushort how, Range sourceRange)
+    public virtual partial short CompareBoundaryPoints(ushort how, Range sourceRange)
     {
         ArgumentNullException.ThrowIfNull(sourceRange);
-        var source = (RangeImpl)sourceRange;
+        var source = (Range)sourceRange;
         if (how > 3)
         {
             throw new DomException("'how' must be 0, 1, 2 or 3.", "NotSupportedError");
@@ -374,37 +382,37 @@ internal sealed class RangeImpl : Range
     }
 
     /// <summary><c>isPointInRange(node, offset)</c>.</summary>
-    public override bool IsPointInRange(Node node, uint offsetValue)
+    public virtual partial bool IsPointInRange(Node node, uint offset)
     {
         ArgumentNullException.ThrowIfNull(node);
-        int offset = Off(offsetValue);
+        int offsetValue = Off(offset);
         if (DomAlgorithms.Root(node.MNode) != RangeRoot)
         {
             return false;
         }
-        ValidateBoundary(node, offset);
-        return Position(node.MNode, offset, _startNode.MNode, _startOffset) >= 0 && Position(node.MNode, offset, _endNode.MNode, _endOffset) <= 0;
+        ValidateBoundary(node, offsetValue);
+        return Position(node.MNode, offsetValue, _startNode.MNode, _startOffset) >= 0 && Position(node.MNode, offsetValue, _endNode.MNode, _endOffset) <= 0;
     }
 
     /// <summary><c>comparePoint(node, offset)</c>: -1 before the range, 0 inside, 1 after.</summary>
-    public override short ComparePoint(Node node, uint offsetValue)
+    public virtual partial short ComparePoint(Node node, uint offset)
     {
         ArgumentNullException.ThrowIfNull(node);
-        int offset = Off(offsetValue);
+        int offsetValue = Off(offset);
         if (DomAlgorithms.Root(node.MNode) != RangeRoot)
         {
             throw new DomException("The node is in a different tree.", "WrongDocumentError");
         }
-        ValidateBoundary(node, offset);
-        if (Position(node.MNode, offset, _startNode.MNode, _startOffset) < 0)
+        ValidateBoundary(node, offsetValue);
+        if (Position(node.MNode, offsetValue, _startNode.MNode, _startOffset) < 0)
         {
             return -1;
         }
-        return Position(node.MNode, offset, _endNode.MNode, _endOffset) > 0 ? (short)1 : (short)0;
+        return Position(node.MNode, offsetValue, _endNode.MNode, _endOffset) > 0 ? (short)1 : (short)0;
     }
 
     /// <summary><c>intersectsNode(node)</c>.</summary>
-    public override bool IntersectsNode(Node node)
+    public virtual partial bool IntersectsNode(Node node)
     {
         ArgumentNullException.ThrowIfNull(node);
         if (DomAlgorithms.Root(node.MNode) != RangeRoot)
@@ -421,15 +429,15 @@ internal sealed class RangeImpl : Range
     }
 
     /// <summary><c>cloneRange()</c>.</summary>
-    public override Range CloneRange()
+    public virtual partial Range CloneRange()
     {
-        var r = new RangeImpl(_startNode, _startOffset, _endNode, _endOffset);
+        var r = new Range(_startNode, _startOffset, _endNode, _endOffset);
         r.Register(_ctx!, _startNode, _startOffset, _endNode, _endOffset);
         return r;
     }
 
     /// <summary><c>detach()</c>: does nothing, as the DOM says.</summary>
-    public override void Detach()
+    public virtual partial void Detach()
     {
     }
 
@@ -449,7 +457,7 @@ internal sealed class RangeImpl : Range
 
     /// <summary><c>cloneContents()</c>.</summary>
     /// <exception cref="DomException"><c>HierarchyRequestError</c> when a document type is contained.</exception>
-    protected override DocumentFragment CloneContentsCore()
+    protected virtual partial DocumentFragment CloneContentsCore()
     {
         var fragment = NewFragment();
         if (Collapsed)
@@ -479,7 +487,7 @@ internal sealed class RangeImpl : Range
             {
                 var clone = Wrap(firstPartial).CloneNode();
                 fragment.AppendChild(clone);
-                var sub = new RangeImpl(sn, so, Wrap(firstPartial), DomAlgorithms.Length(firstPartial));
+                var sub = new Range(sn, so, Wrap(firstPartial), DomAlgorithms.Length(firstPartial));
                 clone.AppendChild(sub.CloneContents());
             }
         }
@@ -499,7 +507,7 @@ internal sealed class RangeImpl : Range
             {
                 var clone = Wrap(lastPartial).CloneNode();
                 fragment.AppendChild(clone);
-                var sub = new RangeImpl(Wrap(lastPartial), 0, en, eo);
+                var sub = new Range(Wrap(lastPartial), 0, en, eo);
                 clone.AppendChild(sub.CloneContents());
             }
         }
@@ -571,7 +579,7 @@ internal sealed class RangeImpl : Range
     }
 
     /// <summary><c>extractContents()</c>.</summary>
-    protected override DocumentFragment ExtractContentsCore()
+    protected virtual partial DocumentFragment ExtractContentsCore()
     {
         var fragment = NewFragment();
         if (Collapsed)
@@ -604,7 +612,7 @@ internal sealed class RangeImpl : Range
             {
                 var clone = Wrap(firstPartial).CloneNode();
                 fragment.AppendChild(clone);
-                var sub = new RangeImpl(sn, so, Wrap(firstPartial), DomAlgorithms.Length(firstPartial));
+                var sub = new Range(sn, so, Wrap(firstPartial), DomAlgorithms.Length(firstPartial));
                 clone.AppendChild(sub.ExtractContents());
             }
         }
@@ -625,7 +633,7 @@ internal sealed class RangeImpl : Range
             {
                 var clone = Wrap(lastPartial).CloneNode();
                 fragment.AppendChild(clone);
-                var sub = new RangeImpl(Wrap(lastPartial), 0, en, eo);
+                var sub = new Range(Wrap(lastPartial), 0, en, eo);
                 clone.AppendChild(sub.ExtractContents());
             }
         }
@@ -635,7 +643,7 @@ internal sealed class RangeImpl : Range
     }
 
     /// <summary><c>deleteContents()</c>.</summary>
-    protected override void DeleteContentsCore()
+    protected virtual partial void DeleteContentsCore()
     {
         if (Collapsed)
         {
@@ -717,7 +725,7 @@ internal sealed class RangeImpl : Range
         }
     }
 
-    protected override void InsertNodeCore(Node node)
+    protected virtual partial void InsertNodeCore(Node node)
     {
         ArgumentNullException.ThrowIfNull(node);
         var sn = _startNode;
@@ -767,7 +775,7 @@ internal sealed class RangeImpl : Range
 
     /// <summary><c>surroundContents(newParent)</c>.</summary>
     /// <exception cref="DomException"><c>InvalidStateError</c> when a non-text node is partially contained; <c>InvalidNodeTypeError</c> for a document, fragment or document type.</exception>
-    protected override void SurroundContentsCore(Node newParent)
+    protected virtual partial void SurroundContentsCore(Node newParent)
     {
         ArgumentNullException.ThrowIfNull(newParent);
         for (var n = _startNode.MNode; !n.IsNull && !DomAlgorithms.IsInclusiveAncestor(n, _endNode.MNode); n = n.Parent)
@@ -796,7 +804,7 @@ internal sealed class RangeImpl : Range
     }
 
     /// <summary><c>toString()</c>: the text of the range (DOM §5.2 stringifier).</summary>
-    public override string ToString()
+    public override partial string ToString()
     {
         if (_startNode == _endNode && _startNode.MKind == NodeKind.Text)
         {
@@ -823,15 +831,16 @@ internal sealed class RangeImpl : Range
     }
 
     /// <summary><c>createContextualFragment(markup)</c> (DOM Parsing): parses in the context of the start container's element.</summary>
-    protected override DocumentFragment CreateContextualFragmentCore(string markup)
+    protected virtual partial DocumentFragment CreateContextualFragmentCore(string @string)
     {
-        ArgumentNullException.ThrowIfNull(markup);
+        ArgumentNullException.ThrowIfNull(@string);
         var node = _startNode.MNode;
         var element = node.Kind == NodeKind.Element ? node : node.Parent;
         if (element.IsNull || element.Kind != NodeKind.Element)
         {
             element = Ctx.Document.CreateElement("body");
         }
-        return Node.Run(() => (DocumentFragment)Wrap(Ctx.Document.ParseFragment(markup, element)));
+        return Node.Run(() => (DocumentFragment)Wrap(Ctx.Document.ParseFragment(@string, element)));
     }
 }
+
