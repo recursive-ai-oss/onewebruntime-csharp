@@ -1,0 +1,8 @@
+{
+  "name": "owr-svelte-app",
+  "version": "1.0.0",
+  "description": "The Svelte components and helpers the SvelteApp sample hands to C#.",
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "types": "index.d.ts"
+}
