@@ -1,0 +1,241 @@
+{
+ "name": "shoelace",
+ "root": "fixture",
+ "page": "index.html",
+ "viewport": {
+  "width": 900,
+  "height": 1500,
+  "dpr": 1
+ },
+ "steps": [
+  {
+   "op": "wait",
+   "until": "window.__shoelaceReady === true",
+   "timeoutMs": 8000
+  },
+  {
+   "op": "eval",
+   "label": "mounted",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "snapshot",
+   "label": "mounted",
+   "observe": {
+    "dom": false,
+    "events": false
+   },
+   "pixels": true
+  },
+  {
+   "op": "click",
+   "target": "#sl-name"
+  },
+  {
+   "op": "type",
+   "text": "Ada"
+  },
+  {
+   "op": "eval",
+   "label": "typed-name",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "click",
+   "target": "#sl-agree"
+  },
+  {
+   "op": "eval",
+   "label": "checked-agree",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "click",
+   "target": "#sl-notify"
+  },
+  {
+   "op": "eval",
+   "label": "switched-notify",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "click",
+   "target": "#sl-open-dialog"
+  },
+  {
+   "op": "wait",
+   "until": "window.__log.includes(\"sl-after-show sl-dialog\")",
+   "timeoutMs": 8000
+  },
+  {
+   "op": "eval",
+   "label": "dialog-open",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "snapshot",
+   "label": "dialog-open",
+   "observe": {
+    "dom": false,
+    "events": false
+   },
+   "pixels": true
+  },
+  {
+   "op": "key",
+   "key": "Escape"
+  },
+  {
+   "op": "wait",
+   "until": "window.__log.includes(\"sl-after-hide sl-dialog\")",
+   "timeoutMs": 8000
+  },
+  {
+   "op": "eval",
+   "label": "dialog-closed",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "click",
+   "target": "#sl-open-drawer"
+  },
+  {
+   "op": "wait",
+   "until": "window.__log.includes(\"sl-after-show sl-drawer\")",
+   "timeoutMs": 8000
+  },
+  {
+   "op": "eval",
+   "label": "drawer-open",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "key",
+   "key": "Escape"
+  },
+  {
+   "op": "wait",
+   "until": "window.__log.includes(\"sl-after-hide sl-drawer\")",
+   "timeoutMs": 8000
+  },
+  {
+   "op": "eval",
+   "label": "drawer-closed",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "click",
+   "target": "#sl-menu-trigger"
+  },
+  {
+   "op": "wait",
+   "until": "document.querySelector(\"#sl-dropdown\").open",
+   "timeoutMs": 8000
+  },
+  {
+   "op": "eval",
+   "label": "menu-open",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "key",
+   "key": "ArrowDown"
+  },
+  {
+   "op": "eval",
+   "label": "menu-down",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "key",
+   "key": "Enter"
+  },
+  {
+   "op": "eval",
+   "label": "menu-selected",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "click",
+   "target": "sl-tab[panel=two]"
+  },
+  {
+   "op": "eval",
+   "label": "tab-two",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "key",
+   "key": "ArrowLeft"
+  },
+  {
+   "op": "eval",
+   "label": "tab-arrow-left",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "click",
+   "target": "#sl-details"
+  },
+  {
+   "op": "eval",
+   "label": "details-toggled",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "click",
+   "target": "#sl-tree-a"
+  },
+  {
+   "op": "eval",
+   "label": "tree-selected",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "key",
+   "key": "ArrowRight"
+  },
+  {
+   "op": "eval",
+   "label": "tree-expanded",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "move",
+   "target": "#sl-tip-target"
+  },
+  {
+   "op": "wait",
+   "until": "document.querySelector(\"#sl-tooltip\").open",
+   "timeoutMs": 8000
+  },
+  {
+   "op": "eval",
+   "label": "tooltip-open",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "snapshot",
+   "label": "tooltip-open",
+   "observe": {
+    "dom": false,
+    "events": false
+   },
+   "pixels": true
+  },
+  {
+   "op": "move",
+   "target": "#status"
+  },
+  {
+   "op": "wait",
+   "until": "!document.querySelector(\"#sl-tooltip\").open",
+   "timeoutMs": 8000
+  },
+  {
+   "op": "eval",
+   "label": "tooltip-closed",
+   "expr": "window.__facts()"
+  }
+ ]
+}

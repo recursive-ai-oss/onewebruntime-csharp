@@ -14,6 +14,9 @@
     for (const [k, v] of new FormData(f)) out[k] = String(v);
     return out;
   }
+  // The last value an <sl-menu> reported through sl-select, for the menu step.
+  let lastSelect = null;
+  document.addEventListener("sl-select", (e) => { lastSelect = e.detail.item.value; });
   window.__facts = function () {
     const sl = (id) => q(id);
     return {
@@ -30,6 +33,11 @@
       drawerOpen: sl("#sl-drawer").open,
       tab: sl("#sl-tabs").querySelector("sl-tab[active]")?.getAttribute("panel") ?? null,
       detailsOpen: sl("#sl-details").open,
+      dropdownOpen: sl("#sl-dropdown").open,
+      menuSelected: lastSelect,
+      treeExpanded: sl("#sl-tree-a").expanded,
+      treeSelected: [...document.querySelectorAll("#sl-tree sl-tree-item")].filter((i) => i.selected).map((i) => i.childNodes[0].textContent.trim()),
+      tooltipOpen: sl("#sl-tooltip").open,
       alertOpen: sl("#sl-alert").open,
       waTab: q("#wa-tabs").querySelector("wa-tab[active]")?.getAttribute("panel") ?? null,
     };

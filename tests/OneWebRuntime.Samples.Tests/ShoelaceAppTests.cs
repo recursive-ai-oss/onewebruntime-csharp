@@ -39,7 +39,19 @@ public sealed class ShoelaceAppTests
         Assert.False(closed["dialogOpen"]!.GetValue<bool>());
         Assert.Equal("sl-button#sl-open-dialog > button", closed["focus"]!.GetValue<string>());
 
+        // The drawer is the dialog's sibling; the menu answers the keyboard; the tree expands with ArrowRight; the tooltip follows the pointer.
+        Assert.True(Step(lines, "drawer-open")["drawerOpen"]!.GetValue<bool>());
+        Assert.False(Step(lines, "drawer-closed")["drawerOpen"]!.GetValue<bool>());
+        Assert.True(Step(lines, "menu-open")["dropdownOpen"]!.GetValue<bool>());
+        JsonNode picked = Step(lines, "menu-selected");
+        Assert.Equal("cut", picked["menuSelected"]!.GetValue<string>());
+        Assert.False(picked["dropdownOpen"]!.GetValue<bool>());
+        Assert.True(Step(lines, "tree-expanded")["treeExpanded"]!.GetValue<bool>());
+        Assert.True(Step(lines, "tooltip-open")["tooltipOpen"]!.GetValue<bool>());
+        Assert.False(Step(lines, "tooltip-closed")["tooltipOpen"]!.GetValue<bool>());
+
         Assert.Equal("two", Step(lines, "tab-two")["tab"]!.GetValue<string>());
+        Assert.Equal("one", Step(lines, "tab-arrow-left")["tab"]!.GetValue<string>());
         Assert.True(Step(lines, "details-toggled")["detailsOpen"]!.GetValue<bool>());
 
         // Both libraries' elements are defined and form-associated.

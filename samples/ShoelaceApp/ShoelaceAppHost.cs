@@ -142,6 +142,15 @@ public sealed class ShoelaceAppHost : IDisposable
         Settle();
     }
 
+    /// <summary>Moves the pointer to the centre of an element without pressing.</summary>
+    /// <param name="element">The element to hover; it must have a box.</param>
+    public void Hover(RecursiveAI.OneWebRuntime.Dom.Element element)
+    {
+        RecursiveAI.OneWebRuntime.Geometry.DOMRect r = element.GetBoundingClientRect();
+        _host.Platform.Injector.PointerMove(_host.Window.Id, (float)(r.X + r.Width / 2), (float)(r.Y + r.Height / 2));
+        Settle();
+    }
+
     /// <summary>Types text into the focused element with the window's own input.</summary>
     /// <param name="text">The text.</param>
     public void Type(string text)

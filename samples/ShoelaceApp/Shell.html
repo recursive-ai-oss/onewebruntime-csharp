@@ -24,7 +24,7 @@
       Save these settings?
       <sl-button id="sl-dialog-ok" on:click="CloseDialog" slot="footer" variant="{SlPrimary}">OK</sl-button>
     </sl-dialog>
-    <sl-drawer ref="{Drawer}" id="sl-drawer" label="Details" on:sl-after-hide="OnAfterHide">
+    <sl-drawer ref="{Drawer}" id="sl-drawer" label="Details" on:sl-after-show="OnAfterShow" on:sl-after-hide="OnAfterHide">
       Drawer body
       <sl-button id="sl-drawer-close" on:click="CloseDrawer" slot="footer">Close</sl-button>
     </sl-drawer>

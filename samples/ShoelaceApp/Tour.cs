@@ -49,11 +49,45 @@ public static class Tour
         app.Pump(() => app.Shell.Log.Contains("sl-after-hide sl-dialog"));
         Step("dialog-closed");
 
+        // The drawer is the dialog's sibling: another modal surface, opened by a click and dismissed by Escape.
+        app.Click(El("#sl-open-drawer"));
+        app.Pump(() => app.Shell.Log.Contains("sl-after-show sl-drawer"));
+        Step("drawer-open");
+        app.Press(Key.Escape);
+        app.Pump(() => app.Shell.Log.Contains("sl-after-hide sl-drawer"));
+        Step("drawer-closed");
+
+        // The dropdown menu with the keyboard: click opens it, ArrowDown moves to the first item, Enter selects it and closes the menu.
+        app.Click(El("#sl-menu-trigger"));
+        app.Pump(() => app.Facts()!["dropdownOpen"]!.GetValue<bool>());
+        Step("menu-open");
+        app.Press(Key.ArrowDown);
+        Step("menu-down");
+        app.Press(Key.Enter);
+        Step("menu-selected");
+
         // Tabs and details.
         app.Click(El("sl-tab[panel=two]"));
         Step("tab-two");
+        app.Press(Key.ArrowLeft);
+        Step("tab-arrow-left");
         app.Click(El("#sl-details"));
         Step("details-toggled");
+
+        // The tree: clicking an item selects it, ArrowRight expands it.
+        app.Click(El("#sl-tree-a"));
+        Step("tree-selected");
+        app.Press(Key.ArrowRight);
+        Step("tree-expanded");
+
+        // The tooltip opens when the pointer rests on its target.
+        app.Hover(El("#sl-tip-target"));
+        app.Pump(() => app.Facts()!["tooltipOpen"]!.GetValue<bool>());
+        Step("tooltip-open");
+        // Moving the pointer away closes it again.
+        app.Hover(El("#status"));
+        app.Pump(() => !app.Facts()!["tooltipOpen"]!.GetValue<bool>());
+        Step("tooltip-closed");
         return lines;
     }
 }
