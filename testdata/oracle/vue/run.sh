@@ -8,9 +8,9 @@ work=$(mkdir -p "$1" && cd "$1" && pwd)
 root=$(pwd)
 home=${ONEWEBRUNTIME_HOME:-$HOME/onewebruntime}
 art=${ONEWEBRUNTIME_ARTIFACTS:?set ONEWEBRUNTIME_ARTIFACTS}
-chrome=$(sh tools/Oracle/fetch/fetch-chrome.sh | tail -1)
-sh tools/Oracle/fetch/fetch-fonts.sh "$home/fonts" >/dev/null
-sh tools/Oracle/fetch/fontconfig.sh "$home/fonts" "$work/fonts.conf" >/dev/null
+chrome=$(bash tools/Oracle/fetch/fetch-chrome.sh | tail -1)
+bash tools/Oracle/fetch/fetch-fonts.sh "$home/fonts" >/dev/null
+bash tools/Oracle/fetch/fontconfig.sh "$home/fonts" "$work/fonts.conf" >/dev/null
 dotnet build samples/VueApp -c Debug -v quiet -clp:NoSummary
 dotnet build tools/Oracle -c Debug -v quiet -clp:NoSummary
 rm -rf "$work/fixture" "$work/chrome" "$work/ours"
