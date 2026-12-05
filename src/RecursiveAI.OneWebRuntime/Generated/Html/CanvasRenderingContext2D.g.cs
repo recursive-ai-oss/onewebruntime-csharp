@@ -166,9 +166,17 @@ public partial class CanvasRenderingContext2D : RecursiveAI.OneWebRuntime.Platfo
     public virtual partial void Transform(double a, double b, double c, double d, double e, double f);
     public virtual partial void Transform(double a, double b, double c, double d, double e, double f) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.Transform");
 
+    /// <summary>The IDL operation <c>getTransform</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix GetTransform();
+    public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix GetTransform() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.GetTransform");
+
     /// <summary>The IDL operation <c>setTransform</c>.</summary>
     public virtual partial void SetTransform(double a, double b, double c, double d, double e, double f);
     public virtual partial void SetTransform(double a, double b, double c, double d, double e, double f) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.SetTransform");
+
+    /// <summary>The IDL operation <c>setTransform</c>.</summary>
+    public virtual partial void SetTransform(global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix2DInit? transform);
+    public virtual partial void SetTransform(global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix2DInit? transform) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.SetTransform");
 
     /// <summary>The IDL operation <c>resetTransform</c>.</summary>
     public virtual partial void ResetTransform();
@@ -318,6 +326,10 @@ public partial class CanvasRenderingContext2D : RecursiveAI.OneWebRuntime.Platfo
     public virtual partial void Rect(double x, double y, double w, double h);
     public virtual partial void Rect(double x, double y, double w, double h) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.Rect");
 
+    /// <summary>The IDL operation <c>roundRect</c>.</summary>
+    public virtual partial void RoundRect(double x, double y, double w, double h, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>> radii);
+    public virtual partial void RoundRect(double x, double y, double w, double h, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>> radii) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.RoundRect");
+
     /// <summary>The IDL operation <c>arc</c>.</summary>
     public virtual partial void Arc(double x, double y, double radius, double startAngle, double endAngle, bool counterclockwise);
     public virtual partial void Arc(double x, double y, double radius, double startAngle, double endAngle, bool counterclockwise) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.Arc");
@@ -325,6 +337,9 @@ public partial class CanvasRenderingContext2D : RecursiveAI.OneWebRuntime.Platfo
     /// <summary>The IDL operation <c>ellipse</c>.</summary>
     public virtual partial void Ellipse(double x, double y, double radiusX, double radiusY, double rotation, double startAngle, double endAngle, bool counterclockwise);
     public virtual partial void Ellipse(double x, double y, double radiusX, double radiusY, double rotation, double startAngle, double endAngle, bool counterclockwise) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CanvasRenderingContext2D.Ellipse");
+
+    /// <summary>Overload of <c>setTransform</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public void SetTransform() => SetTransform(default(global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix2DInit?));
 
     /// <summary>Overload of <c>fill</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void Fill() => Fill(CanvasFillRule.Nonzero);
@@ -355,6 +370,9 @@ public partial class CanvasRenderingContext2D : RecursiveAI.OneWebRuntime.Platfo
 
     /// <summary>Overload of <c>getImageData</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public ImageData GetImageData(int sx, int sy, int sw, int sh) => GetImageData(sx, sy, sw, sh, default(ImageDataSettings?));
+
+    /// <summary>Overload of <c>roundRect</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public void RoundRect(double x, double y, double w, double h) => RoundRect(x, y, w, h, new RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>>((double)0));
 
     /// <summary>Overload of <c>arc</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void Arc(double x, double y, double radius, double startAngle, double endAngle) => Arc(x, y, radius, startAngle, endAngle, false);

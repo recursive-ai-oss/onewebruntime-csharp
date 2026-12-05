@@ -20,21 +20,21 @@ public partial class HTMLMetaElement : HTMLElement
 
     /// <summary>The IDL attribute <c>name</c>.</summary>
     public virtual partial string Name { get; set; }
-    public virtual partial string Name { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMetaElement.Name"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMetaElement.Name"); }
+    public virtual partial string Name { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "name"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "name", value); }
 
     /// <summary>The IDL attribute <c>httpEquiv</c>.</summary>
     public virtual partial string HttpEquiv { get; set; }
-    public virtual partial string HttpEquiv { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMetaElement.HttpEquiv"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMetaElement.HttpEquiv"); }
+    public virtual partial string HttpEquiv { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "http-equiv"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "http-equiv", value); }
 
     /// <summary>The IDL attribute <c>content</c>.</summary>
     public virtual partial string Content { get; set; }
-    public virtual partial string Content { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMetaElement.Content"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMetaElement.Content"); }
+    public virtual partial string Content { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "content"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "content", value); }
 
     /// <summary>The IDL attribute <c>media</c>.</summary>
     public virtual partial string Media { get; set; }
-    public virtual partial string Media { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMetaElement.Media"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMetaElement.Media"); }
+    public virtual partial string Media { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "media"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "media", value); }
 
     /// <summary>The IDL attribute <c>scheme</c>.</summary>
     public virtual partial string Scheme { get; set; }
-    public virtual partial string Scheme { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMetaElement.Scheme"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMetaElement.Scheme"); }
+    public virtual partial string Scheme { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "scheme"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "scheme", value); }
 }

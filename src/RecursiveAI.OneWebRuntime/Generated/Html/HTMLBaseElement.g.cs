@@ -24,5 +24,5 @@ public partial class HTMLBaseElement : HTMLElement
 
     /// <summary>The IDL attribute <c>target</c>.</summary>
     public virtual partial string Target { get; set; }
-    public virtual partial string Target { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLBaseElement.Target"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLBaseElement.Target"); }
+    public virtual partial string Target { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "target"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "target", value); }
 }

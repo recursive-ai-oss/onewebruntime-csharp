@@ -1,0 +1,41 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>layout queries</title>
+<style>
+  html, body { margin: 0; padding: 0; }
+  body { width: 760px; }
+  #box { margin: 12px 8px 0 20px; padding: 6px 10px 4px 5px; border: solid #333; border-width: 3px 4px 5px 6px; width: 200px; height: 80px; }
+  #frac { margin: 10.5px 0 0 7.25px; width: 50.5px; height: 20.75px; }
+  #rot { margin: 20px; width: 100px; height: 40px; transform: rotate(30deg); }
+  #scale { margin: 10px 0 30px 40px; width: 80px; height: 30px; transform: scale(1.5) translate(10px, 5px); }
+  #outer { position: relative; left: 30px; top: 10px; margin-top: 20px; padding: 8px; border: 2px solid #339; width: 300px; height: 200px; }
+  #mid { position: absolute; left: 15px; top: 25px; padding: 3px; border: 1px solid #933; width: 150px; height: 100px; }
+  #leaf { position: absolute; left: 5px; top: 7px; width: 30px; height: 20px; }
+  #flow { margin: 6px; width: 60px; height: 30px; }
+  #scroller { overflow: auto; width: 150px; height: 100px; border: 2px solid #393; padding: 5px; margin-top: 20px; }
+  #content { position: relative; width: 400px; height: 350px; }
+  #marker { position: absolute; top: 200px; left: 300px; width: 20px; height: 20px; }
+  #hidden { display: none; width: 10px; height: 10px; }
+  #fixed { position: fixed; right: 10px; bottom: 10px; width: 30px; height: 30px; }
+  #tall { height: 1200px; }
+</style>
+</head>
+<body>
+  <div id="box"></div>
+  <div id="frac"></div>
+  <div id="rot"></div>
+  <div id="scale"></div>
+  <div id="outer">
+    <div id="mid">
+      <div id="leaf"></div>
+      <div id="flow"></div>
+    </div>
+  </div>
+  <div id="scroller"><div id="content"><div id="marker"></div></div></div>
+  <div id="hidden"></div>
+  <div id="fixed"></div>
+  <div id="tall"></div>
+</body>
+</html>

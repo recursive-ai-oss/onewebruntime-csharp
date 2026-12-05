@@ -20,31 +20,24 @@ public partial class VisualViewport : global::RecursiveAI.OneWebRuntime.Dom.Even
 
     /// <summary>The IDL attribute <c>offsetLeft</c> (read-only).</summary>
     public virtual partial double OffsetLeft { get; }
-    public virtual partial double OffsetLeft => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("VisualViewport.OffsetLeft");
 
     /// <summary>The IDL attribute <c>offsetTop</c> (read-only).</summary>
     public virtual partial double OffsetTop { get; }
-    public virtual partial double OffsetTop => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("VisualViewport.OffsetTop");
 
     /// <summary>The IDL attribute <c>pageLeft</c> (read-only).</summary>
     public virtual partial double PageLeft { get; }
-    public virtual partial double PageLeft => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("VisualViewport.PageLeft");
 
     /// <summary>The IDL attribute <c>pageTop</c> (read-only).</summary>
     public virtual partial double PageTop { get; }
-    public virtual partial double PageTop => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("VisualViewport.PageTop");
 
     /// <summary>The IDL attribute <c>width</c> (read-only).</summary>
     public virtual partial double Width { get; }
-    public virtual partial double Width => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("VisualViewport.Width");
 
     /// <summary>The IDL attribute <c>height</c> (read-only).</summary>
     public virtual partial double Height { get; }
-    public virtual partial double Height => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("VisualViewport.Height");
 
     /// <summary>The IDL attribute <c>scale</c> (read-only).</summary>
     public virtual partial double Scale { get; }
-    public virtual partial double Scale => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("VisualViewport.Scale");
 
     /// <summary>Raised for the <c>resize</c> event (the IDL attribute <c>onresize</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Resize

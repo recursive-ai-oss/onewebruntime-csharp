@@ -20,29 +20,22 @@ public partial class HTMLMeterElement : HTMLElement
 
     /// <summary>The IDL attribute <c>value</c>.</summary>
     public virtual partial double Value { get; set; }
-    public virtual partial double Value { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMeterElement.Value"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMeterElement.Value"); }
 
     /// <summary>The IDL attribute <c>min</c>.</summary>
     public virtual partial double Min { get; set; }
-    public virtual partial double Min { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMeterElement.Min"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMeterElement.Min"); }
 
     /// <summary>The IDL attribute <c>max</c>.</summary>
     public virtual partial double Max { get; set; }
-    public virtual partial double Max { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMeterElement.Max"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMeterElement.Max"); }
 
     /// <summary>The IDL attribute <c>low</c>.</summary>
     public virtual partial double Low { get; set; }
-    public virtual partial double Low { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMeterElement.Low"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMeterElement.Low"); }
 
     /// <summary>The IDL attribute <c>high</c>.</summary>
     public virtual partial double High { get; set; }
-    public virtual partial double High { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMeterElement.High"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMeterElement.High"); }
 
     /// <summary>The IDL attribute <c>optimum</c>.</summary>
     public virtual partial double Optimum { get; set; }
-    public virtual partial double Optimum { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMeterElement.Optimum"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMeterElement.Optimum"); }
 
     /// <summary>The IDL attribute <c>labels</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.NodeList Labels { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.NodeList Labels => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMeterElement.Labels");
 }

@@ -1,0 +1,9 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>shadow click</title>
+<style>
+  body { margin: 0; font: 16px sans-serif; background: #fff; }
+  #host-note { padding: 8px; color: #333; }
+</style>
+<p id="host-note">A click on the button inside the shadow root:</p>
+<click-counter id="counter"><template shadowrootmode="open"><style>:host{display:block;margin:8px}button{display:block;width:160px;height:40px;font:16px sans-serif;background:#cde;border:2px solid #246;border-radius:6px}</style><button part="button">Clicked <span id="n">0</span> times</button></template></click-counter>

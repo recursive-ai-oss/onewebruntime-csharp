@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Description>A deterministic headless host for OneWebRuntime: loads a document through a resolver onto a live OneRender page, runs its event loop on a clock the caller drives, and reports why it stopped.</Description>
+    <PackageTags>web;dom;headless;testing;web-platform-tests;nativeaot;trimmable</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="RecursiveAI.OneRender" />
+    <PackageReference Include="RecursiveAI.OneRender.Image" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../RecursiveAI.OneWebRuntime.Layout/RecursiveAI.OneWebRuntime.Layout.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="OneWebRuntime.Headless.Tests" />
+  </ItemGroup>
+
+</Project>

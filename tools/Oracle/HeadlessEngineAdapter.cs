@@ -1,0 +1,198 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text.Json.Nodes;
+using System.Threading;
+using System.Threading.Tasks;
+using OneRender.Interaction;
+using RecursiveAI.OneEcma;
+using RecursiveAI.OneWebRuntime.Headless;
+using RecursiveAI.OneWebRuntime.Host;
+using HostResolver = RecursiveAI.OneWebRuntime.Host.IResourceResolver;
+using HostRequest = RecursiveAI.OneWebRuntime.Host.ResourceRequest;
+using HostResponse = RecursiveAI.OneWebRuntime.Host.ResourceResponse;
+
+namespace RecursiveAI.OneWebRuntime.Oracle;
+
+/// <summary>
+/// Our engine on the public headless host: the same two interfaces as <see cref="OwrEngineAdapter"/>, but the page runs on a manual
+/// clock, so timers, animation frames and a test's own timeouts pass in virtual time and a run repeats exactly. This is the adapter the
+/// web-platform-tests runner uses for floors.
+/// </summary>
+public sealed class HeadlessEngineAdapter : IEngineAdapter
+{
+    /// <inheritdoc/>
+    public string Name => "onewebruntime-headless";
+
+    /// <summary>Messages the pages wrote to the console, as <c>level: text</c>.</summary>
+    public List<string> Console { get; } = [];
+
+    /// <inheritdoc/>
+    public Task<IEnginePage> OpenPageAsync(PageSpec spec, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(spec);
+        var options = new HeadlessOptions
+        {
+            Resolver = new Resolver(spec.Resources),
+            Width = spec.Width,
+            Height = spec.Height,
+            DevicePixelRatio = spec.DevicePixelRatio,
+            InitScripts = spec.InitScripts,
+            Console = new ListConsole(Console),
+        };
+        HeadlessPage page = HeadlessPage.Load(new Uri(OwrEngineAdapter.Origin + spec.PathAndQuery), options, cancellationToken);
+        return Task.FromResult<IEnginePage>(new Page(page));
+    }
+
+    /// <inheritdoc/>
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
+    private sealed class Page(HeadlessPage page) : IEnginePage, IVirtualTimePage
+    {
+        private double _inputTime;
+
+        public bool RunUntilGlobal(string name, TimeSpan limit, out string reason)
+        {
+            RunResult r = page.RunUntil(() => IsSet(name), limit.TotalMilliseconds);
+            reason = r.Reason switch
+            {
+                StopReason.Idle => "the page went idle without it",
+                StopReason.TimeLimit => "virtual time limit of " + limit.TotalSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture) + " s reached",
+                StopReason.StepBudget => "step budget reached (the page keeps producing work)",
+                _ => r.Reason.ToString(),
+            };
+            return r.Reason == StopReason.Condition;
+        }
+
+        private bool IsSet(string name)
+        {
+            JsRealm js = page.Script.Realm.Js;
+            return !js.Get(js.Global, name).IsUndefined;
+        }
+
+        public Task<JsonNode?> EvaluateAsync(string expression, CancellationToken cancellationToken)
+        {
+            ArgumentNullException.ThrowIfNull(expression);
+            Task<JsValue>? settled = null;
+            string? thrown = null;
+            page.RunOnLoop(() =>
+            {
+                try
+                {
+                    JsValue value = page.Script.Realm.Js.Evaluate(expression, "evaluate.js");
+                    settled = page.Script.Bridge.ToTask(page.Script.Realm, value);
+                }
+                catch (Exception e) when (e is JsException or JsLimitException)
+                {
+                    thrown = e.Message;
+                }
+            });
+            if (thrown is not null)
+            {
+                throw new PageScriptException(thrown);
+            }
+            page.RunUntil(() => settled!.IsCompleted, 30_000);
+            if (!settled!.IsCompleted)
+            {
+                throw new PageScriptException("The expression did not settle.");
+            }
+            if (settled.IsFaulted)
+            {
+                throw new PageScriptException(settled.Exception!.GetBaseException().Message);
+            }
+            return Task.FromResult(page.RunOnLoop(() => ToJson(page.Script.Realm.Js, settled.Result)));
+        }
+
+        private static JsonNode? ToJson(JsRealm js, JsValue value)
+        {
+            if (value.IsUndefined)
+            {
+                return null;
+            }
+            JsObject json = js.Get(js.Global, "JSON").AsObject!;
+            JsValue text = js.Call(js.Get(json, "stringify"), JsValue.FromObject(json), value);
+            return text.IsString ? JsonNode.Parse(text.AsString) : null;
+        }
+
+        public Task DispatchAsync(MouseInput input, CancellationToken cancellationToken)
+        {
+            ArgumentNullException.ThrowIfNull(input);
+            page.RunOnLoop(() =>
+            {
+                PointerAction action = input.Kind switch { MouseKind.Down => PointerAction.Down, MouseKind.Up => PointerAction.Up, _ => PointerAction.Move };
+                page.View.HandlePointer(new PointerInput
+                {
+                    Action = action,
+                    X = input.X,
+                    Y = input.Y,
+                    Button = input.Button,
+                    Buttons = (MouseButtons)input.Buttons,
+                    Modifiers = (KeyModifiers)(int)input.Modifiers,
+                    Time = _inputTime += 1,
+                });
+            });
+            return Task.CompletedTask;
+        }
+
+        public Task DispatchAsync(KeyInput input, CancellationToken cancellationToken)
+        {
+            ArgumentNullException.ThrowIfNull(input);
+            page.RunOnLoop(() => page.View.HandleKey(new OneRender.Interaction.KeyInput { Down = input.Down, Key = input.Key, Code = input.Code, Modifiers = (KeyModifiers)(int)input.Modifiers }));
+            return Task.CompletedTask;
+        }
+
+        public Task DispatchAsync(WheelInput input, CancellationToken cancellationToken)
+        {
+            ArgumentNullException.ThrowIfNull(input);
+            page.RunOnLoop(() => page.View.HandleWheel(new OneRender.Interaction.WheelInput
+            {
+                X = input.X,
+                Y = input.Y,
+                DeltaX = input.DeltaX,
+                DeltaY = input.DeltaY,
+                Modifiers = (KeyModifiers)(int)input.Modifiers,
+                Time = _inputTime += 1,
+            }));
+            return Task.CompletedTask;
+        }
+
+        public Task<PixelBuffer> CaptureAsync(CancellationToken cancellationToken)
+        {
+            page.RunUntilReftestReady();
+            OneRender.Image.RgbaImage image = page.Capture(cancellationToken);
+            return Task.FromResult(new PixelBuffer(image.Width, image.Height, image.Pixels));
+        }
+
+        public ValueTask DisposeAsync()
+        {
+            page.Dispose();
+            return ValueTask.CompletedTask;
+        }
+    }
+
+    private sealed class ListConsole(List<string> into) : IConsoleSink
+    {
+        public void Write(ConsoleMessage message) => into.Add(message.Level.ToString().ToLowerInvariant() + ": " + message.Text);
+    }
+
+    // The host resolver over the oracle's: the page loads what the fixture server would have served, by path and query.
+    private sealed class Resolver(IResourceResolver inner) : HostResolver
+    {
+        public async ValueTask<HostResponse> FetchAsync(HostRequest request, CancellationToken cancellationToken)
+        {
+            ResourceResponse? found = await inner.ResolveAsync(request.Url.PathAndQuery, cancellationToken).ConfigureAwait(false);
+            if (found is null)
+            {
+                return new HostResponse(404) { FinalUrl = request.Url };
+            }
+            return new HostResponse(found.Status, new MemoryStream(found.Body))
+            {
+                FinalUrl = request.Url,
+                Headers = [new KeyValuePair<string, string>("Content-Type", found.ContentType)],
+            };
+        }
+
+        public ValueTask<IWebSocketChannel> ConnectWebSocketAsync(Uri url, IReadOnlyList<string> protocols, string? initiatorOrigin, CancellationToken cancellationToken) =>
+            throw new ResourceResolverException("Sockets are not served to pages under test.");
+    }
+}

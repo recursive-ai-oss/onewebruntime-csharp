@@ -20,21 +20,21 @@ public partial class HTMLHRElement : HTMLElement
 
     /// <summary>The IDL attribute <c>align</c>.</summary>
     public virtual partial string Align { get; set; }
-    public virtual partial string Align { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLHRElement.Align"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLHRElement.Align"); }
+    public virtual partial string Align { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "align"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "align", value); }
 
     /// <summary>The IDL attribute <c>color</c>.</summary>
     public virtual partial string Color { get; set; }
-    public virtual partial string Color { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLHRElement.Color"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLHRElement.Color"); }
+    public virtual partial string Color { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "color"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "color", value); }
 
     /// <summary>The IDL attribute <c>noShade</c>.</summary>
     public virtual partial bool NoShade { get; set; }
-    public virtual partial bool NoShade { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLHRElement.NoShade"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLHRElement.NoShade"); }
+    public virtual partial bool NoShade { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "noshade"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "noshade", value); }
 
     /// <summary>The IDL attribute <c>size</c>.</summary>
     public virtual partial string Size { get; set; }
-    public virtual partial string Size { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLHRElement.Size"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLHRElement.Size"); }
+    public virtual partial string Size { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "size"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "size", value); }
 
     /// <summary>The IDL attribute <c>width</c>.</summary>
     public virtual partial string Width { get; set; }
-    public virtual partial string Width { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLHRElement.Width"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLHRElement.Width"); }
+    public virtual partial string Width { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "width"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "width", value); }
 }

@@ -20,5 +20,4 @@ public partial class HTMLDataListElement : HTMLElement
 
     /// <summary>The IDL attribute <c>options</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.HTMLCollection Options { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.HTMLCollection Options => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDataListElement.Options");
 }

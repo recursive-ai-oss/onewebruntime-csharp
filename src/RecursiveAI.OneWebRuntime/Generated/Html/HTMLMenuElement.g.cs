@@ -20,5 +20,5 @@ public partial class HTMLMenuElement : HTMLElement
 
     /// <summary>The IDL attribute <c>compact</c>.</summary>
     public virtual partial bool Compact { get; set; }
-    public virtual partial bool Compact { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMenuElement.Compact"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMenuElement.Compact"); }
+    public virtual partial bool Compact { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "compact"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "compact", value); }
 }

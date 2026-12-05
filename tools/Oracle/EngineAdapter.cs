@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using OneRender;
 using OneRender.Image;
+using OneRender.Layout;
 using OneRender.Interaction;
 using OneRender.Painting;
 using RecursiveAI.OneEcma;
@@ -19,6 +20,7 @@ using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneWebRuntime.Host;
 using RecursiveAI.OneWebRuntime.Hosting;
 using RecursiveAI.OneWebRuntime.Html;
+using RecursiveAI.OneWebRuntime.Layout;
 using HostResolver = RecursiveAI.OneWebRuntime.Host.IResourceResolver;
 using HostRequest = RecursiveAI.OneWebRuntime.Host.ResourceRequest;
 using HostResponse = RecursiveAI.OneWebRuntime.Host.ResourceResponse;
@@ -49,6 +51,9 @@ public sealed class OwrEngineAdapter : IEngineAdapter
     /// <summary>How long one call may take before it gives up, covering script that never settles; the default is ten seconds.</summary>
     public TimeSpan CallTimeout { get; init; } = TimeSpan.FromSeconds(10);
 
+    /// <summary>The scroll bars layout reserves room for; Chrome for Testing runs without any, so layout comparisons use <see cref="ScrollbarMode.Hidden"/>. Default classic bars.</summary>
+    public ScrollbarMode Scrollbars { get; init; } = ScrollbarMode.Classic;
+
     /// <summary>Messages the page wrote to the console, in order, as <c>level: text</c>.</summary>
     public List<string> Console { get; } = [];
 
@@ -56,7 +61,7 @@ public sealed class OwrEngineAdapter : IEngineAdapter
     public async Task<IEnginePage> OpenPageAsync(PageSpec spec, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(spec);
-        var page = new OwrEnginePage(spec, CallTimeout, Console);
+        var page = new OwrEnginePage(spec, CallTimeout, Console, Scrollbars);
         await page.LoadAsync(cancellationToken).ConfigureAwait(false);
         return page;
     }
@@ -75,8 +80,19 @@ public sealed class OwrEnginePage : IEnginePage
     private ScriptingContext? _context;
     private MutableDocument? _document;
 
-    internal OwrEnginePage(PageSpec spec, TimeSpan timeout, List<string> console)
+    private readonly OneRenderLayoutFactory _layout;
+
+    internal OwrEnginePage(PageSpec spec, TimeSpan timeout, List<string> console, ScrollbarMode scrollbars)
     {
+        _layout = new OneRenderLayoutFactory
+        {
+            ViewportWidth = spec.Width,
+            ViewportHeight = spec.Height,
+            DevicePixelRatio = spec.DevicePixelRatio,
+            StylesheetBytes = LoadSync,
+            Fonts = FontProviders.CreateDefault(),
+            Scrollbars = scrollbars,
+        };
         _spec = spec;
         _timeout = timeout;
         _console = console;
@@ -93,6 +109,7 @@ public sealed class OwrEnginePage : IEnginePage
             Resolver = resolver,
             SynchronizationContext = _pump,
             Console = new ListConsole(_console),
+            Layout = _layout,
         };
         ResourceResponse? first = await _spec.Resources.ResolveAsync(_spec.PathAndQuery, cancellationToken).ConfigureAwait(false);
         if (first is null || first.Status >= 400)
@@ -201,27 +218,32 @@ public sealed class OwrEnginePage : IEnginePage
 
     // ---- input and captures, through onerender's interactive page over the document ----
 
-    private InteractivePage? _view;
     private double _inputTime;
 
-    // The page is made on first use, so a trace that only reads script state never pays for style and layout.
+    // The layout provider makes the page on first use, so a trace that only reads script state never pays for style and layout; the
+    // adapter then paints and feeds input through the same page the document's layout queries use.
     private InteractivePage View()
     {
-        if (_view is not null)
+        if (_layout.Current is null)
         {
-            return _view;
+            _ = Context.DocumentObject!.DocumentElement!.GetBoundingClientRect();
         }
-        var options = new HtmlPageOptions(FontProviders.CreateDefault())
-        {
-            ViewportWidth = _spec.Width,
-            ViewportHeight = _spec.Height,
-            DevicePixelRatio = _spec.DevicePixelRatio,
-            BaseUrl = OwrEngineAdapter.Origin + _spec.PathAndQuery,
-            StylesheetBytes = LoadSync,
-        };
-        _view = InteractivePage.Create(_document!, options);
-        return _view;
+        return _layout.Current!.Page;
     }
+
+    /// <summary>Runs <paramref name="steps"/> as a task on the page's event loop and returns what it returns: for tests and tools that drive the C# API of the page's document.</summary>
+    /// <typeparam name="T">The result type.</typeparam>
+    /// <param name="steps">The steps.</param>
+    public T RunOnLoop<T>(Func<T> steps)
+    {
+        ArgumentNullException.ThrowIfNull(steps);
+        T result = default!;
+        OnLoop(() => result = steps());
+        return result;
+    }
+
+    /// <summary>The page's document, the C# face of <c>document</c>.</summary>
+    public RecursiveAI.OneWebRuntime.Dom.Document Document => Context.DocumentObject!;
 
     // Style sheets are read while the page is built, which is a synchronous step; the oracle's resolvers answer from memory or disk.
     private byte[]? LoadSync(string url)
@@ -231,17 +253,16 @@ public sealed class OwrEnginePage : IEnginePage
         return r is { Status: < 400 } ? r.Body : null;
     }
 
+    // onerender raises the UI events itself, through OneHtml's dispatcher, at listeners on the document's own nodes: hit testing,
+    // hover and active state, focus, scrolling and the event sequence all come from the page.
     /// <inheritdoc/>
     public Task DispatchAsync(MouseInput input, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(input);
         OnLoop(() =>
         {
-            InteractivePage view = View();
             PointerAction action = input.Kind switch { MouseKind.Down => PointerAction.Down, MouseKind.Up => PointerAction.Up, _ => PointerAction.Move };
-            // The page does the user agent's side: hover, active, focus on press, scrolling. The events scripts see are delivered below
-            // to the document's own listeners, because the page does not reach listeners on the mutable document.
-            view.HandlePointer(new PointerInput
+            View().HandlePointer(new PointerInput
             {
                 Action = action,
                 X = input.X,
@@ -251,21 +272,6 @@ public sealed class OwrEnginePage : IEnginePage
                 Modifiers = (KeyModifiers)(int)input.Modifiers,
                 Time = _inputTime += 1,
             });
-            MutableNode target = view.MutableElementFromPoint(input.X, input.Y);
-            if (target.IsNull)
-            {
-                target = _document!.DocumentElement;
-            }
-            string[] types = input.Kind switch
-            {
-                MouseKind.Move => ["pointermove", "mousemove"],
-                MouseKind.Down => ["pointerdown", "mousedown"],
-                _ => input.ClickCount > 0 && input.Button == 0 ? ["pointerup", "mouseup", "click"] : ["pointerup", "mouseup"],
-            };
-            foreach (string type in types)
-            {
-                Deliver(target, type);
-            }
         });
         return Task.CompletedTask;
     }
@@ -274,17 +280,7 @@ public sealed class OwrEnginePage : IEnginePage
     public Task DispatchAsync(KeyInput input, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(input);
-        OnLoop(() =>
-        {
-            InteractivePage view = View();
-            view.HandleKey(new OneRender.Interaction.KeyInput { Down = input.Down, Key = input.Key, Code = input.Code, Modifiers = (KeyModifiers)(int)input.Modifiers });
-            MutableNode target = view.FocusedMutableNode;
-            if (target.IsNull)
-            {
-                target = _document!.DocumentElement.LastChild.IsNull ? _document.DocumentElement : _document.DocumentElement.LastChild;
-            }
-            Deliver(target, input.Down ? "keydown" : "keyup");
-        });
+        OnLoop(() => View().HandleKey(new OneRender.Interaction.KeyInput { Down = input.Down, Key = input.Key, Code = input.Code, Modifiers = (KeyModifiers)(int)input.Modifiers }));
         return Task.CompletedTask;
     }
 
@@ -292,28 +288,17 @@ public sealed class OwrEnginePage : IEnginePage
     public Task DispatchAsync(WheelInput input, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(input);
-        OnLoop(() =>
+        OnLoop(() => View().HandleWheel(new OneRender.Interaction.WheelInput
         {
-            InteractivePage view = View();
-            view.HandleWheel(new OneRender.Interaction.WheelInput
-            {
-                X = input.X,
-                Y = input.Y,
-                DeltaX = input.DeltaX,
-                DeltaY = input.DeltaY,
-                Modifiers = (KeyModifiers)(int)input.Modifiers,
-                Time = _inputTime += 1,
-            });
-            MutableNode target = view.MutableElementFromPoint(input.X, input.Y);
-            Deliver(target.IsNull ? _document!.DocumentElement : target, "wheel");
-        });
+            X = input.X,
+            Y = input.Y,
+            DeltaX = input.DeltaX,
+            DeltaY = input.DeltaY,
+            Modifiers = (KeyModifiers)(int)input.Modifiers,
+            Time = _inputTime += 1,
+        }));
         return Task.CompletedTask;
     }
-
-    // UI Events: these types bubble, can be canceled and cross shadow boundaries. Event objects here carry no coordinates or keys until
-    // the UI event interfaces are generated; script that reads them waits for those.
-    private void Deliver(MutableNode target, string type) =>
-        EventDispatcher.Dispatch(new EventTargetRef(target), new DomEvent(type, bubbles: true, cancelable: true, composed: true), _document!.EventHooks);
 
     /// <inheritdoc/>
     public Task<PixelBuffer> CaptureAsync(CancellationToken cancellationToken)

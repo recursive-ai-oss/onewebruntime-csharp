@@ -15,6 +15,9 @@ css-animations.idl
 css-properties-values-api.idl
 css-fonts-5.idl
 cssom-view.idl
+geometry.idl
+resize-observer.idl
+intersection-observer.idl
 url.idl
 encoding.idl
 streams.idl
@@ -27,3 +30,5 @@ requestidlecallback.idl
 webcrypto.idl
 webcrypto-modern-algos.idl
 webcrypto-secure-curves.idl
+fetch.idl
+websockets.idl

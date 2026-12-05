@@ -4,12 +4,13 @@
     <IsTestProject>true</IsTestProject>
     <RootNamespace>RecursiveAI.OneWebRuntime.Tests</RootNamespace>
     <!-- CA1707: test names use underscores. xUnit1051: the code under test is synchronous. -->
-    <NoWarn>$(NoWarn);CA1707;xUnit1051</NoWarn>
+    <NoWarn>$(NoWarn);CA1707;CA1861;xUnit1051</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime/RecursiveAI.OneWebRuntime.csproj" />
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.Layout/RecursiveAI.OneWebRuntime.Layout.csproj" />
   </ItemGroup>
 </Project>

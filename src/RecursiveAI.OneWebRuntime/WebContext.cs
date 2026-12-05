@@ -21,10 +21,15 @@ internal sealed class WebContext
     private readonly Queue<Action> _pending = new();
     private readonly bool _manual;
 
+    // The synchronization context of the thread that created the context: the loop thread of a host that has a context but no
+    // event loop object. Tasks queued from a pool thread (a finished read, a timer) must go back to it, not run where they were queued.
+    private readonly SynchronizationContext? _sync = SynchronizationContext.Current;
+
     /// <summary>Creates a context over an event loop (or none) for the given serialized origin.</summary>
     internal WebContext(IEventLoop? loop = null, string origin = "null", bool manual = false)
     {
         _manual = manual;
+        Origin = origin;
         Loop = loop;
         BlobUrls = new BlobUrlStore(origin);
     }
@@ -32,11 +37,33 @@ internal sealed class WebContext
     /// <summary>The event loop tasks go to, when the host has one.</summary>
     internal IEventLoop? Loop { get; }
 
+    /// <summary>The serialized origin of the settings object (<c>https://example.com</c>, or <c>null</c> for an opaque one).</summary>
+    internal string Origin { get; }
+
+    /// <summary>The base URL relative URLs resolve against (the document's URL, HTML "API base URL"); null when the environment has none, in which case only absolute URLs parse.</summary>
+    internal Uri? BaseUrl { get; init; }
+
+    /// <summary>Where every network request and WebSocket goes. Default: <see cref="Host.DenyAllResolver"/>.</summary>
+    internal Host.IResourceResolver Resolver { get; init; } = Host.DenyAllResolver.Instance;
+
+    /// <summary>The host's timer seam; null when the host has none (XMLHttpRequest timeouts and EventSource reconnection then do not fire).</summary>
+    internal Host.IScheduler? Scheduler { get; init; }
+
+    /// <summary>The host seams of the document, or null.</summary>
+    internal Host.WebHost? Seams { get; init; }
+
     /// <summary>The wall clock; the host's, or the system clock.</summary>
     internal Host.IClock Clock { get; init; } = Host.SystemClock.Instance;
 
     /// <summary>The blob URL store (File API §8.3).</summary>
     internal BlobUrlStore BlobUrls { get; }
+
+    /// <summary>The serialized origin of a URL (HTML "ASCII serialization of an origin"): <c>scheme://host[:port]</c> or <c>null</c> for an opaque origin.</summary>
+    internal static string OriginOf(Uri url)
+    {
+        ArgumentNullException.ThrowIfNull(url);
+        return Url.UrlParser.Parse(url.AbsoluteUri, null)?.SerializeOrigin() ?? "null";
+    }
 
     /// <summary>The current thread's context; a fallback one is created on first use.</summary>
     internal static WebContext Current => s_current ??= new WebContext();
@@ -67,7 +94,7 @@ internal sealed class WebContext
             return;
         }
 
-        SynchronizationContext? sync = SynchronizationContext.Current;
+        SynchronizationContext? sync = _sync ?? SynchronizationContext.Current;
         if (sync is not null)
         {
             sync.Post(static state => ((Action)state!)(), steps);
@@ -75,6 +102,87 @@ internal sealed class WebContext
         }
 
         steps();
+    }
+
+    /// <summary>
+    /// Continues on the event loop as a task of <paramref name="source"/>: the code after <c>await context.SwitchToLoopAsync()</c> runs inside
+    /// that task, on the loop thread with this context current, whatever thread the awaited host operation finished on. The continuation
+    /// is run by the task itself, not handed to the thread pool: a task that completes under a synchronization context would otherwise
+    /// resume its awaiters on a pool thread.
+    /// </summary>
+    internal LoopSwitch SwitchToLoopAsync(TaskSource source = TaskSource.Networking) => new(this, source);
+
+    /// <summary>The awaitable returned by <see cref="SwitchToLoopAsync"/>.</summary>
+    internal readonly struct LoopSwitch(WebContext context, TaskSource source) : System.Runtime.CompilerServices.ICriticalNotifyCompletion
+    {
+        /// <summary>Awaiter protocol: always false, the continuation is a queued task.</summary>
+        public bool IsCompleted => false;
+
+        /// <summary>Awaiter protocol.</summary>
+        public LoopSwitch GetAwaiter() => this;
+
+        /// <summary>Awaiter protocol.</summary>
+        public void GetResult()
+        {
+        }
+
+        /// <summary>Source compatibility with <c>await task.ConfigureAwait(false)</c>: the continuation never captures a context.</summary>
+        public LoopSwitch ConfigureAwait(bool continueOnCapturedContext) => this;
+
+        /// <inheritdoc />
+        public void OnCompleted(Action continuation)
+        {
+            WebContext c = context;
+            c.QueueTask(source, () =>
+            {
+                using (Enter(c))
+                {
+                    continuation();
+                }
+            });
+        }
+
+        /// <inheritdoc />
+        public void UnsafeOnCompleted(Action continuation) => OnCompleted(continuation);
+    }
+
+    /// <summary>
+    /// Reads one chunk and continues on the event loop. Stream state is touched only on the loop thread, so a loop that reads a body chunk by
+    /// chunk must come back to the loop after every read: an awaited task that completes under the loop's synchronization context resumes
+    /// its awaiter on a pool thread.
+    /// </summary>
+    internal LoopTask<Streams.ReadableStreamReadResult> ReadOnLoop(Streams.ReadableStreamDefaultReader reader) => new(this, reader.Read());
+
+    /// <summary>Awaits a task and resumes in a loop task (see <see cref="SwitchToLoopAsync"/>); the result or exception is the task's.</summary>
+    internal readonly struct LoopTask<T>(WebContext context, System.Threading.Tasks.Task<T> task) : System.Runtime.CompilerServices.ICriticalNotifyCompletion
+    {
+        /// <summary>Awaiter protocol: always false, the continuation is a queued task.</summary>
+        public bool IsCompleted => false;
+
+        /// <summary>Awaiter protocol.</summary>
+        public LoopTask<T> GetAwaiter() => this;
+
+        /// <summary>Awaiter protocol: the task's result, or its exception.</summary>
+        public T GetResult() => task.GetAwaiter().GetResult();
+
+        /// <summary>Source compatibility with <c>await task.ConfigureAwait(false)</c>.</summary>
+        public LoopTask<T> ConfigureAwait(bool continueOnCapturedContext) => this;
+
+        /// <inheritdoc />
+        public void OnCompleted(Action continuation)
+        {
+            WebContext c = context;
+            task.ConfigureAwait(false).GetAwaiter().UnsafeOnCompleted(() => c.QueueTask(TaskSource.Networking, () =>
+            {
+                using (Enter(c))
+                {
+                    continuation();
+                }
+            }));
+        }
+
+        /// <inheritdoc />
+        public void UnsafeOnCompleted(Action continuation) => OnCompleted(continuation);
     }
 
     /// <summary>Queues a microtask.</summary>

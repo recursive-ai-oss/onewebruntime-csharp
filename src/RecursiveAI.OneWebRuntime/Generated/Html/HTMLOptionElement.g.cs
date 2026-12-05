@@ -20,33 +20,27 @@ public partial class HTMLOptionElement : HTMLElement
 
     /// <summary>The IDL attribute <c>disabled</c>.</summary>
     public virtual partial bool Disabled { get; set; }
-    public virtual partial bool Disabled { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptionElement.Disabled"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptionElement.Disabled"); }
+    public virtual partial bool Disabled { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "disabled"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "disabled", value); }
 
     /// <summary>The IDL attribute <c>form</c> (read-only).</summary>
     public virtual partial HTMLFormElement? Form { get; }
-    public virtual partial HTMLFormElement? Form => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptionElement.Form");
 
     /// <summary>The IDL attribute <c>label</c>.</summary>
     public virtual partial string Label { get; set; }
-    public virtual partial string Label { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptionElement.Label"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptionElement.Label"); }
 
     /// <summary>The IDL attribute <c>defaultSelected</c>.</summary>
     public virtual partial bool DefaultSelected { get; set; }
-    public virtual partial bool DefaultSelected { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptionElement.DefaultSelected"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptionElement.DefaultSelected"); }
+    public virtual partial bool DefaultSelected { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "selected"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "selected", value); }
 
     /// <summary>The IDL attribute <c>selected</c>.</summary>
     public virtual partial bool Selected { get; set; }
-    public virtual partial bool Selected { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptionElement.Selected"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptionElement.Selected"); }
 
     /// <summary>The IDL attribute <c>value</c>.</summary>
     public virtual partial string Value { get; set; }
-    public virtual partial string Value { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptionElement.Value"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptionElement.Value"); }
 
     /// <summary>The IDL attribute <c>text</c>.</summary>
     public virtual partial string Text { get; set; }
-    public virtual partial string Text { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptionElement.Text"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptionElement.Text"); }
 
     /// <summary>The IDL attribute <c>index</c> (read-only).</summary>
     public virtual partial int Index { get; }
-    public virtual partial int Index => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptionElement.Index");
 }

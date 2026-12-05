@@ -211,6 +211,7 @@ internal sealed partial class CustomElementsHost
         {
             var inner = Core.AttachInternals(node);
             var made = new ElementInternals(this, inner, element);
+            element.FaceInternals = inner;
             _internals.Add(inner, made);
             return made;
         }

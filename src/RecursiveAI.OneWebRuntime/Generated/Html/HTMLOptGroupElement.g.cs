@@ -20,9 +20,9 @@ public partial class HTMLOptGroupElement : HTMLElement
 
     /// <summary>The IDL attribute <c>disabled</c>.</summary>
     public virtual partial bool Disabled { get; set; }
-    public virtual partial bool Disabled { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptGroupElement.Disabled"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptGroupElement.Disabled"); }
+    public virtual partial bool Disabled { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "disabled"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "disabled", value); }
 
     /// <summary>The IDL attribute <c>label</c>.</summary>
     public virtual partial string Label { get; set; }
-    public virtual partial string Label { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptGroupElement.Label"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptGroupElement.Label"); }
+    public virtual partial string Label { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "label"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "label", value); }
 }

@@ -20,17 +20,14 @@ public partial class HTMLProgressElement : HTMLElement
 
     /// <summary>The IDL attribute <c>value</c>.</summary>
     public virtual partial double Value { get; set; }
-    public virtual partial double Value { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLProgressElement.Value"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLProgressElement.Value"); }
 
     /// <summary>The IDL attribute <c>max</c>.</summary>
     public virtual partial double Max { get; set; }
-    public virtual partial double Max { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLProgressElement.Max"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLProgressElement.Max"); }
+    public virtual partial double Max { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetDouble(this, "max", 1.0, global::RecursiveAI.OneWebRuntime.Html.Limit.Positive); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetDouble(this, "max", value, global::RecursiveAI.OneWebRuntime.Html.Limit.Positive); }
 
     /// <summary>The IDL attribute <c>position</c> (read-only).</summary>
     public virtual partial double Position { get; }
-    public virtual partial double Position => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLProgressElement.Position");
 
     /// <summary>The IDL attribute <c>labels</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.NodeList Labels { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.NodeList Labels => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLProgressElement.Labels");
 }
