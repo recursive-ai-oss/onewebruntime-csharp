@@ -61,7 +61,7 @@ internal sealed class ByteView
                 break;
         }
 
-        throw new WebApiException(WebErrorKind.TypeError, member + ": the argument must be an ArrayBufferView over an ArrayBuffer");
+        throw WebErrors.TypeError(member + ": the argument must be an ArrayBufferView over an ArrayBuffer");
     }
 }
 
@@ -98,7 +98,7 @@ internal sealed class SizedQueue
     {
         if (double.IsNaN(size) || size < 0 || double.IsPositiveInfinity(size))
         {
-            throw new WebApiException(WebErrorKind.RangeError, "The chunk size must be a finite, non-negative number");
+            throw WebErrors.RangeError("The chunk size must be a finite, non-negative number");
         }
 
         _items.AddLast((value, size));
@@ -140,7 +140,7 @@ internal static class StreamOps
         double hwm = strategy.HighWaterMark.Value;
         if (double.IsNaN(hwm) || hwm < 0)
         {
-            throw new WebApiException(WebErrorKind.RangeError, "The highWaterMark must be a non-negative number");
+            throw WebErrors.RangeError("The highWaterMark must be a non-negative number");
         }
 
         return hwm;
@@ -168,7 +168,7 @@ internal static class StreamOps
     /// <summary>Unwraps a rejection reason into an exception for a faulted task.</summary>
     internal static Exception AsException(object? reason) => reason as Exception ?? new StreamRejectedException(reason);
 
-    internal static WebApiException TypeError(string message) => new(WebErrorKind.TypeError, message);
+    internal static Exception TypeError(string message) => WebErrors.TypeError(message);
 }
 
 /// <summary>Behaviour of <c>ReadableStream</c> (Streams Standard §4).</summary>
@@ -193,7 +193,7 @@ public partial class ReadableStream
         {
             if (strategy?.Size is not null)
             {
-                throw new WebApiException(WebErrorKind.RangeError, "ReadableStream: a byte stream does not take a size function");
+                throw WebErrors.RangeError("ReadableStream: a byte stream does not take a size function");
             }
 
             double hwm = StreamOps.ExtractHighWaterMark(strategy, 0);

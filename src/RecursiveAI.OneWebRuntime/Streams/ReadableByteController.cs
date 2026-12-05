@@ -193,7 +193,7 @@ public partial class ReadableByteStreamController : IReadableController
             PullIntoDescriptor first = c._pendingPullIntos[0];
             if (first.BytesFilled % first.ElementSize != 0)
             {
-                WebApiException e = StreamOps.TypeError("ReadableByteStreamController: the stream was closed with a partial element in the pending read");
+                Exception e = StreamOps.TypeError("ReadableByteStreamController: the stream was closed with a partial element in the pending read");
                 ErrorController(c, e);
                 throw e;
             }
@@ -447,7 +447,7 @@ public partial class ReadableByteStreamController : IReadableController
 
             if (c._closeRequested)
             {
-                WebApiException e = StreamOps.TypeError("ReadableByteStreamController: the stream was closed with a partial element pending");
+                Exception e = StreamOps.TypeError("ReadableByteStreamController: the stream was closed with a partial element pending");
                 ErrorController(c, e);
                 request.ErrorSteps(e);
                 return;
@@ -540,7 +540,7 @@ public partial class ReadableByteStreamController : IReadableController
 
             if (first.BytesFilled + bytesWritten > first.ByteLength)
             {
-                throw new WebApiException(WebErrorKind.RangeError, "ReadableStreamBYOBRequest.Respond: bytesWritten exceeds the view's length");
+                throw WebErrors.RangeError("ReadableStreamBYOBRequest.Respond: bytesWritten exceeds the view's length");
             }
         }
 
@@ -564,17 +564,17 @@ public partial class ReadableByteStreamController : IReadableController
 
         if (first.ByteOffset + first.BytesFilled != view.ByteOffset)
         {
-            throw new WebApiException(WebErrorKind.RangeError, "ReadableStreamBYOBRequest.RespondWithNewView: the view does not continue where the last fill ended");
+            throw WebErrors.RangeError("ReadableStreamBYOBRequest.RespondWithNewView: the view does not continue where the last fill ended");
         }
 
         if (first.BufferByteLength != view.Buffer.Length)
         {
-            throw new WebApiException(WebErrorKind.RangeError, "ReadableStreamBYOBRequest.RespondWithNewView: the view's buffer has a different length");
+            throw WebErrors.RangeError("ReadableStreamBYOBRequest.RespondWithNewView: the view's buffer has a different length");
         }
 
         if (first.BytesFilled + view.ByteLength > first.ByteLength)
         {
-            throw new WebApiException(WebErrorKind.RangeError, "ReadableStreamBYOBRequest.RespondWithNewView: the view is longer than the request");
+            throw WebErrors.RangeError("ReadableStreamBYOBRequest.RespondWithNewView: the view is longer than the request");
         }
 
         int viewByteLength = view.ByteLength;
@@ -656,7 +656,7 @@ public partial class ReadableByteStreamController : IReadableController
 
             if (source.AutoAllocateChunkSize.Value > int.MaxValue)
             {
-                throw new WebApiException(WebErrorKind.RangeError, "ReadableStream: autoAllocateChunkSize is too large");
+                throw WebErrors.RangeError("ReadableStream: autoAllocateChunkSize is too large");
             }
 
             autoAllocate = (int)source.AutoAllocateChunkSize.Value;
@@ -764,7 +764,7 @@ public partial class ReadableStreamBYOBRequest
 
         if (bytesWritten > int.MaxValue)
         {
-            throw new WebApiException(WebErrorKind.RangeError, "ReadableStreamBYOBRequest.Respond: bytesWritten is too large");
+            throw WebErrors.RangeError("ReadableStreamBYOBRequest.Respond: bytesWritten is too large");
         }
 
         ReadableByteStreamController c = _controller;

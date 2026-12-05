@@ -113,7 +113,7 @@ public partial class Blob
                         ms.Write(seg);
                         break;
                     default:
-                        throw new WebApiException(WebErrorKind.TypeError, "Blob: a blob part must be a string, a Blob or byte memory, not " + part.GetType().Name);
+                        throw WebErrors.TypeError("Blob: a blob part must be a string, a Blob or byte memory, not " + part.GetType().Name);
                 }
             }
         }

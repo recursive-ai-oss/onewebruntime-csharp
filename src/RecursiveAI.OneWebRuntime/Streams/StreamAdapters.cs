@@ -127,7 +127,7 @@ public static class StreamAdapters
     /// <paramref name="cancelOnDispose"/> is true and the stream has not finished, cancels the stream.
     /// </summary>
     /// <exception cref="ArgumentNullException"><paramref name="source"/> is null.</exception>
-    /// <exception cref="WebApiException">The stream is already locked (a TypeError).</exception>
+    /// <exception cref="ArgumentException">The stream is already locked (a TypeError).</exception>
     public static Stream ToStream(ReadableStream source, bool cancelOnDispose = true)
     {
         ArgumentNullException.ThrowIfNull(source);
@@ -222,7 +222,7 @@ public static class StreamAdapters
 
                     _reader.ReleaseLock();
                 }
-                catch (WebApiException)
+                catch (ArgumentException)
                 {
                     // The stream finished or was already released: nothing is left to undo.
                 }

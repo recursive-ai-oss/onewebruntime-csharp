@@ -76,7 +76,7 @@ internal static class Base64
         {
             if (data[i] > 0xFF)
             {
-                throw new WebApiException(WebErrorKind.DomException, "btoa: the string contains characters outside of the Latin1 range", "InvalidCharacterError");
+                throw WebErrors.Dom("btoa: the string contains characters outside of the Latin1 range", "InvalidCharacterError");
             }
 
             bytes[i] = (byte)data[i];
@@ -91,7 +91,7 @@ internal static class Base64
         byte[]? bytes = ForgivingDecode(data);
         if (bytes is null)
         {
-            throw new WebApiException(WebErrorKind.DomException, "atob: the string to be decoded is not correctly encoded", "InvalidCharacterError");
+            throw WebErrors.Dom("atob: the string to be decoded is not correctly encoded", "InvalidCharacterError");
         }
 
         return string.Create(bytes.Length, bytes, static (span, b) =>

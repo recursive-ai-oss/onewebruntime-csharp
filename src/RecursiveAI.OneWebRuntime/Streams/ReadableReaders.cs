@@ -84,7 +84,7 @@ public partial class ReadableStreamDefaultReader
         Stream = null;
         List<ReadRequest> requests = ReadRequests;
         ReadRequests = [];
-        WebApiException e = StreamOps.TypeError("ReadableStreamDefaultReader: the reader was released");
+        Exception e = StreamOps.TypeError("ReadableStreamDefaultReader: the reader was released");
         foreach (ReadRequest r in requests)
         {
             r.ErrorSteps(e);
@@ -104,7 +104,7 @@ public partial class ReadableStreamDefaultReader
 
     internal static void GenericRelease(ReadableStream stream, StreamPromise closed, out StreamPromise newClosed)
     {
-        WebApiException e = StreamOps.TypeError("The reader was released");
+        Exception e = StreamOps.TypeError("The reader was released");
         if (stream.State == ReadableState.Readable)
         {
             closed.Reject(e);
@@ -173,7 +173,7 @@ public partial class ReadableStreamBYOBReader
         {
             v = ByteView.From(view, "ReadableStreamBYOBReader.Read");
         }
-        catch (WebApiException e)
+        catch (ArgumentException e)
         {
             return Task.FromException<ReadableStreamReadResult>(e);
         }
@@ -196,7 +196,7 @@ public partial class ReadableStreamBYOBReader
 
         if (min > (ulong)(v.ByteLength / v.ElementSize))
         {
-            return Task.FromException<ReadableStreamReadResult>(new WebApiException(WebErrorKind.RangeError, "ReadableStreamBYOBReader.Read: options.min must not exceed the view's length"));
+            return Task.FromException<ReadableStreamReadResult>(WebErrors.RangeError("ReadableStreamBYOBReader.Read: options.min must not exceed the view's length"));
         }
 
         if (Stream is null)
@@ -227,7 +227,7 @@ public partial class ReadableStreamBYOBReader
         Stream = null;
         List<ReadIntoRequest> requests = ReadIntoRequests;
         ReadIntoRequests = [];
-        WebApiException e = StreamOps.TypeError("ReadableStreamBYOBReader: the reader was released");
+        Exception e = StreamOps.TypeError("ReadableStreamBYOBReader: the reader was released");
         foreach (ReadIntoRequest r in requests)
         {
             r.ErrorSteps(e);

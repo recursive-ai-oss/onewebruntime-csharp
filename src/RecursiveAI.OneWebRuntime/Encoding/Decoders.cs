@@ -86,7 +86,7 @@ internal abstract class EncodingDecoder
                 case Error:
                     if (fatal)
                     {
-                        throw new WebApiException(WebErrorKind.TypeError, "TextDecoder: the encoded data was not valid for this encoding");
+                        throw WebErrors.TypeError("TextDecoder: the encoded data was not valid for this encoding");
                     }
 
                     output.Append('\uFFFD');

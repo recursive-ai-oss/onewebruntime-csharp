@@ -76,7 +76,7 @@ public sealed class StreamsTests
         ReadableStream s = Counting(1);
         var r = new ReadableStreamDefaultReader(s);
         Assert.True(s.Locked);
-        Assert.Throws<WebApiException>(() => new ReadableStreamDefaultReader(s));
+        Assert.Throws<ArgumentException>(() => new ReadableStreamDefaultReader(s));
         var pending = r.Read();
         r.ReleaseLock();
         Assert.False(s.Locked);
