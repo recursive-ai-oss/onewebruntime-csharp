@@ -133,6 +133,9 @@ public sealed class ScriptingContext
     /// <summary>The document's mutable tree, when it has one.</summary>
     public MutableDocument? Document { get; }
 
+    /// <summary>The <c>Document</c> platform object of the tree, or null when there is none: the C# face of <c>document</c>, with the same identity script sees.</summary>
+    public Dom.Document? DocumentObject => Dom?.Wrap(Document!.Root) as Dom.Document;
+
     /// <summary>The DOM behaviour of the document (node objects, custom elements), or null when there is no document tree.</summary>
     internal Dom.DomHost? Dom { get; }
 

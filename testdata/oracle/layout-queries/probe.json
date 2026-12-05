@@ -1,0 +1,15 @@
+{
+  "name": "layout-queries",
+  "page": "index.html",
+  "viewport": { "width": 800, "height": 600, "dpr": 1 },
+  "ids": ["box", "frac", "rot", "scale", "outer", "mid", "leaf", "flow", "scroller", "content", "marker", "hidden", "fixed", "tall"],
+  "steps": [
+    { "op": "scrollTo", "target": "scroller", "left": 30, "top": 60 },
+    { "op": "scrollTo", "target": "scroller", "left": 9999, "top": 9999 },
+    { "op": "windowScrollTo", "left": 0, "top": 150 },
+    { "op": "scrollIntoView", "target": "marker", "block": "center", "inline": "center" },
+    { "op": "scrollIntoView", "target": "box", "block": "nearest", "inline": "nearest" },
+    { "op": "windowScrollBy", "left": 0, "top": 40 },
+    { "op": "scrollIntoView", "target": "leaf", "block": "end", "inline": "start" }
+  ]
+}
