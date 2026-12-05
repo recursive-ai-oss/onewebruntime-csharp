@@ -329,7 +329,7 @@ Revision `ffc4686d`, headless runner, local run (82 files in the directory, 117 
 
 Why the rest fails:
 
-- Layout does not follow `srcset`/`<picture>` (`current-pixel-density`, `sizes/*`, 20 + 95 subtests): OneRender sizes an `img` from its `src` attribute only.
+- `sizes/*` tests that need the laid-out width (`sizes="auto"`) and the broken-image box tests still fail; `current-pixel-density` needs re-measuring after the per-element source lookup.
 - SVG images have no natural size from the decoder (`naturalWidth-naturalHeight-width-height`, `image-decode-svg`, about 200 subtests).
 - `sizes="auto"` needs the laid-out width of a lazy image; `display: none` and lazy-loading `load`-never-fires tests need the lazy gate to consult layout visibility.
 - `drawImage` of an `img` into a canvas (the canvas host reads the image through the layout store; see canvas.md), `adoption.html` (second document with its own loader), `list-of-available-images-matching.https.html` (needs the server).

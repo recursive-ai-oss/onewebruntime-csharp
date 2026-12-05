@@ -376,6 +376,7 @@ internal sealed class ImageHost : MutationHooks
             var broken = new Request { State = RequestState.Broken };
             broken.Url = string.Empty;
             e.Current = broken;
+            Announce(e);
             if (mentioned)
             {
                 QueueEvent(e, broken, "error", delaying: false);
@@ -389,6 +390,7 @@ internal sealed class ImageHost : MutationHooks
         if (!restart && e.Pending is null && e.Current.Key == key && e.Current.State == RequestState.CompletelyAvailable)
         {
             e.Current.Density = density;
+            Announce(e);
             return; // the environment changed but the choice did not
         }
 
@@ -405,6 +407,7 @@ internal sealed class ImageHost : MutationHooks
             e.LazyRequest = null;
             var ready = new Request { Url = url, Key = key, State = RequestState.CompletelyAvailable, Image = known.Image, Density = density };
             e.Current = ready;
+            Announce(e);
             QueueEvent(e, ready, "load", delaying: false);
             return;
         }
@@ -679,9 +682,24 @@ internal sealed class ImageHost : MutationHooks
             _available[request.Key] = (request.Image, request.Density);
         }
 
+        if (request == e.Current)
+        {
+            Announce(e);
+        }
+
         _host.Loop?.NoteWork();
         SettleWaiters(request, ok);
         QueueEvent(e, request, ok ? "load" : "error", delaying: true);
+    }
+
+    // Tells a decoder that follows elements (layout) which image the element now shows, once it is available.
+    private void Announce(Entry e)
+    {
+        if (_decoder is IImageElementSink sink && !e.Node.IsStale)
+        {
+            bool available = e.Current.State == RequestState.CompletelyAvailable;
+            sink.ImageChanged(e.Node, available ? e.Current.Url : null, available && e.Current.Density > 0 ? e.Current.Density : 1);
+        }
     }
 
     private static void SettleWaiters(Request request, bool ok)

@@ -1,0 +1,101 @@
+using System;
+using System.Globalization;
+using OneHtml = RecursiveAI.OneHtml;
+using OneRender.Image;
+using OneRender.Painting;
+using OneRender.Style;
+using OneRender.Tree;
+using RecursiveAI.OneHtml.Mutation;
+
+namespace RecursiveAI.OneWebRuntime.Layout;
+
+/// <summary>
+/// The image source a layout page reads when its document runs scripts: the store's images, with the image each <c>img</c> element chose by its
+/// <c>srcset</c>, <c>sizes</c> and <c>&lt;picture&gt;</c> (HTML §4.8.4.3) answered through <see cref="IImageSource.TryGetElementSource"/>.
+/// </summary>
+/// <remarks>
+/// OneRender looks images up by address, so the density of the chosen candidate travels in the address (<c>url</c>, a separator, the density) and
+/// is divided out of the natural size here (HTML §4.8.4.3 "density-corrected natural width"). Event-loop thread only.
+/// </remarks>
+internal sealed class ElementImageSource(ImageStore store, OneRenderImageDecoder choices, MutableDocument document) : IImageSource, IResourceResolver
+{
+    private const char Separator = '\u0001';
+
+    public bool TryGetElementSource(OneHtml.Node element, out string address)
+    {
+        address = string.Empty;
+        try
+        {
+            WorkingSnapshot snapshot = document.Snapshot();
+            if (!ReferenceEquals(snapshot.Document, element.Document))
+            {
+                return false;
+            }
+
+            if (!choices.TryGetChoice(snapshot.ToMutable(element), out string url, out double density))
+            {
+                return false;
+            }
+
+            address = density == 1 ? url : url + Separator + density.ToString("R", CultureInfo.InvariantCulture);
+            return true;
+        }
+        catch (InvalidOperationException)
+        {
+            return false; // edits are pending: the page asks again after the next flush
+        }
+    }
+
+    public bool TryGetImage(string address, out ImageInfo image) => TryGetImage(address, false, out image);
+
+    public bool TryGetImage(string address, bool storedOrientation, out ImageInfo image)
+    {
+        (string url, double density) = Split(address);
+        if (!store.TryGetImage(url, storedOrientation, out image))
+        {
+            return false;
+        }
+
+        if (density != 1)
+        {
+            image = image with { Width = image.Width / density, Height = image.Height / density };
+        }
+
+        return true;
+    }
+
+    public bool TryGetNaturalSize(ReplacedKind kind, ReadOnlySpan<char> source, out double width, out double height)
+    {
+        (string url, double density) = Split(source.ToString());
+        if (!store.TryGetNaturalSize(kind, url, out width, out height))
+        {
+            return false;
+        }
+
+        if (density != 1 && kind == ReplacedKind.Image)
+        {
+            width /= density;
+            height /= density;
+        }
+
+        return true;
+    }
+
+    public bool TryGetDocument(string address, out string? html) => store.TryGetDocument(address, out html);
+
+    public bool TryGetNaturalRatio(ReplacedKind kind, ReadOnlySpan<char> source, out double ratio) =>
+        store.TryGetNaturalRatio(kind, Split(source.ToString()).Url, out ratio);
+
+    private static (string Url, double Density) Split(string address)
+    {
+        int cut = address.IndexOf(Separator, StringComparison.Ordinal);
+        if (cut < 0)
+        {
+            return (address, 1);
+        }
+
+        return double.TryParse(address.AsSpan(cut + 1), NumberStyles.Float, CultureInfo.InvariantCulture, out double d) && d > 0 && double.IsFinite(d)
+            ? (address[..cut], d)
+            : (address[..cut], 1);
+    }
+}

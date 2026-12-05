@@ -47,6 +47,13 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
     /// <summary>Where images and the natural sizes of replaced elements come from (<c>background-image</c>, <c>img</c>); paint with the same store as the image resolver. Default: no images.</summary>
     public OneRender.Image.ImageStore? Images { get; init; }
 
+    /// <summary>
+    /// The decoder the host gives <c>WebHost.ImageDecoder</c>, when it should also steer layout: an <c>img</c> is then sized and painted from the image its
+    /// <c>srcset</c>/<c>&lt;picture&gt;</c> choice names, and the document is laid out again when an image arrives late. It must be made over <see cref="Images"/>.
+    /// Default: layout reads each <c>img</c>'s <c>src</c> attribute.
+    /// </summary>
+    public OneRenderImageDecoder? ImageDecoder { get; init; }
+
     /// <summary>The fonts text is measured and drawn with. Default: the faces packaged with OneRender.</summary>
     public IFontProvider? Fonts { get; init; }
 
@@ -96,6 +103,7 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
             Created?.Invoke(adopted);
             return adopted;
         }
+        ElementImageSource? elementImages = Images is not null && ImageDecoder is { } decoder ? new ElementImageSource(Images, decoder, document) : null;
         var options = new HtmlPageOptions(fonts)
         {
             ViewportWidth = ViewportWidth,
@@ -104,10 +112,14 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
             BaseUrl = documentUrl.IsAbsoluteUri && documentUrl.Scheme != "about" ? documentUrl.AbsoluteUri : null,
             StylesheetBytes = StylesheetBytes,
             Scrollbars = Scrollbars,
-            Images = Images,
-            Replaced = Images,
+            Images = (OneRender.Painting.IImageSource?)elementImages ?? Images,
+            Replaced = (OneRender.Tree.IResourceResolver?)elementImages ?? Images,
         };
         var provider = new OneRenderLayoutProvider(InteractivePage.Create(document, options), Media, fonts);
+        if (ImageDecoder is { } choices)
+        {
+            choices.ChoicesChanged += provider.ImagesChanged;
+        }
         provider.ScreenOffsetX = ScreenOffsetX;
         provider.ScreenOffsetY = ScreenOffsetY;
         Current = provider;
@@ -219,9 +231,26 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     /// <inheritdoc/>
     public long Version => _version + (_page.HasPendingChanges ? 1 : 0);
 
+    private bool _imagesChanged;
+
+    // An element's chosen image changed or arrived: the next query (or rendering update) lays the document out again with it.
+    internal void ImagesChanged()
+    {
+        _imagesChanged = true;
+        Changed?.Invoke();
+    }
+
     // Commits the document's pending edits and lays them out, counting the change.
     private void Sync()
     {
+        if (_imagesChanged)
+        {
+            _imagesChanged = false;
+            _page.Flush();
+            _page.ImageAvailable();
+            _version++;
+        }
+
         if (_page.HasPendingChanges)
         {
             _version++;

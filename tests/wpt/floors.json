@@ -280,7 +280,7 @@
     },
     "html/semantics/embedded-content/the-img-element": {
       "filesFullyPassing": 48,
-      "subtestsPassed": 724
+      "subtestsPassed": 725
     },
     "html/semantics/forms": {
       "filesFullyPassing": 245,

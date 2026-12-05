@@ -194,4 +194,18 @@ public sealed class ImageTests
         WaitUntil(page, () => page.Console.Count >= 1);
         Assert.Equal("4 2", Log(page));
     }
+
+    [Fact]
+    public void Layout_follows_the_srcset_and_picture_choice()
+    {
+        // a.png is 4x2, b.png 8x4, c.png 16x8.
+        const string html = "<img id=x2 srcset=\"b.png 2x\">" +
+            "<img id=w srcset=\"a.png 400w, b.png 800w\" sizes=\"800px\">" +
+            "<picture><source type=\"image/png\" srcset=\"c.png\"><img id=pic src=a.png></picture>" +
+            "<img id=plain src=a.png>" +
+            "<script>window.onload = () => console.log([...document.images].map(i => i.id + ':' + i.offsetWidth + 'x' + i.offsetHeight).join(' '))</script>";
+        using HeadlessPage page = Open(Files(), html);
+        WaitUntil(page, () => page.Console.Count >= 1);
+        Assert.Equal("x2:4x2 w:8x4 pic:16x8 plain:4x2", Log(page));
+    }
 }

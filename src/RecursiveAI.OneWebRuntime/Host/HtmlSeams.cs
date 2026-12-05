@@ -51,6 +51,20 @@ public interface IImageSource
     Task Decode(HTMLImageElement image, CancellationToken cancellationToken);
 }
 
+/// <summary>
+/// Implemented by an <see cref="IImageDecoder"/> that also needs to know which image each <c>img</c> element shows, such as the layout, which sizes and
+/// paints the element from the chosen candidate of its <c>srcset</c> or <c>picture</c> instead of its <c>src</c>.
+/// </summary>
+/// <remarks>Called on the event-loop thread, when an element's current request becomes available or broken, or its density changes.</remarks>
+public interface IImageElementSink
+{
+    /// <summary>The current image of <paramref name="element"/> changed.</summary>
+    /// <param name="element">The <c>img</c> element.</param>
+    /// <param name="address">The absolute URL of the available image, or null when the element shows none (broken, or nothing to load).</param>
+    /// <param name="density">The pixel density of the chosen candidate (1 for <c>1x</c>, <c>src</c> and <c>w</c> candidates resolved to a density); the natural size is the decoded size divided by it.</param>
+    void ImageChanged(RecursiveAI.OneHtml.Mutation.MutableNode element, string? address, double density);
+}
+
 /// <summary>What a decoder reports about an image it accepted.</summary>
 /// <param name="Width">The intrinsic width in CSS pixels, 0 when the image has none (an SVG with no width).</param>
 /// <param name="Height">The intrinsic height in CSS pixels, 0 when the image has none.</param>

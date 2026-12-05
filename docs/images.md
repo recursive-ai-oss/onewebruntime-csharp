@@ -31,14 +31,14 @@ page wires it (`HeadlessOptions.LoadImages`, default true).
 
 ## Known gaps
 
-- OneRender sizes and paints an `img` from its `src` attribute only, so layout does not follow a `srcset` or `<picture>` choice (script sees
-  the right `currentSrc` and natural size).
 - A store answers a missed lookup forever, so a host whose store cannot read the bytes at layout time shows the image only after the next rebuild.
 - `blob:` URLs, `image-set()`, `referrerpolicy`, `fetchpriority` and `HTMLImageElement.x/y` are not handled yet.
-- Waiting on OneRender: per-element image address (so layout follows `srcset`/`<picture>`) and a late-arrival invalidate (an image decoded after layout asked the store).
 
-## Layout follows the choice (pending OneRender)
+## Layout follows the choice
 
-The element's chosen address and the late-arrival rebuild reach OneRender through the layout adapter only: `ImageHost` already knows the
-per-element `currentSrc` and calls the decoder when bytes arrive, so the adapter needs to answer the engine's per-element source lookup from
-that table and ask the live page to rebuild when an image becomes available. Nothing in the core changes.
+`OneRenderLayoutFactory.ImageDecoder` (the same `OneRenderImageDecoder` given to `WebHost.ImageDecoder`) makes the layout page read each `img` through
+OneRender's per-element source lookup (`IImageSource.TryGetElementSource`): the decoder implements `IImageElementSink`, `ImageHost` tells it which
+image an element shows when its request becomes available (address and density), and the page sizes and paints the element from that image, the
+density divided out of the natural size. When an element's image changes or arrives, the next layout query calls `InteractivePage.ImageAvailable()`,
+which lays the document out again and keeps scroll, focus and form state. A factory without `ImageDecoder`, or a host that supplies its own page
+(`ExistingPage`), reads `src` as before.
