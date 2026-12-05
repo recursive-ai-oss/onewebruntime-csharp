@@ -7,6 +7,11 @@ namespace RecursiveAI.OneWebRuntime.Generators.Tests;
 
 public sealed class ManifestTests
 {
+    private static readonly string[] s_expected1 = { "MyEl", "Late" };
+    private static readonly string[] s_expected2 = { "open", "_x", "go", "stat" };
+    private static readonly string[] s_expected3 = { "", "footer" };
+    private static readonly string[] s_expected4 = { "b", "a", "c" };
+
     private const string Sample = @"{
   ""schemaVersion"": ""1.0.0"",
   ""modules"": [
@@ -42,19 +47,19 @@ public sealed class ManifestTests
         Assert.Null(error);
         Assert.Equal("1.0.0", m.SchemaVersion);
         // Base is a plain class and is skipped; Late becomes an element through its custom-element-definition export.
-        Assert.Equal(new[] { "MyEl", "Late" }, m.Elements.Select(e => e.ClassName));
+        Assert.Equal(s_expected1, m.Elements.Select(e => e.ClassName));
         var el = m.Elements[0];
         Assert.Equal("my-el", el.TagName);
         Assert.Equal("Base", el.SuperclassName);
         Assert.Equal("open", el.Attributes.Single().Name);
-        Assert.Equal(new[] { "open", "_x", "go", "stat" }, el.Members.Select(x => x.Name));
+        Assert.Equal(s_expected2, el.Members.Select(x => x.Name));
         Assert.Equal("private", el.Members[1].Privacy);
         Assert.True(el.Members[2].Parameters.Single().Optional);
         Assert.Equal("void", el.Members[2].ReturnTypeText);
         Assert.True(el.Members[3].Static);
         Assert.Equal("my-open", el.Events.Single().Name);
         Assert.Equal("CustomEvent", el.Events[0].TypeText);
-        Assert.Equal(new[] { "", "footer" }, el.Slots.Select(s => s.Name));
+        Assert.Equal(s_expected3, el.Slots.Select(s => s.Name));
         Assert.Equal("base", el.CssParts.Single().Name);
         Assert.Equal("--my-color", el.CssProperties.Single().Name);
         Assert.Equal("my-late", m.Elements[1].TagName);
@@ -84,7 +89,7 @@ public sealed class ManifestTests
     public void The_json_reader_handles_escapes_order_and_hostile_depth()
     {
         var v = JsonReader.Parse("{\"b\":1,\"a\":\"x\\n\\u0041\\\"\",\"c\":[true,null,-1.5e2]}", out _)!;
-        Assert.Equal(new[] { "b", "a", "c" }, v.AsObject.Select(x => x.Key));
+        Assert.Equal(s_expected4, v.AsObject.Select(x => x.Key));
         Assert.Equal("x\nA\"", v["a"].AsString);
         Assert.True(v["c"].AsArray[0].IsTrue);
         Assert.Equal(-150, v["c"].AsArray[2].Number);

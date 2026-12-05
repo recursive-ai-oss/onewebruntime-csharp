@@ -63,6 +63,7 @@ public sealed class ProxyGenerator : IIncrementalGenerator
         public string? Namespace;
         public string? Facade;
         public string? Entries;
+        public bool Skip;
     }
 
     private static void Generate(SourceProductionContext spc, ImmutableArray<InputFile> inputs, string rootNamespace, ElementMemberSet members)
@@ -140,6 +141,7 @@ public sealed class ProxyGenerator : IIncrementalGenerator
                 string pkgJson = Mount + p.Name + "/package.json";
                 if (!hasPackageJson.Contains(p.Name)) texts[pkgJson] = "{\"name\":" + JsonString(p.Name) + "}";
                 options.TryGetValue(p.Name, out var opt);
+                if (opt != null && opt.Skip) continue;
                 var request = new PackageRequest { PackageJsonPath = pkgJson, Package = p.Name };
                 if (opt?.Entries != null)
                     foreach (string e in opt.Entries.Split(Seps.EntrySeparators, StringSplitOptions.RemoveEmptyEntries)) request.Entries.Add(e.Trim());
@@ -160,7 +162,7 @@ public sealed class ProxyGenerator : IIncrementalGenerator
         }
     }
 
-    /// <summary>The Options file: one line per package, tab-separated: name, namespace, facade, entries (empty fields keep the defaults).</summary>
+    /// <summary>The Options file: one line per package, tab-separated: name, namespace, facade, entries, generate (empty fields keep the defaults).</summary>
     private static Dictionary<string, PackageOptions> ReadOptions(IEnumerable<InputFile> files)
     {
         var map = new Dictionary<string, PackageOptions>(StringComparer.Ordinal);
@@ -172,7 +174,7 @@ public sealed class ProxyGenerator : IIncrementalGenerator
                 string[] c = line.Split('\t');
                 if (c[0].Length == 0) continue;
                 string? At(int i) => i < c.Length && c[i].Trim().Length > 0 ? c[i].Trim() : null;
-                map[c[0]] = new PackageOptions { Namespace = At(1), Facade = At(2), Entries = At(3) };
+                map[c[0]] = new PackageOptions { Namespace = At(1), Facade = At(2), Entries = At(3), Skip = string.Equals(At(4), "false", StringComparison.OrdinalIgnoreCase) };
             }
         return map;
     }

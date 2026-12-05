@@ -11,6 +11,15 @@ namespace RecursiveAI.OneWebRuntime.Generators.Tests;
 /// </summary>
 public sealed class SampleSurfaceTests
 {
+    private static readonly string[] s_expected1 = { "Default", "Prefix", "Suffix" };
+    private static readonly string[] s_expected2 = { "Base", "Prefix", "Label", "Suffix", "Caret", "Spinner" };
+    private static readonly string[] s_expected3 = { "Default", "Primary", "Success", "Neutral", "Warning", "Danger", "Text" };
+    private static readonly string[] s_expected4 = { "Small", "Medium", "Large" };
+    private static readonly string[] s_expected5 = { "Button", "Submit", "Reset" };
+    private static readonly string[] s_expected6 = { "SlBlur", "SlFocus", "SlInvalid" };
+    private static readonly string[] s_expected7 = { "Default", "Icon" };
+    private static readonly string[] s_expected8 = { "label", "options" };
+
     private static readonly Type SlButton = Type.GetType("Sample.Shoelace.SlButton, OneWebRuntime.Generators.Sample", true)!;
     private static readonly Type Counter = Type.GetType("Sample.Counter.OwrCounter, OneWebRuntime.Generators.Sample", true)!;
     private const BindingFlags Declared = BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly;
@@ -27,9 +36,9 @@ public sealed class SampleSurfaceTests
         Assert.Equal("@shoelace-style/shoelace", attr.NamedArguments.Single(n => n.MemberName == "Module").TypedValue.Value);
         Assert.Equal("sl-button", SlButton.GetField("Tag")!.GetRawConstantValue());
         var slots = SlButton.GetNestedType("Slots")!.GetFields().ToDictionary(f => f.Name, f => (string)f.GetRawConstantValue()!);
-        Assert.Equal(new[] { "Default", "Prefix", "Suffix" }, slots.Keys);
+        Assert.Equal(s_expected1, slots.Keys);
         Assert.Equal("", slots["Default"]);
-        Assert.Equal(new[] { "Base", "Prefix", "Label", "Suffix", "Caret", "Spinner" }, SlButton.GetNestedType("Parts")!.GetFields().Select(f => f.Name));
+        Assert.Equal(s_expected2, SlButton.GetNestedType("Parts")!.GetFields().Select(f => f.Name));
     }
 
     [Fact]
@@ -45,9 +54,9 @@ public sealed class SampleSurfaceTests
         Assert.Equal("Union`2 Button {get;set;}", props["Button"]);
         var variant = SlButton.GetProperty("Variant")!.PropertyType;
         Assert.True(variant.IsEnum);
-        Assert.Equal(new[] { "Default", "Primary", "Success", "Neutral", "Warning", "Danger", "Text" }, Enum.GetNames(variant));
-        Assert.Equal(new[] { "Small", "Medium", "Large" }, Enum.GetNames(SlButton.GetProperty("Size")!.PropertyType));
-        Assert.Equal(new[] { "Button", "Submit", "Reset" }, Enum.GetNames(SlButton.GetProperty("Type")!.PropertyType));
+        Assert.Equal(s_expected3, Enum.GetNames(variant));
+        Assert.Equal(s_expected4, Enum.GetNames(SlButton.GetProperty("Size")!.PropertyType));
+        Assert.Equal(s_expected5, Enum.GetNames(SlButton.GetProperty("Type")!.PropertyType));
         // The enum converts to and from the JavaScript strings.
         var js = variant.Assembly.GetType(variant.FullName + "Js")!;
         Assert.Equal("primary", js.GetMethod("ToJs")!.Invoke(null, new[] { Enum.Parse(variant, "Primary") }));
@@ -68,7 +77,7 @@ public sealed class SampleSurfaceTests
         Assert.True(focus.IsOptional);
         Assert.Equal("HTMLFormElement", SlButton.GetMethod("GetForm")!.ReturnType.Name);
         var events = SlButton.GetEvents(Declared).ToDictionary(e => e.Name, e => e.EventHandlerType!.GetGenericArguments().Single().Name);
-        Assert.Equal(new[] { "SlBlur", "SlFocus", "SlInvalid" }, events.Keys.OrderBy(k => k, StringComparer.Ordinal));
+        Assert.Equal(s_expected6, events.Keys.OrderBy(k => k, StringComparer.Ordinal));
         Assert.Equal("CustomEvent", events["SlBlur"]);
     }
 
@@ -111,7 +120,7 @@ public sealed class SampleSurfaceTests
         var ev = Counter.GetEvent("CounterChange")!;
         Assert.Equal("CustomEvent`1", ev.EventHandlerType!.GetGenericArguments()[0].Name);
         Assert.Equal("CounterChangeDetail", ev.EventHandlerType.GetGenericArguments()[0].GetGenericArguments()[0].Name);
-        Assert.Equal(new[] { "Default", "Icon" }, Counter.GetNestedType("Slots")!.GetFields().Select(f => f.Name));
+        Assert.Equal(s_expected7, Counter.GetNestedType("Slots")!.GetFields().Select(f => f.Name));
         Assert.Equal("--counter-color", Counter.GetNestedType("CssProperties")!.GetField("CounterColor")!.GetRawConstantValue());
     }
 
@@ -122,7 +131,7 @@ public sealed class SampleSurfaceTests
         Assert.True(facade.IsAbstract && facade.IsSealed);
         var create = facade.GetMethod("CreateCounter")!;
         Assert.Equal(Counter, create.ReturnType);
-        Assert.Equal(new[] { "label", "options" }, create.GetParameters().Select(p => p.Name));
+        Assert.Equal(s_expected8, create.GetParameters().Select(p => p.Name));
         Assert.True(create.GetParameters()[1].IsOptional);
     }
 }

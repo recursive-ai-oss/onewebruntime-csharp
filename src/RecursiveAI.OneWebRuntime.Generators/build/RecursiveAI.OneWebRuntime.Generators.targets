@@ -11,6 +11,7 @@
       ProxyNamespace   the C# namespace to emit into (default: <RootNamespace>.<PackageName in PascalCase>)
       ProxyFacade      the name of the static class that holds the package's exports
       ProxyEntries     the module specifiers to expose, separated by commas (default: the package name)
+      ProxyGenerate    false to resolve the package (and read its declarations for others) without writing proxies for it
 
     Set <JsGenerateProxies>false</JsGenerateProxies> to keep the packages and skip the proxies. See docs/proxies.md.
   -->
@@ -22,7 +23,7 @@
       <OwrNpmOutputDirectory>$([System.IO.Path]::GetFullPath('$(IntermediateOutputPath)owr-npm/', '$(MSBuildProjectDirectory)'))</OwrNpmOutputDirectory>
     </PropertyGroup>
     <ItemGroup>
-      <_OwrOptionLine Include="@(JsPackage->'%(Identity)%09%(ProxyNamespace)%09%(ProxyFacade)%09%(ProxyEntries)')" />
+      <_OwrOptionLine Include="@(JsPackage->'%(Identity)%09%(ProxyNamespace)%09%(ProxyFacade)%09%(ProxyEntries)%09%(ProxyGenerate)')" />
       <_OwrPackageJson Include="$(OwrNpmOutputDirectory)types/**/package.json" />
     </ItemGroup>
     <WriteLinesToFile File="$(OwrNpmOutputDirectory)proxy-options.tsv" Lines="@(_OwrOptionLine)" Overwrite="true" WriteOnlyWhenDifferent="true" />
