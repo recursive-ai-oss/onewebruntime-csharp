@@ -44,6 +44,8 @@ events. Of the 98 lines of the fixture only three kinds differ, all from how Chr
 - **Click count in the trace runner.** The trace op `click` with `count: 2` sends one press with a click count of 2 to Chrome; our run is two `Click` calls on the clock, which count 1 and 2 and fire `dblclick` as a browser does (the lines after the first click of the double click differ by that one extra click).
 - **A move before the secondary click.** The runner's `click` moves first; Chrome reports a `pointermove` even when the pointer is already there, our `PageInput.MoveTo` sends nothing for a pointer that has not moved.
 
+`offsetX` and `offsetY` are relative to the padding edge of the target; read after dispatch (a library that keeps the event for the next animation frame, as Chart.js does) they are still relative to the target, measured at the first read and kept, which was observed in Chrome 156 (CSSOM View's text says the page position then). `testdata/oracle/mouse-offset` is the trace; both engines report the same values.
+
 Coordinates follow what Chrome does for events of every origin (probed with a trace on Chrome 156): pointer events keep the fractions of the
 device position, except `click`, `auxclick` and `contextmenu`; `MouseEvent`, `WheelEvent` and `DragEvent` report whole CSS pixels rounded
 down (`-0.5` is `-1`), and so do `pageX`, `offsetX` and the like derived from them. The coordinate members are `double` for that reason;
@@ -70,11 +72,15 @@ gives each pen or finger of an action sequence the next id).
 of the contact, and the compatibility mouse events of a tap after `touchend`, as Chrome does; a canceled `touchstart` or `touchend` suppresses
 them. `InputBridge` only makes the platform `TouchEvent` of each one before any page listener runs, with `touches`, `targetTouches` and
 `changedTouches` built from the event's touch points (the identifier is the id of the pointer that carries the contact, which is what the
-renderer gives; Chrome counts touch identifiers up from 0). Page and screen positions follow from the viewport scroll and the window's place on
+renderer gives). Page and screen positions follow from the viewport scroll and the window's place on
 the screen; `radiusX/Y` and `force` come from the pointer event just before, because the renderer's touch points carry only an identifier and a
 position. `touch-action`, native touch order and `pointerrawupdate` are the renderer's. `Touch`, `TouchList` and `TouchEvent` exist in every
 document (as in Chrome); the `ontouch*` handler properties are always present, where Chrome has them only when a touch screen is present
 (deviation: `'ontouchstart' in window` is true).
+
+**Known differences from Chrome.** Touch identifiers are pointer ids (2, 3, 4 for the first three fingers of a session), where Chrome counts
+from 0; the tests follow the renderer until it changes. The order of `compositionupdate` and `beforeinput` in an IME update is the renderer's
+(UI Events §5.7); it has not been compared with a Chrome trace.
 
 **Passive listeners** (DOM §2.7): `wheel`, `touchstart` and `touchmove` listeners on the window, document or body are passive unless the page
 passes `{ passive: false }`; OneHtml keeps the flag three-valued (`ListenerOptions.Passive` is a nullable), so the renderer holds a wheel or touch

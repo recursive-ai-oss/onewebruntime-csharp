@@ -571,6 +571,7 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     public MutableNode ElementFromPoint(double x, double y)
     {
         Sync();
+        // Workaround: onerender. In 1.7.0-preview.8 InteractivePage.MutableElementFromPoint stops at a shadow host (it answers for the document).
         // The page's own elementFromPoint answers for the document, stopping at a shadow host; the platform retargets per root (CSSOM View §6.2),
         // so it needs the deepest topmost element as it is, which the page's list of hits starts with.
         var top = new MutableNode[1];

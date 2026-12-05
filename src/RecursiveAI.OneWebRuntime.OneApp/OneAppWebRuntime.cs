@@ -43,6 +43,12 @@ public sealed class OneAppWebRuntimeOptions
 
     /// <summary>The OneUI components offered to script as custom elements. Default: <see cref="Ui.ComponentRegistry.Default"/>.</summary>
     public Ui.ComponentRegistry? Components { get; init; }
+
+    /// <summary>
+    /// Draws canvas bitmaps for <c>getContext('2d')</c> and <c>OffscreenCanvas</c>. Default: a <see cref="OneImageCanvasHost"/>, so canvas scripts (charts)
+    /// run; <see cref="OneAppWebRuntime.PaintCanvases"/> puts the bitmaps into a captured frame.
+    /// </summary>
+    public ICanvasHost? Canvas { get; init; }
 }
 
 /// <summary>
@@ -68,6 +74,8 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
     private WebPage? _web;
     private IElementEvents? _events;
     private IResourceResolver? _resolver;
+    private ICanvasHost? _canvasHost;
+    private readonly Dictionary<HTMLCanvasElement, ICanvasSurface> _canvases = [];
     private bool _disposed;
 
     /// <summary>Creates the runtime for one window. Nothing is attached yet.</summary>
@@ -167,6 +175,7 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
             Clock = _options.Clock,
             Scheduler = _options.Scheduler,
             Console = _options.Console,
+            Canvas = CreateCanvasHost(),
             // Script changed the document outside input handling: re-sync the page and draw.
             Changed = () => _window?.Invalidate(),
         };
@@ -181,6 +190,88 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
 
         DefineComponents();
         return web;
+    }
+
+    private ICanvasHost CreateCanvasHost()
+    {
+        if (_canvasHost is { } made)
+        {
+            return made;
+        }
+
+        ICanvasHost host = _options.Canvas ?? new OneImageCanvasHost();
+        if (host is OneImageCanvasHost oneImage)
+        {
+            // Workaround: OneApp. The window's own image source does not answer IImageSource.TryGetCanvas, so the page paints no canvas content;
+            // the latest bitmap of each canvas is kept for PaintCanvases. Delete both when it does (then CanvasBitmaps serves the window).
+            oneImage.CanvasChanged += (canvas, surface) => _canvases[canvas] = surface;
+        }
+
+        return _canvasHost = host;
+    }
+
+    /// <summary>
+    /// Draws the latest bitmap of every connected canvas into its content box in a frame captured from the window, until the renderer paints canvas
+    /// content itself. Ignores the stacking order, clips and transforms of a canvas's ancestors. Event-loop thread only.
+    /// </summary>
+    /// <param name="frame">A frame of the window (<c>CaptureRasterized</c>).</param>
+    /// <param name="scale">The device pixel ratio the frame was captured at. Default 1.</param>
+    /// <returns>A new frame; <paramref name="frame"/> itself when no canvas has been drawn.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="frame"/> is null.</exception>
+    public CapturedFrame PaintCanvases(CapturedFrame frame, double scale = 1) // Workaround: OneApp (see the canvas host above)
+    {
+        ArgumentNullException.ThrowIfNull(frame);
+        if (_canvases.Count == 0)
+        {
+            return frame;
+        }
+
+        byte[] pixels = frame.Rgba.ToArray();
+        int width = frame.Width, height = frame.Height;
+        foreach ((HTMLCanvasElement canvas, ICanvasSurface surface) in _canvases)
+        {
+            if (!canvas.IsConnected || surface.Width == 0 || surface.Height == 0)
+            {
+                continue;
+            }
+
+            var r = canvas.GetBoundingClientRect();
+            double left = (r.Left + canvas.ClientLeft) * scale, top = (r.Top + canvas.ClientTop) * scale;
+            double boxWidth = canvas.ClientWidth * scale, boxHeight = canvas.ClientHeight * scale;
+            if (!(boxWidth > 0) || !(boxHeight > 0))
+            {
+                continue;
+            }
+
+            int x0 = Math.Max(0, (int)Math.Round(left)), y0 = Math.Max(0, (int)Math.Round(top));
+            int x1 = Math.Min(width, (int)Math.Round(left + boxWidth)), y1 = Math.Min(height, (int)Math.Round(top + boxHeight));
+            // The bitmap is read once; its size is the canvas's own, bounded by the host that made it.
+            byte[] src = new byte[checked(surface.Width * surface.Height * 4)];
+            surface.GetPixels(0, 0, surface.Width, surface.Height, src);
+            for (int y = y0; y < y1; y++)
+            {
+                int sy = Math.Clamp((int)((y + 0.5 - top) / boxHeight * surface.Height), 0, surface.Height - 1);
+                for (int x = x0; x < x1; x++)
+                {
+                    int sx = Math.Clamp((int)((x + 0.5 - left) / boxWidth * surface.Width), 0, surface.Width - 1);
+                    int s = ((sy * surface.Width) + sx) * 4, d = ((y * width) + x) * 4;
+                    int a = src[s + 3];
+                    if (a == 0)
+                    {
+                        continue;
+                    }
+
+                    for (int k = 0; k < 3; k++)
+                    {
+                        pixels[d + k] = (byte)(((src[s + k] * a) + (pixels[d + k] * (255 - a)) + 127) / 255);
+                    }
+
+                    pixels[d + 3] = (byte)(a + ((pixels[d + 3] * (255 - a)) + 127) / 255);
+                }
+            }
+        }
+
+        return new CapturedFrame(width, height, pixels, frame.Source + "+canvas");
     }
 
     /// <summary>

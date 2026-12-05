@@ -33,6 +33,8 @@ once, at its first drawing. The canvas's size comes from its `width` and `height
 A page a host made itself (`ExistingPage`, as in an OneApp window) has the host's own image source, which must answer `TryGetCanvas` from
 the same surfaces; until it does, the host composites canvas bitmaps into its captures itself.
 
+A OneApp window gets the same host: `OneAppWebRuntimeOptions.Canvas` (default an `OneImageCanvasHost`) is passed to `WebPageOptions.Canvas`, so canvas scripts run. The window does not draw the bitmaps either; `OneAppWebRuntime.PaintCanvases(frame, scale)` composites them into a frame from `AppWindow.CaptureRasterized` as a stopgap, until the window's image source answers `TryGetCanvas` (then `CanvasBitmaps` serves it as it does the headless page).
+
 ## Deviations and limits
 
 - `filter` is stored and serialized but not applied; `CanvasFilter` and layers (`beginLayer`/`endLayer`) do not exist.
