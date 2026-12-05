@@ -4,11 +4,13 @@ Counts per spec group namespace. Members are the generated members (attributes, 
 
 | Namespace | Interfaces | Dictionaries | Enums | Callbacks | Namespaces | Members | Stubs |
 |---|---|---|---|---|---|---|---|
-| RecursiveAI.OneWebRuntime.Dom | 40 | 11 | 2 | 3 | 0 | 703 | 408 |
+| RecursiveAI.OneWebRuntime.Dom | 40 | 11 | 2 | 3 | 0 | 703 | 231 |
 | RecursiveAI.OneWebRuntime.Encoding | 4 | 3 | 0 | 0 | 0 | 31 | 0 |
 | RecursiveAI.OneWebRuntime.Fetch | 5 | 1 | 1 | 0 | 0 | 59 | 22 |
 | RecursiveAI.OneWebRuntime.Files | 5 | 2 | 1 | 0 | 0 | 47 | 6 |
-| RecursiveAI.OneWebRuntime.Html | 162 | 51 | 34 | 9 | 0 | 1749 | 1249 |
+| RecursiveAI.OneWebRuntime.Html | 162 | 51 | 34 | 9 | 0 | 1753 | 1189 |
+| RecursiveAI.OneWebRuntime.IndexedDb | 12 | 6 | 4 | 0 | 0 | 136 | 83 |
+| RecursiveAI.OneWebRuntime.Storage | 1 | 1 | 0 | 0 | 0 | 5 | 3 |
 | RecursiveAI.OneWebRuntime.Streams | 13 | 11 | 2 | 12 | 0 | 112 | 0 |
 | RecursiveAI.OneWebRuntime.Url | 2 | 0 | 0 | 0 | 0 | 38 | 0 |
 

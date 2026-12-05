@@ -77,6 +77,10 @@ public partial class WorkerGlobalScope : global::RecursiveAI.OneWebRuntime.Dom.E
     public virtual partial bool CrossOriginIsolated { get; }
     public virtual partial bool CrossOriginIsolated => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.CrossOriginIsolated");
 
+    /// <summary>The IDL attribute <c>indexedDB</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.IndexedDb.IDBFactory IndexedDB { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.IndexedDb.IDBFactory IndexedDB => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.IndexedDB");
+
     /// <summary>The IDL operation <c>reportError</c>.</summary>
     public virtual partial void ReportError(object? e);
     public virtual partial void ReportError(object? e) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.ReportError");

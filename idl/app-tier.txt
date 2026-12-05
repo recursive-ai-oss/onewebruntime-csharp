@@ -2,6 +2,8 @@
 dom.idl
 html.idl
 webidl.idl
+IndexedDB.idl
+storage.idl
 url.idl
 encoding.idl
 streams.idl

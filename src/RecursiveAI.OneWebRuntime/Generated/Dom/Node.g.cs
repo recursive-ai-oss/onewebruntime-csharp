@@ -74,119 +74,90 @@ public partial class Node : EventTarget
 
     /// <summary>The IDL attribute <c>nodeType</c> (read-only).</summary>
     public virtual partial ushort NodeType { get; }
-    public virtual partial ushort NodeType => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Node.NodeType");
 
     /// <summary>The IDL attribute <c>nodeName</c> (read-only).</summary>
     public virtual partial string NodeName { get; }
-    public virtual partial string NodeName => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Node.NodeName");
 
     /// <summary>The IDL attribute <c>baseURI</c> (read-only).</summary>
     public virtual partial string BaseURI { get; }
-    public virtual partial string BaseURI => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Node.BaseURI");
 
     /// <summary>The IDL attribute <c>isConnected</c> (read-only).</summary>
     public virtual partial bool IsConnected { get; }
-    public virtual partial bool IsConnected => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Node.IsConnected");
 
     /// <summary>The IDL attribute <c>ownerDocument</c> (read-only).</summary>
     public virtual partial Document? OwnerDocument { get; }
-    public virtual partial Document? OwnerDocument => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Node.OwnerDocument");
 
     /// <summary>The IDL attribute <c>parentNode</c> (read-only).</summary>
     public virtual partial Node? ParentNode { get; }
-    public virtual partial Node? ParentNode => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Node.ParentNode");
 
     /// <summary>The IDL attribute <c>parentElement</c> (read-only).</summary>
     public virtual partial Element? ParentElement { get; }
-    public virtual partial Element? ParentElement => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Node.ParentElement");
 
     /// <summary>The IDL attribute <c>childNodes</c> (read-only).</summary>
     public virtual partial NodeList ChildNodes { get; }
-    public virtual partial NodeList ChildNodes => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Node.ChildNodes");
 
     /// <summary>The IDL attribute <c>firstChild</c> (read-only).</summary>
     public virtual partial Node? FirstChild { get; }
-    public virtual partial Node? FirstChild => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Node.FirstChild");
 
     /// <summary>The IDL attribute <c>lastChild</c> (read-only).</summary>
     public virtual partial Node? LastChild { get; }
-    public virtual partial Node? LastChild => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Node.LastChild");
 
     /// <summary>The IDL attribute <c>previousSibling</c> (read-only).</summary>
     public virtual partial Node? PreviousSibling { get; }
-    public virtual partial Node? PreviousSibling => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Node.PreviousSibling");
 
     /// <summary>The IDL attribute <c>nextSibling</c> (read-only).</summary>
     public virtual partial Node? NextSibling { get; }
-    public virtual partial Node? NextSibling => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Node.NextSibling");
 
     /// <summary>The IDL attribute <c>nodeValue</c>.</summary>
     public virtual partial string? NodeValue { get; set; }
-    public virtual partial string? NodeValue { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Node.NodeValue"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Node.NodeValue"); }
 
     /// <summary>The IDL attribute <c>textContent</c>.</summary>
     public virtual partial string? TextContent { get; set; }
-    public virtual partial string? TextContent { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Node.TextContent"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Node.TextContent"); }
 
     /// <summary>The IDL operation <c>getRootNode</c>.</summary>
     public virtual partial Node GetRootNode(GetRootNodeOptions? options);
-    public virtual partial Node GetRootNode(GetRootNodeOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Node.GetRootNode");
 
     /// <summary>The IDL operation <c>hasChildNodes</c>.</summary>
     public virtual partial bool HasChildNodes();
-    public virtual partial bool HasChildNodes() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Node.HasChildNodes");
 
     /// <summary>The IDL operation <c>normalize</c>.</summary>
     public virtual partial void Normalize();
-    public virtual partial void Normalize() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Node.Normalize");
 
     /// <summary>The IDL operation <c>cloneNode</c>.</summary>
     public virtual partial Node CloneNode(bool subtree);
-    public virtual partial Node CloneNode(bool subtree) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Node.CloneNode");
 
     /// <summary>The IDL operation <c>isEqualNode</c>.</summary>
     public virtual partial bool IsEqualNode(Node? otherNode);
-    public virtual partial bool IsEqualNode(Node? otherNode) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Node.IsEqualNode");
 
     /// <summary>The IDL operation <c>isSameNode</c>.</summary>
     public virtual partial bool IsSameNode(Node? otherNode);
-    public virtual partial bool IsSameNode(Node? otherNode) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Node.IsSameNode");
 
     /// <summary>The IDL operation <c>compareDocumentPosition</c>.</summary>
     public virtual partial ushort CompareDocumentPosition(Node other);
-    public virtual partial ushort CompareDocumentPosition(Node other) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Node.CompareDocumentPosition");
 
     /// <summary>The IDL operation <c>contains</c>.</summary>
     public virtual partial bool Contains(Node? other);
-    public virtual partial bool Contains(Node? other) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Node.Contains");
 
     /// <summary>The IDL operation <c>lookupPrefix</c>.</summary>
     public virtual partial string? LookupPrefix(string? @namespace);
-    public virtual partial string? LookupPrefix(string? @namespace) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Node.LookupPrefix");
 
     /// <summary>The IDL operation <c>lookupNamespaceURI</c>.</summary>
     public virtual partial string? LookupNamespaceURI(string? prefix);
-    public virtual partial string? LookupNamespaceURI(string? prefix) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Node.LookupNamespaceURI");
 
     /// <summary>The IDL operation <c>isDefaultNamespace</c>.</summary>
     public virtual partial bool IsDefaultNamespace(string? @namespace);
-    public virtual partial bool IsDefaultNamespace(string? @namespace) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Node.IsDefaultNamespace");
 
     /// <summary>The IDL operation <c>insertBefore</c>.</summary>
     public virtual partial Node InsertBefore(Node node, Node? child);
-    public virtual partial Node InsertBefore(Node node, Node? child) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Node.InsertBefore");
 
     /// <summary>The IDL operation <c>appendChild</c>.</summary>
     public virtual partial Node AppendChild(Node node);
-    public virtual partial Node AppendChild(Node node) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Node.AppendChild");
 
     /// <summary>The IDL operation <c>replaceChild</c>.</summary>
     public virtual partial Node ReplaceChild(Node node, Node child);
-    public virtual partial Node ReplaceChild(Node node, Node child) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Node.ReplaceChild");
 
     /// <summary>The IDL operation <c>removeChild</c>.</summary>
     public virtual partial Node RemoveChild(Node child);
-    public virtual partial Node RemoveChild(Node child) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Node.RemoveChild");
 
     /// <summary>Overload of <c>getRootNode</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public Node GetRootNode() => GetRootNode(default(GetRootNodeOptions?));

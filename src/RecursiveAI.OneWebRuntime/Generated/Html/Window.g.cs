@@ -48,7 +48,6 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
 
     /// <summary>The IDL attribute <c>customElements</c> (read-only).</summary>
     public virtual partial CustomElementRegistry CustomElements { get; }
-    public virtual partial CustomElementRegistry CustomElements => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.CustomElements");
 
     /// <summary>The IDL attribute <c>locationbar</c> (read-only).</summary>
     public virtual partial BarProp Locationbar { get; }
@@ -782,6 +781,10 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
     public virtual partial bool CrossOriginIsolated { get; }
     public virtual partial bool CrossOriginIsolated => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.CrossOriginIsolated");
 
+    /// <summary>The IDL attribute <c>indexedDB</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.IndexedDb.IDBFactory IndexedDB { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.IndexedDb.IDBFactory IndexedDB => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.IndexedDB");
+
     /// <summary>The IDL attribute <c>sessionStorage</c> (read-only).</summary>
     public virtual partial Storage SessionStorage { get; }
     public virtual partial Storage SessionStorage => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.SessionStorage");
@@ -848,7 +851,6 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
 
     /// <summary>The IDL operation <c>reportError</c>.</summary>
     public virtual partial void ReportError(object? e);
-    public virtual partial void ReportError(object? e) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.ReportError");
 
     /// <summary>The IDL operation <c>btoa</c>.</summary>
     public virtual partial string Btoa(string data);
@@ -858,26 +860,21 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
 
     /// <summary>The IDL operation <c>clearTimeout</c>.</summary>
     public virtual partial void ClearTimeout(int id);
-    public virtual partial void ClearTimeout(int id) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.ClearTimeout");
 
     /// <summary>The IDL operation <c>clearInterval</c>.</summary>
     public virtual partial void ClearInterval(int id);
-    public virtual partial void ClearInterval(int id) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.ClearInterval");
 
     /// <summary>The IDL operation <c>queueMicrotask</c>.</summary>
     public virtual partial void QueueMicrotask(global::RecursiveAI.OneWebRuntime.Dom.VoidFunction callback);
-    public virtual partial void QueueMicrotask(global::RecursiveAI.OneWebRuntime.Dom.VoidFunction callback) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.QueueMicrotask");
 
     /// <summary>The IDL operation <c>structuredClone</c>.</summary>
     public virtual partial object? StructuredClone(object? value, StructuredSerializeOptions? options);
 
     /// <summary>The IDL operation <c>requestAnimationFrame</c>.</summary>
     public virtual partial uint RequestAnimationFrame(FrameRequestCallback callback);
-    public virtual partial uint RequestAnimationFrame(FrameRequestCallback callback) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.RequestAnimationFrame");
 
     /// <summary>The IDL operation <c>cancelAnimationFrame</c>.</summary>
     public virtual partial void CancelAnimationFrame(uint handle);
-    public virtual partial void CancelAnimationFrame(uint handle) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.CancelAnimationFrame");
 
     /// <summary>Overload of <c>open</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public Window? Open() => Open("", "_blank", "");

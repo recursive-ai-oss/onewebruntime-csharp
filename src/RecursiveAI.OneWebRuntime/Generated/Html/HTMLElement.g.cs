@@ -637,7 +637,6 @@ public partial class HTMLElement : global::RecursiveAI.OneWebRuntime.Dom.Element
 
     /// <summary>The IDL attribute <c>dataset</c> (read-only).</summary>
     public virtual partial DOMStringMap Dataset { get; }
-    public virtual partial DOMStringMap Dataset => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLElement.Dataset");
 
     /// <summary>The IDL attribute <c>nonce</c>.</summary>
     public virtual partial string Nonce { get; set; }
@@ -657,7 +656,6 @@ public partial class HTMLElement : global::RecursiveAI.OneWebRuntime.Dom.Element
 
     /// <summary>The IDL operation <c>attachInternals</c>.</summary>
     public virtual partial ElementInternals AttachInternals();
-    public virtual partial ElementInternals AttachInternals() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLElement.AttachInternals");
 
     /// <summary>The IDL operation <c>showPopover</c>.</summary>
     public virtual partial void ShowPopover(ShowPopoverOptions? options);

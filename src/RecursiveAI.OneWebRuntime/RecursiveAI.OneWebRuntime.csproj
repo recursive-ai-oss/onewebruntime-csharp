@@ -12,6 +12,7 @@
   <ItemGroup>
     <PackageReference Include="RecursiveAI.OneHtml" />
     <PackageReference Include="RecursiveAI.OneEcma" />
+    <PackageReference Include="RecursiveAI.OneLite" />
   </ItemGroup>
 
   <ItemGroup>

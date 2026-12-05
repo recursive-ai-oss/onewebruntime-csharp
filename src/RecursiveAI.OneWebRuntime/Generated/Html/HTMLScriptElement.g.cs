@@ -20,19 +20,15 @@ public partial class HTMLScriptElement : HTMLElement
 
     /// <summary>The IDL attribute <c>type</c>.</summary>
     public virtual partial string Type { get; set; }
-    public virtual partial string Type { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.Type"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.Type"); }
 
     /// <summary>The IDL attribute <c>noModule</c>.</summary>
     public virtual partial bool NoModule { get; set; }
-    public virtual partial bool NoModule { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.NoModule"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.NoModule"); }
 
     /// <summary>The IDL attribute <c>async</c>.</summary>
     public virtual partial bool Async { get; set; }
-    public virtual partial bool Async { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.Async"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.Async"); }
 
     /// <summary>The IDL attribute <c>defer</c>.</summary>
     public virtual partial bool Defer { get; set; }
-    public virtual partial bool Defer { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.Defer"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.Defer"); }
 
     /// <summary>The IDL attribute <c>blocking</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.DOMTokenList Blocking { get; }
@@ -40,33 +36,25 @@ public partial class HTMLScriptElement : HTMLElement
 
     /// <summary>The IDL attribute <c>crossOrigin</c>.</summary>
     public virtual partial string? CrossOrigin { get; set; }
-    public virtual partial string? CrossOrigin { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.CrossOrigin"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.CrossOrigin"); }
 
     /// <summary>The IDL attribute <c>referrerPolicy</c>.</summary>
     public virtual partial string ReferrerPolicy { get; set; }
-    public virtual partial string ReferrerPolicy { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.ReferrerPolicy"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.ReferrerPolicy"); }
 
     /// <summary>The IDL attribute <c>integrity</c>.</summary>
     public virtual partial string Integrity { get; set; }
-    public virtual partial string Integrity { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.Integrity"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.Integrity"); }
 
     /// <summary>The IDL attribute <c>fetchPriority</c>.</summary>
     public virtual partial string FetchPriority { get; set; }
-    public virtual partial string FetchPriority { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.FetchPriority"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.FetchPriority"); }
 
     /// <summary>The IDL attribute <c>charset</c>.</summary>
     public virtual partial string Charset { get; set; }
-    public virtual partial string Charset { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.Charset"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.Charset"); }
 
     /// <summary>The IDL attribute <c>event</c>.</summary>
     public virtual partial string Event { get; set; }
-    public virtual partial string Event { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.Event"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.Event"); }
 
     /// <summary>The IDL attribute <c>htmlFor</c>.</summary>
     public virtual partial string HtmlFor { get; set; }
-    public virtual partial string HtmlFor { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.HtmlFor"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.HtmlFor"); }
 
     /// <summary>The IDL operation <c>supports</c> (static).</summary>
     public static partial bool Supports(string type);
-    public static partial bool Supports(string type) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.Supports");
 }

@@ -1,0 +1,157 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using RecursiveAI.OneWebRuntime.Host;
+
+namespace RecursiveAI.OneWebRuntime.Hosting;
+
+/// <summary>A text resource fetched through the resolver.</summary>
+/// <param name="Url">The final URL after redirects.</param>
+/// <param name="MimeEssence">The lower-cased <c>type/subtype</c> of the <c>Content-Type</c> header, or empty when there was none.</param>
+/// <param name="Text">The body decoded as UTF-8 without a byte order mark.</param>
+public sealed record FetchedText(Uri Url, string MimeEssence, string Text);
+
+/// <summary>Fetching script-like resources through <see cref="IResourceResolver"/> with the checks scripts and modules share.</summary>
+public static class ScriptFetcher
+{
+    /// <summary>The most bytes of one script or module body accepted; a bound on untrusted input.</summary>
+    public const int MaxBodyBytes = 64 * 1024 * 1024;
+
+    /// <summary>
+    /// Fetches <paramref name="request"/> and returns its body as text (Fetch "fetch", then the script fetch checks): the status must be
+    /// 2xx, the body at most <see cref="MaxBodyBytes"/>, and, when the request names integrity metadata, the bytes must match it.
+    /// </summary>
+    /// <param name="resolver">The host's resolver.</param>
+    /// <param name="request">The request; <see cref="ResourceRequest.Integrity"/> carries the metadata.</param>
+    /// <param name="cancellationToken">Cancels the fetch.</param>
+    /// <exception cref="ResourceResolverException">Network error, a status outside 2xx, a body over the limit or an integrity mismatch.</exception>
+    public static async ValueTask<FetchedText> FetchTextAsync(IResourceResolver resolver, ResourceRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(resolver);
+        ArgumentNullException.ThrowIfNull(request);
+        using ResourceResponse response = await resolver.FetchAsync(request, cancellationToken).ConfigureAwait(false);
+        if (response.Status is < 200 or > 299)
+        {
+            throw new ResourceResolverException("The request for " + request.Url + " failed with status " + response.Status + ".");
+        }
+        using var buffer = new MemoryStream();
+        byte[] chunk = new byte[16 * 1024];
+        int read;
+        while ((read = await response.Body.ReadAsync(chunk, cancellationToken).ConfigureAwait(false)) > 0)
+        {
+            if (buffer.Length + read > MaxBodyBytes)
+            {
+                throw new ResourceResolverException("The response for " + request.Url + " is larger than " + MaxBodyBytes + " bytes.");
+            }
+            buffer.Write(chunk, 0, read);
+        }
+        ReadOnlySpan<byte> bytes = buffer.GetBuffer().AsSpan(0, (int)buffer.Length);
+        if (request.Integrity.Length > 0 && !SubresourceIntegrity.Matches(request.Integrity, bytes))
+        {
+            throw new ResourceResolverException("The response for " + request.Url + " does not match its integrity metadata.");
+        }
+        if (bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF)
+        {
+            bytes = bytes[3..];
+        }
+        string text = new UTF8Encoding(false, false).GetString(bytes);
+        return new FetchedText(response.FinalUrl ?? request.Url, MimeEssence(response.Headers), text);
+    }
+
+    /// <summary>The lower-cased MIME essence of the <c>Content-Type</c> among <paramref name="headers"/>, or empty.</summary>
+    /// <param name="headers">Response headers.</param>
+    public static string MimeEssence(IReadOnlyList<KeyValuePair<string, string>> headers)
+    {
+        ArgumentNullException.ThrowIfNull(headers);
+        foreach (KeyValuePair<string, string> h in headers)
+        {
+            if (string.Equals(h.Key, "content-type", StringComparison.OrdinalIgnoreCase))
+            {
+                int semi = h.Value.IndexOf(';', StringComparison.Ordinal);
+                return (semi < 0 ? h.Value : h.Value[..semi]).Trim().ToLowerInvariant();
+            }
+        }
+        return "";
+    }
+
+    /// <summary>HTML "JavaScript MIME type" (MIME Sniffing): the essences a classic or module script may be served as.</summary>
+    /// <param name="essence">A lower-case <c>type/subtype</c>.</param>
+    public static bool IsJavaScriptMimeType(string essence)
+    {
+        ArgumentNullException.ThrowIfNull(essence);
+        return essence is "application/ecmascript" or "application/javascript" or "application/x-ecmascript" or "application/x-javascript"
+            or "text/ecmascript" or "text/javascript" or "text/javascript1.0" or "text/javascript1.1" or "text/javascript1.2"
+            or "text/javascript1.3" or "text/javascript1.4" or "text/javascript1.5" or "text/jscript" or "text/livescript"
+            or "text/x-ecmascript" or "text/x-javascript";
+    }
+
+    /// <summary>HTML "JSON MIME type": <c>application/json</c>, <c>text/json</c> or any <c>+json</c> subtype.</summary>
+    /// <param name="essence">A lower-case <c>type/subtype</c>.</param>
+    public static bool IsJsonMimeType(string essence)
+    {
+        ArgumentNullException.ThrowIfNull(essence);
+        return essence is "application/json" or "text/json" || (essence.EndsWith("+json", StringComparison.Ordinal) && essence.Contains('/', StringComparison.Ordinal));
+    }
+}
+
+/// <summary>Subresource Integrity (W3C SRI §3.3): matching bytes against <c>integrity</c> metadata.</summary>
+public static class SubresourceIntegrity
+{
+    /// <summary>
+    /// Whether <paramref name="body"/> matches <paramref name="metadata"/>: among the tokens whose algorithm is <c>sha256</c>,
+    /// <c>sha384</c> or <c>sha512</c>, only those of the strongest algorithm count, and one of them must equal the body's digest.
+    /// Metadata with no valid token always matches.
+    /// </summary>
+    /// <param name="metadata">Whitespace-separated <c>algorithm-base64</c> tokens, each with optional <c>?options</c>.</param>
+    /// <param name="body">The response bytes.</param>
+    public static bool Matches(string metadata, ReadOnlySpan<byte> body)
+    {
+        ArgumentNullException.ThrowIfNull(metadata);
+        var tokens = new List<(int Strength, string Hash)>();
+        int strongest = 0;
+        foreach (string token in metadata.Split([' ', '\t', '\n', '\r', '\f'], StringSplitOptions.RemoveEmptyEntries))
+        {
+            int dash = token.IndexOf('-', StringComparison.Ordinal);
+            if (dash <= 0)
+            {
+                continue;
+            }
+            int strength = token[..dash].ToLowerInvariant() switch { "sha256" => 1, "sha384" => 2, "sha512" => 3, _ => 0 };
+            if (strength == 0)
+            {
+                continue;
+            }
+            string hash = token[(dash + 1)..];
+            int q = hash.IndexOf('?', StringComparison.Ordinal);
+            if (q >= 0)
+            {
+                hash = hash[..q];
+            }
+            tokens.Add((strength, hash));
+            strongest = Math.Max(strongest, strength);
+        }
+        if (tokens.Count == 0)
+        {
+            return true;
+        }
+        string digest = Convert.ToBase64String(strongest switch
+        {
+            1 => SHA256.HashData(body),
+            2 => SHA384.HashData(body),
+            _ => SHA512.HashData(body),
+        });
+        foreach ((int strength, string hash) in tokens)
+        {
+            // base64url spellings are accepted too.
+            if (strength == strongest && (hash == digest || hash.Replace('-', '+').Replace('_', '/') == digest))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+}

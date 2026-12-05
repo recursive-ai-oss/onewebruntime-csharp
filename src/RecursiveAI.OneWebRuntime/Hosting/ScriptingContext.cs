@@ -1,0 +1,486 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using RecursiveAI.OneEcma;
+using RecursiveAI.OneHtml.Events;
+using RecursiveAI.OneHtml.Mutation;
+using RecursiveAI.OneWebRuntime.ConsoleApi;
+using RecursiveAI.OneWebRuntime.Host;
+using RecursiveAI.OneWebRuntime.Html;
+
+namespace RecursiveAI.OneWebRuntime.Hosting;
+
+/// <summary>
+/// Everything a document with script needs, created together when the document first gets script: the event loop, the script engine
+/// and its realm, the timers, the module loader and the console, and (when a mutable document is given) the script element behaviour.
+/// </summary>
+/// <remarks>
+/// <para>Threading: construct and use it on the thread of the host <see cref="SynchronizationContext"/>; that thread is the event-loop
+/// thread and the engine's thread.</para>
+/// <para>Globals installed in the realm: <c>window</c>, <c>self</c>, <c>setTimeout</c>, <c>setInterval</c>, <c>clearTimeout</c>,
+/// <c>clearInterval</c>, <c>queueMicrotask</c>, <c>requestAnimationFrame</c>, <c>cancelAnimationFrame</c>, <c>requestIdleCallback</c>,
+/// <c>cancelIdleCallback</c>, <c>reportError</c> and <c>console</c>. They are written by hand until the generated bindings for the
+/// <c>Window</c> and <c>console</c> interfaces replace them; the C# objects behind them are the permanent implementation.</para>
+/// </remarks>
+public sealed class ScriptingContext
+{
+    private readonly WebHost _host;
+    private readonly WebScriptHost _scriptHost;
+
+    /// <summary>Creates the script environment of a document.</summary>
+    /// <param name="host">The host seams. <see cref="WebHost.SynchronizationContext"/> (or the current context) is the loop's thread;
+    /// <see cref="WebHost.Scheduler"/> defaults to <see cref="SystemScheduler"/>.</param>
+    /// <param name="documentUrl">The document's URL: the base of relative script URLs.</param>
+    /// <param name="document">The document's mutable tree, or null for a script environment with no DOM (script element behaviour is then off).</param>
+    public ScriptingContext(WebHost host, Uri documentUrl, MutableDocument? document = null)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        ArgumentNullException.ThrowIfNull(documentUrl);
+        _host = host;
+        SynchronizationContext context = host.SynchronizationContext
+            ?? SynchronizationContext.Current
+            ?? throw new InvalidOperationException("A document with script needs a SynchronizationContext: set WebHost.SynchronizationContext or create the environment on a thread that has one.");
+        IScheduler scheduler = host.Scheduler ?? new SystemScheduler(host.Clock);
+        Loop = new HtmlEventLoop(context, host.Console);
+        GlobalEventTarget = new WindowTarget();
+        WindowObject = new Window(this);
+        Loop.GlobalTarget = GlobalEventTarget;
+        Document = document;
+        if (document is not null)
+        {
+            Dom = new Dom.DomHost(document, host);
+            Dom.AttachLoop(Loop, () => _scriptDepth == 0);
+        }
+        Modules = new WebModuleLoader(host.Resolver, Loop, documentUrl);
+        _scriptHost = new WebScriptHost(host, Loop, Modules);
+        Engine = new ScriptEngine(new ScriptEngineOptions { Host = _scriptHost, ThrowOnUnhandledRejection = false });
+        Modules.Engine = Engine;
+        Realm = new WebRealm(Engine.MainRealm, Exposure.Window, host, this);
+        Loop.AttachEngine(Engine);
+        Bridge = new TaskPromiseBridge(Loop);
+        Timers = new TimerService(Loop, scheduler);
+        Frames = new AnimationFrameService(Loop, scheduler);
+        Idle = new IdleCallbackService(Loop, host.Clock, scheduler);
+        Console = new WebConsole(host.Console, host.Clock);
+        InstallConsoleHooks();
+        _scriptHost.PrintSink = text => Console.Log(text);
+        InstallGlobals();
+        if (document is not null)
+        {
+            Loop.AddCommitParticipant(new DocumentCommitParticipant(document));
+            document.EventWindow = GlobalEventTarget;
+            document.EventHooks = new LoopEventHooks(Loop);
+            document.MutationObserverMicrotaskRequested = () => Loop.QueueMicrotask(document.NotifyMutationObservers);
+            document.MutationObserverExceptionReporter = e => Loop.ReportException(ErrorReport.FromException(e));
+            Scripts = new ScriptElements(this, document);
+        }
+    }
+
+    /// <summary>The document's event loop.</summary>
+    public HtmlEventLoop Loop { get; }
+
+    /// <summary>The global object's OneHtml event target (<c>window</c>): <c>error</c> and rejection events fire at it.</summary>
+    public HostEventTarget GlobalEventTarget { get; }
+
+    /// <summary>The <c>Window</c> platform object of the document: timers, microtasks, animation frames and error reporting.</summary>
+    public Window WindowObject { get; }
+
+    /// <summary>The script engine of the document.</summary>
+    public ScriptEngine Engine { get; }
+
+    /// <summary>The document's realm.</summary>
+    public WebRealm Realm { get; }
+
+    /// <summary>The document's mutable tree, when it has one.</summary>
+    public MutableDocument? Document { get; }
+
+    /// <summary>The DOM behaviour of the document (node objects, custom elements), or null when there is no document tree.</summary>
+    internal Dom.DomHost? Dom { get; }
+
+    /// <summary>The module loader: import maps, module map, fetching.</summary>
+    public WebModuleLoader Modules { get; }
+
+    /// <summary>The Task and promise bridge on this loop.</summary>
+    public TaskPromiseBridge Bridge { get; }
+
+    /// <summary><c>setTimeout</c> and friends.</summary>
+    public TimerService Timers { get; }
+
+    /// <summary><c>requestAnimationFrame</c>.</summary>
+    public AnimationFrameService Frames { get; }
+
+    /// <summary><c>requestIdleCallback</c>.</summary>
+    public IdleCallbackService Idle { get; }
+
+    /// <summary>The <c>console</c> namespace.</summary>
+    public WebConsole Console { get; }
+
+    /// <summary>Script element behaviour (prepare and execute the script element), or null when there is no document tree.</summary>
+    public ScriptElements? Scripts { get; }
+
+    /// <summary>
+    /// Runs a classic script (HTML "run a classic script"): evaluates <paramref name="source"/> in the realm. A script that throws is
+    /// reported (HTML "report an exception") rather than thrown; promise jobs it queued run before the call returns.
+    /// </summary>
+    /// <param name="source">The script text.</param>
+    /// <param name="name">The script's URL or a name for stack traces; relative <c>import()</c> in it resolves against this when it is a URL.</param>
+    /// <returns>True when the script completed normally.</returns>
+    public bool RunClassicScript(string source, string name)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(name);
+        try
+        {
+            Enter(() => Realm.Js.Evaluate(source, name));
+            return true;
+        }
+        catch (Exception e) when (e is JsException or JsLimitException)
+        {
+            Loop.ReportException(ErrorReport.FromException(e));
+            return false;
+        }
+    }
+
+    private int _scriptDepth;
+
+    /// <summary>
+    /// Runs C# code that enters script and, when the outermost such entry returns, performs a microtask checkpoint (HTML "clean up after
+    /// running script": when the JavaScript execution context stack is empty). Nested entries, such as a script inserted by a script, leave
+    /// the checkpoint to the outer one.
+    /// </summary>
+    /// <typeparam name="T">The result type.</typeparam>
+    /// <param name="entry">The call into the engine.</param>
+    internal T Enter<T>(Func<T> entry)
+    {
+        _scriptDepth++;
+        try
+        {
+            return entry();
+        }
+        finally
+        {
+            if (--_scriptDepth == 0)
+            {
+                Loop.Microtasks.PerformCheckpoint();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Fetches, links and evaluates the module script at <paramref name="url"/> and everything it imports (HTML "fetch a module script
+    /// graph", then "run a module script"), skipping the import map for the entry as the specification does.
+    /// </summary>
+    /// <param name="url">The module's absolute URL.</param>
+    /// <param name="options">Integrity and <c>crossorigin</c> of the entry fetch.</param>
+    /// <returns>A task for the module namespace object, completing on the loop; it faults when a fetch or the evaluation fails.</returns>
+    public Task<JsValue> ImportModuleAsync(Uri url, ModuleFetchOptions? options = null)
+    {
+        ArgumentNullException.ThrowIfNull(url);
+        if (options is not null)
+        {
+            Modules.SetEntryOptions(url, options);
+        }
+        JsValue promise = Enter(() => Engine.ImportModule(url.AbsoluteUri));
+        return Bridge.ToTask(Realm, promise);
+    }
+
+    /// <summary>Starts an inline or fetched entry module by id and returns the engine's promise for its namespace.</summary>
+    internal JsValue StartModule(string id) => Enter(() => Engine.ImportModule(id));
+
+    // ---- console and globals ----
+
+    private void InstallConsoleHooks()
+    {
+        JsRealm js = Realm.Js;
+        Console.ToText = v => v switch
+        {
+            JsValue j => j.IsString ? j.AsString : js.ToDisplayString(j),
+            _ => WebConsole.DefaultText(v),
+        };
+        Console.InspectValue = v => v is JsValue j ? Inspect(js, j, 0, true) : WebConsole.DefaultText(v);
+        Console.StackProvider = () => js.CaptureStack().Text;
+    }
+
+    private static string Inspect(JsRealm js, JsValue v, int depth, bool top)
+    {
+        if (v.IsString)
+        {
+            return top ? v.AsString : "'" + v.AsString + "'";
+        }
+        if (!v.IsObject)
+        {
+            return js.ToDisplayString(v);
+        }
+        JsObject o = v.AsObject!;
+        if (JsRealm.IsCallable(v))
+        {
+            JsValue name = js.Get(o, "name");
+            return "[Function: " + (name.IsString && name.AsString.Length > 0 ? name.AsString : "(anonymous)") + "]";
+        }
+        JsValue stack = js.Get(o, "stack");
+        if (stack.IsString && js.Has(o, "message"))
+        {
+            return stack.AsString;
+        }
+        if (depth >= 3)
+        {
+            return js.IsArray(v) ? "[Array]" : "[Object]";
+        }
+        var sb = new StringBuilder();
+        int count = 0;
+        if (js.IsArray(v))
+        {
+            sb.Append("[ ");
+            double length = js.ToNumber(js.Get(o, "length"));
+            for (int i = 0; i < length && i < 100; i++)
+            {
+                if (i > 0)
+                {
+                    sb.Append(", ");
+                }
+                sb.Append(Inspect(js, js.Get(o, i.ToString(System.Globalization.CultureInfo.InvariantCulture)), depth + 1, false));
+            }
+            if (length > 100)
+            {
+                sb.Append(", ... ").Append((length - 100).ToString(System.Globalization.CultureInfo.InvariantCulture)).Append(" more items");
+            }
+            sb.Append(length == 0 ? "]" : " ]");
+            return length == 0 ? "[]" : sb.ToString();
+        }
+        sb.Append("{ ");
+        foreach (JsValue key in js.OwnKeys(o))
+        {
+            if (count++ >= 100)
+            {
+                sb.Append(", ...");
+                break;
+            }
+            if (count > 1)
+            {
+                sb.Append(", ");
+            }
+            string name = js.ToDisplayString(key);
+            sb.Append(name).Append(": ").Append(Inspect(js, js.Get(o, key), depth + 1, false));
+        }
+        return count == 0 ? "{}" : sb.Append(" }").ToString();
+    }
+
+    private static object? ToConsoleArg(JsValue v)
+    {
+        if (v.IsString)
+        {
+            return v.AsString;
+        }
+        if (v.IsNumber)
+        {
+            return v.AsNumber;
+        }
+        if (v.IsBoolean)
+        {
+            return v.AsBoolean;
+        }
+        return v.IsNull ? null : v;
+    }
+
+    private static object?[] ConsoleArgs(ReadOnlySpan<JsValue> args, int from = 0)
+    {
+        var list = new object?[Math.Max(0, args.Length - from)];
+        for (int i = from; i < args.Length; i++)
+        {
+            list[i - from] = ToConsoleArg(args[i]);
+        }
+        return list;
+    }
+
+    private void InstallGlobals()
+    {
+        JsRealm js = Realm.Js;
+        JsObject global = js.Global;
+        JsValue globalValue = JsValue.FromObject(global);
+        js.DefineData(global, "window", globalValue, JsAttributes.Method);
+        js.DefineData(global, "self", globalValue, JsAttributes.Method);
+
+        void Fn(string name, int length, HostFunction f) => js.DefineData(global, name, JsValue.FromObject(js.NewFunction(name, length, f)), JsAttributes.Method);
+
+        Action Callback(JsValue handler, ReadOnlySpan<JsValue> extra)
+        {
+            JsValue[] saved = extra.ToArray();
+            if (JsRealm.IsCallable(handler))
+            {
+                return () => js.Call(handler, globalValue, saved);
+            }
+            // A string handler is compiled as a script (HTML §8.6 step "if handler is a string": run as a classic script).
+            string text = js.ToDisplayString(handler);
+            return () => js.Evaluate(text, "timer handler");
+        }
+
+        Fn("setTimeout", 1, (_, a) => JsValue.FromNumber(Timers.SetTimeout(Callback(a.Length > 0 ? a[0] : default, a.Length > 2 ? a[2..] : []), a.Length > 1 ? js.ToNumber(a[1]) : 0)));
+        Fn("setInterval", 1, (_, a) => JsValue.FromNumber(Timers.SetInterval(Callback(a.Length > 0 ? a[0] : default, a.Length > 2 ? a[2..] : []), a.Length > 1 ? js.ToNumber(a[1]) : 0)));
+        Fn("clearTimeout", 1, (_, a) => ClearTimer(js, a));
+        Fn("clearInterval", 1, (_, a) => ClearTimer(js, a));
+        Fn("queueMicrotask", 1, (_, a) =>
+        {
+            JsValue cb = a.Length > 0 ? a[0] : default;
+            if (!JsRealm.IsCallable(cb))
+            {
+                throw js.NewException("TypeError", "Failed to execute 'queueMicrotask' on 'Window': parameter 1 is not of type 'Function'.");
+            }
+            Loop.QueueMicrotask(() => js.Call(cb, JsValue.Undefined));
+            return JsValue.Undefined;
+        });
+        Fn("requestAnimationFrame", 1, (_, a) =>
+        {
+            JsValue cb = a.Length > 0 ? a[0] : default;
+            if (!JsRealm.IsCallable(cb))
+            {
+                throw js.NewException("TypeError", "Failed to execute 'requestAnimationFrame' on 'Window': The callback provided as parameter 1 is not a function.");
+            }
+            return JsValue.FromNumber(Frames.Request(ts => js.Call(cb, globalValue, JsValue.FromNumber(ts))));
+        });
+        Fn("cancelAnimationFrame", 1, (_, a) =>
+        {
+            Frames.Cancel(a.Length > 0 ? (int)js.ToNumber(a[0]) : 0);
+            return JsValue.Undefined;
+        });
+        Fn("requestIdleCallback", 1, (_, a) =>
+        {
+            JsValue cb = a.Length > 0 ? a[0] : default;
+            if (!JsRealm.IsCallable(cb))
+            {
+                throw js.NewException("TypeError", "Failed to execute 'requestIdleCallback' on 'Window': The callback provided as parameter 1 is not a function.");
+            }
+            double timeout = 0;
+            if (a.Length > 1 && a[1].IsObject)
+            {
+                JsValue t = js.Get(a[1].AsObject!, "timeout");
+                timeout = t.IsUndefined ? 0 : js.ToNumber(t);
+            }
+            return JsValue.FromNumber(Idle.Request(deadline =>
+            {
+                JsObject d = js.NewObject();
+                js.DefineData(d, "didTimeout", JsValue.FromBoolean(deadline.DidTimeout));
+                js.DefineData(d, "timeRemaining", JsValue.FromObject(js.NewFunction("timeRemaining", 0, (_, _) => JsValue.FromNumber(deadline.TimeRemaining()))));
+                js.Call(cb, globalValue, JsValue.FromObject(d));
+            }, timeout));
+        });
+        Fn("cancelIdleCallback", 1, (_, a) =>
+        {
+            Idle.Cancel(a.Length > 0 ? (int)js.ToNumber(a[0]) : 0);
+            return JsValue.Undefined;
+        });
+        Fn("reportError", 1, (_, a) =>
+        {
+            JsValue e = a.Length > 0 ? a[0] : default;
+            Loop.ReportException(new ErrorReport(js.ToDisplayString(e)) { Value = e, Stack = e.IsObject && js.Get(e.AsObject!, "stack") is { IsString: true } s ? s.AsString : null });
+            return JsValue.Undefined;
+        });
+
+        JsObject console = js.NewObject();
+        void Method(string name, Action<object?[]> body) => js.DefineData(console, name, JsValue.FromObject(js.NewFunction(name, 0, (_, a) =>
+        {
+            body(ConsoleArgs(a));
+            return JsValue.Undefined;
+        })), JsAttributes.All);
+        Method("log", Console.Log);
+        Method("info", Console.Info);
+        Method("warn", Console.Warn);
+        Method("error", Console.Error);
+        Method("debug", Console.Debug);
+        Method("trace", Console.Trace);
+        Method("dirxml", Console.DirXml);
+        Method("dir", a => Console.Dir(a.Length > 0 ? a[0] : JsValue.Undefined));
+        Method("group", Console.Group);
+        Method("groupCollapsed", Console.GroupCollapsed);
+        Method("groupEnd", _ => Console.GroupEnd());
+        Method("clear", _ => Console.Clear());
+        Method("assert", a => Console.Assert(a.Length > 0 && a[0] is not (null or false or 0.0 or ""), a.Length > 1 ? a[1..] : []));
+        string Label(object?[] a) => a.Length > 0 && a[0] is not JsValue { IsUndefined: true } ? Console.ToText(a[0]) : "default";
+        Method("count", a => Console.Count(Label(a)));
+        Method("countReset", a => Console.CountReset(Label(a)));
+        Method("time", a => Console.Time(Label(a)));
+        Method("timeLog", a => Console.TimeLog(Label(a), a.Length > 1 ? a[1..] : []));
+        Method("timeEnd", a => Console.TimeEnd(Label(a)));
+        js.DefineData(console, "table", JsValue.FromObject(js.NewFunction("table", 1, (_, a) =>
+        {
+            ConsoleTable(js, a);
+            return JsValue.Undefined;
+        })), JsAttributes.All);
+        js.DefineData(global, "console", JsValue.FromObject(console), JsAttributes.Method);
+    }
+
+    private JsValue ClearTimer(JsRealm js, ReadOnlySpan<JsValue> a)
+    {
+        if (a.Length > 0)
+        {
+            double id = js.ToNumber(a[0]);
+            if (id is >= 1 and <= int.MaxValue)
+            {
+                Timers.Clear((int)id);
+            }
+        }
+        return JsValue.Undefined;
+    }
+
+    private void ConsoleTable(JsRealm js, ReadOnlySpan<JsValue> a)
+    {
+        if (a.Length == 0 || !a[0].IsObject)
+        {
+            Console.Log(ConsoleArgs(a));
+            return;
+        }
+        JsObject data = a[0].AsObject!;
+        var columns = new List<string>();
+        var rows = new List<KeyValuePair<string, IReadOnlyDictionary<string, string>>>();
+        bool hasValues = false;
+        foreach (JsValue key in js.OwnKeys(data))
+        {
+            if (rows.Count >= 1000)
+            {
+                break;
+            }
+            var cells = new Dictionary<string, string>(StringComparer.Ordinal);
+            JsValue row = js.Get(data, key);
+            if (row.IsObject && !JsRealm.IsCallable(row))
+            {
+                foreach (JsValue column in js.OwnKeys(row.AsObject!))
+                {
+                    string name = js.ToDisplayString(column);
+                    if (!columns.Contains(name))
+                    {
+                        columns.Add(name);
+                    }
+                    cells[name] = Inspect(js, js.Get(row.AsObject!, column), 2, false);
+                }
+            }
+            else
+            {
+                hasValues = true;
+                cells["Values"] = Inspect(js, row, 2, false);
+            }
+            rows.Add(new KeyValuePair<string, IReadOnlyDictionary<string, string>>(js.ToDisplayString(key), cells));
+        }
+        if (hasValues)
+        {
+            columns.Add("Values");
+        }
+        Console.Table(rows, columns);
+    }
+
+    private sealed class WindowTarget : HostEventTarget
+    {
+        public override bool IsGlobalObject => true;
+    }
+
+    private sealed class LoopEventHooks(HtmlEventLoop loop) : EventHostHooks
+    {
+        public override void ReportException(Exception exception, DomEvent e, EventTargetRef currentTarget) =>
+            loop.ReportException(ErrorReport.FromException(exception));
+    }
+
+    private sealed class DocumentCommitParticipant(MutableDocument document) : ICommitParticipant
+    {
+        public void Commit() => document.Commit();
+    }
+}

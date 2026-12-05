@@ -32,75 +32,57 @@ public partial class Event : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>type</c> (read-only).</summary>
     public virtual partial string Type { get; }
-    public virtual partial string Type => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Event.Type");
 
     /// <summary>The IDL attribute <c>target</c> (read-only).</summary>
     public virtual partial EventTarget? Target { get; }
-    public virtual partial EventTarget? Target => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Event.Target");
 
     /// <summary>The IDL attribute <c>srcElement</c> (read-only).</summary>
     public virtual partial EventTarget? SrcElement { get; }
-    public virtual partial EventTarget? SrcElement => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Event.SrcElement");
 
     /// <summary>The IDL attribute <c>currentTarget</c> (read-only).</summary>
     public virtual partial EventTarget? CurrentTarget { get; }
-    public virtual partial EventTarget? CurrentTarget => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Event.CurrentTarget");
 
     /// <summary>The IDL attribute <c>eventPhase</c> (read-only).</summary>
     public virtual partial ushort EventPhase { get; }
-    public virtual partial ushort EventPhase => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Event.EventPhase");
 
     /// <summary>The IDL attribute <c>cancelBubble</c>.</summary>
     public virtual partial bool CancelBubble { get; set; }
-    public virtual partial bool CancelBubble { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Event.CancelBubble"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Event.CancelBubble"); }
 
     /// <summary>The IDL attribute <c>bubbles</c> (read-only).</summary>
     public virtual partial bool Bubbles { get; }
-    public virtual partial bool Bubbles => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Event.Bubbles");
 
     /// <summary>The IDL attribute <c>cancelable</c> (read-only).</summary>
     public virtual partial bool Cancelable { get; }
-    public virtual partial bool Cancelable => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Event.Cancelable");
 
     /// <summary>The IDL attribute <c>returnValue</c>.</summary>
     public virtual partial bool ReturnValue { get; set; }
-    public virtual partial bool ReturnValue { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Event.ReturnValue"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Event.ReturnValue"); }
 
     /// <summary>The IDL attribute <c>defaultPrevented</c> (read-only).</summary>
     public virtual partial bool DefaultPrevented { get; }
-    public virtual partial bool DefaultPrevented => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Event.DefaultPrevented");
 
     /// <summary>The IDL attribute <c>composed</c> (read-only).</summary>
     public virtual partial bool Composed { get; }
-    public virtual partial bool Composed => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Event.Composed");
 
     /// <summary>The IDL attribute <c>isTrusted</c> (read-only).</summary>
     public virtual partial bool IsTrusted { get; }
-    public virtual partial bool IsTrusted => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Event.IsTrusted");
 
     /// <summary>The IDL attribute <c>timeStamp</c> (read-only).</summary>
     public virtual partial double TimeStamp { get; }
-    public virtual partial double TimeStamp => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Event.TimeStamp");
 
     /// <summary>The IDL operation <c>composedPath</c>.</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<EventTarget> ComposedPath();
-    public virtual partial System.Collections.Generic.IReadOnlyList<EventTarget> ComposedPath() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Event.ComposedPath");
 
     /// <summary>The IDL operation <c>stopPropagation</c>.</summary>
     public virtual partial void StopPropagation();
-    public virtual partial void StopPropagation() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Event.StopPropagation");
 
     /// <summary>The IDL operation <c>stopImmediatePropagation</c>.</summary>
     public virtual partial void StopImmediatePropagation();
-    public virtual partial void StopImmediatePropagation() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Event.StopImmediatePropagation");
 
     /// <summary>The IDL operation <c>preventDefault</c>.</summary>
     public virtual partial void PreventDefault();
-    public virtual partial void PreventDefault() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Event.PreventDefault");
 
     /// <summary>The IDL operation <c>initEvent</c>.</summary>
     public virtual partial void InitEvent(string type, bool bubbles, bool cancelable);
-    public virtual partial void InitEvent(string type, bool bubbles, bool cancelable) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Event.InitEvent");
 
     /// <summary>Overload of <c>initEvent</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void InitEvent(string type) => InitEvent(type, false, false);
@@ -115,10 +97,6 @@ public partial class Event : RecursiveAI.OneWebRuntime.PlatformObject
     }
 
     private partial void Construct(string type, EventInit? eventInitDict);
-    private partial void Construct(string type, EventInit? eventInitDict)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Event constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public Event(string type) : this(type, default(EventInit?))

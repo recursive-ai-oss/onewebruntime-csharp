@@ -1,0 +1,440 @@
+using System;
+using System.Collections.Generic;
+using RecursiveAI.OneHtml;
+using RecursiveAI.OneHtml.Mutation;
+using RecursiveAI.OneWebRuntime.Html;
+using OneShadowRootInit = RecursiveAI.OneHtml.Mutation.ShadowRootInit;
+using OneShadowRootMode = RecursiveAI.OneHtml.ShadowRootMode;
+using OneSlotAssignmentMode = RecursiveAI.OneHtml.SlotAssignmentMode;
+
+namespace RecursiveAI.OneWebRuntime.Dom;
+
+/// <summary>The behaviour of <c>Element</c> (DOM §4.9), ParentNode, ChildNode and NonDocumentTypeChildNode on elements, and the HTML parsing and serialization members (HTML §8.5).</summary>
+public partial class Element
+{
+    internal const string HtmlNamespace = "http://www.w3.org/1999/xhtml";
+    internal const string SvgNamespace = "http://www.w3.org/2000/svg";
+    internal const string MathMlNamespace = "http://www.w3.org/1998/Math/MathML";
+
+    private TokenList? _classList;
+    private AttributeMap? _attributes;
+    internal Dictionary<(AttributeNamespace, string), AttrImpl>? AttrObjects;
+
+    /// <summary>Implements <c>namespaceURI</c>.</summary>
+    public virtual partial string? NamespaceURI => MNode.Namespace switch
+    {
+        ElementNamespace.Html => HtmlNamespace,
+        ElementNamespace.Svg => SvgNamespace,
+        _ => MathMlNamespace,
+    };
+
+    /// <summary>Implements <c>prefix</c>: always null until namespace-aware creation exists in the mutable layer.</summary>
+    public virtual partial string? Prefix => null;
+
+    /// <summary>Implements <c>localName</c>.</summary>
+    public virtual partial string LocalName => MNode.LocalName;
+
+    /// <summary>Implements <c>tagName</c>: upper-cased for HTML elements in an HTML document (DOM §4.9 "HTML-uppercased qualified name").</summary>
+    public virtual partial string TagName => MNode.Namespace == ElementNamespace.Html ? MNode.LocalName.ToUpperInvariantAscii() : MNode.LocalName;
+
+    /// <summary>Implements <c>id</c>.</summary>
+    public virtual partial string Id
+    {
+        get => MNode.GetAttribute("id") ?? string.Empty;
+        set => SetAttribute("id", value);
+    }
+
+    /// <summary>Implements <c>className</c>.</summary>
+    public virtual partial string ClassName
+    {
+        get => MNode.GetAttribute("class") ?? string.Empty;
+        set => SetAttribute("class", value);
+    }
+
+    /// <summary>Implements <c>slot</c>.</summary>
+    public virtual partial string Slot
+    {
+        get => MNode.GetAttribute("slot") ?? string.Empty;
+        set => SetAttribute("slot", value);
+    }
+
+    /// <summary>Implements <c>classList</c>: one list per element.</summary>
+    public virtual partial DOMTokenList ClassList => _classList ??= new TokenList(this, "class");
+
+    /// <summary>Implements <c>attributes</c>: one live map per element.</summary>
+    public virtual partial NamedNodeMap Attributes => _attributes ??= new AttributeMap(this);
+
+    /// <summary>Implements <c>children</c>.</summary>
+    public virtual partial HTMLCollection Children => ChildrenCore;
+
+    /// <summary>Implements <c>firstElementChild</c>.</summary>
+    public virtual partial Element? FirstElementChild => FirstElementChildCore;
+
+    /// <summary>Implements <c>lastElementChild</c>.</summary>
+    public virtual partial Element? LastElementChild => LastElementChildCore;
+
+    /// <summary>Implements <c>childElementCount</c>.</summary>
+    public virtual partial uint ChildElementCount => ChildElementCountCore;
+
+    /// <summary>Implements <c>previousElementSibling</c>.</summary>
+    public virtual partial Element? PreviousElementSibling => PreviousElementSiblingCore;
+
+    /// <summary>Implements <c>nextElementSibling</c>.</summary>
+    public virtual partial Element? NextElementSibling => NextElementSiblingCore;
+
+    /// <summary>Implements <c>hasAttributes()</c>.</summary>
+    public virtual partial bool HasAttributes() => MNode.Attributes.Count > 0;
+
+    /// <summary>Implements <c>getAttributeNames()</c>: qualified names in order.</summary>
+    public virtual partial IReadOnlyList<string> GetAttributeNames()
+    {
+        var names = new List<string>(MNode.Attributes.Count);
+        foreach (var a in MNode.Attributes)
+        {
+            names.Add(QualifiedName(a));
+        }
+        return names;
+    }
+
+    internal static string QualifiedName(MutableAttr a) => a.Namespace switch
+    {
+        AttributeNamespace.XLink => "xlink:" + a.LocalName,
+        AttributeNamespace.Xml => "xml:" + a.LocalName,
+        AttributeNamespace.Xmlns => a.LocalName == "xmlns" ? "xmlns" : "xmlns:" + a.LocalName,
+        _ => a.LocalName,
+    };
+
+    /// <summary>Implements <c>getAttribute(qualifiedName)</c>; null when absent.</summary>
+    public virtual partial string? GetAttribute(string qualifiedName)
+    {
+        ArgumentNullException.ThrowIfNull(qualifiedName);
+        return MNode.GetAttribute(qualifiedName);
+    }
+
+    /// <summary>Implements <c>getAttributeNS(namespace, localName)</c> for the null and well-known attribute namespaces.</summary>
+    public virtual partial string? GetAttributeNS(string? @namespace, string localName) => GetAttributeNodeNS(@namespace, localName)?.Value;
+
+    /// <summary>Implements <c>hasAttribute(qualifiedName)</c>.</summary>
+    public virtual partial bool HasAttribute(string qualifiedName)
+    {
+        ArgumentNullException.ThrowIfNull(qualifiedName);
+        return MNode.HasAttribute(qualifiedName);
+    }
+
+    /// <summary>Implements <c>hasAttributeNS(namespace, localName)</c>.</summary>
+    public virtual partial bool HasAttributeNS(string? @namespace, string localName) => GetAttributeNodeNS(@namespace, localName) is not null;
+
+    /// <summary>
+    /// <c>setAttribute(qualifiedName, value)</c>. The generated surface leaves it out until the trusted-types unions are mapped; this member
+    /// is the hand-written one.
+    /// </summary>
+    /// <exception cref="WebDomException"><c>InvalidCharacterError</c> for a name that is not valid.</exception>
+    public void SetAttribute(string qualifiedName, string value)
+    {
+        ArgumentNullException.ThrowIfNull(qualifiedName);
+        ArgumentNullException.ThrowIfNull(value);
+        Run(() => MNode.SetAttribute(qualifiedName, value));
+    }
+
+    /// <summary>Implements <c>removeAttribute(qualifiedName)</c>.</summary>
+    public virtual partial void RemoveAttribute(string qualifiedName)
+    {
+        ArgumentNullException.ThrowIfNull(qualifiedName);
+        KeepRemovedValue(qualifiedName);
+        Run(() => MNode.RemoveAttribute(qualifiedName));
+    }
+
+    /// <summary>Implements <c>removeAttributeNS(namespace, localName)</c> for the well-known namespaces.</summary>
+    public virtual partial void RemoveAttributeNS(string? @namespace, string localName)
+    {
+        var attr = GetAttributeNodeNS(@namespace, localName);
+        if (attr is not null)
+        {
+            RemoveAttribute(attr.Name);
+        }
+    }
+
+    /// <summary>Implements <c>toggleAttribute(qualifiedName, force)</c>.</summary>
+    public virtual partial bool ToggleAttribute(string qualifiedName, bool? force)
+    {
+        ArgumentNullException.ThrowIfNull(qualifiedName);
+        KeepRemovedValue(qualifiedName);
+        return Run(() => MNode.ToggleAttribute(qualifiedName, force));
+    }
+
+    /// <summary>Implements <c>getAttributeNode(qualifiedName)</c>: the element's one attr object for that attribute, or null.</summary>
+    public virtual partial Attr? GetAttributeNode(string qualifiedName)
+    {
+        ArgumentNullException.ThrowIfNull(qualifiedName);
+        string lowered = MNode.Namespace == ElementNamespace.Html ? qualifiedName.ToLowerInvariantAscii() : qualifiedName;
+        foreach (var a in MNode.Attributes)
+        {
+            if (QualifiedName(a) == lowered)
+            {
+                return AttrFor(a.Namespace, a.LocalName);
+            }
+        }
+        return null;
+    }
+
+    /// <summary>Implements <c>getAttributeNodeNS(namespace, localName)</c> for the null and well-known attribute namespaces.</summary>
+    public virtual partial Attr? GetAttributeNodeNS(string? @namespace, string localName)
+    {
+        ArgumentNullException.ThrowIfNull(localName);
+        foreach (var a in MNode.Attributes)
+        {
+            if (a.LocalName == localName && AttrImpl.NamespaceOf(a.Namespace) == (string.IsNullOrEmpty(@namespace) ? null : @namespace))
+            {
+                return AttrFor(a.Namespace, a.LocalName);
+            }
+        }
+        return null;
+    }
+
+    // DOM §4.9 "remove an attribute": the Attr object outlives its removal and keeps the value it had, so record it before the attribute goes.
+    private void KeepRemovedValue(string qualifiedName)
+    {
+        if (AttrObjects is null)
+        {
+            return;
+        }
+        string lowered = MNode.Namespace == ElementNamespace.Html ? qualifiedName.ToLowerInvariantAscii() : qualifiedName;
+        foreach (var a in MNode.Attributes)
+        {
+            if (QualifiedName(a) == lowered)
+            {
+                if (AttrObjects.TryGetValue((a.Namespace, a.LocalName), out var existing))
+                {
+                    existing.Detach(a.Value);
+                }
+                return;
+            }
+        }
+    }
+
+    internal AttrImpl AttrFor(AttributeNamespace ns, string localName)
+    {
+        AttrObjects ??= [];
+        if (!AttrObjects.TryGetValue((ns, localName), out var attr))
+        {
+            attr = new AttrImpl(this, ns, localName);
+            AttrObjects[(ns, localName)] = attr;
+        }
+        return attr;
+    }
+
+    // ---- insertAdjacent* and HTML parsing (DOM Parsing, HTML §8.5) ----
+
+    /// <summary>Implements <c>insertAdjacentElement(where, element)</c>; null when the position is beside a missing parent.</summary>
+    public virtual partial Element? InsertAdjacentElement(string where, Element element)
+    {
+        ArgumentNullException.ThrowIfNull(where);
+        ArgumentNullException.ThrowIfNull(element);
+        return InsertAdjacent(PositionOf(where), element.MNode) ? element : null;
+    }
+
+    /// <summary>Implements <c>insertAdjacentText(where, data)</c>.</summary>
+    public virtual partial void InsertAdjacentText(string where, string data)
+    {
+        ArgumentNullException.ThrowIfNull(where);
+        ArgumentNullException.ThrowIfNull(data);
+        InsertAdjacent(PositionOf(where), Doc.CreateTextNode(data));
+    }
+
+    private bool InsertAdjacent(InsertPosition position, MutableNode node)
+    {
+        var parent = MNode.Parent;
+        switch (position)
+        {
+            case InsertPosition.BeforeBegin:
+                if (parent.IsNull)
+                {
+                    return false;
+                }
+                Run(() => parent.InsertBefore(node, MNode));
+                return true;
+            case InsertPosition.AfterBegin:
+                Run(() => MNode.InsertBefore(node, MNode.FirstChild));
+                return true;
+            case InsertPosition.BeforeEnd:
+                Run(() => MNode.AppendChild(node));
+                return true;
+            default:
+                if (parent.IsNull)
+                {
+                    return false;
+                }
+                Run(() => parent.InsertBefore(node, MNode.NextSibling));
+                return true;
+        }
+    }
+
+    private static InsertPosition PositionOf(string position) => position.ToLowerInvariantAscii() switch
+    {
+        "beforebegin" => InsertPosition.BeforeBegin,
+        "afterbegin" => InsertPosition.AfterBegin,
+        "beforeend" => InsertPosition.BeforeEnd,
+        "afterend" => InsertPosition.AfterEnd,
+        _ => throw new WebDomException("'" + position + "' is not one of beforebegin, afterbegin, beforeend, afterend.", "SyntaxError"),
+    };
+
+    /// <summary><c>insertAdjacentHTML(position, text)</c> (DOM Parsing §2.4); hand-written until the generated surface maps trusted types.</summary>
+    /// <exception cref="WebDomException"><c>SyntaxError</c> for an unknown position; <c>NoModificationAllowedError</c> beside a root.</exception>
+    public void InsertAdjacentHTML(string position, string html)
+    {
+        ArgumentNullException.ThrowIfNull(position);
+        ArgumentNullException.ThrowIfNull(html);
+        var p = PositionOf(position);
+        if (p is InsertPosition.BeforeBegin or InsertPosition.AfterEnd && (MNode.Parent.IsNull || MNode.Parent.Kind == NodeKind.Document))
+        {
+            throw new WebDomException("The element has no element parent to insert beside.", "NoModificationAllowedError");
+        }
+        Run(() => MNode.InsertAdjacentHtml(p, html));
+    }
+
+    /// <summary><c>innerHTML</c> (HTML §8.5): the serialization of the children (shadow roots are not written). Hand-written until the surface maps trusted types.</summary>
+    public string InnerHTML
+    {
+        get => Doc.SerializeChildren(MNode);
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            Run(() => MNode.SetInnerHtml(value));
+        }
+    }
+
+    /// <summary><c>outerHTML</c>.</summary>
+    public string OuterHTML
+    {
+        get => Doc.SerializeNode(MNode);
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            var parent = MNode.Parent;
+            if (parent.IsNull)
+            {
+                return;
+            }
+            if (parent.Kind == NodeKind.Document)
+            {
+                throw new WebDomException("The element's parent is the document.", "NoModificationAllowedError");
+            }
+            Run(() =>
+            {
+                var context = parent.Kind == NodeKind.Element ? parent : Doc.CreateElement("body");
+                var fragment = Doc.ParseFragment(value, context);
+                parent.ReplaceChild(fragment, MNode);
+            });
+        }
+    }
+
+    /// <summary><c>setHTMLUnsafe(html)</c>: parses with declarative shadow roots.</summary>
+    public void SetHTMLUnsafe(string html)
+    {
+        ArgumentNullException.ThrowIfNull(html);
+        Run(() => MNode.SetHtmlUnsafe(html));
+    }
+
+    /// <summary>Implements <c>getHTML(options)</c>.</summary>
+    public virtual partial string GetHTML(GetHTMLOptions? options)
+    {
+        List<MutableNode>? roots = null;
+        if (options is { ShadowRoots.Count: > 0 })
+        {
+            roots = new List<MutableNode>(options.ShadowRoots.Count);
+            foreach (var r in options.ShadowRoots)
+            {
+                roots.Add(r.MNode);
+            }
+        }
+        return MNode.GetHtml(options?.SerializableShadowRoots ?? false, roots);
+    }
+
+    // ---- ParentNode, ChildNode ----
+
+    /// <summary>Implements <c>prepend(...nodes)</c>.</summary>
+    public virtual partial void Prepend(params IReadOnlyList<Union<Node, string>> nodes) => PrependCore(nodes);
+
+    /// <summary>Implements <c>append(...nodes)</c>.</summary>
+    public virtual partial void Append(params IReadOnlyList<Union<Node, string>> nodes) => AppendCore(nodes);
+
+    /// <summary>Implements <c>replaceChildren(...nodes)</c>.</summary>
+    public virtual partial void ReplaceChildren(params IReadOnlyList<Union<Node, string>> nodes) => ReplaceChildrenCore(nodes);
+
+    /// <summary>Implements <c>querySelector(selectors)</c>.</summary>
+    public virtual partial Element? QuerySelector(string selectors) => QuerySelectorCore(selectors);
+
+    /// <summary>Implements <c>querySelectorAll(selectors)</c>: a static list.</summary>
+    public virtual partial NodeList QuerySelectorAll(string selectors) => QuerySelectorAllCore(selectors);
+
+    /// <summary>Implements <c>before(...nodes)</c>.</summary>
+    public virtual partial void Before(params IReadOnlyList<Union<Node, string>> nodes) => BeforeCore(nodes);
+
+    /// <summary>Implements <c>after(...nodes)</c>.</summary>
+    public virtual partial void After(params IReadOnlyList<Union<Node, string>> nodes) => AfterCore(nodes);
+
+    /// <summary>Implements <c>replaceWith(...nodes)</c>.</summary>
+    public virtual partial void ReplaceWith(params IReadOnlyList<Union<Node, string>> nodes) => ReplaceWithCore(nodes);
+
+    /// <summary>Implements <c>remove()</c>.</summary>
+    public virtual partial void Remove() => RemoveCore();
+
+    /// <summary>Implements <c>closest(selectors)</c>.</summary>
+    public virtual partial Element? Closest(string selectors) => ClosestCore(selectors);
+
+    /// <summary>Implements <c>matches(selectors)</c>.</summary>
+    public virtual partial bool Matches(string selectors) => MatchesCore(selectors);
+
+    /// <summary>Implements <c>webkitMatchesSelector(selectors)</c>, an alias of <c>matches</c>.</summary>
+    public virtual partial bool WebkitMatchesSelector(string selectors) => MatchesCore(selectors);
+
+    /// <summary>Implements <c>getElementsByTagName(qualifiedName)</c>: a live collection of the descendants.</summary>
+    public virtual partial HTMLCollection GetElementsByTagName(string qualifiedName)
+    {
+        ArgumentNullException.ThrowIfNull(qualifiedName);
+        return LiveHtmlCollection.ForTagName(this, qualifiedName);
+    }
+
+    /// <summary>Implements <c>getElementsByClassName(classNames)</c>.</summary>
+    public virtual partial HTMLCollection GetElementsByClassName(string classNames)
+    {
+        ArgumentNullException.ThrowIfNull(classNames);
+        return LiveHtmlCollection.ForClassName(this, classNames);
+    }
+
+    // ---- Shadow DOM (DOM §4.2.2, §4.9) ----
+
+    /// <summary>Implements <c>attachShadow(init)</c>.</summary>
+    /// <exception cref="WebDomException"><c>NotSupportedError</c> when the element cannot host a root or already has one.</exception>
+    public virtual partial ShadowRoot AttachShadow(ShadowRootInit init)
+    {
+        ArgumentNullException.ThrowIfNull(init);
+        var inner = new OneShadowRootInit(init.Mode == ShadowRootMode.Closed ? OneShadowRootMode.Closed : OneShadowRootMode.Open)
+        {
+            DelegatesFocus = init.DelegatesFocus,
+            Serializable = init.Serializable,
+            Clonable = init.Clonable,
+            SlotAssignment = init.SlotAssignment == SlotAssignmentMode.Manual ? OneSlotAssignmentMode.Manual : OneSlotAssignmentMode.Named,
+        };
+        return Run(() => (ShadowRoot)Ctx.Wrap(MNode.AttachShadow(inner))!);
+    }
+
+    /// <summary>Implements <c>shadowRoot</c>: the root of an <i>open</i> shadow tree; null for a closed root and for an element with none.</summary>
+    public virtual partial ShadowRoot? ShadowRoot
+    {
+        get
+        {
+            var root = MNode.ShadowRoot;
+            return root.IsNull || root.ShadowRootMode == OneShadowRootMode.Closed ? null : (ShadowRoot)Ctx.Wrap(root)!;
+        }
+    }
+
+    /// <summary>The element's shadow root in either mode, for code that owns the element (the C# face of a component), not for script.</summary>
+    public ShadowRoot? ShadowRootInternal => (ShadowRoot?)Ctx.Wrap(MNode.ShadowRoot);
+
+    /// <summary>
+    /// Implements <c>assignedSlot</c> (Slottable, DOM §4.2.9): the slot the node is assigned to when that slot is in an <i>open</i> root;
+    /// null for a slot in a closed root.
+    /// </summary>
+    public virtual partial HTMLSlotElement? AssignedSlot => (HTMLSlotElement?)Ctx.Wrap(MNode.GetAssignedSlot(openOnly: true));
+}
