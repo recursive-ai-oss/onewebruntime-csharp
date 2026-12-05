@@ -137,7 +137,7 @@ internal sealed partial class LayoutServices
     // next update, and the loop error says so.
     private void RunResizeObserverSteps()
     {
-        if (_provider is not { } p)
+        if (Provider is not { } p)
         {
             return;
         }
@@ -270,7 +270,7 @@ internal sealed partial class LayoutServices
     // HTML §8.1.7.3 "run the update intersection observations steps", then queue the task that notifies (Intersection Observer §3.2.7).
     private void RunIntersectionSteps(double timestamp)
     {
-        if (_provider is not { } p)
+        if (Provider is not { } p)
         {
             return;
         }

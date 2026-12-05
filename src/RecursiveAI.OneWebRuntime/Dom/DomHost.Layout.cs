@@ -134,7 +134,7 @@ internal sealed partial class LayoutServices
     // HTML §8.1.7.3 "run the resize steps": the resize event fires at the window when the viewport's size changed since the last update.
     private void RunResizeSteps()
     {
-        if (_provider is not { } p)
+        if (Provider is not { } p)
         {
             return;
         }
@@ -237,7 +237,7 @@ internal sealed partial class LayoutServices
     // viewport and of the elements script has scrolled or asked about.
     private void RunScrollSteps()
     {
-        if (_provider is not { } p)
+        if (Provider is not { } p)
         {
             return;
         }
