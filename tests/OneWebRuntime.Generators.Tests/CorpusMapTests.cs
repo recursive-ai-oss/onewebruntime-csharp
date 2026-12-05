@@ -71,6 +71,8 @@ public sealed class CorpusMapTests
             var s = result.Stats;
             report.AppendLine($"{pkg}\t{s.Types} types\t{s.Members} members\t{s.Typed} typed\t{s.Fallback} JsValue\t{s.Skipped} skipped\t{s.Elements} elements\t{(manifest == null ? "" : manifest.Elements.Count + " manifest elements (" + manifest.TaggedCount + " tagged)")}\t{source.Length / 1024} KB\t{sw.ElapsedMilliseconds} ms");
             foreach (var d in result.Diagnostics.Where(d => d.Warning || d.Id == "OWR002").Take(6)) report.AppendLine("    " + d.Id + " " + d.Message);
+            // The reasons members fall back to JsValue, most frequent first.
+            foreach (var d in result.Diagnostics.Where(d => d.Id == "OWR003").Take(8)) report.AppendLine("    " + d.Id + " " + d.Message);
             if (outDir != null) { Directory.CreateDirectory(outDir); File.WriteAllText(Path.Combine(outDir, pkg.Replace('/', '_') + ".g.cs"), source); }
         }
         string? outFile = Environment.GetEnvironmentVariable("OWR_REPORT2");

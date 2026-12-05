@@ -14,3 +14,11 @@ The `.idl` files in `idl/` are the contents of the npm package [`@webref/idl`](h
   - W3C specifications (CSSOM, CSSOM View, UI Events, Pointer Events, IndexedDB, Web Crypto, Web Animations, SVG, Service Workers and others) are published under the W3C Software and Document License or the W3C Document License. See https://www.w3.org/copyright/software-license/ and https://www.w3.org/copyright/document-license/. Code in the specifications, including the IDL, may be used under the W3C Software and Document License.
   - Other extracts (WebGL, WebGPU, WebXR and further Community Group or Working Group drafts) carry the licence stated by their publisher.
 - The files are used as data by the generator tool and are not modified.
+
+## Shoelace excerpt (`tests/OneWebRuntime.Generators.Sample/npm/`)
+
+The proxy generator's sample project carries a small excerpt of the published declaration files and custom elements manifest of [`@shoelace-style/shoelace`](https://github.com/shoelace-style/shoelace) 2.20.1 (the `sl-button` element and the files it imports) under `owr-npm/types/@shoelace-style/shoelace@2.20.1/`, unmodified apart from the excerpting. The files are test input only and are not part of any shipped package.
+
+- Licence: MIT. Copyright (c) 2020 A Beautiful Site, LLC (Cory LaViska). The licence text is `LICENSE.md` beside the excerpt.
+
+The sample's `lit` declarations and its `owr-sample-counter` package are written for this repository and carry no third-party text.

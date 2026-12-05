@@ -60,7 +60,7 @@ internal sealed partial class ProxyMapper
                 if (op.Operator == "readonly") return MapType(op.Type, ctx, top);
                 return Fb("unique symbol");
             case IndexedAccessType ia: return MapIndexedAccess(ia, ctx);
-            case ConditionalType: return Fb("conditional type");
+            case ConditionalType ct: return MapConditional(ct, ctx);
             case InferType: return Fb("infer");
             case MappedType m: return MapMapped(m, ctx);
             case ImportType it: return MapImportType(it, ctx, top);
@@ -173,9 +173,27 @@ internal sealed partial class ProxyMapper
         }
     }
 
+    private static bool IsNever(TsType? t) => t is KeywordType k && k.Name == "never";
+
+    private CsT MapConditional(ConditionalType c, TypeCtx ctx)
+    {
+        // Rule: a conditional type is decided by the type arguments at each use, which a C# signature cannot express. When one branch is
+        // `never` the result is the other branch; when the branches map to the same C# type that is the type; when both are typed, the
+        // result is the union of the two (what the call may produce). A branch that mentions `infer` is JsValue.
+        if (IsNever(c.False) && !IsNever(c.True)) return MapType(c.True, ctx);
+        if (IsNever(c.True) && !IsNever(c.False)) return MapType(c.False, ctx);
+        if (IsNever(c.True) && IsNever(c.False)) return Fb("conditional type");
+        var t = MapType(c.True, ctx);
+        var f = MapType(c.False, ctx);
+        if (t.Fallback || f.Fallback) return Fb("conditional type");
+        if (t.Text == f.Text) return t;
+        if (t.IsVoid || f.IsVoid || t.IsNullish || f.IsNullish) return Fb("conditional type");
+        return new CsT { Text = "global::RecursiveAI.OneWebRuntime.Union<" + t.Text + ", " + f.Text + ">" };
+    }
+
     private CsT MapIntersection(IntersectionType x, TypeCtx ctx)
     {
-        // An intersection with `{}`-style brand parts is its one real member; anything else has no single C# type.
+        // An intersection with `{}`-style brand parts is its one real member.
         var real = new List<TsType>();
         foreach (var m in x.Types)
         {
@@ -184,8 +202,45 @@ internal sealed partial class ProxyMapper
             real.Add(m);
         }
         if (real.Count == 1) return MapType(real[0], ctx);
-        // Several named object types: the first one is the type, the rest are flattened by the caller where it can.
-        return Fb("intersection type");
+        if (real.Count == 0) return Fb("intersection type");
+        // Rule: an intersection of object-like parts (interfaces, classes, aliases of object types, inline object types) is one
+        // C# type with the members of every part, in order; a later part's member of the same name replaces an earlier one's, as
+        // TypeScript's property lookup over the intersection would find the first. Any other part (a primitive, a type parameter, an
+        // unresolved name, a mapped or conditional type) leaves the whole intersection as JsValue.
+        var sources = new List<MemberSource>();
+        var used = new List<string>();
+        foreach (var name in ctx.Env.Keys.OrderBy(n => n, StringComparer.Ordinal))
+            if (UsesName(x, name)) used.Add(name);
+        var captured = ctx.Clone();
+        if (!_declByKey.TryGetValue(x, out var decl))
+        {
+            foreach (var part in real)
+            {
+                if (part is ObjectType ot)
+                {
+                    if (ot.Members.Any(mm => mm.Kind == MemberKind.CallSignature || mm.Kind == MemberKind.Index || mm.Kind == MemberKind.Constructor)) return Fb("intersection type");
+                    sources.Add(new MemberSource { Members = ot.Members, Ctx = captured });
+                }
+                else if (part is TypeReference r && !(r.Name.Count == 1 && ctx.Env.ContainsKey(r.Name[0])))
+                {
+                    var sym = ResolveTypeEntity(ctx.Scope, r.Name);
+                    if (sym == null || !sym.Declarations.All(d => d.Node is InterfaceDeclaration || d.Node is ClassDeclaration || d.Node is TypeAliasDeclaration ta && ta.Type is ObjectType) || sym.Declarations.Count == 0) return Fb("intersection type");
+                    GatherSources(sym, r.Arguments, ctx, sources, 0);
+                }
+                else return Fb("intersection type");
+            }
+            if (_result.Types.Count >= _options.MaxTypes) return Fb("type limit reached");
+            decl = new CsDecl { Kind = CsKind.Record, Name = AllocateTypeName(ctx.Hint.Length > 0 ? ctx.Hint : "Options"), Doc = "The members of an intersection of object types." };
+            foreach (string n in used) decl.TypeParams.Add(n);
+            _declByKey[x] = decl;
+            _result.Types.Add(decl);
+            captured.Hint = decl.Name;
+            captured.ThisType = decl.Name + (decl.TypeParams.Count > 0 ? "<" + string.Join(", ", decl.TypeParams) + ">" : "");
+            var d2 = decl;
+            _queue.Enqueue(() => BuildMembers(d2, sources, false, false));
+        }
+        string text = decl.Name + (used.Count > 0 ? "<" + string.Join(", ", used.Select(n => ctx.Env[n].Text)) + ">" : "");
+        return new CsT { Text = text, Fallback = false };
     }
 
     private CsT MapTuple(TupleType tup, TypeCtx ctx)

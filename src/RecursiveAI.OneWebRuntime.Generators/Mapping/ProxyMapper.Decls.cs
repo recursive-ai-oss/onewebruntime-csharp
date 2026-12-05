@@ -83,6 +83,25 @@ internal sealed partial class ProxyMapper
                 result = new CsT { Text = t, Fallback = e.Fallback };
                 return true;
             }
+            case "ReturnType":
+            {
+                // Rule: the return type of a function type or of `typeof fn`; anything else is decided by the type argument at the use.
+                if (args.Count == 1 && args[0] is FunctionType ft && ft.Return != null) { result = MapReturn(ft.Return, ctx); return true; }
+                if (args.Count == 1 && args[0] is TypeQuery tq && ResolveTypeEntity(ctx.Scope, tq.Name) is { } fs)
+                    foreach (var d in fs.Declarations)
+                        if (d.Node is FunctionDeclaration fd && fd.Return != null) { result = MapReturn(fd.Return, ctx.With(d.Scope)); return true; }
+                result = Fb("'ReturnType'"); return true;
+            }
+            case "Extract":
+            {
+                // Rule: Extract<T, U> keeps the members of T that are assignable to U, so U is the better bound when it is concrete.
+                int saved = _fallbackCount;
+                var u = args.Count > 1 ? MapType(args[1], ctx) : Fb("missing type argument for Extract");
+                if (u.Fallback) _fallbackCount = saved; // a bound that did not map is not a fallback of the use; the first argument is tried instead
+                result = u.Fallback ? Arg(0) : u;
+                return true;
+            }
+            case "TemplateStringsArray": result = CsT.Of("global::System.Collections.Generic.IReadOnlyList<string>"); return true;
             case "Partial": case "Required": case "Readonly": case "Pick": case "Omit": case "ThisType": case "Exclude":
             {
                 // Rule: shape-preserving utility types map to their first argument. Pick and Omit keep the full shape, a
@@ -114,7 +133,7 @@ internal sealed partial class ProxyMapper
             case "Float64Array": result = CsT.Of("global::System.Memory<double>"); return true;
             case "BigInt64Array": result = CsT.Of("global::System.Memory<long>"); return true;
             case "BigUint64Array": result = CsT.Of("global::System.Memory<ulong>"); return true;
-            case "Function": case "Object": case "Symbol": case "RegExp": case "WeakMap": case "WeakSet": case "WeakRef": case "ReturnType": case "Parameters": case "InstanceType": case "ConstructorParameters": case "Extract":
+            case "Function": case "Object": case "Symbol": case "RegExp": case "WeakMap": case "WeakSet": case "WeakRef": case "Parameters": case "InstanceType": case "ConstructorParameters":
                 result = Fb("'" + name + "'"); return true;
             default: result = null!; return false;
         }
@@ -590,12 +609,22 @@ internal sealed partial class ProxyMapper
     }
 
     /// <summary>What C# overload resolution tells apart: static-ness, method type-parameter count and parameter types, with method type parameters renumbered.</summary>
+    private static readonly HashSet<string> s_valueTypes = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "double", "bool", "int", "long", "float", "byte", "global::System.DateTimeOffset", "global::System.Numerics.BigInteger",
+    };
+
+    private static bool IsValueTypeText(string t) =>
+        s_valueTypes.Contains(t) || t.StartsWith("global::RecursiveAI.OneWebRuntime.Union<", StringComparison.Ordinal) || t.StartsWith("global::System.Memory<", StringComparison.Ordinal);
+
     private static string SignatureKey(CsMember m)
     {
         var parts = new List<string>();
         foreach (var p in m.Params)
         {
             string t = p.Type.Text;
+            // A `?` on a reference type is an annotation, not part of the signature (C# overriding and hiding ignore it); on a value type it is Nullable<T>.
+            if (t.EndsWith("?", StringComparison.Ordinal) && p.Type.StringEnum == null && !IsValueTypeText(t.Substring(0, t.Length - 1))) t = t.Substring(0, t.Length - 1);
             for (int i = 0; i < m.TypeParams.Count; i++) t = ReplaceWord(t, m.TypeParams[i], "!" + i.ToString(CultureInfo.InvariantCulture));
             parts.Add(t);
         }

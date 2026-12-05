@@ -196,7 +196,7 @@ public sealed class MappingTests
     [Fact]
     public void Anything_that_cannot_be_typed_falls_back_to_JsValue_and_is_counted_and_named()
     {
-        var r = Map("export type Cond<T> = T extends string ? 1 : 2; export declare function a(x: any, y: unknown): object; export declare function b<T>(x: Cond<T>): void; export declare function c(x: Missing): void; export declare function ok(x: string): string;", out string s);
+        var r = Map("export type Cond<T> = T extends (infer U)[] ? U : T; export declare function a(x: any, y: unknown): object; export declare function b<T>(x: Cond<T>): void; export declare function c(x: Missing): void; export declare function ok(x: string): string;", out string s);
         Assert.Contains("global::RecursiveAI.OneEcma.JsValue A(global::RecursiveAI.OneEcma.JsValue x, global::RecursiveAI.OneEcma.JsValue y)", s);
         Assert.Equal(1, r.Stats.Typed);
         Assert.Equal(3, r.Stats.Fallback);
@@ -260,5 +260,50 @@ public sealed class MappingTests
         a.Generate("d", out string s1);
         a.Generate("d", out string s2);
         Assert.Equal(s1, s2);
+    }
+
+    [Fact]
+    public void An_intersection_of_object_types_is_one_type_with_the_members_of_every_part()
+    {
+        var r = Map("export interface A { a: number } export interface B { b: string; go(): void } export declare function f(x: A & B & { c: boolean }): void; export declare const k: A & { extra?: string };", out string s);
+        Assert.Contains("public double A", s);
+        Assert.Contains("public string B", s);
+        Assert.Contains("public bool C", s);
+        Assert.Contains("string? Extra", s);
+        Assert.Equal(0, r.Stats.Fallback);
+    }
+
+    [Fact]
+    public void An_intersection_with_a_primitive_or_an_unresolved_part_stays_JsValue()
+    {
+        var r = Map("export interface A { a: number } export declare function f(x: A & string): void; export declare function g(x: A & Missing): void;", out string s);
+        Assert.Contains("JsValue x", s);
+        Assert.True(r.Stats.Fallback >= 2);
+    }
+
+    [Fact]
+    public void A_default_type_argument_that_indexes_another_parameter_does_not_leave_the_parameter_unresolved()
+    {
+        var r = Map("export interface Base { _def: { name: string } } export interface Ctor<T extends Base, D = T['_def']> { new (def: D): T; init(inst: T, def: D): void; } export declare function make<T extends Base, D = T['_def']>(name: string, init: (inst: T, def: D) => void): Ctor<T, D>;", out string s);
+        Assert.DoesNotContain("unresolved type 'D'", string.Join("\n", r.Diagnostics.Select(d => d.Message)));
+    }
+
+    [Fact]
+    public void Conditional_types_with_a_never_branch_or_two_equal_branches_map_to_the_other_branch()
+    {
+        var r = Map("export declare function a<T>(x: T extends string ? number : never): void; export declare function b<T>(x: T extends string ? number : number): void; export declare function c<T>(x: T extends string ? number : boolean): void;", out string s);
+        Assert.Contains("double x", s);
+        Assert.Contains("Union<double, bool> x", s);
+        Assert.Equal(0, r.Stats.Fallback);
+    }
+
+    [Fact]
+    public void ReturnType_Extract_and_TemplateStringsArray_are_typed()
+    {
+        var r = Map("export declare function f(): string; export declare function g(x: ReturnType<typeof f>, y: Extract<string | number, string>, z: TemplateStringsArray): void;", out string s);
+        Assert.Contains("string x", s);
+        Assert.Contains("string y", s);
+        Assert.Contains("IReadOnlyList<string> z", s);
+        Assert.Equal(0, r.Stats.Fallback);
     }
 }
