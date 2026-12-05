@@ -870,20 +870,8 @@ internal sealed class StyleHost : MutationHooks, IDisposable
             return ResolvedValue(element, pseudo, "color", style);
         }
 
-        return SystemColor(computed);
+        return computed;
     }
-
-    // Workaround: OneHtml computes the initial `color` as the keyword canvastext; browsers resolve system colours to rgb() (light scheme).
-    private static string SystemColor(string value) => value switch
-    {
-        "canvastext" or "buttontext" or "fieldtext" => "rgb(0, 0, 0)",
-        "canvas" or "field" => "rgb(255, 255, 255)",
-        "linktext" => "rgb(0, 0, 238)",
-        "visitedtext" => "rgb(85, 26, 139)",
-        "activetext" => "rgb(255, 0, 0)",
-        "buttonface" => "rgb(239, 239, 239)",
-        _ => value,
-    };
 
     // ---- media queries ----
 
