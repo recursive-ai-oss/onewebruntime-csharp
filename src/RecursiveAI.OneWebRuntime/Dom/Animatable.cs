@@ -16,7 +16,7 @@ public partial class Element
     /// <see cref="KeyframeAnimationOptions"/>.
     /// </summary>
     /// <exception cref="ArgumentException">A <c>TypeError</c>: invalid keyframes or timing.</exception>
-    /// <exception cref="DomException"><c>NotSupportedError</c> when the host does not lay the document out (there is no animation model), or for a pseudo-element target.</exception>
+    /// <exception cref="DomException"><c>NotSupportedError</c> when the host does not lay the document out (there is no animation model), or for a pseudo-element other than <c>::before</c> and <c>::after</c>.</exception>
     public virtual partial Animation Animate(object? keyframes, Union<double, KeyframeAnimationOptions>? options)
     {
         AnimationHost host = Ctx.Animations;
@@ -25,14 +25,11 @@ public partial class Element
             throw new DomException("animate() needs a document the host lays out.", "NotSupportedError");
         }
         KeyframeAnimationOptions? o = options is { } u && u.Is2 ? u.As2() : null;
-        if (!string.IsNullOrEmpty(o?.PseudoElement))
-        {
-            throw new DomException("Pseudo-element targets are not supported yet.", "NotSupportedError");
-        }
+        string? pseudo = KeyframeEffect.NormalizePseudoElement(o?.PseudoElement);
         List<KeyframeData> list = Keyframes.Process(keyframes);
         TimingData timing = TimingConvert.From(options);
         double origin = (o?.Timeline as DocumentTimeline)?.OriginTime ?? 0;
-        AnimationHandle handle = layout.Animate(MNode, list, timing, o?.Composite ?? CompositeOperation.Replace, origin, play: true);
+        AnimationHandle handle = layout.Animate(MNode, pseudo, list, timing, o?.Composite ?? CompositeOperation.Replace, origin, play: true);
         if (o is { Id.Length: > 0 })
         {
             handle.Id = o.Id;
@@ -45,12 +42,13 @@ public partial class Element
     public virtual partial IReadOnlyList<Animation> GetAnimations(GetAnimationsOptions? options)
     {
         AnimationHost host = Ctx.Animations;
-        if (host.Layout is not { } layout || !string.IsNullOrEmpty(options?.PseudoElement))
+        if (host.Layout is not { } layout)
         {
             return [];
         }
+        string? pseudo = KeyframeEffect.NormalizePseudoElement(options?.PseudoElement);
         var result = new List<Animation>();
-        foreach (AnimationHandle h in layout.GetAnimations(MNode, options?.Subtree ?? false))
+        foreach (AnimationHandle h in pseudo is null ? layout.GetAnimations(MNode, options?.Subtree ?? false) : layout.GetPseudoElementAnimations(MNode, pseudo))
         {
             result.Add(host.Wrap(h));
         }

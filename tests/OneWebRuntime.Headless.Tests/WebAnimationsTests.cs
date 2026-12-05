@@ -270,10 +270,81 @@ public sealed class WebAnimationsTests
     }
 
     [Fact]
-    public void Commit_styles_is_not_supported_yet()
+    public void Commit_styles_writes_the_current_value_into_inline_style()
     {
         using HeadlessPage p = Pages.Open(Page);
-        Animation a = El(p, "a").Animate(Fade(), 100);
-        Assert.Equal("NotSupportedError", Assert.Throws<DomException>(a.CommitStyles).Name);
+        Element a = El(p, "a");
+        Animation anim = a.Animate(Fade(), 100);
+        Frames(p, 16);
+        anim.Pause();
+        Frames(p, 16);
+        anim.CurrentTime = 50.0;
+        anim.CommitStyles();
+        Assert.Equal("0.5", ((Html.HTMLElement)a).Style.GetPropertyValue("opacity"));
+    }
+
+    [Fact]
+    public void Commit_styles_on_a_pseudo_element_target_is_a_NoModificationAllowedError()
+    {
+        using HeadlessPage p = Pages.Open("<style>#a::before{content:'x'}</style><div id=a></div>");
+        Animation anim = El(p, "a").Animate(Fade(), new KeyframeAnimationOptions { Duration = 100.0, PseudoElement = "::before" });
+        Assert.Equal("NoModificationAllowedError", Assert.Throws<DomException>(anim.CommitStyles).Name);
+    }
+
+    [Fact]
+    public void A_pseudo_element_animation_is_found_by_the_pseudo_element_option_only()
+    {
+        using HeadlessPage p = Pages.Open("<style>#a::before{content:'x';display:block}</style><div id=a></div>");
+        Element a = El(p, "a");
+        Animation anim = a.Animate(Fade(), new KeyframeAnimationOptions { Duration = 100.0, PseudoElement = ":before" });
+        Assert.Equal("::before", ((KeyframeEffect)anim.Effect!).PseudoElement);
+        Assert.Empty(a.GetAnimations(null));
+        Assert.Same(anim, Assert.Single(a.GetAnimations(new GetAnimationsOptions { PseudoElement = "::before" })));
+        Assert.Single(p.DomDocument.GetAnimations());
+        Assert.Equal("SyntaxError", Assert.Throws<DomException>(() => a.Animate(Fade(), new KeyframeAnimationOptions { PseudoElement = "nonsense" })).Name);
+        Assert.Equal("NotSupportedError", Assert.Throws<DomException>(() => a.Animate(Fade(), new KeyframeAnimationOptions { PseudoElement = "::marker" })).Name);
+    }
+
+    [Fact]
+    public void The_effect_and_the_timeline_of_a_running_animation_can_be_replaced()
+    {
+        using HeadlessPage p = Pages.Open(Page);
+        Element a = El(p, "a"), b = El(p, "b");
+        Animation anim = a.Animate(Fade(), 100);
+        Frames(p, 16);
+        var other = new KeyframeEffect(b, new Dictionary<string, object?> { ["opacity"] = new List<object?> { "1", "0" } }, 200.0);
+        var first = (KeyframeEffect)anim.Effect!;
+        anim.Effect = other;
+        Assert.Same(other, anim.Effect);
+        Assert.Equal(200.0, other.GetTiming().Duration.As1());
+        Assert.Empty(a.GetAnimations(null));
+        Assert.Same(anim, Assert.Single(b.GetAnimations(null)));
+        Assert.Same(a, first.Target);
+        Assert.Equal(100.0, first.GetTiming().Duration.As1());
+        first.Target = b; // a detached effect keeps its own target
+        Assert.Same(anim, Assert.Single(b.GetAnimations(null)));
+        anim.Effect = null;
+        Assert.Null(anim.Effect);
+        Assert.Empty(b.GetAnimations(null));
+    }
+
+    [Fact]
+    public void Setting_effect_target_moves_the_animation()
+    {
+        using HeadlessPage p = Pages.Open(Page);
+        Element a = El(p, "a"), b = El(p, "b");
+        Animation anim = a.Animate(Fade(), 100);
+        ((KeyframeEffect)anim.Effect!).Target = b;
+        Assert.Empty(a.GetAnimations(null));
+        Assert.Single(b.GetAnimations(null));
+    }
+
+    [Fact]
+    public void getTiming_has_no_playbackRate_member()
+    {
+        using HeadlessPage p = Pages.Open(Page);
+        Animation anim = El(p, "a").Animate(Fade(), 100);
+        Assert.DoesNotContain("PlaybackRate", typeof(EffectTiming).GetProperties().Select(x => x.Name));
+        Assert.NotNull(anim.Effect!.GetTiming());
     }
 }

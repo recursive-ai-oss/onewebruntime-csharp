@@ -24,6 +24,4 @@ public partial class OptionalEffectTiming
     public PlaybackDirection? Direction { get; init; }
     /// <summary>The dictionary member <c>easing</c>.</summary>
     public string? Easing { get; init; }
-    /// <summary>The dictionary member <c>playbackRate</c>.</summary>
-    public double? PlaybackRate { get; init; }
 }

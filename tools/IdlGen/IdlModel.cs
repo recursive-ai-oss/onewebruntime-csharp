@@ -309,6 +309,15 @@ internal sealed class IdlModel
 
     private static void ApplyTypeOverrides(Dictionary<string, IdlInterface> interfaces, Dictionary<string, IdlDictionary> dictionaries)
     {
+        // Web Animations 2 adds playbackRate to the timing dictionaries; Chrome 156 does not have it (getTiming() has no such member), and Web Animations 1,
+        // which ships, does not define it. It is left out of the surface until browsers ship it.
+        foreach (string name in new[] { "EffectTiming", "OptionalEffectTiming" })
+        {
+            if (dictionaries.TryGetValue(name, out var timing))
+            {
+                dictionaries[name] = timing with { Members = [.. timing.Members.Where(m => m.Name != "playbackRate")] };
+            }
+        }
         if (interfaces.TryGetValue("MouseEvent", out var mouse))
         {
             interfaces["MouseEvent"] = mouse with

@@ -25,11 +25,25 @@ fonts checkpoint runs in the **Paint** step (last), both added with the other la
   object of lists) and for C# (sequence of dictionaries, dictionary of lists, `KeyframeData`). At most 1,024 keyframes.
 - `CSSNumberish` and `CSSNumericValue` are plain numbers in milliseconds (the generator drops `CSSNumericValue` from those unions).
 
-### Not supported yet (each is a `NotSupportedError`)
+- **Pseudo-elements.** `pseudoElement` of `animate()`, `KeyframeEffect` and `getAnimations()` is `::before` or `::after` (one colon accepted and
+  normalized); a CSS animation or transition on a generated box has its owner as `target` and the box as `pseudoElement`. Other pseudo-elements are
+  valid selectors the renderer does not animate (`NotSupportedError`); text that is no pseudo-element is a `SyntaxError`.
+- **Replacing parts of a running animation.** Setting `effect` hands the new effect's keyframes, timing, composite operation and target to the model
+  animation; the old effect keeps what it held and belongs to no animation. Setting `timeline` moves the animation to a document timeline (start
+  time kept, so the current time can jump). Setting `effect.target` or `effect.pseudoElement` moves the animation. CSS animations and transitions
+  refuse a new target or timeline (`NotSupportedError`).
+- **`commitStyles()`** writes the values the renderer computes for the effect stack into the target's inline style; a pseudo-element target is a
+  `NoModificationAllowedError`, a target that is not rendered an `InvalidStateError`.
+- **Computed values.** `getComputedStyle()` asks the renderer for the animated value of every property first, so a running animation, a held
+  currentTime and a transition show up (`getAnimatedValue`); resolved insets come from the renderer's resolved value.
+- `getTiming()` has no `playbackRate` member: Web Animations 2's addition to the timing dictionaries is not in Web Animations 1 or in Chrome 156,
+  so the interface generator leaves it out of `EffectTiming` and `OptionalEffectTiming` (the one table of overrides in the IDL model).
 
-`commitStyles()`; `pseudoElement` targets (keyframe effect option, `getAnimations({pseudoElement})` returns empty); keyframe `offset` as an array in
-an options object is processed here but the renderer's keyframes take scalars; `iterationComposite`; changing the target, effect or timeline of an
-animation the model already holds; scroll and view timelines; `GroupEffect`/`SequenceEffect` (Web Animations 2, generated but not implemented).
+### Not supported yet
+
+Keyframe `offset` as an array in an options object is processed here but the renderer's keyframes take scalars; `iterationComposite`; scroll and
+view timelines; `GroupEffect`/`SequenceEffect` (Web Animations 2, generated but not implemented); `animationstart`/`animationend`-family DOM events
+are the renderer's to send, not this layer's.
 
 ## Fonts
 
@@ -48,16 +62,20 @@ animation the model already holds; scroll and view timelines; `GroupEffect`/`Seq
 
 ## WPT
 
-Floors (files fully passing / subtests passed, in `tests/wpt/floors.json`): `web-animations/interfaces` 14 / 607 of 45 files and 878
-subtests, `web-animations/timing-model` 6 / 295 of 28 files and 394, `css/css-font-loading` 11 / 32 of 23 files and 75. See `wpt-runner.md`.
+Floors (files fully passing / subtests passed, in `tests/wpt/floors.json`), run locally one directory at a time:
 
-Known failures and why:
+| Area | Files (fully passing / total) | Subtests (passed / total) |
+|---|---|---|
+| `web-animations/interfaces` | 14 / 45 | 626 / 878 |
+| `web-animations/timing-model` | 7 / 28 | 323 / 394 |
+| `css/css-font-loading` | 11 / 23 | 39 / 75 |
+| `css/css-animations` | 21 / 128 | 93 / 406 |
+| `css/css-transitions` | 36 / 125 | 996 / 2402 |
 
-- Pseudo-element targets (`pseudoElement`, `::before` animations) and `commitStyles()`: the renderer's animation model does not offer them yet.
-- Replacing the effect or timeline of a running animation: the renderer's animation handle has no replace.
-- Animated values in `getComputedStyle`: computed style does not include running animations yet.
-- Descriptor text of faces that come from CSS (`weight` as a keyword, the metric overrides) comes normalized from the renderer.
-- Scroll and view timelines, `TimelineTrigger`, `GroupEffect`/`SequenceEffect`: not implemented (scroll-driven animations and the group effect level are outside the app tier).
+Known failures and why: scroll and view timelines, `TimelineTrigger` and `GroupEffect`/`SequenceEffect` are not implemented; tests that need
+iframes (`animate-no-browsing-context`, `getAnimations-iframe`) wait for browsing contexts; tests of `iterationComposite` and keyframe offset arrays
+wait for the renderer; many `css-animations` and `css-transitions` tests are reftests or read the DOM animation events, which this layer does not
+send. The rest of the failures have not been sorted per subtest.
 
 ## Chrome comparison
 
