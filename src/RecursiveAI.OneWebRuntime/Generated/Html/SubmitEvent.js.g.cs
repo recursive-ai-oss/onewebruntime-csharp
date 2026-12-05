@@ -26,7 +26,6 @@ internal static class SubmitEventJs
         });
         created = iface;
         Binder.Attribute(realm, iface, "submitter", self => (((SubmitEvent)self.Target).Submitter is { } x1 ? Out.Platform(realm, x1) : JsValue.Null), null, JsExtendedAttributes.None);
-        global::RecursiveAI.OneWebRuntime.Dom.EventJs.InstallUnforgeable(realm, iface);
         return iface;
     }
 

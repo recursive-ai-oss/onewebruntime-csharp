@@ -48,6 +48,16 @@ Nothing commits inside a task or its checkpoint. `HtmlEventLoop.CommitCount` cou
 
 The engine reports each rejection without a handler (`TracksRejections`). Rejections still unhandled when the checkpoint ends become a `DomManipulation` task that fires a cancelable `unhandledrejection` (`PromiseRejectionEvent`) at the global object and, if not cancelled, writes `Uncaught (in promise) <reason>`; a handler added later fires `rejectionhandled`.
 
+## Stopping runaway script (`ScriptTimeout`)
+
+The HTML standard is silent on script that never returns; browsers stop it. `WebHost.ScriptTimeout` (`HtmlEventLoop.ScriptTimeout`; off by default in the core, 15 s in the headless host) bounds, in real time, one task with its microtask checkpoint and commit, and one standalone checkpoint. A timer thread calls the script engine's `Interrupt()` when the bound passes. The running script then ends with a stop script cannot catch (also not through a C# member called from script or a listener) and the loop:
+
+- drops every microtask still queued, so a chain that re-queues itself does not resume;
+- writes `Script stopped: <message>` to the console and calls `ExceptionObserver`, without firing an `error` event (a handler could run away again);
+- counts it in `ScriptStops`, and carries on with the next task.
+
+When the run ends in time, the loop withdraws a request the timer made too late (`ClearInterrupt()`), under one lock with the timer callback, so a late tick never ends an unrelated task. A listener that is stopped inside `dispatchEvent` is reported like any listener exception and the other listeners still run.
+
 ## Task and promise (`TaskPromiseBridge`)
 
 - **Task to promise.** `ToPromise` returns a promise that settles in a loop task of the API's source, never inside the call. A task faulted with a .NET exception rejects with an `Error` made by the engine for an exception thrown in a host function: the message is `<TypeName>: <message>`, `dotnetType` names the type, and `stack` lists the .NET frames first (the original throw site is kept). A `JsException` or `JsRejectedException` rejects with the script value it carries. A cancellation rejects with the abort signal's reason, or an `Error` named `AbortError`. The script stack at the call is captured and entered again while the promise settles.

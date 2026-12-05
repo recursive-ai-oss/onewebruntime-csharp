@@ -1,0 +1,28 @@
+// Not from webref: members that shipping browsers expose and the specifications describe only in prose or in a dictionary.
+// FontFace.stretch is the legacy alias of width (CSS Font Loading 3: FontFaceDescriptors.stretch, "alias for width, sets the same attribute").
+
+partial interface FontFace {
+  attribute CSSOMString stretch;
+};
+
+// Reference targets (HTML, shadow root reference target; shipped by browsers, not yet in the extracts). A shadow root names the element
+// of its tree that stands for the host when something refers to the host by id.
+partial interface ShadowRoot {
+  [CEReactions] attribute DOMString? referenceTarget;
+};
+
+partial dictionary ShadowRootInit {
+  DOMString? referenceTarget = null;
+};
+
+partial interface HTMLTemplateElement {
+  [CEReactions, Reflect="shadowrootreferencetarget"] attribute DOMString? shadowRootReferenceTarget;
+  // Declarative adopted style sheets (HTML, shadowrootadoptedstylesheets): a space-separated list of specifiers.
+  [CEReactions, Reflect="shadowrootadoptedstylesheets"] attribute DOMString shadowRootAdoptedStyleSheets;
+};
+
+// CSSOM View: elementFromPoint and elementsFromPoint are members of DocumentOrShadowRoot, so a shadow root has them too (the extract lists them on Document only).
+partial interface ShadowRoot {
+  Element? elementFromPoint(double x, double y);
+  sequence<Element> elementsFromPoint(double x, double y);
+};

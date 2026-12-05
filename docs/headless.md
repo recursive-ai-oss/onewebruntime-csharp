@@ -64,6 +64,9 @@ Threading: a page belongs to the thread that loaded it. Tasks, timers, frames an
 | `Condition` | The `RunUntil` condition held. |
 | `TimeLimit` | The virtual time limit passed with work still waiting (an interval, an endless animation). |
 | `StepBudget` | `StepBudget` steps (loop tasks, timer advances, frames) ran: a page that keeps queueing work ends here and is left as it was. A script that never returns (a microtask that re-queues itself forever) does not end by budget: it never gives the host a step. |
+| `ScriptTimeout` | Script ran past `ScriptTimeout` without returning and was stopped; the page is usable and the next run goes on. |
+
+A run also ends, as `ScriptTimeout`, when script ran longer than `HeadlessOptions.ScriptTimeout` (15 s of real time by default; `TimeSpan.Zero` turns the watchdog off) without a task and its microtask checkpoint returning: `while (true) {}`, or a promise job that queues itself forever. The stopped script is reported to the console ("Script stopped: ..."), what its run had queued as microtasks is dropped, and the page stays usable: the next run carries on with the next task. The limit is wall time because the page's clock does not move while script runs. See the event loop notes.
 
 ## Loading (HTML §8.4)
 

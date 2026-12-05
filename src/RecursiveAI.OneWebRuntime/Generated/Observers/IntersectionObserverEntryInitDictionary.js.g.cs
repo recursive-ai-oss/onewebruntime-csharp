@@ -61,6 +61,10 @@ internal static class IntersectionObserverEntryInitJs
         {
             realm.Js.DefineData(obj, "rootBounds", global::RecursiveAI.OneWebRuntime.Geometry.DOMRectInitJs.ToJs(realm, m5));
         }
+        else
+        {
+            realm.Js.DefineData(obj, "rootBounds", JsValue.Null);
+        }
         if (value.Target is { } m6)
         {
             realm.Js.DefineData(obj, "target", Out.Platform(realm, m6));

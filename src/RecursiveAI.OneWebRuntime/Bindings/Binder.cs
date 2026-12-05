@@ -22,7 +22,7 @@ internal static class Binder
                 {
                     return body(self, args);
                 }
-                catch (Exception e) when (e is not JsException)
+                catch (Exception e) when (e is not (JsException or JsLimitException))
                 {
                     if (promise)
                     {
@@ -43,7 +43,7 @@ internal static class Binder
                 {
                     return getter(self);
                 }
-                catch (Exception e) when (e is not JsException)
+                catch (Exception e) when (e is not (JsException or JsLimitException))
                 {
                     if (promise)
                     {
@@ -59,7 +59,7 @@ internal static class Binder
                 {
                     setter(self, value);
                 }
-                catch (Exception e) when (e is not JsException)
+                catch (Exception e) when (e is not (JsException or JsLimitException))
                 {
                     throw ErrorMap.Map(realm, e) ?? Rethrow(e);
                 }
@@ -77,7 +77,7 @@ internal static class Binder
                 {
                     return body(self, args);
                 }
-                catch (Exception e) when (e is not JsException)
+                catch (Exception e) when (e is not (JsException or JsLimitException))
                 {
                     if (promise)
                     {
@@ -98,7 +98,7 @@ internal static class Binder
                 {
                     return body(self, args);
                 }
-                catch (Exception e) when (e is not JsException)
+                catch (Exception e) when (e is not (JsException or JsLimitException))
                 {
                     if (promise)
                     {
@@ -149,7 +149,7 @@ internal static class Binder
         {
             return body(realm, iface, args, newTarget);
         }
-        catch (Exception e) when (e is not JsException)
+        catch (Exception e) when (e is not (JsException or JsLimitException))
         {
             throw ErrorMap.Map(realm, e) ?? Rethrow(e);
         }
@@ -163,7 +163,7 @@ internal static class Binder
         {
             return body();
         }
-        catch (Exception e) when (e is not JsException)
+        catch (Exception e) when (e is not (JsException or JsLimitException))
         {
             throw ErrorMap.Map(realm, e) ?? Rethrow(e);
         }

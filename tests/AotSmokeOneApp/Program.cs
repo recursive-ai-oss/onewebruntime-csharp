@@ -9,19 +9,16 @@ using RecursiveAI.OneWebRuntime.OneApp;
 var web = new OneAppWebRuntime(new OneAppWebRuntimeOptions());
 #endif
 var window = new Status();
-using AppHost host = AppHost.Create(new AppOptions(window)
+var options = new AppOptions(window)
 {
     Backend = PlatformBackendKind.Headless,
     UseGpu = false,
+};
 #if WITH_ADAPTER
-    ElementInterop = web,
-    Setup = web.Setup,
+using AppHost host = options.CreateHost(web);
+#else
+using AppHost host = AppHost.Create(options);
 #endif
-})
-#if WITH_ADAPTER
-.UseWebRuntime(web)
-#endif
-;
 host.Step(0);
 window.Text = "stepped";
 host.Step(0);

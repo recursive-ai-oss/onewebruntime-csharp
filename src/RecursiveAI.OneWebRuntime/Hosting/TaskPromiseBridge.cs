@@ -115,6 +115,13 @@ public sealed class TaskPromiseBridge : IPromiseBridge
     }
 
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<Task, JsPromise> _shared = new();
+    private int _inFlight;
+
+    /// <summary>
+    /// How many tasks handed to script are not yet settled and queued back on the loop. A host that decides the page is idle uses it to give a
+    /// task that has just finished on another thread a moment to post its settlement, instead of stopping with the promise still pending.
+    /// </summary>
+    public int InFlight => Volatile.Read(ref _inFlight);
 
     private JsValue Start(WebRealm realm, Task task, Func<Task, JsValue> result, TaskSource source, IAbortSignalSource? signal)
     {
@@ -143,8 +150,13 @@ public sealed class TaskPromiseBridge : IPromiseBridge
                 TaskScheduler.Default);
             return promise.Value;
         }
+        Interlocked.Increment(ref _inFlight);
         _ = task.ContinueWith(
-            (t, _) => _loop.QueueTask(source, () => Settle(realm, promise, t, result, stack, signal)),
+            (t, _) =>
+            {
+                _loop.QueueTask(source, () => Settle(realm, promise, t, result, stack, signal));
+                Interlocked.Decrement(ref _inFlight);
+            },
             null,
             CancellationToken.None,
             TaskContinuationOptions.ExecuteSynchronously,

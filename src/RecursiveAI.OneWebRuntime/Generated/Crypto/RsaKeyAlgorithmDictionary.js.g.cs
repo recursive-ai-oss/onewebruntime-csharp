@@ -20,7 +20,7 @@ internal static class RsaKeyAlgorithmJs
         {
             Name = m0.IsUndefined ? throw a.Sub("name").Missing("string") : Conv.DomString(a.Sub("name"), m0),
             ModulusLength = m1.IsUndefined ? throw a.Sub("modulusLength").Missing("uint") : Conv.ULong(a.Sub("modulusLength"), m1, IntFlags.EnforceRange),
-            PublicExponent = m2.IsUndefined ? throw a.Sub("publicExponent").Missing("System.Memory<byte>") : Conv.Unsupported<System.Memory<byte>>(a.Sub("publicExponent"), m2, "Uint8Array"),
+            PublicExponent = m2.IsUndefined ? throw a.Sub("publicExponent").Missing("System.Memory<byte>") : Buffers.ToTyped<byte>(a.Sub("publicExponent"), m2, JsTypedArrayKind.Uint8Array),
         };
     }
 
@@ -37,7 +37,7 @@ internal static class RsaKeyAlgorithmJs
         }
         if (value.PublicExponent is { } m2)
         {
-            realm.Js.DefineData(obj, "publicExponent", Out.Unsupported("Uint8Array"));
+            realm.Js.DefineData(obj, "publicExponent", Buffers.FromTyped<byte>(realm, m2, JsTypedArrayKind.Uint8Array));
         }
         return JsValue.FromObject(obj);
     }

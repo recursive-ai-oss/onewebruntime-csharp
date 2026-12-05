@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using RecursiveAI.OneHtml;
 using RecursiveAI.OneHtml.Mutation;
+using RecursiveAI.OneWebRuntime.Dom;
 using Mut = RecursiveAI.OneHtml.Mutation;
 
 namespace RecursiveAI.OneWebRuntime.Html;
@@ -92,6 +93,17 @@ internal sealed class ClrDefinition : Mut.CustomElementDefinition, IConstructibl
     public override void Connected(MutableNode element) => Target(element)?.ConnectedCallback();
 
     public override void Disconnected(MutableNode element) => Target(element)?.DisconnectedCallback();
+
+    public override void Adopted(MutableNode element, MutableDocument oldDocument, MutableDocument newDocument)
+    {
+        // The element's object moved with it, so it is found through the document it is in now.
+        if (DomHost.For(newDocument) is { } target && target.Wrap(element) is ICustomElement custom)
+        {
+            custom.AdoptedCallback(
+                DomHost.For(oldDocument)?.DocumentObject ?? target.DocumentObject,
+                target.DocumentObject);
+        }
+    }
 
     public override void AttributeChanged(MutableNode element, string localName, string? oldValue, string? newValue, AttributeNamespace ns) =>
         Target(element)?.AttributeChangedCallback(localName, oldValue, newValue, NamespaceUri(ns));

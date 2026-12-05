@@ -51,6 +51,30 @@ public sealed class ParserScriptTests
     }
 
     [Fact]
+    public void Write_inside_an_external_blocking_script_is_tokenized_before_write_returns()
+    {
+        var files = new MapResolver().Add("/b.js", "document.write('<i></i>'); console.log('i=' + document.getElementsByTagName('i').length)", "text/javascript");
+        files.Add("/index.html", "<script src=b.js></script><p>after</p>");
+        using HeadlessPage page = HeadlessPage.Load(new System.Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = files });
+        Assert.Equal("i=1", Log(page));
+    }
+
+    [Fact]
+    public async Task A_script_waits_for_a_style_sheet_that_blocks_scripts()
+    {
+        // HTML 4.2.4: the inline script after the link runs only once the sheet arrived, so the link already has its sheet.
+        var files = new MapResolver().Add("/a.css", "p { color: red }", "text/css");
+        TaskCompletionSource gate = files.Hold("/a.css");
+        files.Add("/index.html", "<link rel=stylesheet href=a.css><script>console.log(document.querySelector('link').sheet !== null ? 'sheet' : 'no sheet')</script><script>console.log('next')</script>");
+        var loading = Task.Run(() => HeadlessPage.Load(new System.Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = files }));
+        await Task.Delay(50);
+        Assert.False(loading.IsCompleted);
+        gate.SetResult();
+        using HeadlessPage page = await loading;
+        Assert.Equal("sheet,next", Log(page));
+    }
+
+    [Fact]
     public void Write_after_load_opens_the_document_and_replaces_it()
     {
         using HeadlessPage page = Pages.Open("<p id=old>old</p>");

@@ -32,6 +32,11 @@ public enum StopReason
     StepBudget,
     /// <summary>The virtual time limit passed with work still waiting (an interval, an endless animation).</summary>
     TimeLimit,
+    /// <summary>
+    /// Script ran longer than <see cref="HeadlessOptions.ScriptTimeout"/> without a task or microtask checkpoint returning, and was stopped (a
+    /// <c>while (true) {}</c>, a promise job that queues itself). The stop is reported to the console; the page is usable and the next run carries on.
+    /// </summary>
+    ScriptTimeout,
 }
 
 /// <summary>The outcome of a run.</summary>
@@ -64,7 +69,6 @@ public sealed class HeadlessPage : IDisposable
     private readonly ScriptingContext _context;
     private readonly OneRenderLayoutFactory _layout;
     private readonly ImageStore _images;
-    private readonly FontFaceSet _fonts = new();
     private readonly IncrementalParser? _parser;
     private readonly string _html;
     private readonly RecordingConsole? _recording;
@@ -99,6 +103,7 @@ public sealed class HeadlessPage : IDisposable
             Scheduler = Clock,
             SynchronizationContext = _sync,
             Console = options.Console ?? _recording!,
+            ScriptTimeout = options.ScriptTimeout,
             Media = media,
             Layout = _layout,
         };
@@ -116,22 +121,7 @@ public sealed class HeadlessPage : IDisposable
         }
 
         _context = new ScriptingContext(host, url, Document);
-        // The layout seam adds the resize, scroll, observer and layout steps; these two are the host's: animations on the host clock
-        // (HTML §8.1.7.3 "update animations and send events") and the end of the update.
-        _context.Loop.AddRenderingStep(new Step(RenderingStepKind.Animations, t =>
-        {
-            if (_layout.Current is not null)
-            {
-                View.Advance(t);
-            }
-        }));
-        _context.Loop.AddRenderingStep(new Step(RenderingStepKind.Paint, _ =>
-        {
-            if (_loaded)
-            {
-                _fonts.MarkLoaded();
-            }
-        }));
+        // The layout seam adds every rendering step of the document: resize, scroll, animations on the host clock, observers, layout and the fonts checkpoint.
     }
 
     /// <summary>The address the document was loaded from.</summary>
@@ -156,7 +146,7 @@ public sealed class HeadlessPage : IDisposable
     public OneRenderLayoutProvider Layout => _layout.Current!;
 
     /// <summary>The page's <c>document.fonts</c> as far as the host reports it.</summary>
-    public FontFaceSet Fonts => _fonts;
+    public RecursiveAI.OneWebRuntime.Fonts.FontFaceSet Fonts => DomDocument.Fonts;
 
     /// <summary>Console messages written so far when the options named no sink; empty otherwise.</summary>
     public IReadOnlyList<ConsoleMessage> Console => _recording?.Messages ?? [];
@@ -352,7 +342,7 @@ public sealed class HeadlessPage : IDisposable
     public RunResult RunUntilReftestReady(double maxVirtualMilliseconds = 30_000)
     {
         // TODO: fonts.Status follows the first rendering update after load until per-face loading state is reported for this page.
-        RunResult result = Run(() => !ReftestWaiting && _fonts.Status == FontFaceSetStatus.Loaded, maxVirtualMilliseconds);
+        RunResult result = Run(() => !ReftestWaiting && Fonts.Status == RecursiveAI.OneWebRuntime.Fonts.FontFaceSetLoadStatus.Loaded && Fonts.Ready.IsCompleted, maxVirtualMilliseconds);
         if (result.Reason is StopReason.Condition or StopReason.Idle && !ReftestWaiting)
         {
             RenderingUpdate();
@@ -406,10 +396,16 @@ public sealed class HeadlessPage : IDisposable
         long steps = 0;
         long budget = _options.StepBudget;
         double interval = _options.FrameIntervalMilliseconds;
+        long stops = _context.Loop.ScriptStops;
+        int graceMs = 250;
         while (true)
         {
             while (_sync.RunNext())
             {
+                if (_context.Loop.ScriptStops != stops)
+                {
+                    return new RunResult(StopReason.ScriptTimeout, steps + 1, Clock.MonotonicMilliseconds - start);
+                }
                 if (++steps > budget)
                 {
                     return new RunResult(StopReason.StepBudget, steps, Clock.MonotonicMilliseconds - start);
@@ -418,6 +414,18 @@ public sealed class HeadlessPage : IDisposable
             if (condition?.Invoke() == true)
             {
                 return new RunResult(StopReason.Condition, steps, Clock.MonotonicMilliseconds - start);
+            }
+            // A task that finished on another thread posts its promise's settlement to the loop a moment later: give it that moment
+            // (real time, at most 250 ms per run) before deciding nothing is left to do.
+            if (_context.Bridge.InFlight > 0 && _sync.Pending == 0 && graceMs > 0)
+            {
+                long began = Environment.TickCount64;
+                System.Threading.SpinWait.SpinUntil(() => _sync.Pending > 0 || _context.Bridge.InFlight == 0, Math.Min(graceMs, 50));
+                graceMs -= (int)Math.Max(1, Environment.TickCount64 - began);
+                if (_sync.Pending > 0)
+                {
+                    continue;
+                }
             }
             double now = Clock.MonotonicMilliseconds;
             double timerAt = Clock.NextTimerDue ?? double.PositiveInfinity;
@@ -453,6 +461,10 @@ public sealed class HeadlessPage : IDisposable
             if (frameAt <= next)
             {
                 RenderingUpdateAt(next);
+            }
+            if (_context.Loop.ScriptStops != stops)
+            {
+                return new RunResult(StopReason.ScriptTimeout, steps, Clock.MonotonicMilliseconds - start);
             }
         }
     }

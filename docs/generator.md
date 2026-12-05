@@ -109,7 +109,17 @@ An event handler attribute (`onseeking`) becomes the C# event `Seeking`. When an
 
 ## Buffer sources
 
-`ArrayBuffer`, `SharedArrayBuffer`, `ArrayBufferView`, `DataView`, `BufferSource` and `AllowSharedBufferSource` are one C# type, `Memory<byte>`. An argument is a copy of the bytes the buffer or view covers at the call; a result becomes a new `ArrayBuffer` (a `Uint8Array` for a view type). Typed-array names other than these keep their element types in the C# surface but have no script conversion yet. The copy goes through two helper functions per realm because the script engine has no host access to buffer memory yet (the code is marked as a workaround in `Bindings/Buffers.cs`).
+Buffer sources are read and written through the script engine's buffer API (`JsRealm`), never through script. In C#:
+
+| IDL type | C# type | From script |
+|---|---|---|
+| `ArrayBuffer`, `SharedArrayBuffer`, `DataView` | `Memory<byte>` | a copy of the bytes the buffer or view covers at the call; `ArrayBuffer` rejects a shared buffer and a view, `SharedArrayBuffer` needs one |
+| a typed array (`Uint8Array`, `Float32Array`, ...) | `Memory<T>` of the element type | the script's own bytes, not a copy, and only that element type (a `Float64Array` for `Float32Array` is a `TypeError` naming the member and argument) |
+| `ArrayBufferView`, `BufferSource`, `AllowSharedBufferSource` (unions of the above) | `object` | an internal byte view over the script's own bytes; it is what `Blob`, `TextDecoder`, `Response`, `WebSocket.send`, `crypto.getRandomValues` and `SubtleCrypto` accept |
+
+A typed-array argument is written to in place (`TextEncoder.encodeInto`), as is the byte view `crypto.getRandomValues` fills and returns (the same object the caller passed, as the specification says). The memory is the engine's block and is valid for the call only: do not keep it. A detached buffer and a view that is out of bounds hold no bytes (Web IDL "get a copy of the bytes held by the buffer source", ECMA-262 IsViewOutOfBounds): they read as empty and are never an error. A result becomes a new `ArrayBuffer` (a `Uint8Array` for a `DataView` type, a typed array of the element type for a typed-array type).
+
+For a recorded run the writes made through the aliased memory are logged when the member returns; the engine's rule for replay is in its host API notes (a write after the member returns must go through `WriteBytes`). Shared buffers are read as any shared memory is: another agent may write while a member reads.
 
 ## Script results that are callbacks, callback interfaces and dictionaries
 

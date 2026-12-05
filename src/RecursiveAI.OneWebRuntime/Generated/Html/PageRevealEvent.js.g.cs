@@ -25,7 +25,6 @@ internal static class PageRevealEventJs
             ConstructorLength = 1,
         });
         created = iface;
-        global::RecursiveAI.OneWebRuntime.Dom.EventJs.InstallUnforgeable(realm, iface);
         return iface;
     }
 

@@ -40,6 +40,13 @@ public sealed class HeadlessOptions
     /// </summary>
     public int ResolverWaitMilliseconds { get; init; } = 30_000;
 
+    /// <summary>
+    /// The longest, in real time, that one task with its microtask checkpoint may run before script is stopped and
+    /// the run returns <see cref="StopReason.ScriptTimeout"/>. The page's clock does not move while script runs, so this is wall time. Use
+    /// <see cref="TimeSpan.Zero"/> to turn the watchdog off. Default 15 seconds.
+    /// </summary>
+    public TimeSpan ScriptTimeout { get; init; } = TimeSpan.FromSeconds(15);
+
     /// <summary>Scripts run before any script of the document, each on the page's event loop, in order, as classic scripts. Default none.</summary>
     public System.Collections.Generic.IReadOnlyList<string> InitScripts { get; init; } = [];
 

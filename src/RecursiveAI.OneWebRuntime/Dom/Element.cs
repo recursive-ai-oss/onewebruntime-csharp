@@ -17,6 +17,7 @@ public partial class Element
     internal const string MathMlNamespace = "http://www.w3.org/1998/Math/MathML";
 
     private TokenList? _classList;
+    private TokenList? _partList;
     private AttributeMap? _attributes;
     private List<AttrImpl>? _attrKeep;
 
@@ -55,6 +56,9 @@ public partial class Element
 
     /// <summary>Implements <c>classList</c>: one list per element.</summary>
     public virtual partial DOMTokenList ClassList => _classList ??= new TokenList(this, "class");
+
+    /// <summary>Implements <c>part</c> (CSS Shadow Parts §3): one live token list over the <c>part</c> attribute per element.</summary>
+    public virtual partial DOMTokenList Part => _partList ??= new TokenList(this, "part");
 
     /// <summary>Implements <c>attributes</c>: one live map per element.</summary>
     public virtual partial NamedNodeMap Attributes => _attributes ??= new AttributeMap(this);
@@ -410,7 +414,12 @@ public partial class Element
             DelegatesFocus = init.DelegatesFocus,
             Serializable = init.Serializable,
             Clonable = init.Clonable,
+            ReferenceTarget = init.ReferenceTarget,
             SlotAssignment = init.SlotAssignment == SlotAssignmentMode.Manual ? OneSlotAssignmentMode.Manual : OneSlotAssignmentMode.Named,
+            // DOM attachShadow: a given registry becomes the root's; absent, the root has the document's. The binding cannot tell an explicit
+            // null (a null registry) from an absent member, so null counts as absent.
+            CustomElementRegistry = init.CustomElementRegistry?.Core,
+            CustomElementRegistryIsSet = init.CustomElementRegistry is not null,
         };
         return Run(() => (ShadowRoot)Ctx.Wrap(MNode.AttachShadow(inner))!);
     }

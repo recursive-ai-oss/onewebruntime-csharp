@@ -166,41 +166,11 @@ public partial class Document
     /// <summary>Implements <c>scrollingElement</c> (CSSOM View §6.2): the root element. Quirks-mode documents, which name the body, are not told apart.</summary>
     public virtual partial Element? ScrollingElement => DocumentElement;
 
-    // CSSOM View §6.2: a result inside a shadow tree is retargeted against the document, so it is the host that is seen from here.
-    private Element? Retarget(RecursiveAI.OneHtml.Mutation.MutableNode hit)
-    {
-        if (hit.IsNull)
-        {
-            return null;
-        }
-        for (var root = hit.ContainingShadowRoot; !root.IsNull; root = hit.ContainingShadowRoot)
-        {
-            hit = root.Host;
-        }
-        return Ctx.Wrap(hit) as Element;
-    }
-
     /// <summary>Implements <c>elementFromPoint(x, y)</c>: the topmost element at a viewport point, or null outside the viewport or without layout.</summary>
-    public virtual partial Element? ElementFromPoint(double x, double y) => Layout is { } p ? Retarget(p.ElementFromPoint(x, y)) : null;
+    public virtual partial Element? ElementFromPoint(double x, double y) => PointQueries.ElementFromPoint(Ctx, MNode, x, y);
 
     /// <summary>Implements <c>elementsFromPoint(x, y)</c>: every element at the point, topmost first.</summary>
-    public virtual partial IReadOnlyList<Element> ElementsFromPoint(double x, double y)
-    {
-        var result = new List<Element>();
-        if (Layout is { } p)
-        {
-            var hits = new List<RecursiveAI.OneHtml.Mutation.MutableNode>();
-            p.ElementsFromPoint(x, y, hits);
-            foreach (var hit in hits)
-            {
-                if (Retarget(hit) is { } e && (result.Count == 0 || !ReferenceEquals(result[^1], e)))
-                {
-                    result.Add(e);
-                }
-            }
-        }
-        return result;
-    }
+    public virtual partial IReadOnlyList<Element> ElementsFromPoint(double x, double y) => PointQueries.ElementsFromPoint(Ctx, MNode, x, y);
 
     /// <summary>Implements <c>caretPositionFromPoint(x, y, options)</c>: the text position under the point; null outside the viewport, over no text, or without layout.</summary>
     public virtual partial CaretPosition? CaretPositionFromPoint(double x, double y, CaretPositionFromPointOptions? options)
@@ -210,5 +180,75 @@ public partial class Document
             return new CaretPosition(n, (uint)Math.Max(0, offset));
         }
         return null;
+    }
+}
+
+public partial class ShadowRoot
+{
+    /// <summary>Implements <c>elementFromPoint(x, y)</c> of DocumentOrShadowRoot (CSSOM View §6.2): the hit retargeted against this root.</summary>
+    public virtual partial Element? ElementFromPoint(double x, double y) => PointQueries.ElementFromPoint(Ctx, MNode, x, y);
+
+    /// <summary>Implements <c>elementsFromPoint(x, y)</c> of DocumentOrShadowRoot: every hit retargeted against this root, topmost first.</summary>
+    public virtual partial IReadOnlyList<Element> ElementsFromPoint(double x, double y) => PointQueries.ElementsFromPoint(Ctx, MNode, x, y);
+}
+
+/// <summary>The hit-testing queries shared by documents and shadow roots.</summary>
+internal static class PointQueries
+{
+    internal static Element? ElementFromPoint(DomHost ctx, RecursiveAI.OneHtml.Mutation.MutableNode scope, double x, double y) =>
+        ctx.Layout is { } p ? Retarget(ctx, p.ElementFromPoint(x, y), scope) : null;
+
+    internal static IReadOnlyList<Element> ElementsFromPoint(DomHost ctx, RecursiveAI.OneHtml.Mutation.MutableNode scope, double x, double y)
+    {
+        var result = new List<Element>();
+        if (ctx.Layout is { } p)
+        {
+            var hits = new List<RecursiveAI.OneHtml.Mutation.MutableNode>();
+            p.ElementsFromPoint(x, y, hits);
+            foreach (var hit in hits)
+            {
+                if (Retarget(ctx, hit, scope) is { } e && (result.Count == 0 || !ReferenceEquals(result[^1], e)))
+                {
+                    result.Add(e);
+                }
+            }
+        }
+        return result;
+    }
+
+    // DOM §2.7 "retarget" against the context object: climb to a host while the hit's root is a shadow root that is not a shadow-including
+    // inclusive ancestor of the context object (CSSOM View §6.2).
+    internal static Element? Retarget(DomHost ctx, RecursiveAI.OneHtml.Mutation.MutableNode hit, RecursiveAI.OneHtml.Mutation.MutableNode scope)
+    {
+        if (hit.IsNull)
+        {
+            return null;
+        }
+        for (var root = hit.ContainingShadowRoot; !root.IsNull && !IsShadowIncludingInclusiveAncestor(root, scope); root = hit.ContainingShadowRoot)
+        {
+            hit = root.Host;
+        }
+        return ctx.Wrap(hit) as Element;
+    }
+
+    private static bool IsShadowIncludingInclusiveAncestor(RecursiveAI.OneHtml.Mutation.MutableNode ancestor, RecursiveAI.OneHtml.Mutation.MutableNode node)
+    {
+        for (var n = node; !n.IsNull;)
+        {
+            if (n == ancestor)
+            {
+                return true;
+            }
+            var p = n.Parent;
+            if (p.IsNull)
+            {
+                n = n.Kind == RecursiveAI.OneHtml.NodeKind.ShadowRoot ? n.Host : default;
+            }
+            else
+            {
+                n = p;
+            }
+        }
+        return false;
     }
 }

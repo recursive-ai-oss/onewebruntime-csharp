@@ -20,5 +20,4 @@ public partial class CSSTransition : global::RecursiveAI.OneWebRuntime.Animation
 
     /// <summary>The IDL attribute <c>transitionProperty</c> (read-only).</summary>
     public virtual partial string TransitionProperty { get; }
-    public virtual partial string TransitionProperty => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSTransition.TransitionProperty");
 }

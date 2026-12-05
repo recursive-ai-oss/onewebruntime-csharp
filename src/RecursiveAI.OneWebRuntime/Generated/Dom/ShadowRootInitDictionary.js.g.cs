@@ -17,16 +17,18 @@ internal static class ShadowRootInitJs
         var m1 = Conv.Member(a, v, "customElementRegistry");
         var m2 = Conv.Member(a, v, "delegatesFocus");
         var m3 = Conv.Member(a, v, "mode");
-        var m4 = Conv.Member(a, v, "serializable");
-        var m5 = Conv.Member(a, v, "slotAssignment");
+        var m4 = Conv.Member(a, v, "referenceTarget");
+        var m5 = Conv.Member(a, v, "serializable");
+        var m6 = Conv.Member(a, v, "slotAssignment");
         return new ShadowRootInit
         {
             Clonable = m0.IsUndefined ? false : Conv.Boolean(m0),
             CustomElementRegistry = m1.IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Html.CustomElementRegistry?) : (m1.IsNullish ? default(global::RecursiveAI.OneWebRuntime.Html.CustomElementRegistry?) : (global::RecursiveAI.OneWebRuntime.Html.CustomElementRegistry?)Conv.Interface<global::RecursiveAI.OneWebRuntime.Html.CustomElementRegistry>(a.Sub("customElementRegistry"), m1, global::RecursiveAI.OneWebRuntime.Html.CustomElementRegistryJs.Brand)),
             DelegatesFocus = m2.IsUndefined ? false : Conv.Boolean(m2),
             Mode = m3.IsUndefined ? throw a.Sub("mode").Missing("ShadowRootMode") : Conv.Enum<ShadowRootMode>(a.Sub("mode"), m3, ShadowRootModeExtensions.TryParse, "ShadowRootMode"),
-            Serializable = m4.IsUndefined ? false : Conv.Boolean(m4),
-            SlotAssignment = m5.IsUndefined ? SlotAssignmentMode.Named : Conv.Enum<SlotAssignmentMode>(a.Sub("slotAssignment"), m5, SlotAssignmentModeExtensions.TryParse, "SlotAssignmentMode"),
+            ReferenceTarget = m4.IsUndefined ? null : (m4.IsNullish ? default(string?) : (string?)Conv.DomString(a.Sub("referenceTarget"), m4)),
+            Serializable = m5.IsUndefined ? false : Conv.Boolean(m5),
+            SlotAssignment = m6.IsUndefined ? SlotAssignmentMode.Named : Conv.Enum<SlotAssignmentMode>(a.Sub("slotAssignment"), m6, SlotAssignmentModeExtensions.TryParse, "SlotAssignmentMode"),
         };
     }
 
@@ -38,10 +40,22 @@ internal static class ShadowRootInitJs
         {
             realm.Js.DefineData(obj, "customElementRegistry", Out.Platform(realm, m0));
         }
+        else
+        {
+            realm.Js.DefineData(obj, "customElementRegistry", JsValue.Null);
+        }
         realm.Js.DefineData(obj, "delegatesFocus", Out.Bool(value.DelegatesFocus));
         if (value.Mode is { } m1)
         {
             realm.Js.DefineData(obj, "mode", Out.Str(ShadowRootModeExtensions.ToIdlString(m1)));
+        }
+        if (value.ReferenceTarget is { } m2)
+        {
+            realm.Js.DefineData(obj, "referenceTarget", Out.Str(m2));
+        }
+        else
+        {
+            realm.Js.DefineData(obj, "referenceTarget", JsValue.Null);
         }
         realm.Js.DefineData(obj, "serializable", Out.Bool(value.Serializable));
         realm.Js.DefineData(obj, "slotAssignment", Out.Str(SlotAssignmentModeExtensions.ToIdlString(value.SlotAssignment)));

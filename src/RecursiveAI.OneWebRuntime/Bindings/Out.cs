@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using RecursiveAI.OneEcma;
@@ -76,10 +77,16 @@ internal static class Out
                 return ScriptValues.NewDate(realm, new DateTimeOffset(dt.ToUniversalTime()).ToUnixTimeMilliseconds());
             case DateTimeOffset dto:
                 return ScriptValues.NewDate(realm, dto.ToUnixTimeMilliseconds());
+            case Streams.ByteView view:
+                return view.Source ?? Buffers.FromBytes(realm, view.Memory, true);
             case byte[] bytes:
                 return Buffers.FromBytes(realm, bytes, false);
             case Memory<byte> mem:
                 return Buffers.FromBytes(realm, mem, false);
+            case IReadOnlyDictionary<string, object?> plain:
+                return Record(realm, plain, Any);
+            case IReadOnlyList<object?> plainList:
+                return Array(realm, plainList, Any);
             case System.Collections.IEnumerable:
                 return Container(realm, o, seen, depth);
             default:
@@ -208,6 +215,33 @@ internal static class Out
         var promise = realm.Js.NewPromise();
         Settle(realm, task, () => promise.Resolve(convert(realm, task.Result)), promise);
         return promise.Value;
+    }
+
+    private static readonly ConditionalWeakTable<object, Dictionary<(string Name, WebRealm Realm), (Task Task, JsValue Promise)>> s_promiseAttributes = new();
+
+    /// <summary>
+    /// The value of a promise-typed readonly attribute: the same promise object on every read while the C# task behind it is the same, so
+    /// <c>a.ready === a.ready</c> (Web IDL 3.7.6: a readonly attribute of promise type returns the same object until the platform replaces it).
+    /// </summary>
+    public static JsValue CachedPromise<T>(WebRealm realm, object owner, string name, Task<T> task, Func<WebRealm, T, JsValue> convert) =>
+        CachedPromise(realm, owner, name, task, () => Promise(realm, task, convert));
+
+    public static JsValue CachedPromise(WebRealm realm, object owner, string name, Task task) =>
+        CachedPromise(realm, owner, name, task, () => Promise(realm, task));
+
+    private static JsValue CachedPromise(WebRealm realm, object owner, string name, Task task, Func<JsValue> make)
+    {
+        var table = s_promiseAttributes.GetOrCreateValue(owner);
+        lock (table)
+        {
+            if (table.TryGetValue((name, realm), out var hit) && ReferenceEquals(hit.Task, task))
+            {
+                return hit.Promise;
+            }
+            JsValue promise = make();
+            table[(name, realm)] = (task, promise);
+            return promise;
+        }
     }
 
     public static JsValue Promise(WebRealm realm, Task task)

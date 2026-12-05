@@ -53,6 +53,10 @@ internal static class RequestInitJs
         {
             realm.Js.DefineData(obj, "body", Out.Any(realm, m0));
         }
+        else
+        {
+            realm.Js.DefineData(obj, "body", JsValue.Null);
+        }
         if (value.Cache is { } m1)
         {
             realm.Js.DefineData(obj, "cache", Out.Str(RequestCacheExtensions.ToIdlString(m1)));
@@ -100,6 +104,10 @@ internal static class RequestInitJs
         if (value.Signal is { } m12)
         {
             realm.Js.DefineData(obj, "signal", Out.Platform(realm, m12));
+        }
+        else
+        {
+            realm.Js.DefineData(obj, "signal", JsValue.Null);
         }
         if (value.Window is { } m13)
         {

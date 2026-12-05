@@ -15,7 +15,7 @@ internal static class Program
     private const string Usage = """
         oracle: Chrome for Testing traces and pixels, and the web-platform-tests runner.
 
-          trace run     --trace <file.json> --out <dir> [--engine owr] [chrome options]   run a trace on Chrome (or on our engine with --engine owr); writes <name>.log.json and captures
+          trace run     --trace <file.json> --out <dir> [--engine owr|headless] [chrome options]   run a trace on Chrome (or on our engine with --engine owr); writes <name>.log.json and captures
           trace compare <expected.log.json> <actual.log.json> [--tolerance <px>]   step-by-step diff; exit 1 when they diverge
           layout        --probe <probe.json> --out <dir> [--dpr <n>] [--owr-only] [--tolerance <px>] [chrome options]   layout-query numbers from the C# API against Chrome for Testing's script values on one fixture; exit 1 on any difference
           capture       --root <dir> --page </path> --viewport <W>x<H> [--dpr <n>] [--move <x>,<y>] [--engine owr|headless|chrome] --out <prefix>   PNG of the page (and after a pointer move)
@@ -80,7 +80,7 @@ internal static class Program
         Trace trace = Trace.Load(a.Req("--trace"));
         string outDir = a.Req("--out");
         // --engine owr runs the trace on our engine instead of Chrome for Testing.
-        IEngineAdapter engine = a.Opt("--engine") == "owr" ? new OwrEngineAdapter() : await StartChrome(a, ct).ConfigureAwait(false);
+        IEngineAdapter engine = a.Opt("--engine") switch { "owr" => new OwrEngineAdapter(), "headless" => new HeadlessEngineAdapter(), _ => await StartChrome(a, ct).ConfigureAwait(false) };
         await using IEngineAdapter adapter = engine;
         TraceLog log = await TraceRunner.RunAsync(trace, adapter, outDir, ct).ConfigureAwait(false);
         string file = Path.Combine(outDir, trace.Name + ".log.json");

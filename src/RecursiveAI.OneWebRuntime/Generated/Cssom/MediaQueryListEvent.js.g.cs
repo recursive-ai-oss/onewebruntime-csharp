@@ -27,7 +27,6 @@ internal static class MediaQueryListEventJs
         created = iface;
         Binder.Attribute(realm, iface, "media", self => Out.Str(((MediaQueryListEvent)self.Target).Media), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "matches", self => Out.Bool(((MediaQueryListEvent)self.Target).Matches), null, JsExtendedAttributes.None);
-        global::RecursiveAI.OneWebRuntime.Dom.EventJs.InstallUnforgeable(realm, iface);
         return iface;
     }
 

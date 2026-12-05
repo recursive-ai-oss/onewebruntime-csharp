@@ -12,4 +12,6 @@ public partial class KeyframeEffectOptions : EffectTiming
     public CompositeOperation Composite { get; init; } = CompositeOperation.Replace;
     /// <summary>The dictionary member <c>pseudoElement</c>.</summary>
     public string? PseudoElement { get; init; } = null;
+    /// <summary>The dictionary member <c>iterationComposite</c>.</summary>
+    public IterationCompositeOperation IterationComposite { get; init; } = IterationCompositeOperation.Replace;
 }

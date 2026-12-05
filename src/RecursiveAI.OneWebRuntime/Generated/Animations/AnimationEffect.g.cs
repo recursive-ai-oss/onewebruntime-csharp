@@ -18,18 +18,52 @@ public partial class AnimationEffect : RecursiveAI.OneWebRuntime.PlatformObject
     {
     }
 
+    /// <summary>The IDL attribute <c>parent</c> (read-only).</summary>
+    public virtual partial GroupEffect? Parent { get; }
+    public virtual partial GroupEffect? Parent => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("AnimationEffect.Parent");
+
+    /// <summary>The IDL attribute <c>previousSibling</c> (read-only).</summary>
+    public virtual partial AnimationEffect? PreviousSibling { get; }
+    public virtual partial AnimationEffect? PreviousSibling => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("AnimationEffect.PreviousSibling");
+
+    /// <summary>The IDL attribute <c>nextSibling</c> (read-only).</summary>
+    public virtual partial AnimationEffect? NextSibling { get; }
+    public virtual partial AnimationEffect? NextSibling => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("AnimationEffect.NextSibling");
+
     /// <summary>The IDL operation <c>getTiming</c>.</summary>
     public virtual partial EffectTiming GetTiming();
-    public virtual partial EffectTiming GetTiming() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("AnimationEffect.GetTiming");
 
     /// <summary>The IDL operation <c>getComputedTiming</c>.</summary>
     public virtual partial ComputedEffectTiming GetComputedTiming();
-    public virtual partial ComputedEffectTiming GetComputedTiming() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("AnimationEffect.GetComputedTiming");
 
     /// <summary>The IDL operation <c>updateTiming</c>.</summary>
     public virtual partial void UpdateTiming(OptionalEffectTiming? timing);
-    public virtual partial void UpdateTiming(OptionalEffectTiming? timing) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("AnimationEffect.UpdateTiming");
+
+    /// <summary>The IDL operation <c>before</c>.</summary>
+    public virtual partial void Before(params System.Collections.Generic.IReadOnlyList<AnimationEffect> effects);
+    public virtual partial void Before(params System.Collections.Generic.IReadOnlyList<AnimationEffect> effects) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("AnimationEffect.Before");
+
+    /// <summary>The IDL operation <c>after</c>.</summary>
+    public virtual partial void After(params System.Collections.Generic.IReadOnlyList<AnimationEffect> effects);
+    public virtual partial void After(params System.Collections.Generic.IReadOnlyList<AnimationEffect> effects) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("AnimationEffect.After");
+
+    /// <summary>The IDL operation <c>replace</c>.</summary>
+    public virtual partial void Replace(params System.Collections.Generic.IReadOnlyList<AnimationEffect> effects);
+    public virtual partial void Replace(params System.Collections.Generic.IReadOnlyList<AnimationEffect> effects) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("AnimationEffect.Replace");
+
+    /// <summary>The IDL operation <c>remove</c>.</summary>
+    public virtual partial void Remove();
+    public virtual partial void Remove() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("AnimationEffect.Remove");
 
     /// <summary>Overload of <c>updateTiming</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void UpdateTiming() => UpdateTiming(default(OptionalEffectTiming?));
+
+    /// <summary>Overload of <c>before</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public void Before() => Before([]);
+
+    /// <summary>Overload of <c>after</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public void After() => After([]);
+
+    /// <summary>Overload of <c>replace</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public void Replace() => Replace([]);
 }

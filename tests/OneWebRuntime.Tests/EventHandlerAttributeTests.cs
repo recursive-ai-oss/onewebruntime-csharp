@@ -84,6 +84,23 @@ public sealed class EventHandlerAttributeTests
     }
 
     [Fact]
+    public void Text_that_breaks_out_of_the_function_body_is_a_syntax_error_and_runs_nothing()
+    {
+        var w = new ScriptWorld("<div id=d onclick='}); window.zz = 1; (function(){'></div>");
+        w.Eval("window.errors = []; window.onerror = (m, s, l, c, e) => { errors.push(e && e.name); return true; }");
+        // At compile time (reading the IDL attribute) and on click: one report, no code from the attribute runs.
+        Assert.Equal("null", w.Eval("String(d.onclick)"));
+        w.Eval("d.click()");
+        Assert.Equal("SyntaxError", w.Eval("errors.join()"));
+        Assert.Equal("undefined", w.Eval("typeof window.zz"));
+        // The same through a click that is the first thing to touch the attribute.
+        var fresh = new ScriptWorld("<div id=d onclick='}); window.zz = 1; (function(){'></div>");
+        fresh.Eval("window.errors = []; window.onerror = (m, s, l, c, e) => { errors.push(e && e.name); return true; }; d.click()");
+        Assert.Equal("SyntaxError", fresh.Eval("errors.join()"));
+        Assert.Equal("undefined", fresh.Eval("typeof window.zz"));
+    }
+
+    [Fact]
     public void Onerror_on_the_body_is_the_window_handler_with_five_parameters()
     {
         var w = new ScriptWorld("<body onerror=\"window.argc = arguments.length; return true\">");

@@ -64,16 +64,14 @@ public sealed class JsComponentsApp : IDisposable
         var components = new ComponentRegistry();
         var web = new OneAppWebRuntime(new OneAppWebRuntimeOptions { Url = BaseUrl, Assets = typeof(OwrCards.OwrCounterCard).Assembly, Console = new LogConsole(log), Components = components });
         web.Define("owr-greeting", () => new Greeting(), o => o.StringParam("name", (c, v) => c.Name = v));
-        AppHost host = AppHost.Create(new AppOptions(shell)
+        AppHost host = new AppOptions(shell)
         {
             Title = "JavaScript components",
             Width = width,
             Height = height,
             Backend = headless ? PlatformBackendKind.Headless : PlatformBackendKind.Auto,
             UseGpu = !headless,
-            ElementInterop = web,
-            Setup = web.Setup,
-        }).UseWebRuntime(web);
+        }.CreateHost(web);
         var app = new JsComponentsApp(host, web, shell, log);
         // The window makes its page and mounts the shell on its first turn: its elements come from markup and wait for their definitions.
         host.Step(0);

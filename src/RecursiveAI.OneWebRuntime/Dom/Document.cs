@@ -347,6 +347,13 @@ public partial class ShadowRoot
     /// <summary>Implements <c>clonable</c>.</summary>
     public virtual partial bool Clonable => MNode.Clonable;
 
+    /// <summary>Implements <c>referenceTarget</c>: the id of the element of this tree that stands for the host; null when there is none.</summary>
+    protected virtual partial string? ReferenceTargetCore
+    {
+        get => MNode.ReferenceTarget;
+        set => MNode.SetReferenceTarget(value);
+    }
+
     /// <summary>Implements <c>host</c>.</summary>
     public virtual partial Element Host => (Element)Ctx.Wrap(MNode.Host)!;
 

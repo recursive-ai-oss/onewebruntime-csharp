@@ -20,23 +20,22 @@ public partial class KeyframeEffect : AnimationEffect
 
     /// <summary>The IDL attribute <c>target</c>.</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Element? Target { get; set; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Element? Target { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("KeyframeEffect.Target"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("KeyframeEffect.Target"); }
 
     /// <summary>The IDL attribute <c>pseudoElement</c>.</summary>
     public virtual partial string? PseudoElement { get; set; }
-    public virtual partial string? PseudoElement { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("KeyframeEffect.PseudoElement"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("KeyframeEffect.PseudoElement"); }
 
     /// <summary>The IDL attribute <c>composite</c>.</summary>
     public virtual partial CompositeOperation Composite { get; set; }
-    public virtual partial CompositeOperation Composite { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("KeyframeEffect.Composite"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("KeyframeEffect.Composite"); }
+
+    /// <summary>The IDL attribute <c>iterationComposite</c>.</summary>
+    public virtual partial IterationCompositeOperation IterationComposite { get; set; }
+    public virtual partial IterationCompositeOperation IterationComposite { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("KeyframeEffect.IterationComposite"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("KeyframeEffect.IterationComposite"); }
 
     /// <summary>The IDL operation <c>getKeyframes</c>.</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<object> GetKeyframes();
-    public virtual partial System.Collections.Generic.IReadOnlyList<object> GetKeyframes() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("KeyframeEffect.GetKeyframes");
 
     /// <summary>The IDL operation <c>setKeyframes</c>.</summary>
     public virtual partial void SetKeyframes(object? keyframes);
-    public virtual partial void SetKeyframes(object? keyframes) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("KeyframeEffect.SetKeyframes");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public KeyframeEffect(global::RecursiveAI.OneWebRuntime.Dom.Element? target, object? keyframes, RecursiveAI.OneWebRuntime.Union<double, KeyframeEffectOptions>? options) : this()
@@ -45,10 +44,6 @@ public partial class KeyframeEffect : AnimationEffect
     }
 
     private partial void Construct(global::RecursiveAI.OneWebRuntime.Dom.Element? target, object? keyframes, RecursiveAI.OneWebRuntime.Union<double, KeyframeEffectOptions>? options);
-    private partial void Construct(global::RecursiveAI.OneWebRuntime.Dom.Element? target, object? keyframes, RecursiveAI.OneWebRuntime.Union<double, KeyframeEffectOptions>? options)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("KeyframeEffect constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public KeyframeEffect(global::RecursiveAI.OneWebRuntime.Dom.Element? target, object? keyframes) : this(target, keyframes, default(RecursiveAI.OneWebRuntime.Union<double, KeyframeEffectOptions>?))
@@ -62,8 +57,4 @@ public partial class KeyframeEffect : AnimationEffect
     }
 
     private partial void Construct(KeyframeEffect source);
-    private partial void Construct(KeyframeEffect source)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("KeyframeEffect constructor");
-    }
 }

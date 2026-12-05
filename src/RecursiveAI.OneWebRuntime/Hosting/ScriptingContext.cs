@@ -46,7 +46,7 @@ public sealed partial class ScriptingContext
             ?? SynchronizationContext.Current
             ?? throw new InvalidOperationException("A document with script needs a SynchronizationContext: set WebHost.SynchronizationContext or create the environment on a thread that has one.");
         IScheduler scheduler = host.Scheduler ?? new SystemScheduler(host.Clock);
-        Loop = new HtmlEventLoop(context, host.Console) { Owner = this };
+        Loop = new HtmlEventLoop(context, host.Console) { Owner = this, ScriptTimeout = host.ScriptTimeout };
         Environment = new WebContext(Loop, WebContext.OriginOf(documentUrl))
         {
             BaseUrl = documentUrl,
@@ -132,6 +132,7 @@ public sealed partial class ScriptingContext
         global::RecursiveAI.OneWebRuntime.Timing.TimingBindings.Group,
         global::RecursiveAI.OneWebRuntime.Geometry.GeometryBindings.Group,
         global::RecursiveAI.OneWebRuntime.Animations.AnimationsBindings.Group,
+        global::RecursiveAI.OneWebRuntime.Fonts.FontsBindings.Group,
         global::RecursiveAI.OneWebRuntime.Cssom.CssomBindings.Group,
         global::RecursiveAI.OneWebRuntime.Observers.ObserversBindings.Group,
         global::RecursiveAI.OneWebRuntime.Svg.SvgBindings.Group,
@@ -500,6 +501,7 @@ public sealed partial class ScriptingContext
         }
 
         Realm.EnterCall = _ => dom.MakeCurrent();
+        dom.ScriptRealm = Realm;
         Realm.HtmlConstructor = (realm, iface, newTarget) =>
             (dom.CustomElements ?? throw new InvalidOperationException("The document has no event loop."))
                 .ConstructForScript(realm, newTarget, iface.Constructor, global::RecursiveAI.OneWebRuntime.Dom.HtmlInterfaceNames.LocalNamesOf(iface.Name));

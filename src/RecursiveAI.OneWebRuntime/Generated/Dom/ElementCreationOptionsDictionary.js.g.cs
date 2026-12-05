@@ -29,6 +29,10 @@ internal static class ElementCreationOptionsJs
         {
             realm.Js.DefineData(obj, "customElementRegistry", Out.Platform(realm, m0));
         }
+        else
+        {
+            realm.Js.DefineData(obj, "customElementRegistry", JsValue.Null);
+        }
         if (value.Is is { } m1)
         {
             realm.Js.DefineData(obj, "is", Out.Str(m1));

@@ -42,6 +42,10 @@ internal static class NavigationCurrentEntryChangeEventInitJs
         {
             realm.Js.DefineData(obj, "navigationType", Out.Str(NavigationTypeExtensions.ToIdlString(m1)));
         }
+        else
+        {
+            realm.Js.DefineData(obj, "navigationType", JsValue.Null);
+        }
         return JsValue.FromObject(obj);
     }
 }
