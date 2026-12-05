@@ -217,6 +217,7 @@ public partial class Animation
             {
                 return;
             }
+            if (_handle is not null && value is null) { _handle.Cancel(); return; }
             if (_handle is not null)
             {
                 throw new DomException("The effect of an animation that is already running cannot be replaced.", "NotSupportedError");

@@ -68,6 +68,9 @@ internal sealed class WebContext
         return Url.UrlParser.Parse(url.AbsoluteUri, null)?.SerializeOrigin() ?? "null";
     }
 
+    /// <summary>True when <paramref name="context"/> is the current thread's context (no fallback is created to find out).</summary>
+    internal static bool IsCurrent(WebContext context) => ReferenceEquals(s_current, context);
+
     /// <summary>The current thread's context; a fallback one is created on first use.</summary>
     internal static WebContext Current => s_current ??= new WebContext();
 
