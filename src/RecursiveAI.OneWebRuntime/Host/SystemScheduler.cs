@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Threading;
 
 namespace RecursiveAI.OneWebRuntime.Host;
@@ -11,6 +12,10 @@ namespace RecursiveAI.OneWebRuntime.Host;
 public sealed class SystemScheduler : IScheduler
 {
     private static readonly TimeSpan FrameInterval = TimeSpan.FromMilliseconds(1000.0 / 60);
+
+    // A pending System.Threading.Timer that nothing references is finalized, which cancels it: a caller that drops the returned handle
+    // (the frame request does) would then never get its callback. Each timer is rooted here from creation until it fires or is disposed.
+    private static readonly ConcurrentDictionary<Timer, byte> s_pending = new();
 
     private readonly IClock _clock;
 
@@ -26,8 +31,9 @@ public sealed class SystemScheduler : IScheduler
     public IScheduledCallback Schedule(TimeSpan delay, Action callback)
     {
         ArgumentNullException.ThrowIfNull(callback);
-        var timer = new Timer(static s => ((Action)s!)(), callback, delay < TimeSpan.Zero ? TimeSpan.Zero : delay, Timeout.InfiniteTimeSpan);
-        return new Handle(timer);
+        Timer? timer = null;
+        timer = new Timer(_ => { Release(timer!); callback(); }, null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        return Start(timer, delay < TimeSpan.Zero ? TimeSpan.Zero : delay);
     }
 
     /// <inheritdoc />
@@ -35,12 +41,26 @@ public sealed class SystemScheduler : IScheduler
     {
         ArgumentNullException.ThrowIfNull(callback);
         IClock clock = _clock;
-        var timer = new Timer(_ => callback(clock.MonotonicMilliseconds), null, FrameInterval, Timeout.InfiniteTimeSpan);
+        Timer? timer = null;
+        timer = new Timer(_ => { Release(timer!); callback(clock.MonotonicMilliseconds); }, null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        return Start(timer, FrameInterval);
+    }
+
+    private static Handle Start(Timer timer, TimeSpan due)
+    {
+        s_pending[timer] = 0;
+        timer.Change(due, Timeout.InfiniteTimeSpan);
         return new Handle(timer);
     }
 
+    private static void Release(Timer timer) => s_pending.TryRemove(timer, out _);
+
     private sealed class Handle(Timer timer) : IScheduledCallback
     {
-        public void Dispose() => timer.Dispose();
+        public void Dispose()
+        {
+            Release(timer);
+            timer.Dispose();
+        }
     }
 }

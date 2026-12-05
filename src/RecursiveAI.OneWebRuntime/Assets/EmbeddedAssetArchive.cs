@@ -178,7 +178,7 @@ public sealed class EmbeddedAssetArchive : IDisposable
         string ext = dot < 0 ? "" : path[(dot + 1)..].ToLowerInvariant();
         return ext switch
         {
-            "js" or "mjs" or "cjs" => "text/javascript",
+            "js" or "mjs" or "cjs" or "svelte" => "text/javascript",
             "json" or "map" => "application/json",
             "css" => "text/css",
             "html" or "htm" => "text/html",

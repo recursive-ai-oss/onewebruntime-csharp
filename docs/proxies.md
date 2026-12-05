@@ -121,6 +121,10 @@ Every call goes through the realm, so arguments convert by the rules of the web 
 | union of other types | `Union<T1, …, T8>`; more than eight distinct members is `JsValue` |
 | `true \| false`, number literals | `bool`, `double` |
 | `A & B & { c: T }` of interfaces, classes, aliases of object types and inline object types | one `JsRecord` with every part's members; a part that is a primitive, a type parameter, unresolved, mapped or conditional makes it `JsValue` |
+| a conditional type that is one part of an intersection | the members of every branch, optional unless every branch has the member and none marks it optional (Svelte's `MountOptions`) |
+| a constructor type in a union with other members | left out of the C# signature (a legacy class-component type beside its function form) |
+| `any` as the type argument of a generic class in a parameter | a type parameter of the method |
+| `Record<string, any>` as a parameter | the typed record, or a script object (`JsValue`) |
 | `Partial`, `Required`, `Readonly`, `Pick`, `Omit`, `ThisType`, `Exclude` | the first argument (`Pick` and `Omit` keep the whole shape, a superset) |
 | `NonNullable<T>`, `Extract<T,U>`, `ReturnType<F>` (of a function type or `typeof fn`), `TemplateStringsArray` | `T` without `?`, `U` when it maps (else `T`), the function's return type, `IReadOnlyList<string>` |
 | `T extends U ? X : Y` | `X` when `Y` is `never` (and the reverse); one type when both branches map equal; `Union<X, Y>` when both map; else `JsValue` |
@@ -141,7 +145,7 @@ Each diagnostic says what was skipped or changed and why. The generator never fa
 | `OWR002` | info | An import that does not resolve to a declaration file. |
 | `OWR003` | info | A type that mapped to `JsValue`, with the reason and the number of uses. |
 | `OWR004` | info | A declaration or member left out, with the reason (computed or symbol-keyed names, unresolvable exports, type limit). |
-| `OWR005` | warning | A name collision resolved by a suffix (`…Members`, `…Arg`). |
+| `OWR005` | info | A name collision resolved by a suffix (`…Members`, `…Arg`). |
 | `OWR006` | warning | `custom-elements.json` could not be read; the elements come from the declarations alone. |
 | `OWR007` | warning | An entry point (`ProxyEntries`) has no declaration file. |
 | `OWR008` | info | An element built from the manifest alone, with no declaration class. |

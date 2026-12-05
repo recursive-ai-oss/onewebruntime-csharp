@@ -1,0 +1,5 @@
+.page { box-sizing: border-box; padding: 16px 20px; font-family: sans-serif; font-size: 14px; color: #09090b; background: #fafafa; min-height: 100vh; }
+#modal { position: relative; margin: 8px 0; padding: 8px; border: 1px solid #a1a1aa; background: #ffffff; }
+#csharp-root { margin-top: 12px; }
+.counter { display: flex; gap: 8px; align-items: center; }
+.status { margin: 12px 0 0; color: #52525b; }
