@@ -74,7 +74,7 @@ public sealed class XhrTests
         h.PumpUntil(() => x.ReadyState == XMLHttpRequest.Done);
         h.Pump(5);
         Assert.Equal(
-            ["rs:1", "loadstart:0/0", "rs:2", "rs:3", "progress:5/10", "progress:10/10", "progress:10/10", "rs:4", "load:10/10", "loadend:10/10"],
+            ["rs:1", "loadstart:0/0", "rs:2", "rs:3", "progress:5/10", "progress:10/10", "rs:4", "load:10/10", "loadend:10/10"],
             log);
         Assert.Equal("1234567890", x.ResponseText);
         Assert.Equal("1234567890", x.Response);
@@ -94,7 +94,7 @@ public sealed class XhrTests
         h.PumpUntil(() => x.ReadyState == XMLHttpRequest.Done);
         Assert.Equal(["up.loadstart:0/5", "up.progress:5/5", "up.load:5/5", "up.loadend:5/5"], upload);
         Assert.Equal("loadstart:0/0", log[1]);
-        Assert.Equal(["rs:1", "loadstart:0/0", "rs:2", "rs:3", "progress:10/0", "progress:10/0", "rs:4", "load:10/0", "loadend:10/0"], log);
+        Assert.Equal(["rs:1", "loadstart:0/0", "rs:2", "rs:3", "progress:10/0", "rs:4", "load:10/0", "loadend:10/0"], log);
         Assert.Equal("echo:hello", x.ResponseText);
         SeenRequest seen = h.Resolver.Seen[0];
         Assert.Equal("text/plain;charset=UTF-8", seen.Header("content-type"));

@@ -47,6 +47,7 @@ public partial class XMLHttpRequest
     private ushort _state = Unsent;
     private bool _sendFlag;
     private bool _uploadComplete;
+    private bool _bodyless;
     private bool _timedOut;
     private bool _async = true;
     private bool _withCredentials;
@@ -357,6 +358,7 @@ public partial class XMLHttpRequest
         };
 
         _uploadComplete = requestBody is null;
+        _bodyless = _uploadComplete;
         _sendFlag = true;
         _timedOut = false;
         long generation = ++_generation;
@@ -585,11 +587,8 @@ public partial class XMLHttpRequest
         long transmitted = _received.WrittenCount;
         long length = ContentLength();
         DisarmTimer();
-        if (_async)
-        {
-            FireProgress(this, "progress", transmitted, length);
-        }
-
+        // Observed in Chrome: no progress event fires here (the one at the body chunk is the only one; an empty body has none),
+        // although the standard fires one before load.
         _state = Done;
         _sendFlag = false;
         FireReadyStateChange();
@@ -632,7 +631,9 @@ public partial class XMLHttpRequest
         }
 
         FireReadyStateChange();
-        if (!_uploadComplete)
+        // Observed in Chrome: abort() also fires abort and loadend at the upload object of a request that had no body, which the
+        // standard's "upload complete flag" would skip (errors and timeouts do skip it, as the standard says).
+        if (!_uploadComplete || (eventName == "abort" && _bodyless))
         {
             _uploadComplete = true;
             FireProgress(Upload, eventName, 0, 0);

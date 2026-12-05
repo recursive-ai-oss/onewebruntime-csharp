@@ -85,6 +85,12 @@ internal static class Program
             return 1;
         }
 
+        if (NetSmoke.Run() is { } netProblem)
+        {
+            Console.Error.WriteLine("net: " + netProblem);
+            return 1;
+        }
+
         string? failure = WebApiSmoke.Run();
         if (failure is not null)
         {

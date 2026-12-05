@@ -257,6 +257,7 @@ public partial class WebSocket
         {
             // close() ran while the handshake was in flight: the connection is dropped and the socket reports a failure.
             await channel.DisposeAsync().ConfigureAwait(false);
+            await _context.SwitchToLoopAsync().ConfigureAwait(false);
             FailConnection();
             return;
         }

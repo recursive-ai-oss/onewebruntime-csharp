@@ -22,13 +22,16 @@ internal static class UrlFuzz
         "http://\u0645\u062b\u0627\u0644.\u0625\u062e\u062a\u0628\u0627\u0631/", "blob:https://example.com/uuid", "//h\\p\\q?x", "http://1.2.3.4.5/", "http://999999999999/",
     ];
 
-    private static readonly byte[] Interesting = "/\\?#@:[]%.\t\n -~\0\u00ff"u8.ToArray();
+    private static readonly byte[] Interesting = "/\\?#@:[]%.\t\n\r -~\0\u00ff,\";="u8.ToArray();
 
-    internal static int Mutate(int seconds, int seed, string? seedDir)
+    internal static int Mutate(int seconds, int seed, string? seedDir) => Mutate(seconds, seed, seedDir, SeedStrings, b => Targets.Url(b));
+
+    /// <summary>The mutation driver for any target: seeds are strings, the target throws on a broken invariant.</summary>
+    internal static int Mutate(int seconds, int seed, string? seedDir, string[] seedStrings, Action<byte[]> target)
     {
         List<byte[]> corpus =
         [
-            .. SeedStrings.Select(s => System.Text.Encoding.UTF8.GetBytes(s)),
+            .. seedStrings.Select(s => System.Text.Encoding.UTF8.GetBytes(s)),
         ];
         if (seedDir is not null)
         {
@@ -82,7 +85,7 @@ internal static class UrlFuzz
 
             try
             {
-                Targets.Url(input);
+                target(input);
             }
             catch (Exception e)
             {
