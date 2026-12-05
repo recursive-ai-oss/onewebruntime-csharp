@@ -1,0 +1,540 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using RecursiveAI.OneWebRuntime.Generators.TypeScript;
+
+namespace RecursiveAI.OneWebRuntime.Generators.Mapping;
+
+internal sealed partial class ProxyMapper
+{
+    private CsT Fb(string reason)
+    {
+        _fallbackCount++;
+        _fallbackReasons.TryGetValue(reason, out int n);
+        _fallbackReasons[reason] = n + 1;
+        return new CsT { Text = JsValueText, Fallback = true };
+    }
+
+    private static CsT MakeNullable(CsT t)
+    {
+        if (t.Nullable || t.IsVoid || t.Text == JsValueText) return t;
+        return new CsT { Text = t.Text + "?", Fallback = t.Fallback, StringEnum = t.StringEnum, Nullable = true };
+    }
+
+    private static string Join(IEnumerable<CsT> ts) => string.Join(", ", ts.Select(t => t.Text));
+
+    /// <summary>Maps a type expression. <paramref name="top"/> is true only for the outermost type of a member, where string-literal unions may become enums.</summary>
+    internal CsT MapType(TsType? t, TypeCtx ctx, bool top = false)
+    {
+        if (t == null) return Fb("implicit any");
+        if (ctx.Depth > 48) return Fb("type nesting deeper than 48");
+        ctx.Depth++;
+        try { return MapTypeCore(t, ctx, top); }
+        finally { ctx.Depth--; }
+    }
+
+    private CsT MapTypeCore(TsType t, TypeCtx ctx, bool top)
+    {
+        switch (t)
+        {
+            case KeywordType k: return MapKeyword(k.Name);
+            case LiteralType l:
+                return l.Kind == "string" ? CsT.Of("string") : l.Kind == "boolean" ? CsT.Of("bool") : l.Kind == "bigint" ? CsT.Of("global::System.Numerics.BigInteger") : CsT.Of("double");
+            case TemplateLiteralType: return CsT.Of("string");
+            case ThisTypeNode: return CsT.Of(ctx.ThisType.Length > 0 ? ctx.ThisType : JsValueText);
+            case ArrayType a:
+            {
+                var e = MapType(a.Element, ctx);
+                return new CsT { Text = "global::System.Collections.Generic.IReadOnlyList<" + e.Text + ">", Fallback = e.Fallback };
+            }
+            case TupleType tup: return MapTuple(tup, ctx);
+            case UnionType u: return MapUnion(u, ctx, top);
+            case IntersectionType x: return MapIntersection(x, ctx);
+            case FunctionType f: return MapFunction(f, ctx);
+            case ObjectType o: return MapObjectType(o, ctx);
+            case TypeReference r: return MapReference(r, ctx, top);
+            case TypeQuery q: return MapTypeQuery(q, ctx);
+            case TypeOperator op:
+                if (op.Operator == "keyof") return CsT.Of("string");
+                if (op.Operator == "readonly") return MapType(op.Type, ctx, top);
+                return Fb("unique symbol");
+            case IndexedAccessType ia: return MapIndexedAccess(ia, ctx);
+            case ConditionalType: return Fb("conditional type");
+            case InferType: return Fb("infer");
+            case MappedType m: return MapMapped(m, ctx);
+            case ImportType it: return MapImportType(it, ctx, top);
+            case TypePredicate: return CsT.Of("bool");
+            default: return Fb("unsupported type syntax");
+        }
+    }
+
+    private CsT MapKeyword(string name)
+    {
+        switch (name)
+        {
+            case "string": return CsT.Of("string");
+            case "number": return CsT.Of("double");
+            case "boolean": return CsT.Of("bool");
+            case "bigint": return CsT.Of("global::System.Numerics.BigInteger");
+            case "void": return new CsT { Text = JsValueText, IsNullish = true };
+            case "undefined": case "null": return new CsT { Text = JsValueText, IsNullish = true };
+            case "never": return Fb("never");
+            case "symbol": return Fb("symbol");
+            case "any": return Fb("any");
+            case "unknown": return Fb("unknown");
+            case "object": return Fb("object");
+            default: return Fb(name);
+        }
+    }
+
+    // ---- Unions, intersections, tuples ----
+
+    private CsT MapUnion(UnionType u, TypeCtx ctx, bool top)
+    {
+        var flat = new List<TsType>();
+        Flatten(u, flat);
+        bool nullable = false;
+        var rest = new List<TsType>();
+        foreach (var m in flat)
+        {
+            if (m is KeywordType k && (k.Name == "undefined" || k.Name == "null")) nullable = true;
+            else if (m is KeywordType v && v.Name == "void") nullable = true;
+            else rest.Add(m);
+        }
+        if (rest.Count == 0) return new CsT { Text = JsValueText, IsNullish = true };
+        CsT result = MapUnionMembers(rest, ctx, top);
+        return nullable ? MakeNullable(result) : result;
+    }
+
+    private static void Flatten(UnionType u, List<TsType> into)
+    {
+        foreach (var m in u.Types)
+        {
+            if (m is UnionType inner) Flatten(inner, into);
+            else into.Add(m);
+        }
+    }
+
+    private CsT MapUnionMembers(List<TsType> members, TypeCtx ctx, bool top)
+    {
+        // Rule: a union of string literals is an enum at the top of a member and a string elsewhere; of number
+        // literals a double; of true|false a bool.
+        if (members.All(m => m is LiteralType l && l.Kind == "string"))
+        {
+            var values = members.Cast<LiteralType>().Select(l => l.Value).Distinct(StringComparer.Ordinal).ToList();
+            if (top && values.Count <= 256) return EnumFromStrings(values, ctx);
+            return CsT.Of("string");
+        }
+        var parts = new List<CsT>();
+        foreach (var m in members)
+        {
+            var mapped = MapType(m, ctx);
+            if (mapped.IsNullish) continue;
+            if (!parts.Any(p => p.Text == mapped.Text)) parts.Add(mapped);
+        }
+        // Mapped members that collapse into one C# type (string literals and string) leave a single type.
+        if (parts.Count == 0) return Fb("empty union");
+        if (parts.Count == 1) return parts[0];
+        bool fb = parts.Any(p => p.Fallback);
+        if (parts.Any(p => p.Text == JsValueText)) return new CsT { Text = JsValueText, Fallback = true };
+        if (parts.Count > 4)
+        {
+            // Union<…> has at most four members.
+            return Fb("union of more than four distinct types");
+        }
+        // Optional members that already carry '?' are fine inside Union; keep the text.
+        return new CsT { Text = Proxies + ".Union<" + Join(parts) + ">", Fallback = fb };
+    }
+
+    private CsT EnumFromStrings(List<string> values, TypeCtx ctx)
+    {
+        string key = string.Join("\u0001", values.OrderBy(v => v, StringComparer.Ordinal));
+        if (!_enumBySet.TryGetValue(key, out var decl))
+        {
+            decl = new CsDecl { Kind = CsKind.Enum, Name = AllocateTypeName(ctx.Hint.Length > 0 ? ctx.Hint : "Option"), EnumIsString = true, Doc = "The values of a string-literal union." };
+            FillStringEnum(decl, values);
+            _enumBySet[key] = decl;
+            _result.Types.Add(decl);
+        }
+        return new CsT { Text = decl.Name, StringEnum = decl };
+    }
+
+    private static void FillStringEnum(CsDecl decl, List<string> values)
+    {
+        var used = new HashSet<string>(StringComparer.Ordinal);
+        foreach (string v in values)
+        {
+            string n = Names.EnumMember(v);
+            string unique = n;
+            int i = 2;
+            while (!used.Add(unique)) unique = n + i++.ToString(CultureInfo.InvariantCulture);
+            decl.EnumValues.Add(new KeyValuePair<string, string>(unique, v));
+        }
+    }
+
+    private CsT MapIntersection(IntersectionType x, TypeCtx ctx)
+    {
+        // An intersection with `{}`-style brand parts is its one real member; anything else has no single C# type.
+        var real = new List<TsType>();
+        foreach (var m in x.Types)
+        {
+            if (m is ObjectType o && o.Members.Count == 0) continue;
+            if (m is KeywordType k && (k.Name == "unknown" || k.Name == "object")) continue;
+            real.Add(m);
+        }
+        if (real.Count == 1) return MapType(real[0], ctx);
+        // Several named object types: the first one is the type, the rest are flattened by the caller where it can.
+        return Fb("intersection type");
+    }
+
+    private CsT MapTuple(TupleType tup, TypeCtx ctx)
+    {
+        if (tup.Elements.Count == 0) return Fb("empty tuple");
+        if (tup.Elements.Count > 7 || tup.Elements.Any(e => e.Rest)) 
+        {
+            // A rest element makes the tuple a variable-length list of its element type when it is the only one.
+            if (tup.Elements.Count == 1 && tup.Elements[0].Rest) return MapType(tup.Elements[0].Type, ctx);
+            return Fb("tuple with rest or more than seven elements");
+        }
+        var parts = new List<CsT>();
+        foreach (var e in tup.Elements)
+        {
+            var m = MapType(e.Type, ctx);
+            parts.Add(e.Optional ? MakeNullable(m) : m);
+        }
+        if (parts.Count == 1) return new CsT { Text = "global::System.ValueTuple<" + parts[0].Text + ">", Fallback = parts[0].Fallback };
+        return new CsT { Text = "(" + string.Join(", ", parts.Select(p => p.Text)) + ")", Fallback = parts.Any(p => p.Fallback) };
+    }
+
+    // ---- Functions ----
+
+    private CsT MapFunction(FunctionType f, TypeCtx ctx)
+    {
+        if (f.IsConstructor) return Fb("constructor type");
+        var local = ctx;
+        if (f.TypeParameters.Count > 0)
+        {
+            // A delegate cannot be generic here; the function's own type parameters have no C# name, so they are JsValue.
+            local = ctx.Clone();
+            foreach (var tp in f.TypeParameters) local.Env[tp.Name] = new CsT { Text = JsValueText, Fallback = true };
+            _fallbackCount++;
+        }
+        var ps = new List<CsT>();
+        foreach (var p in f.Parameters)
+        {
+            var pt = p.Rest ? MapRestType(p.Type, local) : MapType(p.Type, local);
+            ps.Add(pt);
+        }
+        CsT ret = f.Return == null ? new CsT { Text = "void", IsVoid = true } : MapReturn(f.Return, local);
+        bool fb = ps.Any(p => p.Fallback) || ret.Fallback;
+        if (ps.Count > 16) return Fb("callback with more than sixteen parameters");
+        string text;
+        if (ret.IsVoid) text = ps.Count == 0 ? "global::System.Action" : "global::System.Action<" + Join(ps) + ">";
+        else text = "global::System.Func<" + (ps.Count == 0 ? "" : Join(ps) + ", ") + ret.Text + ">";
+        return new CsT { Text = text, Fallback = fb };
+    }
+
+    private CsT MapRestType(TsType? t, TypeCtx ctx)
+    {
+        // `...args: T[]` is a list of T.
+        return MapType(t, ctx);
+    }
+
+    /// <summary>A return type: <c>void</c> and <c>never</c> are void, a promise is a task, a type predicate is a bool.</summary>
+    private CsT MapReturn(TsType t, TypeCtx ctx)
+    {
+        if (t is KeywordType k && (k.Name == "void" || k.Name == "never" || k.Name == "undefined")) return new CsT { Text = "void", IsVoid = true };
+        if (t is TypePredicate tp) return tp.Asserts ? new CsT { Text = "void", IsVoid = true } : CsT.Of("bool");
+        var r = MapType(t, ctx);
+        return r;
+    }
+
+    // ---- Object types, queries, indexed access, mapped types ----
+
+    private CsT MapObjectType(ObjectType o, TypeCtx ctx)
+    {
+        if (o.Members.Count == 0) return Fb("empty object type");
+        if (o.Members.Count == 1)
+        {
+            var m = o.Members[0];
+            if (m.Kind == MemberKind.Index && m.Type != null)
+            {
+                var key = MapType(m.IndexParameter?.Type, ctx);
+                var value = MapType(m.Type, ctx);
+                string k = key.Text == "double" ? "double" : "string";
+                return new CsT { Text = "global::System.Collections.Generic.IReadOnlyDictionary<" + k + ", " + value.Text + ">", Fallback = value.Fallback };
+            }
+            if (m.Kind == MemberKind.CallSignature)
+            {
+                var fn = new FunctionType { TypeParameters = m.TypeParameters, Parameters = m.Parameters, Return = m.Type };
+                return MapFunction(fn, ctx);
+            }
+        }
+        return AnonymousRecord(o, ctx);
+    }
+
+    private CsT AnonymousRecord(ObjectType o, TypeCtx ctx)
+    {
+        var used = new List<string>();
+        foreach (var name in ctx.Env.Keys.OrderBy(n => n, StringComparer.Ordinal))
+            if (UsesName(o, name)) used.Add(name);
+        if (!_declByKey.TryGetValue(o, out var decl))
+        {
+            if (_result.Types.Count >= _options.MaxTypes) return Fb("type limit reached");
+            decl = new CsDecl { Kind = CsKind.Record, Name = AllocateTypeName(ctx.Hint.Length > 0 ? ctx.Hint : "Options"), Doc = "An object type written inline in a declaration." };
+            foreach (string n in used) decl.TypeParams.Add(n);
+            _declByKey[o] = decl;
+            _result.Types.Add(decl);
+            var captured = ctx.Clone();
+            captured.Hint = decl.Name;
+            captured.ThisType = decl.Name + (decl.TypeParams.Count > 0 ? "<" + string.Join(", ", decl.TypeParams) + ">" : "");
+            var d = decl;
+            _queue.Enqueue(() => BuildMembers(d, new List<MemberSource> { new MemberSource { Members = o.Members, Ctx = captured, Doc = null } }, false, false));
+        }
+        string text = decl.Name + (used.Count > 0 ? "<" + string.Join(", ", used.Select(n => ctx.Env[n].Text)) + ">" : "");
+        return new CsT { Text = text, Fallback = false };
+    }
+
+    private static bool UsesName(TsType? t, string name)
+    {
+        switch (t)
+        {
+            case null: return false;
+            case TypeReference r: return r.Name.Count == 1 && r.Name[0] == name || r.Arguments.Any(a => UsesName(a, name));
+            case ArrayType a: return UsesName(a.Element, name);
+            case TupleType tt: return tt.Elements.Any(e => UsesName(e.Type, name));
+            case UnionType u: return u.Types.Any(x => UsesName(x, name));
+            case IntersectionType i: return i.Types.Any(x => UsesName(x, name));
+            case FunctionType f: return f.Parameters.Any(p => UsesName(p.Type, name)) || UsesName(f.Return, name);
+            case ObjectType o: return o.Members.Any(m => UsesName(m.Type, name) || m.Parameters.Any(p => UsesName(p.Type, name)) || (m.IndexParameter != null && UsesName(m.IndexParameter.Type, name)));
+            case TypeOperator op: return UsesName(op.Type, name);
+            case IndexedAccessType ia: return UsesName(ia.Object, name) || UsesName(ia.Index, name);
+            case ConditionalType c: return UsesName(c.Check, name) || UsesName(c.Extends, name) || UsesName(c.True, name) || UsesName(c.False, name);
+            case MappedType m: return UsesName(m.Constraint, name) || UsesName(m.Value, name);
+            case TypePredicate p: return UsesName(p.Type, name);
+            default: return false;
+        }
+    }
+
+    private CsT MapTypeQuery(TypeQuery q, TypeCtx ctx)
+    {
+        if (q.Import != null) return Fb("typeof import()");
+        var sym = ResolveTypeEntity(ctx.Scope, q.Name);
+        if (sym == null) return Fb("typeof of an unresolved name '" + string.Join(".", q.Name) + "'");
+        foreach (var d in sym.Declarations)
+        {
+            if (d.Node is VariableDeclaration v && v.Type != null) return MapType(v.Type, ctx.With(d.Scope));
+            if (d.Node is FunctionDeclaration f)
+            {
+                var fn = new FunctionType { TypeParameters = f.TypeParameters, Parameters = f.Parameters, Return = f.Return };
+                return MapFunction(fn, ctx.With(d.Scope));
+            }
+        }
+        return Fb("typeof a class, enum or namespace");
+    }
+
+    private CsT MapIndexedAccess(IndexedAccessType ia, TypeCtx ctx)
+    {
+        // X[number] on an array-like type is its element type; X["name"] on an object type is that member's type.
+        if (ia.Index is KeywordType kn && kn.Name == "number")
+        {
+            if (ia.Object is ArrayType at) return MapType(at.Element, ctx);
+            if (ia.Object is TupleType tup && tup.Elements.Count > 0) return MapType(tup.Elements[0].Type, ctx);
+        }
+        if (ia.Index is LiteralType lit && lit.Kind == "string" && ia.Object is TypeReference r && r.Name.Count > 0 && !ctx.Env.ContainsKey(r.Name[0]))
+        {
+            var sym = ResolveTypeEntity(ctx.Scope, r.Name);
+            if (sym != null)
+            {
+                foreach (var d in sym.Declarations)
+                {
+                    IEnumerable<Member>? members = d.Node is InterfaceDeclaration i ? i.Members : d.Node is ClassDeclaration c ? c.Members : (d.Node is TypeAliasDeclaration ta && ta.Type is ObjectType ot ? ot.Members : null);
+                    if (members == null) continue;
+                    var m = members.FirstOrDefault(x => x.Name == lit.Value && x.Type != null);
+                    if (m != null) return MapType(m.Type, ctx.With(d.Scope));
+                }
+            }
+        }
+        return Fb("indexed access type");
+    }
+
+    private CsT MapMapped(MappedType m, TypeCtx ctx)
+    {
+        // { [K in keyof T]: ... } keeps T's shape (Partial, Readonly and friends): map to T. { [K in "a" | "b"]: V } and
+        // { [K in string]: V } are dictionaries.
+        if (m.Constraint is TypeOperator op && op.Operator == "keyof" && m.NameType == null)
+        {
+            if (m.Value is IndexedAccessType ia && ia.Object is TsType baseT && IsSameRef(baseT, op.Type)) return MapType(op.Type, ctx);
+            if (m.Value == null) return MapType(op.Type, ctx);
+            return Fb("mapped type over keyof");
+        }
+        bool stringKeys = m.Constraint is KeywordType kt && (kt.Name == "string" || kt.Name == "number" || kt.Name == "symbol")
+            || m.Constraint is UnionType || m.Constraint is LiteralType || m.Constraint is TemplateLiteralType
+            || m.Constraint is TypeReference tr && (tr.Name.Count == 1 && tr.Name[0] == "PropertyKey");
+        if (stringKeys && m.Value != null)
+        {
+            var local = ctx.Clone();
+            local.Env[m.ParameterName] = CsT.Of("string");
+            var v = MapType(m.Value, local);
+            return new CsT { Text = "global::System.Collections.Generic.IReadOnlyDictionary<string, " + v.Text + ">", Fallback = v.Fallback };
+        }
+        return Fb("mapped type");
+    }
+
+    private static bool IsSameRef(TsType a, TsType b) => a is TypeReference ra && b is TypeReference rb && ra.Joined == rb.Joined;
+
+    private CsT MapImportType(ImportType it, TypeCtx ctx, bool top)
+    {
+        var scope = _program.ResolveModuleScope(it.Specifier, ctx.Scope.File);
+        if (scope == null) return Fb("import() of an unresolved module '" + it.Specifier + "'");
+        Symbol? sym;
+        if (it.Qualifier.Count == 0)
+        {
+            sym = scope.ExportEquals != null ? _program.Resolve(scope.ExportEquals) : null;
+            if (sym == null) return Fb("import() type without a qualifier");
+        }
+        else
+        {
+            sym = _program.Resolve(_program.GetExport(scope, it.Qualifier[0]));
+            for (int i = 1; i < it.Qualifier.Count && sym != null; i++) sym = _program.Resolve(_program.GetMember(sym, it.Qualifier[i]));
+        }
+        if (sym == null) return Fb("import() type that does not resolve");
+        return MapSymbolType(sym, it.Arguments, ctx, top);
+    }
+
+    // ---- Type references ----
+
+    private CsT MapReference(TypeReference r, TypeCtx ctx, bool top)
+    {
+        if (r.Name.Count == 1 && ctx.Env.TryGetValue(r.Name[0], out var bound)) return bound;
+        var sym = ResolveTypeEntity(ctx.Scope, r.Name);
+        if (sym != null)
+        {
+            var mapped = MapSymbolType(sym, r.Arguments, ctx, top);
+            return mapped;
+        }
+        string name = r.Name[r.Name.Count - 1];
+        if (r.Name.Count == 1 && TryBuiltin(name, r.Arguments, ctx, top, out var b)) return b;
+        if (r.Name.Count == 1 && DomNames.Types.TryGetValue(name, out string? group))
+        {
+            // CustomEvent<T> carries a typed detail; every other platform type is the generated one by name.
+            if (name == "CustomEvent" && r.Arguments.Count == 1) return MapCustomEvent(r.Arguments[0], ctx);
+            return CsT.Of("global::RecursiveAI.OneWebRuntime." + group + "." + name);
+        }
+        return Fb("unresolved type '" + r.Joined + "'");
+    }
+
+    private CsT MapCustomEvent(TsType detail, TypeCtx ctx)
+    {
+        bool empty = detail is KeywordType k && (k.Name == "never" || k.Name == "void" || k.Name == "undefined" || k.Name == "unknown" && false)
+            || detail is TypeReference rr && rr.Joined == "Record" && rr.Arguments.Count == 2 && rr.Arguments[1] is KeywordType kv && kv.Name == "never"
+            || detail is ObjectType o && o.Members.Count == 0;
+        if (empty) return CsT.Of("global::RecursiveAI.OneWebRuntime.Dom.CustomEvent");
+        var d = MapType(detail, ctx);
+        return new CsT { Text = Proxies + ".CustomEvent<" + d.Text + ">", Fallback = d.Fallback };
+    }
+
+    private CsT MapSymbolType(Symbol sym, List<TsType> args, TypeCtx ctx, bool top)
+    {
+        sym = _program.Resolve(sym) ?? sym;
+        ClassDeclaration? cls = null;
+        TypeAliasDeclaration? alias = null;
+        EnumDeclaration? enm = null;
+        Declaration? aliasDecl = null;
+        var ifaces = new List<Declaration>();
+        foreach (var d in sym.Declarations)
+        {
+            switch (d.Node)
+            {
+                case ClassDeclaration c: cls ??= c; break;
+                case InterfaceDeclaration: ifaces.Add(d); break;
+                case TypeAliasDeclaration ta: if (alias == null) { alias = ta; aliasDecl = d; } break;
+                case EnumDeclaration e: enm ??= e; break;
+            }
+        }
+        if (enm != null) return EnumRef(sym, enm);
+        if (cls != null || ifaces.Count > 0) return DeclRef(sym, args, ctx);
+        if (alias != null) return MapAlias(sym, alias, aliasDecl!, args, ctx, top);
+        if (sym.Namespaces.Count > 0 && sym.Declarations.Count == 0) return Fb("namespace used as a type");
+        return Fb("'" + sym.Name + "' is a value, not a type");
+    }
+
+    private CsT MapAlias(Symbol sym, TypeAliasDeclaration alias, Declaration decl, List<TsType> args, TypeCtx ctx, bool top)
+    {
+        // A non-generic alias of an object type becomes a record named after the alias; an alias of string literals an enum
+        // named after it; every other alias is expanded where it is used.
+        if (alias.Type is ObjectType obj && obj.Members.Count > 0 && !(obj.Members.Count == 1 && (obj.Members[0].Kind == MemberKind.Index || obj.Members[0].Kind == MemberKind.CallSignature)))
+            return DeclRef(sym, args, ctx);
+        if (alias.TypeParameters.Count == 0 && alias.Type is UnionType u && IsStringUnion(u, out var values))
+        {
+            if (!_declByKey.TryGetValue(alias, out var enumDecl))
+            {
+                enumDecl = new CsDecl { Kind = CsKind.Enum, Name = AllocateTypeName(alias.Name), EnumIsString = true, Doc = Names.DocSummary(alias.Doc) ?? "String values of the " + alias.Name + " type." };
+                FillStringEnum(enumDecl, values.Distinct(StringComparer.Ordinal).ToList());
+                _declByKey[alias] = enumDecl;
+                _result.Types.Add(enumDecl);
+            }
+            // Used below the top of a member the enum collapses to its string.
+            return top ? new CsT { Text = enumDecl.Name, StringEnum = enumDecl } : CsT.Of("string");
+        }
+        if (!_aliasStack.Add(sym)) return Fb("recursive type alias '" + alias.Name + "'");
+        try
+        {
+            var local = new TypeCtx { Scope = decl.Scope, Hint = ctx.Hint, ThisType = ctx.ThisType, Depth = ctx.Depth };
+            for (int i = 0; i < alias.TypeParameters.Count; i++)
+            {
+                var tp = alias.TypeParameters[i];
+                if (i < args.Count) local.Env[tp.Name] = MapType(args[i], ctx);
+                else if (tp.Default != null) local.Env[tp.Name] = MapType(tp.Default, local);
+                else local.Env[tp.Name] = Fb("missing type argument for alias '" + alias.Name + "'");
+            }
+            return MapType(alias.Type, local, top);
+        }
+        finally { _aliasStack.Remove(sym); }
+    }
+
+    private static bool IsStringUnion(UnionType u, out List<string> values)
+    {
+        values = new List<string>();
+        var flat = new List<TsType>();
+        Flatten(u, flat);
+        foreach (var m in flat)
+        {
+            if (m is LiteralType l && l.Kind == "string") values.Add(l.Value);
+            else return false;
+        }
+        return values.Count > 0;
+    }
+
+    private CsT EnumRef(Symbol sym, EnumDeclaration enm)
+    {
+        if (!_declByKey.TryGetValue(sym, out var decl))
+        {
+            decl = new CsDecl { Kind = CsKind.Enum, Name = AllocateTypeName(sym.Name), Doc = Names.DocSummary(enm.Doc) };
+            _declByKey[sym] = decl;
+            _result.Types.Add(decl);
+            bool anyString = enm.Members.Any(m => m.StringValue != null);
+            decl.EnumIsString = anyString;
+            double next = 0;
+            var used = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var m in enm.Members)
+            {
+                string n = Names.EnumMember(m.Name);
+                string unique = n;
+                int i = 2;
+                while (!used.Add(unique)) unique = n + i++.ToString(CultureInfo.InvariantCulture);
+                string js;
+                if (m.StringValue != null) js = m.StringValue;
+                else
+                {
+                    if (m.NumberValue.HasValue) next = m.NumberValue.Value;
+                    js = next.ToString("R", CultureInfo.InvariantCulture);
+                    next++;
+                }
+                decl.EnumValues.Add(new KeyValuePair<string, string>(unique, anyString && m.StringValue == null ? m.Name : js));
+            }
+        }
+        return new CsT { Text = decl.Name, StringEnum = decl };
+    }
+}

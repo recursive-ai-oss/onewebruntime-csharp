@@ -1,0 +1,648 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using RecursiveAI.OneWebRuntime.Generators.TypeScript;
+
+namespace RecursiveAI.OneWebRuntime.Generators.Mapping;
+
+/// <summary>A list of members to map together with the context their types resolve in.</summary>
+internal sealed class MemberSource
+{
+    public List<Member> Members = new List<Member>();
+    public TypeCtx Ctx = null!;
+    public string? Doc;
+}
+
+internal sealed partial class ProxyMapper
+{
+    private static readonly HashSet<string> s_lifecycle = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "render", "update", "updated", "firstUpdated", "willUpdate", "shouldUpdate", "performUpdate", "scheduleUpdate", "createRenderRoot",
+        "getUpdateComplete", "enableUpdating", "constructor", "initialize", "requestUpdateInternal",
+    };
+
+    // ---- Built-in and platform generics ----
+
+    private bool TryBuiltin(string name, List<TsType> args, TypeCtx ctx, bool top, out CsT result)
+    {
+        CsT Arg(int i) => i < args.Count ? MapType(args[i], ctx) : Fb("missing type argument for " + name);
+        switch (name)
+        {
+            case "Array": case "ReadonlyArray": case "ArrayLike": case "NodeListOf": case "HTMLCollectionOf": case "Iterable": case "IterableIterator": case "Iterator": case "Generator": case "IteratorObject":
+            {
+                var e = Arg(0);
+                string coll = name == "Iterable" || name == "IterableIterator" || name == "Iterator" || name == "Generator" || name == "IteratorObject" ? "IEnumerable" : "IReadOnlyList";
+                result = new CsT { Text = "global::System.Collections.Generic." + coll + "<" + e.Text + ">", Fallback = e.Fallback };
+                return true;
+            }
+            case "AsyncIterable": case "AsyncIterableIterator": case "AsyncIterator": case "AsyncGenerator":
+            {
+                var e = Arg(0);
+                result = new CsT { Text = "global::System.Collections.Generic.IAsyncEnumerable<" + e.Text + ">", Fallback = e.Fallback };
+                return true;
+            }
+            case "Set": case "ReadonlySet":
+            {
+                var e = Arg(0);
+                result = new CsT { Text = "global::System.Collections.Generic.IReadOnlySet<" + e.Text + ">", Fallback = e.Fallback };
+                return true;
+            }
+            case "Map": case "ReadonlyMap":
+            {
+                var k = Arg(0);
+                var v = Arg(1);
+                result = new CsT { Text = "global::System.Collections.Generic.IReadOnlyDictionary<" + k.Text + ", " + v.Text + ">", Fallback = k.Fallback || v.Fallback };
+                return true;
+            }
+            case "Record":
+            {
+                var k = Arg(0);
+                var v = Arg(1);
+                string key = k.Text == "double" ? "double" : "string";
+                result = new CsT { Text = "global::System.Collections.Generic.IReadOnlyDictionary<" + key + ", " + v.Text + ">", Fallback = v.Fallback };
+                return true;
+            }
+            case "Promise": case "PromiseLike":
+            {
+                if (args.Count == 0 || args[0] is KeywordType kv && (kv.Name == "void" || kv.Name == "undefined"))
+                {
+                    result = CsT.Of("global::System.Threading.Tasks.Task");
+                    return true;
+                }
+                var e = Arg(0);
+                result = new CsT { Text = "global::System.Threading.Tasks.Task<" + (e.IsVoid ? JsValueText : e.Text) + ">", Fallback = e.Fallback };
+                return true;
+            }
+            case "Awaited":
+            {
+                var e = Arg(0);
+                string t = e.Text;
+                const string task = "global::System.Threading.Tasks.Task<";
+                if (t.StartsWith(task, StringComparison.Ordinal) && t.EndsWith(">", StringComparison.Ordinal)) t = t.Substring(task.Length, t.Length - task.Length - 1);
+                result = new CsT { Text = t, Fallback = e.Fallback };
+                return true;
+            }
+            case "Partial": case "Required": case "Readonly": case "Pick": case "Omit": case "ThisType": case "Exclude":
+            {
+                // Rule: shape-preserving utility types map to their first argument. Pick and Omit keep the full shape, a
+                // superset of what the TypeScript type allows.
+                result = Arg(0);
+                return true;
+            }
+            case "NonNullable":
+            {
+                var e = Arg(0);
+                result = e.Nullable ? new CsT { Text = e.Text.Substring(0, e.Text.Length - 1), Fallback = e.Fallback, StringEnum = e.StringEnum } : e;
+                return true;
+            }
+            case "Date": result = CsT.Of("global::System.DateTimeOffset"); return true;
+            case "Error": case "TypeError": case "RangeError": result = CsT.Of("global::System.Exception"); return true;
+            case "String": result = CsT.Of("string"); return true;
+            case "Number": result = CsT.Of("double"); return true;
+            case "Boolean": result = CsT.Of("bool"); return true;
+            case "BigInt": result = CsT.Of("global::System.Numerics.BigInteger"); return true;
+            case "PropertyKey": result = CsT.Of("string"); return true;
+            case "ArrayBuffer": case "SharedArrayBuffer": case "ArrayBufferLike": case "ArrayBufferView": case "BufferSource": case "DataView": case "Uint8Array": case "Uint8ClampedArray":
+                result = CsT.Of("global::System.Memory<byte>"); return true;
+            case "Int8Array": result = CsT.Of("global::System.Memory<sbyte>"); return true;
+            case "Int16Array": result = CsT.Of("global::System.Memory<short>"); return true;
+            case "Uint16Array": result = CsT.Of("global::System.Memory<ushort>"); return true;
+            case "Int32Array": result = CsT.Of("global::System.Memory<int>"); return true;
+            case "Uint32Array": result = CsT.Of("global::System.Memory<uint>"); return true;
+            case "Float32Array": result = CsT.Of("global::System.Memory<float>"); return true;
+            case "Float64Array": result = CsT.Of("global::System.Memory<double>"); return true;
+            case "BigInt64Array": result = CsT.Of("global::System.Memory<long>"); return true;
+            case "BigUint64Array": result = CsT.Of("global::System.Memory<ulong>"); return true;
+            case "Function": case "Object": case "Symbol": case "RegExp": case "WeakMap": case "WeakSet": case "WeakRef": case "ReturnType": case "Parameters": case "InstanceType": case "ConstructorParameters": case "Extract":
+                result = Fb("'" + name + "'"); return true;
+            default: result = null!; return false;
+        }
+    }
+
+    // ---- Declarations referenced by name ----
+
+    private static List<TypeParameter> TypeParametersOf(Symbol sym)
+    {
+        List<TypeParameter> best = new List<TypeParameter>();
+        foreach (var d in sym.Declarations)
+        {
+            List<TypeParameter>? tps = d.Node is ClassDeclaration c ? c.TypeParameters : d.Node is InterfaceDeclaration i ? i.TypeParameters : d.Node is TypeAliasDeclaration a ? a.TypeParameters : null;
+            if (tps != null && tps.Count > best.Count) best = tps;
+        }
+        return best;
+    }
+
+    private static string GenericName(string name) => Names.IsKeyword(name) ? name + "_" : name;
+
+    /// <summary>A type parameter's C# name; one that would collide with a member of the same type gets an Arg suffix (CS0102).</summary>
+    private static string GenericNameFor(Symbol sym, string name)
+    {
+        string g = GenericName(name);
+        foreach (var d in sym.Declarations)
+        {
+            IEnumerable<Member>? members = d.Node is ClassDeclaration c ? c.Members : d.Node is InterfaceDeclaration i ? i.Members : d.Node is TypeAliasDeclaration a && a.Type is ObjectType o ? o.Members : null;
+            if (members == null) continue;
+            foreach (var m in members) if (m.Name != null && Names.Pascal(m.Name) == g || m.Name == g) return g + "Arg";
+        }
+        return g;
+    }
+
+    private CsT DeclRef(Symbol sym, List<TsType> args, TypeCtx ctx)
+    {
+        var tps = TypeParametersOf(sym);
+        var texts = new List<CsT>();
+        bool fb = false;
+        for (int i = 0; i < tps.Count; i++)
+        {
+            CsT t;
+            if (i < args.Count) t = MapType(args[i], ctx);
+            else if (tps[i].Default != null)
+            {
+                var dctx = new TypeCtx { Scope = sym.Declarations.Count > 0 ? sym.Declarations[0].Scope : ctx.Scope, Depth = ctx.Depth, Hint = ctx.Hint };
+                for (int j = 0; j < i; j++) dctx.Env[tps[j].Name] = texts[j];
+                t = MapType(tps[i].Default, dctx);
+            }
+            else t = Fb("missing type argument for '" + sym.Name + "'");
+            texts.Add(t);
+            fb |= t.Fallback;
+        }
+        if (!_declByKey.TryGetValue(sym, out var decl))
+        {
+            if (_result.Types.Count >= _options.MaxTypes) return Fb("type limit reached");
+            decl = new CsDecl { Name = AllocateTypeName(sym.Name) };
+            foreach (var tp in tps) decl.TypeParams.Add(GenericNameFor(sym, tp.Name));
+            _declByKey[sym] = decl;
+            _result.Types.Add(decl);
+            var d2 = decl;
+            _queue.Enqueue(() => BuildSymbolDecl(d2, sym));
+        }
+        string text = decl.Name + (texts.Count > 0 ? "<" + Join(texts) + ">" : "");
+        return new CsT { Text = text, Fallback = fb };
+    }
+
+    // ---- Classification ----
+
+    private readonly Dictionary<Symbol, CsKind> _kindCache = new Dictionary<Symbol, CsKind>();
+
+    private CsKind ClassifyKind(Symbol sym, int depth = 0)
+    {
+        if (_kindCache.TryGetValue(sym, out var cached)) return cached;
+        CsKind kind;
+        if (_elementSymbols.Contains(sym) || IsElementClass(sym, 0)) kind = CsKind.Element;
+        else if (sym.Declarations.Any(d => d.Node is ClassDeclaration)) kind = CsKind.Proxy;
+        else kind = IsDataOnly(sym, depth) ? CsKind.Record : CsKind.Proxy;
+        _kindCache[sym] = kind;
+        return kind;
+    }
+
+    private bool IsDataOnly(Symbol sym, int depth)
+    {
+        if (depth > 16) return false;
+        foreach (var d in sym.Declarations)
+        {
+            IEnumerable<Member>? members = null;
+            List<TypeReference>? extends = null;
+            if (d.Node is InterfaceDeclaration i) { members = i.Members; extends = i.Extends; }
+            else if (d.Node is TypeAliasDeclaration a && a.Type is ObjectType o) members = o.Members;
+            if (members == null) return false;
+            foreach (var m in members)
+                if (m.Kind != MemberKind.Property && m.Kind != MemberKind.Index) return false;
+            if (extends != null)
+            {
+                foreach (var e in extends)
+                {
+                    var b = ResolveTypeEntity(d.Scope, e.Name);
+                    if (b == null) return false; // extends a platform type, e.g. Event
+                    if (!IsDataOnly(b, depth + 1)) return false;
+                }
+            }
+        }
+        return sym.Declarations.Count > 0;
+    }
+
+    private bool IsElementClass(Symbol sym, int depth)
+    {
+        if (depth > 24) return false;
+        foreach (var d in sym.Declarations)
+        {
+            if (!(d.Node is ClassDeclaration c) || c.Extends == null) continue;
+            var b = ResolveTypeEntity(d.Scope, c.Extends.Name);
+            if (b != null) { if (IsElementClass(b, depth + 1)) return true; continue; }
+            string n = c.Extends.Name[c.Extends.Name.Count - 1];
+            if (n == "HTMLElement" || n == "Element" || (n.StartsWith("HTML", StringComparison.Ordinal) && n.EndsWith("Element", StringComparison.Ordinal))) return true;
+        }
+        return false;
+    }
+
+    // ---- Building a type from its declarations ----
+
+    private void BuildSymbolDecl(CsDecl decl, Symbol sym)
+    {
+        var kind = ClassifyKind(sym);
+        decl.Kind = kind;
+        ClassDeclaration? cls = null;
+        TypeAliasDeclaration? alias = null;
+        var sources = new List<MemberSource>();
+        var tps = TypeParametersOf(sym);
+        var env = new Dictionary<string, CsT>(StringComparer.Ordinal);
+        foreach (var tp in tps) env[tp.Name] = CsT.Of(GenericNameFor(sym, tp.Name));
+        string thisText = decl.Name + (decl.TypeParams.Count > 0 ? "<" + string.Join(", ", decl.TypeParams) + ">" : "");
+        Declaration? firstDecl = sym.Declarations.Count > 0 ? sym.Declarations[0] : null;
+        var interfaceBases = new List<KeyValuePair<TypeReference, Declaration>>();
+        foreach (var d in sym.Declarations)
+        {
+            var ctx = new TypeCtx { Scope = d.Scope, Hint = decl.Name, ThisType = thisText };
+            // Each declaration names its own type parameters; bind them positionally to the type's parameter names.
+            List<TypeParameter>? own = d.Node is ClassDeclaration cc ? cc.TypeParameters : d.Node is InterfaceDeclaration ii ? ii.TypeParameters : d.Node is TypeAliasDeclaration aa ? aa.TypeParameters : null;
+            if (own != null)
+                for (int i = 0; i < own.Count && i < decl.TypeParams.Count; i++) ctx.Env[own[i].Name] = CsT.Of(decl.TypeParams[i]);
+            switch (d.Node)
+            {
+                case ClassDeclaration c:
+                    cls ??= c;
+                    sources.Add(new MemberSource { Members = c.Members, Ctx = ctx, Doc = c.Doc });
+                    break;
+                case InterfaceDeclaration iface:
+                    sources.Add(new MemberSource { Members = iface.Members, Ctx = ctx, Doc = iface.Doc });
+                    foreach (var e in iface.Extends) interfaceBases.Add(new KeyValuePair<TypeReference, Declaration>(e, d));
+                    break;
+                case TypeAliasDeclaration ta when ta.Type is ObjectType ot:
+                    alias = ta;
+                    sources.Add(new MemberSource { Members = ot.Members, Ctx = ctx, Doc = ta.Doc });
+                    break;
+            }
+        }
+        decl.Doc = Names.DocSummary(sources.Select(s => s.Doc).FirstOrDefault(x => x != null));
+        decl.Abstract = cls != null && cls.Abstract;
+        if (_exportPaths.TryGetValue(sym, out var path)) { decl.JsModule = path.Key; decl.JsExport = path.Value; }
+
+        // Heritage.
+        if (cls?.Extends != null)
+        {
+            var d0 = sym.Declarations.First(x => x.Node == cls);
+            var ctx0 = new TypeCtx { Scope = d0.Scope, Hint = decl.Name, ThisType = thisText };
+            foreach (var kv in sources[0].Ctx.Env) ctx0.Env[kv.Key] = kv.Value;
+            var b = ResolveTypeEntity(d0.Scope, cls.Extends.Name);
+            if (b != null && b.Declarations.Any(x => x.Node is ClassDeclaration || x.Node is InterfaceDeclaration))
+            {
+                var baseRef = DeclRef(b, cls.Extends.Arguments, ctx0);
+                decl.BaseType = baseRef.Text;
+                _declByKey.TryGetValue(b, out var bd);
+                decl.Base = bd;
+            }
+            else if (kind == CsKind.Element)
+            {
+                string n = cls.Extends.Name[cls.Extends.Name.Count - 1];
+                decl.BaseType = DomNames.Types.TryGetValue(n, out string? grp) ? "global::RecursiveAI.OneWebRuntime." + grp + "." + n : null;
+            }
+        }
+        foreach (var kv in interfaceBases)
+        {
+            var bsym = ResolveTypeEntity(kv.Value.Scope, kv.Key.Name);
+            if (bsym == null) { Skipped("base '" + kv.Key.Joined + "' of " + decl.Name, "it is a platform type this generator does not flatten"); continue; }
+            var ctxb = new TypeCtx { Scope = kv.Value.Scope, Hint = decl.Name, ThisType = thisText };
+            foreach (var e in sources[0].Ctx.Env) ctxb.Env[e.Key] = e.Value;
+            if (decl.BaseType == null && bsym.Declarations.Any(x => x.Node is InterfaceDeclaration || x.Node is ClassDeclaration) && ClassifyKind(bsym) == kind && !(bsym.Declarations.Any(x => x.Node is TypeAliasDeclaration)))
+            {
+                var baseRef = DeclRef(bsym, kv.Key.Arguments, ctxb);
+                decl.BaseType = baseRef.Text;
+                _declByKey.TryGetValue(bsym, out var bd);
+                decl.Base = bd;
+            }
+            else GatherSources(bsym, kv.Key.Arguments, ctxb, sources, 0);
+        }
+
+        bool isElement = kind == CsKind.Element;
+        bool constructible = !decl.Abstract && decl.JsModule != null && kind == CsKind.Proxy;
+        if (kind == CsKind.Proxy && firstDecl != null) AddCompanionConstructs(decl, sym, sources);
+        BuildMembers(decl, sources, isElement, constructible);
+        if (kind == CsKind.Element) _result.Stats.Elements++;
+        if (decl.Kind == CsKind.Element && decl.Tag == null) decl.Abstract = true;
+    }
+
+    private void GatherSources(Symbol sym, List<TsType> args, TypeCtx ctx, List<MemberSource> into, int depth)
+    {
+        if (depth > 12) return;
+        var tps = TypeParametersOf(sym);
+        foreach (var d in sym.Declarations)
+        {
+            var local = new TypeCtx { Scope = d.Scope, Hint = ctx.Hint, ThisType = ctx.ThisType, Depth = ctx.Depth };
+            for (int i = 0; i < tps.Count; i++)
+                local.Env[tps[i].Name] = i < args.Count ? MapType(args[i], ctx) : (tps[i].Default != null ? MapType(tps[i].Default, local) : Fb("missing type argument for '" + sym.Name + "'"));
+            switch (d.Node)
+            {
+                case InterfaceDeclaration iface:
+                    into.Add(new MemberSource { Members = iface.Members, Ctx = local });
+                    foreach (var e in iface.Extends)
+                    {
+                        var b = ResolveTypeEntity(d.Scope, e.Name);
+                        if (b != null) GatherSources(b, e.Arguments, local, into, depth + 1);
+                    }
+                    break;
+                case ClassDeclaration c:
+                    into.Add(new MemberSource { Members = c.Members, Ctx = local });
+                    break;
+                case TypeAliasDeclaration ta when ta.Type is ObjectType ot:
+                    into.Add(new MemberSource { Members = ot.Members, Ctx = local });
+                    break;
+            }
+        }
+    }
+
+    /// <summary>The companion pattern <c>interface Foo {}</c> plus <c>declare var Foo: FooConstructor</c> gives the interface its constructors.</summary>
+    private void AddCompanionConstructs(CsDecl decl, Symbol sym, List<MemberSource> sources)
+    {
+        foreach (var d in sym.Declarations)
+        {
+            if (!(d.Node is VariableDeclaration v) || v.Type == null) continue;
+            var ctx = new TypeCtx { Scope = d.Scope, Hint = decl.Name, ThisType = decl.Name };
+            IEnumerable<Member>? members = null;
+            if (v.Type is ObjectType o) members = o.Members;
+            else if (v.Type is TypeReference r)
+            {
+                var s = ResolveTypeEntity(d.Scope, r.Name);
+                var id = s?.Declarations.FirstOrDefault(x => x.Node is InterfaceDeclaration);
+                if (id != null) { members = ((InterfaceDeclaration)id.Node).Members; ctx.Scope = id.Scope; }
+            }
+            if (members != null) sources.Add(new MemberSource { Members = members.Where(m => m.Kind == MemberKind.ConstructSignature || m.Static || m.Kind == MemberKind.Property || m.Kind == MemberKind.Method).Select(m => ToStatic(m)).ToList(), Ctx = ctx });
+        }
+    }
+
+    private static Member ToStatic(Member m)
+    {
+        if (m.Kind == MemberKind.ConstructSignature) return new Member { Kind = MemberKind.Constructor, TypeParameters = m.TypeParameters, Parameters = m.Parameters, Doc = m.Doc, Line = m.Line };
+        return new Member { Kind = m.Kind, Name = m.Name, Computed = m.Computed, Optional = m.Optional, ReadOnly = m.ReadOnly, Static = true, TypeParameters = m.TypeParameters, Parameters = m.Parameters, Type = m.Type, Doc = m.Doc, Line = m.Line, IndexParameter = m.IndexParameter };
+    }
+
+    // ---- Members ----
+
+    private void BuildMembers(CsDecl decl, List<MemberSource> sources, bool isElement, bool constructible)
+    {
+        // Accessor pairs first: a getter and a setter of one name are one property.
+        var getters = new Dictionary<string, Member>(StringComparer.Ordinal);
+        var setters = new Dictionary<string, Member>(StringComparer.Ordinal);
+        foreach (var s in sources)
+            foreach (var m in s.Members)
+            {
+                if (m.Name == null) continue;
+                string key = (m.Static ? "s:" : "i:") + m.Name;
+                if (m.Kind == MemberKind.Getter) getters[key] = m;
+                else if (m.Kind == MemberKind.Setter) setters[key] = m;
+            }
+        var seenAccessors = new HashSet<string>(StringComparer.Ordinal);
+        bool sawCtor = false;
+        foreach (var s in sources)
+        {
+            foreach (var m in s.Members)
+            {
+                if (m.Accessibility == "private" || m.Accessibility == "protected") continue;
+                if (m.Name != null && (m.Name.StartsWith("#", StringComparison.Ordinal) || (isElement && m.Name.StartsWith("_", StringComparison.Ordinal)))) continue;
+                if (isElement && (m.Static || m.Kind == MemberKind.Constructor)) continue;
+                if (isElement && m.Name != null && (s_lifecycle.Contains(m.Name) || m.Name.EndsWith("Callback", StringComparison.Ordinal))) continue;
+                if (m.Computed) { Skipped("member " + m.Name + " of " + decl.Name, "computed or symbol-keyed names have no C# member"); continue; }
+                var ctx = s.Ctx;
+                string what = "member '" + m.Name + "' of " + decl.Name;
+                switch (m.Kind)
+                {
+                    case MemberKind.Property:
+                    case MemberKind.Getter:
+                    case MemberKind.Setter:
+                    {
+                        string key = (m.Static ? "s:" : "i:") + m.Name;
+                        if (m.Kind != MemberKind.Property)
+                        {
+                            if (!seenAccessors.Add(key)) break;
+                            getters.TryGetValue(key, out var g);
+                            setters.TryGetValue(key, out var st);
+                            TsType? type = g?.Type ?? st?.Parameters.FirstOrDefault()?.Type;
+                            ctx = (g != null ? s.Ctx : s.Ctx);
+                            AddProperty(decl, m.Name!, type, false, g == null ? false : st == null, m.Static, g?.Doc ?? st?.Doc, ctx, what, false);
+                        }
+                        else AddProperty(decl, m.Name!, m.Type, m.Optional, m.ReadOnly, m.Static, m.Doc, ctx, what, m.Optional);
+                        break;
+                    }
+                    case MemberKind.Method:
+                    {
+                        var cm = BuildMethod(decl, m.Name!, m.TypeParameters, m.Parameters, m.Type, ctx, m.Doc, m);
+                        if (cm == null) break;
+                        cm.Static = m.Static;
+                        AddMember(decl, cm, what);
+                        break;
+                    }
+                    case MemberKind.Constructor:
+                    {
+                        if (!constructible) break;
+                        sawCtor = true;
+                        var cm = BuildMethod(decl, "", m.TypeParameters, m.Parameters, null, ctx, m.Doc, m);
+                        if (cm == null) break;
+                        cm.Kind = CsMemberKind.Constructor;
+                        cm.Name = decl.Name;
+                        AddMember(decl, cm, "constructor of " + decl.Name);
+                        break;
+                    }
+                    case MemberKind.Index:
+                    {
+                        if (m.Type == null || m.IndexParameter == null) break;
+                        int before = _fallbackCount;
+                        var key = MapType(m.IndexParameter.Type, ctx);
+                        var value = MapType(m.Type, ctx, true);
+                        string keyType = key.Text == "double" ? "double" : "string";
+                        AddMember(decl, new CsMember { Kind = CsMemberKind.Indexer, Name = "this", JsName = "", Type = MakeNullable(value), ReadOnly = m.ReadOnly, Params = { new CsParam { Name = "key", Type = CsT.Of(keyType) } }, Fallback = _fallbackCount != before }, "index signature of " + decl.Name);
+                        break;
+                    }
+                    case MemberKind.CallSignature:
+                    {
+                        if (isElement) break;
+                        var cm = BuildMethod(decl, "Invoke", m.TypeParameters, m.Parameters, m.Type, ctx, m.Doc, m);
+                        if (cm == null) break;
+                        cm.JsName = "";
+                        AddMember(decl, cm, "call signature of " + decl.Name);
+                        break;
+                    }
+                    case MemberKind.ConstructSignature:
+                        Skipped("construct signature of " + decl.Name, "an interface's construct signature has no C# constructor");
+                        break;
+                }
+            }
+        }
+        if (constructible && !sawCtor && decl.Kind == CsKind.Proxy && decl.JsModule != null && !decl.Members.Any(x => x.Kind == CsMemberKind.Constructor))
+        {
+            // A class with no declared constructor can still be constructed without arguments.
+            AddMember(decl, new CsMember { Kind = CsMemberKind.Constructor, Name = decl.Name, Type = new CsT { Text = "void", IsVoid = true } }, "default constructor of " + decl.Name);
+        }
+    }
+
+    private void AddProperty(CsDecl decl, string name, TsType? type, bool optional, bool readOnly, bool isStatic, string? doc, TypeCtx ctx, string what, bool nullable)
+    {
+        int before = _fallbackCount;
+        var t = MapType(type, ctx, true);
+        if (t.IsVoid || t.IsNullish) t = Fb("property of type void or null");
+        if (nullable || type is UnionType) { /* optional marks nullability; unions already carry it */ }
+        if (optional) t = MakeNullable(t);
+        if (decl.Kind == CsKind.Element && isStatic) return;
+        var m = new CsMember
+        {
+            Kind = CsMemberKind.Property,
+            Name = Names.Pascal(name),
+            JsName = name,
+            Type = t,
+            ReadOnly = readOnly,
+            Static = isStatic,
+            Doc = Names.DocSummary(doc),
+            Fallback = _fallbackCount != before,
+        };
+        AddMember(decl, m, what);
+    }
+
+    /// <summary>Maps a function signature to a method; null when the signature cannot be a C# method at all.</summary>
+    private CsMember? BuildMethod(CsDecl owner, string name, List<TypeParameter> typeParams, List<Parameter> parameters, TsType? returnType, TypeCtx ctx, string? doc, Member? source)
+    {
+        int before = _fallbackCount;
+        var local = ctx;
+        var tpNames = new List<string>();
+        if (typeParams.Count > 0)
+        {
+            local = ctx.Clone();
+            foreach (var tp in typeParams)
+            {
+                string g = GenericName(tp.Name);
+                // A method type parameter must not shadow a type parameter of the owner.
+                if (owner.TypeParams.Contains(g)) g += "M";
+                tpNames.Add(g);
+                local.Env[tp.Name] = CsT.Of(g);
+            }
+        }
+        var m = new CsMember { Kind = CsMemberKind.Method, Name = Names.Pascal(name), JsName = name, TypeParams = tpNames, Doc = Names.DocSummary(doc) };
+        bool sawOptional = false;
+        foreach (var p in parameters)
+        {
+            var pt = MapType(p.Type, local, true);
+            if (pt.IsVoid || pt.IsNullish) pt = Fb("parameter of type void or null");
+            bool optional = p.Optional;
+            if (optional) sawOptional = true;
+            else if (sawOptional && !p.Rest) { optional = true; } // C# requires optional parameters last
+            if (optional) pt = MakeNullable(pt);
+            if (p.Rest && !pt.Text.StartsWith("global::System.Collections.Generic.IReadOnlyList<", StringComparison.Ordinal))
+                pt = new CsT { Text = "global::System.Collections.Generic.IReadOnlyList<" + pt.Text + ">", Fallback = pt.Fallback };
+            m.Params.Add(new CsParam { Name = Names.Parameter(p.Name), Type = pt, Optional = optional, Rest = p.Rest });
+        }
+        // A rest parameter cannot follow an optional one in C#; drop optionality of earlier parameters is not possible, so drop the rest flag.
+        for (int i = 0; i < m.Params.Count - 1; i++) if (m.Params[i].Rest) m.Params[i].Rest = false;
+        if (returnType == null) m.Type = source != null && source.Kind == MemberKind.Constructor ? new CsT { Text = "void", IsVoid = true } : Fb("method without a return type");
+        else m.Type = MapReturn(returnType, local);
+        if (m.Type.IsNullish) m.Type = new CsT { Text = "void", IsVoid = true };
+        m.AsTask = m.Type.Text.StartsWith("global::System.Threading.Tasks.Task", StringComparison.Ordinal);
+        m.Fallback = _fallbackCount != before;
+        // Unique parameter names.
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var p in m.Params)
+        {
+            string n = p.Name;
+            int i = 2;
+            while (!names.Add(n)) n = p.Name + i++.ToString(CultureInfo.InvariantCulture);
+            p.Name = n;
+        }
+        return m;
+    }
+
+    private void AddMember(CsDecl d, CsMember m, string what)
+    {
+        string desired = m.Name;
+        if (m.Kind != CsMemberKind.Indexer && m.Kind != CsMemberKind.Constructor)
+        {
+            if (desired == d.Name) desired += "_";
+            // A static member (or any member of a static facade) would hide System.Object's.
+            if ((m.Static || d.Kind == CsKind.Facade) && Names.HidesObjectMember(desired) && m.Params.Count == 0) desired += "_";
+            if (Names.IsReserved(desired)) desired += "_";
+            m.Name = desired;
+        }
+        string sig = SignatureKey(m);
+        foreach (var e in d.Members)
+        {
+            if (e.Name != m.Name || e.Kind == CsMemberKind.Constructor && m.Kind != CsMemberKind.Constructor) continue;
+            if (e.Kind == CsMemberKind.Constructor || m.Kind == CsMemberKind.Constructor || e.Kind == CsMemberKind.Indexer || m.Kind == CsMemberKind.Indexer)
+            {
+                if (e.Kind == m.Kind && SignatureKey(e) == sig) return;
+                continue;
+            }
+            if (e.Kind == CsMemberKind.Method && m.Kind == CsMemberKind.Method)
+            {
+                if (SignatureKey(e) == sig) return; // duplicate overload after mapping
+                continue;
+            }
+            if (e.Kind == m.Kind && e.Static == m.Static) return; // same property twice (merged declarations)
+            // A property and a method of one name, or an instance and a static member: keep both, rename the later.
+            string n = m.Name + "_";
+            while (d.Members.Any(x => x.Name == n)) n += "_";
+            m.Name = n;
+        }
+        d.Members.Add(m);
+        _result.Stats.Members++;
+        if (m.Fallback || m.Type != null && m.Type.Fallback || m.Params.Any(p => p.Type.Fallback)) _result.Stats.Fallback++;
+        else _result.Stats.Typed++;
+    }
+
+    /// <summary>What C# overload resolution tells apart: static-ness, method type-parameter count and parameter types, with method type parameters renumbered.</summary>
+    private static string SignatureKey(CsMember m)
+    {
+        var parts = new List<string>();
+        foreach (var p in m.Params)
+        {
+            string t = p.Type.Text;
+            for (int i = 0; i < m.TypeParams.Count; i++) t = ReplaceWord(t, m.TypeParams[i], "!" + i.ToString(CultureInfo.InvariantCulture));
+            parts.Add(t);
+        }
+        return m.Static + "|" + m.TypeParams.Count.ToString(CultureInfo.InvariantCulture) + "|" + string.Join(",", parts);
+    }
+
+    private static string ReplaceWord(string text, string word, string with)
+    {
+        var sb = new System.Text.StringBuilder();
+        int i = 0;
+        while (i < text.Length)
+        {
+            int j = text.IndexOf(word, i, StringComparison.Ordinal);
+            if (j < 0) { sb.Append(text, i, text.Length - i); break; }
+            bool leftOk = j == 0 || !(char.IsLetterOrDigit(text[j - 1]) || text[j - 1] == '_' || text[j - 1] == '.');
+            int end = j + word.Length;
+            bool rightOk = end >= text.Length || !(char.IsLetterOrDigit(text[end]) || text[end] == '_');
+            sb.Append(text, i, j - i);
+            sb.Append(leftOk && rightOk ? with : word);
+            i = end;
+        }
+        return sb.ToString();
+    }
+
+    // ---- Hiding ----
+
+    /// <summary>A member hides an inherited one when the names match and, for two methods, the signatures match too; otherwise it overloads.</summary>
+    private static bool HidesMember(CsMember m, CsMember inherited)
+    {
+        if (inherited.Name != m.Name || inherited.Kind == CsMemberKind.Constructor || inherited.Kind == CsMemberKind.Indexer) return false;
+        if (m.Kind == CsMemberKind.Method && inherited.Kind == CsMemberKind.Method) return SignatureKey(inherited) == SignatureKey(m) || m.Static != inherited.Static && false;
+        return true;
+    }
+
+    private void FinishHiding()
+    {
+        foreach (var d in _result.Types)
+        {
+            if (d.Kind == CsKind.Enum || d.Kind == CsKind.Facade) continue;
+            foreach (var m in d.Members)
+            {
+                if (m.Kind == CsMemberKind.Constructor || m.Kind == CsMemberKind.Indexer) continue;
+                if (!m.Static && Names.HidesObjectMember(m.Name) && m.Params.Count == 0) { m.HidesInherited = true; continue; }
+                if (!m.Static && d.Kind == CsKind.Element && DomNames.ElementMembers.Contains(m.Name)) { m.HidesInherited = true; continue; }
+                var b = d.Base;
+                int guard = 0;
+                while (b != null && guard++ < 64)
+                {
+                    if (b.Members.Any(x => HidesMember(m, x))) { m.HidesInherited = true; break; }
+                    if (!m.Static && b.Kind == CsKind.Element && DomNames.ElementMembers.Contains(m.Name) && b.Base == null) { m.HidesInherited = true; break; }
+                    b = b.Base;
+                }
+            }
+        }
+    }
+}
