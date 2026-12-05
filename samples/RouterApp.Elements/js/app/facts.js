@@ -1,4 +1,6 @@
 // window.__facts(): what a user sees of the page and what the history holds, as one plain object. The Chrome trace and the C# tour both read it.
+// history.length counts the entries before the page too (the driver's tab starts with one), so it is reported from the page's own first entry.
+const historyBase = history.length - 1;
 window.__facts = function () {
   const q = (s) => document.querySelector(s);
   const all = (s) => Array.from(document.querySelectorAll(s));
@@ -6,7 +8,7 @@ window.__facts = function () {
   const state = history.state;
   return {
     loc: location.pathname + location.search + location.hash,
-    historyLength: history.length,
+    historyLength: history.length - historyBase,
     // The shape of history.state, not the router's random key.
     historyState: state === null ? null : { keys: Object.keys(state).sort(), idx: state.idx, usr: state.usr === undefined ? null : state.usr, keyType: typeof state.key },
     title: document.title,

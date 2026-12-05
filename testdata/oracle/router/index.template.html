@@ -17,6 +17,8 @@ html, body { margin: 0; }
   <p class="status" id="status">starting</p>
 </main>
 <script>
+// The fixture is served at /index.html; the window's page starts at /. Both must start at the same URL before the router reads it.
+history.replaceState(null, "", "/");
 /*FACTS*/
 // The page's facts once the router has finished and the timers that follow an interaction have run (the C# tour waits for the router to be idle the same way).
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
