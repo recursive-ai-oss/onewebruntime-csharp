@@ -10,7 +10,7 @@ namespace RecursiveAI.OneWebRuntime.Dom;
 
 internal static class FunctionJs
 {
-    internal static Function? FromJs(in Arg a, JsValue v, bool nullable)
+    internal static Function? FromJs(in Arg a, JsValue v, bool nullable, JsValue? thisValue = null)
     {
         var callback = Conv.CallbackFunction(a, v, nullable);
         if (callback is null)
@@ -18,7 +18,12 @@ internal static class FunctionJs
             return null;
         }
         var realm = a.Realm;
-        return realm.CallbackAdapter(callback.ScriptObject, "Function", () => new Adapter(realm, callback)).Invoke;
+        // A callback read from a dictionary the spec says to invoke with that dictionary as this (Streams) is not shared between objects.
+        if (thisValue is { } boundThis)
+        {
+            return new Adapter(realm, callback, boundThis).Invoke;
+        }
+        return realm.CallbackAdapter(callback.ScriptObject, "Function", () => new Adapter(realm, callback, JsValue.Undefined)).Invoke;
     }
 
     internal static JsValue ToJs(WebRealm realm, Function value)
@@ -28,10 +33,14 @@ internal static class FunctionJs
             return JsValue.FromObject(adapter.ScriptObject);
         }
 
-        throw new System.NotSupportedException("A C# Function cannot be handed to script yet.");
+        // One script function per delegate and realm, so `strategy.size === strategy.size` and two strategies share it.
+        return realm.NativeCallback(value, () => JsValue.FromObject(realm.Js.NewFunction("Function", 1, (thisValue, args) =>
+        {
+            return Out.Any(realm, value(Conv.Variadic(args, 0, rest => Conv.Any(new Arg(realm, "Function", "", "arguments"), rest))));
+        })));
     }
 
-    private sealed class Adapter(WebRealm realm, JsCallback callback) : IScriptCallable
+    private sealed class Adapter(WebRealm realm, JsCallback callback, JsValue thisValue) : IScriptCallable
     {
         public WebRealm Realm => realm;
 
@@ -39,7 +48,7 @@ internal static class FunctionJs
 
         public object? Invoke(params System.Collections.Generic.IReadOnlyList<object?> arguments)
         {
-            var result = realm.InvokeCallback(callback, JsValue.Undefined, [..System.Linq.Enumerable.Select(arguments, element => Out.Any(realm, element))]);
+            var result = realm.InvokeCallback(callback, thisValue, [..System.Linq.Enumerable.Select(arguments, element => Out.Any(realm, element))]);
             return Conv.Any(new Arg(realm, "Function", "", "return value"), result);
         }
     }

@@ -77,6 +77,24 @@ public sealed class BuildTests : IDisposable
     }
 
     [Fact]
+    public async Task Entry_maps_the_bare_specifier_to_the_named_file_and_a_missing_file_is_an_error()
+    {
+        var reg = new FakeRegistry();
+        reg.Add("two-builds", "1.0.0", new Dictionary<string, string> { ["index.js"] = "export const v = 'bundler';", ["dist/browser.js"] = "export const v = 'browser';" }, manifestExtra: "\"type\":\"module\"");
+        NpmBuildOptions o = Options(reg, packages: ("two-builds", "1.0.0"));
+        o.Packages.Clear();
+        o.Packages.Add(new JsPackageRequest("two-builds", "1.0.0", "dist/browser.js"));
+        NpmBuildResult r = await NpmBuild.RunAsync(o);
+        Assert.Equal("browser", Eval(r, "import { v } from 'two-builds'; globalThis.result = v;"));
+
+        NpmBuildOptions bad = Options(reg, "bad", packages: ("two-builds", "1.0.0"));
+        bad.Packages.Clear();
+        bad.Packages.Add(new JsPackageRequest("two-builds", "1.0.0", "dist/nope.js"));
+        NpmBuildException e = await Assert.ThrowsAsync<NpmBuildException>(() => NpmBuild.RunAsync(bad));
+        Assert.Equal("OWRN051", e.Code);
+    }
+
+    [Fact]
     public async Task Overlapping_ranges_share_one_copy_and_conflicting_ranges_get_scoped_copies()
     {
         var reg = new FakeRegistry();

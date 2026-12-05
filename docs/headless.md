@@ -54,6 +54,10 @@ Threading: a page belongs to the thread that loaded it. Tasks, timers, frames an
   therefore arrive in request order and zero virtual time. A resolver that never answers fails the request after
   `ResolverWaitMilliseconds` of real time, a guard and not a clock. Stylesheets and images the renderer asks for while it builds and
   paints are read the same way.
+- **Work finished elsewhere is waited for.** Before the clock moves on, the page waits in real time until `HtmlEventLoop.ExternalOperations`
+  is zero and the thread pool is idle, so a settlement that is on its way to the queue (a blob read, a promise made from a task, a
+  resolver continuation) is run before any timer. The wait is bounded: 250 ms per run and per load in all, so a promise that never settles
+  costs a fixed amount, not a hang. The counter is the one the promise bridge reports to (`TaskPromiseBridge.InFlight` reads it).
 - **Nothing else leaves the process.** The only real-time reads in the host are that guard and the pool threads a resolver may use.
 
 ## Why a run stops (`StopReason`)

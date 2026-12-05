@@ -10,7 +10,7 @@ namespace RecursiveAI.OneWebRuntime.Streams;
 
 internal static class TransformerTransformCallbackJs
 {
-    internal static TransformerTransformCallback? FromJs(in Arg a, JsValue v, bool nullable)
+    internal static TransformerTransformCallback? FromJs(in Arg a, JsValue v, bool nullable, JsValue? thisValue = null)
     {
         var callback = Conv.CallbackFunction(a, v, nullable);
         if (callback is null)
@@ -18,7 +18,12 @@ internal static class TransformerTransformCallbackJs
             return null;
         }
         var realm = a.Realm;
-        return realm.CallbackAdapter(callback.ScriptObject, "TransformerTransformCallback", () => new Adapter(realm, callback)).Invoke;
+        // A callback read from a dictionary the spec says to invoke with that dictionary as this (Streams) is not shared between objects.
+        if (thisValue is { } boundThis)
+        {
+            return new Adapter(realm, callback, boundThis).Invoke;
+        }
+        return realm.CallbackAdapter(callback.ScriptObject, "TransformerTransformCallback", () => new Adapter(realm, callback, JsValue.Undefined)).Invoke;
     }
 
     internal static JsValue ToJs(WebRealm realm, TransformerTransformCallback value)
@@ -28,10 +33,14 @@ internal static class TransformerTransformCallbackJs
             return JsValue.FromObject(adapter.ScriptObject);
         }
 
-        throw new System.NotSupportedException("A C# TransformerTransformCallback cannot be handed to script yet.");
+        // One script function per delegate and realm, so `strategy.size === strategy.size` and two strategies share it.
+        return realm.NativeCallback(value, () => JsValue.FromObject(realm.Js.NewFunction("TransformerTransformCallback", 2, (thisValue, args) =>
+        {
+            return Out.Promise(realm, value(Conv.Any(new Arg(realm, "TransformerTransformCallback", "", "chunk"), (args.Length > 0 ? args[0] : JsValue.Undefined)), Conv.Interface<TransformStreamDefaultController>(new Arg(realm, "TransformerTransformCallback", "", "controller"), (args.Length > 1 ? args[1] : JsValue.Undefined), TransformStreamDefaultControllerJs.Brand)));
+        })));
     }
 
-    private sealed class Adapter(WebRealm realm, JsCallback callback) : IScriptCallable
+    private sealed class Adapter(WebRealm realm, JsCallback callback, JsValue thisValue) : IScriptCallable
     {
         public WebRealm Realm => realm;
 
@@ -39,8 +48,15 @@ internal static class TransformerTransformCallbackJs
 
         public System.Threading.Tasks.Task Invoke(object? chunk, TransformStreamDefaultController controller)
         {
-            realm.InvokeCallback(callback, JsValue.Undefined, Out.Any(realm, chunk), Out.Platform(realm, controller));
-            throw new System.NotSupportedException("Promise results of callbacks are not supported yet.");
+            try
+            {
+                var result = realm.InvokeCallback(callback, thisValue, Out.Any(realm, chunk), Out.Platform(realm, controller));
+                return Conv.PromiseTask(realm, result);
+            }
+            catch (System.Exception e) when (e is not System.OutOfMemoryException)
+            {
+                return System.Threading.Tasks.Task.FromException(e);
+            }
         }
     }
 }

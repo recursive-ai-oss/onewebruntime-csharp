@@ -633,15 +633,8 @@ public partial class ReadableByteStreamController : IReadableController
         controller._autoAllocateChunkSize = autoAllocateChunkSize;
         controller._pendingPullIntos = [];
         stream.Controller = controller;
-        StreamPromise startPromise;
-        try
-        {
-            startPromise = StreamPromise.FromTask(start() as Task ?? Task.CompletedTask);
-        }
-        catch (Exception e)
-        {
-            startPromise = StreamPromise.Rejected(e);
-        }
+        // The start algorithm's exception is not caught: the constructor throws it (Streams §4.5 SetUpReadableStreamDefaultController step 12).
+        StreamPromise startPromise = StreamOps.PromiseResolve(start());
 
         startPromise.UponFulfillment(_ =>
         {

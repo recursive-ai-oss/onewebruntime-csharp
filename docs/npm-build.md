@@ -187,6 +187,7 @@ if (assets.TryGet(request.Url, out EmbeddedAsset file))    // answer a request f
 | `OWRN042` | warning | An import or `require` cannot be resolved. |
 | `OWRN043` | info | A Node.js built-in is required; it throws when run. |
 | `OWRN050` | warning | A specifier is not exported by the package for the browser conditions. |
+| `OWRN051` | error | The `Entry` of a `JsPackage` item is not a file of the package. |
 | `OWRN060` | warning | The lock file could not be used and was regenerated. |
 | `OWRN061` | error | Locked mode and the lock file does not cover the request. |
 

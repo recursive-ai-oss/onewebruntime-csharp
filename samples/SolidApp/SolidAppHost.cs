@@ -75,6 +75,9 @@ public sealed class SolidAppHost : IDisposable
     public void Mount()
     {
         Await(Web.ImportModuleAsync(new Uri(BaseUrl, "app/main.js")));
+        // The page has imported the app module; reading one of its exports from C# here, outside script, lets the proxies find it later when
+        // they are called from inside script (a render callback).
+        RecursiveAI.OneWebRuntime.Proxies.JsBridge.GetExport<RecursiveAI.OneEcma.JsValue>("owr-solid-app", "Counter");
         Web.RunScript(((AssemblyResolver)Runtime.Resolver).ReadText("app/facts.js"), "facts.js");
         Settle();
         Pump(() => Web.Document.QuerySelector("#remote-list li") is not null);

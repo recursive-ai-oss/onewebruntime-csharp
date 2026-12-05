@@ -12,18 +12,17 @@
 ## From C#
 
 ```csharp
-var counter = AppModule.Counter;                 // read module exports outside script: a module that is not loaded yet is loaded on first use
 var props = new CounterProps { Label = "From C#", Start = 3, Step = 2, OnChange = changes.Add };   // a C# delegate as a callback prop
-Action dispose = SolidWebExports.Render(() => SolidWebExports.CreateComponent(counter, props), container);
+Action dispose = SolidWebExports.Render(() => SolidWebExports.CreateComponent(AppModule.Counter, props), container);
 ...
 dispose();                                       // the DOM goes with the root
 
 (Func<double> count, Setter<double> setCount) = SolidExports.CreateSignal.Invoke<double>(1);   // a signal C# owns
-SolidWebExports.Render(() => SolidWebExports.CreateComponent(readout, new ReadoutProps { Source = count }), container);
+SolidWebExports.Render(() => SolidWebExports.CreateComponent(AppModule.Readout, new ReadoutProps { Source = count }), container);
 setCount.Invoke<double>(42);                     // the page follows when the batch flushes
 ```
 
-Solid's `Component<P>` and `JSX.Element` are `Func<P, JsValue>` and `JsValue` in C# (the element type contains itself through `ArrayElement`, so it is a script value, like React's `ReactNode`). A script function that comes back as a result converts to a `Func`/`Action` and a script array to a value tuple: the generated code registers the shape before it converts (`JsConversions`; nothing is looked up by reflection).
+The components are callable constants, so they are facade methods and a method group is the `Func<P, JsValue>` `CreateComponent` takes. A module export is found from inside script (the render callback) once C# has read one export of that module outside script; the sample does that in `Mount`. Solid's `Component<P>` and `JSX.Element` are `Func<P, JsValue>` and `JsValue` in C# (the element type contains itself through `ArrayElement`, so it is a script value, like React's `ReactNode`). A script function that comes back as a result converts to a `Func`/`Action` and a script array to a value tuple: the generated code registers the shape before it converts (`JsConversions`; nothing is looked up by reflection).
 
 ## Running it
 

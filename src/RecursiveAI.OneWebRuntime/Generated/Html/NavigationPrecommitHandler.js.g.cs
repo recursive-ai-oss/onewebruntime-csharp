@@ -10,7 +10,7 @@ namespace RecursiveAI.OneWebRuntime.Html;
 
 internal static class NavigationPrecommitHandlerJs
 {
-    internal static NavigationPrecommitHandler? FromJs(in Arg a, JsValue v, bool nullable)
+    internal static NavigationPrecommitHandler? FromJs(in Arg a, JsValue v, bool nullable, JsValue? thisValue = null)
     {
         var callback = Conv.CallbackFunction(a, v, nullable);
         if (callback is null)
@@ -18,7 +18,12 @@ internal static class NavigationPrecommitHandlerJs
             return null;
         }
         var realm = a.Realm;
-        return realm.CallbackAdapter(callback.ScriptObject, "NavigationPrecommitHandler", () => new Adapter(realm, callback)).Invoke;
+        // A callback read from a dictionary the spec says to invoke with that dictionary as this (Streams) is not shared between objects.
+        if (thisValue is { } boundThis)
+        {
+            return new Adapter(realm, callback, boundThis).Invoke;
+        }
+        return realm.CallbackAdapter(callback.ScriptObject, "NavigationPrecommitHandler", () => new Adapter(realm, callback, JsValue.Undefined)).Invoke;
     }
 
     internal static JsValue ToJs(WebRealm realm, NavigationPrecommitHandler value)
@@ -28,10 +33,14 @@ internal static class NavigationPrecommitHandlerJs
             return JsValue.FromObject(adapter.ScriptObject);
         }
 
-        throw new System.NotSupportedException("A C# NavigationPrecommitHandler cannot be handed to script yet.");
+        // One script function per delegate and realm, so `strategy.size === strategy.size` and two strategies share it.
+        return realm.NativeCallback(value, () => JsValue.FromObject(realm.Js.NewFunction("NavigationPrecommitHandler", 1, (thisValue, args) =>
+        {
+            return Out.Promise(realm, value(Conv.Interface<NavigationPrecommitController>(new Arg(realm, "NavigationPrecommitHandler", "", "controller"), (args.Length > 0 ? args[0] : JsValue.Undefined), NavigationPrecommitControllerJs.Brand)));
+        })));
     }
 
-    private sealed class Adapter(WebRealm realm, JsCallback callback) : IScriptCallable
+    private sealed class Adapter(WebRealm realm, JsCallback callback, JsValue thisValue) : IScriptCallable
     {
         public WebRealm Realm => realm;
 
@@ -39,8 +48,15 @@ internal static class NavigationPrecommitHandlerJs
 
         public System.Threading.Tasks.Task Invoke(NavigationPrecommitController controller)
         {
-            realm.InvokeCallback(callback, JsValue.Undefined, Out.Platform(realm, controller));
-            throw new System.NotSupportedException("Promise results of callbacks are not supported yet.");
+            try
+            {
+                var result = realm.InvokeCallback(callback, thisValue, Out.Platform(realm, controller));
+                return Conv.PromiseTask(realm, result);
+            }
+            catch (System.Exception e) when (e is not System.OutOfMemoryException)
+            {
+                return System.Threading.Tasks.Task.FromException(e);
+            }
         }
     }
 }

@@ -157,9 +157,34 @@ internal sealed class SizedQueue
     }
 }
 
+/// <summary>Reads a script value into its generated dictionary type.</summary>
+internal delegate T DictionaryReader<T>(in Bindings.Arg a, RecursiveAI.OneEcma.JsValue v);
+
 /// <summary>Shared abstract operations: strategy extraction and conversions (Streams Standard §8).</summary>
 internal static class StreamOps
 {
+    /// <summary>
+    /// Converts the <c>object</c> argument of a stream constructor to its dictionary (Streams §5.2.3 step 2, §6.2.3 step 2, §7.2.3 step 2):
+    /// a C# caller passes the dictionary itself, script passes the object, which is read here, after the strategy arguments were converted.
+    /// </summary>
+    internal static T? ToDictionary<T>(object? value, string member, string path, DictionaryReader<T> fromJs)
+        where T : class
+    {
+        switch (value)
+        {
+            case null:
+            case T:
+                return value as T;
+            case RecursiveAI.OneEcma.JsValue script when Hosting.ScriptingContext.Current is { } context:
+                var arg = new Bindings.Arg(context.Realm, member, member, path);
+                return fromJs(arg, script);
+            case PlatformObject:
+                return null;
+            default:
+                throw TypeError(member + ": the " + path + " must be an object");
+        }
+    }
+
     internal static double ExtractHighWaterMark(QueuingStrategy? strategy, double defaultHwm)
     {
         if (strategy?.HighWaterMark is null)
@@ -180,6 +205,27 @@ internal static class StreamOps
     {
         QueuingStrategySize? size = strategy?.Size;
         return size is null ? static _ => 1 : chunk => size(chunk);
+    }
+
+    /// <summary>
+    /// A promise resolved with a callback's result (ECMA-262 PromiseResolve): a promise or task is followed, a script promise or thenable is
+    /// awaited through the realm's bridge, any other value fulfils at once.
+    /// </summary>
+    internal static StreamPromise PromiseResolve(object? value)
+    {
+        switch (value)
+        {
+            case null:
+                return StreamPromise.Resolved();
+            case StreamPromise promise:
+                return promise;
+            case Task task:
+                return StreamPromise.FromTask(task);
+            case RecursiveAI.OneEcma.JsValue script when Hosting.ScriptingContext.Current is { } context && script.IsObject:
+                return StreamPromise.FromTask(context.Bridge.ToTask(context.Realm, script));
+            default:
+                return StreamPromise.Resolved(value);
+        }
     }
 
     /// <summary>Starts a user callback result as a promise; a thrown exception becomes a rejected promise.</summary>
@@ -212,11 +258,7 @@ public partial class ReadableStream
 
     private partial void Construct(object? underlyingSource, QueuingStrategy? strategy)
     {
-        UnderlyingSource? source = underlyingSource as UnderlyingSource;
-        if (underlyingSource is not null && source is null)
-        {
-            throw StreamOps.TypeError("ReadableStream: the underlying source must be an UnderlyingSource");
-        }
+        UnderlyingSource? source = StreamOps.ToDictionary(underlyingSource, "ReadableStream constructor", "underlyingSource", UnderlyingSourceJs.FromJs);
 
         InitializeReadableStream(this);
         if (source?.Type == ReadableStreamType.Bytes)

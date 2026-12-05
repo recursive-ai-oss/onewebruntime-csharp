@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace RecursiveAI.OneWebRuntime.Streams;
@@ -132,7 +133,21 @@ internal sealed class StreamPromise
 
         WebContext context = WebContext.Current;
         task.ContinueWith(
-            t => context.QueueTask(Hosting.TaskSource.Miscellaneous, () => Settle(t, target)),
+            t =>
+            {
+                if (ReferenceEquals(WebContext.Entered, context))
+                {
+                    // Completed on the loop thread, inside a reaction job (a script promise the callback returned): settle in that job,
+                    // so the stream's own reactions follow in the standard's order and no task or timer runs in between.
+                    Settle(t, target);
+                }
+                else
+                {
+                    context.QueueTask(Hosting.TaskSource.Miscellaneous, () => Settle(t, target));
+                }
+            },
+            CancellationToken.None,
+            TaskContinuationOptions.ExecuteSynchronously,
             TaskScheduler.Default);
     }
 
@@ -235,24 +250,41 @@ internal sealed class StreamPromise
         }
     }
 
-    /// <summary>A task that completes when the promise settles. Completion continuations are never run inline.</summary>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Task, StreamPromise> s_origins = new();
+
+    /// <summary>The promise a task from <see cref="ToTask()"/> stands for, so the script bridge can follow the promise itself.</summary>
+    internal static bool TryGetOrigin(Task task, out StreamPromise? origin) => s_origins.TryGetValue(task, out origin);
+
+    private Task<object?>? _task;
+
+    /// <summary>A task that completes when the promise settles. Completion continuations are never run inline. One task stands for the promise, so a script sees one promise for it.</summary>
     internal Task<object?> ToTask()
     {
+        if (_task is { } existing)
+        {
+            return existing;
+        }
+
         TaskCompletionSource<object?> tcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
         React(
             v => tcs.TrySetResult(v),
             e => tcs.TrySetException(e as Exception ?? new StreamRejectedException(e)));
-        return tcs.Task;
+        s_origins.Add(tcs.Task, this);
+        return _task = tcs.Task;
     }
 
     /// <summary>A non-generic task that completes when the promise settles.</summary>
     internal Task ToVoidTask() => ToTask();
 
     /// <summary>A typed task; the fulfillment value must be a <typeparamref name="T"/>.</summary>
-    internal async Task<T> ToTask<T>()
+    internal Task<T> ToTask<T>()
     {
-        object? v = await ToTask().ConfigureAwait(false);
-        return (T)v!;
+        TaskCompletionSource<T> tcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        React(
+            v => tcs.TrySetResult((T)v!),
+            e => tcs.TrySetException(e as Exception ?? new StreamRejectedException(e)));
+        s_origins.Add(tcs.Task, this);
+        return tcs.Task;
     }
 }
 

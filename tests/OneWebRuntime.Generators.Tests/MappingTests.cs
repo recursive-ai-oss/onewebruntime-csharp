@@ -392,7 +392,7 @@ public sealed class MappingTests
     [Fact]
     public void Results_that_are_delegates_or_tuples_register_their_conversions_before_the_proxy_host_converts_them()
     {
-        Map("export interface Setter<T> { (value: T): T; } export declare function createSignal<T>(value: T): [get: () => T, set: Setter<T>]; export declare function stopper(): () => void; export declare const getter: () => number;", out string s);
+        Map("export interface Setter<T> { (value: T): T; } export declare function createSignal<T>(value: T): [get: () => T, set: Setter<T>]; export declare function stopper(): () => void; export declare function maker(): () => number;", out string s);
         Assert.Contains("JsConversions.Func<T>();", s);
         Assert.Contains("JsConversions.Class<Setter<T>>();", s);
         Assert.Contains("JsConversions.Tuple<global::System.Func<T>, Setter<T>>();", s);

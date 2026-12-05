@@ -10,7 +10,7 @@ namespace RecursiveAI.OneWebRuntime.Streams;
 
 internal static class TransformerCancelCallbackJs
 {
-    internal static TransformerCancelCallback? FromJs(in Arg a, JsValue v, bool nullable)
+    internal static TransformerCancelCallback? FromJs(in Arg a, JsValue v, bool nullable, JsValue? thisValue = null)
     {
         var callback = Conv.CallbackFunction(a, v, nullable);
         if (callback is null)
@@ -18,7 +18,12 @@ internal static class TransformerCancelCallbackJs
             return null;
         }
         var realm = a.Realm;
-        return realm.CallbackAdapter(callback.ScriptObject, "TransformerCancelCallback", () => new Adapter(realm, callback)).Invoke;
+        // A callback read from a dictionary the spec says to invoke with that dictionary as this (Streams) is not shared between objects.
+        if (thisValue is { } boundThis)
+        {
+            return new Adapter(realm, callback, boundThis).Invoke;
+        }
+        return realm.CallbackAdapter(callback.ScriptObject, "TransformerCancelCallback", () => new Adapter(realm, callback, JsValue.Undefined)).Invoke;
     }
 
     internal static JsValue ToJs(WebRealm realm, TransformerCancelCallback value)
@@ -28,10 +33,14 @@ internal static class TransformerCancelCallbackJs
             return JsValue.FromObject(adapter.ScriptObject);
         }
 
-        throw new System.NotSupportedException("A C# TransformerCancelCallback cannot be handed to script yet.");
+        // One script function per delegate and realm, so `strategy.size === strategy.size` and two strategies share it.
+        return realm.NativeCallback(value, () => JsValue.FromObject(realm.Js.NewFunction("TransformerCancelCallback", 1, (thisValue, args) =>
+        {
+            return Out.Promise(realm, value(Conv.Any(new Arg(realm, "TransformerCancelCallback", "", "reason"), (args.Length > 0 ? args[0] : JsValue.Undefined))));
+        })));
     }
 
-    private sealed class Adapter(WebRealm realm, JsCallback callback) : IScriptCallable
+    private sealed class Adapter(WebRealm realm, JsCallback callback, JsValue thisValue) : IScriptCallable
     {
         public WebRealm Realm => realm;
 
@@ -39,8 +48,15 @@ internal static class TransformerCancelCallbackJs
 
         public System.Threading.Tasks.Task Invoke(object? reason)
         {
-            realm.InvokeCallback(callback, JsValue.Undefined, Out.Any(realm, reason));
-            throw new System.NotSupportedException("Promise results of callbacks are not supported yet.");
+            try
+            {
+                var result = realm.InvokeCallback(callback, thisValue, Out.Any(realm, reason));
+                return Conv.PromiseTask(realm, result);
+            }
+            catch (System.Exception e) when (e is not System.OutOfMemoryException)
+            {
+                return System.Threading.Tasks.Task.FromException(e);
+            }
         }
     }
 }

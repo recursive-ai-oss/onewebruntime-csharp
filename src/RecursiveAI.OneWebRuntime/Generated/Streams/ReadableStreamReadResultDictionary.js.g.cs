@@ -25,14 +25,8 @@ internal static class ReadableStreamReadResultJs
     internal static JsValue ToJs(WebRealm realm, ReadableStreamReadResult value)
     {
         var obj = realm.Js.NewObject();
-        if (value.Done is { } m0)
-        {
-            realm.Js.DefineData(obj, "done", Out.Bool(m0));
-        }
-        if (value.Value is { } m1)
-        {
-            realm.Js.DefineData(obj, "value", Out.Any(realm, m1));
-        }
+        realm.Js.DefineData(obj, "value", value.Value is { } v ? Out.Any(realm, v) : value.Done == true ? JsValue.Undefined : JsValue.Null);
+        realm.Js.DefineData(obj, "done", Out.Bool(value.Done ?? false));
         return JsValue.FromObject(obj);
     }
 }

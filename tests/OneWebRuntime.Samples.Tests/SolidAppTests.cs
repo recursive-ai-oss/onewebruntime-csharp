@@ -26,10 +26,8 @@ public sealed class SolidAppTests
         Element container = app.Web.Document.GetElementById("csharp-root")!;
         var changes = new List<double>();
         var props = new CounterProps { Label = "From C#", Start = 3, Step = 2, OnChange = changes.Add };
-        // Module exports are read outside script, where the module can be loaded on first use (the render callback below runs inside script).
-        var counter = AppModule.Counter;
 
-        Action dispose = SolidWebExports.Render(() => SolidWebExports.CreateComponent(counter, props), container);
+        Action dispose = SolidWebExports.Render(() => SolidWebExports.CreateComponent(AppModule.Counter, props), container);
         app.Settle();
         Assert.Equal("From C#3+2", container.TextContent);
 
@@ -46,7 +44,7 @@ public sealed class SolidAppTests
         // New props are a new render: the start value comes from C# again.
         props.Label = "Again";
         props.Start = 10;
-        dispose = SolidWebExports.Render(() => SolidWebExports.CreateComponent(counter, props), container);
+        dispose = SolidWebExports.Render(() => SolidWebExports.CreateComponent(AppModule.Counter, props), container);
         app.Settle();
         Assert.Equal("Again10+2", container.TextContent);
         dispose();
@@ -57,11 +55,10 @@ public sealed class SolidAppTests
     {
         using var app = Start();
         Element container = app.Web.Document.GetElementById("csharp-root")!;
-        var readout = AppModule.Readout;
         (Func<double> count, Setter<double> setCount) = SolidExports.CreateSignal.Invoke<double>(1);
         Assert.Equal(1, count());
 
-        Action dispose = SolidWebExports.Render(() => SolidWebExports.CreateComponent(readout, new ReadoutProps { Source = count }), container);
+        Action dispose = SolidWebExports.Render(() => SolidWebExports.CreateComponent(AppModule.Readout, new ReadoutProps { Source = count }), container);
         app.Settle();
         Assert.Equal("1", container.QuerySelector("#readout")!.TextContent);
 

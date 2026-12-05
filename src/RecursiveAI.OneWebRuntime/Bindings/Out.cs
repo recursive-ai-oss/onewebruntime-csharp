@@ -73,6 +73,9 @@ internal static class Out
                 return JsValue.FromBigInt(big);
             case PlatformObject p:
                 return realm.Wrap(p);
+            case Exception exception:
+                // A stream or promise carried a C# error as its reason: script sees the error value it stands for.
+                return ErrorMap.RejectionValue(realm, exception);
             case DateTime dt:
                 return ScriptValues.NewDate(realm, new DateTimeOffset(dt.ToUniversalTime()).ToUnixTimeMilliseconds());
             case DateTimeOffset dto:
@@ -248,17 +251,11 @@ internal static class Out
     {
         if (realm.Promises is { } bridge)
         {
-            return bridge.ToPromise<object?>(realm, Wait(task), static (_, _) => JsValue.Undefined, TaskSource.DomManipulation);
+            return bridge.ToPromise(realm, task, TaskSource.DomManipulation);
         }
         var promise = realm.Js.NewPromise();
         Settle(realm, task, () => promise.Resolve(JsValue.Undefined), promise);
         return promise.Value;
-    }
-
-    private static async Task<object?> Wait(Task task)
-    {
-        await task.ConfigureAwait(false);
-        return null;
     }
 
     // Settles on the host's synchronization context when the task completes later; at once when it already has.

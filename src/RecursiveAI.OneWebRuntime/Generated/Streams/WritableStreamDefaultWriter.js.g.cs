@@ -62,12 +62,12 @@ internal static class WritableStreamDefaultWriterJs
         {
             case 0:
             {
-            return Out.Promise(realm, target.Abort());
+            return Out.Promise(realm, target.Abort(RecursiveAI.OneWebRuntime.Html.UndefinedValue.Instance));
             }
             case 1:
             {
             var a0 = new Arg(realm, "WritableStreamDefaultWriter.Abort", "Abort(object? reason)", "reason");
-            return Out.Promise(realm, target.Abort((args[0].IsUndefined ? default(object?) : Conv.Any(a0, args[0]))));
+            return Out.Promise(realm, target.Abort((args[0].IsUndefined ? RecursiveAI.OneWebRuntime.Html.UndefinedValue.Instance : Conv.AnyKeepUndefined(a0, args[0]))));
             }
             default:
                 throw Binder.TooFew("WritableStreamDefaultWriter.Abort", "Abort(object? reason)", 0, n);
@@ -116,12 +116,12 @@ internal static class WritableStreamDefaultWriterJs
         {
             case 0:
             {
-            return Out.Promise(realm, target.Write());
+            return Out.Promise(realm, target.Write(RecursiveAI.OneWebRuntime.Html.UndefinedValue.Instance));
             }
             case 1:
             {
             var a0 = new Arg(realm, "WritableStreamDefaultWriter.Write", "Write(object? chunk)", "chunk");
-            return Out.Promise(realm, target.Write((args[0].IsUndefined ? default(object?) : Conv.Any(a0, args[0]))));
+            return Out.Promise(realm, target.Write((args[0].IsUndefined ? RecursiveAI.OneWebRuntime.Html.UndefinedValue.Instance : Conv.AnyKeepUndefined(a0, args[0]))));
             }
             default:
                 throw Binder.TooFew("WritableStreamDefaultWriter.Write", "Write(object? chunk)", 0, n);

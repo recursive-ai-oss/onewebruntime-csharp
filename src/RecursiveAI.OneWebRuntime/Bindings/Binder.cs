@@ -22,7 +22,7 @@ internal static class Binder
                 {
                     return body(self, args);
                 }
-                catch (Exception e) when (e is not (JsException or JsLimitException))
+                catch (Exception e) when (e is not JsLimitException && (promise || e is not JsException))
                 {
                     if (promise)
                     {
@@ -43,7 +43,7 @@ internal static class Binder
                 {
                     return getter(self);
                 }
-                catch (Exception e) when (e is not (JsException or JsLimitException))
+                catch (Exception e) when (e is not JsLimitException && (promise || e is not JsException))
                 {
                     if (promise)
                     {
@@ -77,7 +77,7 @@ internal static class Binder
                 {
                     return body(self, args);
                 }
-                catch (Exception e) when (e is not (JsException or JsLimitException))
+                catch (Exception e) when (e is not JsLimitException && (promise || e is not JsException))
                 {
                     if (promise)
                     {
@@ -98,7 +98,7 @@ internal static class Binder
                 {
                     return body(self, args);
                 }
-                catch (Exception e) when (e is not (JsException or JsLimitException))
+                catch (Exception e) when (e is not JsLimitException && (promise || e is not JsException))
                 {
                     if (promise)
                     {
@@ -120,9 +120,11 @@ internal static class Binder
     {
         private readonly ICustomElementReactions? _reactions;
         private readonly IDisposable? _ambient;
+        private readonly WebRealm _realm;
 
         public CallScope(WebRealm realm, bool reactions)
         {
+            _realm = realm;
             _reactions = reactions ? realm.Reactions : null;
             _reactions?.Enter();
             _ambient = realm.EnterCall?.Invoke(realm);

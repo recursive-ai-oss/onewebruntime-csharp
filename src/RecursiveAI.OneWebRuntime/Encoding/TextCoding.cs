@@ -17,6 +17,7 @@ internal static class BufferSources
             ReadOnlyMemory<byte> rm => rm,
             ArraySegment<byte> s => s,
             Streams.ByteView v => v.Memory,
+            RecursiveAI.OneEcma.JsValue script when Hosting.ScriptingContext.Current is { } context && Bindings.Buffers.TryBytes(context.Realm, script, out byte[] bytes) => bytes,
             _ => throw WebErrors.TypeError(member + ": the argument must be an ArrayBuffer or an ArrayBufferView"),
         };
     }

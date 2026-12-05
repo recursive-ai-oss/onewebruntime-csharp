@@ -106,6 +106,22 @@ internal sealed class ModuleGraph
         return s;
     }
 
+    /// <summary>
+    /// Points the root's bare specifier at <paramref name="entry"/> (a path relative to the package), as the <c>Entry</c> metadata of a <c>JsPackage</c> item asks;
+    /// the other subpaths keep the mapping their <c>exports</c> give.
+    /// </summary>
+    public void SetEntry(LoadedPackage p, string entry)
+    {
+        string? file = PkgPath.Normalize(entry);
+        if (file is null || !p.Files.ContainsKey(file) || !IsEmittable(file))
+        {
+            throw new NpmBuildException("OWRN051", p.Key + ": the Entry '" + entry + "' is not a file of the package.");
+        }
+
+        Imports[p.Name] = UrlFor(p, file);
+        Seed(p, file);
+    }
+
     /// <summary>Makes the root packages known before any file is visited: an import that a package does not declare falls back to a root, as hoisting would make it resolvable.</summary>
     public void RegisterRoots(IEnumerable<LoadedPackage> roots)
     {

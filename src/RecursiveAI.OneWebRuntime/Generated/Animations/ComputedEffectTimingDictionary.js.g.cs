@@ -21,13 +21,12 @@ internal static class ComputedEffectTimingJs
         var m5 = Conv.Member(a, v, "fill");
         var m6 = Conv.Member(a, v, "iterationStart");
         var m7 = Conv.Member(a, v, "iterations");
-        var m8 = Conv.Member(a, v, "playbackRate");
-        var m9 = Conv.Member(a, v, "activeDuration");
-        var m10 = Conv.Member(a, v, "currentIteration");
-        var m11 = Conv.Member(a, v, "endTime");
-        var m12 = Conv.Member(a, v, "localTime");
-        var m13 = Conv.Member(a, v, "progress");
-        var m14 = Conv.Member(a, v, "startTime");
+        var m8 = Conv.Member(a, v, "activeDuration");
+        var m9 = Conv.Member(a, v, "currentIteration");
+        var m10 = Conv.Member(a, v, "endTime");
+        var m11 = Conv.Member(a, v, "localTime");
+        var m12 = Conv.Member(a, v, "progress");
+        var m13 = Conv.Member(a, v, "startTime");
         return new ComputedEffectTiming
         {
             Delay = m0.IsUndefined ? default(double?) : (double?)Conv.Double(a.Sub("delay"), m0),
@@ -38,13 +37,12 @@ internal static class ComputedEffectTimingJs
             Fill = m5.IsUndefined ? FillMode.Auto : Conv.Enum<FillMode>(a.Sub("fill"), m5, FillModeExtensions.TryParse, "FillMode"),
             IterationStart = m6.IsUndefined ? (double)0.0 : Conv.Double(a.Sub("iterationStart"), m6),
             Iterations = m7.IsUndefined ? (double)1.0 : Conv.UnrestrictedDouble(a.Sub("iterations"), m7),
-            PlaybackRate = m8.IsUndefined ? (double)1.0 : Conv.Double(a.Sub("playbackRate"), m8),
-            ActiveDuration = m9.IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>?) : (RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>?)JsUnions.U1(a.Sub("activeDuration"), m9),
-            CurrentIteration = m10.IsUndefined ? default(double?) : (m10.IsNullish ? default(double?) : (double?)Conv.UnrestrictedDouble(a.Sub("currentIteration"), m10)),
-            EndTime = m11.IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>?) : (RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>?)JsUnions.U1(a.Sub("endTime"), m11),
-            LocalTime = m12.IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>?) : (m12.IsNullish ? default(RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>?) : (RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>?)JsUnions.U1(a.Sub("localTime"), m12)),
-            Progress = m13.IsUndefined ? default(double?) : (m13.IsNullish ? default(double?) : (double?)Conv.Double(a.Sub("progress"), m13)),
-            StartTime = m14.IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>?) : (RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>?)JsUnions.U1(a.Sub("startTime"), m14),
+            ActiveDuration = m8.IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>?) : (RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>?)JsUnions.U1(a.Sub("activeDuration"), m8),
+            CurrentIteration = m9.IsUndefined ? default(double?) : (m9.IsNullish ? default(double?) : (double?)Conv.UnrestrictedDouble(a.Sub("currentIteration"), m9)),
+            EndTime = m10.IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>?) : (RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>?)JsUnions.U1(a.Sub("endTime"), m10),
+            LocalTime = m11.IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>?) : (m11.IsNullish ? default(RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>?) : (RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>?)JsUnions.U1(a.Sub("localTime"), m11)),
+            Progress = m12.IsUndefined ? default(double?) : (m12.IsNullish ? default(double?) : (double?)Conv.Double(a.Sub("progress"), m12)),
+            StartTime = m13.IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>?) : (RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>?)JsUnions.U1(a.Sub("startTime"), m13),
         };
     }
 
@@ -65,7 +63,6 @@ internal static class ComputedEffectTimingJs
         realm.Js.DefineData(obj, "fill", Out.Str(FillModeExtensions.ToIdlString(value.Fill)));
         realm.Js.DefineData(obj, "iterationStart", Out.Number(value.IterationStart));
         realm.Js.DefineData(obj, "iterations", Out.Number(value.Iterations));
-        realm.Js.DefineData(obj, "playbackRate", Out.Number(value.PlaybackRate));
         if (value.ActiveDuration is { } m2)
         {
             realm.Js.DefineData(obj, "activeDuration", JsUnions.O1(realm, m2));

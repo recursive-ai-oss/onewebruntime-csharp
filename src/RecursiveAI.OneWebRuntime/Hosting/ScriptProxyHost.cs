@@ -82,6 +82,16 @@ internal sealed class ScriptProxyHost(ScriptingContext context) : JsProxyHost
                 }
                 return JsValue.FromObject(o);
             }
+            case IReadOnlyDictionary<string, JsValue> bag:
+            {
+                // A TypeScript Record<string, unknown> argument made in C#: its entries become the object's own properties.
+                JsObject o = Js.NewObject();
+                foreach (KeyValuePair<string, JsValue> kv in bag)
+                {
+                    Js.Set(o, kv.Key, kv.Value);
+                }
+                return JsValue.FromObject(o);
+            }
             case ProxyCallback callback:
                 return JsValue.FromObject(Js.NewFunction("callback", callback.Length, (_, args) => ToJs(callback.Invoke(this, args.ToArray()), false)));
             case Delegate d:

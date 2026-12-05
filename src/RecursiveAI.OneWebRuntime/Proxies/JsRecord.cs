@@ -16,6 +16,23 @@ public abstract class JsRecord : IJsRecord
     /// <inheritdoc />
     IReadOnlyDictionary<string, object?> IJsRecord.Properties => _values;
 
+    /// <summary>
+    /// The properties set in C# as the dictionary of script values a TypeScript <c>Record&lt;string, unknown&gt;</c> parameter maps to, so a typed options
+    /// class can be passed where a call takes a bag of properties (Vue's <c>createApp</c> takes the root component's props this way). Values are
+    /// converted when this is called, in the realm the proxies are installed for.
+    /// </summary>
+    /// <returns>A new dictionary; a record that stands for a script object (<c>Source</c>) yields what was set in C# only.</returns>
+    /// <exception cref="InvalidOperationException">No script realm is installed (<see cref="JsBridge.Host"/>).</exception>
+    public IReadOnlyDictionary<string, RecursiveAI.OneEcma.JsValue> ToProperties()
+    {
+        var bag = new Dictionary<string, RecursiveAI.OneEcma.JsValue>(_values.Count, StringComparer.Ordinal);
+        foreach (KeyValuePair<string, object?> kv in _values)
+        {
+            bag[kv.Key] = JsBridge.ToValue(kv.Value);
+        }
+        return bag;
+    }
+
     /// <summary>Makes this record read and write the script object <paramref name="source"/> instead of its own dictionary (what a script result of a record type becomes).</summary>
     internal void Bind(JsHandle source) => _source = source;
 
