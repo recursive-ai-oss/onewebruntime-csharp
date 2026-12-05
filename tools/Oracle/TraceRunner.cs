@@ -24,7 +24,29 @@ public sealed class TraceLog
     public JsonArray Entries { get; } = [];
 
     /// <summary>The log as JSON.</summary>
-    public JsonObject ToJson() => new() { ["format"] = Format, ["trace"] = Trace, ["engine"] = Engine, ["entries"] = JsonNode.Parse(Entries.ToJsonString())! };
+    public JsonObject ToJson() => new() { ["format"] = Format, ["trace"] = Trace, ["engine"] = Engine, ["entries"] = Canonical(JsonNode.Parse(Entries.ToJsonString())!) };
+
+    // Object members sorted by name, so the same observations are the same bytes whichever engine produced them and in
+    // whatever order its script created the members. Entry fields keep the order the runner wrote them; arrays keep theirs.
+    private static JsonNode Canonical(JsonNode n)
+    {
+        switch (n)
+        {
+            case JsonObject o:
+                JsonObject sorted = [];
+                foreach (KeyValuePair<string, JsonNode?> kv in System.Linq.Enumerable.OrderBy(System.Linq.Enumerable.ToList(o), k => k.Key, StringComparer.Ordinal))
+                {
+                    sorted[kv.Key] = kv.Value is null ? null : Canonical(kv.Value.DeepClone());
+                }
+                return sorted;
+            case JsonArray a:
+                JsonArray copy = [];
+                foreach (JsonNode? x in a) { copy.Add(x is null ? null : Canonical(x.DeepClone())); }
+                return copy;
+            default:
+                return n;
+        }
+    }
 
     /// <summary>Writes the log as indented JSON, newline terminated, so identical logs are identical bytes.</summary>
     public void Save(string path) => File.WriteAllText(path, ToJson().ToJsonString(Json.Indented) + "\n");

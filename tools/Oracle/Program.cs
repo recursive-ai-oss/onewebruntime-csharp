@@ -63,6 +63,7 @@ internal static class Program
             ChromePath = a.Opt("--chrome") ?? Path.Combine(pins, "chrome-linux64", "chrome"),
             DriverPath = a.Opt("--driver") ?? Path.Combine(pins, "chromedriver-linux64", "chromedriver"),
             WorkDirectory = work,
+            TempDirectory = Path.Combine(home, "tmp"),
             FontConfigFile = a.Opt("--fontconfig"),
             NoSandbox = a.Flag("--no-sandbox"),
         };

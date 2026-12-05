@@ -14,12 +14,12 @@ have=""; [ -f "$dest/.complete" ] && have=$(cat "$dest/.complete")
 missing=$(comm -23 <(printf '%s\n' "$wanted") <(printf '%s\n' "$have" | sort -u) | grep . || true)
 if [ -z "$missing" ]; then echo "$dest"; exit 0; fi
 all=$(printf '%s\n%s\n' "$wanted" "$have" | grep . | sort -u)
-patterns=('*/LICENSE.md' '*/resources/*' '*/common/*' '*/interfaces/*')
-while read -r d; do patterns+=("*/$d/*"); done <<< "$all"
+patterns=('*/LICENSE.md' '*/resources' '*/common' '*/interfaces')
+while read -r d; do patterns+=("*/$d"); done <<< "$all"
 part="$dest.partial"
 rm -rf -- "$part"; mkdir -p "$part"
 curl -fsSL --retry 3 "https://codeload.github.com/web-platform-tests/wpt/tar.gz/$REVISION" |
-  tar -xz --strip-components=1 -C "$part" --wildcards "${patterns[@]}"
+  tar -xz --strip-components=1 -C "$part" --wildcards --no-wildcards-match-slash "${patterns[@]}"
 rm -rf -- "$dest"; mv "$part" "$dest"
 printf '%s\n' "$all" > "$dest/.complete"
 echo "$dest"

@@ -23,6 +23,11 @@ public sealed class ChromeOptions
     public required string WorkDirectory { get; init; }
     /// <summary>A fontconfig file (tools/Oracle/fetch/fontconfig.sh) so Chrome sees only the pinned fonts. Null leaves system fonts visible and the run unpinned.</summary>
     public string? FontConfigFile { get; init; }
+    /// <summary>
+    /// A directory for Chrome's temporary files. Chrome puts a Unix socket under it and socket paths are limited to about 100
+    /// characters, so keep it short. Null uses the system temporary directory.
+    /// </summary>
+    public string? TempDirectory { get; init; }
     /// <summary>Pass <c>--no-sandbox</c>, for hosts where the sandbox cannot start.</summary>
     public bool NoSandbox { get; init; }
 }
@@ -54,10 +59,11 @@ public sealed class ChromeAdapter : IEngineAdapter
     private readonly string _startWindow;
     private readonly string _version;
     private readonly string _pidFile;
+    private readonly string? _temp;
 
-    private ChromeAdapter(Process driver, HttpClient http, string session, string startWindow, string version, string pidFile)
+    private ChromeAdapter(Process driver, HttpClient http, string session, string startWindow, string version, string pidFile, string? temp)
     {
-        _driver = driver; _http = http; _session = session; _startWindow = startWindow; _version = version; _pidFile = pidFile;
+        _driver = driver; _http = http; _session = session; _startWindow = startWindow; _version = version; _pidFile = pidFile; _temp = temp;
     }
 
     /// <inheritdoc/>
@@ -77,6 +83,13 @@ public sealed class ChromeAdapter : IEngineAdapter
         // The desktop session of the host must never reach the browser.
         foreach (string v in new[] { "DISPLAY", "WAYLAND_DISPLAY", "DBUS_SESSION_BUS_ADDRESS", "XDG_RUNTIME_DIR", "XDG_SESSION_TYPE", "XDG_CURRENT_DESKTOP" }) { psi.Environment.Remove(v); }
         if (options.FontConfigFile is not null) { psi.Environment["FONTCONFIG_FILE"] = options.FontConfigFile; }
+        string? temp = null;
+        if (options.TempDirectory is not null)
+        {
+            temp = Path.Combine(options.TempDirectory, Guid.NewGuid().ToString("N")[..8]);
+            Directory.CreateDirectory(temp);
+            psi.Environment["TMPDIR"] = temp;
+        }
         Process driver = Process.Start(psi) ?? throw new InvalidOperationException("chromedriver did not start");
         string pidFile = Path.Combine(options.WorkDirectory, "chromedriver.pid");
         await File.WriteAllTextAsync(pidFile, driver.Id.ToString(CultureInfo.InvariantCulture), cancellationToken).ConfigureAwait(false);
@@ -108,12 +121,13 @@ public sealed class ChromeAdapter : IEngineAdapter
             string session = created["sessionId"]!.GetValue<string>();
             string version = created["capabilities"]?["browserVersion"]?.GetValue<string>() ?? "unknown";
             JsonNode handle = await GetAsync(http, $"session/{session}/window", cancellationToken).ConfigureAwait(false);
-            return new ChromeAdapter(driver, http, session, handle.GetValue<string>(), version, pidFile);
+            return new ChromeAdapter(driver, http, session, handle.GetValue<string>(), version, pidFile, temp);
         }
         catch
         {
             Kill(driver);
             http.Dispose();
+            DeleteTemp(temp);
             throw;
         }
     }
@@ -147,6 +161,15 @@ public sealed class ChromeAdapter : IEngineAdapter
         Kill(_driver);
         _http.Dispose();
         try { File.Delete(_pidFile); }
+        catch (IOException) { }
+        DeleteTemp(_temp);
+    }
+
+    // The directory is one this adapter created (a fresh sub-directory of the configured temp directory).
+    private static void DeleteTemp(string? dir)
+    {
+        if (dir is null) { return; }
+        try { Directory.Delete(dir, recursive: true); }
         catch (IOException) { }
     }
 
