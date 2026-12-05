@@ -83,6 +83,7 @@ internal sealed partial class ProxyMapper
     private readonly HashSet<string> _usedTypeNames = new HashSet<string>(StringComparer.Ordinal);
     private readonly Dictionary<Symbol, KeyValuePair<string, string>> _exportPaths = new Dictionary<Symbol, KeyValuePair<string, string>>();
     private readonly HashSet<Symbol> _aliasStack = new HashSet<Symbol>();
+    private readonly HashSet<Symbol> _recursiveAliases = new HashSet<Symbol>();
     private readonly Dictionary<string, int> _fallbackReasons = new Dictionary<string, int>(StringComparer.Ordinal);
     private readonly Dictionary<string, CsDecl> _enumBySet = new Dictionary<string, CsDecl>(StringComparer.Ordinal);
     private readonly HashSet<Symbol> _elementSymbols = new HashSet<Symbol>();

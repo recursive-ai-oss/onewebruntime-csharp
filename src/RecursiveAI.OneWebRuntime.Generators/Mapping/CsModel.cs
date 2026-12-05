@@ -76,6 +76,8 @@ internal sealed class CsMember
 /// <summary>A generated C# type.</summary>
 internal sealed class CsDecl
 {
+    /// <summary>True when another package generated into the same namespace already wrote a type of this name: it is referenced, not written again.</summary>
+    public bool Skip;
     public CsKind Kind;
     public string Name = "";
     public string? BaseType;

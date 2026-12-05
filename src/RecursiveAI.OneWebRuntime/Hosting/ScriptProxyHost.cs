@@ -81,8 +81,10 @@ internal sealed class ScriptProxyHost(ScriptingContext context) : JsProxyHost
                 }
                 return JsValue.FromObject(o);
             }
+            case ProxyCallback callback:
+                return JsValue.FromObject(Js.NewFunction("callback", callback.Length, (_, args) => ToJs(callback.Invoke(this, args.ToArray()), false)));
             case Delegate d:
-                throw new NotSupportedException("A C# delegate (" + d.GetType().Name + ") cannot be passed to script by a proxy yet; subscribe with the generated event instead.");
+                throw new NotSupportedException("A C# delegate (" + d.GetType().Name + ") cannot be passed to script by a proxy unless the generated member wraps it (ProxyCallback); subscribe with the generated event instead.");
             case IEnumerable sequence:
             {
                 var items = new List<JsValue>();
@@ -215,37 +217,145 @@ internal sealed class ScriptProxyHost(ScriptingContext context) : JsProxyHost
         return await context.Bridge.ToTask(Realm, promise).ConfigureAwait(true);
     }
 
+    /// <inheritdoc />
+    public override JsValue ToValue(object? value) => ToJs(value, false);
+
     // ---- module-level members ----
 
-    private static NotSupportedException ModuleLevel(string what) =>
-        new(what + " is a module-level member; module exports are not reachable from C# proxies yet. Custom element proxies (properties, methods, events) work.");
+    private readonly Dictionary<string, JsObject> _namespaces = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// The namespace object of a module. The specifier resolves through the page's import map as an import from the document would (HTML
+    /// "resolve a module specifier"). A module the page has not loaded yet is fetched and evaluated first: called from C# code on the
+    /// event-loop thread outside any task, this runs the loop's tasks until the module has evaluated (the way a synchronous API waits);
+    /// from inside script or a task it cannot, and throws instead.
+    /// </summary>
+    private JsObject ModuleNamespace(string specifier)
+    {
+        Uri url = context.Modules.ResolveModuleSpecifier(specifier, context.Modules.DocumentUrl);
+        if (_namespaces.TryGetValue(url.AbsoluteUri, out JsObject? known))
+        {
+            return known;
+        }
+        JsValue promise = context.StartModule(url.AbsoluteUri);
+        JsPromise? p = Js.AsPromise(promise);
+        if (p is { State: JsPromiseState.Pending } && !context.InScriptEntry && !context.Loop.IsRunningTask)
+        {
+            // Bounded: a module graph that never settles must not hang the caller.
+            for (int tasks = 0; p.State == JsPromiseState.Pending && tasks < 100_000 && context.Loop.RunNextTask(); tasks++)
+            {
+            }
+        }
+        if (p is { State: JsPromiseState.Fulfilled } && p.Result.AsObject is { } ns)
+        {
+            _namespaces[url.AbsoluteUri] = ns;
+            return ns;
+        }
+        if (p is { State: JsPromiseState.Rejected })
+        {
+            throw new InvalidOperationException("The module '" + specifier + "' failed to load: " + Js.Describe(p.Result));
+        }
+        throw new InvalidOperationException("The module '" + specifier + "' is not loaded yet, and this call is inside script or a task, which cannot wait for it; import it first (the page's module graph, or WebPage.ImportModuleAsync).");
+    }
+
+    /// <summary>Walks a dotted export path from a module namespace; returns the value and the object it was read from (the call's <c>this</c>).</summary>
+    private (JsValue Value, JsValue Owner) Resolve(JsObject ns, string specifier, string path)
+    {
+        JsValue owner = JsValue.Undefined;
+        JsValue cur = JsValue.FromObject(ns);
+        foreach (string part in path.Split('.'))
+        {
+            if (cur.AsObject is not { } o)
+            {
+                throw new InvalidOperationException("'" + path + "' is not reachable in module '" + specifier + "': '" + part + "' is read from " + Js.Describe(cur) + ".");
+            }
+            owner = cur;
+            cur = Js.Get(o, part);
+        }
+        return (cur, owner);
+    }
+
+    private JsValue CallExport(string specifier, string path, object?[] args)
+    {
+        JsValue[] argv = Args(args);
+        JsObject ns = ModuleNamespace(specifier);
+        return context.Enter(() =>
+        {
+            (JsValue fn, JsValue owner) = Resolve(ns, specifier, path);
+            if (!JsRealm.IsCallable(fn))
+            {
+                throw new InvalidOperationException("'" + path + "' of module '" + specifier + "' is not a function (" + Js.Describe(fn) + ").");
+            }
+            return Js.Call(fn, path.Contains('.', StringComparison.Ordinal) ? owner : JsValue.Undefined, argv);
+        });
+    }
+
+    private JsValue CallStatic(string specifier, string exportName, string name, object?[] args) => CallExport(specifier, exportName + "." + name, args);
 
     /// <inheritdoc />
-    public override JsHandle Construct(string moduleSpecifier, string exportName, object?[] args) => throw ModuleLevel("new " + exportName);
+    public override JsHandle Construct(string moduleSpecifier, string exportName, object?[] args)
+    {
+        JsValue[] argv = Args(args);
+        JsObject ns = ModuleNamespace(moduleSpecifier);
+        JsValue made = context.Enter(() =>
+        {
+            (JsValue ctor, _) = Resolve(ns, moduleSpecifier, exportName);
+            if (!JsRealm.IsCallable(ctor))
+            {
+                throw new InvalidOperationException("'" + exportName + "' of module '" + moduleSpecifier + "' is not a constructor (" + Js.Describe(ctor) + ").");
+            }
+            return Js.Construct(ctor, argv);
+        });
+        return new JsHandle(Realm, made);
+    }
 
     /// <inheritdoc />
-    public override object? GetStatic(string moduleSpecifier, string exportName, string name) => throw ModuleLevel(exportName + "." + name);
+    public override object? GetStatic(string moduleSpecifier, string exportName, string name) => GetExport(moduleSpecifier, exportName + "." + name);
 
     /// <inheritdoc />
-    public override void SetStatic(string moduleSpecifier, string exportName, string name, object? value) => throw ModuleLevel(exportName + "." + name);
+    public override void SetStatic(string moduleSpecifier, string exportName, string name, object? value) => SetExport(moduleSpecifier, exportName + "." + name, value);
 
     /// <inheritdoc />
-    public override object? GetExport(string moduleSpecifier, string path) => throw ModuleLevel(path);
+    public override object? GetExport(string moduleSpecifier, string path)
+    {
+        JsObject ns = ModuleNamespace(moduleSpecifier);
+        return context.Enter(() => Resolve(ns, moduleSpecifier, path).Value);
+    }
 
     /// <inheritdoc />
-    public override void SetExport(string moduleSpecifier, string path, object? value) => throw ModuleLevel(path);
+    public override void SetExport(string moduleSpecifier, string path, object? value)
+    {
+        JsValue v = ToJs(value, false);
+        JsObject ns = ModuleNamespace(moduleSpecifier);
+        context.Enter(() =>
+        {
+            int dot = path.LastIndexOf('.');
+            if (dot < 0)
+            {
+                throw new InvalidOperationException("'" + path + "' is a module export; a module's exports cannot be assigned.");
+            }
+            (JsValue owner, _) = Resolve(ns, moduleSpecifier, path[..dot]);
+            if (owner.AsObject is not { } o || !Js.Set(o, path[(dot + 1)..], v))
+            {
+                throw new InvalidOperationException("'" + path + "' of module '" + moduleSpecifier + "' cannot be set.");
+            }
+            return 0;
+        });
+    }
 
     /// <inheritdoc />
-    public override object? InvokeStatic(string moduleSpecifier, string exportName, string name, object?[] args) => throw ModuleLevel(exportName + "." + name);
+    public override object? InvokeStatic(string moduleSpecifier, string exportName, string name, object?[] args) => CallStatic(moduleSpecifier, exportName, name, args);
 
     /// <inheritdoc />
-    public override Task<object?> InvokeStaticAsync(string moduleSpecifier, string exportName, string name, object?[] args) => throw ModuleLevel(exportName + "." + name);
+    public override async Task<object?> InvokeStaticAsync(string moduleSpecifier, string exportName, string name, object?[] args) =>
+        await context.Bridge.ToTask(Realm, CallStatic(moduleSpecifier, exportName, name, args)).ConfigureAwait(true);
 
     /// <inheritdoc />
-    public override object? InvokeExport(string moduleSpecifier, string path, object?[] args) => throw ModuleLevel(path);
+    public override object? InvokeExport(string moduleSpecifier, string path, object?[] args) => CallExport(moduleSpecifier, path, args);
 
     /// <inheritdoc />
-    public override Task<object?> InvokeExportAsync(string moduleSpecifier, string path, object?[] args) => throw ModuleLevel(path);
+    public override async Task<object?> InvokeExportAsync(string moduleSpecifier, string path, object?[] args) =>
+        await context.Bridge.ToTask(Realm, CallExport(moduleSpecifier, path, args)).ConfigureAwait(true);
 
     // ---- events ----
 
@@ -352,6 +462,14 @@ internal sealed class ScriptProxyHost(ScriptingContext context) : JsProxyHost
         if (t == typeof(BigInteger))
         {
             return v.IsBigInt ? (T)(object)v.AsBigInt : throw Cannot(v, t);
+        }
+        if (typeof(JsProxy).IsAssignableFrom(t))
+        {
+            if (v.IsNullish)
+            {
+                return default!;
+            }
+            return ProxyMaker<T>.Create is { } makeProxy && v.IsObject ? makeProxy(new JsHandle(Realm, v)) : throw Cannot(v, t);
         }
         if (RecordMaker<T>.Create is { } makeRecord)
         {
