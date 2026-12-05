@@ -186,7 +186,7 @@ public partial class EventSource
             ReadableStreamReadResult result;
             try
             {
-                result = await reader.Read().ConfigureAwait(false);
+                result = await _context.ReadOnLoopAsync(reader).ConfigureAwait(false);
             }
             catch (Exception e) when (e is StreamRejectedException or WebApiException or System.IO.IOException or WebDomException)
             {

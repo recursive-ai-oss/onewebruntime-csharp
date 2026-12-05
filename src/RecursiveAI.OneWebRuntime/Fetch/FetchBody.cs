@@ -108,11 +108,12 @@ internal sealed class FetchBody
             return Bytes ?? [];
         }
 
+        WebContext context = WebContext.Current;
         ReadableStreamDefaultReader reader = new(_stream);
         using MemoryStream buffer = new();
         while (true)
         {
-            ReadableStreamReadResult result = await reader.Read().ConfigureAwait(false);
+            ReadableStreamReadResult result = await context.ReadOnLoopAsync(reader).ConfigureAwait(false);
             if (result.Done == true)
             {
                 break;

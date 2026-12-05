@@ -101,20 +101,65 @@ internal sealed class WebContext
     }
 
     /// <summary>
-    /// Continues on the event loop as a task of <paramref name="source"/>: await the result with <c>ConfigureAwait(false)</c> and the code after it runs
-    /// inside that task, with this context current, whatever thread the awaited host operation finished on.
+    /// Continues on the event loop as a task of <paramref name="source"/>: the code after <c>await context.SwitchToLoopAsync()</c> runs inside
+    /// that task, on the loop thread with this context current, whatever thread the awaited host operation finished on. The continuation
+    /// is run by the task itself, not handed to the thread pool: a task that completes under a synchronization context would otherwise
+    /// resume its awaiters on a pool thread.
     /// </summary>
-    internal System.Threading.Tasks.Task SwitchToLoopAsync(TaskSource source = TaskSource.Networking)
+    internal LoopSwitch SwitchToLoopAsync(TaskSource source = TaskSource.Networking) => new(this, source);
+
+    /// <summary>The awaitable returned by <see cref="SwitchToLoopAsync"/>.</summary>
+    internal readonly struct LoopSwitch(WebContext context, TaskSource source) : System.Runtime.CompilerServices.ICriticalNotifyCompletion
     {
-        var tcs = new System.Threading.Tasks.TaskCompletionSource();
-        QueueTask(source, () =>
+        /// <summary>Awaiter protocol: always false, the continuation is a queued task.</summary>
+        public bool IsCompleted => false;
+
+        /// <summary>Awaiter protocol.</summary>
+        public LoopSwitch GetAwaiter() => this;
+
+        /// <summary>Awaiter protocol.</summary>
+        public void GetResult()
         {
-            using (Enter(this))
+        }
+
+        /// <summary>Source compatibility with <c>await task.ConfigureAwait(false)</c>: the continuation never captures a context.</summary>
+        public LoopSwitch ConfigureAwait(bool continueOnCapturedContext) => this;
+
+        /// <inheritdoc />
+        public void OnCompleted(Action continuation)
+        {
+            WebContext c = context;
+            c.QueueTask(source, () =>
             {
-                tcs.TrySetResult();
-            }
-        });
-        return tcs.Task;
+                using (Enter(c))
+                {
+                    continuation();
+                }
+            });
+        }
+
+        /// <inheritdoc />
+        public void UnsafeOnCompleted(Action continuation) => OnCompleted(continuation);
+    }
+
+    /// <summary>
+    /// Reads one chunk and continues on the event loop. Stream state is touched only on the loop thread, so a loop that reads a body chunk by
+    /// chunk must come back to the loop after every read: the awaited read can complete on another thread.
+    /// </summary>
+    internal async System.Threading.Tasks.Task<Streams.ReadableStreamReadResult> ReadOnLoopAsync(Streams.ReadableStreamDefaultReader reader)
+    {
+        System.Threading.Tasks.Task<Streams.ReadableStreamReadResult> read = reader.Read();
+        try
+        {
+            await read.ConfigureAwait(false);
+        }
+        catch (Exception)
+        {
+            // The caller sees the failure when the finished task is awaited below, on the loop.
+        }
+
+        await SwitchToLoopAsync().ConfigureAwait(false);
+        return await read.ConfigureAwait(false);
     }
 
     /// <summary>Queues a microtask.</summary>

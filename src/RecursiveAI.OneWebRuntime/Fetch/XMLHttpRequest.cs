@@ -497,7 +497,7 @@ public partial class XMLHttpRequest
                 return;
             }
 
-            await ReadBodyAsync(response.Body, generation).ConfigureAwait(false);
+            await ReadBodyAsync(context, response.Body, generation).ConfigureAwait(false);
         }
         catch (Exception e) when (generation == _generation)
         {
@@ -514,7 +514,7 @@ public partial class XMLHttpRequest
     }
 
     // XHR §4.5 "process response" body chunk steps.
-    private async Task ReadBodyAsync(FetchBody body, long generation)
+    private async Task ReadBodyAsync(WebContext context, FetchBody body, long generation)
     {
         ReadableStreamDefaultReader reader = new(body.Stream);
         long total = ContentLength();
@@ -523,7 +523,7 @@ public partial class XMLHttpRequest
             ReadableStreamReadResult result;
             try
             {
-                result = await reader.Read().ConfigureAwait(false);
+                result = await context.ReadOnLoopAsync(reader).ConfigureAwait(false);
             }
             catch (Exception e) when (e is StreamRejectedException or WebApiException or IOException or WebDomException)
             {
