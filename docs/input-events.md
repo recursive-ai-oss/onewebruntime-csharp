@@ -71,15 +71,13 @@ gives each pen or finger of an action sequence the next id).
 **Touch events** (Touch Events §7) are the renderer's: it fires `touchstart`, `touchmove`, `touchend` and `touchcancel` after the pointer event
 of the contact, and the compatibility mouse events of a tap after `touchend`, as Chrome does; a canceled `touchstart` or `touchend` suppresses
 them. `InputBridge` only makes the platform `TouchEvent` of each one before any page listener runs, with `touches`, `targetTouches` and
-`changedTouches` built from the event's touch points (the identifier is the id of the pointer that carries the contact, which is what the
-renderer gives). Page and screen positions follow from the viewport scroll and the window's place on
-the screen; `radiusX/Y` and `force` come from the pointer event just before, because the renderer's touch points carry only an identifier and a
+`changedTouches` built from the event's touch points (the identifier counts from 0 within a touch sequence and is not the pointer id; the bridge numbers the contacts the same way to find the size, pressure and twist on the pointer event before). Page and screen positions follow from the viewport scroll and the window's place on
+the screen; `radiusX/Y`, `force` and `rotationAngle` (the twist modulo 90) come from the pointer event just before, because the renderer's touch points carry only an identifier and a
 position. `touch-action`, native touch order and `pointerrawupdate` are the renderer's. `Touch`, `TouchList` and `TouchEvent` exist in every
 document (as in Chrome); the `ontouch*` handler properties are always present, where Chrome has them only when a touch screen is present
 (deviation: `'ontouchstart' in window` is true).
 
-**Known differences from Chrome.** Touch identifiers are pointer ids (2, 3, 4 for the first three fingers of a session), where Chrome counts
-from 0; the tests follow the renderer until it changes. The order of `compositionupdate` and `beforeinput` in an IME update is the renderer's
+**Known differences from Chrome.** The order of `compositionupdate` and `beforeinput` in an IME update is the renderer's
 (UI Events §5.7); it has not been compared with a Chrome trace.
 
 **Passive listeners** (DOM §2.7): `wheel`, `touchstart` and `touchmove` listeners on the window, document or body are passive unless the page
@@ -87,7 +85,7 @@ passes `{ passive: false }`; OneHtml keeps the flag three-valued (`ListenerOptio
 gesture for scrolling only while a non-passive listener is on the path. The bridge's own listeners are passive.
 
 **IME composition.** The renderer fires `compositionupdate` and then `beforeinput` and `input` of each update, and keeps the preedit apart from
-the value: the element's `value` changes at the commit, and `InputBridge` does not read the field while `IsComposing`.
+the value: the element's `value` changes at the commit, and `InputBridge` does not read the field while `IsComposing`. Known difference: Chrome's `value` holds the preedit while composing. The renderer's value does now, but writing it into the element during composition makes the renderer take it as committed text (the next update gave `你ni` for `ni` then `你`), so the element waits for the commit until the renderer can tell a displayed preedit from a document edit.
 
 Drag and drop runs on these mouse events (`docs/clipboard.md`). Not done: `touch-action`, `pointerrawupdate`, pointer lock.
 

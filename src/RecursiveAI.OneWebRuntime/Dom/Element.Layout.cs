@@ -210,7 +210,9 @@ public partial class ShadowRoot
 internal static class PointQueries
 {
     internal static Element? ElementFromPoint(DomHost ctx, RecursiveAI.OneHtml.Mutation.MutableNode scope, double x, double y) =>
-        ctx.Layout is { } p ? Retarget(ctx, p.ElementFromPoint(x, y), scope) : null;
+        ctx.Layout is { } p && p.ElementFromPoint(x, y, scope.Kind == RecursiveAI.OneHtml.NodeKind.ShadowRoot ? scope : default) is { IsNull: false } hit
+            ? ctx.Wrap(hit) as Element
+            : null;
 
     internal static IReadOnlyList<Element> ElementsFromPoint(DomHost ctx, RecursiveAI.OneHtml.Mutation.MutableNode scope, double x, double y)
     {
