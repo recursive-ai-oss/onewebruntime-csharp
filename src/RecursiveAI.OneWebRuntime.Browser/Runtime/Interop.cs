@@ -14,7 +14,7 @@ internal static partial class Interop
     private const string Module = "owr";
 
     [JSImport("setDispatcher", Module)]
-    internal static partial void SetDispatcher([JSMarshalAs<JSType.Function<JSType.Number, JSType.Object, JSType.Object>>] Action<int, JSObject?, JSObject?> dispatch);
+    internal static partial void SetDispatcher([JSMarshalAs<JSType.Function<JSType.Number, JSType.Object, JSType.Any>>] Func<int, JSObject, object?> dispatch);
 
     [JSImport("setKnown", Module)]
     internal static partial void SetKnown([JSMarshalAs<JSType.Array<JSType.String>>] string[] names);
@@ -92,6 +92,13 @@ internal static partial class Interop
 
     [JSImport("addScript", Module)]
     internal static partial Task AddScript(string source, bool isModule, bool isUrl);
+
+    [JSImport("bytesOf", Module)]
+    [return: JSMarshalAs<JSType.Array<JSType.Number>>]
+    internal static partial byte[] BytesOf(JSObject view);
+
+    [JSImport("evaluate", Module)]
+    internal static partial string Evaluate(string source);
 
     [JSImport("whenSettled", Module)]
     internal static partial Task WhenSettled();

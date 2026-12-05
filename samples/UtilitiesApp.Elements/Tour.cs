@@ -1,4 +1,4 @@
-using OnePlatform;
+using RecursiveAI.OneWebRuntime.Corpus;
 using RecursiveAI.OneWebRuntime.Dom;
 
 namespace UtilitiesApp;
@@ -16,7 +16,7 @@ public static class Tour
     /// <param name="app">A mounted app.</param>
     /// <param name="sink">Called with each line as it is made.</param>
     /// <param name="captureDirectory">When set, a PNG of the window is written there after the steps "dates" and "submitted invalid".</param>
-    public static IReadOnlyList<string> Run(UtilitiesAppHost app, Action<string>? sink = null, string? captureDirectory = null)
+    public static async Task<IReadOnlyList<string>> RunAsync(IAppDriver app, Action<string>? sink = null, string? captureDirectory = null)
     {
         var seen = new List<string>();
         void Note(string step)
@@ -27,58 +27,58 @@ public static class Tour
             if (captureDirectory is not null && step is "dates" or "submitted invalid")
             {
                 Directory.CreateDirectory(captureDirectory);
-                app.Capture().SavePng(Path.Combine(captureDirectory, step.Replace(' ', '-') + ".png"));
+                app.Capture(Path.Combine(captureDirectory, step.Replace(' ', '-') + ".png"));
             }
         }
 
-        Document doc = app.Web.Document;
+        Document doc = app.Document;
         Element El(string selector) => doc.QuerySelector(selector) ?? throw new InvalidOperationException("No element matches " + selector);
 
         // A date input holds its value as yyyy-mm-dd text; the sample sets it the way a picker would, then the form's input event reports it.
         void SetField(string id, string value) =>
-            app.Web.RunScript("(() => { const e = document.getElementById('" + id + "'); e.value = '" + value + "'; e.dispatchEvent(new Event('" + (id == "locale" ? "change" : "input") + "', { bubbles: true })); })()");
+            app.RunScript("(() => { const e = document.getElementById('" + id + "'); e.value = '" + value + "'; e.dispatchEvent(new Event('" + (id == "locale" ? "change" : "input") + "', { bubbles: true })); })()");
 
         Note("mounted");
 
         // Typing goes through the window's input, the input event and Zod: a name that is too short is an error until it is long enough.
-        app.Click(El("#name"));
-        app.Type("A");
+        await app.ClickAsync(El("#name"));
+        await app.TypeAsync("A");
         Note("short name");
-        app.Type("da");
+        await app.TypeAsync("da");
         Note("name");
 
         SetField("start", "2026-12-11");
         SetField("end", "2026-12-14");
-        app.Settle();
+        await app.SettleAsync();
         Note("dates");
 
-        app.Click(El("#guests"));
-        app.Type("2");
+        await app.ClickAsync(El("#guests"));
+        await app.TypeAsync("2");
         Note("guests");
 
         SetField("locale", "de");
-        app.Settle();
+        await app.SettleAsync();
         Note("german");
         SetField("locale", "fr");
-        app.Settle();
+        await app.SettleAsync();
         Note("french");
         SetField("locale", "en");
 
         SetField("end", "2026-12-10");
-        app.Settle();
+        await app.SettleAsync();
         Note("end before start");
         SetField("end", "2026-12-14");
         SetField("start", "2026-11-30");
-        app.Settle();
+        await app.SettleAsync();
         Note("past arrival");
         SetField("start", "2026-12-11");
-        app.Settle();
+        await app.SettleAsync();
 
-        app.Click(El("#submit"));
+        await app.ClickAsync(El("#submit"));
         Note("submitted");
 
         SetField("guests", "9");
-        app.Click(El("#submit"));
+        await app.ClickAsync(El("#submit"));
         Note("submitted invalid");
         return seen;
     }

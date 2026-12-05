@@ -1,4 +1,5 @@
 using ChartApp.ChartJs;
+using RecursiveAI.OneWebRuntime.Corpus;
 
 namespace ChartApp;
 
@@ -7,7 +8,7 @@ internal static class CSharpUpdate
 {
     /// <summary>Adds a bar to the bar chart and updates it.</summary>
     /// <param name="app">A mounted app.</param>
-    public static void Run(ChartAppHost app)
+    public static void Run(IAppDriver app)
     {
         var bar = AppModule.SeriesChart("bar") ?? throw new InvalidOperationException("The page has no bar chart.");
         ChartData<string, IReadOnlyList<double>, string> data = bar.Data;

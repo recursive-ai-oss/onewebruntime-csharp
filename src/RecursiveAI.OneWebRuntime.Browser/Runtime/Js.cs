@@ -123,6 +123,29 @@ internal static class Js
         _ => null,
     };
 
+    /// <summary>A union of two interfaces, the one the page's object is (Web IDL 3.2.24: a platform object converts to the member whose interface it implements).</summary>
+    internal static Union<T1, T2>? ToUnion<T1, T2>(object? raw)
+        where T1 : class
+        where T2 : class
+    {
+        if (raw is not JSObject handle)
+        {
+            return null;
+        }
+
+        PlatformObject wrapped = Wrap(handle);
+        return wrapped switch
+        {
+            T1 first => new Union<T1, T2>(first),
+            T2 second => new Union<T1, T2>(second),
+            _ => throw new InvalidCastException("The page returned a " + wrapped.GetType().Name + ", which is neither " + typeof(T1).Name + " nor " + typeof(T2).Name + "."),
+        };
+    }
+
+    /// <summary>The bytes of a typed array or buffer the page holds, as a copy (the page's memory is not shared with managed code).</summary>
+    internal static Union<Memory<byte>, Memory<Half>> ToByteUnion(object? raw) =>
+        raw is JSObject handle ? new Union<Memory<byte>, Memory<Half>>(new Memory<byte>(Interop.BytesOf(handle))) : throw new InvalidCastException("The page returned no buffer.");
+
     internal static object? ToAny(object? raw) => raw is JSObject o ? Wrap(o) : raw;
 
     internal static T? ToObject<T>(object? raw)
@@ -176,7 +199,7 @@ internal static class Js
         {
             return Interop.Get(H(self), name);
         }
-        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        catch (JSException e) when (PageErrors.Map(e) is { } dom)
         {
             throw dom;
         }
@@ -188,7 +211,7 @@ internal static class Js
         {
             return Interop.Get(target, name);
         }
-        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        catch (JSException e) when (PageErrors.Map(e) is { } dom)
         {
             throw dom;
         }
@@ -200,7 +223,7 @@ internal static class Js
         {
             return Interop.GetStrings(H(self), name);
         }
-        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        catch (JSException e) when (PageErrors.Map(e) is { } dom)
         {
             throw dom;
         }
@@ -212,7 +235,7 @@ internal static class Js
         {
             return Interop.GetStrings(target, name);
         }
-        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        catch (JSException e) when (PageErrors.Map(e) is { } dom)
         {
             throw dom;
         }
@@ -228,7 +251,7 @@ internal static class Js
         {
             return ToList<T>(Interop.GetObjects(target, name));
         }
-        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        catch (JSException e) when (PageErrors.Map(e) is { } dom)
         {
             throw dom;
         }
@@ -240,7 +263,7 @@ internal static class Js
         {
             Interop.Set(H(self), name, value);
         }
-        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        catch (JSException e) when (PageErrors.Map(e) is { } dom)
         {
             throw dom;
         }
@@ -252,7 +275,7 @@ internal static class Js
         {
             Interop.Set(target, name, value);
         }
-        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        catch (JSException e) when (PageErrors.Map(e) is { } dom)
         {
             throw dom;
         }
@@ -264,7 +287,7 @@ internal static class Js
         {
             return Interop.Invoke(H(self), name, args);
         }
-        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        catch (JSException e) when (PageErrors.Map(e) is { } dom)
         {
             throw dom;
         }
@@ -276,7 +299,7 @@ internal static class Js
         {
             return Interop.Invoke(target, name, args);
         }
-        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        catch (JSException e) when (PageErrors.Map(e) is { } dom)
         {
             throw dom;
         }
@@ -288,7 +311,7 @@ internal static class Js
         {
             Interop.InvokeVoid(H(self), name, args);
         }
-        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        catch (JSException e) when (PageErrors.Map(e) is { } dom)
         {
             throw dom;
         }
@@ -300,7 +323,7 @@ internal static class Js
         {
             Interop.InvokeVoid(target, name, args);
         }
-        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        catch (JSException e) when (PageErrors.Map(e) is { } dom)
         {
             throw dom;
         }
@@ -312,7 +335,7 @@ internal static class Js
         {
             return Interop.InvokeStrings(H(self), name, args);
         }
-        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        catch (JSException e) when (PageErrors.Map(e) is { } dom)
         {
             throw dom;
         }
@@ -324,7 +347,7 @@ internal static class Js
         {
             return Interop.InvokeStrings(target, name, args);
         }
-        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        catch (JSException e) when (PageErrors.Map(e) is { } dom)
         {
             throw dom;
         }
@@ -340,7 +363,7 @@ internal static class Js
         {
             return ToList<T>(Interop.InvokeObjects(target, name, args));
         }
-        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        catch (JSException e) when (PageErrors.Map(e) is { } dom)
         {
             throw dom;
         }
@@ -354,7 +377,7 @@ internal static class Js
         {
             return await Interop.InvokeAsync(target, name, args).ConfigureAwait(true);
         }
-        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        catch (JSException e) when (PageErrors.Map(e) is { } dom)
         {
             throw dom;
         }
@@ -368,7 +391,7 @@ internal static class Js
         {
             await Interop.InvokeVoidAsync(target, name, args).ConfigureAwait(true);
         }
-        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        catch (JSException e) when (PageErrors.Map(e) is { } dom)
         {
             throw dom;
         }
@@ -381,7 +404,7 @@ internal static class Js
         {
             Bind(self, Interop.Construct(interfaceName, args));
         }
-        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        catch (JSException e) when (PageErrors.Map(e) is { } dom)
         {
             throw dom;
         }
@@ -429,7 +452,7 @@ internal static class Js
             case sbyte sb:
                 return (double)sb;
             case Dom.Function fn:
-                return Callbacks.Make(a => fn(a));
+                return Callbacks.Make(a => Arg(fn(a)));
             case Dom.VoidFunction vf:
                 return Callbacks.Make(_ => vf());
             case Html.FrameRequestCallback frc:

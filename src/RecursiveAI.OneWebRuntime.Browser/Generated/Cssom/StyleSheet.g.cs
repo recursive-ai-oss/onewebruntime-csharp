@@ -28,7 +28,7 @@ public partial class StyleSheet : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>ownerNode</c> (read-only).</summary>
     public virtual partial RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Element, global::RecursiveAI.OneWebRuntime.Dom.ProcessingInstruction>? OwnerNode { get; }
-    public virtual partial RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Element, global::RecursiveAI.OneWebRuntime.Dom.ProcessingInstruction>? OwnerNode => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("StyleSheet.OwnerNode");
+    public virtual partial RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Element, global::RecursiveAI.OneWebRuntime.Dom.ProcessingInstruction>? OwnerNode => global::RecursiveAI.OneWebRuntime.Js.ToUnion<global::RecursiveAI.OneWebRuntime.Dom.Element, global::RecursiveAI.OneWebRuntime.Dom.ProcessingInstruction>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "ownerNode"));
 
     /// <summary>The IDL attribute <c>parentStyleSheet</c> (read-only).</summary>
     public virtual partial CSSStyleSheet? ParentStyleSheet { get; }

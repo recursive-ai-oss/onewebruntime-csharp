@@ -20,7 +20,7 @@ public partial class IDBCursor : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>source</c> (read-only).</summary>
     public virtual partial RecursiveAI.OneWebRuntime.Union<IDBObjectStore, IDBIndex> Source { get; }
-    public virtual partial RecursiveAI.OneWebRuntime.Union<IDBObjectStore, IDBIndex> Source => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBCursor.Source");
+    public virtual partial RecursiveAI.OneWebRuntime.Union<IDBObjectStore, IDBIndex> Source => global::RecursiveAI.OneWebRuntime.Js.ToUnion<IDBObjectStore, IDBIndex>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "source"))!.Value;
 
     /// <summary>The IDL attribute <c>direction</c> (read-only).</summary>
     public virtual partial IDBCursorDirection Direction { get; }

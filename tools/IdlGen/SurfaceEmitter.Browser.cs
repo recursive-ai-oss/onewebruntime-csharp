@@ -28,6 +28,8 @@ internal sealed partial class SurfaceEmitter
         Any,
         ListString,
         ListObj,
+        UnionObj,
+        ByteUnion,
         Unsupported,
     }
 
@@ -89,7 +91,21 @@ internal sealed partial class SurfaceEmitter
             case IdlTypeKind.Union:
                 // A union that collapses to one C# type (Trusted Types leave only the string) is that type.
                 var members = _types.UnionMemberTypes(t);
-                return members.Count == 1 && members[0] == "string" ? new(BKind.String, "string", t.Nullable || t.Arguments.Any(a => a.Nullable)) : new(BKind.Unsupported, "", false);
+                if (members.Count == 1 && members[0] == "string")
+                {
+                    return new(BKind.String, "string", t.Nullable || t.Arguments.Any(a => a.Nullable));
+                }
+                // (Uint8ClampedArray or Float16Array), the pixels of an ImageData: read as the bytes the page holds.
+                if (members.Count == 2 && members[0] == "System.Memory<byte>" && members[1] == "System.Memory<System.Half>")
+                {
+                    return new(BKind.ByteUnion, _types.Map(t with { Nullable = false }), false);
+                }
+                // A union of two interfaces is the one the page's object is (Web IDL 3.2.24: the value's platform object type picks the member).
+                if (members.Count == 2 && t.Arguments.Count(a => { var m = Classify(a); return m.Kind == BKind.Obj && !m.Nullable; }) == 2)
+                {
+                    return new(BKind.UnionObj, _types.Map(t with { Nullable = false }), t.Nullable);
+                }
+                return new(BKind.Unsupported, "", false);
             default:
                 return new(BKind.Unsupported, "", false);
         }
@@ -117,6 +133,11 @@ internal sealed partial class SurfaceEmitter
                 return t.Nullable ? JsClass + ".ToObject<" + t.Cs + ">(" + raw + ")" : JsClass + ".ToObjectNotNull<" + t.Cs + ">(" + raw + ")";
             case BKind.Any:
                 return t.Nullable ? JsClass + ".ToAny(" + raw + ")" : JsClass + ".ToAny(" + raw + ")!";
+            case BKind.UnionObj:
+                // Both members are named in the generic call by the C# type of the union: Union<A, B> gives A and B.
+                return JsClass + ".ToUnion<" + t.Cs[(t.Cs.IndexOf('<') + 1)..^1] + ">(" + raw + ")" + (t.Nullable ? "" : "!.Value");
+            case BKind.ByteUnion:
+                return JsClass + ".ToByteUnion(" + raw + ")";
             default:
                 return null;
         }

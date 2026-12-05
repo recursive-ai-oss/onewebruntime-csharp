@@ -1,4 +1,5 @@
 using ChartApp.ChartJs;
+using RecursiveAI.OneWebRuntime.Corpus;
 using RecursiveAI.OneWebRuntime.Html;
 
 namespace ChartApp;
@@ -9,7 +10,7 @@ namespace ChartApp;
 /// </summary>
 public sealed class CSharpChart : IDisposable
 {
-    private readonly ChartAppHost _app;
+    private readonly IAppDriver _app;
     private readonly HTMLCanvasElement _canvas;
 
     /// <summary>The numbers of the first dataset a click on a bar can name, in click order.</summary>
@@ -20,10 +21,10 @@ public sealed class CSharpChart : IDisposable
 
     /// <summary>Makes a bar chart in the page's <c>#csharp-box</c> and waits for its first animation to finish.</summary>
     /// <param name="app">A mounted app.</param>
-    public CSharpChart(ChartAppHost app)
+    private CSharpChart(IAppDriver app)
     {
         _app = app;
-        var document = app.Web.Document;
+        var document = app.Document;
         _canvas = (HTMLCanvasElement)document.CreateElement("canvas");
         document.GetElementById("csharp-box")!.AppendChild(_canvas);
         var config = new ChartConfiguration<string, IReadOnlyList<double>, string>
@@ -45,7 +46,15 @@ public sealed class CSharpChart : IDisposable
             },
         };
         Chart = new Chart<string, IReadOnlyList<double>, string>(_canvas, config);
-        app.WaitIdle();
+    }
+
+    /// <summary>Makes the chart and waits for its first animation to finish.</summary>
+    /// <param name="app">A mounted app.</param>
+    public static async Task<CSharpChart> CreateAsync(IAppDriver app)
+    {
+        var chart = new CSharpChart(app);
+        await app.WaitIdleAsync().ConfigureAwait(true);
+        return chart;
     }
 
     /// <summary>Where the centre of a bar is, in window coordinates.</summary>
@@ -70,11 +79,10 @@ public sealed class CSharpChart : IDisposable
         return "#" + data[0].ToString("x2") + data[1].ToString("x2") + data[2].ToString("x2");
     }
 
-    /// <summary>Destroys the chart (Chart.js removes its listeners and its resize observer) and removes the canvas.</summary>
+    /// <summary>Destroys the chart (Chart.js removes its listeners and its resize observer) and removes the canvas. It does not wait for the page, so a caller that needs a settled page awaits <see cref="IAppDriver.SettleAsync"/> itself.</summary>
     public void Dispose()
     {
         Chart.Destroy();
         _canvas.Remove();
-        _app.Settle();
     }
 }

@@ -32,7 +32,7 @@ public partial class MessageEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
 
     /// <summary>The IDL attribute <c>source</c> (read-only).</summary>
     public virtual partial RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? Source { get; }
-    public virtual partial RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? Source => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MessageEvent.Source");
+    public virtual partial RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? Source => global::RecursiveAI.OneWebRuntime.Js.ToUnion<Window, MessagePort>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "source"));
 
     /// <summary>The IDL attribute <c>ports</c> (read-only).</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<MessagePort> Ports { get; }

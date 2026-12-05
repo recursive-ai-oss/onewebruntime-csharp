@@ -1,4 +1,4 @@
-using OnePlatform;
+using RecursiveAI.OneWebRuntime.Corpus;
 using RecursiveAI.OneWebRuntime.Dom;
 
 namespace SvelteApp;
@@ -10,7 +10,7 @@ public static class Tour
     /// <param name="app">A mounted app.</param>
     /// <param name="sink">Called with each line as it is made.</param>
     /// <param name="captureDirectory">When set, a PNG of the window is written there at the steps the Chrome trace takes pixel snapshots at.</param>
-    public static IReadOnlyList<string> Run(SvelteAppHost app, Action<string>? sink = null, string? captureDirectory = null)
+    public static async Task<IReadOnlyList<string>> RunAsync(IAppDriver app, Action<string>? sink = null, string? captureDirectory = null)
     {
         var seen = new List<string>();
         void Note(string step)
@@ -21,86 +21,86 @@ public static class Tour
             if (captureDirectory is not null && step is "mounted" or "filled the form" or "panel shown" or "pointer and theme")
             {
                 Directory.CreateDirectory(captureDirectory);
-                app.Capture().SavePng(Path.Combine(captureDirectory, (step == "pointer and theme" ? "final" : step.Replace(' ', '-')) + ".png"));
+                app.Capture(Path.Combine(captureDirectory, (step == "pointer and theme" ? "final" : step.Replace(' ', '-')) + ".png"));
             }
         }
-        Document doc = app.Web.Document;
+        Document doc = app.Document;
         Element El(string selector) => doc.QuerySelector(selector) ?? throw new InvalidOperationException("No element matches " + selector);
         Note("mounted");
 
         // bind:value on a text input: typing goes through the input event, state, and back into the field.
-        app.Click(El("#todo-text"));
-        app.Type("Ship it");
+        await app.ClickAsync(El("#todo-text"));
+        await app.TypeAsync("Ship it");
         Note("typed a todo");
-        app.Press(Key.Enter);
+        await app.PressAsync("Enter");
         Note("Enter adds it");
 
         // A keyed list: toggling a row (bind:checked), filtering, reordering.
-        app.Click(El("#todo-list li:nth-child(2) input"));
+        await app.ClickAsync(El("#todo-list li:nth-child(2) input"));
         Note("toggled the second");
-        app.Click(El("#filter-open"));
+        await app.ClickAsync(El("#filter-open"));
         Note("filtered to open");
-        app.Click(El("#filter-all"));
-        app.Click(El("#todo-list li:nth-child(1) .down"));
+        await app.ClickAsync(El("#filter-all"));
+        await app.ClickAsync(El("#todo-list li:nth-child(1) .down"));
         Note("moved the first down");
 
         // A form: bind:value on input, select and textarea, bind:checked, bind:group, validation.
-        app.Click(El("#f-name"));
-        app.Type("A");
-        app.Click(El("#signup-submit"));
+        await app.ClickAsync(El("#f-name"));
+        await app.TypeAsync("A");
+        await app.ClickAsync(El("#signup-submit"));
         Note("submitted invalid");
-        app.Click(El("#f-name"));
-        app.Type("da");
-        app.Click(El("#f-agree"));
-        app.Click(El("#f-level-regular"));
-        app.Web.RunScript("(() => { const s = document.getElementById('f-role'); s.value = 'writer'; s.dispatchEvent(new Event('change', { bubbles: true })); })()");
-        app.Click(El("#f-bio"));
-        app.Type("Hello");
-        app.Settle();
+        await app.ClickAsync(El("#f-name"));
+        await app.TypeAsync("da");
+        await app.ClickAsync(El("#f-agree"));
+        await app.ClickAsync(El("#f-level-regular"));
+        app.RunScript("(() => { const s = document.getElementById('f-role'); s.value = 'writer'; s.dispatchEvent(new Event('change', { bubbles: true })); })()");
+        await app.ClickAsync(El("#f-bio"));
+        await app.TypeAsync("Hello");
+        await app.SettleAsync();
         Note("filled the form");
-        app.Click(El("#signup-submit"));
+        await app.ClickAsync(El("#signup-submit"));
         Note("submitted");
-        app.Click(El("#signup-reset"));
+        await app.ClickAsync(El("#signup-reset"));
         Note("reset");
 
         // A transition (Web Animations) with snippets and context; the element leaves when its outro has run.
-        app.Click(El("#panel-toggle"));
-        app.Pump(() => doc.GetAnimations().Count == 0);   // the fade-in has run, as the Chrome trace waits for it
+        await app.ClickAsync(El("#panel-toggle"));
+        await app.PumpAsync(() => doc.GetAnimations().Count == 0);   // the fade-in has run, as the Chrome trace waits for it
         Note("panel shown");
-        app.Click(El("#panel-toggle"));
-        app.Pump(() => doc.QuerySelector("#fade-panel") is null);
-        app.Settle();
+        await app.ClickAsync(El("#panel-toggle"));
+        await app.PumpAsync(() => doc.QuerySelector("#fade-panel") is null);
+        await app.SettleAsync();
         Note("panel hidden");
 
         // {#await} over fetch.
-        app.Click(El("#lookup-start"));
-        app.Pump(() => doc.QuerySelector("#lookup-result") is not null);
-        app.Settle();
+        await app.ClickAsync(El("#lookup-start"));
+        await app.PumpAsync(() => doc.QuerySelector("#lookup-result") is not null);
+        await app.SettleAsync();
         Note("lookup resolved");
 
         // An error boundary.
-        app.Click(El("#arm"));
+        await app.ClickAsync(El("#arm"));
         Note("boundary caught");
-        app.Click(El("#boundary-reset"));
+        await app.ClickAsync(El("#boundary-reset"));
         Note("boundary reset");
 
         // An action with a ResizeObserver feeding state.
-        app.Pump(() => doc.GetElementById("measure-size")!.TextContent != "unmeasured");
-        app.Click(El("#measure-toggle"));
-        app.Pump(() => doc.GetElementById("measure-size")!.TextContent == "200x30");
-        app.Settle();
+        await app.PumpAsync(() => doc.GetElementById("measure-size")!.TextContent != "unmeasured");
+        await app.ClickAsync(El("#measure-toggle"));
+        await app.PumpAsync(() => doc.GetElementById("measure-size")!.TextContent == "200x30");
+        await app.SettleAsync();
         Note("measured");
 
         // A custom element compiled from Svelte: its own button, an attribute reflected, an event out.
         Element button = ((Element)El("owr-svelte-counter").ShadowRoot!.QuerySelector("button")!);
-        app.Click(button);
+        await app.ClickAsync(button);
         Note("custom element clicked");
 
         // <svelte:window>, pointer events and context.
-        app.Press(Key.Escape);
+        await app.PressAsync("Escape");
         Note("escape");
-        app.Click(El("#pad"));
-        app.Click(El("#theme-toggle"));
+        await app.ClickAsync(El("#pad"));
+        await app.ClickAsync(El("#theme-toggle"));
         Note("pointer and theme");
         return seen;
     }

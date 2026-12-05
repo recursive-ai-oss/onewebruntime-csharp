@@ -30,6 +30,21 @@
     <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.Build/RecursiveAI.OneWebRuntime.Build.csproj" ReferenceOutputAssembly="false" />
     <PackageReference Include="RecursiveAI.OneApp.Browser" />
     <Compile Include="../PlatformTests/*.cs" LinkBase="PlatformTests" />
+    <!-- The corpus entries: each sample's component for the browser (OneUI markup compiled in its own assembly), its Elements library built for the browser,
+         and the shared tests the native suite runs. -->
+    <ProjectReference Include="../../samples/Driver/OneWebRuntime.CorpusDriver.csproj" />
+    <ProjectReference Include="../BrowserShells/ChartApp.Shell/ChartApp.Shell.csproj" />
+    <ProjectReference Include="../BrowserShells/D3App.Shell/D3App.Shell.csproj" />
+    <ProjectReference Include="../BrowserShells/EditorApp.Shell/EditorApp.Shell.csproj" />
+    <ProjectReference Include="../BrowserShells/MaterialApp.Shell/MaterialApp.Shell.csproj" />
+    <ProjectReference Include="../BrowserShells/ReactApp.Shell/ReactApp.Shell.csproj" />
+    <ProjectReference Include="../BrowserShells/RouterApp.Shell/RouterApp.Shell.csproj" />
+    <ProjectReference Include="../BrowserShells/ShoelaceApp.Shell/ShoelaceApp.Shell.csproj" />
+    <ProjectReference Include="../BrowserShells/SolidApp.Shell/SolidApp.Shell.csproj" />
+    <ProjectReference Include="../BrowserShells/SvelteApp.Shell/SvelteApp.Shell.csproj" />
+    <ProjectReference Include="../BrowserShells/UtilitiesApp.Shell/UtilitiesApp.Shell.csproj" />
+    <ProjectReference Include="../BrowserShells/VueApp.Shell/VueApp.Shell.csproj" />
+    <Compile Include="../Corpus/*.cs" LinkBase="Corpus" />
     <!-- The window component of the native sample, unchanged: a Lit card and a tab container used from markup. -->
     <Compile Include="$(SamplesDir)Shell.cs;$(SamplesDir)Greeting.cs" LinkBase="Sample" />
     <AdditionalFiles Include="$(SamplesDir)Shell.html;$(SamplesDir)Shell.css;$(SamplesDir)Greeting.html;$(SamplesDir)Greeting.css" />

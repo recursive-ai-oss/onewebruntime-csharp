@@ -28,7 +28,7 @@ public partial class ImageData : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>data</c> (read-only).</summary>
     public virtual partial RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, System.Memory<System.Half>> Data { get; }
-    public virtual partial RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, System.Memory<System.Half>> Data => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ImageData.Data");
+    public virtual partial RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, System.Memory<System.Half>> Data => global::RecursiveAI.OneWebRuntime.Js.ToByteUnion(global::RecursiveAI.OneWebRuntime.Js.Get(this, "data"));
 
     /// <summary>The IDL attribute <c>pixelFormat</c> (read-only).</summary>
     public virtual partial ImageDataPixelFormat PixelFormat { get; }

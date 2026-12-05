@@ -11,6 +11,11 @@
 
   <!-- IntermediateOutputPath is only known once the SDK targets have run. -->
   <Target Name="_OwrSetPaths">
+    <!-- A page served from a path finds its modules next to the document: relative for the browser, absolute where the host serves the archive at the origin's root. -->
+    <PropertyGroup Condition="'$(JsPackageBasePath)' == ''">
+      <JsPackageBasePath Condition="'$(TargetPlatformIdentifier)' == 'browser'">_npm/</JsPackageBasePath>
+      <JsPackageBasePath Condition="'$(JsPackageBasePath)' == ''">/_npm/</JsPackageBasePath>
+    </PropertyGroup>
     <PropertyGroup Condition="'$(OwrNpmOutputDirectory)' == ''">
       <OwrNpmOutputDirectory>$([System.IO.Path]::GetFullPath('$(IntermediateOutputPath)owr-npm/', '$(MSBuildProjectDirectory)'))</OwrNpmOutputDirectory>
     </PropertyGroup>
@@ -81,6 +86,18 @@
   </Target>
 
   <!-- The npm archive of this project, for an app that serves it as static files (see OwrWebAssets). -->
+  <!-- With OwrExportAppAssets=true, the files the project embeds as app/... (its own modules, and the compiled Svelte components) are also copied as plain files
+       to owr-npm/app-assets/, so a web host without the assembly's resolver can serve them: the browser test runner serves each corpus app's folder at /app/. -->
+  <Target Name="OwrExportAppAssets"
+          DependsOnTargets="_OwrSetPaths;OwrCompileSvelte"
+          BeforeTargets="CoreCompile"
+          Condition="'$(OwrExportAppAssets)' == 'true'">
+    <ItemGroup>
+      <_OwrAppAsset Include="@(EmbeddedResource)" Condition="$([System.String]::new('%(EmbeddedResource.LogicalName)').StartsWith('app/'))" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_OwrAppAsset)" DestinationFiles="@(_OwrAppAsset->'$(OwrNpmOutputDirectory)app-assets/%(LogicalName)')" SkipUnchangedFiles="true" />
+  </Target>
+
   <Target Name="OwrGetNpmArchive" DependsOnTargets="_OwrRunNpm" Returns="@(OwrNpmArchiveOutput)">
     <ItemGroup>
       <OwrNpmArchiveOutput Include="$(OwrNpmOutputDirectory)assets.zip" />
@@ -91,14 +108,16 @@
        modules the npm step converted are served as static web assets under the base path (_npm/...), in dotnet run, dotnet watch and the published site, with
        _npm/importmap.js, a classic script the page loads before its first module script to insert the import map. They are defined as assets with their own
        content root, not as Content items in wwwroot, which the development server answers with empty bodies. -->
-  <Target Name="OwrWebAssets" AfterTargets="ResolveProjectStaticWebAssets" Condition="'@(ProjectReference->WithMetadataValue('OwrNpmAssets', 'true'))' != ''">
+  <Target Name="OwrWebAssets" AfterTargets="ResolveProjectStaticWebAssets" DependsOnTargets="_OwrSetPaths" Condition="'@(ProjectReference->WithMetadataValue('OwrNpmAssets', 'true'))' != ''">
     <MSBuild Projects="@(ProjectReference->WithMetadataValue('OwrNpmAssets', 'true'))" Targets="OwrGetNpmArchive">
       <Output TaskParameter="TargetOutputs" ItemName="_OwrNpmArchive" />
     </MSBuild>
     <PropertyGroup>
       <_OwrWebRoot>$([System.IO.Path]::GetFullPath('$(IntermediateOutputPath)owr-web/', '$(MSBuildProjectDirectory)'))</_OwrWebRoot>
+      <_OwrRelativeBase Condition="!$(JsPackageBasePath.StartsWith('/'))">true</_OwrRelativeBase>
+      <_OwrRelativeBase Condition="'$(_OwrRelativeBase)' == ''">false</_OwrRelativeBase>
     </PropertyGroup>
-    <ExtractWebAssets ArchivePath="%(_OwrNpmArchive.FullPath)" OutputDirectory="$(_OwrWebRoot)">
+    <ExtractWebAssets ArchivePath="%(_OwrNpmArchive.FullPath)" OutputDirectory="$(_OwrWebRoot)" RelativeBase="$(_OwrRelativeBase)">
       <Output TaskParameter="Files" ItemName="_OwrWebCandidate" />
     </ExtractWebAssets>
     <ItemGroup>

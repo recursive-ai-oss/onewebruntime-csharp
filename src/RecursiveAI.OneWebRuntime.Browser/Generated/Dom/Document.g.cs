@@ -154,7 +154,7 @@ public partial class Document : Node
 
     /// <summary>The IDL attribute <c>currentScript</c> (read-only).</summary>
     public virtual partial RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Html.HTMLScriptElement, global::RecursiveAI.OneWebRuntime.Svg.SVGScriptElement>? CurrentScript { get; }
-    public virtual partial RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Html.HTMLScriptElement, global::RecursiveAI.OneWebRuntime.Svg.SVGScriptElement>? CurrentScript => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.CurrentScript");
+    public virtual partial RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Html.HTMLScriptElement, global::RecursiveAI.OneWebRuntime.Svg.SVGScriptElement>? CurrentScript => global::RecursiveAI.OneWebRuntime.Js.ToUnion<global::RecursiveAI.OneWebRuntime.Html.HTMLScriptElement, global::RecursiveAI.OneWebRuntime.Svg.SVGScriptElement>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "currentScript"));
 
     /// <summary>The IDL attribute <c>defaultView</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.Window? DefaultView { get; }

@@ -66,6 +66,7 @@ public sealed class CompileSvelte : Microsoft.Build.Utilities.Task
     public override bool Execute()
     {
         Directory.CreateDirectory(OutputDirectory);
+        BaseUrlPath = NpmBuild.NormalizeBase(BaseUrlPath, out _);
         string version = SvelteVersionOf(ArchivePath, BaseUrlPath);
         SvelteCompiler? compiler = null;
         var outputs = new List<ITaskItem>();

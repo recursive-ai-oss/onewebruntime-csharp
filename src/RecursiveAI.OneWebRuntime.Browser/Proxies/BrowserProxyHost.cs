@@ -76,8 +76,22 @@ internal sealed class BrowserProxyHost : JsProxyHost
                     bag.Set(kv.Key, ToJs(kv.Value));
                 }
                 return bag.Object;
+            // ECMA-262 21.4 Date: a time value in milliseconds since the epoch, so the same instant. A DateTime of kind Unspecified is read as local time, as DateTimeOffset's constructor does.
+            case DateTimeOffset moment:
+                return Interop.Construct("Date", [(double)moment.ToUnixTimeMilliseconds()]);
+            case DateTime moment:
+                return Interop.Construct("Date", [(double)new DateTimeOffset(moment).ToUnixTimeMilliseconds()]);
             case ProxyCallback callback:
-                return Callbacks.Make(args => callback.Invoke(this, [new JsValue(args[0]), new JsValue(args[1])]));
+                return Callbacks.Make(args =>
+                {
+                    // Every argument the page passes reaches the delegate (a library callback such as (d, i, nodes) has three), and the delegate's result goes back.
+                    var values = new JsValue[args.Length];
+                    for (int i = 0; i < values.Length; i++)
+                    {
+                        values[i] = new JsValue(args[i]);
+                    }
+                    return ToJsResult(callback.Invoke(this, values));
+                });
             case Delegate d:
                 throw new NotSupportedException("A C# delegate (" + d.GetType().Name + ") cannot be passed to the page by a proxy unless the generated member wraps it (ProxyCallback); subscribe with the generated event instead.");
             case System.Collections.IEnumerable items when value is not string:
@@ -91,6 +105,15 @@ internal sealed class BrowserProxyHost : JsProxyHost
                 return Js.Arg(value);
         }
     }
+
+    // A delegate's result: a task becomes the promise the page awaits, a value what a call argument would.
+    private object? ToJsResult(object? result) => result switch
+    {
+        Task<object?> task => ToJsAfter(task),
+        _ => ToJs(result),
+    };
+
+    private async Task<object?> ToJsAfter(Task<object?> task) => ToJs(await task.ConfigureAwait(true));
 
     private object?[] ToJs(object?[] args)
     {
@@ -303,6 +326,23 @@ internal sealed class BrowserProxyHost : JsProxyHost
                 return default!;
             }
             throw new InvalidCastException("The page value is not an object and cannot be a " + t.Name + ".");
+        }
+        if (core == typeof(DateTimeOffset) || core == typeof(DateTime))
+        {
+            double ms = Js.ToDouble(Interop.Invoke(page, "getTime", []));
+            if (double.IsNaN(ms))
+            {
+                return inner is not null ? default! : throw new InvalidOperationException("The page value is an Invalid Date, which has no " + core.Name + "; read it as a nullable type or a JsValue.");
+            }
+
+            // The .NET range is years 1 to 9999; a Date reaches further (+-8.64e15 ms), so a value outside it is a typed error, not a wrapped one.
+            if (ms < -62135596800000d || ms > 253402300799999d)
+            {
+                throw new InvalidCastException("The Date " + ms.ToString(System.Globalization.CultureInfo.InvariantCulture) + " ms is outside the years 1 to 9999 that " + core.Name + " holds.");
+            }
+
+            DateTimeOffset instant = DateTimeOffset.FromUnixTimeMilliseconds((long)ms);
+            return core == typeof(DateTime) ? (T)(object)instant.UtcDateTime : (T)(object)instant;
         }
         if (typeof(PlatformObject).IsAssignableFrom(core))
         {

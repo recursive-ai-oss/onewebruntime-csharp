@@ -1,0 +1,195 @@
+// Input for the corpus tests in the browser. A OneApp window is driven through its own input injector; here the same steps are events dispatched
+// in the page, in the order a pointer or keyboard produces them (UI Events, Pointer Events), plus the default actions a dispatched event does not
+// run by itself (focus on press, text insertion, implicit form submission). Everything is a plain function on window so the C# driver calls it
+// through the proxy runtime.
+(function () {
+  const frame = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+
+  // The element at a point, looking into open shadow roots the way a user's pointer lands on the innermost box.
+  function deepElementFromPoint(x, y) {
+    let el = document.elementFromPoint(x, y);
+    while (el && el.shadowRoot) {
+      const inner = el.shadowRoot.elementFromPoint(x, y);
+      if (!inner || inner === el) break;
+      el = inner;
+    }
+    return el;
+  }
+
+  function centre(el) {
+    const r = el.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+
+  const FOCUSABLE = 'input,textarea,select,button,a[href],summary,[tabindex],[contenteditable=""],[contenteditable="true"]';
+
+  function focusTarget(el) {
+    for (let n = el; n; n = n.parentNode || n.host) {
+      if (n.nodeType === 1 && n.matches(FOCUSABLE) && !n.matches('[tabindex="-1"]:not(input,textarea,select,button)')) return n;
+    }
+    return null;
+  }
+
+  function activeDeep() {
+    let a = document.activeElement;
+    while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement;
+    return a && a !== document.body ? a : document.body;
+  }
+
+  function mouse(type, el, x, y, buttons, extra) {
+    el.dispatchEvent(new MouseEvent(type, Object.assign({ bubbles: true, cancelable: true, composed: true, view: window, clientX: x, clientY: y, button: 0, buttons }, extra)));
+  }
+
+  function pointer(type, el, x, y, buttons, extra) {
+    el.dispatchEvent(new PointerEvent(type, Object.assign({
+      bubbles: type !== 'pointerenter' && type !== 'pointerleave', cancelable: type !== 'pointerenter' && type !== 'pointerleave', composed: true, view: window,
+      clientX: x, clientY: y, button: type === 'pointermove' ? -1 : 0, buttons, pointerId: 1, pointerType: 'mouse', isPrimary: true,
+    }, extra)));
+  }
+
+  let hovered = null;
+  let pointerX = 0;
+  let pointerY = 0;
+
+  // Pointer moved to (x, y): leave events for the old element, enter and move events for the new one.
+  function moveTo(x, y, buttons) {
+    pointerX = x;
+    pointerY = y;
+    const el = deepElementFromPoint(x, y) || document.body;
+    if (el !== hovered) {
+      if (hovered) { pointer('pointerout', hovered, x, y, buttons); mouse('mouseout', hovered, x, y, buttons); }
+      pointer('pointerover', el, x, y, buttons); mouse('mouseover', el, x, y, buttons);
+      hovered = el;
+    }
+    pointer('pointermove', el, x, y, buttons); mouse('mousemove', el, x, y, buttons);
+    return el;
+  }
+
+  function press(el, x, y) {
+    pointer('pointerdown', el, x, y, 1); mouse('mousedown', el, x, y, 1);
+    // The default action of a primary press (UI Events): the nearest focusable ancestor takes focus, or focus leaves the page's controls.
+    const f = focusTarget(el);
+    if (f) f.focus(); else if (document.activeElement && document.activeElement !== document.body) activeDeep().blur();
+  }
+
+  function release(el, x, y, click) {
+    pointer('pointerup', el, x, y, 0); mouse('mouseup', el, x, y, 0);
+    if (click) mouse('click', el, x, y, 0, { detail: 1 });
+  }
+
+  window.__owrFrame = frame;
+
+  window.__owrMoveTo = async (x, y) => { moveTo(x, y, 0); await frame(); };
+
+  window.__owrHover = async (el) => { const c = centre(el); moveTo(c.x, c.y, 0); await frame(); };
+
+  // A click on an element: the element itself is the target when it is where the pointer lands, so a click on a host with a shadow tree gets the host.
+  window.__owrClick = async (el) => {
+    el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const c = centre(el);
+    moveTo(c.x, c.y, 0);
+    const landed = deepElementFromPoint(c.x, c.y);
+    const target = landed && (el.contains(landed) || (el.shadowRoot && el.shadowRoot.contains(landed)) || el === landed) ? landed : el;
+    press(target, c.x, c.y);
+    release(target, c.x, c.y, true);
+    await frame();
+  };
+
+  window.__owrClickAt = async (x, y) => {
+    const el = moveTo(x, y, 0);
+    press(el, x, y);
+    release(el, x, y, true);
+    await frame();
+  };
+
+  window.__owrWheel = async (x, y, notches) => {
+    const el = moveTo(x, y, 0);
+    el.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, composed: true, view: window, clientX: x, clientY: y, deltaY: notches * 48, deltaMode: 0 }));
+    await frame();
+  };
+
+  window.__owrDrag = async (fx, fy, tx, ty) => {
+    let el = moveTo(fx, fy, 0);
+    press(el, fx, fy);
+    for (let i = 1; i <= 4; i++) {
+      el = moveTo(fx + ((tx - fx) * i) / 4, fy + ((ty - fy) * i) / 4, 1);
+    }
+    release(el, tx, ty, false);
+    await frame();
+  };
+
+  // Text typed into the focused element: the editing command a keyboard's text input runs, which fires beforeinput and input as a user's typing does.
+  window.__owrType = async (text) => {
+    const el = activeDeep();
+    if (!document.execCommand('insertText', false, text) && (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) {
+      const proto = el instanceof HTMLInputElement ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype;
+      const start = el.selectionStart ?? el.value.length;
+      const end = el.selectionEnd ?? start;
+      Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, el.value.slice(0, start) + text + el.value.slice(end));
+      el.setSelectionRange(start + text.length, start + text.length);
+      el.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true, data: text, inputType: 'insertText' }));
+    }
+    await frame();
+  };
+
+  const CODES = { Enter: 'Enter', Tab: 'Tab', Escape: 'Escape', Backspace: 'Backspace', Delete: 'Delete', ArrowLeft: 'ArrowLeft', ArrowRight: 'ArrowRight', ArrowUp: 'ArrowUp', ArrowDown: 'ArrowDown', Home: 'Home', End: 'End', ' ': 'Space' };
+
+  function focusables() {
+    return Array.from(document.querySelectorAll(FOCUSABLE)).filter((e) => !e.disabled && e.tabIndex >= 0 && e.getClientRects().length > 0);
+  }
+
+  // A key press: keydown, then the default actions a page's controls take when nothing cancelled it, then keyup.
+  window.__owrPress = async (key, mods) => {
+    const el = activeDeep();
+    const m = new Set(mods);
+    const init = {
+      key, code: CODES[key] || (key.length === 1 ? 'Key' + key.toUpperCase() : key), bubbles: true, cancelable: true, composed: true, view: window,
+      ctrlKey: m.has('Control'), shiftKey: m.has('Shift'), altKey: m.has('Alt'), metaKey: m.has('Meta'),
+    };
+    const down = new KeyboardEvent('keydown', init);
+    el.dispatchEvent(down);
+    if (!down.defaultPrevented) defaultAction(el, key, m);
+    el.dispatchEvent(new KeyboardEvent('keyup', init));
+    await frame();
+  };
+
+  function defaultAction(el, key, m) {
+    const text = el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement;
+    const editable = text || el.isContentEditable;
+    if (m.has('Control') || m.has('Meta')) {
+      if (editable && key === 'z') document.execCommand(m.has('Shift') ? 'redo' : 'undo');
+      else if (editable && key === 'y') document.execCommand('redo');
+      return;
+    }
+    switch (key) {
+      case 'Enter':
+        if (el instanceof HTMLTextAreaElement || (el.isContentEditable && !text)) document.execCommand('insertParagraph');
+        else if (el instanceof HTMLInputElement && el.form && !['checkbox', 'radio', 'button', 'submit', 'reset'].includes(el.type)) {
+          const submit = el.form.querySelector('button[type=submit],button:not([type]),input[type=submit]');
+          if (submit) submit.click(); else if (el.form.querySelectorAll('input:not([type=hidden])').length === 1) el.form.requestSubmit();
+        } else if (el instanceof HTMLButtonElement || el instanceof HTMLAnchorElement || (el instanceof HTMLInputElement && ['button', 'submit', 'reset', 'checkbox', 'radio'].includes(el.type))) el.click();
+        break;
+      case ' ':
+        if (el instanceof HTMLButtonElement || (el instanceof HTMLInputElement && ['button', 'submit', 'reset', 'checkbox', 'radio'].includes(el.type))) el.click();
+        else if (editable) document.execCommand('insertText', false, ' ');
+        break;
+      case 'Backspace': if (editable) document.execCommand('delete'); break;
+      case 'Delete': if (editable) document.execCommand('forwardDelete'); break;
+      case 'ArrowLeft': case 'ArrowRight': case 'Home': case 'End':
+        if (editable) {
+          const sel = getSelection();
+          const unit = key === 'Home' || key === 'End' ? 'lineboundary' : 'character';
+          sel.modify(m.has('Shift') ? 'extend' : 'move', key === 'ArrowLeft' || key === 'Home' ? 'backward' : 'forward', unit);
+        }
+        break;
+      case 'Tab': {
+        const list = focusables();
+        const at = list.indexOf(el);
+        const next = list[(at + (m.has('Shift') ? list.length - 1 : 1)) % list.length];
+        if (next) next.focus();
+        break;
+      }
+      default: break;
+    }
+  }
+})();

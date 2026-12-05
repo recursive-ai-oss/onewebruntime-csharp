@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The window component of the Material sample for the browser: the same Shell source and markup the OneApp window mounts, compiled into its own assembly
+       because OneUI's markup compiler matches a template to a component by name within one assembly (every sample's component is called Shell). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-browser</TargetFramework>
+    <RootNamespace>MaterialApp</RootNamespace>
+    <AssemblyName>MaterialApp.Shell</AssemblyName>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsAotCompatible>true</IsAotCompatible>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <OneUIMarkupGlob>false</OneUIMarkupGlob>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../samples/MaterialApp.Elements/MaterialApp.Elements.csproj" />
+    <ProjectReference Include="../../../src/RecursiveAI.OneWebRuntime.Browser/RecursiveAI.OneWebRuntime.Browser.csproj" />
+    <PackageReference Include="RecursiveAI.OneUI" />
+    <Compile Include="../../../samples/MaterialApp/Shell.cs" Link="Shell.cs" />
+    <AdditionalFiles Include="../../../samples/MaterialApp/Shell.html;../../../samples/MaterialApp/Shell.css" />
+  </ItemGroup>
+</Project>

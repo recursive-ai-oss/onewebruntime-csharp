@@ -26,6 +26,12 @@ public sealed class ExtractWebAssets : Microsoft.Build.Utilities.Task
     [Required]
     public string OutputDirectory { get; set; } = "";
 
+    /// <summary>
+    /// True when the app's <c>JsPackageBasePath</c> is relative: <c>importmap.js</c> then resolves the map's URLs against the document's base URL when it
+    /// runs, so the app works under any path it is served from. False keeps the absolute URLs the build wrote.
+    /// </summary>
+    public bool RelativeBase { get; set; }
+
     /// <summary>The files written, each with <c>RelativePath</c> metadata (forward slashes, relative to the output folder).</summary>
     [Output]
     public ITaskItem[] Files { get; set; } = [];
@@ -91,7 +97,18 @@ public sealed class ExtractWebAssets : Microsoft.Build.Utilities.Task
             string script = importMapPath + "importmap.js";
             string target = Path.Combine(root, script);
             // The map is JSON, which is a JavaScript expression; it is written as the script's text, so no escaping is involved.
-            File.WriteAllText(target, "(function () {\n  var s = document.createElement('script');\n  s.type = 'importmap';\n  s.textContent = JSON.stringify(" + importMapText.Trim() + ");\n  document.head.appendChild(s);\n})();\n", new UTF8Encoding(false));
+            string map = importMapText.Trim();
+            string body = RelativeBase
+                ? "(function () {\n  var map = " + map + ";\n  // The build wrote absolute URLs under '/" + importMapPath + "'; they become URLs under the same folder next to the document (HTML 8.1.5 document base URL).\n"
+                    + "  var root = '/" + importMapPath + "';\n  var base = new URL('" + importMapPath + "', document.baseURI).href;\n"
+                    + "  function fix(u) { return u.indexOf(root) === 0 ? base + u.slice(root.length) : u; }\n"
+                    + "  function fixAll(o) { var r = {}; Object.keys(o).forEach(function (k) { r[fix(k)] = fix(o[k]); }); return r; }\n"
+                    + "  var out = {};\n  if (map.imports) { var im = {}; Object.keys(map.imports).forEach(function (k) { im[k] = fix(map.imports[k]); }); out.imports = im; }\n"
+                    + "  if (map.scopes) { var sc = {}; Object.keys(map.scopes).forEach(function (k) { sc[fix(k)] = fixAll(map.scopes[k]); }); out.scopes = sc; }\n"
+                    + "  if (map.integrity) { out.integrity = map.integrity; }\n"
+                    + "  var s = document.createElement('script');\n  s.type = 'importmap';\n  s.textContent = JSON.stringify(out);\n  document.head.appendChild(s);\n})();\n"
+                : "(function () {\n  var s = document.createElement('script');\n  s.type = 'importmap';\n  s.textContent = JSON.stringify(" + importMapText.Trim() + ");\n  document.head.appendChild(s);\n})();\n";
+            File.WriteAllText(target, body, new UTF8Encoding(false));
             files.Add(Item(target, script));
         }
         Files = [.. files];

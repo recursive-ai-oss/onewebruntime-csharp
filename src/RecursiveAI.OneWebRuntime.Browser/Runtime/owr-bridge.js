@@ -33,8 +33,16 @@ export function tagName(o) {
 }
 
 // A DOMException thrown by the page reaches C# as an error whose message names it, which the C# side turns into a DomException (DOM §2.1).
+// Any other Error keeps its name, message and the page's stack text (owr-err:<name>:<message length>:<message><stack>), so C# can map TypeError and
+// RangeError to their .NET exceptions and a failure awaited from C# shows the page's frames beside the .NET ones.
 function convert(e) {
-  return e instanceof DOMException ? new Error('owr-dom:' + e.name + ':' + e.code + ':' + e.message) : e;
+  if (e instanceof Error && String(e.message).startsWith('owr-')) return e;
+  if (e instanceof DOMException) return new Error('owr-dom:' + e.name + ':' + e.code + ':' + e.message);
+  if (e instanceof Error) {
+    const m = String(e.message);
+    return new Error('owr-err:' + e.name + ':' + m.length + ':' + m + '\n' + String(e.stack ?? ''));
+  }
+  return e;
 }
 const guard = (f) => (...a) => { try { return f(...a); } catch (e) { throw convert(e); } };
 const guardAsync = (f) => async (...a) => { try { return await f(...a); } catch (e) { throw convert(e); } };
@@ -68,20 +76,10 @@ export async function callAsync(f, a) { return await f(...a); }
 export async function asTask(p) { return await p; }
 export function call(f, a) { return f(...a); }
 
-// A page function that calls back into C# with the id the C# side gave it.
-// Only two arguments cross (events, observer records and animation frames need no more). The dispatcher takes objects, so a number, string or
-// boolean travels in a one-property wrapper and its kind (0 object or null, 1 number, 2 string, 3 boolean) travels in the low bits of the id.
-function kind(x) {
-  switch (typeof x) {
-    case 'number': return 1;
-    case 'string': return 2;
-    case 'boolean': return 3;
-    default: return 0;
-  }
-}
-function box(x) { return kind(x) === 0 ? (x ?? null) : { v: x }; }
+// A page function that calls back into C# with the id the C# side gave it. All its arguments cross, as one array, and the C# result comes back
+// as the function's result (a promise when C# returned a task).
 export function makeFunction(id) {
-  return (a0, a1) => dispatcher((id << 4) | kind(a0) | (kind(a1) << 2), box(a0), box(a1));
+  return (...a) => dispatcher(id, a);
 }
 
 // This module is loaded from a data: URL, so a path specifier would resolve against that; make it absolute against the page first.
@@ -116,6 +114,14 @@ export function addScript(source, isModule, isUrl) {
     }
   });
 }
+
+// The bytes a typed array, DataView or ArrayBuffer covers, as a plain array of numbers (a copy).
+export function bytesOf(v) {
+  return Array.from(ArrayBuffer.isView(v) ? new Uint8Array(v.buffer, v.byteOffset, v.byteLength) : new Uint8Array(v));
+}
+
+// Runs a classic script in the page's global scope and returns its completion value as text (indirect eval, ECMA-262 19.2.1.1: global scope, sloppy mode).
+export const evaluate = (source) => { try { return String((0, eval)(source)); } catch (e) { throw convert(e); } };
 
 // Settles after the page's microtasks and the next task, which is when a framework's scheduled update has happened.
 export function whenSettled() { return new Promise((r) => setTimeout(r, 0)); }

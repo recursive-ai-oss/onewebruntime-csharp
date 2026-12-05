@@ -3,6 +3,11 @@
        from their declarations. The proxies live in a library because OneUI's markup compiler reads typed elements from referenced assemblies, not from
        code another generator writes into the same project. -->
   <PropertyGroup>
+    <!-- Built for both backends: the same npm step and generated proxies, compiled against the engine for a OneApp window and against the browser package for the browser tests. -->
+    <TargetFramework></TargetFramework>
+    <TargetFrameworks>net10.0;net10.0-browser</TargetFrameworks>
+    <!-- The browser tests serve the app's own files as plain files; see OwrExportAppAssets in the build package. -->
+    <OwrExportAppAssets Condition="'$(TargetFramework)' == 'net10.0-browser'">true</OwrExportAppAssets>
     <RootNamespace>ShoelaceApp</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
     <IsAotCompatible>true</IsAotCompatible>
@@ -24,7 +29,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime/RecursiveAI.OneWebRuntime.csproj" />
+    <ProjectReference Include="../Driver/OneWebRuntime.CorpusDriver.csproj" />
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime/RecursiveAI.OneWebRuntime.csproj" Condition="'$(TargetFramework)' == 'net10.0'" />
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.Browser/RecursiveAI.OneWebRuntime.Browser.csproj" Condition="'$(TargetFramework)' == 'net10.0-browser'" />
     <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.Build/RecursiveAI.OneWebRuntime.Build.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.Generators/RecursiveAI.OneWebRuntime.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>

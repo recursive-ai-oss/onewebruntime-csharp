@@ -20,7 +20,7 @@ public partial class ImageBitmapRenderingContext : RecursiveAI.OneWebRuntime.Pla
 
     /// <summary>The IDL attribute <c>canvas</c> (read-only).</summary>
     public virtual partial RecursiveAI.OneWebRuntime.Union<HTMLCanvasElement, OffscreenCanvas> Canvas { get; }
-    public virtual partial RecursiveAI.OneWebRuntime.Union<HTMLCanvasElement, OffscreenCanvas> Canvas => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ImageBitmapRenderingContext.Canvas");
+    public virtual partial RecursiveAI.OneWebRuntime.Union<HTMLCanvasElement, OffscreenCanvas> Canvas => global::RecursiveAI.OneWebRuntime.Js.ToUnion<HTMLCanvasElement, OffscreenCanvas>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "canvas"))!.Value;
 
     /// <summary>The IDL operation <c>transferFromImageBitmap</c>.</summary>
     public virtual partial void TransferFromImageBitmap(ImageBitmap? bitmap);

@@ -8,6 +8,11 @@ The host (tests/BrowserTests) is a browser-wasm app. This script serves its publ
   run.py --app <publish>/wwwroot --assets <obj>/BrowserTests.Elements/<config>/owr-npm/assets.zip \
          (--chrome <chrome> --driver <chromedriver> | --fetched "<fetch-chrome.sh output>") --out <work dir> [--timeout 180] [--no-sandbox]
 
+With --corpus-obj <artifacts obj folder> the corpus entries run too: for each entry the script serves that sample's npm modules at /_npm/ and its own
+files at /app/ (from the sample's Elements library build: owr-npm/assets.zip and owr-npm/app-assets), lists the entry's shared tests with
+?sample=<key>, and runs each in a fresh page (?sample=<key>&test=<n>) with the viewport the native window has. --samples a,b limits the entries;
+--only-corpus skips the platform tests.
+
 Only the Python standard library is used. Exit code 0 when every test passed and the page reported no error.
 """
 import argparse
@@ -21,6 +26,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.parse
 import urllib.request
 import zipfile
 
@@ -72,6 +78,46 @@ def stage_site(app, assets, out):
     return site
 
 
+# The corpus entries: the Elements library whose build output the entry is served from, and the viewport of the native window it replaces.
+CORPUS = {
+    "react": ("ReactApp.Elements", 720, 1500),
+    "vue": ("VueApp.Elements", 720, 1700),
+    "svelte": ("SvelteApp.Elements", 720, 1500),
+    "solid": ("SolidApp.Elements", 720, 1500),
+    "router": ("RouterApp.Elements", 720, 1500),
+    "shoelace": ("ShoelaceApp.Elements", 900, 1500),
+    "material": ("MaterialApp.Elements", 900, 1100),
+    "chart": ("ChartApp.Elements", 720, 1500),
+    "d3": ("D3App.Elements", 720, 840),
+    "utilities": ("UtilitiesApp.Elements", 720, 900),
+    "editor": ("EditorApp.Elements", 800, 760),
+}
+
+
+def stage_corpus(obj, key, out):
+    """Unpacks the sample's npm archive under <out>/corpus/<key>/ and returns (the folder holding _npm/, the folder holding app/)."""
+    project = CORPUS[key][0]
+    base = None
+    for config in ("release", "debug"):
+        candidate = os.path.join(obj, project, config + "_net10.0-browser", "owr-npm")
+        if os.path.exists(os.path.join(candidate, "assets.zip")):
+            base = candidate
+            break
+    if base is None:
+        raise SystemExit("no browser build of %s under %s (build samples/%s for net10.0-browser first)" % (project, obj, project.replace(".", "/")))
+    root = os.path.join(out, "corpus", key)
+    if os.path.isdir(root):
+        shutil.rmtree(root)
+    os.makedirs(root)
+    safe_extract(os.path.join(base, "assets.zip"), root)
+    with open(os.path.join(root, "_npm", "importmap.json"), encoding="utf-8") as f:
+        importmap = f.read()
+    # The page loads this classic script before its first module script; an import map cannot be loaded from a file, only written into the page.
+    with open(os.path.join(root, "_npm", "importmap.js"), "w", encoding="utf-8") as f:
+        f.write("(function () { var s = document.createElement('script'); s.type = 'importmap'; s.textContent = JSON.stringify(" + importmap.strip() + "); document.head.appendChild(s); })();\n")
+    return root, os.path.join(base, "app-assets")
+
+
 def free_port():
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
@@ -79,10 +125,22 @@ def free_port():
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
+    # URL prefix -> folder, for the corpus entry being run (the sample's /_npm/ and /app/).
+    overrides = {}
+
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, ".wasm": "application/wasm", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json"}
 
     def log_message(self, fmt, *args):
         pass
+
+    def translate_path(self, path):
+        clean = urllib.parse.urlsplit(path).path
+        for prefix, directory in self.overrides.items():
+            if clean.startswith(prefix):
+                root = os.path.realpath(directory)
+                target = os.path.realpath(os.path.join(root, urllib.parse.unquote(clean[len(prefix):])))
+                return target if target == root or target.startswith(root + os.sep) else os.path.join(root, "forbidden")
+        return super().translate_path(path)
 
 
 class Driver:
@@ -100,6 +158,70 @@ class Driver:
         return self.call(method, "/session/" + self.session + path, body)
 
 
+def run_page(d, url, timeout):
+    """Opens a page and returns (the results the page published or None, the page's errors and severe log entries)."""
+    d.sess("POST", "/url", {"url": url})
+    results = None
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        results = d.sess("POST", "/execute/sync", {"script": "return window.__owrResults || null;", "args": []})
+        if results:
+            break
+        time.sleep(0.25)
+    errors = d.sess("POST", "/execute/sync", {"script": "return window.__owrErrors || [];", "args": []}) or []
+    try:
+        logs = d.sess("POST", "/se/log", {"type": "browser"}) or []
+    except Exception:
+        logs = []
+    severe = [e["message"] for e in logs if e.get("level") == "SEVERE" and "favicon" not in e.get("message", "")]
+    return (json.loads(results) if results else None), errors + severe
+
+
+def run_corpus(d, handler, args, site, base_url):
+    """Runs every corpus entry's shared tests, each in a fresh page. Returns True when any failed or any page reported an error."""
+    keys = [k for k in (args.samples.split(",") if args.samples else CORPUS) if k]
+    failed = False
+    summary = {}
+    for key in keys:
+        if key not in CORPUS:
+            raise SystemExit("unknown corpus entry: " + key)
+        npm_root, app_assets = stage_corpus(args.corpus_obj, key, args.out)
+        handler.overrides = {"/_npm/": os.path.join(npm_root, "_npm"), "/app/": os.path.join(app_assets, "app")}
+        width, height = CORPUS[key][1], CORPUS[key][2]
+        d.sess("POST", "/goog/cdp/execute", {"cmd": "Emulation.setDeviceMetricsOverride", "params": {"width": width, "height": height, "deviceScaleFactor": 1, "mobile": False}})
+        listed, errors = run_page(d, base_url + "?sample=" + key, args.timeout)
+        if not listed:
+            print("FAIL %s: the entry did not list its tests in %d s" % (key, args.timeout))
+            for e in errors:
+                print("  page error:", e)
+            failed = True
+            continue
+        for entry in listed:
+            index = entry["name"].split(" ", 1)[0]
+            outcome, page_errors = run_page(d, base_url + "?sample=%s&test=%s" % (key, index), args.timeout)
+            if not outcome:
+                print("TIMEOUT %s" % entry["name"])
+                for e in page_errors:
+                    print("  page error:", e)
+                failed = True
+                continue
+            for t in outcome:
+                ok = t["outcome"] == "pass" and not page_errors
+                print("%-4s %s" % ("PASS" if ok else "FAIL", t["name"]))
+                if t["outcome"] != "pass":
+                    for line in t["message"].splitlines()[:14]:
+                        print("       " + line)
+                for e in page_errors:
+                    print("       page error:", e)
+                summary[t["name"]] = "pass" if ok else "fail"
+                failed = failed or not ok
+    handler.overrides = {}
+    with open(os.path.join(args.out, "corpus-results.json"), "w") as f:
+        json.dump(summary, f, indent=1)
+    print("corpus: %d passed, %d failed" % (sum(1 for v in summary.values() if v == "pass"), sum(1 for v in summary.values() if v != "pass")))
+    return failed
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--app", required=True)
@@ -110,6 +232,9 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--timeout", type=int, default=180)
     ap.add_argument("--no-sandbox", action="store_true")
+    ap.add_argument("--corpus-obj", help="the artifacts obj folder holding the corpus Elements libraries' browser builds; runs the corpus entries")
+    ap.add_argument("--samples", help="comma separated corpus entries to run (default all)")
+    ap.add_argument("--only-corpus", action="store_true", help="skip the platform tests")
     args = ap.parse_args()
     if args.fetched:
         args.chrome, args.driver = args.fetched.split()
@@ -145,6 +270,11 @@ def main():
         created = d.call("POST", "/session", caps)
         d.session = created["sessionId"]
         d.sess("POST", "/goog/cdp/execute", {"cmd": "Page.addScriptToEvaluateOnNewDocument", "params": {"source": HOOK}})
+        corpus_failed = False
+        if args.corpus_obj:
+            corpus_failed = run_corpus(d, Quiet, args, site, url)
+            if args.only_corpus:
+                return 1 if corpus_failed else 0
         d.sess("POST", "/url", {"url": url})
         results = None
         deadline = time.time() + args.timeout
@@ -178,7 +308,7 @@ def main():
             print("page error:", e)
         with open(os.path.join(args.out, "results.json"), "w") as f:
             json.dump({"tests": tests, "errors": errors + severe}, f, indent=1)
-        failed = passed != len(tests) or bool(errors) or bool(severe)
+        failed = passed != len(tests) or bool(errors) or bool(severe) or corpus_failed
         return 1 if failed else 0
     finally:
         try:
