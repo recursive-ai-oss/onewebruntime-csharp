@@ -15,30 +15,32 @@ internal static class KeyframeAnimationOptionsJs
         Conv.CheckDictionary(a, v);
         var m0 = Conv.Member(a, v, "delay");
         var m1 = Conv.Member(a, v, "direction");
-        var m2 = Conv.Member(a, v, "easing");
-        var m3 = Conv.Member(a, v, "endDelay");
-        var m4 = Conv.Member(a, v, "fill");
-        var m5 = Conv.Member(a, v, "iterationStart");
-        var m6 = Conv.Member(a, v, "iterations");
-        var m7 = Conv.Member(a, v, "playbackRate");
-        var m8 = Conv.Member(a, v, "composite");
-        var m9 = Conv.Member(a, v, "pseudoElement");
-        var m10 = Conv.Member(a, v, "id");
-        var m11 = Conv.Member(a, v, "timeline");
+        var m2 = Conv.Member(a, v, "duration");
+        var m3 = Conv.Member(a, v, "easing");
+        var m4 = Conv.Member(a, v, "endDelay");
+        var m5 = Conv.Member(a, v, "fill");
+        var m6 = Conv.Member(a, v, "iterationStart");
+        var m7 = Conv.Member(a, v, "iterations");
+        var m8 = Conv.Member(a, v, "playbackRate");
+        var m9 = Conv.Member(a, v, "composite");
+        var m10 = Conv.Member(a, v, "pseudoElement");
+        var m11 = Conv.Member(a, v, "id");
+        var m12 = Conv.Member(a, v, "timeline");
         return new KeyframeAnimationOptions
         {
             Delay = m0.IsUndefined ? default(double?) : (double?)Conv.Double(a.Sub("delay"), m0),
             Direction = m1.IsUndefined ? PlaybackDirection.Normal : Conv.Enum<PlaybackDirection>(a.Sub("direction"), m1, PlaybackDirectionExtensions.TryParse, "PlaybackDirection"),
-            Easing = m2.IsUndefined ? "linear" : Conv.DomString(a.Sub("easing"), m2),
-            EndDelay = m3.IsUndefined ? default(double?) : (double?)Conv.Double(a.Sub("endDelay"), m3),
-            Fill = m4.IsUndefined ? FillMode.Auto : Conv.Enum<FillMode>(a.Sub("fill"), m4, FillModeExtensions.TryParse, "FillMode"),
-            IterationStart = m5.IsUndefined ? (double)0.0 : Conv.Double(a.Sub("iterationStart"), m5),
-            Iterations = m6.IsUndefined ? (double)1.0 : Conv.UnrestrictedDouble(a.Sub("iterations"), m6),
-            PlaybackRate = m7.IsUndefined ? (double)1.0 : Conv.Double(a.Sub("playbackRate"), m7),
-            Composite = m8.IsUndefined ? CompositeOperation.Replace : Conv.Enum<CompositeOperation>(a.Sub("composite"), m8, CompositeOperationExtensions.TryParse, "CompositeOperation"),
-            PseudoElement = m9.IsUndefined ? null : (m9.IsNullish ? default(string?) : (string?)Conv.DomString(a.Sub("pseudoElement"), m9)),
-            Id = m10.IsUndefined ? "" : Conv.DomString(a.Sub("id"), m10),
-            Timeline = m11.IsUndefined ? default(AnimationTimeline?) : (m11.IsNullish ? default(AnimationTimeline?) : (AnimationTimeline?)Conv.Interface<AnimationTimeline>(a.Sub("timeline"), m11, AnimationTimelineJs.Brand)),
+            Duration = m2.IsUndefined ? new RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue, string>("auto") : JsUnions.U5(a.Sub("duration"), m2),
+            Easing = m3.IsUndefined ? "linear" : Conv.DomString(a.Sub("easing"), m3),
+            EndDelay = m4.IsUndefined ? default(double?) : (double?)Conv.Double(a.Sub("endDelay"), m4),
+            Fill = m5.IsUndefined ? FillMode.Auto : Conv.Enum<FillMode>(a.Sub("fill"), m5, FillModeExtensions.TryParse, "FillMode"),
+            IterationStart = m6.IsUndefined ? (double)0.0 : Conv.Double(a.Sub("iterationStart"), m6),
+            Iterations = m7.IsUndefined ? (double)1.0 : Conv.UnrestrictedDouble(a.Sub("iterations"), m7),
+            PlaybackRate = m8.IsUndefined ? (double)1.0 : Conv.Double(a.Sub("playbackRate"), m8),
+            Composite = m9.IsUndefined ? CompositeOperation.Replace : Conv.Enum<CompositeOperation>(a.Sub("composite"), m9, CompositeOperationExtensions.TryParse, "CompositeOperation"),
+            PseudoElement = m10.IsUndefined ? null : (m10.IsNullish ? default(string?) : (string?)Conv.DomString(a.Sub("pseudoElement"), m10)),
+            Id = m11.IsUndefined ? "" : Conv.DomString(a.Sub("id"), m11),
+            Timeline = m12.IsUndefined ? default(AnimationTimeline?) : (m12.IsNullish ? default(AnimationTimeline?) : (AnimationTimeline?)Conv.Interface<AnimationTimeline>(a.Sub("timeline"), m12, AnimationTimelineJs.Brand)),
         };
     }
 
@@ -50,6 +52,7 @@ internal static class KeyframeAnimationOptionsJs
             realm.Js.DefineData(obj, "delay", Out.Number(m0));
         }
         realm.Js.DefineData(obj, "direction", Out.Str(PlaybackDirectionExtensions.ToIdlString(value.Direction)));
+        realm.Js.DefineData(obj, "duration", JsUnions.O5(realm, value.Duration));
         realm.Js.DefineData(obj, "easing", Out.Str(value.Easing));
         if (value.EndDelay is { } m1)
         {

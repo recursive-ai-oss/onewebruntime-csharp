@@ -10,7 +10,98 @@ namespace RecursiveAI.OneWebRuntime.Cssom;
 
 internal static class JsUnions
 {
-    internal static RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Element, global::RecursiveAI.OneWebRuntime.Dom.ProcessingInstruction> U1(in Arg a, JsValue v)
+    internal static RecursiveAI.OneWebRuntime.Union<CSSColorValue, CSSStyleValue> U1(in Arg a, JsValue v)
+    {
+        switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Interface, CSSColorValueJs.Brand, false), new TypeTest(TypeKind.Interface, CSSStyleValueJs.Brand, false)))
+        {
+            case 0: return new RecursiveAI.OneWebRuntime.Union<CSSColorValue, CSSStyleValue>((CSSColorValue)Conv.Interface<CSSColorValue>(a, v, CSSColorValueJs.Brand));
+            case 1: return new RecursiveAI.OneWebRuntime.Union<CSSColorValue, CSSStyleValue>((CSSStyleValue)Conv.Interface<CSSStyleValue>(a, v, CSSStyleValueJs.Brand));
+            default: throw a.Fail("one of: CSSColorValue, CSSStyleValue", v);
+        }
+    }
+
+    internal static JsValue O1(WebRealm realm, RecursiveAI.OneWebRuntime.Union<CSSColorValue, CSSStyleValue> u)
+    {
+        if (u.Is1) { return Out.Platform(realm, u.As1()); }
+        if (u.Is2) { return Out.Platform(realm, u.As2()); }
+        return JsValue.Undefined;
+    }
+
+    internal static RecursiveAI.OneWebRuntime.Union<string, CSSKeywordValue> U2(in Arg a, JsValue v)
+    {
+        switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.String, null, false), new TypeTest(TypeKind.Interface, CSSKeywordValueJs.Brand, false)))
+        {
+            case 0: return new RecursiveAI.OneWebRuntime.Union<string, CSSKeywordValue>((string)Conv.DomString(a, v));
+            case 1: return new RecursiveAI.OneWebRuntime.Union<string, CSSKeywordValue>((CSSKeywordValue)Conv.Interface<CSSKeywordValue>(a, v, CSSKeywordValueJs.Brand));
+            default: throw a.Fail("one of: DOMString, CSSKeywordValue", v);
+        }
+    }
+
+    internal static JsValue O2(WebRealm realm, RecursiveAI.OneWebRuntime.Union<string, CSSKeywordValue> u)
+    {
+        if (u.Is1) { return Out.Str(u.As1()); }
+        if (u.Is2) { return Out.Platform(realm, u.As2()); }
+        return JsValue.Undefined;
+    }
+
+    internal static RecursiveAI.OneWebRuntime.Union<double, CSSNumericValue, string, CSSKeywordValue> U3(in Arg a, JsValue v)
+    {
+        switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Numeric, null, false), new TypeTest(TypeKind.Interface, CSSNumericValueJs.Brand, false), new TypeTest(TypeKind.String, null, false), new TypeTest(TypeKind.Interface, CSSKeywordValueJs.Brand, false)))
+        {
+            case 0: return new RecursiveAI.OneWebRuntime.Union<double, CSSNumericValue, string, CSSKeywordValue>((double)Conv.Double(a, v));
+            case 1: return new RecursiveAI.OneWebRuntime.Union<double, CSSNumericValue, string, CSSKeywordValue>((CSSNumericValue)Conv.Interface<CSSNumericValue>(a, v, CSSNumericValueJs.Brand));
+            case 2: return new RecursiveAI.OneWebRuntime.Union<double, CSSNumericValue, string, CSSKeywordValue>((string)Conv.DomString(a, v));
+            case 3: return new RecursiveAI.OneWebRuntime.Union<double, CSSNumericValue, string, CSSKeywordValue>((CSSKeywordValue)Conv.Interface<CSSKeywordValue>(a, v, CSSKeywordValueJs.Brand));
+            default: throw a.Fail("one of: double, CSSNumericValue, DOMString, CSSKeywordValue", v);
+        }
+    }
+
+    internal static JsValue O3(WebRealm realm, RecursiveAI.OneWebRuntime.Union<double, CSSNumericValue, string, CSSKeywordValue> u)
+    {
+        if (u.Is1) { return Out.Number(u.As1()); }
+        if (u.Is2) { return Out.Platform(realm, u.As2()); }
+        if (u.Is3) { return Out.Str(u.As3()); }
+        if (u.Is4) { return Out.Platform(realm, u.As4()); }
+        return JsValue.Undefined;
+    }
+
+    internal static RecursiveAI.OneWebRuntime.Union<double, CSSNumericValue> U4(in Arg a, JsValue v)
+    {
+        switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Numeric, null, false), new TypeTest(TypeKind.Interface, CSSNumericValueJs.Brand, false)))
+        {
+            case 0: return new RecursiveAI.OneWebRuntime.Union<double, CSSNumericValue>((double)Conv.Double(a, v));
+            case 1: return new RecursiveAI.OneWebRuntime.Union<double, CSSNumericValue>((CSSNumericValue)Conv.Interface<CSSNumericValue>(a, v, CSSNumericValueJs.Brand));
+            default: throw a.Fail("one of: double, CSSNumericValue", v);
+        }
+    }
+
+    internal static JsValue O4(WebRealm realm, RecursiveAI.OneWebRuntime.Union<double, CSSNumericValue> u)
+    {
+        if (u.Is1) { return Out.Number(u.As1()); }
+        if (u.Is2) { return Out.Platform(realm, u.As2()); }
+        return JsValue.Undefined;
+    }
+
+    internal static RecursiveAI.OneWebRuntime.Union<CSSNumericValue, string, CSSKeywordValue> U5(in Arg a, JsValue v)
+    {
+        switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Interface, CSSNumericValueJs.Brand, false), new TypeTest(TypeKind.String, null, false), new TypeTest(TypeKind.Interface, CSSKeywordValueJs.Brand, false)))
+        {
+            case 0: return new RecursiveAI.OneWebRuntime.Union<CSSNumericValue, string, CSSKeywordValue>((CSSNumericValue)Conv.Interface<CSSNumericValue>(a, v, CSSNumericValueJs.Brand));
+            case 1: return new RecursiveAI.OneWebRuntime.Union<CSSNumericValue, string, CSSKeywordValue>((string)Conv.DomString(a, v));
+            case 2: return new RecursiveAI.OneWebRuntime.Union<CSSNumericValue, string, CSSKeywordValue>((CSSKeywordValue)Conv.Interface<CSSKeywordValue>(a, v, CSSKeywordValueJs.Brand));
+            default: throw a.Fail("one of: CSSNumericValue, DOMString, CSSKeywordValue", v);
+        }
+    }
+
+    internal static JsValue O5(WebRealm realm, RecursiveAI.OneWebRuntime.Union<CSSNumericValue, string, CSSKeywordValue> u)
+    {
+        if (u.Is1) { return Out.Platform(realm, u.As1()); }
+        if (u.Is2) { return Out.Str(u.As2()); }
+        if (u.Is3) { return Out.Platform(realm, u.As3()); }
+        return JsValue.Undefined;
+    }
+
+    internal static RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Element, global::RecursiveAI.OneWebRuntime.Dom.ProcessingInstruction> U6(in Arg a, JsValue v)
     {
         switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Interface, global::RecursiveAI.OneWebRuntime.Dom.ElementJs.Brand, false), new TypeTest(TypeKind.Interface, global::RecursiveAI.OneWebRuntime.Dom.ProcessingInstructionJs.Brand, false)))
         {
@@ -20,14 +111,48 @@ internal static class JsUnions
         }
     }
 
-    internal static JsValue O1(WebRealm realm, RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Element, global::RecursiveAI.OneWebRuntime.Dom.ProcessingInstruction> u)
+    internal static JsValue O6(WebRealm realm, RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Element, global::RecursiveAI.OneWebRuntime.Dom.ProcessingInstruction> u)
     {
         if (u.Is1) { return Out.Platform(realm, u.As1()); }
         if (u.Is2) { return Out.Platform(realm, u.As2()); }
         return JsValue.Undefined;
     }
 
-    internal static RecursiveAI.OneWebRuntime.Union<MediaList, string> U2(in Arg a, JsValue v)
+    internal static RecursiveAI.OneWebRuntime.Union<string, CSSVariableReferenceValue> U7(in Arg a, JsValue v)
+    {
+        switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.String, null, false), new TypeTest(TypeKind.Interface, CSSVariableReferenceValueJs.Brand, false)))
+        {
+            case 0: return new RecursiveAI.OneWebRuntime.Union<string, CSSVariableReferenceValue>((string)Conv.UsvString(a, v));
+            case 1: return new RecursiveAI.OneWebRuntime.Union<string, CSSVariableReferenceValue>((CSSVariableReferenceValue)Conv.Interface<CSSVariableReferenceValue>(a, v, CSSVariableReferenceValueJs.Brand));
+            default: throw a.Fail("one of: USVString, CSSVariableReferenceValue", v);
+        }
+    }
+
+    internal static JsValue O7(WebRealm realm, RecursiveAI.OneWebRuntime.Union<string, CSSVariableReferenceValue> u)
+    {
+        if (u.Is1) { return Out.Str(u.As1()); }
+        if (u.Is2) { return Out.Platform(realm, u.As2()); }
+        return JsValue.Undefined;
+    }
+
+    internal static RecursiveAI.OneWebRuntime.Union<CSSStyleValue, string> U8(in Arg a, JsValue v)
+    {
+        switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Interface, CSSStyleValueJs.Brand, false), new TypeTest(TypeKind.String, null, false)))
+        {
+            case 0: return new RecursiveAI.OneWebRuntime.Union<CSSStyleValue, string>((CSSStyleValue)Conv.Interface<CSSStyleValue>(a, v, CSSStyleValueJs.Brand));
+            case 1: return new RecursiveAI.OneWebRuntime.Union<CSSStyleValue, string>((string)Conv.UsvString(a, v));
+            default: throw a.Fail("one of: CSSStyleValue, USVString", v);
+        }
+    }
+
+    internal static JsValue O8(WebRealm realm, RecursiveAI.OneWebRuntime.Union<CSSStyleValue, string> u)
+    {
+        if (u.Is1) { return Out.Platform(realm, u.As1()); }
+        if (u.Is2) { return Out.Str(u.As2()); }
+        return JsValue.Undefined;
+    }
+
+    internal static RecursiveAI.OneWebRuntime.Union<MediaList, string> U9(in Arg a, JsValue v)
     {
         switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Interface, MediaListJs.Brand, false), new TypeTest(TypeKind.String, null, false)))
         {
@@ -37,7 +162,7 @@ internal static class JsUnions
         }
     }
 
-    internal static JsValue O2(WebRealm realm, RecursiveAI.OneWebRuntime.Union<MediaList, string> u)
+    internal static JsValue O9(WebRealm realm, RecursiveAI.OneWebRuntime.Union<MediaList, string> u)
     {
         if (u.Is1) { return Out.Platform(realm, u.As1()); }
         if (u.Is2) { return Out.Str(u.As2()); }

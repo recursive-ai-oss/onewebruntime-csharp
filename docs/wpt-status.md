@@ -120,7 +120,7 @@ Why the rest fails:
 Known reasons: the `event-handler-attributes-*` and `event-handler-all-global-events` files load `/resources/WebIDLParser.js`, which the WPT
 server builds from `resources/webidl2` and the pinned checkout does not contain, so they end in an unhandled rejection; files that need
 child browsing contexts (`compile-event-handler-settings-objects`, `onerroreventhandler`, the frameset files) wait on iframes; css-conditional
-container-query and `@supports` subtests mostly need layout-dependent or animation behaviour; CSS Typed OM factories are absent by design.
+container-query and `@supports` subtests mostly need layout-dependent or animation behaviour; CSS Typed OM is covered in `typed-om.md`.
 Reftests that never clear `reftest-wait` on this host fall into four groups: animation APIs (`getAnimations`, `animate`), view transitions
 (`startViewTransition` is not supported), `canvas.getContext`, and `img` load events (the default image seam never loads an image); iframes
 make up the rest.
