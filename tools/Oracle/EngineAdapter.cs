@@ -6,9 +6,15 @@ using System.Text;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
+using OneRender;
+using OneRender.Image;
+using OneRender.Interaction;
+using OneRender.Painting;
 using RecursiveAI.OneEcma;
 using RecursiveAI.OneHtml;
 using RecursiveAI.OneHtml.Events;
+using DomEvent = RecursiveAI.OneHtml.Events.DomEvent;
+using EventDispatcher = RecursiveAI.OneHtml.Events.EventDispatcher;
 using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneWebRuntime.Host;
 using RecursiveAI.OneWebRuntime.Hosting;
@@ -193,21 +199,140 @@ public sealed class OwrEnginePage : IEnginePage
         return text.IsString ? JsonNode.Parse(text.AsString) : null;
     }
 
-    /// <inheritdoc/>
-    public Task DispatchAsync(MouseInput input, CancellationToken cancellationToken) => throw InputNotReady();
+    // ---- input and captures, through onerender's interactive page over the document ----
+
+    private InteractivePage? _view;
+    private double _inputTime;
+
+    // The page is made on first use, so a trace that only reads script state never pays for style and layout.
+    private InteractivePage View()
+    {
+        if (_view is not null)
+        {
+            return _view;
+        }
+        var options = new HtmlPageOptions(FontProviders.CreateDefault())
+        {
+            ViewportWidth = _spec.Width,
+            ViewportHeight = _spec.Height,
+            DevicePixelRatio = _spec.DevicePixelRatio,
+            BaseUrl = OwrEngineAdapter.Origin + _spec.PathAndQuery,
+            StylesheetBytes = LoadSync,
+        };
+        _view = InteractivePage.Create(_document!, options);
+        return _view;
+    }
+
+    // Style sheets are read while the page is built, which is a synchronous step; the oracle's resolvers answer from memory or disk.
+    private byte[]? LoadSync(string url)
+    {
+        string path = Uri.TryCreate(url, UriKind.Absolute, out Uri? abs) ? abs.PathAndQuery : url;
+        ResourceResponse? r = _spec.Resources.ResolveAsync(path, CancellationToken.None).AsTask().GetAwaiter().GetResult();
+        return r is { Status: < 400 } ? r.Body : null;
+    }
 
     /// <inheritdoc/>
-    public Task DispatchAsync(KeyInput input, CancellationToken cancellationToken) => throw InputNotReady();
+    public Task DispatchAsync(MouseInput input, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        OnLoop(() =>
+        {
+            InteractivePage view = View();
+            PointerAction action = input.Kind switch { MouseKind.Down => PointerAction.Down, MouseKind.Up => PointerAction.Up, _ => PointerAction.Move };
+            // The page does the user agent's side: hover, active, focus on press, scrolling. The events scripts see are delivered below
+            // to the document's own listeners, because the page does not reach listeners on the mutable document.
+            view.HandlePointer(new PointerInput
+            {
+                Action = action,
+                X = input.X,
+                Y = input.Y,
+                Button = input.Button,
+                Buttons = (MouseButtons)input.Buttons,
+                Modifiers = (KeyModifiers)(int)input.Modifiers,
+                Time = _inputTime += 1,
+            });
+            MutableNode target = view.MutableElementFromPoint(input.X, input.Y);
+            if (target.IsNull)
+            {
+                target = _document!.DocumentElement;
+            }
+            string[] types = input.Kind switch
+            {
+                MouseKind.Move => ["pointermove", "mousemove"],
+                MouseKind.Down => ["pointerdown", "mousedown"],
+                _ => input.ClickCount > 0 && input.Button == 0 ? ["pointerup", "mouseup", "click"] : ["pointerup", "mouseup"],
+            };
+            foreach (string type in types)
+            {
+                Deliver(target, type);
+            }
+        });
+        return Task.CompletedTask;
+    }
 
     /// <inheritdoc/>
-    public Task DispatchAsync(WheelInput input, CancellationToken cancellationToken) => throw InputNotReady();
+    public Task DispatchAsync(KeyInput input, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        OnLoop(() =>
+        {
+            InteractivePage view = View();
+            view.HandleKey(new OneRender.Interaction.KeyInput { Down = input.Down, Key = input.Key, Code = input.Code, Modifiers = (KeyModifiers)(int)input.Modifiers });
+            MutableNode target = view.FocusedMutableNode;
+            if (target.IsNull)
+            {
+                target = _document!.DocumentElement.LastChild.IsNull ? _document.DocumentElement : _document.DocumentElement.LastChild;
+            }
+            Deliver(target, input.Down ? "keydown" : "keyup");
+        });
+        return Task.CompletedTask;
+    }
 
     /// <inheritdoc/>
-    public Task<PixelBuffer> CaptureAsync(CancellationToken cancellationToken) =>
-        throw new NotSupportedException("Captures need onerender's image backend over the mutable document, which the page does not use yet.");
+    public Task DispatchAsync(WheelInput input, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        OnLoop(() =>
+        {
+            InteractivePage view = View();
+            view.HandleWheel(new OneRender.Interaction.WheelInput
+            {
+                X = input.X,
+                Y = input.Y,
+                DeltaX = input.DeltaX,
+                DeltaY = input.DeltaY,
+                Modifiers = (KeyModifiers)(int)input.Modifiers,
+                Time = _inputTime += 1,
+            });
+            MutableNode target = view.MutableElementFromPoint(input.X, input.Y);
+            Deliver(target.IsNull ? _document!.DocumentElement : target, "wheel");
+        });
+        return Task.CompletedTask;
+    }
 
-    private static NotSupportedException InputNotReady() =>
-        new("Input needs onerender's hit testing and focus over the mutable document, which the page does not use yet.");
+    // UI Events: these types bubble, can be canceled and cross shadow boundaries. Event objects here carry no coordinates or keys until
+    // the UI event interfaces are generated; script that reads them waits for those.
+    private void Deliver(MutableNode target, string type) =>
+        EventDispatcher.Dispatch(new EventTargetRef(target), new DomEvent(type, bubbles: true, cancelable: true, composed: true), _document!.EventHooks);
+
+    /// <inheritdoc/>
+    public Task<PixelBuffer> CaptureAsync(CancellationToken cancellationToken)
+    {
+        PixelBuffer? result = null;
+        OnLoop(() =>
+        {
+            InteractivePage view = View();
+            view.Flush();
+            var list = new DisplayList();
+            view.Page.Paint(list, null, cancellationToken);
+            double dpr = _spec.DevicePixelRatio;
+            int w = (int)Math.Ceiling(_spec.Width * dpr);
+            int h = (int)Math.Ceiling(_spec.Height * dpr);
+            RgbaImage image = DisplayListRasterizer.Render(list, w, h, new RasterOptions { DevicePixelRatio = (float)dpr, Background = PaintColor.White }, cancellationToken);
+            result = new PixelBuffer(image.Width, image.Height, image.Pixels);
+        });
+        return Task.FromResult(result!);
+    }
 
     /// <inheritdoc/>
     public ValueTask DisposeAsync()
