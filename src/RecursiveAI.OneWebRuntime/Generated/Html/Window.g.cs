@@ -48,7 +48,6 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
 
     /// <summary>The IDL attribute <c>customElements</c> (read-only).</summary>
     public virtual partial CustomElementRegistry CustomElements { get; }
-    public virtual partial CustomElementRegistry CustomElements => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.CustomElements");
 
     /// <summary>The IDL attribute <c>locationbar</c> (read-only).</summary>
     public virtual partial BarProp Locationbar { get; }

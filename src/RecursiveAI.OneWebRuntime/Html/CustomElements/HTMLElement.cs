@@ -3,11 +3,8 @@ namespace RecursiveAI.OneWebRuntime.Html;
 /// <summary>The custom element members of <c>HTMLElement</c> (HTML 4.13.7).</summary>
 public partial class HTMLElement
 {
-    /// <summary>
-    /// The custom element machinery of the document this element belongs to. Set by the document's DOM behaviour when it makes or binds the
-    /// element's object; null for an object that belongs to no document.
-    /// </summary>
-    internal CustomElementsHost? CustomElementsHost { get; set; }
+    /// <summary>The custom element machinery of the document this element belongs to; null for an object that belongs to no document, or to a document with no event loop.</summary>
+    internal CustomElementsHost? CustomElementsHost => Ctx?.CustomElements;
 
     /// <summary>
     /// Implements <c>attachInternals</c>: the element's <see cref="ElementInternals"/>, for a custom element class to take part in forms,

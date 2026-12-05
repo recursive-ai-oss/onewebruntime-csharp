@@ -48,6 +48,11 @@ public sealed class ScriptingContext
         WindowObject = new Window(this);
         Loop.GlobalTarget = GlobalEventTarget;
         Document = document;
+        if (document is not null)
+        {
+            Dom = new Dom.DomHost(document, host);
+            Dom.AttachLoop(Loop, () => _scriptDepth == 0);
+        }
         Modules = new WebModuleLoader(host.Resolver, Loop, documentUrl);
         _scriptHost = new WebScriptHost(host, Loop, Modules);
         Engine = new ScriptEngine(new ScriptEngineOptions { Host = _scriptHost, ThrowOnUnhandledRejection = false });
@@ -90,6 +95,9 @@ public sealed class ScriptingContext
 
     /// <summary>The document's mutable tree, when it has one.</summary>
     public MutableDocument? Document { get; }
+
+    /// <summary>The DOM behaviour of the document (node objects, custom elements), or null when there is no document tree.</summary>
+    internal Dom.DomHost? Dom { get; }
 
     /// <summary>The module loader: import maps, module map, fetching.</summary>
     public WebModuleLoader Modules { get; }
