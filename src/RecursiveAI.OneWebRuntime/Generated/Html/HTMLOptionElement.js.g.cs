@@ -32,6 +32,48 @@ internal static class HTMLOptionElementJs
         Binder.Attribute(realm, iface, "value", self => Out.Str(((HTMLOptionElement)self.Target).Value), (self, value) => ((HTMLOptionElement)self.Target).Value = Conv.DomString(new Arg(realm, "HTMLOptionElement.Value", "Value { set; }", "value"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "text", self => Out.Str(((HTMLOptionElement)self.Target).Text), (self, value) => ((HTMLOptionElement)self.Target).Text = Conv.DomString(new Arg(realm, "HTMLOptionElement.Text", "Text { set; }", "text"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "index", self => Out.Number(((HTMLOptionElement)self.Target).Index), null, JsExtendedAttributes.None);
+        iface.LegacyFactoryFunction("Option", 0, (args, newTarget) => Factory(realm, iface, args, newTarget));
         return iface;
+    }
+
+    private static JsValue Factory(WebRealm realm, JsInterface iface, System.ReadOnlySpan<JsValue> args, JsObject newTarget)
+    {
+        int n = args.Length;
+        if (n > 4) { n = 4; }
+        switch (n)
+        {
+            case 0:
+            {
+            return JsValue.FromObject(iface.NewObject(HTMLOptionElement.NewOption(), newTarget));
+            }
+            case 1:
+            {
+            var a0 = new Arg(realm, "HTMLOptionElement.NewOption", "NewOption(string text, string? value, bool defaultSelected, bool selected)", "text");
+            return JsValue.FromObject(iface.NewObject(HTMLOptionElement.NewOption((args[0].IsUndefined ? "" : Conv.DomString(a0, args[0]))), newTarget));
+            }
+            case 2:
+            {
+            var a0 = new Arg(realm, "HTMLOptionElement.NewOption", "NewOption(string text, string? value, bool defaultSelected, bool selected)", "text");
+            var a1 = new Arg(realm, "HTMLOptionElement.NewOption", "NewOption(string text, string? value, bool defaultSelected, bool selected)", "value");
+            return JsValue.FromObject(iface.NewObject(HTMLOptionElement.NewOption((args[0].IsUndefined ? "" : Conv.DomString(a0, args[0])), (args[1].IsUndefined ? default(string?) : Conv.DomString(a1, args[1]))), newTarget));
+            }
+            case 3:
+            {
+            var a0 = new Arg(realm, "HTMLOptionElement.NewOption", "NewOption(string text, string? value, bool defaultSelected, bool selected)", "text");
+            var a1 = new Arg(realm, "HTMLOptionElement.NewOption", "NewOption(string text, string? value, bool defaultSelected, bool selected)", "value");
+            var a2 = new Arg(realm, "HTMLOptionElement.NewOption", "NewOption(string text, string? value, bool defaultSelected, bool selected)", "defaultSelected");
+            return JsValue.FromObject(iface.NewObject(HTMLOptionElement.NewOption((args[0].IsUndefined ? "" : Conv.DomString(a0, args[0])), (args[1].IsUndefined ? default(string?) : Conv.DomString(a1, args[1])), (args[2].IsUndefined ? false : Conv.Boolean(args[2]))), newTarget));
+            }
+            case 4:
+            {
+            var a0 = new Arg(realm, "HTMLOptionElement.NewOption", "NewOption(string text, string? value, bool defaultSelected, bool selected)", "text");
+            var a1 = new Arg(realm, "HTMLOptionElement.NewOption", "NewOption(string text, string? value, bool defaultSelected, bool selected)", "value");
+            var a2 = new Arg(realm, "HTMLOptionElement.NewOption", "NewOption(string text, string? value, bool defaultSelected, bool selected)", "defaultSelected");
+            var a3 = new Arg(realm, "HTMLOptionElement.NewOption", "NewOption(string text, string? value, bool defaultSelected, bool selected)", "selected");
+            return JsValue.FromObject(iface.NewObject(HTMLOptionElement.NewOption((args[0].IsUndefined ? "" : Conv.DomString(a0, args[0])), (args[1].IsUndefined ? default(string?) : Conv.DomString(a1, args[1])), (args[2].IsUndefined ? false : Conv.Boolean(args[2])), (args[3].IsUndefined ? false : Conv.Boolean(args[3]))), newTarget));
+            }
+            default:
+                throw Binder.TooFew("HTMLOptionElement.NewOption", "NewOption(string text, string? value, bool defaultSelected, bool selected)", 0, n);
+        }
     }
 }

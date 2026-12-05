@@ -52,6 +52,7 @@ internal static class HTMLImageElementJs
         Binder.Attribute(realm, iface, "longDesc", self => Out.Str(((HTMLImageElement)self.Target).LongDesc), (self, value) => ((HTMLImageElement)self.Target).LongDesc = Conv.UsvString(new Arg(realm, "HTMLImageElement.LongDesc", "LongDesc { set; }", "longDesc"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "border", self => Out.Str(((HTMLImageElement)self.Target).Border), (self, value) => ((HTMLImageElement)self.Target).Border = Conv.NullToEmptyString(new Arg(realm, "HTMLImageElement.Border", "Border { set; }", "border"), value), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "decode", 0, (self, args) => Op_decode(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, promise: true);
+        iface.LegacyFactoryFunction("Image", 0, (args, newTarget) => Factory(realm, iface, args, newTarget));
         return iface;
     }
 
@@ -68,6 +69,32 @@ internal static class HTMLImageElementJs
             }
             default:
                 throw Binder.TooFew("HTMLImageElement.Decode", "Decode()", 0, n);
+        }
+    }
+
+    private static JsValue Factory(WebRealm realm, JsInterface iface, System.ReadOnlySpan<JsValue> args, JsObject newTarget)
+    {
+        int n = args.Length;
+        if (n > 2) { n = 2; }
+        switch (n)
+        {
+            case 0:
+            {
+            return JsValue.FromObject(iface.NewObject(HTMLImageElement.NewImage(), newTarget));
+            }
+            case 1:
+            {
+            var a0 = new Arg(realm, "HTMLImageElement.NewImage", "NewImage(uint? width, uint? height)", "width");
+            return JsValue.FromObject(iface.NewObject(HTMLImageElement.NewImage((args[0].IsUndefined ? default(uint?) : Conv.ULong(a0, args[0]))), newTarget));
+            }
+            case 2:
+            {
+            var a0 = new Arg(realm, "HTMLImageElement.NewImage", "NewImage(uint? width, uint? height)", "width");
+            var a1 = new Arg(realm, "HTMLImageElement.NewImage", "NewImage(uint? width, uint? height)", "height");
+            return JsValue.FromObject(iface.NewObject(HTMLImageElement.NewImage((args[0].IsUndefined ? default(uint?) : Conv.ULong(a0, args[0])), (args[1].IsUndefined ? default(uint?) : Conv.ULong(a1, args[1]))), newTarget));
+            }
+            default:
+                throw Binder.TooFew("HTMLImageElement.NewImage", "NewImage(uint? width, uint? height)", 0, n);
         }
     }
 }

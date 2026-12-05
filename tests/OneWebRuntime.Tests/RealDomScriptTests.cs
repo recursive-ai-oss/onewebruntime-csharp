@@ -77,4 +77,33 @@ public sealed class RealDomScriptTests
             [keys.join(','), d.aB, d.c].join('|')
             """));
     }
+
+    [Fact]
+    public void A_bad_argument_names_the_C_sharp_member_and_the_argument()
+    {
+        var w = new ScriptWorld("<div id=r></div>");
+        string text = w.Eval("""
+            const out = [];
+            for (const f of [() => document.createElement(), () => document.getElementById('r').appendChild({}), () => document.getElementById.call({}, 'r'), () => new Event()]) {
+              try { f(); out.push('no error'); } catch (e) { out.push(e.name + ': ' + e.message); }
+            }
+            out.join('\n')
+            """);
+        w.Log.Add(text);
+        Assert.Contains("TypeError: Document.CreateElement", text, StringComparison.Ordinal);
+        Assert.Contains("Node.AppendChild", text, StringComparison.Ordinal);
+        Assert.Contains("argument 'node'", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Buffer_sources_round_trip_between_script_and_C_sharp()
+    {
+        var w = new ScriptWorld("<p></p>");
+        var value = w.Engine.Evaluate("new Uint8Array([1, 2, 255, 0]).subarray(1, 3)");
+        var bytes = Bindings.Buffers.ToBytes(new Bindings.Arg(w.Realm, "Test.Member", "Member(x)", "x"), value);
+        Assert.Equal(new byte[] { 2, 255 }, bytes.ToArray());
+        var back = Bindings.Buffers.FromBytes(w.Realm, new byte[] { 9, 8 }, view: false);
+        w.Realm.Js.DefineData(w.Realm.Js.Global, "back", back);
+        Assert.Equal("true|2|9", w.Eval("[back instanceof ArrayBuffer, back.byteLength, new Uint8Array(back)[0]].join('|')"));
+    }
 }

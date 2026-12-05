@@ -1,6 +1,6 @@
 # Generated surface coverage
 
-Counts per spec group namespace. Members are the generated members (attributes, operations, constants, events, indexers, constructors); stubs are members still without behaviour. `dropped.txt` lists what could not be emitted and why.
+Counts per spec group namespace. Members are the generated members (attributes, operations, constants, events, indexers, constructors); stubs are members still without behaviour. `dropped.txt` lists what could not be emitted and why; `binding-gaps.txt` lists the script-side members that have no binding yet.
 
 | Namespace | Interfaces | Dictionaries | Enums | Callbacks | Namespaces | Members | Stubs |
 |---|---|---|---|---|---|---|---|
@@ -14,7 +14,7 @@ Counts per spec group namespace. Members are the generated members (attributes, 
 | RecursiveAI.OneWebRuntime.Fetch | 11 | 5 | 10 | 0 | 0 | 174 | 103 |
 | RecursiveAI.OneWebRuntime.Files | 5 | 2 | 1 | 0 | 0 | 49 | 28 |
 | RecursiveAI.OneWebRuntime.Geometry | 8 | 5 | 0 | 0 | 0 | 209 | 91 |
-| RecursiveAI.OneWebRuntime.Html | 162 | 51 | 34 | 9 | 0 | 1889 | 1249 |
+| RecursiveAI.OneWebRuntime.Html | 162 | 51 | 34 | 9 | 0 | 1899 | 1252 |
 | RecursiveAI.OneWebRuntime.IndexedDb | 12 | 6 | 4 | 0 | 0 | 139 | 0 |
 | RecursiveAI.OneWebRuntime.Observers | 5 | 3 | 1 | 2 | 0 | 48 | 31 |
 | RecursiveAI.OneWebRuntime.Performance | 7 | 4 | 0 | 1 | 0 | 48 | 28 |

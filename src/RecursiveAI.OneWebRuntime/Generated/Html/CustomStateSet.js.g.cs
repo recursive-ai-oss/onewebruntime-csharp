@@ -23,6 +23,24 @@ internal static class CustomStateSetJs
             Parent = parent,
         });
         created = iface;
+        Binder.Attribute(realm, iface, "size", self => Out.Number(((CustomStateSet)self.Target).Size), null, JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "has", 1, (self, args) => Out.Bool(((CustomStateSet)self.Target).Has(Conv.DomString(new Arg(realm, "CustomStateSet.Has", "Has(string value)", "value"), (args.Length > 0 ? args[0] : JsValue.Undefined)))), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "add", 1, (self, args) =>
+        {
+            ((CustomStateSet)self.Target).Add(Conv.DomString(new Arg(realm, "CustomStateSet.Add", "Add(string value)", "value"), (args.Length > 0 ? args[0] : JsValue.Undefined)));
+            return JsValue.FromObject(self);
+        }, JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "delete", 1, (self, args) => Out.Bool(((CustomStateSet)self.Target).Delete(Conv.DomString(new Arg(realm, "CustomStateSet.Delete", "Delete(string value)", "value"), (args.Length > 0 ? args[0] : JsValue.Undefined)))), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "clear", 0, (self, args) =>
+        {
+            ((CustomStateSet)self.Target).Clear();
+            return JsValue.Undefined;
+        }, JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "values", 0, (self, args) => Setlike.Iterate(realm, Out.Array(realm, ((CustomStateSet)self.Target).Values(), static (WebRealm r, string x) => Out.Str(x))), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "keys", 0, (self, args) => Setlike.Iterate(realm, Out.Array(realm, ((CustomStateSet)self.Target).Values(), static (WebRealm r, string x) => Out.Str(x))), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "entries", 0, (self, args) => Setlike.Iterate(realm, Out.Array(realm, ((CustomStateSet)self.Target).Values(), static (WebRealm r, string x) => Setlike.Pair(r, Out.Str(x)))), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "forEach", 1, (self, args) => Setlike.ForEach(realm, self, Out.Array(realm, ((CustomStateSet)self.Target).Values(), static (WebRealm r, string x) => Out.Str(x)), args), JsExtendedAttributes.None);
+        Setlike.DefineIterator(realm, iface);
         return iface;
     }
 }

@@ -157,4 +157,20 @@ public partial class HTMLOptionElement : HTMLElement
     /// <summary>The IDL attribute <c>index</c> (read-only).</summary>
     public virtual partial int Index { get; }
     public virtual partial int Index => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptionElement.Index");
+
+    /// <summary>The legacy factory function <c>Option</c>: creates the object the way script's <c>Option(...)</c> does.</summary>
+    public static partial HTMLOptionElement NewOption(string text, string? value, bool defaultSelected, bool selected);
+    public static partial HTMLOptionElement NewOption(string text, string? value, bool defaultSelected, bool selected) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptionElement.NewOption");
+
+    /// <summary>The legacy factory function, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
+    public static HTMLOptionElement NewOption() => NewOption("", default(string?), false, false);
+
+    /// <summary>The legacy factory function, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
+    public static HTMLOptionElement NewOption(string text) => NewOption(text, default(string?), false, false);
+
+    /// <summary>The legacy factory function, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
+    public static HTMLOptionElement NewOption(string text, string? value) => NewOption(text, value, false, false);
+
+    /// <summary>The legacy factory function, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
+    public static HTMLOptionElement NewOption(string text, string? value, bool defaultSelected) => NewOption(text, value, defaultSelected, false);
 }

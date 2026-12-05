@@ -601,9 +601,22 @@ internal sealed partial class SurfaceEmitter
 
         BuildCollection(c, body);
 
-        if (iface.GetExtAttr("LegacyFactoryFunction") is { } factory && factory.Form == ExtAttrForm.NamedArgList)
+        if (iface.GetExtAttr("LegacyFactoryFunction") is { } factory && factory.Form == ExtAttrForm.NamedArgList && AvailableAll(factory.Arguments.Select(a => a.Type), out _))
         {
-            BindingGaps.Add(iface.Name + ".LegacyFactoryFunction " + factory.Value + ": not generated yet");
+            // Web IDL 3.7.2: a function that creates the object, with the prototype of new.target when called with new.
+            var fov = new Ov(new IdlOperation(null, IdlType.Named("undefined"), factory.Arguments, IdlSpecial.None, false, [], ""), "New" + factory.Value, factory.Arguments, RequiredCount(factory.Arguments), factory.Arguments.Count > 0 && factory.Arguments[^1].Variadic);
+            var fm = new StringBuilder();
+            fm.Append("\n    private static JsValue Factory(WebRealm realm, JsInterface iface, System.ReadOnlySpan<JsValue> args, JsObject newTarget)\n    {\n");
+            EmitDispatch(fm, "        ", [fov], T + "." + fov.CsName, (ov, n) =>
+            {
+                var pre = new StringBuilder();
+                string sig = fov.CsName + "(" + ParamText(ov.Args, false) + ")";
+                string callArgs = CallArgs(pre, "            ", T + "." + ov.CsName, sig, ov, n);
+                return pre + "            return JsValue.FromObject(iface.NewObject(" + T + "." + fov.CsName + "(" + callArgs + "), newTarget));";
+            });
+            fm.Append("    }\n");
+            methods.Append(fm);
+            body.Append("        iface.LegacyFactoryFunction(").Append(CsString(factory.Value!)).Append(", ").Append(Naming.Invariant(RequiredCount(factory.Arguments))).Append(", (args, newTarget) => Factory(realm, iface, args, newTarget));\n");
         }
 
         body.Append("        return iface;\n");
@@ -856,6 +869,34 @@ internal sealed partial class SurfaceEmitter
                 break;
             case IdlCollectionKind.Iterable:
                 body.Append("        iface.PairIterable((JsHostObject self, int index, out JsValue key, out JsValue value) =>\n        {\n            int i = 0;\n            foreach (var pair in (").Append(T).Append(")self.Target)\n            {\n                if (i++ == index)\n                {\n                    key = ").Append(OutExpr(col.KeyType!, "pair.Key", "realm")).Append(";\n                    value = ").Append(OutExpr(col.ValueType, "pair.Value", "realm")).Append(";\n                    return true;\n                }\n            }\n            key = default;\n            value = default;\n            return false;\n        });\n");
+                break;
+            case IdlCollectionKind.AsyncIterable when col.KeyType is null:
+                {
+                    string v = _types.Map(col.ValueType);
+                    body.Append("        iface.AsyncIterable(new JsAsyncIterableDefinition(async (self, state) =>\n        {\n            var e = (System.Collections.Generic.IAsyncEnumerator<").Append(v).Append(">)state!;\n            return await e.MoveNextAsync() ? JsAsyncItem.Of(").Append(OutExpr(col.ValueType, "e.Current", "realm")).Append(") : JsAsyncItem.End;\n        })\n        {\n            Initialize = (self, args) => ((").Append(T).Append(")self.Target).GetAsyncEnumerator(default),\n            Return = async (self, state, reason) => await ((System.Collections.Generic.IAsyncEnumerator<").Append(v).Append(">)state!).DisposeAsync(),\n        });\n");
+                }
+                break;
+            case IdlCollectionKind.Setlike:
+                {
+                    string v = _types.Map(col.ValueType);
+                    string target = "((" + T + ")self.Target)";
+                    string argOf = "args.Length > 0 ? args[0] : JsValue.Undefined";
+                    string conv = C(col.ValueType, "(" + argOf + ")", "new Arg(realm, " + CsString(T + ".Has") + ", \"Has(" + v + " value)\", \"value\")");
+                    string array = "Out.Array(realm, " + target + ".Values(), static (WebRealm r, " + v + " x) => " + OutExpr(col.ValueType, "x", "r") + ")";
+                    body.Append("        Binder.Attribute(realm, iface, \"size\", self => Out.Number(").Append(target).Append(".Size), null, JsExtendedAttributes.None);\n");
+                    body.Append("        Binder.Operation(realm, iface, \"has\", 1, (self, args) => Out.Bool(").Append(target).Append(".Has(").Append(conv).Append(")), JsExtendedAttributes.None);\n");
+                    if (!col.IsReadonly)
+                    {
+                        body.Append("        Binder.Operation(realm, iface, \"add\", 1, (self, args) =>\n        {\n            ").Append(target).Append(".Add(").Append(conv.Replace(T + ".Has", T + ".Add").Replace("Has(" + v, "Add(" + v)).Append(");\n            return JsValue.FromObject(self);\n        }, JsExtendedAttributes.None);\n");
+                        body.Append("        Binder.Operation(realm, iface, \"delete\", 1, (self, args) => Out.Bool(").Append(target).Append(".Delete(").Append(conv.Replace(T + ".Has", T + ".Delete").Replace("Has(" + v, "Delete(" + v)).Append(")), JsExtendedAttributes.None);\n");
+                        body.Append("        Binder.Operation(realm, iface, \"clear\", 0, (self, args) =>\n        {\n            ").Append(target).Append(".Clear();\n            return JsValue.Undefined;\n        }, JsExtendedAttributes.None);\n");
+                    }
+                    body.Append("        Binder.Operation(realm, iface, \"values\", 0, (self, args) => Setlike.Iterate(realm, ").Append(array).Append("), JsExtendedAttributes.None);\n");
+                    body.Append("        Binder.Operation(realm, iface, \"keys\", 0, (self, args) => Setlike.Iterate(realm, ").Append(array).Append("), JsExtendedAttributes.None);\n");
+                    body.Append("        Binder.Operation(realm, iface, \"entries\", 0, (self, args) => Setlike.Iterate(realm, Out.Array(realm, ").Append(target).Append(".Values(), static (WebRealm r, ").Append(v).Append(" x) => Setlike.Pair(r, ").Append(OutExpr(col.ValueType, "x", "r")).Append("))), JsExtendedAttributes.None);\n");
+                    body.Append("        Binder.Operation(realm, iface, \"forEach\", 1, (self, args) => Setlike.ForEach(realm, self, ").Append(array).Append(", args), JsExtendedAttributes.None);\n");
+                    body.Append("        Setlike.DefineIterator(realm, iface);\n");
+                }
                 break;
             default:
                 BindingGaps.Add(T + "." + col.Kind + ": script side not generated yet");

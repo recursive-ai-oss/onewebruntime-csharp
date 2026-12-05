@@ -32,6 +32,15 @@ internal static class ReadableStreamJs
         Binder.Operation(realm, iface, "pipeThrough", 1, (self, args) => Op_pipeThrough(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "pipeTo", 1, (self, args) => Op_pipeTo(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, promise: true);
         Binder.Operation(realm, iface, "tee", 0, (self, args) => Op_tee(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        iface.AsyncIterable(new JsAsyncIterableDefinition(async (self, state) =>
+        {
+            var e = (System.Collections.Generic.IAsyncEnumerator<object?>)state!;
+            return await e.MoveNextAsync() ? JsAsyncItem.Of(Out.Any(realm, e.Current)) : JsAsyncItem.End;
+        })
+        {
+            Initialize = (self, args) => ((ReadableStream)self.Target).GetAsyncEnumerator(default),
+            Return = async (self, state, reason) => await ((System.Collections.Generic.IAsyncEnumerator<object?>)state!).DisposeAsync(),
+        });
         return iface;
     }
 

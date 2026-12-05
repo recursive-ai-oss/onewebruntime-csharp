@@ -558,6 +558,54 @@ internal sealed partial class SurfaceEmitter
         {
             EmitConstructor(ctx, c);
         }
+        if (iface.GetExtAttr("LegacyFactoryFunction") is { Form: ExtAttrForm.NamedArgList } factory && AvailableAll(factory.Arguments.Select(a => a.Type), out _))
+        {
+            // The C# face of the legacy factory function (Web IDL 3.3.2, "new Option(...)" without the interface object): a static
+            // partial method New<Name>, which the constructor-less IDL leaves to behaviour.
+            string factoryName = "New" + factory.Value;
+            string text = ParamText(factory.Arguments, false);
+            string norm = ImplementedScanner.Normalize(text);
+            string sig = "public static partial " + iface.Name + " " + factoryName + "(" + text + ")";
+            Doc(ctx.Body, "    ", "The legacy factory function <c>" + factory.Value + "</c>: creates the object the way script's <c>" + factory.Value + "(...)</c> does.");
+            ctx.Body.Append("    ").Append(sig).Append(";\n");
+            if (!Implemented(ctx, factoryName, norm))
+            {
+                ctx.Stubs++;
+                ctx.Body.Append("    ").Append(sig).Append(" => ").Append(Throw).Append(CsString(ctx.Type + "." + factoryName)).Append(");\n");
+            }
+            ctx.Body.Append('\n');
+            ctx.Members++;
+            var fargs = factory.Arguments;
+            int ftotal = fargs.Count;
+            int ffirst = ftotal;
+            while (ffirst > 0 && (fargs[ffirst - 1].Optional || fargs[ffirst - 1].Variadic))
+            {
+                ffirst--;
+            }
+            for (int n = ffirst; n < ftotal; n++)
+            {
+                var call = new List<string>();
+                for (int i = 0; i < ftotal; i++)
+                {
+                    if (i < n)
+                    {
+                        call.Add(Naming.ParameterName(fargs[i].Name));
+                    }
+                    else if (fargs[i].Variadic)
+                    {
+                        call.Add("[]");
+                    }
+                    else
+                    {
+                        ParamDecl(fargs[i], false, out string? fwd);
+                        call.Add(fwd ?? "default");
+                    }
+                }
+                Doc(ctx.Body, "    ", "The legacy factory function, leaving out the trailing optional arguments (they take their IDL defaults).");
+                ctx.Body.Append("    public static ").Append(iface.Name).Append(' ').Append(factoryName).Append('(').Append(ParamText(fargs.Take(n).ToList(), false)).Append(") => ").Append(factoryName).Append('(').Append(string.Join(", ", call)).Append(");\n\n");
+                ctx.Members++;
+            }
+        }
 
         var sb = new StringBuilder();
         string kind = iface.IsCallback ? "callback interface" : "interface";

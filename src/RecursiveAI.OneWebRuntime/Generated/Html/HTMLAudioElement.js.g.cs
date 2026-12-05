@@ -24,6 +24,27 @@ internal static class HTMLAudioElementJs
             Constructor = (args, newTarget) => Binder.HtmlConstructor(realm, created!, newTarget),
         });
         created = iface;
+        iface.LegacyFactoryFunction("Audio", 0, (args, newTarget) => Factory(realm, iface, args, newTarget));
         return iface;
+    }
+
+    private static JsValue Factory(WebRealm realm, JsInterface iface, System.ReadOnlySpan<JsValue> args, JsObject newTarget)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        switch (n)
+        {
+            case 0:
+            {
+            return JsValue.FromObject(iface.NewObject(HTMLAudioElement.NewAudio(), newTarget));
+            }
+            case 1:
+            {
+            var a0 = new Arg(realm, "HTMLAudioElement.NewAudio", "NewAudio(string? src)", "src");
+            return JsValue.FromObject(iface.NewObject(HTMLAudioElement.NewAudio((args[0].IsUndefined ? default(string?) : Conv.DomString(a0, args[0]))), newTarget));
+            }
+            default:
+                throw Binder.TooFew("HTMLAudioElement.NewAudio", "NewAudio(string? src)", 0, n);
+        }
     }
 }
