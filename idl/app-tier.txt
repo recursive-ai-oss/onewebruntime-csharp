@@ -1,0 +1,4 @@
+# IDL files whose definitions the generator turns into the C# surface. Members that refer to types outside these files are left out and listed in dropped.txt.
+dom.idl
+html.idl
+webidl.idl
