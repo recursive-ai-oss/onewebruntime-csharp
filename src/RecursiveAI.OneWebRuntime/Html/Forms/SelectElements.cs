@@ -101,6 +101,16 @@ public partial class HTMLSelectElement
     /// <summary>Called when options came or went or an attribute that decides the selectedness setting algorithm changed: it runs again at the next read.</summary>
     internal void SelectednessChanged() => _needsNormalize = true;
 
+    // What script set is part of how the control is drawn: tell the renderer's page (HTML §4.10.7), if one draws this document yet. A multiple
+    // select keeps its own per-option state and has no single index to give.
+    internal void PushSelectedIndex()
+    {
+        if (!HasAttribute("multiple") && Ctx.CreatedInputLayout is { } layout)
+        {
+            layout.SetSelectedIndex(MNode, SelectedIndexCore);
+        }
+    }
+
     /// <summary>Implements <c>type</c>: <c>select-one</c> or <c>select-multiple</c>.</summary>
     public virtual partial string Type => HasAttribute("multiple") ? "select-multiple" : "select-one";
 
@@ -249,6 +259,7 @@ public partial class HTMLSelectElement
             {
                 o[value].SelectednessOverride = true;
             }
+            PushSelectedIndex();
         }
     }
 
@@ -284,6 +295,7 @@ public partial class HTMLSelectElement
                 }
                 o.DirtySelectedness = true;
             }
+            PushSelectedIndex();
         }
     }
 
@@ -362,6 +374,7 @@ public partial class HTMLSelectElement
         }
         _needsNormalize = true;
         NormalizeSelectedness();
+        PushSelectedIndex();
     }
 
     internal void AppendEntries(Fetch.FormData entries)
@@ -465,6 +478,7 @@ public partial class HTMLOptionElement
                 }
                 s.SelectednessChanged();
                 s.NormalizeSelectedness();
+                s.PushSelectedIndex();
             }
         }
     }

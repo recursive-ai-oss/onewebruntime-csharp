@@ -15,6 +15,8 @@ window.__facts = () => {
     input: { value: q("#todo-text").value, focused: document.activeElement ? document.activeElement.id : null },
     form: {
       name: q("#f-name").value, role: q("#f-role").value, agree: q("#f-agree").checked, bio: q("#f-bio").value,
+      // What the controls show, as selectors and the selected option see it (the checked and selected states the page draws).
+      roleShown: q("#f-role").selectedOptions[0].textContent, agreeShown: q("#f-agree").matches(":checked"), roleOptionSelected: q("#f-role option:checked").value,
       errors: all("#signup .error").map((e) => e.textContent), result: text("#signup-result"),
     },
     portal: { modal: text("#portal-root #modal p"), inRoot: !!q("#root #modal"), button: text("#portal-toggle") },

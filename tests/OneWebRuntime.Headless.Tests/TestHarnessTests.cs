@@ -258,4 +258,32 @@ public sealed class TestHarnessTests
         string state = page.RunOnLoop(() => page.Script.Realm.Js.ToDisplayString(page.Script.Realm.Js.Evaluate("d.getAttribute('style') + '|' + getComputedStyle(d).backgroundColor", "probe.js")));
         Assert.True((image.Pixels[0], image.Pixels[1], image.Pixels[2]) == (255, 0, 0), state + " px=" + image.Pixels[0] + "," + image.Pixels[1] + "," + image.Pixels[2]);
     }
+
+    [Fact]
+    public void A_checkedness_or_select_value_set_by_script_is_painted_without_any_other_change()
+    {
+        var files = new MapResolver();
+        files.Add("/f.html", "<!doctype html><html><body style='margin:0'><input id=c type=checkbox style='position:absolute;left:0;top:0;width:40px;height:40px'>" +
+            "<select id=s style='position:absolute;left:0;top:60px;width:120px;height:24px'><option value=a>Alpha</option><option value=b>Bravo</option></select></body></html>");
+        using HeadlessPage page = HeadlessPage.Load(new Uri(Pages.Root, "f.html"), new HeadlessOptions { Resolver = files, Width = 200, Height = 120 });
+        byte[] before = page.Capture().Pixels.ToArray();
+        page.RunOnLoop(() => page.Script.Realm.Js.Evaluate("c.checked = true; s.value = 'b';", "set.js"));
+        page.RunUntilIdle();
+        byte[] after = page.Capture().Pixels.ToArray();
+        // Chrome draws the check mark and the other option's text; a stale paint leaves every pixel as it was.
+        int checkboxArea = 0;
+        for (int y = 0; y < 120; y++)
+        {
+            for (int x = 0; x < 200; x++)
+            {
+                int o = (y * 200 + x) * 4;
+                bool differs = before[o] != after[o] || before[o + 1] != after[o + 1] || before[o + 2] != after[o + 2];
+                if (differs && y < 50) { checkboxArea++; }
+            }
+        }
+        Assert.True(checkboxArea > 0, "the checked box was not repainted");
+        // Headless pages may draw no text, so the select is checked on the page: it shows the option script selected.
+        RecursiveAI.OneHtml.Mutation.MutableNode select = page.Document.GetElementById("s");
+        Assert.Equal(1, page.View.GetSelectedIndex(page.View.NodeOf(select)));
+    }
 }
