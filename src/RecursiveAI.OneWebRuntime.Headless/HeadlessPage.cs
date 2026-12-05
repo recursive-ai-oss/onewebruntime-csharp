@@ -109,7 +109,13 @@ public sealed class HeadlessPage : IDisposable
         _context = new ScriptingContext(host, url, Document);
         // The layout seam adds the resize, scroll, observer and layout steps; these two are the host's: animations on the host clock
         // (HTML §8.1.7.3 "update animations and send events") and the end of the update.
-        _context.Loop.AddRenderingStep(new Step(RenderingStepKind.Animations, t => View.Advance(t)));
+        _context.Loop.AddRenderingStep(new Step(RenderingStepKind.Animations, t =>
+        {
+            if (_layout.Current is not null)
+            {
+                View.Advance(t);
+            }
+        }));
         _context.Loop.AddRenderingStep(new Step(RenderingStepKind.Paint, _ =>
         {
             if (_loaded)
@@ -355,7 +361,7 @@ public sealed class HeadlessPage : IDisposable
         _frameOwed = true;
     }
 
-    private bool NeedsFrame() => _loaded && (_frameOwed || View.IsAnimating || View.HasPendingChanges);
+    private bool NeedsFrame() => _loaded && _layout.Current is not null && (_frameOwed || View.IsAnimating || View.HasPendingChanges);
 
     private RunResult Run(Func<bool>? condition, double maxMs, bool exactTime = false)
     {
