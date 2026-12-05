@@ -47,6 +47,11 @@ internal sealed class DomHost : IDisposable
         document.EventHooks = _eventHooks;
     }
 
+    private LiveTracker? _tracker;
+
+    /// <summary>Follows insertions and removals for live ranges and node iterators; created on first use.</summary>
+    internal LiveTracker Tracker => _tracker ??= new LiveTracker(this);
+
     /// <summary>The mutable document.</summary>
     public MutableDocument Document { get; }
 
@@ -256,6 +261,8 @@ internal sealed class DomHost : IDisposable
                 Link(owner.Wrap(parent)!, obj);
             }
         }
+
+        public override void ChildrenChangedSteps(MutableNode parent) => owner._tracker?.Drain();
 
         public override void RemovingSteps(MutableNode removed, MutableNode oldParent)
         {

@@ -1,0 +1,234 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using RecursiveAI.OneHtml;
+using RecursiveAI.OneHtml.Mutation;
+using RecursiveAI.OneWebRuntime.Dom;
+using Xunit;
+
+namespace RecursiveAI.OneWebRuntime.Tests;
+
+public sealed class DomTraversalTests
+{
+    private const string Page = "<body><div id=a><p id=p1>one</p><p id=p2>two</p><!--c--></div></body>";
+
+    private static string Describe(NodeObject? n) => n is null ? "null" : n.NodeName + (n.Kind == NodeKind.Element ? "#" + n.Id : string.Empty);
+
+    private static List<string> Walk(Func<NodeObject?> step)
+    {
+        var list = new List<string>();
+        for (var n = step(); n is not null; n = step())
+        {
+            list.Add(Describe(n));
+        }
+        return list;
+    }
+
+    [Fact]
+    public void Node_iterator_visits_in_tree_order_both_ways_and_filters()
+    {
+        var (_, doc, _, _) = DomFixture.Make(Page);
+        var a = doc.Id("a");
+        var all = NodeObject.CreateNodeIterator(a);
+        Assert.Equal(["DIV#a", "P#p1", "#text", "P#p2", "#text", "#comment"], Walk(all.NextNode));
+        Assert.Equal(["#comment", "#text", "P#p2", "#text", "P#p1", "DIV#a"], Walk(all.PreviousNode));
+
+        var elements = NodeObject.CreateNodeIterator(a, 1);
+        Assert.Equal(["DIV#a", "P#p1", "P#p2"], Walk(elements.NextNode));
+        var skipP1 = NodeObject.CreateNodeIterator(a, 1, n => n.Id == "p1" ? NodeFilter.FilterSkip : NodeFilter.FilterAccept);
+        Assert.Equal(["DIV#a", "P#p2"], Walk(skipP1.NextNode));
+
+        NodeIteratorObject? reentrant = null;
+        reentrant = NodeObject.CreateNodeIterator(a, NodeFilter.ShowAll, _ => { reentrant!.NextNode(); return 1; });
+        Assert.Equal("InvalidStateError", new Action(() => reentrant.NextNode()).Name());
+    }
+
+    [Fact]
+    public void Node_iterator_reference_follows_removals()
+    {
+        var (_, doc, _, _) = DomFixture.Make(Page);
+        var a = doc.Id("a");
+        var it = NodeObject.CreateNodeIterator(a);
+        it.NextNode();
+        it.NextNode();
+        it.NextNode(); // the text "one"; pointer after it
+        Assert.False(it.PointerBeforeReferenceNode);
+        doc.Id("p1").Remove();
+        Assert.Same(a, it.ReferenceNode);
+        Assert.False(it.PointerBeforeReferenceNode);
+        Assert.Equal("P#p2", Describe(it.NextNode()));
+
+        var (_, doc2, _, _) = DomFixture.Make(Page);
+        var it2 = NodeObject.CreateNodeIterator(doc2.Id("a"));
+        it2.NextNode();
+        it2.NextNode();
+        it2.NextNode();
+        Assert.Equal("#text", Describe(it2.PreviousNode()));
+        Assert.True(it2.PointerBeforeReferenceNode);
+        doc2.Id("p1").Remove();
+        Assert.Same(doc2.Id("p2"), it2.ReferenceNode);
+        Assert.True(it2.PointerBeforeReferenceNode);
+        Assert.Equal("P#p2", Describe(it2.NextNode()));
+    }
+
+    [Fact]
+    public void Tree_walker_moves_by_parent_child_sibling_and_document_order()
+    {
+        var (_, doc, _, _) = DomFixture.Make(Page);
+        var a = doc.Id("a");
+        var w = NodeObject.CreateTreeWalker(a, 1);
+        Assert.Same(a, w.CurrentNode);
+        Assert.Equal("P#p1", Describe(w.FirstChild()));
+        Assert.Equal("P#p2", Describe(w.NextSibling()));
+        Assert.Null(w.NextSibling());
+        Assert.Equal("P#p1", Describe(w.PreviousSibling()));
+        Assert.Equal("DIV#a", Describe(w.ParentNode()));
+        Assert.Null(w.ParentNode());
+        Assert.Equal("P#p2", Describe(w.LastChild()));
+        Assert.Equal("P#p1", Describe(w.PreviousNode()));
+        Assert.Equal("P#p2", Describe(w.NextNode()));
+        Assert.Null(w.NextNode());
+
+        var rejecting = NodeObject.CreateTreeWalker(a, NodeFilter.ShowAll, n => n.Id == "p1" ? NodeFilter.FilterReject : NodeFilter.FilterAccept);
+        Assert.Equal("P#p2", Describe(rejecting.NextNode()));
+        var skipping = NodeObject.CreateTreeWalker(a, NodeFilter.ShowAll, n => n.Id == "p1" ? NodeFilter.FilterSkip : NodeFilter.FilterAccept);
+        Assert.Equal("#text", Describe(skipping.NextNode()));
+    }
+}
+
+public sealed class DomRangeTests
+{
+    private const string Page = "<body><div id=a>Hello <b id=b>bold</b> world</div></body>";
+
+    private static string Html(NodeObject fragment, NodeObject doc)
+    {
+        var holder = doc.CreateElement("div");
+        holder.AppendChild(fragment);
+        return holder.InnerHtml;
+    }
+
+    private static (NodeObject Doc, NodeObject A, NodeObject T0, NodeObject B, NodeObject T2, RangeObject R) Setup()
+    {
+        var (_, doc, _, _) = DomFixture.Make(Page);
+        var a = doc.Id("a");
+        var r = doc.CreateRange();
+        return (doc, a, a.FirstChild!, doc.Id("b"), a.LastChild!, r);
+    }
+
+    [Fact]
+    public void Boundaries_text_and_comparisons()
+    {
+        var (doc, a, t0, b, t2, r) = Setup();
+        Assert.True(r.Collapsed);
+        r.SelectNodeContents(a);
+        Assert.Equal("Hello bold world", r.ToString());
+        Assert.Equal((a, 0, a, 3), (r.StartContainer, r.StartOffset, r.EndContainer, r.EndOffset));
+        r.SetStart(t0, 2);
+        r.SetEnd(t2, 3);
+        Assert.Equal("llo bold wo", r.ToString());
+        Assert.Same(a, r.CommonAncestorContainer);
+        Assert.True(r.IsPointInRange(b, 0));
+        Assert.False(r.IsPointInRange(t0, 1));
+        Assert.Equal(-1, r.ComparePoint(t0, 0));
+        Assert.Equal(0, r.ComparePoint(b.FirstChild!, 2));
+        Assert.Equal(1, r.ComparePoint(t2, 5));
+        Assert.True(r.IntersectsNode(b));
+        Assert.True(r.IntersectsNode(t0));
+        var other = doc.CreateRange();
+        other.SelectNode(b);
+        Assert.Equal(-1, r.CompareBoundaryPoints(RangeObject.StartToStart, other));
+        Assert.Equal(1, r.CompareBoundaryPoints(RangeObject.EndToEnd, other));
+        Assert.Equal("NotSupportedError", new Action(() => r.CompareBoundaryPoints(9, other)).Name());
+        Assert.Equal("IndexSizeError", new Action(() => r.SetStart(t0, 99)).Name());
+        // Setting the start after the end moves the end too.
+        r.SetStart(t2, 4);
+        Assert.True(r.Collapsed || r.EndOffset >= 4);
+        r.SetEndBefore(b);
+        Assert.Same(a, r.EndContainer);
+        Assert.Equal(1, r.EndOffset);
+        Assert.Equal("InvalidNodeTypeError", new Action(() => r.SetStartBefore(a.OwnerDocument!.DocumentElement!.ParentNode!)).Name());
+    }
+
+    [Fact]
+    public void Clone_extract_and_delete_follow_the_dom()
+    {
+        var (doc, a, t0, _, t2, r) = Setup();
+        r.SetStart(t0, 2);
+        r.SetEnd(t2, 3);
+        Assert.Equal("llo <b id=\"b\">bold</b> wo", Html(r.CloneContents(), doc));
+        Assert.Equal("Hello <b id=\"b\">bold</b> world", a.InnerHtml);
+
+        var extracted = r.ExtractContents();
+        Assert.Equal("llo <b id=\"b\">bold</b> wo", Html(extracted, doc));
+        Assert.Equal("Herld", a.InnerHtml);
+        Assert.True(r.Collapsed);
+        Assert.Same(a, r.StartContainer);
+        Assert.Equal(1, r.StartOffset);
+
+        var (doc2, a2, t02, _, t22, r2) = Setup();
+        r2.SetStart(t02, 2);
+        r2.SetEnd(t22, 3);
+        r2.DeleteContents();
+        Assert.Equal("Herld", a2.InnerHtml);
+        Assert.True(r2.Collapsed);
+        Assert.NotNull(doc2);
+    }
+
+    [Fact]
+    public void Insert_and_surround()
+    {
+        var (doc, a, t0, _, _, r) = Setup();
+        r.SetStart(t0, 3);
+        r.Collapse(toStart: true);
+        r.InsertNode(doc.CreateElement("i"));
+        Assert.Equal("Hel<i></i>lo <b id=\"b\">bold</b> world", a.InnerHtml);
+        Assert.Same(a, r.EndContainer);
+        Assert.Equal(2, r.EndOffset);
+
+        var (doc2, a2, t02, b2, _, r2) = Setup();
+        r2.SetStart(t02, 0);
+        r2.SetEnd(t02, 5);
+        r2.SurroundContents(doc2.CreateElement("u"));
+        Assert.Equal("<u>Hello</u> <b id=\"b\">bold</b> world", a2.InnerHtml);
+
+        r2.SetStart(a2.FirstChild!, 0);
+        r2.SetEnd(b2.FirstChild!, 1);
+        Assert.Equal("InvalidStateError", new Action(() => r2.SurroundContents(doc2.CreateElement("s"))).Name());
+        r2.SelectNodeContents(a2);
+        Assert.Equal("InvalidNodeTypeError", new Action(() => r2.SurroundContents(doc2.CreateDocumentFragment())).Name());
+    }
+
+    [Fact]
+    public void Live_ranges_follow_insertions_and_removals()
+    {
+        var (doc, a, _, b, _, r) = Setup();
+        r.SelectNodeContents(a);
+        b.Remove();
+        Assert.Equal((0, 2), (r.StartOffset, r.EndOffset));
+        a.InsertBefore(doc.CreateElement("hr"), a.FirstChild);
+        Assert.Equal((0, 3), (r.StartOffset, r.EndOffset));
+        a.Append(doc.CreateElement("br"));
+        Assert.Equal(3, r.EndOffset);
+
+        // A boundary inside a removed subtree moves to the removal point.
+        var (_, a2, _, b2, _, r2) = Setup();
+        r2.SetStart(b2.FirstChild!, 1);
+        r2.SetEnd(a2.LastChild!, 2);
+        b2.Remove();
+        Assert.Same(a2, r2.StartContainer);
+        Assert.Equal(1, r2.StartOffset);
+        Assert.Equal(2, r2.EndOffset);
+    }
+
+    [Fact]
+    public void Static_ranges_keep_their_values()
+    {
+        var (_, a, t0, _, _, _) = Setup();
+        var s = new StaticRangeObject(t0, 99, a, 0);
+        Assert.False(s.Collapsed);
+        Assert.Equal(99, s.StartOffset);
+        a.RemoveChild(t0);
+        Assert.Equal(99, s.StartOffset);
+        Assert.True(new StaticRangeObject(a, 1, a, 1).Collapsed);
+    }
+}
