@@ -1079,6 +1079,34 @@ public partial class HTMLElement : global::RecursiveAI.OneWebRuntime.Dom.Element
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "selectionchange", value);
     }
 
+    /// <summary>Raised for the <c>touchstart</c> event (the IDL attribute <c>ontouchstart</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? TouchStart
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "touchstart", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "touchstart", value);
+    }
+
+    /// <summary>Raised for the <c>touchend</c> event (the IDL attribute <c>ontouchend</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? TouchEnd
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "touchend", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "touchend", value);
+    }
+
+    /// <summary>Raised for the <c>touchmove</c> event (the IDL attribute <c>ontouchmove</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? TouchMove
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "touchmove", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "touchmove", value);
+    }
+
+    /// <summary>Raised for the <c>touchcancel</c> event (the IDL attribute <c>ontouchcancel</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? TouchCancel
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "touchcancel", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "touchcancel", value);
+    }
+
     /// <summary>The IDL attribute <c>contentEditable</c>.</summary>
     public string ContentEditable
     {

@@ -55,6 +55,27 @@ public sealed class TestDriverAction
     /// <summary>The vertical wheel delta of <c>scroll</c>.</summary>
     public double DeltaY { get; init; }
 
+    /// <summary>The contact width of a pen or touch <c>pointerDown</c> or <c>pointerMove</c>, CSS pixels; 0 when the sequence gave none.</summary>
+    public double Width { get; init; }
+
+    /// <summary>The contact height of a pen or touch action, CSS pixels; 0 when the sequence gave none.</summary>
+    public double Height { get; init; }
+
+    /// <summary>The pressure, 0 to 1, of a pen or touch action; 0 when the sequence gave none.</summary>
+    public double Pressure { get; init; }
+
+    /// <summary>The barrel pressure, -1 to 1, of a pen action.</summary>
+    public double TangentialPressure { get; init; }
+
+    /// <summary>The pen tilt around the Y axis in degrees.</summary>
+    public double TiltX { get; init; }
+
+    /// <summary>The pen tilt around the X axis in degrees.</summary>
+    public double TiltY { get; init; }
+
+    /// <summary>The pen twist in degrees.</summary>
+    public double Twist { get; init; }
+
     /// <summary>Where <see cref="X"/> and <see cref="Y"/> are measured from.</summary>
     public TestDriverOrigin Origin { get; init; } = new(TestDriverOriginKind.Viewport);
 }
@@ -287,6 +308,13 @@ internal static class TestDriverBridge
             Y = Number(a, "y"),
             DeltaX = Number(a, "deltaX"),
             DeltaY = Number(a, "deltaY"),
+            Width = Number(a, "width"),
+            Height = Number(a, "height"),
+            Pressure = Number(a, "pressure"),
+            TangentialPressure = Number(a, "tangentialPressure"),
+            TiltX = Number(a, "tiltX"),
+            TiltY = Number(a, "tiltY"),
+            Twist = Number(a, "twist"),
             Origin = origin,
         };
     }
@@ -294,8 +322,8 @@ internal static class TestDriverBridge
 
 /// <summary>
 /// The default <see cref="ITestDriver"/>: clicks, key presses, pointer moves and wheel turns go through the page's <see cref="HeadlessPage.Input"/>,
-/// each as a user-interaction task on the page's loop, and ticks that last take that long on the page's manual clock. It does mouse input
-/// and the keyboard; <c>pen</c> and <c>touch</c> sources and permissions are not supported and reject.
+/// each as a user-interaction task on the page's loop, and ticks that last take that long on the page's manual clock. It does mouse, pen
+/// and touch pointers, the wheel and the keyboard; permissions are not supported and reject.
 /// </summary>
 /// <remarks>
 /// A pointer move with a duration moves in one step at the start of its tick (no intermediate positions), then the tick waits.
@@ -378,19 +406,17 @@ public class PageTestDriver : ITestDriver
     public virtual async Task ActionSequenceAsync(IReadOnlyList<TestDriverActionSource> sources)
     {
         ArgumentNullException.ThrowIfNull(sources);
-        foreach (TestDriverActionSource s in sources)
-        {
-            if (s.Type == "pointer" && s.PointerType is "pen" or "touch")
-            {
-                throw new NotSupportedException("A " + s.PointerType + " pointer source is not supported; only mouse input is.");
-            }
-        }
         var state = new Dictionary<string, SourceState>(StringComparer.Ordinal);
         int ticks = 0;
         foreach (TestDriverActionSource s in sources)
         {
             ticks = Math.Max(ticks, s.Actions.Count);
             state[s.Id] = new SourceState();
+            if (s.Type == "pointer" && s.PointerType is "pen" or "touch")
+            {
+                // Pointer ids: 1 is the mouse; each pen or finger of the sequence gets the next.
+                state[s.Id].Device = new PointerDevice(s.PointerType, ++_nextPointerId);
+            }
         }
         var held = InputModifiers.None;
         for (int tick = 0; tick < ticks; tick++)
@@ -430,7 +456,14 @@ public class PageTestDriver : ITestDriver
                 }
                 for (int i = s.Buttons.Count - 1; i >= 0; i--)
                 {
-                    Input.ReleaseButton((PointerButton)s.Buttons[i]);
+                    if (s.Device is { } device)
+                    {
+                        Input.Release(device, Button(s.Buttons[i]));
+                    }
+                    else
+                    {
+                        Input.ReleaseButton((PointerButton)s.Buttons[i]);
+                    }
                 }
             }
         });
@@ -440,7 +473,12 @@ public class PageTestDriver : ITestDriver
     {
         public List<string> Keys { get; } = [];
         public List<int> Buttons { get; } = [];
+
+        /// <summary>The pen or finger of a pen or touch source; null for the mouse and the other sources.</summary>
+        public PointerDevice? Device { get; set; }
     }
+
+    private int _nextPointerId = 1;
 
     private void Perform(TestDriverActionSource source, TestDriverAction action, SourceState state, ref InputModifiers modifiers)
     {
@@ -468,20 +506,44 @@ public class PageTestDriver : ITestDriver
             }
             case "pointerMove":
             {
+                if (state.Device is { } moving)
+                {
+                    Describe(moving, action);
+                    (double px, double py) = Resolve(action, moving.X, moving.Y);
+                    input.MoveTo(moving, px, py, modifiers);
+                    break;
+                }
                 (double x, double y) = Resolve(action, input);
                 input.MoveTo(x, y, modifiers);
                 break;
             }
             case "pointerDown":
                 state.Buttons.Add(action.Button);
+                if (state.Device is { } down)
+                {
+                    Describe(down, action);
+                    input.Press(down, Button(action.Button), modifiers);
+                    break;
+                }
                 input.PressButton(Button(action.Button), modifiers);
                 break;
             case "pointerUp":
                 state.Buttons.Remove(action.Button);
+                if (state.Device is { } up)
+                {
+                    Describe(up, action);
+                    input.Release(up, Button(action.Button), modifiers);
+                    break;
+                }
                 input.ReleaseButton(Button(action.Button), modifiers);
                 break;
             case "pointerCancel":
                 state.Buttons.Clear();
+                if (state.Device is { } canceled)
+                {
+                    input.Cancel(canceled);
+                    break;
+                }
                 input.CancelPointer();
                 break;
             case "scroll":
@@ -494,6 +556,31 @@ public class PageTestDriver : ITestDriver
                 throw new NotSupportedException("The action type '" + action.Type + "' is not supported.");
         }
         _ = source;
+    }
+
+    // The contact properties a WebDriver pointer action carries become those of the pen or finger until the next action says otherwise.
+    private static void Describe(PointerDevice device, TestDriverAction a)
+    {
+        device.Width = a.Width;
+        device.Height = a.Height;
+        device.Pressure = a.Pressure;
+        device.TangentialPressure = a.TangentialPressure;
+        device.TiltX = a.TiltX;
+        device.TiltY = a.TiltY;
+        device.Twist = a.Twist;
+    }
+
+    private static (double X, double Y) Resolve(TestDriverAction a, double currentX, double currentY) => a.Origin.Kind switch
+    {
+        TestDriverOriginKind.PointerPosition => (currentX + a.X, currentY + a.Y),
+        TestDriverOriginKind.Element => ElementCentre(a),
+        _ => (a.X, a.Y),
+    };
+
+    private static (double X, double Y) ElementCentre(TestDriverAction a)
+    {
+        DOMRect r = a.Origin.Element!.GetBoundingClientRect();
+        return (r.X + (r.Width / 2) + a.X, r.Y + (r.Height / 2) + a.Y);
     }
 
     private static PointerButton Button(int b) => b switch { 1 => PointerButton.Auxiliary, 2 => PointerButton.Secondary, _ => PointerButton.Primary };

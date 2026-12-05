@@ -14,8 +14,10 @@ object the first time a listener sees it, so there is one object per event for t
 of its fields: a listener that stores an event and reads it later sees what happened, not the next move.
 
 `Events/InputBridge.cs` is the one place that adds to the renderer's dispatch (it exists only when the layout provider implements
-`IInputLayout`): movement deltas, a fresh event object per dispatch, pointer capture, and pulling the value the renderer's text
-editing produced into the control (and pushing script-set value and selection back, `Html/Forms/TextControlSync.cs`).
+`IInputLayout`): movement deltas, a fresh event object per dispatch, touch events (below), and pulling the value the renderer's text
+editing produced into the control (and pushing script-set value and selection back, `Html/Forms/TextControlSync.cs`). Pointer capture,
+click counts, `keypress`, `contextmenu`/`auxclick` order, boundary grouping and screen coordinates are the renderer's; the platform only
+exposes them.
 
 ## Driving input from C#
 
@@ -28,31 +30,74 @@ queued, to quiet (see `headless.md`). A double click is two clicks on the clock:
 ## Compared with Chrome for Testing
 
 `testdata/oracle/input-events` and `testdata/oracle/pointer-capture` run through `oracle trace` on Chrome and on our engine; the
-page logs every event with script, so the comparison covers the JS face too. Chrome 156, viewport 400x260, DPR 1.
+page logs every event with script, so the comparison covers the JS face too. Chrome 156, viewport 400x260, DPR 1. The unit test
+`InputEventTests.Dump_fixture_trace_for_comparison` writes our side of the input fixture (`OWR_INPUT_LOG=<file>`) with the window placed
+at the screen offset Chrome's headless window had (10, 210), so even `screenX/Y` can be diffed line by line.
 
-Same as Chrome: types, targets, phases, bubbles/cancelable/composed, `detail`, `which`, coordinates (client, page, offset),
-movement, buttons, modifiers, related targets, `PointerEvent` fields, wheel deltas, key/code/location/`keyCode`, `beforeinput` and
-`input` data and `inputType`, the focus order and the composition events.
+Same as Chrome: types, targets, phases, bubbles/cancelable/composed, `detail` (click counts), `which`, coordinates (client, page, offset,
+screen), movement, buttons, modifiers, related targets, `PointerEvent` fields, wheel deltas, key/code/location/`keyCode`/`charCode`,
+`keypress` between `keydown` and `beforeinput`, `contextmenu` at the secondary press and `auxclick` at its release, boundary events
+grouped pointer-then-mouse and including `#document`, `beforeinput` and `input` data and `inputType`, the focus order and the composition
+events. Of the 98 lines of the fixture only three kinds differ, all from how Chrome was driven:
 
-Known differences (each is a request to the renderer, or comes from how Chrome was driven):
-
-- **Document enter events.** Chrome fires `pointerenter`/`mouseenter` at `#document` (phase 2) before `html`, `body`, target; the renderer starts at `html`.
-- **Boundary grouping.** Chrome fires all pointer boundary events (over, enter x n) and then all mouse ones; the renderer pairs them per element.
-- **`keypress`.** Chrome fires it for character keys between `keydown` and `beforeinput`; the renderer does not.
-- **`contextmenu`.** Chrome fires it at the right-button press (`buttons=2`) and then `auxclick` at release; the renderer fires it at release.
-- **`change`.** The renderer's `change` on blur is not trusted (`isTrusted` false) and bubbles.
-- **`screenX/Y`.** Chrome adds the window's screen offset; here screen equals client coordinates until a host screen seam exists.
 - **`pressure`.** A pressed mouse button reports 0.5 as Pointer Events specifies; Chrome's capture reports 0 for the synthesized input its driver sends (the driver passes no pressure).
-- **Click count in the trace runner.** The trace op `click` with `count: 2` sends one press with a click count of 2 to Chrome. The renderer counts clicks from host time and position and takes no count from the host, so the same step is one single click there. Two `Click` calls on the clock give `detail` 1 and 2 and `dblclick`, as in a browser.
-- **`view`.** Script sees `e.view` as the Window platform object, which is not yet identical to `globalThis`.
+- **Click count in the trace runner.** The trace op `click` with `count: 2` sends one press with a click count of 2 to Chrome; our run is two `Click` calls on the clock, which count 1 and 2 and fire `dblclick` as a browser does (the lines after the first click of the double click differ by that one extra click).
+- **A move before the secondary click.** The runner's `click` moves first; Chrome reports a `pointermove` even when the pointer is already there, our `PageInput.MoveTo` sends nothing for a pointer that has not moved.
 
-**Pointer capture** follows Pointer Events 3 (`setPointerCapture`, `releasePointerCapture`, `hasPointerCapture`, `gotpointercapture`, `lostpointercapture`, implicit release at `pointerup`/`pointercancel`, target override, boundary events deferred until release). It is unconfirmed against Chrome: Chrome driven through DevTools input reports `hasPointerCapture` true after `setPointerCapture` yet never fires `gotpointercapture` and keeps targeting the element under the pointer, so that capture is not a usable reference. The checks are the unit tests and, once the runner can drive `test_driver.Actions`, the pointer capture WPT files below. Until the renderer supports capture the override is applied by the bridge (marked as a workaround in `InputBridge.cs`).
+Coordinates follow what Chrome does for events of every origin (probed with a trace on Chrome 156): pointer events keep the fractions of the
+device position, except `click`, `auxclick` and `contextmenu`; `MouseEvent`, `WheelEvent` and `DragEvent` report whole CSS pixels rounded
+down (`-0.5` is `-1`), and so do `pageX`, `offsetX` and the like derived from them. The coordinate members are `double` for that reason;
+the pinned IDL still says `long`, so the generator carries one type override for them (`MouseEvent` and `MouseEventInit`, `IdlModel.ApplyTypeOverrides`).
 
-Not done: pen and touch pointers (`PageInput` is a mouse), `touch-action`, implicit touch capture, `TouchEvent`, `DragEvent` input.
+**Pointer capture** is onerender's (Pointer Events §10): `Element.setPointerCapture`, `releasePointerCapture` and `hasPointerCapture` go
+through `IInputLayout`. A pointer that does not exist is a `NotFoundError`, a disconnected element an `InvalidStateError`, a pointer with no
+button down takes no capture and that is not an error. Capture is pending until the pointer's next event (`gotpointercapture` before
+it); release is implicit after `pointerup` and its compatibility mouse events (`lostpointercapture` follows `mouseup`, then the boundary
+events to what is under the pointer, then `click` at the captor), and a touch press is captured by the element it lands on. Chrome driven
+through DevTools input does not honour capture, so the checks are the tests in `InputFidelityTests` and the pointer events WPT files.
+
+**Screen position.** `OneRenderLayoutFactory.ScreenOffsetX/Y` (and the same properties on the provider, `IInputLayout.ScreenOffsetX/Y`) is the
+window's place on the screen in CSS pixels; `screenX/Y` of events and `window.screenX/screenY/screenLeft/screenTop` add it. Default 0.
+
+## Pen and touch
+
+`PageInput` drives them with a `PointerDevice` per pen or finger (`MoveTo(device, x, y)`, `Press`, `Release`, `Cancel`, `Leave`); pen
+reports width, height, pressure, tilt, twist and tangential pressure on its `PointerEvent`s and hovers like a mouse. A touch cannot hover
+(Pointer Events §11.3): a move without contact only places the finger. Pointer ids are the caller's (1 is the mouse; `PageTestDriver`
+gives each pen or finger of an action sequence the next id).
+
+**Touch events** (Touch Events §7) are made by `InputBridge` from the touch pointer events, because the renderer raises pointer events and
+the compatibility mouse events only: `touchstart`, `touchmove`, `touchend` and `touchcancel` with `touches`, `targetTouches` and
+`changedTouches` (identifiers count up from 0, the target is the element the touch started on, `radiusX/Y` is half the contact size,
+`force` the pressure). A touch event is sent after its pointer event and before the first compatibility mouse event of the gesture, or at
+the end of the input call when none follows. A canceled `touchstart` or `touchend` suppresses the compatibility mouse events and the
+`click` of the gesture. `Touch`, `TouchList` and `TouchEvent` exist in every document (as in Chrome); the `ontouch*` handler properties
+are always present, where Chrome has them only when a touch screen is present (deviation: `'ontouchstart' in window` is true).
+Differences from Chrome with a touch screen, which come from the renderer's model: Chrome sends the compatibility mouse events of a tap
+after `touchend`, the renderer sends them at the press (Pointer Events §11.3); `touch-action` is not exposed by the renderer, so a
+touch is never claimed for scrolling and the `touch-action` WPT files that scroll fail; `pointerrawupdate` is not raised.
+
+Not done: `DragEvent` input, `touch-action`, `pointerrawupdate`, pointer lock.
 
 ## web-platform-tests
 
-The files to run once `test_driver` input actions are served by the runner (floors set from the first run, with every failure listed
-here): `uievents/` (mouse, keyboard, order-of-events, legacy), `pointerevents/` (non-manual `pointerevent_*` files, capture,
-attributes), `input-events/`, `html/semantics/interaction/focus/`, and from `editing/` the `beforeinput` and composition files.
-None has been run yet: the runner has no input driver for them.
+`oracle wpt run --engine owr` serves `test_driver.Actions()` (mouse, pen and touch pointer sources, key and wheel sources) through
+`PageTestDriver` into `PageInput`. Run on revision `ffc4686d` (see `tests/wpt/floors.json`):
+
+| Directory (with subdirectories) | files | harness OK | fully passing | subtests | passed | failed | other |
+|---|---|---|---|---|---|---|---|
+| pointerevents | 262 | 200 | 98 | 1501 | 1207 | 252 | 42 |
+| touch-events | 14 | 12 | 6 | 649 | 618 | 31 | 0 |
+| uievents | 73 | 61 | 37 | 556 | 111 | 124 | 321 |
+| html/user-activation | 18 | 12 | 1 | 26 | 4 | 18 | 4 |
+
+(Most of `uievents`'s "other" is one 313-subtest file, `layout_change_should_fire_mouseover`, that never finishes.) What the failures are:
+
+- **Frames.** Tests that load an `iframe` (`pointerevent_attributes`, `pointerevent_click_is_a_pointerevent`, the `touch-action` iframe files, `html/user-activation` cross-frame files) wait on `contentWindow`, which needs child browsing contexts.
+- **`touch-action`.** The renderer exposes no `touch-action`; the property is not parsed (`parsing/touch-action-*` also need `css/support`, which the fetch script does not take) and scrolling by touch is not driven.
+- **`click()` and keyboard clicks.** The synthetic `click` of `HTMLElement.click()` and of keyboard activation is a `MouseEvent`; Chrome fires a `PointerEvent` with `pointerId` -1 and an empty `pointerType`. OneHtml makes that event.
+- **Boundary events after removing or re-appending the last-over target** (`pointerevent_after_target_*`, `mouse_boundary_events_after_*`): the renderer does not yet fire the boundary events a removal implies at the next move.
+- **`pointerrawupdate`**, `pointerlock`, `DragEvent` (constructor), drag interaction, `TextEvent` and the `textInput` files, image maps, `SVG` elements made by `createElementNS` (they are plain `Element`s, so `onpointerdown` is `undefined`).
+- **Timing.** `mousemove-action-interpolation` needs intermediate pointer positions during an action with a duration; the driver moves in one step.
+
+Floors only rise (`oracle wpt floors check`).

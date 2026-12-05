@@ -174,6 +174,101 @@ public sealed class PageInput
         return o;
     }
 
+    // ---- pen and touch ----
+
+    /// <summary>
+    /// Moves a pen or touch pointer. A pen hovers, so a move without contact fires boundary and move events; a touch cannot hover (Pointer
+    /// Events §11.3), so a move of a finger that is not down only changes where its next contact lands.
+    /// </summary>
+    /// <param name="device">The pointer.</param>
+    /// <param name="x">Viewport x in CSS pixels.</param>
+    /// <param name="y">Viewport y in CSS pixels.</param>
+    /// <param name="modifiers">Keys held.</param>
+    /// <returns>What happened.</returns>
+    public InputOutcome MoveTo(PointerDevice device, double x, double y, InputModifiers modifiers = InputModifiers.None)
+    {
+        ArgumentNullException.ThrowIfNull(device);
+        bool moved = x != device.X || y != device.Y;
+        device.X = x;
+        device.Y = y;
+        if (device.IsTouch && device.Buttons == MouseButtons.None)
+        {
+            return InputOutcome.None;
+        }
+        return moved || !device.Positioned ? Send(device, PointerAction.Move, 0, modifiers) : InputOutcome.None;
+    }
+
+    /// <summary>Puts a pen or touch pointer in contact at its position (<c>pointerdown</c>; a touch also fires its touch events), or presses a button of the pen.</summary>
+    /// <param name="device">The pointer.</param>
+    /// <param name="button">The button: primary for contact, secondary for the pen barrel, auxiliary for the eraser.</param>
+    /// <param name="modifiers">Keys held.</param>
+    /// <returns>What happened.</returns>
+    public InputOutcome Press(PointerDevice device, PointerButton button = PointerButton.Primary, InputModifiers modifiers = InputModifiers.None)
+    {
+        ArgumentNullException.ThrowIfNull(device);
+        device.Buttons |= Bit(button);
+        return Send(device, PointerAction.Down, (int)button, modifiers);
+    }
+
+    /// <summary>Lifts a pen or touch pointer (<c>pointerup</c>, then the click of a tap) or releases a pen button.</summary>
+    /// <param name="device">The pointer.</param>
+    /// <param name="button">The button released.</param>
+    /// <param name="modifiers">Keys held.</param>
+    /// <returns>What happened.</returns>
+    public InputOutcome Release(PointerDevice device, PointerButton button = PointerButton.Primary, InputModifiers modifiers = InputModifiers.None)
+    {
+        ArgumentNullException.ThrowIfNull(device);
+        device.Buttons &= ~Bit(button);
+        return Send(device, PointerAction.Up, (int)button, modifiers);
+    }
+
+    /// <summary>Cancels a pen or touch pointer as the system does when it takes the contact (<c>pointercancel</c>).</summary>
+    /// <param name="device">The pointer.</param>
+    /// <returns>What happened.</returns>
+    public InputOutcome Cancel(PointerDevice device)
+    {
+        ArgumentNullException.ThrowIfNull(device);
+        device.Buttons = MouseButtons.None;
+        return Send(device, PointerAction.Cancel, 0, InputModifiers.None);
+    }
+
+    /// <summary>Takes a pen out of range of the screen, or ends a mouse-less hover (<c>pointerout</c>, <c>pointerleave</c>).</summary>
+    /// <param name="device">The pointer.</param>
+    /// <returns>What happened.</returns>
+    public InputOutcome Leave(PointerDevice device)
+    {
+        ArgumentNullException.ThrowIfNull(device);
+        device.Buttons = MouseButtons.None;
+        return Send(device, PointerAction.Leave, 0, InputModifiers.None);
+    }
+
+    private InputOutcome Send(PointerDevice d, PointerAction action, int button, InputModifiers modifiers)
+    {
+        d.Positioned = true;
+        InputOutcome o = Page.HandlePointer(new PointerInput
+        {
+            Action = action,
+            X = d.X,
+            Y = d.Y,
+            Button = button,
+            Buttons = d.Buttons,
+            Modifiers = Map(modifiers),
+            Time = _clock.MonotonicMilliseconds,
+            PointerId = d.PointerId,
+            PointerType = d.PointerType,
+            Pressure = d.Pressure,
+            Width = d.Width,
+            Height = d.Height,
+            TiltX = d.TiltX,
+            TiltY = d.TiltY,
+            Twist = d.Twist,
+            TangentialPressure = d.TangentialPressure,
+            NotPrimary = !d.IsPrimary,
+        });
+        _provider.Touched();
+        return o;
+    }
+
     private InputOutcome Pointer(PointerAction action, double x, double y, int button, InputModifiers modifiers)
     {
         (_x, _y) = (x, y);
@@ -375,4 +470,68 @@ public sealed class PageInput
             _ => key.Length > 1 && char.IsLetter(key[0]) ? key : string.Empty,
         };
     }
+}
+
+/// <summary>
+/// A pen or touch pointer a host drives through <see cref="PageInput"/>: its identity and the contact properties that every event of it
+/// carries (Pointer Events §4.1). Make one per finger or pen and reuse it for the whole gesture; <see cref="PageInput"/> keeps its position and
+/// buttons here.
+/// </summary>
+public sealed class PointerDevice
+{
+    /// <summary>Creates a pointer.</summary>
+    /// <param name="pointerType"><c>pen</c> or <c>touch</c>.</param>
+    /// <param name="pointerId">Its <c>pointerId</c>; 1 is the mouse's, so use 2 or more. Unique among the pointers down at once.</param>
+    public PointerDevice(string pointerType, int pointerId)
+    {
+        ArgumentNullException.ThrowIfNull(pointerType);
+        if (pointerType is not ("pen" or "touch" or "mouse"))
+        {
+            throw new ArgumentException("The pointer type must be mouse, pen or touch.", nameof(pointerType));
+        }
+        PointerType = pointerType;
+        PointerId = pointerId;
+    }
+
+    /// <summary><c>pen</c>, <c>touch</c> or <c>mouse</c>.</summary>
+    public string PointerType { get; }
+
+    /// <summary>The <c>pointerId</c>.</summary>
+    public int PointerId { get; }
+
+    /// <summary>Contact width in CSS pixels; 0 means 1.</summary>
+    public double Width { get; set; }
+
+    /// <summary>Contact height in CSS pixels; 0 means 1.</summary>
+    public double Height { get; set; }
+
+    /// <summary>Pressure, 0 to 1; 0 lets the renderer choose (0.5 while in contact).</summary>
+    public double Pressure { get; set; }
+
+    /// <summary>Pen tilt around the Y axis in degrees, -90 to 90.</summary>
+    public double TiltX { get; set; }
+
+    /// <summary>Pen tilt around the X axis in degrees, -90 to 90.</summary>
+    public double TiltY { get; set; }
+
+    /// <summary>Pen rotation in degrees, 0 to 359.</summary>
+    public double Twist { get; set; }
+
+    /// <summary>Pen barrel pressure, -1 to 1.</summary>
+    public double TangentialPressure { get; set; }
+
+    /// <summary>False for the second and later fingers of a multi-touch gesture: only the primary pointer of a type fires compatibility mouse events. Default true.</summary>
+    public bool IsPrimary { get; set; } = true;
+
+    /// <summary>The pointer's viewport x after the last call.</summary>
+    public double X { get; internal set; }
+
+    /// <summary>The pointer's viewport y after the last call.</summary>
+    public double Y { get; internal set; }
+
+    internal bool Positioned { get; set; }
+
+    internal MouseButtons Buttons { get; set; }
+
+    internal bool IsTouch => PointerType == "touch";
 }
