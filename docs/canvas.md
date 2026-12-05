@@ -22,8 +22,16 @@ Paths are kept in device space, as the specification has it, and handed to the s
 
 ## Showing a canvas in a page
 
-The renderer has no public hook for a canvas bitmap yet, so `HeadlessPage.Capture` composites each canvas over the captured image
-(`CanvasOverlay`, marked as a workaround in the source and meant to go when the renderer paints canvas bitmaps itself).
+The renderer draws a canvas bitmap itself, in the content box with `object-fit` and `object-position`, through `IImageSource.TryGetCanvas`
+(HTML §4.12.5, CSS Images 3 §5.5). `CanvasBitmaps` (layout package) is that source: it wraps an `ImageStore`, hands the page a handle per
+`canvas` element, and copies a surface's pixels out when the rasterizer asks for them, so any number of draws between frames cost one copy.
+Wire `OneImageCanvasHost.CanvasChanged` and `CanvasCleared` to it and set it as `OneRenderLayoutFactory.Canvases` and as the rasterizer's
+image resolver (`HeadlessPage` and the oracle do). A host that keeps a retained display list passes `CanvasBitmaps.Invalidated` handles to
+`LivePage.InvalidateImage`; one that paints afresh needs nothing. A canvas inserted after the page was built makes the page lay out again
+once, at its first drawing. The canvas's size comes from its `width` and `height` attributes, parsed by the renderer.
+
+A page a host made itself (`ExistingPage`, as in an OneApp window) has the host's own image source, which must answer `TryGetCanvas` from
+the same surfaces; until it does, the host composites canvas bitmaps into its captures itself.
 
 ## Deviations and limits
 
@@ -59,7 +67,6 @@ subdirectory in `tests/wpt/floors.json`; counts in `wpt-status.md`. Remaining fa
 |---|---|
 | tentative text APIs (`getIndexFromOffset`, `getSelectionRects`, `getActualBoundingBox`, `getTextClusters`) | ~170 |
 | layers and filters (`beginLayer`, `CanvasFilter`, `filter` not applied) | ~50 |
-| canvas `width`/`height` attribute parsing as HTML dimension values in layout (computed style `width`) | 16 |
 | `fillStyle` colour objects, `color-mix()`, relative colours | ~20 |
 | arcs scaled or wider than their radius stroked wrongly by the rasterizer | ~14 |
 | text details (spacing/ font serialization, caps, kerning, variation selectors, `lang`, rtl bounds, ideographic baseline) | ~25 |

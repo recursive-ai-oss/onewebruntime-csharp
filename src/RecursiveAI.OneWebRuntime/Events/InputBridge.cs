@@ -91,6 +91,10 @@ internal sealed partial class InputBridge
         }
         Fresh(e);
         string type = e.Type;
+        if (e is H.PointerEvent pointer)
+        {
+            NoteContact(pointer);
+        }
         if (type is "pointerdown" or "pointerup")
         {
             // HTML §6.12.? "light dismiss open popovers": runs as the event reaches the window, before any listener of the page.
@@ -117,8 +121,36 @@ internal sealed partial class InputBridge
         if (e.IsTrusted && e is H.TouchEvent)
         {
             Fresh(e);
-            ((TouchEvent)Event.For(e, _host)).AdoptPoints(_host);
+            ((TouchEvent)Event.For(e, _host)).AdoptPoints(_host, _contacts);
         }
+    }
+
+    // The renderer's touch points carry an identifier and a position; the size and pressure of the contact are on the pointer event it fires
+    // just before, so the last one of each touch pointer is kept for the touches of the event that follows (Touch Events §5: radiusX, radiusY, force).
+    private readonly Dictionary<int, TouchContact> _contacts = [];
+
+    // The most contacts one page tracks; a host reporting more (a stuck contact that never lifted) loses the oldest.
+    private const int MaxContacts = 32;
+
+    private void NoteContact(H.PointerEvent pe)
+    {
+        if (pe.PointerType != "touch")
+        {
+            return;
+        }
+
+        if (pe.Type is "pointerup" or "pointercancel")
+        {
+            // Kept until the touch event after it has been made; the next pointerdown of the same id replaces it.
+            return;
+        }
+
+        if (_contacts.Count >= MaxContacts && !_contacts.ContainsKey(pe.PointerId))
+        {
+            _contacts.Clear();
+        }
+
+        _contacts[pe.PointerId] = new TouchContact(pe.Width / 2, pe.Height / 2, pe.Pressure);
     }
 
     // ---- close requests ----

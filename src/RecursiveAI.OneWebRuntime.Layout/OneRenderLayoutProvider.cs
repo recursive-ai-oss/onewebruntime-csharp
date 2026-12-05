@@ -571,7 +571,10 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     public MutableNode ElementFromPoint(double x, double y)
     {
         Sync();
-        return _page.MutableElementFromPoint(x, y);
+        // The page's own elementFromPoint answers for the document, stopping at a shadow host; the platform retargets per root (CSSOM View §6.2),
+        // so it needs the deepest topmost element as it is, which the page's list of hits starts with.
+        var top = new MutableNode[1];
+        return _page.MutableElementsFromPoint(x, y, top) > 0 ? top[0] : default;
     }
 
     /// <inheritdoc/>
@@ -651,6 +654,9 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
         _page.Blur();
         Touched();
     }
+
+    /// <inheritdoc/>
+    public bool IsComposing => _page.IsComposing;
 
     /// <inheritdoc/>
     public string? GetTextValue(MutableNode control)

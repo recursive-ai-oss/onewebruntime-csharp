@@ -75,10 +75,20 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
         foreach ((Node element, Entry entry) in _unmapped)
         {
             MutableNode node = page.MutableNodeOf(element);
-            if (!node.IsNull && !_byNode.ContainsKey(node))
+            if (node.IsNull)
             {
-                _byNode[node] = entry;
+                continue;
             }
+
+            // A script that drew before the page existed has an entry of its own; the page's handle takes over its bitmap.
+            if (_byNode.TryGetValue(node, out Entry? drawn) && !ReferenceEquals(drawn, entry))
+            {
+                entry.Surface = drawn.Surface;
+                entry.Stale = drawn.Stale;
+                _ = _byHandle.Remove(drawn.Handle.Value);
+            }
+
+            _byNode[node] = entry;
         }
 
         _unmapped.Clear();
@@ -191,11 +201,6 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
 
     private Entry? EntryOf(HTMLCanvasElement canvas)
     {
-        if (_page is null)
-        {
-            return null;
-        }
-
         MutableNode node = canvas.MNode;
         if (_byNode.TryGetValue(node, out Entry? entry))
         {
@@ -204,13 +209,45 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
 
         if (!canvas.IsConnected)
         {
+            // A canvas outside the document is not drawn; its bitmap is asked for when it is inserted and the page is built again.
             return null;
         }
 
-        // A canvas inserted after the page was built: the page asks again for every canvas when it is rebuilt from the document.
+        if (_byNode.Count >= SweepAt)
+        {
+            Sweep();
+        }
+
+        // Drawn before the page exists, or inserted after the page was built: the page asks again for every canvas when it is laid out from the document.
         entry = New();
         _byNode[node] = entry;
         return entry;
+    }
+
+    // Canvases that left the document no longer need their bitmaps.
+    private const int SweepAt = 256;
+
+    private void Sweep()
+    {
+        List<MutableNode>? gone = null;
+        foreach (KeyValuePair<MutableNode, Entry> pair in _byNode)
+        {
+            if (!pair.Key.IsConnected)
+            {
+                (gone ??= []).Add(pair.Key);
+            }
+        }
+
+        if (gone is null)
+        {
+            return;
+        }
+
+        foreach (MutableNode node in gone)
+        {
+            _ = _byHandle.Remove(_byNode[node].Handle.Value);
+            _ = _byNode.Remove(node);
+        }
     }
 
     private void Show(HTMLCanvasElement canvas, Entry entry)

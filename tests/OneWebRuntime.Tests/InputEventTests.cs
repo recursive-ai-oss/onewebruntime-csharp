@@ -612,9 +612,9 @@ public sealed class InputEventTests
         Assert.Equal(
             [
                 "compositionstart data= value=",
-                "beforeinput insertCompositionText data=ni composing=True value=", "compositionupdate data=ni value=", "input insertCompositionText data=ni composing=True value=",
-                "beforeinput insertCompositionText data=你 composing=True value=", "compositionupdate data=你 value=", "input insertCompositionText data=你 composing=True value=",
-                "beforeinput insertCompositionText data=你 composing=True value=", "compositionupdate data=你 value=", "input insertCompositionText data=你 composing=True value=你",
+                "compositionupdate data=ni value=", "beforeinput insertCompositionText data=ni composing=True value=", "input insertCompositionText data=ni composing=True value=",
+                "compositionupdate data=你 value=", "beforeinput insertCompositionText data=你 composing=True value=", "input insertCompositionText data=你 composing=True value=",
+                "compositionupdate data=你 value=", "beforeinput insertCompositionText data=你 composing=True value=", "input insertCompositionText data=你 composing=True value=你",
                 "compositionend data=你 value=你",
             ],
             log);
