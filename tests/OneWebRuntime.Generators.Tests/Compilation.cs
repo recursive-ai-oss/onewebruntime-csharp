@@ -28,14 +28,13 @@ internal static class Compilation
     public static List<Diagnostic> Compile(IEnumerable<string> sources, out string stubs)
     {
         var texts = sources.ToList();
-        // The proxy runtime is the real one from the OneWebRuntime assembly; the two Dom event types are declared below because the web API surface is generated elsewhere.
-        var existing = new HashSet<string>(StringComparer.Ordinal) { "RecursiveAI.OneWebRuntime.Dom.Event", "RecursiveAI.OneWebRuntime.Dom.CustomEvent" };
+        // The proxy runtime and the platform types the web API surface already generates come from the OneWebRuntime assembly; the rest are stubbed.
         var byNs = new SortedDictionary<string, SortedSet<string>>(StringComparer.Ordinal);
         foreach (string t in texts)
             foreach (Match m in s_platformName.Matches(t))
             {
                 string ns = m.Groups["ns"].Value, name = m.Groups["name"].Value;
-                if (ns == "Proxies" || existing.Contains("RecursiveAI.OneWebRuntime." + ns + "." + name)) continue;
+                if (ns == "Proxies" || typeof(RecursiveAI.OneWebRuntime.PlatformObject).Assembly.GetType("RecursiveAI.OneWebRuntime." + ns + "." + name) != null) continue;
                 if (!byNs.TryGetValue(ns, out var set)) byNs[ns] = set = new SortedSet<string>(StringComparer.Ordinal);
                 set.Add(name);
             }
@@ -57,7 +56,6 @@ internal static class Compilation
         }
         stubs = sb.ToString();
         var trees = texts.Select(s => CSharpSyntaxTree.ParseText(s, new CSharpParseOptions(LanguageVersion.Latest))).ToList();
-        trees.Add(CSharpSyntaxTree.ParseText("namespace RecursiveAI.OneWebRuntime.Dom { public class Event { } public class CustomEvent : Event { } }", new CSharpParseOptions(LanguageVersion.Latest)));
         trees.Add(CSharpSyntaxTree.ParseText(stubs, new CSharpParseOptions(LanguageVersion.Latest)));
         var options = new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable, generalDiagnosticOption: ReportDiagnostic.Error);
         var compilation = CSharpCompilation.Create("Generated", trees, s_references.Value, options);

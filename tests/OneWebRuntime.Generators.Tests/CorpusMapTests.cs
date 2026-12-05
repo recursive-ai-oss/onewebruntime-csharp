@@ -21,6 +21,20 @@ public sealed class CorpusMapTests
         ["@types/react-dom"] = new[] { "react-dom" },
     };
 
+    /// <summary>The member names of the generated HTMLElement chain, which is what the generator reads from the compilation in a real build.</summary>
+    internal static readonly System.Collections.Generic.HashSet<string> ElementMembers = BuildElementMembers();
+
+    private static System.Collections.Generic.HashSet<string> BuildElementMembers()
+    {
+        var names = new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal);
+        for (Type? t = typeof(RecursiveAI.OneWebRuntime.PlatformObject).Assembly.GetType("RecursiveAI.OneWebRuntime.Html.HTMLElement"); t != null; t = t.BaseType)
+            foreach (var m in t.GetMembers(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.DeclaredOnly))
+                if (m.MemberType != System.Reflection.MemberTypes.NestedType && m.MemberType != System.Reflection.MemberTypes.Constructor && !(m is System.Reflection.MethodBase mb && (mb.IsPrivate || mb.IsAssembly)))
+                    names.Add(m.Name.Contains('.') ? m.Name : m.Name.StartsWith("get_", StringComparison.Ordinal) || m.Name.StartsWith("set_", StringComparison.Ordinal) || m.Name.StartsWith("add_", StringComparison.Ordinal) || m.Name.StartsWith("remove_", StringComparison.Ordinal) ? "" : m.Name);
+        names.Remove("");
+        return names;
+    }
+
     private static readonly string[] s_manifestNames = { "dist/custom-elements.json", "custom-elements.json" };
 
     internal static DictionaryFileProvider Load(IEnumerable<string> packages)
@@ -67,7 +81,7 @@ public sealed class CorpusMapTests
             req.Entries.AddRange(s_entries.TryGetValue(pkg, out var e) ? e : new[] { pkg });
             if (pkg.StartsWith("@types/", StringComparison.Ordinal)) req.PackageJsonPath = ModuleResolver.Normalize(Path.Combine(nm, pkg, "package.json"));
             var sw = System.Diagnostics.Stopwatch.StartNew();
-            var result = ProxyBuilder.Build(provider, req, out string source, out var manifest);
+            var result = ProxyBuilder.Build(provider, req, out string source, out var manifest, ElementMembers);
             var s = result.Stats;
             report.AppendLine($"{pkg}\t{s.Types} types\t{s.Members} members\t{s.Typed} typed\t{s.Fallback} JsValue\t{s.Skipped} skipped\t{s.Elements} elements\t{(manifest == null ? "" : manifest.Elements.Count + " manifest elements (" + manifest.TaggedCount + " tagged)")}\t{source.Length / 1024} KB\t{sw.ElapsedMilliseconds} ms");
             foreach (var d in result.Diagnostics.Where(d => d.Warning || d.Id == "OWR002").Take(6)) report.AppendLine("    " + d.Id + " " + d.Message);
