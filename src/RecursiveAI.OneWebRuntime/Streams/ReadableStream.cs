@@ -27,11 +27,30 @@ internal sealed class ByteView
         ElementSize = elementSize;
     }
 
-    internal byte[] Buffer { get; }
+    /// <summary>The backing array; empty once the view is detached.</summary>
+    internal byte[] Buffer { get; private set; }
 
-    internal int ByteOffset { get; }
+    /// <summary>The start of the window; 0 once detached.</summary>
+    internal int ByteOffset { get; private set; }
 
-    internal int ByteLength { get; }
+    /// <summary>The length of the window; 0 once detached.</summary>
+    internal int ByteLength { get; private set; }
+
+    /// <summary>
+    /// Whether the buffer was transferred away (ECMA-262 DetachArrayBuffer). A .NET array cannot be detached, so a transfer marks the
+    /// view instead: it reads as zero-length and a stream refuses it, as it would a detached buffer. A raw array the caller keeps is
+    /// not affected; bindings detach the script's own ArrayBuffer.
+    /// </summary>
+    internal bool IsDetached { get; private set; }
+
+    /// <summary>Marks the view detached (the buffer now belongs to whoever received it).</summary>
+    internal void Detach()
+    {
+        Buffer = [];
+        ByteOffset = 0;
+        ByteLength = 0;
+        IsDetached = true;
+    }
 
     internal int ElementSize { get; }
 
@@ -46,6 +65,11 @@ internal sealed class ByteView
         switch (value)
         {
             case ByteView v:
+                if (v.IsDetached)
+                {
+                    throw WebErrors.TypeError(member + ": the view's buffer is detached");
+                }
+
                 return v;
             case byte[] a:
                 return new ByteView(a, 0, a.Length);
@@ -61,7 +85,7 @@ internal sealed class ByteView
                 break;
         }
 
-        throw new WebApiException(WebErrorKind.TypeError, member + ": the argument must be an ArrayBufferView over an ArrayBuffer");
+        throw WebErrors.TypeError(member + ": the argument must be an ArrayBufferView over an ArrayBuffer");
     }
 }
 
@@ -98,7 +122,7 @@ internal sealed class SizedQueue
     {
         if (double.IsNaN(size) || size < 0 || double.IsPositiveInfinity(size))
         {
-            throw new WebApiException(WebErrorKind.RangeError, "The chunk size must be a finite, non-negative number");
+            throw WebErrors.RangeError("The chunk size must be a finite, non-negative number");
         }
 
         _items.AddLast((value, size));
@@ -140,7 +164,7 @@ internal static class StreamOps
         double hwm = strategy.HighWaterMark.Value;
         if (double.IsNaN(hwm) || hwm < 0)
         {
-            throw new WebApiException(WebErrorKind.RangeError, "The highWaterMark must be a non-negative number");
+            throw WebErrors.RangeError("The highWaterMark must be a non-negative number");
         }
 
         return hwm;
@@ -168,7 +192,7 @@ internal static class StreamOps
     /// <summary>Unwraps a rejection reason into an exception for a faulted task.</summary>
     internal static Exception AsException(object? reason) => reason as Exception ?? new StreamRejectedException(reason);
 
-    internal static WebApiException TypeError(string message) => new(WebErrorKind.TypeError, message);
+    internal static Exception TypeError(string message) => WebErrors.TypeError(message);
 }
 
 /// <summary>Behaviour of <c>ReadableStream</c> (Streams Standard §4).</summary>
@@ -193,7 +217,7 @@ public partial class ReadableStream
         {
             if (strategy?.Size is not null)
             {
-                throw new WebApiException(WebErrorKind.RangeError, "ReadableStream: a byte stream does not take a size function");
+                throw WebErrors.RangeError("ReadableStream: a byte stream does not take a size function");
             }
 
             double hwm = StreamOps.ExtractHighWaterMark(strategy, 0);

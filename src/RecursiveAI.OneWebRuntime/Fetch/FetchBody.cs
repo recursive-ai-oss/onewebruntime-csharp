@@ -94,12 +94,12 @@ internal sealed class FetchBody
     {
         if (IsDisturbed)
         {
-            throw new WebApiException(WebErrorKind.TypeError, "body stream already read");
+            throw WebErrors.TypeError("body stream already read");
         }
 
         if (IsLocked)
         {
-            throw new WebApiException(WebErrorKind.TypeError, "body stream is locked");
+            throw WebErrors.TypeError("body stream is locked");
         }
 
         if (_stream is null)
@@ -113,7 +113,7 @@ internal sealed class FetchBody
         using MemoryStream buffer = new();
         while (true)
         {
-            ReadableStreamReadResult result = await context.ReadOnLoopAsync(reader).ConfigureAwait(false);
+            ReadableStreamReadResult result = await context.ReadOnLoop(reader).ConfigureAwait(false);
             if (result.Done == true)
             {
                 break;
@@ -125,11 +125,11 @@ internal sealed class FetchBody
                 byte[] a => a,
                 ReadOnlyMemory<byte> rm => rm,
                 ByteView v => v.Memory,
-                _ => throw new WebApiException(WebErrorKind.TypeError, "The body stream produced a chunk that is not bytes"),
+                _ => throw WebErrors.TypeError("The body stream produced a chunk that is not bytes"),
             };
             if (buffer.Length + chunk.Length > MaxConsumedBytes)
             {
-                throw new WebApiException(WebErrorKind.RangeError, "The body is too large to read into memory");
+                throw WebErrors.RangeError("The body is too large to read into memory");
             }
 
             buffer.Write(chunk.Span);
@@ -148,7 +148,7 @@ internal sealed class FetchBody
     /// Accepts strings, <see cref="URLSearchParams"/>, <see cref="Blob"/>, <see cref="FormData"/>, <see cref="ReadableStream"/> and
     /// byte buffers (byte arrays, <see cref="Memory{T}"/> of byte, <see cref="ArraySegment{T}"/>).
     /// </summary>
-    /// <exception cref="WebApiException">A <c>TypeError</c> for an unsupported type, or a stream that is locked or already read.</exception>
+    /// <exception cref="ArgumentException">A <c>TypeError</c> for an unsupported type, or a stream that is locked or already read.</exception>
     internal static FetchBody Extract(object init, out string? contentType, bool keepalive = false)
     {
         switch (init)
@@ -156,12 +156,12 @@ internal sealed class FetchBody
             case ReadableStream stream:
                 if (keepalive)
                 {
-                    throw new WebApiException(WebErrorKind.TypeError, "A request with a stream body cannot have keepalive");
+                    throw WebErrors.TypeError("A request with a stream body cannot have keepalive");
                 }
 
                 if (stream.Disturbed || stream.Locked)
                 {
-                    throw new WebApiException(WebErrorKind.TypeError, "The body stream is locked or already read");
+                    throw WebErrors.TypeError("The body stream is locked or already read");
                 }
 
                 contentType = null;
@@ -188,9 +188,9 @@ internal sealed class FetchBody
                 {
                     return new FetchBody(BufferSources.ToMemory(init, "Body").ToArray());
                 }
-                catch (WebApiException)
+                catch (ArgumentException)
                 {
-                    throw new WebApiException(WebErrorKind.TypeError, "The body must be a string, a Blob, an ArrayBuffer or view, a FormData, a URLSearchParams or a ReadableStream, not " + init.GetType().Name);
+                    throw WebErrors.TypeError("The body must be a string, a Blob, an ArrayBuffer or view, a FormData, a URLSearchParams or a ReadableStream, not " + init.GetType().Name);
                 }
         }
     }

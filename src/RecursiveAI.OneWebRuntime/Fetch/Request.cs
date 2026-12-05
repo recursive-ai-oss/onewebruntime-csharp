@@ -48,7 +48,7 @@ internal static class BodyConsumers
         if (mime is { Essence: "multipart/form-data" })
         {
             FormData? parsed = Multipart.Parse(bytes, mime.GetParameter("boundary") ?? "");
-            return parsed ?? throw new WebApiException(WebErrorKind.TypeError, "Could not parse the body as multipart/form-data.");
+            return parsed ?? throw WebErrors.TypeError("Could not parse the body as multipart/form-data.");
         }
 
         if (mime is { Essence: "application/x-www-form-urlencoded" })
@@ -62,7 +62,7 @@ internal static class BodyConsumers
             return form;
         }
 
-        throw new WebApiException(WebErrorKind.TypeError, "The body's Content-Type is not multipart/form-data or application/x-www-form-urlencoded.");
+        throw WebErrors.TypeError("The body's Content-Type is not multipart/form-data or application/x-www-form-urlencoded.");
     }
 
     /// <summary>Makes <paramref name="dependent"/> abort when <paramref name="source"/> does (DOM "follow"), with the same reason.</summary>
@@ -110,12 +110,12 @@ public partial class Request
             UrlRecord? parsed = UrlParser.Parse(text, BaseRecord(context));
             if (parsed is null)
             {
-                throw new WebApiException(WebErrorKind.TypeError, "Failed to construct 'Request': Failed to parse URL from " + Shorten(text));
+                throw WebErrors.TypeError("Failed to construct 'Request': Failed to parse URL from " + Shorten(text));
             }
 
             if (parsed.IncludesCredentials)
             {
-                throw new WebApiException(WebErrorKind.TypeError, "Failed to construct 'Request': Request cannot be constructed from a URL that includes credentials: " + Shorten(text));
+                throw WebErrors.TypeError("Failed to construct 'Request': Request cannot be constructed from a URL that includes credentials: " + Shorten(text));
             }
 
             request = new FetchRequestData { UrlList = [parsed], Mode = RequestMode.Cors, Origin = context.Origin };
@@ -130,7 +130,7 @@ public partial class Request
         // Step 12 (window must be null).
         if (init.Window is not null)
         {
-            throw new WebApiException(WebErrorKind.TypeError, "Failed to construct 'Request': The window member must be null.");
+            throw WebErrors.TypeError("Failed to construct 'Request': The window member must be null.");
         }
 
         // Step 15-17: referrer.
@@ -145,7 +145,7 @@ public partial class Request
                 UrlRecord? referrerUrl = UrlParser.Parse(referrer, BaseRecord(context));
                 if (referrerUrl is null)
                 {
-                    throw new WebApiException(WebErrorKind.TypeError, "Failed to construct 'Request': Invalid referrer URL " + Shorten(referrer));
+                    throw WebErrors.TypeError("Failed to construct 'Request': Invalid referrer URL " + Shorten(referrer));
                 }
 
                 if (referrerUrl.Scheme == "about" && referrerUrl.OpaquePath == "client")
@@ -154,7 +154,7 @@ public partial class Request
                 }
                 else if (referrerUrl.SerializeOrigin() != context.Origin)
                 {
-                    throw new WebApiException(WebErrorKind.TypeError, "Failed to construct 'Request': The referrer origin must match the document's origin.");
+                    throw WebErrors.TypeError("Failed to construct 'Request': The referrer origin must match the document's origin.");
                 }
                 else
                 {
@@ -168,7 +168,7 @@ public partial class Request
         {
             if (mode == RequestMode.Navigate)
             {
-                throw new WebApiException(WebErrorKind.TypeError, "Failed to construct 'Request': Cannot construct a Request with a RequestInit whose mode member is set as 'navigate'.");
+                throw WebErrors.TypeError("Failed to construct 'Request': Cannot construct a Request with a RequestInit whose mode member is set as 'navigate'.");
             }
 
             request.Mode = mode;
@@ -186,7 +186,7 @@ public partial class Request
 
         if (request.Cache == RequestCache.OnlyIfCached && request.Mode != RequestMode.SameOrigin)
         {
-            throw new WebApiException(WebErrorKind.TypeError, "Failed to construct 'Request': 'only-if-cached' can be set only with 'same-origin' mode.");
+            throw WebErrors.TypeError("Failed to construct 'Request': 'only-if-cached' can be set only with 'same-origin' mode.");
         }
 
         if (init.Redirect is { } redirect)
@@ -209,12 +209,12 @@ public partial class Request
         {
             if (!HeaderRules.IsToken(method))
             {
-                throw new WebApiException(WebErrorKind.TypeError, "Failed to construct 'Request': '" + Shorten(method) + "' is not a valid HTTP method.");
+                throw WebErrors.TypeError("Failed to construct 'Request': '" + Shorten(method) + "' is not a valid HTTP method.");
             }
 
             if (HeaderRules.IsForbiddenMethod(method))
             {
-                throw new WebApiException(WebErrorKind.TypeError, "Failed to construct 'Request': '" + method + "' HTTP method is unsupported.");
+                throw WebErrors.TypeError("Failed to construct 'Request': '" + method + "' HTTP method is unsupported.");
             }
 
             request.Method = HeaderRules.NormalizeMethod(method);
@@ -233,7 +233,7 @@ public partial class Request
         HeadersGuard guard = request.Mode == RequestMode.NoCors ? HeadersGuard.RequestNoCors : HeadersGuard.Request;
         if (request.Mode == RequestMode.NoCors && !HeaderRules.IsCorsSafelistedMethod(request.Method))
         {
-            throw new WebApiException(WebErrorKind.TypeError, "Failed to construct 'Request': '" + request.Method + "' is unsupported in no-cors mode.");
+            throw WebErrors.TypeError("Failed to construct 'Request': '" + request.Method + "' is unsupported in no-cors mode.");
         }
 
         if (init.Headers is { } initHeaders)
@@ -251,7 +251,7 @@ public partial class Request
         FetchBody? inputBody = input.Is1 ? input.As1()._data.Body : null;
         if ((init.Body is not null || inputBody is not null) && request.Method is "GET" or "HEAD")
         {
-            throw new WebApiException(WebErrorKind.TypeError, "Failed to construct 'Request': Request with GET/HEAD method cannot have body.");
+            throw WebErrors.TypeError("Failed to construct 'Request': Request with GET/HEAD method cannot have body.");
         }
 
         FetchBody? initBody = null;
@@ -266,7 +266,7 @@ public partial class Request
         {
             if (inputBody.IsUnusable)
             {
-                throw new WebApiException(WebErrorKind.TypeError, "Failed to construct 'Request': Cannot construct a Request with a Request object that has already been used.");
+                throw WebErrors.TypeError("Failed to construct 'Request': Cannot construct a Request with a Request object that has already been used.");
             }
 
             finalBody = inputBody.Transfer();
@@ -276,12 +276,12 @@ public partial class Request
         {
             if (init.Duplex is null)
             {
-                throw new WebApiException(WebErrorKind.TypeError, "Failed to construct 'Request': The `duplex` member must be specified for a request with a streaming body.");
+                throw WebErrors.TypeError("Failed to construct 'Request': The `duplex` member must be specified for a request with a streaming body.");
             }
 
             if (request.Mode is not (RequestMode.SameOrigin or RequestMode.Cors))
             {
-                throw new WebApiException(WebErrorKind.TypeError, "Failed to construct 'Request': A request with a streaming body must have mode 'same-origin' or 'cors'.");
+                throw WebErrors.TypeError("Failed to construct 'Request': A request with a streaming body must have mode 'same-origin' or 'cors'.");
             }
 
             request.Duplex = RequestDuplex.Half;
@@ -355,7 +355,7 @@ public partial class Request
     {
         if (_data.Body is { IsUnusable: true })
         {
-            throw new WebApiException(WebErrorKind.TypeError, "Failed to execute 'clone' on 'Request': Request body is already used");
+            throw WebErrors.TypeError("Failed to execute 'clone' on 'Request': Request body is already used");
         }
 
         FetchRequestData copy = _data.Copy();

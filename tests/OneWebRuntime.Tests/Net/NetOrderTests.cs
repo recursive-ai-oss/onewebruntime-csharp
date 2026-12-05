@@ -76,7 +76,8 @@ public sealed class NetOrderTests
 
     private static string ErrorName(Exception e) => e switch
     {
-        WebApiException a => a.Name,
+        ArgumentOutOfRangeException => "RangeError",
+        ArgumentException => "TypeError",
         WebDomException d => d.Name,
         _ => e.GetType().Name,
     };
@@ -153,9 +154,9 @@ public sealed class NetOrderTests
         {
             headers.Append("bad name", "x");
         }
-        catch (WebApiException e)
+        catch (Exception e) when (e is ArgumentException)
         {
-            log.Add("headers bad " + e.Name);
+            log.Add("headers bad " + ErrorName(e));
         }
 
         var rq = new Request(new Union<Request, string>("hello.txt"), new RequestInit
@@ -169,9 +170,9 @@ public sealed class NetOrderTests
         {
             _ = new Request(new Union<Request, string>("x"), new RequestInit { Method = "GET", Body = "b" });
         }
-        catch (WebApiException e)
+        catch (Exception e) when (e is ArgumentException)
         {
-            log.Add("request getbody " + e.Name);
+            log.Add("request getbody " + ErrorName(e));
         }
 
         var rs = new Response("body", new ResponseInit { Status = 201, StatusText = "Made" });
@@ -180,18 +181,18 @@ public sealed class NetOrderTests
         {
             _ = new Response("x", new ResponseInit { Status = 204 });
         }
-        catch (WebApiException e)
+        catch (Exception e) when (e is ArgumentException)
         {
-            log.Add("response nullbody " + e.Name);
+            log.Add("response nullbody " + ErrorName(e));
         }
 
         try
         {
             _ = new Response("x", new ResponseInit { Status = 99 });
         }
-        catch (WebApiException e)
+        catch (Exception e) when (e is ArgumentException)
         {
-            log.Add("response range " + e.Name);
+            log.Add("response range " + ErrorName(e));
         }
 
         log.Add("redirect " + Last(Response.Redirect("/x", 301).Headers.Get("location")!) + " " + Response.Redirect("/x", 301).Status);

@@ -113,7 +113,7 @@ public partial class Blob
                         ms.Write(seg);
                         break;
                     default:
-                        throw new WebApiException(WebErrorKind.TypeError, "Blob: a blob part must be a string, a Blob or byte memory, not " + part.GetType().Name);
+                        throw WebErrors.TypeError("Blob: a blob part must be a string, a Blob or byte memory, not " + part.GetType().Name);
                 }
             }
         }
@@ -196,6 +196,13 @@ public partial class Blob
 
     /// <summary>A byte stream over the blob's bytes (§3.1 <c>stream</c>).</summary>
     public virtual partial Streams.ReadableStream Stream() => Streams.StreamAdapters.FromStream(new BlobStream(_bytes));
+
+    /// <summary>The bytes decoded as UTF-8 and delivered as a stream of strings (File API §3.1 <c>textStream</c>: the byte stream piped through a UTF-8 <see cref="Encoding.TextDecoderStream"/>).</summary>
+    public virtual partial Streams.ReadableStream TextStream()
+    {
+        Encoding.TextDecoderStream decoder = new("utf-8");
+        return Stream().PipeThrough(new Streams.ReadableWritablePair { Readable = decoder.Readable, Writable = decoder.Writable });
+    }
 
     private static Task<T> Complete<T>(Func<T> read)
     {

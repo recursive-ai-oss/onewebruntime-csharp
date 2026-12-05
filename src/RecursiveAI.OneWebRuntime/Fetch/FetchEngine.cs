@@ -190,7 +190,7 @@ internal static class FetchEngine
             {
                 bytes = filtered.Body is null ? [] : await ReadBoundedAsync(filtered.Body).ConfigureAwait(false);
             }
-            catch (Exception e) when (e is WebApiException or StreamRejectedException or IOException)
+            catch (Exception e) when (e is ArgumentException or StreamRejectedException or IOException)
             {
                 return FetchResponseData.NetworkError("The response body could not be read to check its integrity: " + e.Message);
             }
@@ -211,7 +211,7 @@ internal static class FetchEngine
         byte[] bytes = await body.ReadAllAsync().ConfigureAwait(false);
         if (bytes.LongLength > MaxIntegrityBytes)
         {
-            throw new WebApiException(WebErrorKind.RangeError, "The body is too large to check its integrity");
+            throw WebErrors.RangeError("The body is too large to check its integrity");
         }
 
         return bytes;
@@ -564,7 +564,9 @@ internal static class DataUrl
         }
 
         MimeType? mime = MimeType.Parse(mimeInput);
-        string type = mime is null ? "text/plain;charset=US-ASCII" : mime.ToString();
+        // Observed in Chrome: parameter values of a data: URL's media type come back lowercased (charset=US-ASCII reads as
+        // charset=us-ascii), and the fallback type is serialized the same way. The Fetch Standard keeps the case.
+        string type = mime is null ? "text/plain;charset=us-ascii" : mime.ToString().ToLowerInvariant();
         return new Result(body, type);
     }
 }

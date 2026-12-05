@@ -56,7 +56,7 @@ internal static class FetchApi
             }
             else if (response.IsNetworkError)
             {
-                completion.TrySetException(new WebApiException(WebErrorKind.TypeError, "Failed to fetch" + (string.IsNullOrEmpty(response.ErrorMessage) ? "" : ": " + response.ErrorMessage)));
+                completion.TrySetException(WebErrors.TypeError("Failed to fetch" + (string.IsNullOrEmpty(response.ErrorMessage) ? "" : ": " + response.ErrorMessage)));
             }
             else
             {

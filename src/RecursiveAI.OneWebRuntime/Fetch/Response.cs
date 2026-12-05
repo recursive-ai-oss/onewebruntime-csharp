@@ -46,12 +46,12 @@ public partial class Response
     {
         if (init.Status is < 200 or > 599)
         {
-            throw new WebApiException(WebErrorKind.RangeError, "Failed to construct 'Response': The status provided (" + init.Status + ") is outside the range [200, 599].");
+            throw WebErrors.RangeError("Failed to construct 'Response': The status provided (" + init.Status + ") is outside the range [200, 599].");
         }
 
         if (!HeaderRules.IsReasonPhrase(init.StatusText))
         {
-            throw new WebApiException(WebErrorKind.TypeError, "Failed to construct 'Response': Invalid statusText");
+            throw WebErrors.TypeError("Failed to construct 'Response': Invalid statusText");
         }
 
         _data.Status = init.Status;
@@ -65,7 +65,7 @@ public partial class Response
         {
             if (HeaderRules.IsNullBodyStatus(init.Status))
             {
-                throw new WebApiException(WebErrorKind.TypeError, "Failed to construct 'Response': Response with null body status cannot have body");
+                throw WebErrors.TypeError("Failed to construct 'Response': Response with null body status cannot have body");
             }
 
             _data.Body = body;
@@ -107,7 +107,7 @@ public partial class Response
     public static partial Response Error() => new(FetchResponseData.NetworkError(""), HeadersGuard.Immutable);
 
     /// <summary>A redirect response to <paramref name="url"/> resolved against the document's URL (<c>Response.redirect()</c>).</summary>
-    /// <exception cref="WebApiException">A <c>TypeError</c> when the URL does not parse; a <c>RangeError</c> for a status other than 301, 302, 303, 307 or 308.</exception>
+    /// <exception cref="ArgumentException">A <c>TypeError</c> when the URL does not parse; a <c>RangeError</c> for a status other than 301, 302, 303, 307 or 308.</exception>
     public static partial Response Redirect(string url, ushort status)
     {
         WebContext context = WebContext.Current;
@@ -115,12 +115,12 @@ public partial class Response
         UrlRecord? parsed = UrlParser.Parse(url, baseUrl);
         if (parsed is null)
         {
-            throw new WebApiException(WebErrorKind.TypeError, "Failed to execute 'redirect' on 'Response': Cannot parse URL: " + (url.Length > 200 ? url[..200] : url));
+            throw WebErrors.TypeError("Failed to execute 'redirect' on 'Response': Cannot parse URL: " + (url.Length > 200 ? url[..200] : url));
         }
 
         if (!HeaderRules.IsRedirectStatus(status))
         {
-            throw new WebApiException(WebErrorKind.RangeError, "Failed to execute 'redirect' on 'Response': Invalid status code " + status);
+            throw WebErrors.RangeError("Failed to execute 'redirect' on 'Response': Invalid status code " + status);
         }
 
         FetchResponseData data = new() { Type = ResponseType.Default, Status = status };
@@ -129,7 +129,7 @@ public partial class Response
     }
 
     /// <summary>A response whose body is the JSON text of <paramref name="data"/> and whose <c>Content-Type</c> is <c>application/json</c> (<c>Response.json()</c>).</summary>
-    /// <exception cref="WebApiException">A <c>TypeError</c> when the value has no JSON form.</exception>
+    /// <exception cref="ArgumentException">A <c>TypeError</c> when the value has no JSON form.</exception>
     public static partial Response Json(object? data, ResponseInit? init)
     {
         byte[] bytes = JsonValueCodec.Serialize(data);
@@ -143,7 +143,7 @@ public partial class Response
     {
         if (_data.Body is { IsUnusable: true })
         {
-            throw new WebApiException(WebErrorKind.TypeError, "Failed to execute 'clone' on 'Response': Response body is already used");
+            throw WebErrors.TypeError("Failed to execute 'clone' on 'Response': Response body is already used");
         }
 
         FetchResponseData copy = _data.Copy();

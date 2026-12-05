@@ -18,7 +18,7 @@ internal static class JsonValueCodec
     internal const int MaxDepth = 512;
 
     /// <summary>Parses UTF-8 JSON text (ECMA-262 <c>JSON.parse</c> grammar). A byte order mark is not allowed.</summary>
-    /// <exception cref="WebApiException">A <c>SyntaxError</c> for invalid input, trailing content or nesting beyond <see cref="MaxDepth"/>.</exception>
+    /// <exception cref="Dom.WebDomException">A <c>SyntaxError</c> for invalid input, trailing content or nesting beyond <see cref="MaxDepth"/>.</exception>
     internal static object? Parse(ReadOnlySpan<byte> utf8)
     {
         try
@@ -26,20 +26,20 @@ internal static class JsonValueCodec
             Utf8JsonReader reader = new(utf8, new JsonReaderOptions { MaxDepth = MaxDepth, CommentHandling = JsonCommentHandling.Disallow, AllowTrailingCommas = false });
             if (!reader.Read())
             {
-                throw new WebApiException(WebErrorKind.SyntaxError, "Unexpected end of JSON input");
+                throw WebErrors.Dom("Unexpected end of JSON input", "SyntaxError");
             }
 
             object? value = ReadValue(ref reader);
             if (reader.Read())
             {
-                throw new WebApiException(WebErrorKind.SyntaxError, "Unexpected non-whitespace character after JSON");
+                throw WebErrors.Dom("Unexpected non-whitespace character after JSON", "SyntaxError");
             }
 
             return value;
         }
         catch (JsonException e)
         {
-            throw new WebApiException(WebErrorKind.SyntaxError, "Invalid JSON: " + e.Message);
+            throw WebErrors.Dom("Invalid JSON: " + e.Message, "SyntaxError");
         }
     }
 
@@ -82,7 +82,7 @@ internal static class JsonValueCodec
                 }
 
             default:
-                throw new WebApiException(WebErrorKind.SyntaxError, "Unexpected token in JSON");
+                throw WebErrors.Dom("Unexpected token in JSON", "SyntaxError");
         }
     }
 
@@ -90,7 +90,7 @@ internal static class JsonValueCodec
     /// Serializes a value as <c>JSON.stringify</c> would: numbers as shortest round-trip, non-finite numbers as <c>null</c>, arrays and
     /// string-keyed dictionaries as JSON arrays and objects.
     /// </summary>
-    /// <exception cref="WebApiException">A <c>TypeError</c> for a value outside the model, a cycle, or nesting beyond <see cref="MaxDepth"/>.</exception>
+    /// <exception cref="ArgumentException">A <c>TypeError</c> for a value outside the model, a cycle, or nesting beyond <see cref="MaxDepth"/>.</exception>
     internal static byte[] Serialize(object? value)
     {
         using System.IO.MemoryStream stream = new();
@@ -106,7 +106,7 @@ internal static class JsonValueCodec
     {
         if (depth > MaxDepth)
         {
-            throw new WebApiException(WebErrorKind.TypeError, "Converting circular structure to JSON (or nested too deeply)");
+            throw WebErrors.TypeError("Converting circular structure to JSON (or nested too deeply)");
         }
 
         switch (value)
@@ -165,7 +165,7 @@ internal static class JsonValueCodec
                 writer.WriteEndObject();
                 break;
             default:
-                throw new WebApiException(WebErrorKind.TypeError, "The value of type " + value.GetType().Name + " cannot be converted to JSON");
+                throw WebErrors.TypeError("The value of type " + value.GetType().Name + " cannot be converted to JSON");
         }
     }
 

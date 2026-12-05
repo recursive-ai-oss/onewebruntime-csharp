@@ -43,11 +43,11 @@ public sealed class HeadersTests
         var headers = new Headers();
         headers.Append("a", "  \t padded \r\n");
         Assert.Equal("padded", headers.Get("a"));
-        Assert.Equal(WebErrorKind.TypeError, Assert.Throws<WebApiException>(() => headers.Append("bad name", "x")).Kind);
-        Assert.Throws<WebApiException>(() => headers.Append("a", "line\nbreak"));
-        Assert.Throws<WebApiException>(() => headers.Append("a", "nul\0"));
-        Assert.Throws<WebApiException>(() => headers.Append("a", "\u0100"));
-        Assert.Throws<WebApiException>(() => headers.Get(""));
+        Assert.IsType<ArgumentException>(Assert.ThrowsAny<ArgumentException>(() => headers.Append("bad name", "x")));
+        Assert.ThrowsAny<ArgumentException>(() => headers.Append("a", "line\nbreak"));
+        Assert.ThrowsAny<ArgumentException>(() => headers.Append("a", "nul\0"));
+        Assert.ThrowsAny<ArgumentException>(() => headers.Append("a", "\u0100"));
+        Assert.ThrowsAny<ArgumentException>(() => headers.Get(""));
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public sealed class HeadersTests
         var fromRecord = new Headers(new Union<IReadOnlyList<IReadOnlyList<string>>, IReadOnlyDictionary<string, string>>(
             (IReadOnlyDictionary<string, string>)new Dictionary<string, string> { ["x"] = "y" }));
         Assert.Equal("y", fromRecord.Get("x"));
-        Assert.Throws<WebApiException>(() => new Headers(new Union<IReadOnlyList<IReadOnlyList<string>>, IReadOnlyDictionary<string, string>>(
+        Assert.ThrowsAny<ArgumentException>(() => new Headers(new Union<IReadOnlyList<IReadOnlyList<string>>, IReadOnlyDictionary<string, string>>(
             (IReadOnlyList<IReadOnlyList<string>>)new List<IReadOnlyList<string>> { new[] { "only-name" } })));
     }
 
@@ -94,8 +94,8 @@ public sealed class HeadersTests
         var response = new Response("x");
         response.Headers.Append("Set-Cookie", "a=b");
         Assert.False(response.Headers.Has("set-cookie"));
-        Assert.Throws<WebApiException>(() => Response.Error().Headers.Append("a", "b"));
-        Assert.Throws<WebApiException>(() => Response.Redirect("/x").Headers.Delete("location"));
+        Assert.ThrowsAny<ArgumentException>(() => Response.Error().Headers.Append("a", "b"));
+        Assert.ThrowsAny<ArgumentException>(() => Response.Redirect("/x").Headers.Delete("location"));
     }
 
     [Fact]
@@ -163,7 +163,7 @@ public sealed class FetchTests
         Assert.False(r.BodyUsed);
         Assert.Equal("héllo", h.Await(r.Text()));
         Assert.True(r.BodyUsed);
-        Assert.Equal(WebErrorKind.TypeError, Assert.Throws<WebApiException>(() => h.Await(r.Text())).Kind);
+        Assert.IsType<ArgumentException>(Assert.ThrowsAny<ArgumentException>(() => h.Await(r.Text())));
         Assert.Equal("GET", h.Resolver.Seen[0].Request.Method);
         Assert.Equal("*/*", h.Resolver.Seen[0].Header("accept"));
         Assert.Equal("https://app.test", h.Resolver.Seen[0].Request.InitiatorOrigin);
@@ -189,8 +189,8 @@ public sealed class FetchTests
         using var h = new NetHarness();
         h.Resolver.Text("https://app.test/bad.json", "{oops", "application/json");
         Response r = h.Await(Fetch("/bad.json"));
-        WebApiException e = Assert.Throws<WebApiException>(() => h.Await(r.Json()));
-        Assert.Equal(WebErrorKind.SyntaxError, e.Kind);
+        WebDomException e = Assert.Throws<WebDomException>(() => h.Await(r.Json()));
+        Assert.Equal("SyntaxError", e.Name);
     }
 
     [Fact]
@@ -238,7 +238,7 @@ public sealed class FetchTests
         h.Resolver.Route("https://app.test/up", s => MemoryResolver.Respond(200, "got:" + s.BodyText));
         var chunks = new[] { "ab", "cd", "ef" };
         ReadableStream MakeStream() => ReadableStream.From(Chunks(chunks));
-        Assert.Throws<WebApiException>(() => R("/up", new RequestInit { Method = "POST", Body = MakeStream() }));
+        Assert.ThrowsAny<ArgumentException>(() => R("/up", new RequestInit { Method = "POST", Body = MakeStream() }));
         Response r = h.Await(Fetch("/up", new RequestInit { Method = "POST", Body = MakeStream(), Duplex = RequestDuplex.Half }));
         Assert.Equal("got:abcdef", h.Await(r.Text()));
         Assert.Null(h.Resolver.Seen[^1].Header("content-type"));
@@ -315,7 +315,7 @@ public sealed class FetchTests
         using var h = new NetHarness();
         h.Resolver.Redirect("https://app.test/r", "/final");
         h.Resolver.Text("https://app.test/final", "done");
-        Assert.Equal(WebErrorKind.TypeError, Assert.Throws<WebApiException>(() => h.Await(Fetch("/r", new RequestInit { Redirect = RequestRedirect.Error }))).Kind);
+        Assert.IsType<ArgumentException>(Assert.ThrowsAny<ArgumentException>(() => h.Await(Fetch("/r", new RequestInit { Redirect = RequestRedirect.Error }))));
 
         h.Resolver.Seen.Clear();
         Response manual = h.Await(Fetch("/r", new RequestInit { Redirect = RequestRedirect.Manual }));
@@ -327,7 +327,7 @@ public sealed class FetchTests
 
         h.Resolver.Redirect("https://app.test/loop", "/loop");
         h.Resolver.Seen.Clear();
-        Assert.Throws<WebApiException>(() => h.Await(Fetch("/loop")));
+        Assert.ThrowsAny<ArgumentException>(() => h.Await(Fetch("/loop")));
         Assert.Equal(21, h.Resolver.Seen.Count);
 
         h.Resolver.Seen.Clear();
@@ -347,7 +347,7 @@ public sealed class FetchTests
         h.Resolver.Redirect("https://app.test/r307", "/ok", 307).Redirect("https://app.test/r303", "/ok", 303);
         h.Resolver.Text("https://app.test/ok", "ok");
         static ReadableStream One() => ReadableStream.From(Once());
-        Assert.Throws<WebApiException>(() => h.Await(Fetch("/r307", new RequestInit { Method = "POST", Body = One(), Duplex = RequestDuplex.Half })));
+        Assert.ThrowsAny<ArgumentException>(() => h.Await(Fetch("/r307", new RequestInit { Method = "POST", Body = One(), Duplex = RequestDuplex.Half })));
         Assert.Equal("ok", h.Await(h.Await(Fetch("/r303", new RequestInit { Method = "POST", Body = One(), Duplex = RequestDuplex.Half })).Text()));
 
         static async IAsyncEnumerable<object?> Once()
@@ -361,8 +361,7 @@ public sealed class FetchTests
     public void A_network_error_rejects_with_a_type_error_and_a_signal_that_already_aborted_rejects_with_its_reason()
     {
         using var h = new NetHarness();
-        WebApiException e = Assert.Throws<WebApiException>(() => h.Await(Fetch("/missing")));
-        Assert.Equal(WebErrorKind.TypeError, e.Kind);
+        ArgumentException e = Assert.IsType<ArgumentException>(Assert.ThrowsAny<ArgumentException>(() => h.Await(Fetch("/missing"))));
         Assert.StartsWith("Failed to fetch", e.Message);
 
         h.Resolver.Seen.Clear();
@@ -422,9 +421,11 @@ public sealed class FetchTests
         Assert.Equal(1.0, ((Dictionary<string, object?>)h.Await(b64.Json())!)["a"]);
 
         Response bare = h.Await(Fetch("data:,x"));
-        Assert.Equal("text/plain;charset=US-ASCII", bare.Headers.Get("content-type"));
-        Assert.Throws<WebApiException>(() => h.Await(Fetch("data:text/plain;base64,@@@")));
-        Assert.Throws<WebApiException>(() => h.Await(Fetch("data:nocomma")));
+        Assert.Equal("text/plain;charset=us-ascii", bare.Headers.Get("content-type"));
+        Response upper = h.Await(Fetch("data:text/plain;charset=US-ASCII,hi"));
+        Assert.Equal("text/plain;charset=us-ascii", upper.Headers.Get("content-type"));
+        Assert.ThrowsAny<ArgumentException>(() => h.Await(Fetch("data:text/plain;base64,@@@")));
+        Assert.ThrowsAny<ArgumentException>(() => h.Await(Fetch("data:nocomma")));
         Assert.Empty(h.Resolver.Seen);
     }
 
@@ -439,9 +440,9 @@ public sealed class FetchTests
         Assert.Equal("blob body", h.Await(r.Text()));
         Assert.Equal("text/x-test", r.Headers.Get("content-type"));
         Assert.Equal("9", r.Headers.Get("content-length"));
-        Assert.Throws<WebApiException>(() => h.Await(Fetch(url, new RequestInit { Method = "POST", Body = "x" })));
+        Assert.ThrowsAny<ArgumentException>(() => h.Await(Fetch(url, new RequestInit { Method = "POST", Body = "x" })));
         h.Context.BlobUrls.Revoke(url);
-        Assert.Throws<WebApiException>(() => h.Await(Fetch(url)));
+        Assert.ThrowsAny<ArgumentException>(() => h.Await(Fetch(url)));
         Assert.Empty(h.Resolver.Seen);
     }
 
@@ -449,7 +450,7 @@ public sealed class FetchTests
     public void About_blank_is_an_empty_html_response_in_no_cors_mode_and_a_network_error_in_cors_mode()
     {
         using var h = new NetHarness();
-        Assert.Throws<WebApiException>(() => h.Await(Fetch("about:blank")));
+        Assert.ThrowsAny<ArgumentException>(() => h.Await(Fetch("about:blank")));
         Response r = h.Await(Fetch("about:blank", new RequestInit { Mode = RequestMode.NoCors }));
         Assert.Equal(ResponseType.Opaque, r.Type);
     }
@@ -474,7 +475,7 @@ public sealed class FetchTests
         Assert.Null(opaque.Body);
         Assert.Empty(opaque.Headers);
 
-        Assert.Throws<WebApiException>(() => h.Await(Fetch("https://other.test/x", new RequestInit { Mode = RequestMode.SameOrigin })));
+        Assert.ThrowsAny<ArgumentException>(() => h.Await(Fetch("https://other.test/x", new RequestInit { Mode = RequestMode.SameOrigin })));
         Assert.Equal(2, h.Resolver.Seen.Count);
     }
 
@@ -491,7 +492,7 @@ public sealed class FetchTests
         Assert.Equal("1", h.Resolver.Seen[1].Header("x-keep"));
 
         h.Resolver.Redirect("https://app.test/cred", "https://u:p@other.test/t");
-        Assert.Throws<WebApiException>(() => h.Await(Fetch("/cred")));
+        Assert.ThrowsAny<ArgumentException>(() => h.Await(Fetch("/cred")));
     }
 
     [Fact]
@@ -501,7 +502,7 @@ public sealed class FetchTests
         h.Resolver.Text("https://app.test/i", "abc");
         string good = "sha256-" + Convert.ToBase64String(System.Security.Cryptography.SHA256.HashData("abc"u8));
         Assert.Equal("abc", h.Await(h.Await(Fetch("/i", new RequestInit { Integrity = good })).Text()));
-        Assert.Throws<WebApiException>(() => h.Await(Fetch("/i", new RequestInit { Integrity = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=" })));
+        Assert.ThrowsAny<ArgumentException>(() => h.Await(Fetch("/i", new RequestInit { Integrity = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=" })));
     }
 
     [Fact]
@@ -519,7 +520,7 @@ public sealed class FetchTests
         Task<string> b = copy.Text();
         Assert.Equal("abcdef", h.Await(a));
         Assert.Equal("abcdef", h.Await(b));
-        Assert.Throws<WebApiException>(() => r.Clone());
+        Assert.ThrowsAny<ArgumentException>(() => r.Clone());
     }
 
     [Fact]
@@ -530,21 +531,21 @@ public sealed class FetchTests
         Response copy = r.Clone();
         Assert.Equal("payload", h.Await(r.Text()));
         Assert.Equal("payload", h.Await(copy.Text()));
-        Assert.Throws<WebApiException>(() => r.Clone());
+        Assert.ThrowsAny<ArgumentException>(() => r.Clone());
         var locked = new Response("x");
         _ = new ReadableStreamDefaultReader(locked.Body!);
-        Assert.Throws<WebApiException>(() => locked.Clone());
-        Assert.Throws<WebApiException>(() => h.Await(locked.Text()));
+        Assert.ThrowsAny<ArgumentException>(() => locked.Clone());
+        Assert.ThrowsAny<ArgumentException>(() => h.Await(locked.Text()));
     }
 
     [Fact]
     public void Response_constructor_checks_status_status_text_and_null_body_statuses()
     {
         using var h = new NetHarness();
-        Assert.Equal(WebErrorKind.RangeError, Assert.Throws<WebApiException>(() => new Response("x", new ResponseInit { Status = 199 })).Kind);
-        Assert.Equal(WebErrorKind.RangeError, Assert.Throws<WebApiException>(() => new Response("x", new ResponseInit { Status = 600 })).Kind);
-        Assert.Throws<WebApiException>(() => new Response("x", new ResponseInit { StatusText = "bad\nreason" }));
-        Assert.Throws<WebApiException>(() => new Response("x", new ResponseInit { Status = 204 }));
+        Assert.IsType<ArgumentOutOfRangeException>(Assert.ThrowsAny<ArgumentException>(() => new Response("x", new ResponseInit { Status = 199 })));
+        Assert.IsType<ArgumentOutOfRangeException>(Assert.ThrowsAny<ArgumentException>(() => new Response("x", new ResponseInit { Status = 600 })));
+        Assert.ThrowsAny<ArgumentException>(() => new Response("x", new ResponseInit { StatusText = "bad\nreason" }));
+        Assert.ThrowsAny<ArgumentException>(() => new Response("x", new ResponseInit { Status = 204 }));
         Assert.Null(new Response(null, new ResponseInit { Status = 204 }).Body);
         var ok = new Response("hi", new ResponseInit { Status = 201, StatusText = "Made" });
         Assert.Equal(ResponseType.Default, ok.Type);
@@ -565,8 +566,8 @@ public sealed class FetchTests
         Response redirect = Response.Redirect("/where", 301);
         Assert.Equal(301, redirect.Status);
         Assert.Equal("https://app.test/where", redirect.Headers.Get("location"));
-        Assert.Equal(WebErrorKind.RangeError, Assert.Throws<WebApiException>(() => Response.Redirect("/x", 200)).Kind);
-        Assert.Equal(WebErrorKind.TypeError, Assert.Throws<WebApiException>(() => Response.Redirect("http://[bad", 301)).Kind);
+        Assert.IsType<ArgumentOutOfRangeException>(Assert.ThrowsAny<ArgumentException>(() => Response.Redirect("/x", 200)));
+        Assert.IsType<ArgumentException>(Assert.ThrowsAny<ArgumentException>(() => Response.Redirect("http://[bad", 301)));
         Response json = Response.Json(new Dictionary<string, object?> { ["a"] = 1, ["b"] = new List<object?> { "x", null, true, 1.5 } });
         Assert.Equal("application/json", json.Headers.Get("content-type"));
         Assert.Equal("{\"a\":1,\"b\":[\"x\",null,true,1.5]}", h.Await(json.Text()));
@@ -585,20 +586,20 @@ public sealed class FetchTests
         Assert.Equal("1", r.Headers.Get("x-a"));
         Assert.Equal("text/plain;charset=UTF-8", r.Headers.Get("content-type"));
         Assert.Equal("patch", R("/x", new RequestInit { Method = "patch" }).Method, ignoreCase: false);
-        Assert.Throws<WebApiException>(() => R("/x", new RequestInit { Method = "get", Body = "b" }));
-        Assert.Throws<WebApiException>(() => R("/x", new RequestInit { Method = "TRACE" }));
-        Assert.Throws<WebApiException>(() => R("/x", new RequestInit { Method = "bad method" }));
-        Assert.Throws<WebApiException>(() => R("http://u:p@x.test/"));
-        Assert.Throws<WebApiException>(() => R("/x", new RequestInit { Mode = RequestMode.Navigate }));
-        Assert.Throws<WebApiException>(() => R("/x", new RequestInit { Cache = RequestCache.OnlyIfCached }));
-        Assert.Throws<WebApiException>(() => R("http://[bad"));
+        Assert.ThrowsAny<ArgumentException>(() => R("/x", new RequestInit { Method = "get", Body = "b" }));
+        Assert.ThrowsAny<ArgumentException>(() => R("/x", new RequestInit { Method = "TRACE" }));
+        Assert.ThrowsAny<ArgumentException>(() => R("/x", new RequestInit { Method = "bad method" }));
+        Assert.ThrowsAny<ArgumentException>(() => R("http://u:p@x.test/"));
+        Assert.ThrowsAny<ArgumentException>(() => R("/x", new RequestInit { Mode = RequestMode.Navigate }));
+        Assert.ThrowsAny<ArgumentException>(() => R("/x", new RequestInit { Cache = RequestCache.OnlyIfCached }));
+        Assert.ThrowsAny<ArgumentException>(() => R("http://[bad"));
 
         var copy = new Request(new Union<Request, string>(r), new RequestInit { Method = "POST" });
         Assert.Equal("POST", copy.Method);
         Assert.Equal("https://app.test/path?q=1#frag", copy.Url);
         // The body moved to the copy: the original is now unusable.
         Assert.True(r.BodyUsed);
-        Assert.Throws<WebApiException>(() => new Request(new Union<Request, string>(r)));
+        Assert.ThrowsAny<ArgumentException>(() => new Request(new Union<Request, string>(r)));
         Assert.Equal("b", h.Await(copy.Text()));
     }
 
@@ -626,9 +627,9 @@ public sealed class FetchTests
         Assert.Equal(["1", "2"], fd.GetAll("a").Select(v => v.As2()).ToArray());
         Assert.Equal("é", fd.Get("b")!.Value.As2());
         h.Resolver.Text("https://app.test/n", "x", "text/plain");
-        Assert.Throws<WebApiException>(() => h.Await(h.Await(Fetch("/n")).FormData()));
+        Assert.ThrowsAny<ArgumentException>(() => h.Await(h.Await(Fetch("/n")).FormData()));
         h.Resolver.Text("https://app.test/bad", "--B\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\nno end", "multipart/form-data; boundary=B");
-        Assert.Throws<WebApiException>(() => h.Await(h.Await(Fetch("/bad")).FormData()));
+        Assert.ThrowsAny<ArgumentException>(() => h.Await(h.Await(Fetch("/bad")).FormData()));
     }
 
     [Fact]

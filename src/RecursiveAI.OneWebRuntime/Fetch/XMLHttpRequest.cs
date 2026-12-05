@@ -333,7 +333,7 @@ public partial class XMLHttpRequest
         {
             if (body is ReadableStream)
             {
-                throw new WebApiException(WebErrorKind.TypeError, "Failed to execute 'send' on 'XMLHttpRequest': A ReadableStream is not a valid request body.");
+                throw WebErrors.TypeError("Failed to execute 'send' on 'XMLHttpRequest': A ReadableStream is not a valid request body.");
             }
 
             requestBody = FetchBody.Extract(body, out string? contentType);
@@ -501,7 +501,7 @@ public partial class XMLHttpRequest
         }
         catch (Exception e) when (generation == _generation)
         {
-            if (e is OperationCanceledException or WebApiException or StreamRejectedException or WebDomException)
+            if (e is OperationCanceledException or ArgumentException or StreamRejectedException or WebDomException)
             {
                 _response = FetchResponseData.NetworkError(e.Message);
                 HandleErrors();
@@ -523,9 +523,9 @@ public partial class XMLHttpRequest
             ReadableStreamReadResult result;
             try
             {
-                result = await context.ReadOnLoopAsync(reader).ConfigureAwait(false);
+                result = await context.ReadOnLoop(reader).ConfigureAwait(false);
             }
-            catch (Exception e) when (e is StreamRejectedException or WebApiException or IOException or WebDomException)
+            catch (Exception e) when (e is StreamRejectedException or ArgumentException or IOException or WebDomException)
             {
                 if (generation == _generation && _sendFlag)
                 {
@@ -788,7 +788,7 @@ public partial class XMLHttpRequest
         {
             return JsonValueCodec.Parse(new UTF8Encoding(false).GetBytes(JsonValueCodec.DecodeUtf8(_received.WrittenSpan)));
         }
-        catch (WebApiException)
+        catch (WebDomException)
         {
             return null;
         }

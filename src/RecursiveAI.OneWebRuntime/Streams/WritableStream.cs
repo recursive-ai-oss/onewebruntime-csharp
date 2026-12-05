@@ -38,7 +38,7 @@ public partial class WritableStream
 
         if (sink?.Type is not null)
         {
-            throw new WebApiException(WebErrorKind.RangeError, "WritableStream: the underlying sink's type must be undefined");
+            throw WebErrors.RangeError("WritableStream: the underlying sink's type must be undefined");
         }
 
         Initialize(this);
@@ -427,7 +427,7 @@ public partial class WritableStreamDefaultWriter
             return;
         }
 
-        WebApiException released = StreamOps.TypeError("WritableStreamDefaultWriter: the writer was released");
+        Exception released = StreamOps.TypeError("WritableStreamDefaultWriter: the writer was released");
         EnsureReadyPromiseRejected(this, released);
         EnsureClosedPromiseRejected(this, released);
         Stream.Writer = null;

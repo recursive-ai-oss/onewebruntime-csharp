@@ -146,7 +146,7 @@ public partial class EventSource
 
             await ReadStreamAsync(epoch, response, controller).ConfigureAwait(false);
         }
-        catch (Exception e) when (epoch == _epoch && e is WebApiException or StreamRejectedException or OperationCanceledException or WebDomException)
+        catch (Exception e) when (epoch == _epoch && e is ArgumentException or StreamRejectedException or OperationCanceledException or WebDomException)
         {
             Reestablish(epoch);
         }
@@ -186,9 +186,9 @@ public partial class EventSource
             ReadableStreamReadResult result;
             try
             {
-                result = await _context.ReadOnLoopAsync(reader).ConfigureAwait(false);
+                result = await _context.ReadOnLoop(reader).ConfigureAwait(false);
             }
-            catch (Exception e) when (e is StreamRejectedException or WebApiException or System.IO.IOException or WebDomException)
+            catch (Exception e) when (e is StreamRejectedException or ArgumentException or System.IO.IOException or WebDomException)
             {
                 if (epoch == _epoch)
                 {

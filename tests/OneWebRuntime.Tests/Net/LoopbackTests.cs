@@ -249,7 +249,7 @@ public sealed class LoopbackTests
             Response manual = h.Await(Fetch("/redir", new RequestInit { Redirect = RequestRedirect.Manual }));
             Assert.Equal(ResponseType.Opaqueredirect, manual.Type);
 
-            Assert.Throws<WebApiException>(() => h.Await(Fetch("http://127.0.0.1:1/unreachable")));
+            Assert.ThrowsAny<ArgumentException>(() => h.Await(Fetch("http://127.0.0.1:1/unreachable")));
         }
     }
 

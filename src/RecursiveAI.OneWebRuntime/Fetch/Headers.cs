@@ -70,7 +70,7 @@ public partial class Headers
             {
                 if (pair.Count != 2)
                 {
-                    throw new WebApiException(WebErrorKind.TypeError, "Headers: each header pair must have exactly two items (a name and a value), not " + pair.Count);
+                    throw WebErrors.TypeError("Headers: each header pair must have exactly two items (a name and a value), not " + pair.Count);
                 }
 
                 headers.Append(pair[0], pair[1]);
@@ -86,7 +86,7 @@ public partial class Headers
     }
 
     /// <summary>Appends a value (Fetch §5.2 <c>append</c>).</summary>
-    /// <exception cref="WebApiException">A <c>TypeError</c>: a name that is not a token, a value that is not a valid header value, or an immutable guard.</exception>
+    /// <exception cref="ArgumentException">A <c>TypeError</c>: a name that is not a token, a value that is not a valid header value, or an immutable guard.</exception>
     public virtual partial void Append(string name, string value)
     {
         value = HeaderRules.Normalize(CheckByteString(value, "value"));
@@ -113,12 +113,12 @@ public partial class Headers
     {
         if (!IsToken(name))
         {
-            throw new WebApiException(WebErrorKind.TypeError, "Headers.delete: \"" + Show(name) + "\" is not a valid header name");
+            throw WebErrors.TypeError("Headers.delete: \"" + Show(name) + "\" is not a valid header name");
         }
 
         if (_guard == HeadersGuard.Immutable)
         {
-            throw new WebApiException(WebErrorKind.TypeError, "Headers.delete: the headers are immutable");
+            throw WebErrors.TypeError("Headers.delete: the headers are immutable");
         }
 
         if (_guard == HeadersGuard.Request && HeaderRules.IsForbiddenRequestHeader(name, ""))
@@ -193,17 +193,17 @@ public partial class Headers
     {
         if (!IsToken(name))
         {
-            throw new WebApiException(WebErrorKind.TypeError, "Headers: \"" + Show(name) + "\" is not a valid header name");
+            throw WebErrors.TypeError("Headers: \"" + Show(name) + "\" is not a valid header name");
         }
 
         if (!HeaderRules.IsValidValue(value))
         {
-            throw new WebApiException(WebErrorKind.TypeError, "Headers: the value of \"" + Show(name) + "\" is not a valid header value");
+            throw WebErrors.TypeError("Headers: the value of \"" + Show(name) + "\" is not a valid header value");
         }
 
         if (_guard == HeadersGuard.Immutable)
         {
-            throw new WebApiException(WebErrorKind.TypeError, "Headers: the headers are immutable");
+            throw WebErrors.TypeError("Headers: the headers are immutable");
         }
 
         if (_guard == HeadersGuard.Request && HeaderRules.IsForbiddenRequestHeader(name, value))
@@ -223,7 +223,7 @@ public partial class Headers
     {
         if (!IsToken(name))
         {
-            throw new WebApiException(WebErrorKind.TypeError, "Headers." + member + ": \"" + Show(name) + "\" is not a valid header name");
+            throw WebErrors.TypeError("Headers." + member + ": \"" + Show(name) + "\" is not a valid header name");
         }
     }
 
@@ -233,7 +233,7 @@ public partial class Headers
     {
         if (!HeaderRules.IsByteString(value))
         {
-            throw new WebApiException(WebErrorKind.TypeError, "Headers: the " + what + " contains a character outside of the Latin-1 range");
+            throw WebErrors.TypeError("Headers: the " + what + " contains a character outside of the Latin-1 range");
         }
 
         return value;

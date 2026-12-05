@@ -121,7 +121,7 @@ internal sealed class UrlSearchParamsData
         {
             if (pair.Count != 2)
             {
-                throw new WebApiException(WebErrorKind.TypeError, "URLSearchParams: each pair of a sequence initializer must have exactly two elements");
+                throw WebErrors.TypeError("URLSearchParams: each pair of a sequence initializer must have exactly two elements");
             }
 
             d.List.Add(new KeyValuePair<string, string>(PercentEncoding.ScrubSurrogates(pair[0]), PercentEncoding.ScrubSurrogates(pair[1])));
@@ -279,7 +279,7 @@ internal sealed class UrlSearchParamsData
 
 /// <summary>
 /// The behaviour of <c>URL</c> (URL Standard §6.1): a URL record plus the <c>searchParams</c> object kept in step with its query.
-/// Failures the specification calls TypeError throw <see cref="WebApiException"/> with kind <see cref="WebErrorKind.TypeError"/>.
+/// Failures the specification calls TypeError throw an <see cref="ArgumentException"/>.
 /// </summary>
 internal sealed class UrlObject
 {
@@ -302,10 +302,10 @@ internal sealed class UrlObject
         UrlRecord? parsedBase = null;
         if (baseUrl is not null)
         {
-            parsedBase = UrlParser.Parse(baseUrl, null) ?? throw new WebApiException(WebErrorKind.TypeError, "URL: the base URL \"" + baseUrl + "\" is not a valid URL");
+            parsedBase = UrlParser.Parse(baseUrl, null) ?? throw WebErrors.TypeError("URL: the base URL \"" + baseUrl + "\" is not a valid URL");
         }
 
-        UrlRecord parsed = UrlParser.Parse(url, parsedBase) ?? throw new WebApiException(WebErrorKind.TypeError, "URL: \"" + url + "\" is not a valid URL");
+        UrlRecord parsed = UrlParser.Parse(url, parsedBase) ?? throw WebErrors.TypeError("URL: \"" + url + "\" is not a valid URL");
         return new UrlObject(parsed);
     }
 
@@ -348,7 +348,7 @@ internal sealed class UrlObject
         get => Record.Serialize();
         set
         {
-            UrlRecord parsed = UrlParser.Parse(value, null) ?? throw new WebApiException(WebErrorKind.TypeError, "URL.Href: \"" + value + "\" is not a valid URL");
+            UrlRecord parsed = UrlParser.Parse(value, null) ?? throw WebErrors.TypeError("URL.Href: \"" + value + "\" is not a valid URL");
             Record = parsed;
             SearchParams.List = parsed.Query is null ? [] : FormUrlEncoded.Parse(parsed.Query);
         }
