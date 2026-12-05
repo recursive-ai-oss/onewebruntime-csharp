@@ -422,4 +422,14 @@ public sealed class MappingTests
         Assert.Contains("new void Focus(global::RecursiveAI.OneWebRuntime.Html.FocusOptions? options = default)", s);
         Assert.DoesNotContain("new void Focus(global::RecursiveAI.OneEcma.JsValue", s);
     }
+
+    [Fact]
+    public void A_base_that_is_a_constant_typed_as_mixin_applications_contributes_its_class_and_instance_members()
+    {
+        Map("export type Ctor<I = object> = abstract new (...args: any[]) => I; export type Mixed<B, I = object> = (abstract new (...args: any[]) => I) & B; export interface Validation { readonly valid: boolean; reportValidity(): boolean; } export interface Named { name: string; } export declare class Base extends HTMLElement { baseValue: number; } declare const withNamed: Mixed<typeof Base, Named>; declare const both: Mixed<typeof withNamed, Validation>; export declare class Field extends both { text: string; } declare global { interface HTMLElementTagNameMap { 'x-field': Field } }", out string s);
+        Assert.Contains("class Field : Base", s);
+        Assert.Contains("public bool ReportValidity()", s);
+        Assert.Contains("public bool Valid", s);
+        Assert.Contains("public string Name", s);
+    }
 }

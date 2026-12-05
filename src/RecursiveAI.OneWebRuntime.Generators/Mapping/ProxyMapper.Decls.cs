@@ -247,7 +247,12 @@ internal sealed partial class ProxyMapper
         {
             if (!(d.Node is ClassDeclaration c) || c.Extends == null) continue;
             var b = ResolveTypeEntity(d.Scope, c.Extends.Name);
-            if (b != null) { if (IsElementClass(b, depth + 1)) return true; continue; }
+            if (b != null)
+            {
+                if (IsElementClass(b, depth + 1)) return true;
+                if (ReadMixinBase(b) is { Class: { } mixinClass } && IsElementClass(mixinClass, depth + 1)) return true;
+                continue;
+            }
             string n = c.Extends.Name[c.Extends.Name.Count - 1];
             if (n == "HTMLElement" || n == "Element" || (n.StartsWith("HTML", StringComparison.Ordinal) && n.EndsWith("Element", StringComparison.Ordinal))) return true;
         }
@@ -309,6 +314,17 @@ internal sealed partial class ProxyMapper
                 decl.BaseType = baseRef.Text;
                 _declByKey.TryGetValue(b, out var bd);
                 decl.Base = bd;
+            }
+            else if (b != null && ReadMixinBase(b) is { } mixin)
+            {
+                // The base is a constant typed as mixin applications: its `typeof` class is the base class and the instance types it adds are members here.
+                if (mixin.Class != null)
+                {
+                    decl.BaseType = DeclRef(mixin.Class, new List<TsType>(), ctx0).Text;
+                    _declByKey.TryGetValue(mixin.Class, out var mbd);
+                    decl.Base = mbd;
+                }
+                foreach (var inst in mixin.Instances) GatherSources(inst, new List<TsType>(), ctx0, sources, 0);
             }
             else if (kind == CsKind.Element)
             {
