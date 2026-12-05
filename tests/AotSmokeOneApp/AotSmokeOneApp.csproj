@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A C#-only OneApp window, published with NativeAOT: with Adapter=none it does not reference the adapter, with Adapter=wired it wires the
+       adapter into the window and never uses script. The two sizes show what the adapter costs an app that has no script. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>RecursiveAI.OneWebRuntime.AotSmokeOneApp</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PublishAot>true</PublishAot>
+    <IsAotCompatible>true</IsAotCompatible>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <Adapter Condition="'$(Adapter)' == ''">none</Adapter>
+    <DefineConstants Condition="'$(Adapter)' == 'wired'">$(DefineConstants);WITH_ADAPTER</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="RecursiveAI.OneApp" />
+    <PackageReference Include="RecursiveAI.OneUI" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(Adapter)' == 'wired'">
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.OneApp/RecursiveAI.OneWebRuntime.OneApp.csproj" />
+  </ItemGroup>
+</Project>

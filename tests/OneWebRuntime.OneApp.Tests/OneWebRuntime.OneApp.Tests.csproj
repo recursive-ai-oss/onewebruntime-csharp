@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The OneApp adapter, headless: OneUI markup that uses script elements, components used from script, two windows, and a window that never uses script. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsTestProject>true</IsTestProject>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>RecursiveAI.OneWebRuntime.OneApp.Tests</RootNamespace>
+    <NoWarn>$(NoWarn);CA1707;xUnit1051;CS1591</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="RecursiveAI.OneApp" />
+    <PackageReference Include="RecursiveAI.OneUI" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.OneApp/RecursiveAI.OneWebRuntime.OneApp.csproj" />
+  </ItemGroup>
+</Project>

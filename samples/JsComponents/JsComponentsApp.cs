@@ -1,82 +1,19 @@
-using System.Reflection;
 using OneApp;
 using OnePlatform;
 using OneRender.Interaction;
-using RecursiveAI.OneWebRuntime.Assets;
-using RecursiveAI.OneWebRuntime.Dom;
+using OneUI.Components;
 using RecursiveAI.OneWebRuntime.Host;
 using RecursiveAI.OneWebRuntime.Layout;
+using RecursiveAI.OneWebRuntime.OneApp;
 
 namespace JsComponents;
 
 /// <summary>
-/// Serves the page's own files (<c>/app/…</c>, embedded in this assembly) and the npm packages the build embedded (<c>/_npm/…</c>);
-/// every other request fails. The window has no network: nothing here reads a file or opens a socket.
-/// </summary>
-public sealed class AppResources : IResourceResolver
-{
-    private readonly EmbeddedAssetResolver _inner;
-
-    /// <summary>Creates the resolver over the assembly that holds the files.</summary>
-    /// <param name="assembly">The assembly the build embedded the npm archive and the page's files into.</param>
-    /// <param name="origin">The origin the app is served from.</param>
-    public AppResources(Assembly assembly, Uri origin)
-    {
-        Assembly = assembly;
-        Archive = EmbeddedAssetArchive.FromAssembly(assembly);
-        Origin = origin;
-        _inner = new EmbeddedAssetResolver(Archive, new OwnFiles(assembly, origin), origin);
-    }
-
-    /// <summary>The assembly the files come from.</summary>
-    public Assembly Assembly { get; }
-
-    /// <summary>The npm packages the build embedded, with their import map.</summary>
-    public EmbeddedAssetArchive Archive { get; }
-
-    /// <summary>The origin the app is served from.</summary>
-    public Uri Origin { get; }
-
-    /// <inheritdoc />
-    public ValueTask<ResourceResponse> FetchAsync(ResourceRequest request, CancellationToken cancellationToken) => _inner.FetchAsync(request, cancellationToken);
-
-    /// <inheritdoc />
-    public ValueTask<IWebSocketChannel> ConnectWebSocketAsync(Uri url, IReadOnlyList<string> protocols, string? initiatorOrigin, CancellationToken cancellationToken) =>
-        _inner.ConnectWebSocketAsync(url, protocols, initiatorOrigin, cancellationToken);
-
-    /// <summary>Reads an embedded text file of the page, such as <c>app/stage.html</c>.</summary>
-    /// <param name="name">The resource name.</param>
-    public string ReadText(string name)
-    {
-        using Stream stream = Assembly.GetManifestResourceStream(name) ?? throw new FileNotFoundException("The assembly has no embedded file " + name + ".");
-        using var reader = new StreamReader(stream);
-        return reader.ReadToEnd();
-    }
-
-    private sealed class OwnFiles(Assembly assembly, Uri origin) : IResourceResolver
-    {
-        public ValueTask<ResourceResponse> FetchAsync(ResourceRequest request, CancellationToken cancellationToken)
-        {
-            Uri url = request.Url;
-            string path = url.AbsolutePath.TrimStart('/');
-            if (string.Equals(url.Host, origin.Host, StringComparison.OrdinalIgnoreCase) && path.StartsWith("app/", StringComparison.Ordinal) && assembly.GetManifestResourceStream(path) is { } stream)
-            {
-                string type = path.EndsWith(".js", StringComparison.Ordinal) ? "text/javascript" : path.EndsWith(".html", StringComparison.Ordinal) ? "text/html" : "application/octet-stream";
-                return ValueTask.FromResult(new ResourceResponse(200, stream) { StatusText = "OK", FinalUrl = url, Headers = [new KeyValuePair<string, string>("Content-Type", type)] });
-            }
-            return ValueTask.FromResult(new ResourceResponse(404) { StatusText = "Not Found", FinalUrl = url });
-        }
-
-        public ValueTask<IWebSocketChannel> ConnectWebSocketAsync(Uri url, IReadOnlyList<string> protocols, string? initiatorOrigin, CancellationToken cancellationToken) =>
-            throw new ResourceResolverException("The app has no network.");
-    }
-}
-
-/// <summary>
-/// The sample: a OneApp window whose page is made of OneUI markup (<see cref="Shell"/>) and, in its <c>#stage</c>, a Lit component and a
-/// vanilla custom element that came from npm. The web platform is attached to the window's own document, so the same tree is the
-/// window's and the JavaScript elements': C# reaches them through generated typed proxies, walks and edits the DOM, and listens to
-/// their events, and the window's real input reaches both languages' listeners.
+/// The sample: a OneApp window whose page is made of OneUI markup (<see cref="Shell"/>) that uses a Lit component and a vanilla custom element
+/// from npm as elements, through typed proxies. <see cref="OneAppWebRuntime"/> attaches the web platform to the window's own document, so the
+/// same tree is the window's and the JavaScript elements': C# reaches them through the proxies, walks and edits the DOM, and listens to
+/// their events, the window's real input reaches both languages' listeners, and a OneUI component (<see cref="Greeting"/>) is a custom
+/// element script can create.
 /// </summary>
 public sealed class JsComponentsApp : IDisposable
 {
@@ -84,87 +21,74 @@ public sealed class JsComponentsApp : IDisposable
     public static readonly Uri BaseUrl = new("https://app.local/");
 
     private readonly AppHost _host;
-    private InteractivePage? _page;
 
-    private JsComponentsApp(AppOptions options, AppResources resources)
+    private JsComponentsApp(AppHost host, OneAppWebRuntime runtime, Shell shell, List<string> log)
     {
-        Resources = resources;
-        _host = AppHost.Create(options);
+        _host = host;
+        Runtime = runtime;
+        Shell = shell;
+        Log = log;
     }
 
     /// <summary>The OneApp host: the window, its input injector and its capture.</summary>
     public AppHost Host => _host;
 
-    /// <summary>The page's files and npm packages.</summary>
-    public AppResources Resources { get; }
+    /// <summary>The window's web runtime.</summary>
+    public OneAppWebRuntime Runtime { get; }
 
     /// <summary>The web platform over the window's document.</summary>
-    public WebPage Web { get; private set; } = null!;
+    public WebPage Web => Runtime.Web;
 
-    /// <summary>The Lit component, once <see cref="Mount"/> ran.</summary>
-    public OwrCards.OwrCounterCard Card { get; private set; } = null!;
+    /// <summary>The window's component.</summary>
+    public Shell Shell { get; }
 
-    /// <summary>The vanilla tab container, once <see cref="Mount"/> ran.</summary>
-    public TabContainer.TabContainerElement Tabs { get; private set; } = null!;
+    /// <summary>The Lit component, as the typed proxy the markup's <c>ref</c> gives.</summary>
+    public OwrCards.OwrCounterCard Card => Shell.Card.Proxy;
 
-    /// <summary>What C# listeners saw, in order: one line per event.</summary>
-    public List<string> Log { get; } = [];
+    /// <summary>The vanilla tab container, as the typed proxy the markup's <c>ref</c> gives.</summary>
+    public TabContainer.TabContainerElement Tabs => Shell.Tabs.Proxy;
 
-    /// <summary>Opens the window (headless by default for tests) and attaches the web platform to its document. Nothing of the web platform exists until <see cref="Mount"/>.</summary>
+    /// <summary>What the page and the C# handlers saw, in order: console output and one line per event.</summary>
+    public List<string> Log { get; }
+
+    /// <summary>Opens the window (headless by default for tests); the web platform is attached to its document and nothing of it exists until the markup or the app needs script.</summary>
     /// <param name="headless">True for no window system and no GPU (what tests and the harness use).</param>
     /// <param name="width">Window width in pixels.</param>
     /// <param name="height">Window height in pixels.</param>
     public static JsComponentsApp Start(bool headless = true, int width = 720, int height = 640)
     {
-        var resources = new AppResources(typeof(JsComponentsApp).Assembly, BaseUrl);
-        InteractivePage? made = null;
-        var options = new AppOptions(new Shell())
+        var log = new List<string>();
+        var shell = new Shell();
+        shell.Log.Clear();
+        // OneUI components offered to script as custom elements.
+        var components = new ComponentRegistry();
+        var web = new OneAppWebRuntime(new OneAppWebRuntimeOptions { Url = BaseUrl, Assets = typeof(OwrCards.OwrCounterCard).Assembly, Console = new LogConsole(log), Components = components });
+        web.Define("owr-greeting", () => new Greeting(), o => o.StringParam("name", (c, v) => c.Name = v));
+        AppHost host = AppHost.Create(new AppOptions(shell)
         {
             Title = "JavaScript components",
             Width = width,
             Height = height,
             Backend = headless ? PlatformBackendKind.Headless : PlatformBackendKind.Auto,
             UseGpu = !headless,
-            Setup = page => made = page,
-        };
-        var app = new JsComponentsApp(options, resources);
-        // The window makes its page on its first turn; Setup hands it over.
-        app._host.Step(0);
-        app._page = made ?? throw new InvalidOperationException("The window did not make its page.");
-        app.Web = OneAppWebGlue.Attach(app._host.MainWindow, BaseUrl, resources, new LogConsole(app.Log));
+            ElementInterop = web,
+            Setup = web.Setup,
+        }).UseWebRuntime(web);
+        var app = new JsComponentsApp(host, web, shell, log);
+        // The window makes its page and mounts the shell on its first turn: its elements come from markup and wait for their definitions.
+        host.Step(0);
         return app;
     }
 
     /// <summary>
-    /// Puts the elements into the window's document from markup, loads the page's module (which defines them; the import map the build
-    /// wrote resolves <c>lit</c> and the tab container offline), and finds them as typed proxies.
+    /// Loads the page's module, which defines the two JavaScript elements (the import map the build wrote resolves <c>lit</c> and the tab
+    /// container offline); the elements the markup made are upgraded as their tags are defined (HTML §4.13.4).
     /// </summary>
     public void Mount()
     {
-        Web.RegisterImportMap(Resources.Archive.ImportMapJson);
-        RecursiveAI.OneWebRuntime.Dom.Element stage = Web.Document.GetElementById("stage") ?? throw new InvalidOperationException("The shell has no #stage.");
-        // The elements come from markup first and are upgraded when the module defines them (HTML §4.13.4), as in a page that loads its script last.
-        stage.InnerHTML = Resources.ReadText("app/stage.html");
         Await(Web.ImportModuleAsync(new Uri(BaseUrl, "app/main.js")));
-        Card = (OwrCards.OwrCounterCard)Web.Document.GetElementById("card")!;
-        Tabs = (TabContainer.TabContainerElement)Web.Document.GetElementById("tabs")!;
-        Web.RunScript(Resources.ReadText("app/facts.js"), "facts.js");
-
-        // The app's behaviour, in C#: the status line follows the elements' events, and the card's heading follows the text field.
-        RecursiveAI.OneWebRuntime.Dom.Element status = Web.Document.GetElementById("status")!;
-        Card.CountChange += (_, e) =>
-        {
-            Log.Add("count-change " + e.Detail.Previous + "->" + e.Detail.Current);
-            status.TextContent = "count: " + e.Detail.Current;
-        };
-        Tabs.TabContainerChanged += (_, e) =>
-        {
-            Log.Add("tab-container-changed " + e.TabIndex);
-            status.TextContent = "tab: " + e.TabIndex;
-        };
-        Tabs.TabContainerChange += (_, e) => Log.Add("tab-container-change " + e.TabIndex);
-        var name = (RecursiveAI.OneWebRuntime.Html.HTMLInputElement)Web.Document.GetElementById("name")!;
-        name.On("input", _ => Card.Heading = name.Value);
+        Web.RunScript(((AssemblyResolver)Runtime.Resolver).ReadText("app/facts.js"), "facts.js");
+        Settle();
     }
 
     /// <summary>Runs the window's turns, and with them the page's event loop, until <paramref name="done"/> holds.</summary>
@@ -250,7 +174,7 @@ public sealed class JsComponentsApp : IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
-        Web?.Dispose();
+        Runtime.Dispose();
         _host.Dispose();
     }
 

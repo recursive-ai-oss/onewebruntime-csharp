@@ -1,0 +1,8 @@
+<div id="probe">
+  <x-box id="box" on:ping="OnOuterPing">
+    <x-ping id="ping" on:ping="OnPing" label="{Label}"></x-ping>
+  </x-box>
+  <x-player id="player" ref="{Player}" label="{Label}" level="{Level}" muted="{Muted}"></x-player>
+  <template if="{ShowRow}"><x-row id="row" ref="{Row}"></x-row></template>
+  <button id="plain" on:click="OnClick">plain</button>
+</div>

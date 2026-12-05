@@ -65,7 +65,17 @@ internal sealed partial class LayoutServices
                 _providerMade = true;
                 if (_host.Seams.Layout is { } factory && !Doc.DocumentElement.IsNull)
                 {
-                    _provider = factory.Create(Doc, _host.DocumentUrl ?? new Uri("about:blank"));
+                    try
+                    {
+                        _provider = factory.Create(Doc, _host.DocumentUrl ?? new Uri("about:blank"));
+                    }
+                    catch
+                    {
+                        // A host whose layout is not ready (its page is not made yet) says so by throwing: ask again on the next query.
+                        _providerMade = false;
+                        throw;
+                    }
+
                     _provider.Changed += OnProviderChanged;
                     _lastWidth = _provider.ViewportWidth;
                     _lastHeight = _provider.ViewportHeight;

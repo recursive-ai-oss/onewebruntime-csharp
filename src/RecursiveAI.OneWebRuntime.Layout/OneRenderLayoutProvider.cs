@@ -55,7 +55,13 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
     /// size, scale, painting and input) and the provider follows it. The page must follow the same <c>MutableDocument</c> the provider is
     /// made for (<see cref="InteractivePage.MutableDocument"/>). Default: the factory makes the page.
     /// </summary>
-    public InteractivePage? ExistingPage { get; init; }
+    public InteractivePage? ExistingPage { get; set; }
+
+    /// <summary>
+    /// True when the host makes its page after the document is already in use: a layout provider is then only made once <see cref="ExistingPage"/> is set,
+    /// and asking for one earlier throws <see cref="InvalidOperationException"/> instead of making a page of the factory's own. Default false.
+    /// </summary>
+    public bool AwaitExistingPage { get; init; }
 
     /// <summary>The provider made last, so a host can paint it and feed it input through <see cref="OneRenderLayoutProvider.Page"/>.</summary>
     public OneRenderLayoutProvider? Current { get; private set; }
@@ -68,6 +74,10 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(documentUrl);
+        if (AwaitExistingPage && ExistingPage is null)
+        {
+            throw new InvalidOperationException("The host has not made the page for this document yet, so layout is not available.");
+        }
         if (ExistingPage is { } existing)
         {
             if (!ReferenceEquals(existing.MutableDocument, document))
