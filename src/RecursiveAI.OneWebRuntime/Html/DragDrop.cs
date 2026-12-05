@@ -117,6 +117,12 @@ internal sealed class DragDropController(DomHost host)
     {
         for (Element? e = target; e is not null; e = e.ParentElement)
         {
+            // A press on a control the pointer edits or operates (text entry, a list box, editable content) selects or picks; it does not drag.
+            if (TakesThePointerForEditing(e))
+            {
+                return null;
+            }
+
             if (e is HTMLElement { Draggable: true })
             {
                 return e;
@@ -125,6 +131,14 @@ internal sealed class DragDropController(DomHost host)
 
         return null;
     }
+
+    private static bool TakesThePointerForEditing(Element e) => e switch
+    {
+        HTMLInputElement input => input.Type is not ("button" or "submit" or "reset" or "image" or "checkbox" or "radio" or "range" or "color" or "file" or "hidden"),
+        HTMLTextAreaElement or HTMLSelectElement => true,
+        HTMLElement { IsContentEditable: true } => true,
+        _ => false,
+    };
 
     // HTML §6.11.5 step 1 of "drag-and-drop processing model": fire dragstart at the source node with a read/write store; when it is canceled
     // there is no drag.

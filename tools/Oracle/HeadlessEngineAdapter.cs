@@ -41,6 +41,8 @@ public sealed class HeadlessEngineAdapter : IEngineAdapter, IHarnessEngine
             DevicePixelRatio = spec.DevicePixelRatio,
             InitScripts = spec.InitScripts,
             Console = new ListConsole(Console),
+            // A page under test has a clipboard of its own, as a browser under automation has: tests set the permissions through test_driver.
+            Clipboard = new RecursiveAI.OneWebRuntime.Host.InMemoryClipboard(),
         };
         HeadlessPage page = HeadlessPage.Load(new Uri(OwrEngineAdapter.Origin + spec.PathAndQuery), options, cancellationToken);
         return Task.FromResult<IEnginePage>(new Page(page));
@@ -58,6 +60,8 @@ public sealed class HeadlessEngineAdapter : IEngineAdapter, IHarnessEngine
             DevicePixelRatio = spec.DevicePixelRatio,
             InitScripts = spec.InitScripts,
             Console = new ListConsole(Console),
+            // A page under test has a clipboard of its own, as a browser under automation has: tests set the permissions through test_driver.
+            Clipboard = new RecursiveAI.OneWebRuntime.Host.InMemoryClipboard(),
         };
         using TestHarnessRun run = TestHarnessRun.Load(new Uri(OwrEngineAdapter.Origin + spec.PathAndQuery), options, new TestHarnessOptions { TimeoutMilliseconds = timeoutMilliseconds }, cancellationToken);
         HarnessResult result = run.Run();

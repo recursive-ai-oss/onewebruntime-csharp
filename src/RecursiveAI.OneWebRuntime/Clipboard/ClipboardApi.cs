@@ -42,6 +42,13 @@ public partial class ClipboardItem
 
         foreach (KeyValuePair<string, Task<Union<string, Blob>>> kv in items)
         {
+            // A type is a MIME type essence, optionally behind the "web " prefix of a custom format.
+            string essence = kv.Key.StartsWith("web ", StringComparison.Ordinal) ? kv.Key[4..] : kv.Key;
+            if (!IsMimeEssence(essence))
+            {
+                throw WebErrors.TypeError("Failed to construct 'ClipboardItem': type " + kv.Key + " is not a valid MIME type.");
+            }
+
             _items.Add(new(kv.Key, kv.Value));
         }
 
@@ -76,7 +83,27 @@ public partial class ClipboardItem
     public static partial bool Supports(string type)
     {
         ArgumentNullException.ThrowIfNull(type);
-        return type is "text/plain" or "text/html" or "image/png" or "image/svg+xml" || type.StartsWith("web ", StringComparison.Ordinal) && type.Length > 4;
+        return type is "text/plain" or "text/html" or "image/png" or "image/svg+xml" || type.StartsWith("web ", StringComparison.Ordinal) && IsMimeEssence(type[4..]);
+    }
+
+    // A MIME type essence: a token, a slash and a token (RFC 9110 token characters), with no parameters.
+    private static bool IsMimeEssence(string text)
+    {
+        int slash = text.IndexOf('/', StringComparison.Ordinal);
+        return slash > 0 && slash < text.Length - 1 && IsToken(text.AsSpan(0, slash)) && IsToken(text.AsSpan(slash + 1));
+    }
+
+    private static bool IsToken(ReadOnlySpan<char> text)
+    {
+        foreach (char c in text)
+        {
+            if (!(char.IsAsciiLetterOrDigit(c) || "!#$%&'*+-.^_`|~".Contains(c, StringComparison.Ordinal)))
+            {
+                return false;
+            }
+        }
+
+        return text.Length > 0;
     }
 
     internal IReadOnlyList<KeyValuePair<string, Task<Union<string, Blob>>>> Representations => _items;
@@ -133,16 +160,13 @@ public partial class Clipboard
     // Clipboard API §7.1.1 write steps: "clipboard-write" is granted, or the document has transient activation (HTML §6.4.3).
     private async Task RequireWriteAsync()
     {
-        if (Scripting.Dom!.Activation.HasTransient)
+        PermissionState state = await Scripting.Host.Permissions.QueryAsync("clipboard-write", Scripting.OriginString, CancellationToken.None).ConfigureAwait(true);
+        if (state == PermissionState.Granted || state == PermissionState.Prompt && Scripting.Dom!.Activation.HasTransient)
         {
             return;
         }
 
-        PermissionState state = await Scripting.Host.Permissions.QueryAsync("clipboard-write", Scripting.OriginString, CancellationToken.None).ConfigureAwait(true);
-        if (state != PermissionState.Granted)
-        {
-            throw new DomException("Write permission denied.", "NotAllowedError");
-        }
+        throw new DomException("Write permission denied.", "NotAllowedError");
     }
 
     /// <summary>Implements <c>read()</c>: the items on the clipboard, each with its representations as blobs.</summary>
@@ -150,6 +174,12 @@ public partial class Clipboard
     public virtual partial async Task<IReadOnlyList<ClipboardItem>> Read(ClipboardUnsanitizedFormats? formats)
     {
         IClipboardHost clipboard = HostClipboard;
+        // Clipboard API §7.1.1 read(): only text/html may be requested unsanitized.
+        if (formats?.Unsanitized is { } unsanitized && unsanitized.Any(f => f != "text/html"))
+        {
+            throw new DomException("Unsanitized read of a format other than text/html is not allowed.", "NotAllowedError");
+        }
+
         await RequireReadAsync().ConfigureAwait(true);
         IReadOnlyList<ClipboardEntry> entries = await clipboard.ReadAsync(CancellationToken.None).ConfigureAwait(true);
         var items = new List<ClipboardItem>();
@@ -190,6 +220,12 @@ public partial class Clipboard
         ArgumentNullException.ThrowIfNull(data);
         IClipboardHost clipboard = HostClipboard;
         await RequireWriteAsync().ConfigureAwait(true);
+        // One item at a time, as browsers write: a second item is refused.
+        if (data.Count > 1)
+        {
+            throw new DomException("Writing more than one ClipboardItem is not supported.", "NotAllowedError");
+        }
+
         var entries = new List<ClipboardEntry>();
         foreach (ClipboardItem item in data)
         {
@@ -201,13 +237,31 @@ public partial class Clipboard
                     throw new DomException("Type " + kv.Key + " not supported on write.", "NotAllowedError");
                 }
 
-                Blob blob = ClipboardItem.ToBlob(await kv.Value.ConfigureAwait(true), kv.Key);
-                if (blob.Type != kv.Key && !kv.Key.StartsWith("web ", StringComparison.Ordinal))
+                Union<string, Blob> value = await kv.Value.ConfigureAwait(true);
+                string essence = kv.Key.StartsWith("web ", StringComparison.Ordinal) ? kv.Key[4..] : kv.Key;
+                if (value.Value is string && essence.StartsWith("image/", StringComparison.Ordinal))
+                {
+                    throw new DomException("Type " + kv.Key + " needs a blob.", "NotAllowedError");
+                }
+
+                Blob blob = ClipboardItem.ToBlob(value, essence);
+                if (blob.Type != essence)
                 {
                     throw new DomException("Type " + kv.Key + " does not match the blob's type: " + blob.Type + ".", "NotAllowedError");
                 }
 
+                // An image/png whose bytes are not a PNG is malformed data (Clipboard API §7.1.1 write, "DataError").
+                if (essence == "image/png" && !IsPng(blob.Bytes_.Span))
+                {
+                    throw new DomException("The data is not a PNG image.", "DataError");
+                }
+
                 representations.Add(new ClipboardRepresentation(kv.Key, blob.Bytes_.ToArray()));
+            }
+
+            if (representations.Count(r => r.MimeType.StartsWith("web ", StringComparison.Ordinal)) > 100)
+            {
+                throw new DomException("More than 100 custom formats.", "NotAllowedError");
             }
 
             entries.Add(new ClipboardEntry(representations));
@@ -225,6 +279,9 @@ public partial class Clipboard
         await RequireWriteAsync().ConfigureAwait(true);
         await clipboard.WriteAsync([TextEntry(data)], CancellationToken.None).ConfigureAwait(true);
     }
+
+    private static bool IsPng(ReadOnlySpan<byte> bytes) =>
+        bytes.Length >= 8 && bytes[..8].SequenceEqual(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A });
 
     internal static ClipboardEntry TextEntry(string text) => new([new ClipboardRepresentation("text/plain", System.Text.Encoding.UTF8.GetBytes(text))]);
 }

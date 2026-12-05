@@ -123,3 +123,45 @@ public sealed class DenyPermissions : IPermissionPrompt
     public ValueTask<PermissionState> RequestAsync(string name, string origin, CancellationToken cancellationToken) =>
         ValueTask.FromResult(PermissionState.Denied);
 }
+
+
+/// <summary>
+/// Permissions kept in memory: each name has a state a test or a host sets with <see cref="Set"/>, and a name never set has <see cref="DefaultState"/>.
+/// A request never shows anything: it answers with the state, and a name in the <see cref="PermissionState.Prompt"/> state is denied.
+/// </summary>
+public sealed class PermissionStore : IPermissionPrompt
+{
+    private readonly object _gate = new();
+    private readonly System.Collections.Generic.Dictionary<string, PermissionState> _states = new(StringComparer.Ordinal);
+
+    /// <summary>The state of a name nobody set. Default <see cref="PermissionState.Denied"/>; a page that expects a user gesture to decide (the clipboard) wants <see cref="PermissionState.Prompt"/>.</summary>
+    public PermissionState DefaultState { get; init; } = PermissionState.Denied;
+
+    /// <summary>Sets the state of a permission.</summary>
+    /// <param name="name">The permission's name, such as <c>clipboard-read</c>.</param>
+    /// <param name="state">The state it has from now on.</param>
+    public void Set(string name, PermissionState state)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        lock (_gate)
+        {
+            _states[name] = state;
+        }
+    }
+
+    /// <inheritdoc />
+    public ValueTask<PermissionState> QueryAsync(string name, string origin, CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            return ValueTask.FromResult(_states.TryGetValue(name, out PermissionState s) ? s : DefaultState);
+        }
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<PermissionState> RequestAsync(string name, string origin, CancellationToken cancellationToken)
+    {
+        PermissionState s = await QueryAsync(name, origin, cancellationToken).ConfigureAwait(false);
+        return s == PermissionState.Prompt ? PermissionState.Denied : s;
+    }
+}

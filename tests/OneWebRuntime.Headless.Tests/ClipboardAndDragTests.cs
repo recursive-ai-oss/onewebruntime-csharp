@@ -17,7 +17,7 @@ public sealed class ClipboardAndDragTests
         public ValueTask<PermissionState> RequestAsync(string name, string origin, CancellationToken cancellationToken) => ValueTask.FromResult(answer);
     }
 
-    private static HeadlessPage Open(string html, InMemoryClipboard? clipboard = null, PermissionState permission = PermissionState.Denied)
+    private static HeadlessPage Open(string html, InMemoryClipboard? clipboard = null, PermissionState permission = PermissionState.Prompt)
     {
         var files = new MapResolver().Add("/index.html", html);
         return HeadlessPage.Load(new Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = files, Clipboard = clipboard, Permissions = new Prompt(permission) });
@@ -91,7 +91,7 @@ public sealed class ClipboardAndDragTests
               const text = new Blob(['plain'], { type: 'text/plain' }), html = new Blob(['<b>b</b>'], { type: 'text/html' });
               await navigator.clipboard.write([new ClipboardItem({ 'text/plain': text, 'text/html': html })]);
               const [item] = await navigator.clipboard.read();
-              console.log(item.types.join(',') + ' ' + await (await item.getType('text/html')).text() + ' ' + ClipboardItem.supports('text/plain') + ClipboardItem.supports('application/x-foo') + ClipboardItem.supports('web x-foo'));
+              console.log(item.types.join(',') + ' ' + await (await item.getType('text/html')).text() + ' ' + ClipboardItem.supports('text/plain') + ClipboardItem.supports('application/x-foo') + ClipboardItem.supports('web x/foo'));
               try { await item.getType('image/png'); } catch (e) { console.log(e.name); }
               try { await navigator.clipboard.write([new ClipboardItem({ 'application/x-foo': new Blob(['x'], { type: 'application/x-foo' }) })]); } catch (e) { console.log(e.name); }
               try { await navigator.clipboard.write([new ClipboardItem({ 'text/plain': new Blob(['x'], { type: 'text/html' }) })]); } catch (e) { console.log(e.name); }

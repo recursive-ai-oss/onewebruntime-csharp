@@ -79,7 +79,7 @@ Differences from Chrome with a touch screen, which come from the renderer's mode
 after `touchend`, the renderer sends them at the press (Pointer Events §11.3); `touch-action` is not exposed by the renderer, so a
 touch is never claimed for scrolling and the `touch-action` WPT files that scroll fail; `pointerrawupdate` is not raised.
 
-Not done: `DragEvent` input, `touch-action`, `pointerrawupdate`, pointer lock.
+Drag and drop runs on these mouse events (`docs/clipboard.md`). Not done: `touch-action`, `pointerrawupdate`, pointer lock.
 
 ## web-platform-tests
 
@@ -99,7 +99,7 @@ Not done: `DragEvent` input, `touch-action`, `pointerrawupdate`, pointer lock.
 - **`touch-action`.** The renderer exposes no `touch-action`; the property is not parsed (`parsing/touch-action-*` also need `css/support`, which the fetch script does not take) and scrolling by touch is not driven.
 - **`click()` and keyboard clicks.** The synthetic `click` of `HTMLElement.click()` and of keyboard activation is a `MouseEvent`; Chrome fires a `PointerEvent` with `pointerId` -1 and an empty `pointerType`. OneHtml makes that event.
 - **Boundary events after removing or re-appending the last-over target** (`pointerevent_after_target_*`, `mouse_boundary_events_after_*`): the renderer does not yet fire the boundary events a removal implies at the next move.
-- **`pointerrawupdate`**, `pointerlock`, `DragEvent` (constructor), drag interaction, `TextEvent` and the `textInput` files, image maps, `SVG` elements made by `createElementNS` (they are plain `Element`s, so `onpointerdown` is `undefined`).
+- **`pointerrawupdate`**, `pointerlock`, `TextEvent` and the `textInput` files, image maps, `SVG` elements made by `createElementNS` (they are plain `Element`s, so `onpointerdown` is `undefined`).
 - **Timing.** `mousemove-action-interpolation` needs intermediate pointer positions during an action with a duration; the driver moves in one step.
 
 Floors only rise (`oracle wpt floors check`).

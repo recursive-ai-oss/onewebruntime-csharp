@@ -10,6 +10,10 @@
       "filesFullyPassing": 172,
       "subtestsPassed": 1166
     },
+    "clipboard-apis": {
+      "filesFullyPassing": 24,
+      "subtestsPassed": 101
+    },
     "css/css-animations": {
       "filesFullyPassing": 21,
       "subtestsPassed": 93
@@ -269,6 +273,10 @@
     "html/dom": {
       "filesFullyPassing": 130,
       "subtestsPassed": 64039
+    },
+    "html/editing/dnd": {
+      "filesFullyPassing": 135,
+      "subtestsPassed": 268
     },
     "html/infrastructure/safe-passing-of-structured-data": {
       "filesFullyPassing": 0,
