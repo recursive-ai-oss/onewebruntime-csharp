@@ -566,9 +566,15 @@ internal sealed partial class ProxyMapper
         {
             string savedHint = local.Hint;
             local.Hint = owner.Name + Names.Pascal(name) + Names.Pascal(p.Name);
-            var pt = MapType(p.Type, local, true);
+            // Rule: `any` given as a type argument of a generic class or interface in a parameter's type (Svelte's `Component<Props, Exports, any>`)
+            // accepts every argument. C# generics are invariant, so it becomes a type parameter of the method that the caller's argument infers.
+            TsType? ptype = p.Type == null ? null : LiftAnyArguments(p.Type, local, owner, tpNames, ref local, ctx);
+            var pt = MapType(ptype, local, true);
             local.Hint = savedHint;
             if (pt.IsVoid || pt.IsNullish) pt = Fb("parameter of type void or null");
+            // Rule: a parameter of type `Record<string, any>` stands for any object (Svelte's `unmount(component: Record<string, any>)` takes what
+            // `mount` returned), so a script object is accepted as well as a dictionary.
+            if (pt.Text == s_anyRecordText) pt = new CsT { Text = "global::RecursiveAI.OneWebRuntime.Union<" + s_anyRecordText + ", " + JsValueText + ">" };
             bool optional = p.Optional;
             if (optional) sawOptional = true;
             else if (sawOptional && !p.Rest) { optional = true; } // C# requires optional parameters last
@@ -594,6 +600,42 @@ internal sealed partial class ProxyMapper
             p.Name = n;
         }
         return m;
+    }
+
+    private static readonly string s_anyRecordText = "global::System.Collections.Generic.IReadOnlyDictionary<string, " + JsValueText + ">";
+
+    private TsType LiftAnyArguments(TsType t, TypeCtx scopeCtx, CsDecl owner, List<string> tpNames, ref TypeCtx local, TypeCtx original)
+    {
+        switch (t)
+        {
+            case UnionType u when u.Types.Any(x => x is TypeReference || x is UnionType):
+            {
+                var copy = new UnionType();
+                foreach (var x in u.Types) copy.Types.Add(LiftAnyArguments(x, scopeCtx, owner, tpNames, ref local, original));
+                return copy;
+            }
+            case TypeReference r when r.Arguments.Any(a => a is KeywordType k && k.Name == "any"):
+            {
+                var sym = ResolveTypeEntity(scopeCtx.Scope, r.Name);
+                if (sym == null || sym.Declarations.Count == 0 || !sym.Declarations.All(d => d.Node is InterfaceDeclaration || d.Node is ClassDeclaration)) return t;
+                var copy = new TypeReference { Name = r.Name };
+                foreach (var a in r.Arguments)
+                {
+                    if (a is KeywordType k && k.Name == "any")
+                    {
+                        string g = "TAny" + (tpNames.Count(n => n.StartsWith("TAny", StringComparison.Ordinal)) + 1).ToString(CultureInfo.InvariantCulture);
+                        if (ReferenceEquals(local, original)) local = original.Clone();
+                        tpNames.Add(g);
+                        local.Env[g] = CsT.Of(g);
+                        copy.Arguments.Add(new TypeReference { Name = new List<string> { g } });
+                    }
+                    else copy.Arguments.Add(a);
+                }
+                return copy;
+            }
+            default:
+                return t;
+        }
     }
 
     private void AddMember(CsDecl d, CsMember m, string what)

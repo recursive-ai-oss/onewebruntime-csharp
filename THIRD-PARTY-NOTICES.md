@@ -131,3 +131,13 @@ Fetched at build time from the npm registry at the versions and integrity values
 - **@material/web** (2.5.0): Copyright 2023 Google LLC, Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0). Its dependencies **lit**, **@lit/context** and **@lit/reactive-element** are BSD-3-Clause (Copyright Google LLC) and **tslib** is 0BSD (Copyright Microsoft Corporation).
 - **@fontsource/roboto** (5.3.0): the Roboto font files, Copyright 2011 The Roboto Project Authors, SIL Open Font License 1.1 (https://openfontlicense.org); the package's own files are MIT.
 - The icons in the sample are inline SVG paths written for it.
+## npm packages the Svelte sample runs and compiles with (`samples/SvelteApp.Elements/`)
+
+Fetched at build time from the npm registry at the versions and integrity values in `samples/SvelteApp.Elements/onewebruntime.lock.json`, converted and embedded in the sample's assembly; Svelte's own compiler, one of them, compiles the sample's components during the build. They are inputs to the sample and are not part of the library's packages. All are under the MIT License (the text above) except the two noted:
+
+- **svelte** (5.60.2): Copyright (c) 2016-2025 Svelte contributors.
+- **acorn** (8.19.0): Copyright (C) 2012-2022 by various contributors (see the package's AUTHORS).
+- **@sveltejs/acorn-typescript** (1.0.13): tyrealhu and the Svelte team.
+- **@jridgewell/gen-mapping**, **remapping**, **resolve-uri**, **sourcemap-codec** and **trace-mapping**: Justin Ridgewell.
+- **clsx** (2.1.1): Luke Edwards. **esm-env** (1.2.2): Ben McCann. **devalue**, **esrap**, **is-reference**, **locate-character**, **magic-string** and **zimmerframe**: Rich Harris and contributors.
+- **aria-query** (5.3.1) and **axobject-query** (4.1.0): Jesse Beach, under the Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0). The compiler reads their tables to check accessibility warnings.

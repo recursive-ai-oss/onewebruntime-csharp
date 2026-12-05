@@ -2,7 +2,7 @@ namespace RecursiveAI.OneWebRuntime.Html;
 
 /// <summary>
 /// The <c>canvas</c> element's size (HTML §4.12.5): <c>width</c> and <c>height</c> reflect the content attributes with the defaults 300 and
-/// 150. There is no drawing context in this build, so <c>getContext</c> is absent and a page that tests for it takes its no-canvas path.
+/// 150. Drawing is in <c>Canvas/HTMLCanvasElement.Canvas.cs</c>.
 /// </summary>
 public partial class HTMLCanvasElement
 {

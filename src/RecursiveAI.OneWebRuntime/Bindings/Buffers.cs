@@ -119,9 +119,27 @@ internal static class Buffers
         return JsValue.FromObject(view ? realm.Js.NewTypedArray(JsTypedArrayKind.Uint8Array, buffer) : buffer);
     }
 
+    private sealed record SharedView(WebRealm Realm, JsValue Value);
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<byte[], SharedView> s_shared = new();
+
     /// <summary>Converts elements to a new typed array of <paramref name="kind"/>.</summary>
     public static JsValue FromTyped<T>(WebRealm realm, ReadOnlyMemory<T> elements, JsTypedArrayKind kind) where T : unmanaged
     {
+        // HTML §4.12.5.1 ImageData.data is a live Uint8ClampedArray over the object's own pixels, and the same object every time: script writes
+        // reach the C# side and back. A whole array is shared with the engine instead of copied; every other buffer result is a copy.
+        if (typeof(T) == typeof(byte) && kind == JsTypedArrayKind.Uint8ClampedArray && MemoryMarshal.TryGetArray(elements, out ArraySegment<T> seg) && seg.Array is byte[] whole && seg.Offset == 0 && seg.Count == whole.Length)
+        {
+            if (s_shared.TryGetValue(whole, out SharedView? cached) && ReferenceEquals(cached.Realm, realm))
+            {
+                return cached.Value;
+            }
+
+            JsValue created = JsValue.FromObject(realm.Js.NewTypedArray(kind, realm.Js.NewArrayBuffer(whole)));
+            s_shared.AddOrUpdate(whole, new SharedView(realm, created));
+            return created;
+        }
+
         // The span covers exactly elements.Length * sizeof(T) bytes of memory the caller handed us.
         ReadOnlySpan<byte> raw = MemoryMarshal.AsBytes(elements.Span);
         JsObject buffer = realm.Js.NewArrayBuffer(raw);

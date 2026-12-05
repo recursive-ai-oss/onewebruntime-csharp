@@ -129,6 +129,9 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
 
     private readonly IFontProvider _fonts;
 
+    /// <summary>The fonts this document is laid out with, <c>@font-face</c> faces included.</summary>
+    public IFontProvider Fonts => _fonts;
+
     internal OneRenderLayoutProvider(InteractivePage page, MediaEnvironment? media, IFontProvider fonts)
     {
         _page = page;

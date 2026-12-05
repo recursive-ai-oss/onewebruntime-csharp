@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The JavaScript the app uses, as a library: Svelte from npm (resolved at build time, no Node), the app's own components compiled with Svelte's own
+       compiler during the build, and the C# proxies generated from their declarations. The proxies live in a library because OneUI's markup compiler reads
+       typed elements from referenced assemblies, not from code another generator writes into the same project. -->
+  <PropertyGroup>
+    <RootNamespace>SvelteApp</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsAotCompatible>true</IsAotCompatible>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <OwrBuildTasksAssembly>$(ArtifactsPath)bin/RecursiveAI.OneWebRuntime.Build/$(Configuration.ToLowerInvariant())/RecursiveAI.OneWebRuntime.Build.dll</OwrBuildTasksAssembly>
+  </PropertyGroup>
+
+  <Import Project="../../src/RecursiveAI.OneWebRuntime.Build/build/RecursiveAI.OneWebRuntime.Build.props" />
+  <Import Project="../../src/RecursiveAI.OneWebRuntime.Generators/build/RecursiveAI.OneWebRuntime.Generators.props" />
+
+  <ItemGroup>
+    <!-- From the npm registry, at build time: the runtime the compiled components import, and (in the same package) the compiler that builds them. -->
+    <JsPackage Include="svelte" Version="5.60.2" ProxyNamespace="SvelteApp.Svelte" ProxyFacade="SvelteExports" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The components, compiled during the build and served from the assembly under app/<name>.svelte. -->
+    <SvelteComponent Include="js/app/**/*.svelte" Exclude="js/app/CounterElement.svelte" />
+    <SvelteComponent Include="js/app/CounterElement.svelte" CustomElement="true" />
+    <SvelteComponent Include="js/app/**/*.svelte.js" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The app's own module is not on npm: its declarations go to the proxy generator the same way a resolved package's do. -->
+    <JsPackageDeclaration Include="js/owr/types/**/*.d.ts" />
+    <JsPackageIndex Include="js/owr/packages.json" />
+    <JsPackageOptions Include="owr-svelte-app" ProxyNamespace="SvelteApp.Svelte" ProxyFacade="AppModule" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime/RecursiveAI.OneWebRuntime.csproj" />
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.Build/RecursiveAI.OneWebRuntime.Build.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.Generators/RecursiveAI.OneWebRuntime.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The plain files the page serves from the assembly. -->
+    <EmbeddedResource Include="js/app/*.js" Exclude="js/app/*.svelte.js" LogicalName="app/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="js/app/*.json" LogicalName="app/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <Import Project="../../src/RecursiveAI.OneWebRuntime.Build/build/RecursiveAI.OneWebRuntime.Build.targets" />
+  <Import Project="../../src/RecursiveAI.OneWebRuntime.Generators/build/RecursiveAI.OneWebRuntime.Generators.targets" />
+</Project>

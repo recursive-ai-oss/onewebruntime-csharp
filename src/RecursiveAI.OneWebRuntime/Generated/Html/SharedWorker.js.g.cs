@@ -47,7 +47,7 @@ internal static class SharedWorkerJs
             {
             var a0 = new Arg(realm, "SharedWorker constructor", "SharedWorker(string scriptURL, RecursiveAI.OneWebRuntime.Union<string, SharedWorkerOptions>? options)", "scriptURL");
             var a1 = new Arg(realm, "SharedWorker constructor", "SharedWorker(string scriptURL, RecursiveAI.OneWebRuntime.Union<string, SharedWorkerOptions>? options)", "options");
-            return JsValue.FromObject(iface.NewObject(new SharedWorker(Conv.UsvString(a0, args[0]), (args[1].IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<string, SharedWorkerOptions>?) : JsUnions.U21(a1, args[1]))), newTarget));
+            return JsValue.FromObject(iface.NewObject(new SharedWorker(Conv.UsvString(a0, args[0]), (args[1].IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<string, SharedWorkerOptions>?) : JsUnions.U25(a1, args[1]))), newTarget));
             }
             default:
                 throw Binder.TooFew("SharedWorker constructor", "SharedWorker(string scriptURL, RecursiveAI.OneWebRuntime.Union<string, SharedWorkerOptions>? options)", 1, n);

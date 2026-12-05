@@ -79,7 +79,7 @@ public sealed class AssemblyResolver : IResourceResolver
                 {
                     if (assembly.GetManifestResourceStream(path) is { } stream)
                     {
-                        string type = path.EndsWith(".js", StringComparison.Ordinal) || path.EndsWith(".mjs", StringComparison.Ordinal) ? "text/javascript"
+                        string type = path.EndsWith(".js", StringComparison.Ordinal) || path.EndsWith(".mjs", StringComparison.Ordinal) || path.EndsWith(".svelte", StringComparison.Ordinal) ? "text/javascript"
                             : path.EndsWith(".html", StringComparison.Ordinal) ? "text/html"
                             : path.EndsWith(".css", StringComparison.Ordinal) ? "text/css"
                             : path.EndsWith(".json", StringComparison.Ordinal) ? "application/json"

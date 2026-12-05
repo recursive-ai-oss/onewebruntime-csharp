@@ -28,6 +28,9 @@ public sealed class HeadlessOptions
     /// <summary>Fonts for text layout. Default: onerender's default provider.</summary>
     public IFontProvider? Fonts { get; init; }
 
+    /// <summary>The rasterizer behind <c>canvas</c>; default: OneImage with the page's fonts. Canvas bitmaps are composited into <see cref="HeadlessPage.Capture"/>.</summary>
+    public RecursiveAI.OneWebRuntime.Host.ICanvasHost? Canvas { get; init; }
+
     /// <summary>
     /// The most steps one run may take before it stops with <see cref="StopReason.StepBudget"/>: a step is one event-loop task, one timer
     /// advance or one frame. Default 200000.
