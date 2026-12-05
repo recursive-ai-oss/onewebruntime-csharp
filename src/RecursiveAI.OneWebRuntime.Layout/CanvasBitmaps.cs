@@ -40,11 +40,12 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
 
     private sealed class Entry(int handle)
     {
-        public readonly ImageHandle Handle = new(handle);
+        public ImageHandle Handle = new(handle);
         public ICanvasSurface? Surface;
         public RgbaImage? Image;
         public bool Stale;
         public bool InPage;
+        public int ReportedWidth, ReportedHeight;
     }
 
     /// <summary>
@@ -53,6 +54,13 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
     /// rasterization asks for the pixels again.
     /// </summary>
     public event Action<ImageHandle>? Invalidated;
+
+    /// <summary>
+    /// Raised when the bitmap of a canvas the page already knows has another size than the page was told; the canvas has a new handle. A host whose
+    /// page takes the size from what <see cref="IImageSource.TryGetCanvas"/> reports (not from the element's attributes) has to lay the page out again,
+    /// which asks the source once more.
+    /// </summary>
+    public event Action? SizeChanged;
 
     /// <summary>Creates the source over an image store.</summary>
     /// <param name="images">The store that answers for every address that is not a canvas.</param>
@@ -130,7 +138,9 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
 
         entry.InPage = true;
         // The natural size comes from the width and height attributes; the size given here only matters to a host without them.
-        image = new ImageInfo(entry.Handle, entry.Surface?.Width ?? 300, entry.Surface?.Height ?? 150);
+        entry.ReportedWidth = entry.Surface?.Width ?? 300;
+        entry.ReportedHeight = entry.Surface?.Height ?? 150;
+        image = new ImageInfo(entry.Handle, entry.ReportedWidth, entry.ReportedHeight);
         return true;
     }
 
@@ -151,7 +161,19 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
 
         if (entry.Surface is not { } surface || surface.Width <= 0 || surface.Height <= 0)
         {
-            return null;
+            // Nothing drawn yet (or the bitmap was just reset): a transparent bitmap of the size the page was told, so a host that copies the pixels when
+            // it first asks (OneApp does, and shows nothing for a handle without pixels) has a picture to refresh when the first draw comes.
+            if (!entry.InPage || entry.ReportedWidth <= 0 || entry.ReportedHeight <= 0)
+            {
+                return null;
+            }
+
+            if (entry.Image is null || entry.Image.Width != entry.ReportedWidth || entry.Image.Height != entry.ReportedHeight)
+            {
+                entry.Image = new RgbaImage(entry.ReportedWidth, entry.ReportedHeight, new byte[checked(entry.ReportedWidth * entry.ReportedHeight * 4)]);
+            }
+
+            return entry.Image;
         }
 
         if (entry.Stale || entry.Image is null)
@@ -259,6 +281,21 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
 
         if (entry.InPage)
         {
+            if (SizeChanged is not null && entry.Surface is { } surface && (surface.Width != entry.ReportedWidth || surface.Height != entry.ReportedHeight))
+            {
+                // The page was told another size. A host that keeps what it first saw behind a handle (OneApp mirrors the pixels per handle) needs a new
+                // handle with the new size and the page laid out again, which asks this source once more.
+                _ = _byHandle.Remove(entry.Handle.Value);
+                entry.Handle = new ImageHandle(_nextHandle++);
+                _byHandle[entry.Handle.Value] = entry;
+                entry.ReportedWidth = surface.Width;
+                entry.ReportedHeight = surface.Height;
+                // The page asks every canvas again when it is laid out again.
+                _ = page.ImageAvailable();
+                SizeChanged?.Invoke();
+                return;
+            }
+
             Invalidated?.Invoke(entry.Handle);
         }
         else if (canvas.IsConnected)

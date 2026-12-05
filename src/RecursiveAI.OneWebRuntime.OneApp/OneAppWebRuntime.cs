@@ -211,6 +211,8 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
         window.BeforeFrame += OnBeforeFrame;
         // A canvas script drew into keeps its place in the page: the window draws the new pixels without laying the page out again.
         Bitmaps.Invalidated += window.InvalidateImage;
+        // OneApp takes a canvas's size from what the source reports, so a resized canvas needs the page laid out again.
+        Bitmaps.SizeChanged += window.Invalidate;
     }
 
     private void OnBeforeFrame() => _web?.RenderingOpportunity();
@@ -403,6 +405,7 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
             if (_bitmaps is { } bitmaps)
             {
                 bitmaps.Invalidated -= window.InvalidateImage;
+                bitmaps.SizeChanged -= window.Invalidate;
             }
         }
 

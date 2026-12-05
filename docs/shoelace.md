@@ -28,7 +28,7 @@ ShoelaceApp --headless --tour [--capture <dir>]   mount, drive the page with the
 
 ## Limits of the sample
 
-- A OneApp window paints the document's `<style>` elements and adopted sheets, but it has no way to fetch a `<link rel=stylesheet>` for painting (the window's page is made without a stylesheet resolver). The libraries' themes are plain style sheets, so `main.js` fetches their text through the resolver and puts it in a `<style>`. This is a workaround and goes when OneApp can supply a stylesheet resolver; the CSSOM and `getComputedStyle` already see linked sheets.
+- The libraries' themes are plain style sheets: `main.js` links them with `<link rel=stylesheet>` and the window reads them (and their `@import`s) through the runtime's `StylesheetBytes`, which goes to the resolver.
 - Union-typed attributes (`value` of a select or a radio group) cannot be set from OneUI markup; the sample sets them from C#.
 - Web Awesome's default icon library loads from a CDN, so the sample uses no Web Awesome icons.
 
