@@ -21,10 +21,9 @@ internal static class KeyframeEffectOptionsJs
         var m5 = Conv.Member(a, v, "fill");
         var m6 = Conv.Member(a, v, "iterationStart");
         var m7 = Conv.Member(a, v, "iterations");
-        var m8 = Conv.Member(a, v, "playbackRate");
-        var m9 = Conv.Member(a, v, "composite");
-        var m10 = Conv.Member(a, v, "iterationComposite");
-        var m11 = Conv.Member(a, v, "pseudoElement");
+        var m8 = Conv.Member(a, v, "composite");
+        var m9 = Conv.Member(a, v, "iterationComposite");
+        var m10 = Conv.Member(a, v, "pseudoElement");
         return new KeyframeEffectOptions
         {
             Delay = m0.IsUndefined ? default(double?) : (double?)Conv.Double(a.Sub("delay"), m0),
@@ -35,10 +34,9 @@ internal static class KeyframeEffectOptionsJs
             Fill = m5.IsUndefined ? FillMode.Auto : Conv.Enum<FillMode>(a.Sub("fill"), m5, FillModeExtensions.TryParse, "FillMode"),
             IterationStart = m6.IsUndefined ? (double)0.0 : Conv.Double(a.Sub("iterationStart"), m6),
             Iterations = m7.IsUndefined ? (double)1.0 : Conv.UnrestrictedDouble(a.Sub("iterations"), m7),
-            PlaybackRate = m8.IsUndefined ? (double)1.0 : Conv.Double(a.Sub("playbackRate"), m8),
-            Composite = m9.IsUndefined ? CompositeOperation.Replace : Conv.Enum<CompositeOperation>(a.Sub("composite"), m9, CompositeOperationExtensions.TryParse, "CompositeOperation"),
-            IterationComposite = m10.IsUndefined ? IterationCompositeOperation.Replace : Conv.Enum<IterationCompositeOperation>(a.Sub("iterationComposite"), m10, IterationCompositeOperationExtensions.TryParse, "IterationCompositeOperation"),
-            PseudoElement = m11.IsUndefined ? null : (m11.IsNullish ? default(string?) : (string?)Conv.DomString(a.Sub("pseudoElement"), m11)),
+            Composite = m8.IsUndefined ? CompositeOperation.Replace : Conv.Enum<CompositeOperation>(a.Sub("composite"), m8, CompositeOperationExtensions.TryParse, "CompositeOperation"),
+            IterationComposite = m9.IsUndefined ? IterationCompositeOperation.Replace : Conv.Enum<IterationCompositeOperation>(a.Sub("iterationComposite"), m9, IterationCompositeOperationExtensions.TryParse, "IterationCompositeOperation"),
+            PseudoElement = m10.IsUndefined ? null : (m10.IsNullish ? default(string?) : (string?)Conv.DomString(a.Sub("pseudoElement"), m10)),
         };
     }
 
@@ -59,7 +57,6 @@ internal static class KeyframeEffectOptionsJs
         realm.Js.DefineData(obj, "fill", Out.Str(FillModeExtensions.ToIdlString(value.Fill)));
         realm.Js.DefineData(obj, "iterationStart", Out.Number(value.IterationStart));
         realm.Js.DefineData(obj, "iterations", Out.Number(value.Iterations));
-        realm.Js.DefineData(obj, "playbackRate", Out.Number(value.PlaybackRate));
         realm.Js.DefineData(obj, "composite", Out.Str(CompositeOperationExtensions.ToIdlString(value.Composite)));
         realm.Js.DefineData(obj, "iterationComposite", Out.Str(IterationCompositeOperationExtensions.ToIdlString(value.IterationComposite)));
         if (value.PseudoElement is { } m2)

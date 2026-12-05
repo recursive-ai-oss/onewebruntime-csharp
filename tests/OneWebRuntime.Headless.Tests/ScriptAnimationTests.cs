@@ -73,4 +73,56 @@ f.stretch = 'expanded';
 console.log(f.width);", 50);
         Assert.Equal("true true true|true true true true|condensed condensed|expanded", log);
     }
+
+    private static string RunIn(string html, string body, double ms = 100)
+    {
+        using HeadlessPage p = Pages.Open(html + "<script>" + body + "</script>");
+        p.AdvanceTime(ms);
+        p.RenderingUpdate();
+        p.RunUntilIdle(2000);
+        return string.Join("|", p.Console.Select(m => m.Text)) + (p.UncaughtErrors.Count > 0 ? "|ERR:" + string.Join(";", p.UncaughtErrors.Select(e => e.Message)) : "");
+    }
+
+    [Fact]
+    public void Computed_style_shows_animated_values_and_getTiming_omits_playbackRate()
+    {
+        string log = RunIn("<style>#a{width:10px;height:10px;opacity:1}</style><div id=a></div>", @"
+const el = document.getElementById('a');
+const a = el.animate([{opacity: 0}, {opacity: 1}], {duration: 100, fill: 'both'});
+a.pause();
+a.currentTime = 25;
+console.log(getComputedStyle(el).getPropertyValue('opacity'), 'playbackRate' in a.effect.getTiming(), Object.keys(a.effect.getTiming()).join());
+a.currentTime = 50;
+a.commitStyles();
+console.log(el.style.opacity);
+a.cancel();
+console.log(getComputedStyle(el).getPropertyValue('opacity'));", 0);
+        Assert.Equal("0.25 false delay,direction,duration,easing,endDelay,fill,iterationStart,iterations|0.5|0.5", log);
+    }
+
+    [Fact]
+    public void Effect_and_timeline_replacement_and_pseudo_element_targets_from_script()
+    {
+        string log = RunIn("<style>#a::before{content:'x';display:block}</style><div id=a></div><div id=b></div>", @"
+const a = document.getElementById('a'), b = document.getElementById('b');
+const anim = a.animate({opacity: ['0', '1']}, {duration: 100, pseudoElement: '::before'});
+console.log(anim.effect.pseudoElement, anim.effect.target === a, a.getAnimations().length, a.getAnimations({pseudoElement: '::before'}).length, document.getAnimations().length);
+const e = new KeyframeEffect(b, {opacity: ['1', '0']}, 50);
+anim.effect = e;
+console.log(anim.effect === e, anim.effect.pseudoElement, b.getAnimations()[0] === anim, a.getAnimations({pseudoElement: '::before'}).length);
+const tl = new DocumentTimeline({originTime: 10});
+anim.timeline = tl;
+console.log(anim.timeline === tl);
+try { new KeyframeEffect(a, [], {pseudoElement: 'x'}); } catch (err) { console.log(err.name); }", 0);
+        Assert.Equal("::before true 0 1 1|true null true 0|true|SyntaxError", log);
+    }
+
+    [Fact]
+    public void FontFace_descriptors_of_a_css_face_are_the_text_the_rule_wrote()
+    {
+        string log = RunIn("<style>@font-face{font-family:T;src:url(t.ttf);font-weight:bold;font-stretch:condensed;ascent-override:90%;font-feature-settings:'liga' 0}</style>", @"
+const f = [...document.fonts][0];
+console.log(f.family, f.weight, f.stretch, f.width, f.ascentOverride, f.featureSettings, f.display);", 0);
+        Assert.Equal("T bold condensed condensed 90% 'liga' 0 auto", log);
+    }
 }

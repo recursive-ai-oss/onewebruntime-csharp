@@ -888,6 +888,13 @@ internal sealed class StyleHost : MutationHooks, IDisposable
             return block.GetValue(info.Name);
         }
 
+        // An animation or transition that drives the property decides its value (Web Animations 1 §4.4.18 / CSS Transitions: computed values include the animated ones).
+        if (!computedOnly && element.MNode.IsConnected && _host.Services.Provider is IAnimationLayout animated
+            && animated.GetAnimatedValue(element.MNode, pseudo, info.Name) is { } driven)
+        {
+            return driven;
+        }
+
         // computedOnly: the computed value (CSS Typed OM §3.1), which keeps percentages and auto where the resolved value is the used pixels.
         // CSSOM §9: an inset that is a definite length resolves to itself: the used value of a positioned box equals it unless the box is
         // over-constrained, and then the computed value stands. Layout is asked only for auto, percentages and calc(), whose used values are pixels.
