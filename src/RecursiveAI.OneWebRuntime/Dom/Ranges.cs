@@ -53,28 +53,108 @@ internal sealed class RangeImpl : Range
 {
     internal override Html.CustomElementsHost? ReactionHost => _startNode.ReactionHost;
 
-    private Node _startNode;
-    private int _startOffset;
-    private Node _endNode;
-    private int _endOffset;
+    // A registered range reads its boundary points from the mutable layer's live range, which the tree edits adjust (DOM §5.5);
+    // the objects are cached so a range in a detached tree keeps that tree's objects alive. A temporary range (an algorithm's
+    // working copy) keeps plain values.
+    private LiveRange? _live;
+    private DomHost? _ctx;
+    private Node? _sn;
+    private Node? _en;
+    private int _so;
+    private int _eo;
+
+    private Node _startNode
+    {
+        get
+        {
+            if (_live is { } l)
+            {
+                var n = l.StartNode;
+                if (_sn is null || _sn.MNode != n)
+                {
+                    _sn = _ctx!.Wrap(n)!;
+                }
+            }
+            return _sn!;
+        }
+    }
+
+    private Node _endNode
+    {
+        get
+        {
+            if (_live is { } l)
+            {
+                var n = l.EndNode;
+                if (_en is null || _en.MNode != n)
+                {
+                    _en = _ctx!.Wrap(n)!;
+                }
+            }
+            return _en!;
+        }
+    }
+
+    private int _startOffset => _live?.StartOffset ?? _so;
+
+    private int _endOffset => _live?.EndOffset ?? _eo;
+
+    /// <summary>Stores both boundary points at once; the live range checks that each offset fits its node.</summary>
+    private void Store(Node sn, int so, Node en, int eo)
+    {
+        if (_live is { } l)
+        {
+            if (!ReferenceEquals(sn.Ctx, _ctx) || !ReferenceEquals(en.Ctx, _ctx))
+            {
+                // The range moved to a node of another document (DOM §5.5 "set the start or end" collapses it there).
+                l.Unregister();
+                _ctx!.ForgetRange(this);
+                Register(sn.Ctx, sn, so, en, eo);
+                return;
+            }
+            _sn = sn;
+            _en = en;
+            l.Set(new BoundaryPoint(sn.MNode, so), new BoundaryPoint(en.MNode, eo));
+            return;
+        }
+        _sn = sn;
+        _so = so;
+        _en = en;
+        _eo = eo;
+    }
+
+    private void Register(DomHost ctx, Node sn, int so, Node en, int eo)
+    {
+        _ctx = ctx;
+        _sn = sn;
+        _en = en;
+        _live = ctx.Document.LiveRanges.Register(new BoundaryPoint(sn.MNode, so), new BoundaryPoint(en.MNode, eo));
+        ctx.TrackRange(this, _live);
+    }
+
+    /// <summary>Re-reads the container objects so the tree they are in stays reachable while the range is (called before a release sweep).</summary>
+    internal void KeepContainers()
+    {
+        _ = _startNode;
+        _ = _endNode;
+    }
 
     /// <summary><c>new Range()</c> / <c>document.createRange()</c>: collapsed at (document, 0).</summary>
     internal RangeImpl(Node document)
         : base(default(InheritanceToken))
     {
-        _startNode = _endNode = document.Ctx.Wrap(document.Ctx.Document.Root)!;
-        Ctx.Tracker.Track(_startNode.MNode);
-        Ctx.Tracker.Add(this);
+        var root = document.Ctx.Wrap(document.Ctx.Document.Root)!;
+        Register(document.Ctx, root, 0, root, 0);
     }
 
-    // A temporary range of an algorithm (DOM §5.2 "extract"): not followed by the tracker.
+    // A temporary range of an algorithm (DOM §5.2 "extract"): not followed by the live range set.
     private RangeImpl(Node sn, int so, Node en, int eo)
         : base(default(InheritanceToken))
     {
-        _startNode = sn;
-        _startOffset = so;
-        _endNode = en;
-        _endOffset = eo;
+        _sn = sn;
+        _so = so;
+        _en = en;
+        _eo = eo;
     }
 
     private DomHost Ctx => _startNode.Ctx;
@@ -153,28 +233,30 @@ internal sealed class RangeImpl : Range
         }
     }
 
+    // DOM §5.5 "set the start or end": a node in another tree, or a point past the other end, collapses the range to the new point.
     private void Place(bool isStart, Node node, int offset)
     {
-        Ctx.Tracker.Track(node.MNode);
+        var sn = _startNode;
+        var en = _endNode;
+        int so = _startOffset;
+        int eo = _endOffset;
         if (isStart)
         {
-            if (DomAlgorithms.Root(node.MNode) != RangeRoot || Position(node.MNode, offset, _endNode.MNode, _endOffset) > 0)
+            if (!ReferenceEquals(node.Ctx, en.Ctx) || DomAlgorithms.Root(node.MNode) != RangeRoot || Position(node.MNode, offset, en.MNode, eo) > 0)
             {
-                _endNode = node;
-                _endOffset = offset;
+                Store(node, offset, node, offset);
+                return;
             }
-            _startNode = node;
-            _startOffset = offset;
+            Store(node, offset, en, eo);
         }
         else
         {
-            if (DomAlgorithms.Root(node.MNode) != RangeRoot || Position(node.MNode, offset, _startNode.MNode, _startOffset) < 0)
+            if (!ReferenceEquals(node.Ctx, sn.Ctx) || DomAlgorithms.Root(node.MNode) != RangeRoot || Position(node.MNode, offset, sn.MNode, so) < 0)
             {
-                _startNode = node;
-                _startOffset = offset;
+                Store(node, offset, node, offset);
+                return;
             }
-            _endNode = node;
-            _endOffset = offset;
+            Store(sn, so, node, offset);
         }
     }
 
@@ -236,13 +318,11 @@ internal sealed class RangeImpl : Range
     {
         if (toStart)
         {
-            _endNode = _startNode;
-            _endOffset = _startOffset;
+            Store(_startNode, _startOffset, _startNode, _startOffset);
         }
         else
         {
-            _startNode = _endNode;
-            _startOffset = _endOffset;
+            Store(_endNode, _endOffset, _endNode, _endOffset);
         }
     }
 
@@ -250,10 +330,7 @@ internal sealed class RangeImpl : Range
     public override void SelectNode(Node node)
     {
         var (p, i) = Beside(node);
-        Ctx.Tracker.Track(p.MNode);
-        _startNode = _endNode = p;
-        _startOffset = i;
-        _endOffset = i + 1;
+        Store(p, i, p, i + 1);
     }
 
     /// <summary><c>selectNodeContents(node)</c>.</summary>
@@ -264,10 +341,7 @@ internal sealed class RangeImpl : Range
         {
             throw new DomException("A range cannot select the contents of a document type.", "InvalidNodeTypeError");
         }
-        Ctx.Tracker.Track(node.MNode);
-        _startNode = _endNode = node;
-        _startOffset = 0;
-        _endOffset = DomAlgorithms.Length(node.MNode);
+        Store(node, 0, node, DomAlgorithms.Length(node.MNode));
     }
 
     /// <summary><c>compareBoundaryPoints(how, sourceRange)</c>.</summary>
@@ -350,7 +424,7 @@ internal sealed class RangeImpl : Range
     public override Range CloneRange()
     {
         var r = new RangeImpl(_startNode, _startOffset, _endNode, _endOffset);
-        Ctx.Tracker.Add(r);
+        r.Register(_ctx!, _startNode, _startOffset, _endNode, _endOffset);
         return r;
     }
 
@@ -556,9 +630,7 @@ internal sealed class RangeImpl : Range
             }
         }
         var nn = Wrap(newNode);
-        Ctx.Tracker.Track(newNode);
-        _startNode = _endNode = nn;
-        _startOffset = _endOffset = newOffset;
+        Store(nn, newOffset, nn, newOffset);
         return fragment;
     }
 
@@ -618,9 +690,7 @@ internal sealed class RangeImpl : Range
             en.ReplaceDataCore(0, eo, string.Empty);
         }
         var nn = Wrap(newNode);
-        Ctx.Tracker.Track(newNode);
-        _startNode = _endNode = nn;
-        _startOffset = _endOffset = newOffset;
+        Store(nn, newOffset, nn, newOffset);
     }
 
     /// <summary><c>insertNode(node)</c>.</summary>
@@ -691,8 +761,7 @@ internal sealed class RangeImpl : Range
         Wrap(parent).InsertBefore(node, reference.IsNull ? null : Wrap(reference));
         if (Collapsed)
         {
-            _endNode = Wrap(parent);
-            _endOffset = newOffset;
+            Store(_startNode, _startOffset, Wrap(parent), newOffset);
         }
     }
 
@@ -764,41 +833,5 @@ internal sealed class RangeImpl : Range
             element = Ctx.Document.CreateElement("body");
         }
         return Node.Run(() => (DocumentFragment)Wrap(Ctx.Document.ParseFragment(markup, element)));
-    }
-
-    // ---- live updates (DOM §4.2.3 insert and remove, §5.5) ----
-
-    internal void OnInsert(MutableNode parent, int index, int count)
-    {
-        if (_startNode.MNode == parent && _startOffset > index)
-        {
-            _startOffset += count;
-        }
-        if (_endNode.MNode == parent && _endOffset > index)
-        {
-            _endOffset += count;
-        }
-    }
-
-    internal void OnRemove(MutableNode removed, MutableNode parent, int index)
-    {
-        if (DomAlgorithms.IsInclusiveAncestor(removed, _startNode.MNode))
-        {
-            _startNode = Wrap(parent);
-            _startOffset = index;
-        }
-        else if (_startNode.MNode == parent && _startOffset > index)
-        {
-            _startOffset--;
-        }
-        if (DomAlgorithms.IsInclusiveAncestor(removed, _endNode.MNode))
-        {
-            _endNode = Wrap(parent);
-            _endOffset = index;
-        }
-        else if (_endNode.MNode == parent && _endOffset > index)
-        {
-            _endOffset--;
-        }
     }
 }

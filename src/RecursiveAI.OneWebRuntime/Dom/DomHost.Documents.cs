@@ -71,6 +71,73 @@ internal sealed partial class DomHost
         _attrObjects[node.Key] = new WeakReference<AttrImpl>(attr);
     }
 
+    // ---- live ranges and node iterators (DOM §5.5, §6.1) ----
+    // The mutable layer holds registered ranges and iterators until they are unregistered, so the objects here are tracked weakly and
+    // unregistered after they are collected.
+    private List<(WeakReference<RangeImpl> Range, LiveRange Live)>? _ranges;
+    private List<(WeakReference<NodeIteratorImpl> Iterator, LiveNodeIterator Live)>? _iterators;
+
+    internal void TrackRange(RangeImpl range, LiveRange live)
+    {
+        PruneLive();
+        (_ranges ??= []).Add((new WeakReference<RangeImpl>(range), live));
+    }
+
+    internal void ForgetRange(RangeImpl range)
+    {
+        _ranges?.RemoveAll(e => e.Range.TryGetTarget(out var r) && ReferenceEquals(r, range));
+    }
+
+    internal void TrackIterator(NodeIteratorImpl iterator, LiveNodeIterator live)
+    {
+        PruneLive();
+        (_iterators ??= []).Add((new WeakReference<NodeIteratorImpl>(iterator), live));
+    }
+
+    // Registration is bounded by the document's limit; collected objects are dropped once the lists have doubled since the last pass.
+    private int _pruneAt = 256;
+
+    private void PruneLive()
+    {
+        int count = (_ranges?.Count ?? 0) + (_iterators?.Count ?? 0);
+        if (count < _pruneAt)
+        {
+            return;
+        }
+        SweepLive(keep: false);
+        _pruneAt = Math.Max(256, ((_ranges?.Count ?? 0) + (_iterators?.Count ?? 0)) * 2);
+    }
+
+    private void SweepLive(bool keep)
+    {
+        _ranges?.RemoveAll(e =>
+        {
+            if (e.Range.TryGetTarget(out var r))
+            {
+                if (keep)
+                {
+                    r.KeepContainers();
+                }
+                return false;
+            }
+            e.Live.Unregister();
+            return true;
+        });
+        _iterators?.RemoveAll(e =>
+        {
+            if (e.Iterator.TryGetTarget(out var it))
+            {
+                if (keep)
+                {
+                    it.KeepReference();
+                }
+                return false;
+            }
+            e.Live.Unregister();
+            return true;
+        });
+    }
+
     // Frees the attribute entries of detached attribute nodes whose objects were collected (MutableDocument.ReleaseAttribute).
     private void SweepAttrs()
     {

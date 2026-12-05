@@ -67,7 +67,6 @@ internal sealed partial class DomHost : IDisposable
     /// <summary>Listens for trusted input at the window once a renderer exists; null before.</summary>
     internal Events.InputBridge? InputBridge { get; set; }
 
-    private LiveTracker? _tracker;
     private Cssom.StyleHost? _styles;
 
     /// <summary>The document's address: the base of relative style sheet URLs. Null until the host that owns the document sets it.</summary>
@@ -75,9 +74,6 @@ internal sealed partial class DomHost : IDisposable
 
     /// <summary>The style sheet and cascade behaviour of the document, created on first use.</summary>
     internal Cssom.StyleHost Styles => _styles ??= new Cssom.StyleHost(this);
-
-    /// <summary>Follows insertions and removals for live ranges and node iterators; created on first use.</summary>
-    internal LiveTracker Tracker => _tracker ??= new LiveTracker(this);
 
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<MutableDocument, DomHost> s_hosts = new();
 
@@ -198,6 +194,8 @@ internal sealed partial class DomHost : IDisposable
         {
             return 0;
         }
+        // A range or iterator inside a detached tree keeps the tree: make sure the objects it names are alive before looking for dead trees.
+        SweepLive(keep: true);
         int released = 0;
         var pending = _candidates.ToArray();
         _candidates.Clear();
@@ -341,7 +339,9 @@ internal sealed partial class DomHost : IDisposable
             }
         }
 
-        public override void ChildrenChangedSteps(MutableNode parent) => owner._tracker?.Drain();
+        public override void ChildrenChangedSteps(MutableNode parent)
+        {
+        }
 
         // DOM §4.5 "adopt": the mutable layer copies the subtree into this document, so the object of every node moves to the copy's
         // handle (one object per node, now in this document's table). Nodes arrive in shadow-including tree order, parents first.
