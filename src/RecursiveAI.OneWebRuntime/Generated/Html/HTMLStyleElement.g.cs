@@ -24,13 +24,13 @@ public partial class HTMLStyleElement : HTMLElement
 
     /// <summary>The IDL attribute <c>media</c>.</summary>
     public virtual partial string Media { get; set; }
-    public virtual partial string Media { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLStyleElement.Media"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLStyleElement.Media"); }
+    public virtual partial string Media { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "media"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "media", value); }
 
     /// <summary>The IDL attribute <c>blocking</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.DOMTokenList Blocking { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.DOMTokenList Blocking => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLStyleElement.Blocking");
+    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.DOMTokenList Blocking => global::RecursiveAI.OneWebRuntime.Html.Reflect.TokenList(this, "blocking");
 
     /// <summary>The IDL attribute <c>type</c>.</summary>
     public virtual partial string Type { get; set; }
-    public virtual partial string Type { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLStyleElement.Type"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLStyleElement.Type"); }
+    public virtual partial string Type { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "type"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "type", value); }
 }

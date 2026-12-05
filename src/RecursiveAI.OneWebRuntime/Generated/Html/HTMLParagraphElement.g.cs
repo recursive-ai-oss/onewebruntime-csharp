@@ -20,5 +20,5 @@ public partial class HTMLParagraphElement : HTMLElement
 
     /// <summary>The IDL attribute <c>align</c>.</summary>
     public virtual partial string Align { get; set; }
-    public virtual partial string Align { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLParagraphElement.Align"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLParagraphElement.Align"); }
+    public virtual partial string Align { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "align"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "align", value); }
 }

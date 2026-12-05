@@ -145,6 +145,9 @@ internal sealed class LiveHtmlCollection : HTMLCollection
         });
     }
 
+    /// <summary>A live collection of the descendant elements of <paramref name="root"/> that satisfy <paramref name="filter"/>.</summary>
+    internal static LiveHtmlCollection ForFilter(Node root, Func<MutableNode, bool> filter) => new(root, false, filter);
+
     internal static LiveHtmlCollection ForName(Node root, string name) =>
         new(root, false, n => n.Namespace == ElementNamespace.Html && n.GetAttribute("name") == name);
 

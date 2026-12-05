@@ -32,7 +32,7 @@ public partial class HTMLScriptElement : HTMLElement
 
     /// <summary>The IDL attribute <c>blocking</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.DOMTokenList Blocking { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.DOMTokenList Blocking => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.Blocking");
+    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.DOMTokenList Blocking => global::RecursiveAI.OneWebRuntime.Html.Reflect.TokenList(this, "blocking");
 
     /// <summary>The IDL attribute <c>crossOrigin</c>.</summary>
     public virtual partial string? CrossOrigin { get; set; }

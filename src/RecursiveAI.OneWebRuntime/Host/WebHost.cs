@@ -35,6 +35,15 @@ public sealed class WebHost
     /// </summary>
     public SynchronizationContext? SynchronizationContext { get; init; }
 
+    /// <summary>Receives form submissions (HTML §4.10.21.3). The default does nothing: navigation is the host's.</summary>
+    public IFormSubmissionHandler FormSubmission { get; init; } = NoFormSubmission.Instance;
+
+    /// <summary>Image state and decoding for <c>img</c> elements. The default has no image loaded.</summary>
+    public IImageSource Images { get; init; } = NoImages.Instance;
+
+    /// <summary>What the page around the document knows: visibility, referrer, rendering-dependent focusability, focus movement and text layout.</summary>
+    public IPageHost Page { get; init; } = DefaultPageHost.Instance;
+
     /// <summary>A host with the safe defaults and a <see cref="ManualClock"/> that serves as clock and scheduler: nothing real, nothing racing. For tests.</summary>
     public static WebHost Deterministic(ManualClock clock)
     {

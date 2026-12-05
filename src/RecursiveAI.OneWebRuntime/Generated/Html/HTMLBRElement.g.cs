@@ -20,5 +20,5 @@ public partial class HTMLBRElement : HTMLElement
 
     /// <summary>The IDL attribute <c>clear</c>.</summary>
     public virtual partial string Clear { get; set; }
-    public virtual partial string Clear { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLBRElement.Clear"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLBRElement.Clear"); }
+    public virtual partial string Clear { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "clear"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "clear", value); }
 }

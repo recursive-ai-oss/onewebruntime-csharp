@@ -25,8 +25,4 @@ public partial class FormDataEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
     }
 
     private partial void Construct(string type, FormDataEventInit eventInitDict);
-    private partial void Construct(string type, FormDataEventInit eventInitDict)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("FormDataEvent constructor");
-    }
 }

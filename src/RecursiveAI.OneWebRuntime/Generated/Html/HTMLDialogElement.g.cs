@@ -20,31 +20,26 @@ public partial class HTMLDialogElement : HTMLElement
 
     /// <summary>The IDL attribute <c>open</c>.</summary>
     public virtual partial bool Open { get; set; }
-    public virtual partial bool Open { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDialogElement.Open"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDialogElement.Open"); }
+    public virtual partial bool Open { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "open"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "open", value); }
 
     /// <summary>The IDL attribute <c>returnValue</c>.</summary>
     public virtual partial string ReturnValue { get; set; }
-    public virtual partial string ReturnValue { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDialogElement.ReturnValue"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDialogElement.ReturnValue"); }
 
     /// <summary>The IDL attribute <c>closedBy</c>.</summary>
     public virtual partial string ClosedBy { get; set; }
-    public virtual partial string ClosedBy { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDialogElement.ClosedBy"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDialogElement.ClosedBy"); }
+    public virtual partial string ClosedBy { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetEnumerated(this, "closedby", ["any", "closerequest", "none"], null, "auto", "auto")!; set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "closedby", value); }
 
     /// <summary>The IDL operation <c>show</c>.</summary>
     public virtual partial void Show();
-    public virtual partial void Show() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDialogElement.Show");
 
     /// <summary>The IDL operation <c>showModal</c>.</summary>
     public virtual partial void ShowModal();
-    public virtual partial void ShowModal() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDialogElement.ShowModal");
 
     /// <summary>The IDL operation <c>close</c>.</summary>
     public virtual partial void Close_(string? returnValue);
-    public virtual partial void Close_(string? returnValue) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDialogElement.Close_");
 
     /// <summary>The IDL operation <c>requestClose</c>.</summary>
     public virtual partial void RequestClose(string? returnValue);
-    public virtual partial void RequestClose(string? returnValue) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDialogElement.RequestClose");
 
     /// <summary>Overload of <c>close</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void Close_() => Close_(default(string?));

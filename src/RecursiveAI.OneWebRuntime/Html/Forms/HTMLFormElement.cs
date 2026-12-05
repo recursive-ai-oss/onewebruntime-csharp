@@ -1,0 +1,401 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using RecursiveAI.OneHtml;
+using Element = RecursiveAI.OneWebRuntime.Dom.Element;
+using Document = RecursiveAI.OneWebRuntime.Dom.Document;
+using RecursiveAI.OneHtml.Mutation;
+using RecursiveAI.OneWebRuntime.Dom;
+using RecursiveAI.OneWebRuntime.Host;
+
+namespace RecursiveAI.OneWebRuntime.Html;
+
+/// <summary>The <c>form</c> element (HTML §4.10.3): owned controls, validation, submission and reset.</summary>
+public partial class HTMLFormElement
+{
+    private FormControlsCollection? _elements;
+    private bool _firingSubmission;
+
+    /// <summary>The controls whose form owner is this form, in tree order of the form's tree (HTML §4.10.3 "elements"). Image buttons are left out.</summary>
+    internal List<HTMLElement> OwnedControls(bool includeImageButtons)
+    {
+        var list = new List<HTMLElement>();
+        var root = MNode.GetRootNode();
+        for (var n = root; !n.IsNull; n = DomHost.NextInTree(n, root))
+        {
+            if (n.Kind != NodeKind.Element || n.Namespace != ElementNamespace.Html || n == MNode)
+            {
+                continue;
+            }
+            if (Ctx.Wrap(n) is HTMLElement h && Forms.IsListed(h) && (includeImageButtons || !(h is HTMLInputElement { Type: "image" })) && Forms.FormOwner(h) is { } owner && ReferenceEquals(owner, this))
+            {
+                list.Add(h);
+            }
+        }
+        return list;
+    }
+
+    /// <summary>Implements <c>action</c>: the resolved <c>action</c>, the document URL when absent or empty.</summary>
+    public virtual partial string Action
+    {
+        get
+        {
+            var a = GetAttribute("action");
+            return string.IsNullOrEmpty(a) ? NodeDocument.URL : Reflect.GetUrl(this, "action");
+        }
+        set => SetAttribute("action", value);
+    }
+
+    /// <summary>Implements <c>autocomplete</c>: <c>on</c> or <c>off</c>.</summary>
+    public virtual partial string Autocomplete
+    {
+        get => Reflect.AsciiEqualsIgnoreCase(GetAttribute("autocomplete") ?? string.Empty, "off") ? "off" : "on";
+        set => SetAttribute("autocomplete", value);
+    }
+
+    /// <summary>Implements <c>encoding</c>: the alias of <c>enctype</c>.</summary>
+    public virtual partial string Encoding
+    {
+        get => Enctype;
+        set => Enctype = value;
+    }
+
+    /// <summary>Implements <c>elements</c>: one live collection.</summary>
+    public virtual partial HTMLFormControlsCollection Elements => _elements ??= new FormControlsCollection(Ctx, () =>
+    {
+        var list = new List<Element>();
+        foreach (var c in OwnedControls(includeImageButtons: false))
+        {
+            list.Add(c);
+        }
+        return list;
+    });
+
+    /// <summary>Implements <c>length</c>: the number of listed controls.</summary>
+    public virtual partial uint Length => Elements.Length;
+
+    /// <summary>Implements the indexed getter: the control at <paramref name="index"/> in <c>elements</c>.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">The index is past the end (script sees <c>undefined</c>).</exception>
+    public virtual partial Element this[uint index] => Elements.Item(index) ?? throw new ArgumentOutOfRangeException(nameof(index));
+
+    /// <summary>
+    /// Implements the named getter (HTML §4.10.3 "supported property names"): listed controls and <c>img</c> descendants by <c>id</c> or
+    /// <c>name</c>; a <see cref="RadioNodeList"/> when several match.
+    /// </summary>
+    /// <exception cref="KeyNotFoundException">Nothing matches (script sees <c>undefined</c>).</exception>
+    public virtual partial Union<RadioNodeList, Element> this[string name]
+    {
+        get
+        {
+            ArgumentNullException.ThrowIfNull(name);
+            var named = new List<Element>();
+            if (name.Length > 0)
+            {
+                foreach (var e in Elements is FormControlsCollection c ? c.Items : [])
+                {
+                    if (e.GetAttribute("id") == name || e.GetAttribute("name") == name)
+                    {
+                        named.Add(e);
+                    }
+                }
+                for (var n = DomHost.NextInTree(MNode, MNode); !n.IsNull; n = DomHost.NextInTree(n, MNode))
+                {
+                    if (n.Kind == NodeKind.Element && n.Namespace == ElementNamespace.Html && n.LocalName == "img" && (n.GetAttribute("id") == name || n.GetAttribute("name") == name))
+                    {
+                        named.Add((Element)Ctx.Wrap(n)!);
+                    }
+                }
+            }
+            if (named.Count == 0)
+            {
+                throw new KeyNotFoundException(name);
+            }
+            if (named.Count == 1)
+            {
+                return new Union<RadioNodeList, Element>(named[0]);
+            }
+            return new Union<RadioNodeList, Element>(new RadioNodeListImpl(Ctx, (FormControlsCollection)Elements, name));
+        }
+    }
+
+    // ---- constraint validation (HTML §4.10.21.? ) ----
+
+    private List<HTMLElement> InvalidControls(out List<bool> canceled)
+    {
+        var invalid = new List<HTMLElement>();
+        canceled = [];
+        foreach (var c in OwnedControls(includeImageButtons: true))
+        {
+            if (!Forms.IsSubmittable(c))
+            {
+                continue;
+            }
+            if (!Validation.Check(c, out bool wasCanceled))
+            {
+                invalid.Add(c);
+                canceled.Add(wasCanceled);
+            }
+        }
+        return invalid;
+    }
+
+    /// <summary>Implements <c>checkValidity()</c>: fires <c>invalid</c> at every invalid submittable control; true when none is.</summary>
+    public virtual partial bool CheckValidity() => InvalidControls(out _).Count == 0;
+
+    /// <summary>Implements <c>reportValidity()</c>: as <see cref="CheckValidity"/>, then focuses the first invalid control whose event was not canceled.</summary>
+    public virtual partial bool ReportValidity()
+    {
+        var invalid = InvalidControls(out var canceled);
+        for (int i = 0; i < invalid.Count; i++)
+        {
+            if (!canceled[i])
+            {
+                invalid[i].FocusingSteps(preventScroll: false, focusVisible: null, autofocus: false);
+                break;
+            }
+        }
+        return invalid.Count == 0;
+    }
+
+    // ---- submission (HTML §4.10.21.3 "form submission algorithm") ----
+
+    /// <summary>Implements <c>submit()</c>: submits without validation and without a <c>submit</c> event; the <c>formdata</c> event still fires.</summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "The name comes from the IDL naming rules: the plain name collides with an inherited member or event.")]
+    public virtual partial void Submit_()
+    {
+        if (!IsConnected)
+        {
+            return;
+        }
+        SubmitCore(null, fromSubmitMethod: true, runValidation: false, fireSubmitEvent: false);
+    }
+
+    /// <summary>Implements <c>requestSubmit(submitter)</c>: validates (unless <c>novalidate</c>), fires <c>submit</c> and submits unless it is canceled.</summary>
+    /// <exception cref="ArgumentException">The submitter is not a submit button (a script <c>TypeError</c>).</exception>
+    /// <exception cref="WebDomException"><c>NotFoundError</c> when the submitter's form owner is another form.</exception>
+    public virtual partial void RequestSubmit(HTMLElement? submitter)
+    {
+        if (submitter is not null)
+        {
+            if (!IsSubmitButton(submitter))
+            {
+                throw new ArgumentException("The specified element is not a submit button.", nameof(submitter));
+            }
+            if (!ReferenceEquals(Forms.FormOwner(submitter), this))
+            {
+                throw new WebDomException("The specified element is not owned by this form element.", "NotFoundError");
+            }
+        }
+        if (!IsConnected)
+        {
+            return;
+        }
+        SubmitCore(submitter, fromSubmitMethod: false, runValidation: true, fireSubmitEvent: true);
+    }
+
+    /// <summary>Whether the element is a submit button: a <c>button</c> of type submit, or an <c>input</c> of type submit or image.</summary>
+    internal static bool IsSubmitButton(HTMLElement e) => e switch
+    {
+        HTMLButtonElement b => b.Type == "submit",
+        HTMLInputElement i => i.Type is "submit" or "image",
+        _ => false,
+    };
+
+    /// <summary>
+    /// Called after an activation fired the <c>submit</c> event and nobody canceled it: the rest of the algorithm. A workaround stands in for
+    /// validation that should run before that event.
+    /// </summary>
+    internal void SubmitAfterSubmitEvent(HTMLElement? submitter)
+    {
+        // Workaround: OneHtml fires submit before the host hook, so validation cannot precede it; ask: a pre-submit hook returning false to abort.
+        SubmitCore(submitter, fromSubmitMethod: false, runValidation: true, fireSubmitEvent: false);
+    }
+
+    private void SubmitCore(HTMLElement? submitter, bool fromSubmitMethod, bool runValidation, bool fireSubmitEvent)
+    {
+        if (_firingSubmission)
+        {
+            return;
+        }
+        _firingSubmission = true;
+        try
+        {
+            if (runValidation)
+            {
+                bool noValidate = HasAttribute("novalidate") || (submitter is not null && submitter.HasAttribute("formnovalidate"));
+                if (!noValidate && !ReportValidity())
+                {
+                    return;
+                }
+            }
+            if (fireSubmitEvent)
+            {
+                var e = new SubmitEvent("submit", new SubmitEventInit { Bubbles = true, Cancelable = true, Submitter = submitter });
+                if (!Fire.Dispatch(this, e))
+                {
+                    return;
+                }
+            }
+        }
+        finally
+        {
+            _firingSubmission = false;
+        }
+        if (!IsConnected)
+        {
+            return;
+        }
+        var entries = ConstructEntryList(submitter);
+        string method = Pick(submitter, "formmethod", "method", ["get", "post", "dialog"], "get");
+        if (method == "dialog")
+        {
+            SubmitDialog(submitter);
+            return;
+        }
+        string enctype = Pick(submitter, "formenctype", "enctype", ["application/x-www-form-urlencoded", "multipart/form-data", "text/plain"], "application/x-www-form-urlencoded");
+        string action = submitter?.GetAttribute("formaction") is { Length: > 0 } fa ? Reflect.GetUrl(submitter, "formaction") : Action;
+        string target = submitter?.GetAttribute("formtarget") ?? GetAttribute("target") ?? NodeDocument.BaseTarget;
+        Ctx.Seams.FormSubmission.Submit(new FormSubmission(this, submitter, method, action, enctype, target, entries));
+
+    }
+
+    private string Pick(HTMLElement? submitter, string submitterAttr, string formAttr, string[] keywords, string fallback)
+    {
+        var v = submitter?.GetAttribute(submitterAttr) ?? GetAttribute(formAttr);
+        if (v is null)
+        {
+            return fallback;
+        }
+        foreach (var k in keywords)
+        {
+            if (Reflect.AsciiEqualsIgnoreCase(k, v))
+            {
+                return k;
+            }
+        }
+        return fallback;
+    }
+
+    // HTML §4.10.21.3 step "method is dialog": close the nearest ancestor dialog with the submitter's value.
+    private void SubmitDialog(HTMLElement? submitter)
+    {
+        for (Element? e = ParentElement; e is not null; e = e.ParentElement)
+        {
+            if (e is HTMLDialogElement d)
+            {
+                string? result = submitter switch
+                {
+                    HTMLButtonElement b => b.Value,
+                    HTMLInputElement i => i.Value,
+                    _ => null,
+                };
+                d.Close_(result);
+                return;
+            }
+        }
+    }
+
+    /// <summary>HTML §4.10.21.4 "constructing the entry list": fires <c>formdata</c>, then returns the entries with line breaks normalized to CRLF.</summary>
+    internal List<FormEntry> ConstructEntryList(HTMLElement? submitter)
+    {
+        var entries = new List<FormEntry>();
+        foreach (var c in OwnedControls(includeImageButtons: true))
+        {
+            if (!Forms.IsSubmittable(c) || Forms.HasDatalistAncestor(c.MNode) || c.IsDisabledFormControl)
+            {
+                continue;
+            }
+            switch (c)
+            {
+                case HTMLInputElement i:
+                    i.AppendEntries(entries, submitter);
+                    break;
+                case HTMLSelectElement s:
+                    s.AppendEntries(entries);
+                    break;
+                case HTMLTextAreaElement t:
+                    t.AppendEntries(entries);
+                    break;
+                case HTMLButtonElement b when ReferenceEquals(b, submitter) && b.GetAttribute("name") is { Length: > 0 } name:
+                    entries.Add(new FormEntry(name, b.Value));
+                    break;
+            }
+        }
+        Fire.Dispatch(this, new FormDataEvent("formdata", new FormDataEventInit { Bubbles = true }));
+        for (int i = 0; i < entries.Count; i++)
+        {
+            entries[i] = new FormEntry(Crlf(entries[i].Name), Crlf(entries[i].Value));
+        }
+        return entries;
+    }
+
+    private static string Crlf(string s)
+    {
+        if (s.IndexOfAny(['\r', '\n']) < 0)
+        {
+            return s;
+        }
+        var sb = new StringBuilder(s.Length + 8);
+        for (int i = 0; i < s.Length; i++)
+        {
+            char c = s[i];
+            if (c == '\r')
+            {
+                sb.Append("\r\n");
+                if (i + 1 < s.Length && s[i + 1] == '\n')
+                {
+                    i++;
+                }
+            }
+            else if (c == '\n')
+            {
+                sb.Append("\r\n");
+            }
+            else
+            {
+                sb.Append(c);
+            }
+        }
+        return sb.ToString();
+    }
+
+    // ---- reset (HTML §4.10.21.? ) ----
+
+    /// <summary>Implements <c>reset()</c>: fires a cancelable <c>reset</c> event, then resets the controls unless it was canceled.</summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "The name comes from the IDL naming rules: the plain name collides with an inherited member or event.")]
+    public virtual partial void Reset_()
+    {
+        if (!IsConnected)
+        {
+            return;
+        }
+        if (Fire.Simple(this, "reset", bubbles: true, cancelable: true))
+        {
+            ResetControls();
+        }
+    }
+
+    /// <summary>Runs the reset algorithm of every resettable control owned by the form.</summary>
+    internal void ResetControls()
+    {
+        foreach (var c in OwnedControls(includeImageButtons: true))
+        {
+            switch (c)
+            {
+                case HTMLInputElement i:
+                    i.ResetControl();
+                    break;
+                case HTMLSelectElement s:
+                    s.ResetControl();
+                    break;
+                case HTMLTextAreaElement t:
+                    t.ResetControl();
+                    break;
+                case HTMLOutputElement o:
+                    o.ResetControl();
+                    break;
+            }
+        }
+        CustomElementsHost?.Core.ResetForm(MNode);
+    }
+}

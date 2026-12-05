@@ -1,0 +1,281 @@
+using System;
+using RecursiveAI.OneHtml;
+using Element = RecursiveAI.OneWebRuntime.Dom.Element;
+using RecursiveAI.OneHtml.Events;
+using OneFocus = RecursiveAI.OneHtml.Events.Focus;
+using RecursiveAI.OneHtml.Mutation;
+using RecursiveAI.OneWebRuntime.Dom;
+
+namespace RecursiveAI.OneWebRuntime.Html;
+
+/// <summary>The <c>dialog</c> element (HTML §4.11.4): <c>show</c>, <c>showModal</c>, <c>close</c>, <c>requestClose</c>, the top layer and focus.</summary>
+public partial class HTMLDialogElement
+{
+    private string _returnValue = string.Empty;
+    private bool _isModal;
+    private Element? _previouslyFocused;
+    private int _toggleGeneration;
+    private string? _pendingToggleOld;
+
+    /// <summary>Whether the dialog is open and was opened with <c>showModal()</c> (the "is modal" flag).</summary>
+    internal bool IsModal => _isModal && HasAttribute("open");
+
+    /// <summary>Implements <c>returnValue</c>.</summary>
+    public virtual partial string ReturnValue
+    {
+        get => _returnValue;
+        set => _returnValue = value ?? string.Empty;
+    }
+
+    /// <summary>Implements <c>show()</c>.</summary>
+    /// <exception cref="WebDomException"><c>InvalidStateError</c> when the dialog is already open as a modal.</exception>
+    public virtual partial void Show()
+    {
+        if (HasAttribute("open"))
+        {
+            if (_isModal)
+            {
+                throw new WebDomException("The dialog is already open as a modal dialog, and therefore cannot be opened as a non-modal dialog.", "InvalidStateError");
+            }
+            return;
+        }
+        if (!FireDialogToggle("beforetoggle", cancelable: true, "closed", "open") || HasAttribute("open"))
+        {
+            return;
+        }
+        SetAttribute("open", string.Empty);
+        _previouslyFocused = (Element?)Ctx.Wrap(OneFocus.FocusedElement(Ctx.Document));
+        DialogFocusingSteps();
+        QueueDialogToggle("closed", "open");
+    }
+
+    /// <summary>Implements <c>showModal()</c>: opens the dialog in the top layer; everything outside it becomes inert.</summary>
+    /// <exception cref="WebDomException"><c>InvalidStateError</c> when open non-modally, not connected, or a showing popover.</exception>
+    public virtual partial void ShowModal()
+    {
+        if (HasAttribute("open"))
+        {
+            if (_isModal)
+            {
+                return;
+            }
+            throw new WebDomException("The dialog is already open as a non-modal dialog, and therefore cannot be opened as a modal dialog.", "InvalidStateError");
+        }
+        CheckCanShowModal();
+        if (!FireDialogToggle("beforetoggle", cancelable: true, "closed", "open"))
+        {
+            return;
+        }
+        if (HasAttribute("open"))
+        {
+            throw new WebDomException("The dialog was opened during beforetoggle.", "InvalidStateError");
+        }
+        CheckCanShowModal();
+        SetAttribute("open", string.Empty);
+        _isModal = true;
+        NodeDocument.TopLayer.Add(this);
+        _previouslyFocused = (Element?)Ctx.Wrap(OneFocus.FocusedElement(Ctx.Document));
+        DialogFocusingSteps();
+        QueueDialogToggle("closed", "open");
+    }
+
+    private void CheckCanShowModal()
+    {
+        if (!IsConnected)
+        {
+            throw new WebDomException("The element is not in a Document.", "InvalidStateError");
+        }
+        if (IsPopoverShowing)
+        {
+            throw new WebDomException("The dialog is a showing popover.", "InvalidStateError");
+        }
+    }
+
+    /// <summary>Implements <c>close(returnValue)</c>.</summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "The name comes from the IDL naming rules: the plain name collides with an inherited member or event.")]
+    public virtual partial void Close_(string? returnValue) => CloseCore(returnValue);
+
+    /// <summary>Implements <c>requestClose(returnValue)</c>: fires a cancelable <c>cancel</c> event and closes unless it is canceled.</summary>
+    public virtual partial void RequestClose(string? returnValue)
+    {
+        if (!HasAttribute("open"))
+        {
+            return;
+        }
+        if (!Fire.Simple(this, "cancel", cancelable: true))
+        {
+            return;
+        }
+        CloseCore(returnValue);
+    }
+
+    // HTML §4.11.4 "close the dialog".
+    private void CloseCore(string? result)
+    {
+        if (!HasAttribute("open"))
+        {
+            return;
+        }
+        FireDialogToggle("beforetoggle", cancelable: false, "open", "closed");
+        if (!HasAttribute("open"))
+        {
+            return;
+        }
+        RemoveAttribute("open");
+        if (_isModal)
+        {
+            NodeDocument.TopLayer.Remove(this);
+            _isModal = false;
+        }
+        if (result is not null)
+        {
+            _returnValue = result;
+        }
+        var previous = _previouslyFocused;
+        _previouslyFocused = null;
+        QueueDialogToggle("open", "closed");
+        if (previous is HTMLElement p && p.IsConnected)
+        {
+            p.FocusingSteps(preventScroll: false, focusVisible: null, autofocus: false);
+        }
+        NodeDocument.QueueElementTask(() => Fire.Simple(this, "close"));
+    }
+
+    // HTML §4.11.4 "dialog focusing steps": an autofocus descendant, else the first focusable descendant, else the dialog itself.
+    private void DialogFocusingSteps()
+    {
+        var control = HasAttribute("autofocus") ? MNode : FirstAutofocusDescendant(MNode);
+        if (control.IsNull)
+        {
+            for (var n = DomHost.NextInTree(MNode, MNode); !n.IsNull; n = DomHost.NextInTree(n, MNode))
+            {
+                if (n.Kind == NodeKind.Element && Ctx.EventHooks.IsFocusable(n) && !Ctx.EventHooks.IsInert(n))
+                {
+                    control = n;
+                    break;
+                }
+            }
+        }
+        if (control.IsNull)
+        {
+            control = MNode;
+        }
+        if (Ctx.Wrap(control) is HTMLElement el)
+        {
+            el.FocusingSteps(preventScroll: false, focusVisible: null, autofocus: false);
+        }
+    }
+
+    private bool FireDialogToggle(string type, bool cancelable, string oldState, string newState) =>
+        Fire.Dispatch(this, new ToggleEvent(type, new ToggleEventInit { Cancelable = cancelable, OldState = oldState, NewState = newState }));
+
+    private void QueueDialogToggle(string oldState, string newState)
+    {
+        if (_pendingToggleOld is not null)
+        {
+            oldState = _pendingToggleOld;
+        }
+        _pendingToggleOld = oldState;
+        int generation = ++_toggleGeneration;
+        NodeDocument.QueueElementTask(() =>
+        {
+            if (generation != _toggleGeneration)
+            {
+                return;
+            }
+            _pendingToggleOld = null;
+            FireDialogToggle("toggle", cancelable: false, oldState, newState);
+        });
+    }
+}
+
+/// <summary>The <c>details</c> element's toggle notification (HTML §4.11.1 "details notification task steps").</summary>
+public partial class HTMLDetailsElement
+{
+    private bool? _lastNotifiedOpen;
+    private int _toggleGeneration;
+
+    /// <summary>Called when the <c>open</c> attribute changed: queues one <c>toggle</c> task, coalescing changes made before it runs.</summary>
+    internal void OpenAttributeChanged(bool wasOpen)
+    {
+        _lastNotifiedOpen ??= wasOpen;
+        int generation = ++_toggleGeneration;
+        NodeDocument.QueueElementTask(() =>
+        {
+            if (generation != _toggleGeneration)
+            {
+                return;
+            }
+            bool old = _lastNotifiedOpen ?? false;
+            bool now = HasAttribute("open");
+            _lastNotifiedOpen = null;
+            if (old == now)
+            {
+                return;
+            }
+            Fire.Dispatch(this, new ToggleEvent("toggle", new ToggleEventInit { OldState = old ? "open" : "closed", NewState = now ? "open" : "closed" }));
+        });
+    }
+}
+
+/// <summary>Mutation steps for HTML elements that react to attribute changes and removal.</summary>
+internal sealed class HtmlHooks(DomHost owner) : MutationHooks
+{
+    /// <summary>Greater than zero while a DOM operation made by script or C# code is writing the tree; other writes come from the mutable layer's own behaviour (activation, parsing).</summary>
+    [ThreadStatic]
+    internal static int ScriptWriteDepth;
+
+    public override void AttributeChangeSteps(MutableNode element, string localName, AttributeNamespace ns, string? oldValue, string? value)
+    {
+        if (ns != AttributeNamespace.None || element.Namespace != ElementNamespace.Html)
+        {
+            return;
+        }
+        switch (localName)
+        {
+            case "open" when element.LocalName == "details" && (oldValue is null) != (value is null):
+                if (owner.Wrap(element) is HTMLDetailsElement d)
+                {
+                    d.OpenAttributeChanged(wasOpen: oldValue is not null);
+                    if (value is not null)
+                    {
+                        CloseNamedSiblings(d);
+                    }
+                }
+                break;
+            case "checked" when element.LocalName == "input" && owner.TryGetObject(element, out var io) && io is HTMLInputElement input:
+                input.CheckedAttributeChanged(value is not null, ScriptWriteDepth > 0);
+                break;
+            case "popover" when value is null && owner.TryGetObject(element, out var o) && o is HTMLElement { IsPopoverShowing: true } p:
+                p.HidePopoverCore(focusPrevious: false, fireEvents: true);
+                break;
+        }
+    }
+
+    // HTML §4.11.1: opening a details element closes the others of its name group in the same tree.
+    private static void CloseNamedSiblings(HTMLDetailsElement opened)
+    {
+        string name = opened.GetAttribute("name") ?? string.Empty;
+        if (name.Length == 0)
+        {
+            return;
+        }
+        var root = opened.MNode.GetRootNode();
+        for (var n = root; !n.IsNull; n = DomHost.NextInTree(n, root))
+        {
+            if (n.Kind == NodeKind.Element && n.LocalName == "details" && n != opened.MNode && n.GetAttribute("name") == name && n.HasAttribute("open"))
+            {
+                n.RemoveAttribute("open");
+            }
+        }
+    }
+
+    public override void RemovingSteps(MutableNode removed, MutableNode oldParent)
+    {
+        // HTML §6.12.? and §4.11.4 removing steps: a showing popover hides without events; a modal dialog leaves the top layer.
+        if (removed.Kind == NodeKind.Element && owner.TryGetObject(removed, out var o) && o is HTMLElement { IsPopoverShowing: true } p)
+        {
+            p.HidePopoverCore(focusPrevious: false, fireEvents: false);
+        }
+    }
+}

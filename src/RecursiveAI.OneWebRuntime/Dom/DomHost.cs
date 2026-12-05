@@ -29,6 +29,7 @@ internal sealed class DomHost : IDisposable
 {
     private readonly NodeTable<Node> _table;
     private readonly IDisposable _hookRegistration;
+    private readonly IDisposable _htmlHookRegistration;
     private readonly List<MutableNode> _candidates = [];
     private readonly HashSet<ulong> _candidateKeys = [];
     private readonly DomEventHooks _eventHooks;
@@ -43,6 +44,7 @@ internal sealed class DomHost : IDisposable
         Seams = host ?? new WebHost();
         _table = new NodeTable<Node>(document);
         _hookRegistration = document.AddMutationHooks(new TableHooks(this));
+        _htmlHookRegistration = document.AddMutationHooks(new Html.HtmlHooks(this));
         _eventHooks = new DomEventHooks(this);
         document.EventHooks = _eventHooks;
     }
@@ -188,7 +190,14 @@ internal sealed class DomHost : IDisposable
     }
 
     /// <summary>Stops the hooks. The document stays usable and its objects stay valid.</summary>
-    public void Dispose() => _hookRegistration.Dispose();
+    public void Dispose()
+    {
+        _hookRegistration.Dispose();
+        _htmlHookRegistration.Dispose();
+    }
+
+    /// <summary>The document's object.</summary>
+    internal Document DocumentObject => (Document)Wrap(Document.Root)!;
 
     internal void Candidate(MutableNode detachedRoot)
     {
@@ -322,6 +331,18 @@ internal sealed class DomHost : IDisposable
 
     private sealed class DomEventHooks(DomHost owner) : EventHostHooks
     {
+        // HTML §6.6.2 focusable areas also need rendering and the top layer's say; §6.6.3 inert subtrees stop focus.
+        public override bool IsFocusable(MutableNode element) => Focus.IsFocusableByMarkup(element) && owner.DocumentObject.IsFocusableForHost(element);
+
+        public override bool IsInert(MutableNode element) => owner.DocumentObject.IsInertNode(element);
+
+        // The submit event already ran and was not canceled; the rest of the form submission algorithm (HTML §4.10.21.3) follows.
+        public override void SubmitForm(MutableNode form, MutableNode submitter) =>
+            (owner.Wrap(form) as Html.HTMLFormElement)?.SubmitAfterSubmitEvent(owner.Wrap(submitter) as Html.HTMLElement);
+
+        // The reset event was not canceled: run every control's reset algorithm (HTML §4.10.21.? ).
+        public override void ResetForm(MutableNode form) => (owner.Wrap(form) as Html.HTMLFormElement)?.ResetControls();
+
         public override void ReportException(Exception exception, DomEvent e, EventTargetRef currentTarget)
         {
             // HTML "report the exception": the host console is the sink; a script runtime adds the script location.
