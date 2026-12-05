@@ -26,6 +26,7 @@ internal static class BrowserOnlyTests
         new("loop.promise_continuation_order", false, PromiseContinuationOrder),
         new("proxies.lit_counter_card", false, LitCounterCard),
         new("proxies.tab_container", false, TabContainer),
+        new("oneapp.shell_drives_script_elements", false, ShellDrivesScriptElements),
     ];
 
     private static Window Win => BrowserWeb.Window;
@@ -150,5 +151,27 @@ internal static class BrowserOnlyTests
         var panels = doc.QuerySelectorAll("[role=tabpanel]");
         Check.True(((Element)panels[1]!).AssignedSlot is not null, "the selected panel is assigned to the panel slot");
         Check.True(((Element)panels[0]!).AssignedSlot is null, "the first panel is no longer slotted after selecting the second tab");
+    }
+
+    // The native sample's window component mounted through OneApp's browser host: its markup uses the Lit card and the tab container, C# reads and
+    // drives them through the typed proxies the markup's ref gives, and their events reach the component's handlers.
+    private static async Task ShellDrivesScriptElements(IPlatformFixture f)
+    {
+        Document doc = f.Document;
+        await BrowserWeb.ImportModuleAsync("/app/main.js");
+        doc.GetElementById("root")!.InnerHTML = "<owr-shell id=\"shell\"></owr-shell>";
+        await BrowserWeb.SettleAsync();
+        JsComponents.Shell shell = ShellHost.Last ?? throw new CheckFailedException("the shell element was not mounted");
+        OwrCounterCard card = shell.Card.Proxy;
+        await card.UpdateComplete;
+        Check.Equal("Clicks", card.Heading, "the card's heading follows the component's state");
+        double count = card.Increment();
+        Check.Equal(2.0, count, "increment adds the step the markup set");
+        await BrowserWeb.SettleAsync();
+        Check.Equal("count: 2", shell.Status, "the component's handler saw the card's typed event");
+        shell.Tabs.Proxy.SelectTab(1);
+        await BrowserWeb.SettleAsync();
+        Check.Equal("tab: 1", shell.Status, "the component's handler saw the tab container's typed event");
+        Check.Equal("count-change 0->2 | tab-container-change 1 | tab-container-changed 1", string.Join(" | ", shell.Log), "the handlers' log");
     }
 }

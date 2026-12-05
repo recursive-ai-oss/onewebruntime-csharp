@@ -1,23 +1,43 @@
 <Project Sdk="Microsoft.NET.Sdk.WebAssembly">
   <!-- The test host of the browser backend: a browser-wasm app that runs the shared tests (tests/PlatformTests) and its own page-level tests over the
-       real DOM of the page it is served in. tools/browser-tests/run.py serves the published app in headless Chrome and reads the results. -->
+       real DOM of the page it is served in, and mounts OneUI components through OneApp's browser host. tools/browser-tests/run.py serves the
+       published app in headless Chrome and reads the results. -->
   <PropertyGroup>
     <TargetFramework>net10.0-browser</TargetFramework>
     <OutputType>Exe</OutputType>
     <RootNamespace>RecursiveAI.OneWebRuntime.BrowserTests</RootNamespace>
     <AssemblyName>BrowserTests</AssemblyName>
+    <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
     <InvariantGlobalization>true</InvariantGlobalization>
     <IsAotCompatible>true</IsAotCompatible>
-    <!-- The test names are listed in code, so nothing is looked up by reflection and the trimmer keeps only what the tests use. -->
+    <!-- OneApp's page script loads _framework/dotnet.js by name. -->
+    <WasmFingerprintAssets>false</WasmFingerprintAssets>
     <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <!-- The components come from the sample's markup files, listed below. -->
+    <OneUIMarkupGlob>false</OneUIMarkupGlob>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <SamplesDir>$(MSBuildThisFileDirectory)../../samples/JsComponents/</SamplesDir>
+    <OwrBuildTasksAssembly>$(ArtifactsPath)bin/RecursiveAI.OneWebRuntime.Build/$(Configuration.ToLowerInvariant())/RecursiveAI.OneWebRuntime.Build.dll</OwrBuildTasksAssembly>
   </PropertyGroup>
 
+  <Import Project="../../src/RecursiveAI.OneWebRuntime.Build/build/RecursiveAI.OneWebRuntime.Build.props" />
+
   <ItemGroup>
-    <ProjectReference Include="../BrowserTests.Elements/BrowserTests.Elements.csproj" />
+    <!-- The npm modules of the elements library are served as static files (_npm/), with importmap.js to put the import map into the page. -->
+    <ProjectReference Include="../BrowserTests.Elements/BrowserTests.Elements.csproj" OwrNpmAssets="true" />
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.Browser.OneApp/RecursiveAI.OneWebRuntime.Browser.OneApp.csproj" />
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.Build/RecursiveAI.OneWebRuntime.Build.csproj" ReferenceOutputAssembly="false" />
+    <PackageReference Include="RecursiveAI.OneApp.Browser" />
     <Compile Include="../PlatformTests/*.cs" LinkBase="PlatformTests" />
-    <!-- The Lit component the tests mount; the same file the native sample serves. -->
+    <!-- The window component of the native sample, unchanged: a Lit card and a tab container used from markup. -->
+    <Compile Include="$(SamplesDir)Shell.cs;$(SamplesDir)Greeting.cs" LinkBase="Sample" />
+    <AdditionalFiles Include="$(SamplesDir)Shell.html;$(SamplesDir)Shell.css;$(SamplesDir)Greeting.html;$(SamplesDir)Greeting.css" />
+    <!-- The Lit component and the page's entry module; the same files the native sample serves. -->
     <Content Include="../../samples/JsComponents.Elements/js/counter-card.js" Link="wwwroot/app/counter-card.js" />
+    <Content Include="../../samples/JsComponents.Elements/js/main.js" Link="wwwroot/app/main.js" />
   </ItemGroup>
+
+  <Import Project="../../src/RecursiveAI.OneWebRuntime.Build/build/RecursiveAI.OneWebRuntime.Build.targets" />
 
 </Project>

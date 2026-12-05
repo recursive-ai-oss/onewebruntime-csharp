@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-browser</TargetFramework>
+    <Description>Puts the OneWebRuntime web API into OneApp's browser host: the typed proxies of JavaScript custom elements in OneUI markup, over the page's own elements.</Description>
+    <PackageTags>web;dom;oneapp;oneui;browser;wasm;custom-elements;javascript</PackageTags>
+    <!-- OneApp.Browser's element host hands out page objects as JSObject, which this assembly reads through the same interop layer. -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../RecursiveAI.OneWebRuntime.Browser/RecursiveAI.OneWebRuntime.Browser.csproj" />
+    <PackageReference Include="RecursiveAI.OneApp.Browser" />
+  </ItemGroup>
+
+</Project>
