@@ -37,4 +37,12 @@ public sealed class WatchdogTests
         using HeadlessPage page = Open("<!doctype html><body><script>console.log('x')</script>", TimeSpan.Zero);
         Assert.Equal(StopReason.Idle, page.RunUntilIdle().Reason);
     }
+
+    [Fact]
+    public void Blob_text_settles_for_invalid_UTF8_in_a_row_of_awaits()
+    {
+        using HeadlessPage page = Open("<!doctype html><body><script>(async () => { for (const bytes of [[192, 193, 245], [0xEF, 0xBB, 0xBF, 0x50], [0xEF, 0xBB, 0xBF, 0xEF, 0xBB, 0xBF, 0x50], [0xFF, 0xFE, 0x50, 0x00], [0xFE, 0xFF, 0, 0x50]]) { const t = await new Blob([new Uint8Array(bytes)]).text(); console.log(Array.from(t, c => c.charCodeAt(0).toString(16)).join(' ')); } console.log('done'); })()</script>");
+        Assert.Equal(StopReason.Idle, page.RunUntilIdle().Reason);
+        Assert.Equal("fffd fffd fffd,50,feff 50,fffd fffd 50 0,fffd fffd 0 50,done", Log(page));
+    }
 }

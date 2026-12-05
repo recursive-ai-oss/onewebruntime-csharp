@@ -413,6 +413,7 @@ public sealed class HeadlessPage : IDisposable
         long budget = _options.StepBudget;
         double interval = _options.FrameIntervalMilliseconds;
         long stops = _context.Loop.ScriptStops;
+        int graceMs = 250;
         while (true)
         {
             while (_sync.RunNext())
@@ -429,6 +430,18 @@ public sealed class HeadlessPage : IDisposable
             if (condition?.Invoke() == true)
             {
                 return new RunResult(StopReason.Condition, steps, Clock.MonotonicMilliseconds - start);
+            }
+            // A task that finished on another thread posts its promise's settlement to the loop a moment later: give it that moment
+            // (real time, at most 250 ms per run) before deciding nothing is left to do.
+            if (_context.Bridge.InFlight > 0 && _sync.Pending == 0 && graceMs > 0)
+            {
+                long began = Environment.TickCount64;
+                System.Threading.SpinWait.SpinUntil(() => _sync.Pending > 0 || _context.Bridge.InFlight == 0, Math.Min(graceMs, 50));
+                graceMs -= (int)Math.Max(1, Environment.TickCount64 - began);
+                if (_sync.Pending > 0)
+                {
+                    continue;
+                }
             }
             double now = Clock.MonotonicMilliseconds;
             double timerAt = Clock.NextTimerDue ?? double.PositiveInfinity;

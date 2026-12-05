@@ -211,7 +211,17 @@ public partial class Blob
     {
         // §3.1: the promise settles from a queued task on the file reading task source.
         TaskCompletionSource<T> tcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        WebContext.Current.QueueTask(TaskSource.FileReading, () => tcs.SetResult(read()));
+        WebContext.Current.QueueTask(TaskSource.FileReading, () =>
+        {
+            try
+            {
+                tcs.SetResult(read());
+            }
+            catch (Exception e) when (e is not OutOfMemoryException)
+            {
+                tcs.SetException(e);
+            }
+        });
         return tcs.Task;
     }
 }

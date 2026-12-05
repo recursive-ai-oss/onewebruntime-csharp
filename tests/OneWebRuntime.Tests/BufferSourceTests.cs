@@ -117,7 +117,11 @@ public sealed class BufferSourceTests
     {
         var env = new Env();
         env.Script("new Blob(['h\u00e9llo']).arrayBuffer().then(b => log(b instanceof ArrayBuffer, b.byteLength)); new Response(new Uint8Array([1, 2, 3]).subarray(1)).arrayBuffer().then(b => log('response', b.byteLength));");
-        env.WaitAndRun();
+        for (int i = 0; i < 20 && env.Log.Count < 2; i++)
+        {
+            env.WaitAndRun();
+        }
+
         Assert.Equal(["true 6", "response 2"], env.Log.OrderBy(x => x.StartsWith("response", StringComparison.Ordinal)).ToList());
     }
 }
