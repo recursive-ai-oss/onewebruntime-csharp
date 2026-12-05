@@ -153,7 +153,4 @@ XML and XHTML files (`DOMParser-parseFromString-xml*`, `XMLSerializer`, `innerht
 ## Buffer sources, encoding, streams, File API (typed arrays through the engine's buffer API)
 
 Same revision and runner. `encoding`: 26 files fully passing, 8448 subtests (was 5, 666: typed-array and `ArrayBuffer` arguments, `encodeInto`,
-`Uint8Array` results). `FileAPI`: 29 files, 457 subtests (was 21, 298). `streams`: 3 files, 170 subtests. `webidl`: 20 files, 224 subtests. Known: about 980
-`encoding` files time out because the legacy multi-byte decoders' generated test pages are not complete (`legacy-mb-*`, `unsupported-*`); `FileAPI/url` needs
-frames and the blob URL store of a document that navigates; `streams` mostly lacks `ReadableStream` constructor argument handling that these pages exercise
-through `Function`-built helpers and workers.
+`Uint8Array` results). `FileAPI`: 29 files, 457 subtests (was 21, 298). `streams`: 3 files, 170 subtests. `webidl`: 20 files, 224 subtests. Not diagnosed yet: about 980 `encoding` files (the `legacy-mb-*` decoder pages and the unsupported-encoding pages) end in a harness timeout, and `FileAPI/url` and most of `streams` fail or time out; none of these changed with this work.
