@@ -108,6 +108,12 @@ internal static class Program
             return 1;
         }
 
+        if (HeadlessSmoke.Run() is { } headless)
+        {
+            Console.Error.WriteLine("headless: " + headless);
+            return 1;
+        }
+
         Console.WriteLine("ok");
         return 0;
     }

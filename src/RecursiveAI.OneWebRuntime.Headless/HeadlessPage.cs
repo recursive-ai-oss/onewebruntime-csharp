@@ -62,6 +62,7 @@ public sealed class HeadlessPage : IDisposable
     private readonly IResourceResolver _resolver;
     private readonly ScriptingContext _context;
     private readonly OneRenderLayoutFactory _layout;
+    private readonly ImageStore _images;
     private readonly FontFaceSet _fonts = new();
     private readonly RecordingConsole? _recording;
     private double _lastFrameAt;
@@ -75,13 +76,16 @@ public sealed class HeadlessPage : IDisposable
         Clock = options.Clock ?? new ManualClock(new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero));
         _recording = options.Console is null ? new RecordingConsole() : null;
         _resolver = new SyncResolver(options.Resolver, options.ResolverWaitMilliseconds);
+        // Images are looked up while painting, by the address as written; the store reads their bytes through the resolver when first asked.
+        _images = new ImageStore(u => LoadSync(u, ResourceKind.Image), url.AbsoluteUri);
         var media = new MediaEnvironment();
         _layout = new OneRenderLayoutFactory
         {
             ViewportWidth = options.Width,
             ViewportHeight = options.Height,
             DevicePixelRatio = options.DevicePixelRatio,
-            StylesheetBytes = LoadSync,
+            StylesheetBytes = u => LoadSync(u, ResourceKind.Style),
+            Images = _images,
             Fonts = options.Fonts,
             Media = media,
         };
@@ -264,8 +268,8 @@ public sealed class HeadlessPage : IDisposable
         }
     }
 
-    // Style sheets are read while the renderer builds its page, a synchronous step; the answer comes from the resolver.
-    private byte[]? LoadSync(string url)
+    // Style sheets and images are read while the renderer builds and paints its page, synchronous steps; the answer comes from the resolver.
+    private byte[]? LoadSync(string url, ResourceKind kind)
     {
         if (!Uri.TryCreate(new Uri(Url, url).AbsoluteUri, UriKind.Absolute, out Uri? abs))
         {
@@ -273,7 +277,7 @@ public sealed class HeadlessPage : IDisposable
         }
         try
         {
-            using ResourceResponse r = _options.Resolver.FetchAsync(new ResourceRequest(abs, ResourceKind.Style), CancellationToken.None).AsTask().GetAwaiter().GetResult();
+            using ResourceResponse r = _options.Resolver.FetchAsync(new ResourceRequest(abs, kind), CancellationToken.None).AsTask().GetAwaiter().GetResult();
             if (r.Status >= 400)
             {
                 return null;
@@ -442,6 +446,28 @@ public sealed class HeadlessPage : IDisposable
         }
     }
 
+    /// <summary>
+    /// Runs <paramref name="steps"/> as a DOM manipulation task on the page's event loop, then everything that task queued without moving
+    /// the clock (microtasks, and tasks already waiting). The way for C# to touch the document or the realm as a task would.
+    /// </summary>
+    /// <param name="steps">The steps; an exception they throw is reported to the page like any task's.</param>
+    public void RunOnLoop(Action steps)
+    {
+        ArgumentNullException.ThrowIfNull(steps);
+        OnLoop(steps);
+    }
+
+    /// <summary>As <see cref="RunOnLoop(Action)"/>, returning what <paramref name="steps"/> returns.</summary>
+    /// <typeparam name="T">The result type.</typeparam>
+    /// <param name="steps">The steps.</param>
+    public T RunOnLoop<T>(Func<T> steps)
+    {
+        ArgumentNullException.ThrowIfNull(steps);
+        T result = default!;
+        OnLoop(() => result = steps());
+        return result;
+    }
+
     private void OnLoop(Action steps)
     {
         _context.Loop.QueueTask(TaskSource.DomManipulation, steps);
@@ -470,7 +496,7 @@ public sealed class HeadlessPage : IDisposable
         double dpr = View.DevicePixelRatio;
         int w = (int)Math.Ceiling(View.ViewportWidth * dpr);
         int h = (int)Math.Ceiling(View.ViewportHeight * dpr);
-        return DisplayListRasterizer.Render(list, w, h, new RasterOptions { DevicePixelRatio = (float)dpr, Background = PaintColor.White }, cancellationToken);
+        return DisplayListRasterizer.Render(list, w, h, new RasterOptions { DevicePixelRatio = (float)dpr, Background = PaintColor.White, Images = _images }, cancellationToken);
     }
 
     /// <summary>Releases the page.</summary>
