@@ -8,7 +8,7 @@ using RecursiveAI.OneWebRuntime.OneApp;
 #if WITH_ADAPTER
 var web = new OneAppWebRuntime(new OneAppWebRuntimeOptions());
 #endif
-var window = new Window();
+var window = new Status();
 using AppHost host = AppHost.Create(new AppOptions(window)
 {
     Backend = PlatformBackendKind.Headless,
