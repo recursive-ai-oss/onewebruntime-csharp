@@ -33,4 +33,9 @@ public partial class DragEvent : global::RecursiveAI.OneWebRuntime.Events.MouseE
     {
         throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DragEvent constructor");
     }
+
+    /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
+    public DragEvent(string type) : this(type, default(DragEventInit?))
+    {
+    }
 }

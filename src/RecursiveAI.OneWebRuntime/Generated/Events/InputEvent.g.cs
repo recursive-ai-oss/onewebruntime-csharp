@@ -40,4 +40,9 @@ public partial class InputEvent : UIEvent
     }
 
     private partial void Construct(string type, InputEventInit? eventInitDict);
+
+    /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
+    public InputEvent(string type) : this(type, default(InputEventInit?))
+    {
+    }
 }

@@ -19,30 +19,122 @@ public partial class HTMLDialogElement : HTMLElement
     }
 
     /// <summary>The IDL attribute <c>open</c>.</summary>
-    public virtual partial bool Open { get; set; }
-    public virtual partial bool Open { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "open"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "open", value); }
+    public bool Open
+    {
+        get => OpenCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                OpenCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Open</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial bool OpenCore { get; set; }
+    protected virtual partial bool OpenCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "open"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "open", value); }
 
     /// <summary>The IDL attribute <c>returnValue</c>.</summary>
     public virtual partial string ReturnValue { get; set; }
 
     /// <summary>The IDL attribute <c>closedBy</c>.</summary>
-    public virtual partial string ClosedBy { get; set; }
-    public virtual partial string ClosedBy { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetEnumerated(this, "closedby", ["any", "closerequest", "none"], null, "auto", "auto")!; set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "closedby", value); }
+    public string ClosedBy
+    {
+        get => ClosedByCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                ClosedByCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>ClosedBy</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string ClosedByCore { get; set; }
+    protected virtual partial string ClosedByCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetEnumerated(this, "closedby", ["any", "closerequest", "none"], null, "auto", "auto")!; set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "closedby", value); }
 
     /// <summary>The IDL operation <c>show</c>.</summary>
-    public virtual partial void Show();
+    public void Show()
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            ShowCore();
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>Show</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void ShowCore();
 
     /// <summary>The IDL operation <c>showModal</c>.</summary>
-    public virtual partial void ShowModal();
+    public void ShowModal()
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            ShowModalCore();
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>ShowModal</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void ShowModalCore();
 
     /// <summary>The IDL operation <c>close</c>.</summary>
-    public virtual partial void Close_(string? returnValue);
+    public void Close(string? returnValue)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            CloseCore(returnValue);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>Close</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void CloseCore(string? returnValue);
 
     /// <summary>The IDL operation <c>requestClose</c>.</summary>
-    public virtual partial void RequestClose(string? returnValue);
+    public void RequestClose(string? returnValue)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            RequestCloseCore(returnValue);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>RequestClose</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void RequestCloseCore(string? returnValue);
 
     /// <summary>Overload of <c>close</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
-    public void Close_() => Close_(default(string?));
+    public void Close() => Close(default(string?));
 
     /// <summary>Overload of <c>requestClose</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void RequestClose() => RequestClose(default(string?));

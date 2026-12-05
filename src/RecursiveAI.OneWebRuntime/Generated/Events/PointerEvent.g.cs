@@ -70,4 +70,9 @@ public partial class PointerEvent : MouseEvent
     }
 
     private partial void Construct(string type, PointerEventInit? eventInitDict);
+
+    /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
+    public PointerEvent(string type) : this(type, default(PointerEventInit?))
+    {
+    }
 }

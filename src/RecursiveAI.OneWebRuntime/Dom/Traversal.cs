@@ -49,7 +49,7 @@ internal sealed class TraversalCore
     {
         if (_active)
         {
-            throw new WebDomException("The traversal is already running its filter.", "InvalidStateError");
+            throw new DomException("The traversal is already running its filter.", "InvalidStateError");
         }
         int n = NodeTypeOf(node) - 1;
         if ((WhatToShow & (1u << n)) == 0)

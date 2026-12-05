@@ -49,4 +49,9 @@ public partial class WheelEvent : MouseEvent
     }
 
     private partial void Construct(string type, WheelEventInit? eventInitDict);
+
+    /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
+    public WheelEvent(string type) : this(type, default(WheelEventInit?))
+    {
+    }
 }

@@ -21,6 +21,10 @@ internal sealed class WebContext
     private readonly Queue<Action> _pending = new();
     private readonly bool _manual;
 
+    // The synchronization context of the thread that created the context: the loop thread of a host that has a context but no
+    // event loop object. Tasks queued from a pool thread (a finished read, a timer) must go back to it, not run where they were queued.
+    private readonly SynchronizationContext? _sync = SynchronizationContext.Current;
+
     /// <summary>Creates a context over an event loop (or none) for the given serialized origin.</summary>
     internal WebContext(IEventLoop? loop = null, string origin = "null", bool manual = false)
     {
@@ -90,7 +94,7 @@ internal sealed class WebContext
             return;
         }
 
-        SynchronizationContext? sync = SynchronizationContext.Current;
+        SynchronizationContext? sync = _sync ?? SynchronizationContext.Current;
         if (sync is not null)
         {
             sync.Post(static state => ((Action)state!)(), steps);

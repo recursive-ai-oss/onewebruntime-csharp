@@ -136,4 +136,9 @@ public partial class MouseEvent : UIEvent
     }
 
     private partial void Construct(string type, MouseEventInit? eventInitDict);
+
+    /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
+    public MouseEvent(string type) : this(type, default(MouseEventInit?))
+    {
+    }
 }

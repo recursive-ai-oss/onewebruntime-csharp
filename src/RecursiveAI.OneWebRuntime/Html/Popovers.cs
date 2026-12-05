@@ -7,6 +7,7 @@ using Element = RecursiveAI.OneWebRuntime.Dom.Element;
 using Document = RecursiveAI.OneWebRuntime.Dom.Document;
 using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneWebRuntime.Dom;
+using DomException = RecursiveAI.OneWebRuntime.Dom.DomException;
 
 namespace RecursiveAI.OneWebRuntime.Html;
 
@@ -30,7 +31,7 @@ public partial class HTMLElement
     {
         if (PopoverStateKeyword is null)
         {
-            return throwExceptions ? throw new WebDomException("The element does not have a popover attribute.", "NotSupportedError") : false;
+            return throwExceptions ? throw new DomException("The element does not have a popover attribute.", "NotSupportedError") : false;
         }
         if (_popoverShowing != expectedToBeShowing)
         {
@@ -38,17 +39,17 @@ public partial class HTMLElement
         }
         if (!IsConnected)
         {
-            return throwExceptions ? throw new WebDomException("The element is not connected to a document.", "InvalidStateError") : false;
+            return throwExceptions ? throw new DomException("The element is not connected to a document.", "InvalidStateError") : false;
         }
         if (this is HTMLDialogElement { IsModal: true })
         {
-            return throwExceptions ? throw new WebDomException("The element is a modal dialog.", "InvalidStateError") : false;
+            return throwExceptions ? throw new DomException("The element is a modal dialog.", "InvalidStateError") : false;
         }
         return true;
     }
 
     /// <summary>Implements <c>showPopover(options)</c>.</summary>
-    /// <exception cref="WebDomException"><c>NotSupportedError</c> without a popover attribute; <c>InvalidStateError</c> when disconnected or a modal dialog.</exception>
+    /// <exception cref="DomException"><c>NotSupportedError</c> without a popover attribute; <c>InvalidStateError</c> when disconnected or a modal dialog.</exception>
     public virtual partial void ShowPopover(ShowPopoverOptions? options)
     {
         if (!CheckPopoverValidity(expectedToBeShowing: false, throwExceptions: true))

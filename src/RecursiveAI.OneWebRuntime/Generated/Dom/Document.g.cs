@@ -54,6 +54,10 @@ public partial class Document : Node
     /// <summary>The IDL attribute <c>documentElement</c> (read-only).</summary>
     public virtual partial Element? DocumentElement { get; }
 
+    /// <summary>The IDL attribute <c>rootElement</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Svg.SVGSVGElement? RootElement { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.Svg.SVGSVGElement? RootElement => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.RootElement");
+
     /// <summary>The IDL attribute <c>scrollingElement</c> (read-only).</summary>
     public virtual partial Element? ScrollingElement { get; }
 
@@ -78,13 +82,67 @@ public partial class Document : Node
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.DocumentReadyState ReadyState { get; }
 
     /// <summary>The IDL attribute <c>title</c>.</summary>
-    public virtual partial string Title { get; set; }
+    public string Title
+    {
+        get => TitleCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                TitleCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Title</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string TitleCore { get; set; }
 
     /// <summary>The IDL attribute <c>dir</c>.</summary>
-    public virtual partial string Dir { get; set; }
+    public string Dir
+    {
+        get => DirCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                DirCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Dir</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string DirCore { get; set; }
 
     /// <summary>The IDL attribute <c>body</c>.</summary>
-    public virtual partial global::RecursiveAI.OneWebRuntime.Html.HTMLElement? Body { get; set; }
+    public global::RecursiveAI.OneWebRuntime.Html.HTMLElement? Body
+    {
+        get => BodyCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                BodyCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Body</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial global::RecursiveAI.OneWebRuntime.Html.HTMLElement? BodyCore { get; set; }
 
     /// <summary>The IDL attribute <c>head</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.HTMLHeadElement? Head { get; }
@@ -107,12 +165,34 @@ public partial class Document : Node
     /// <summary>The IDL attribute <c>scripts</c> (read-only).</summary>
     public virtual partial HTMLCollection Scripts { get; }
 
+    /// <summary>The IDL attribute <c>currentScript</c> (read-only).</summary>
+    public virtual partial RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Html.HTMLScriptElement, global::RecursiveAI.OneWebRuntime.Svg.SVGScriptElement>? CurrentScript { get; }
+    public virtual partial RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Html.HTMLScriptElement, global::RecursiveAI.OneWebRuntime.Svg.SVGScriptElement>? CurrentScript => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.CurrentScript");
+
     /// <summary>The IDL attribute <c>defaultView</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.Window? DefaultView { get; }
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.Window? DefaultView => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.DefaultView");
 
     /// <summary>The IDL attribute <c>designMode</c>.</summary>
-    public virtual partial string DesignMode { get; set; }
+    public string DesignMode
+    {
+        get => DesignModeCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                DesignModeCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>DesignMode</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string DesignModeCore { get; set; }
 
     /// <summary>The IDL attribute <c>hidden</c> (read-only).</summary>
     public virtual partial bool Hidden { get; }
@@ -135,24 +215,114 @@ public partial class Document : Node
     }
 
     /// <summary>The IDL attribute <c>fgColor</c>.</summary>
-    public virtual partial string FgColor { get; set; }
-    public virtual partial string FgColor { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.FgColor"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.FgColor"); }
+    public string FgColor
+    {
+        get => FgColorCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                FgColorCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>FgColor</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string FgColorCore { get; set; }
+    protected virtual partial string FgColorCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.FgColor"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.FgColor"); }
 
     /// <summary>The IDL attribute <c>linkColor</c>.</summary>
-    public virtual partial string LinkColor { get; set; }
-    public virtual partial string LinkColor { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.LinkColor"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.LinkColor"); }
+    public string LinkColor
+    {
+        get => LinkColorCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                LinkColorCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>LinkColor</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string LinkColorCore { get; set; }
+    protected virtual partial string LinkColorCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.LinkColor"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.LinkColor"); }
 
     /// <summary>The IDL attribute <c>vlinkColor</c>.</summary>
-    public virtual partial string VlinkColor { get; set; }
-    public virtual partial string VlinkColor { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.VlinkColor"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.VlinkColor"); }
+    public string VlinkColor
+    {
+        get => VlinkColorCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                VlinkColorCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>VlinkColor</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string VlinkColorCore { get; set; }
+    protected virtual partial string VlinkColorCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.VlinkColor"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.VlinkColor"); }
 
     /// <summary>The IDL attribute <c>alinkColor</c>.</summary>
-    public virtual partial string AlinkColor { get; set; }
-    public virtual partial string AlinkColor { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.AlinkColor"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.AlinkColor"); }
+    public string AlinkColor
+    {
+        get => AlinkColorCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AlinkColorCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AlinkColor</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string AlinkColorCore { get; set; }
+    protected virtual partial string AlinkColorCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.AlinkColor"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.AlinkColor"); }
 
     /// <summary>The IDL attribute <c>bgColor</c>.</summary>
-    public virtual partial string BgColor { get; set; }
-    public virtual partial string BgColor { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.BgColor"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.BgColor"); }
+    public string BgColor
+    {
+        get => BgColorCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                BgColorCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>BgColor</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string BgColorCore { get; set; }
+    protected virtual partial string BgColorCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.BgColor"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.BgColor"); }
 
     /// <summary>The IDL attribute <c>anchors</c> (read-only).</summary>
     public virtual partial HTMLCollection Anchors { get; }
@@ -177,6 +347,10 @@ public partial class Document : Node
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "pointerlockerror", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "pointerlockerror", value);
     }
+
+    /// <summary>The IDL attribute <c>timeline</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Animations.DocumentTimeline Timeline { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.Animations.DocumentTimeline Timeline => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Timeline");
 
     /// <summary>The IDL attribute <c>customElementRegistry</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.CustomElementRegistry? CustomElementRegistry { get; }
@@ -285,7 +459,7 @@ public partial class Document : Node
     }
 
     /// <summary>Raised for the <c>close</c> event (the IDL attribute <c>onclose</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<Event>? Close
+    public event System.Action<Event>? CloseEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "close", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "close", value);
@@ -837,6 +1011,20 @@ public partial class Document : Node
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "lostpointercapture", value);
     }
 
+    /// <summary>Raised for the <c>selectstart</c> event (the IDL attribute <c>onselectstart</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<Event>? SelectStart
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "selectstart", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "selectstart", value);
+    }
+
+    /// <summary>Raised for the <c>selectionchange</c> event (the IDL attribute <c>onselectionchange</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<Event>? SelectionChange
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "selectionchange", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "selectionchange", value);
+    }
+
     /// <summary>The IDL operation <c>getElementsByTagName</c>.</summary>
     public virtual partial HTMLCollection GetElementsByTagName(string qualifiedName);
 
@@ -848,10 +1036,38 @@ public partial class Document : Node
     public virtual partial HTMLCollection GetElementsByClassName(string classNames);
 
     /// <summary>The IDL operation <c>createElement</c>.</summary>
-    public virtual partial Element CreateElement(string localName, RecursiveAI.OneWebRuntime.Union<string, ElementCreationOptions>? options);
+    public Element CreateElement(string localName, RecursiveAI.OneWebRuntime.Union<string, ElementCreationOptions>? options)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            return CreateElementCore(localName, options);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>CreateElement</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial Element CreateElementCore(string localName, RecursiveAI.OneWebRuntime.Union<string, ElementCreationOptions>? options);
 
     /// <summary>The IDL operation <c>createElementNS</c>.</summary>
-    public virtual partial Element CreateElementNS(string? @namespace, string qualifiedName, RecursiveAI.OneWebRuntime.Union<string, ElementCreationOptions>? options);
+    public Element CreateElementNS(string? @namespace, string qualifiedName, RecursiveAI.OneWebRuntime.Union<string, ElementCreationOptions>? options)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            return CreateElementNSCore(@namespace, qualifiedName, options);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>CreateElementNS</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial Element CreateElementNSCore(string? @namespace, string qualifiedName, RecursiveAI.OneWebRuntime.Union<string, ElementCreationOptions>? options);
 
     /// <summary>The IDL operation <c>createDocumentFragment</c>.</summary>
     public virtual partial DocumentFragment CreateDocumentFragment();
@@ -871,10 +1087,38 @@ public partial class Document : Node
     public virtual partial ProcessingInstruction CreateProcessingInstruction(string target, string data) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.CreateProcessingInstruction");
 
     /// <summary>The IDL operation <c>importNode</c>.</summary>
-    public virtual partial Node ImportNode(Node node, RecursiveAI.OneWebRuntime.Union<bool, ImportNodeOptions> options);
+    public Node ImportNode(Node node, RecursiveAI.OneWebRuntime.Union<bool, ImportNodeOptions> options)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            return ImportNodeCore(node, options);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>ImportNode</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial Node ImportNodeCore(Node node, RecursiveAI.OneWebRuntime.Union<bool, ImportNodeOptions> options);
 
     /// <summary>The IDL operation <c>adoptNode</c>.</summary>
-    public virtual partial Node AdoptNode(Node node);
+    public Node AdoptNode(Node node)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            return AdoptNodeCore(node);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>AdoptNode</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial Node AdoptNodeCore(Node node);
 
     /// <summary>The IDL operation <c>createAttribute</c>.</summary>
     public virtual partial Attr CreateAttribute(string localName);
@@ -913,23 +1157,101 @@ public partial class Document : Node
     public virtual partial NodeList GetElementsByName(string elementName);
 
     /// <summary>The IDL operation <c>open</c>.</summary>
-    public virtual partial Document Open(string? unused1, string? unused2);
-    public virtual partial Document Open(string? unused1, string? unused2) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Open");
+    public Document Open(string? unused1, string? unused2)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            return OpenCore(unused1, unused2);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>Open</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial Document OpenCore(string? unused1, string? unused2);
+    protected virtual partial Document OpenCore(string? unused1, string? unused2) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Open");
 
     /// <summary>The IDL operation <c>open</c>.</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.Window? Open(string url, string name, string features);
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.Window? Open(string url, string name, string features) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Open");
 
     /// <summary>The IDL operation <c>close</c>.</summary>
-    public virtual partial void Close_();
-    public virtual partial void Close_() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Close_");
+    public void Close()
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            CloseCore();
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>Close</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void CloseCore();
+    protected virtual partial void CloseCore() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Close");
+
+    /// <summary>The IDL operation <c>write</c>.</summary>
+    public void Write(params System.Collections.Generic.IReadOnlyList<string> text)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            WriteCore(text);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>Write</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void WriteCore(params System.Collections.Generic.IReadOnlyList<string> text);
+    protected virtual partial void WriteCore(params System.Collections.Generic.IReadOnlyList<string> text) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Write");
+
+    /// <summary>The IDL operation <c>writeln</c>.</summary>
+    public void Writeln(params System.Collections.Generic.IReadOnlyList<string> text)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            WritelnCore(text);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>Writeln</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void WritelnCore(params System.Collections.Generic.IReadOnlyList<string> text);
+    protected virtual partial void WritelnCore(params System.Collections.Generic.IReadOnlyList<string> text) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Writeln");
 
     /// <summary>The IDL operation <c>hasFocus</c>.</summary>
     public virtual partial bool HasFocus();
 
     /// <summary>The IDL operation <c>execCommand</c>.</summary>
-    public virtual partial bool ExecCommand(string commandId, bool showUI, string value);
-    public virtual partial bool ExecCommand(string commandId, bool showUI, string value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.ExecCommand");
+    public bool ExecCommand(string commandId, bool showUI, string value)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            return ExecCommandCore(commandId, showUI, value);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>ExecCommand</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial bool ExecCommandCore(string commandId, bool showUI, string value);
+    protected virtual partial bool ExecCommandCore(string commandId, bool showUI, string value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.ExecCommand");
 
     /// <summary>The IDL operation <c>queryCommandEnabled</c>.</summary>
     public virtual partial bool QueryCommandEnabled(string commandId);
@@ -967,6 +1289,10 @@ public partial class Document : Node
     public virtual partial void ExitPointerLock();
     public virtual partial void ExitPointerLock() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.ExitPointerLock");
 
+    /// <summary>The IDL operation <c>getSelection</c>.</summary>
+    public virtual partial Selection? GetSelection();
+    public virtual partial Selection? GetSelection() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.GetSelection");
+
     /// <summary>The IDL operation <c>getBoxQuads</c>.</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Geometry.DOMQuad> GetBoxQuads(global::RecursiveAI.OneWebRuntime.Cssom.BoxQuadOptions? options);
     public virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Geometry.DOMQuad> GetBoxQuads(global::RecursiveAI.OneWebRuntime.Cssom.BoxQuadOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.GetBoxQuads");
@@ -974,18 +1300,78 @@ public partial class Document : Node
     /// <summary>The IDL operation <c>getElementById</c>.</summary>
     public virtual partial Element? GetElementById(string elementId);
 
+    /// <summary>The IDL operation <c>getAnimations</c>.</summary>
+    public virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Animations.Animation> GetAnimations();
+    public virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Animations.Animation> GetAnimations() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.GetAnimations");
+
     /// <summary>The IDL operation <c>prepend</c>.</summary>
-    public virtual partial void Prepend(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<Node, string>> nodes);
+    public void Prepend(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<Node, string>> nodes)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            PrependCore(nodes);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>Prepend</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void PrependCore(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<Node, string>> nodes);
 
     /// <summary>The IDL operation <c>append</c>.</summary>
-    public virtual partial void Append(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<Node, string>> nodes);
+    public void Append(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<Node, string>> nodes)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            AppendCore(nodes);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>Append</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void AppendCore(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<Node, string>> nodes);
 
     /// <summary>The IDL operation <c>replaceChildren</c>.</summary>
-    public virtual partial void ReplaceChildren(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<Node, string>> nodes);
+    public void ReplaceChildren(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<Node, string>> nodes)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            ReplaceChildrenCore(nodes);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>ReplaceChildren</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void ReplaceChildrenCore(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<Node, string>> nodes);
 
     /// <summary>The IDL operation <c>moveBefore</c>.</summary>
-    public virtual partial void MoveBefore(Node node, Node? child);
-    public virtual partial void MoveBefore(Node node, Node? child) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.MoveBefore");
+    public void MoveBefore(Node node, Node? child)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            MoveBeforeCore(node, child);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>MoveBefore</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void MoveBeforeCore(Node node, Node? child);
+    protected virtual partial void MoveBeforeCore(Node node, Node? child) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.MoveBefore");
 
     /// <summary>The IDL operation <c>querySelector</c>.</summary>
     public virtual partial Element? QuerySelector(string selectors);
@@ -1038,6 +1424,12 @@ public partial class Document : Node
     /// <summary>Overload of <c>open</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public Document Open(string? unused1) => Open(unused1, default(string?));
 
+    /// <summary>Overload of <c>write</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public void Write() => Write([]);
+
+    /// <summary>Overload of <c>writeln</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public void Writeln() => Writeln([]);
+
     /// <summary>Overload of <c>execCommand</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public bool ExecCommand(string commandId) => ExecCommand(commandId, false, "");
 
@@ -1070,5 +1462,16 @@ public partial class Document : Node
 
     /// <summary>The named property accessor.</summary>
     public virtual partial object this[string name] { get; }
-    public virtual partial object this[string name] { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.this"); }
+
+    /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
+    public Document() : this(default(RecursiveAI.OneWebRuntime.InheritanceToken))
+    {
+        Construct();
+    }
+
+    private partial void Construct();
+    private partial void Construct()
+    {
+        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document constructor");
+    }
 }

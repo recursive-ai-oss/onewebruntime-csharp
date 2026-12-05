@@ -43,4 +43,9 @@ public partial class CompositionEvent : UIEvent
     }
 
     private partial void Construct(string type, CompositionEventInit? eventInitDict);
+
+    /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
+    public CompositionEvent(string type) : this(type, default(CompositionEventInit?))
+    {
+    }
 }

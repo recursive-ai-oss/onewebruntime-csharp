@@ -6,6 +6,8 @@ using RecursiveAI.OneWebRuntime.Dom;
 using RecursiveAI.OneWebRuntime.Html;
 using Xunit;
 
+using DomException = RecursiveAI.OneWebRuntime.Dom.DomException;
+
 namespace RecursiveAI.OneWebRuntime.Tests;
 
 /// <summary>Serialization and error behaviour of the CSSOM, with the results observed in Chrome for Testing 156 as expectations.</summary>
@@ -84,12 +86,12 @@ public sealed class CssomChromeTests
 
         var u = new CSSStyleSheet();
         u.InsertRule("a{}");
-        Assert.Equal("InvalidStateError", Assert.Throws<WebDomException>(() => u.InsertRule("@namespace x url(a);", 1)).Name);
-        Assert.Equal("SyntaxError", Assert.Throws<WebDomException>(() => u.InsertRule("a{color:red}b{}")).Name);
-        Assert.Equal("SyntaxError", Assert.Throws<WebDomException>(() => u.InsertRule("!!!")).Name);
-        Assert.Equal("SyntaxError", Assert.Throws<WebDomException>(() => u.InsertRule("@foo{}")).Name);
-        Assert.Equal("SyntaxError", Assert.Throws<WebDomException>(() => u.InsertRule("a:bogus{}")).Name);
-        Assert.Equal("IndexSizeError", Assert.Throws<WebDomException>(() => new CSSStyleSheet().DeleteRule(0)).Name);
+        Assert.Equal("InvalidStateError", Assert.Throws<DomException>(() => u.InsertRule("@namespace x url(a);", 1)).Name);
+        Assert.Equal("SyntaxError", Assert.Throws<DomException>(() => u.InsertRule("a{color:red}b{}")).Name);
+        Assert.Equal("SyntaxError", Assert.Throws<DomException>(() => u.InsertRule("!!!")).Name);
+        Assert.Equal("SyntaxError", Assert.Throws<DomException>(() => u.InsertRule("@foo{}")).Name);
+        Assert.Equal("SyntaxError", Assert.Throws<DomException>(() => u.InsertRule("a:bogus{}")).Name);
+        Assert.Equal("IndexSizeError", Assert.Throws<DomException>(() => new CSSStyleSheet().DeleteRule(0)).Name);
         Assert.Equal(1u, new CSSStyleSheet().Also(x => x.InsertRule("a{color:red} ")).CssRules.Length);
         var legacy = new CSSStyleSheet();
         Assert.Equal(-1, legacy.AddRule("a", "color:red"));

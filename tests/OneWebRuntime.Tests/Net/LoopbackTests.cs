@@ -318,7 +318,7 @@ public sealed class LoopbackTests
             ws.Send(new byte[] { 1, 2, 3 });
             h.PumpUntil(() => log.Count == 3);
             Assert.Equal(["open", "message:HI@" + server.Base, "message:010203"], log);
-            ws.Close_(1000, "done");
+            ws.Close(1000, "done");
             h.PumpUntil(() => ws.ReadyState == WebSocket.Closed);
             Assert.Equal("close:1000:True", log[^1]);
             Assert.Equal((ulong)0, ws.BufferedAmount);

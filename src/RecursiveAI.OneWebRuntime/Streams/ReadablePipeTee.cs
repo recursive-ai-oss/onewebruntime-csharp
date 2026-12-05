@@ -544,8 +544,8 @@ public partial class ReadableStream
             }
 
             Action<Event> handler = _ => AbortAlgorithm();
-            signal.Abort += handler;
-            removeAbort = () => signal.Abort -= handler;
+            signal.AbortEvent += handler;
+            removeAbort = () => signal.AbortEvent -= handler;
         }
 
         // Errors propagate forward and backward, and closing propagates forward and backward (§4.2 pipeTo "shutdown" rules).

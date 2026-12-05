@@ -273,11 +273,11 @@ internal sealed class PointerCaptureState
     {
         if (!_active.Contains(pointerId))
         {
-            throw new WebDomException("No active pointer with the given id is found.", "NotFoundError");
+            throw new Dom.DomException("No active pointer with the given id is found.", "NotFoundError");
         }
         if (!element.IsConnected)
         {
-            throw new WebDomException("The element is not connected.", "InvalidStateError");
+            throw new Dom.DomException("The element is not connected.", "InvalidStateError");
         }
         // Level 3: a pointer that is not in the active buttons state takes no capture (and the call is not an error).
         if (!_down.Contains(pointerId))
@@ -292,7 +292,7 @@ internal sealed class PointerCaptureState
     {
         if (!_active.Contains(pointerId))
         {
-            throw new WebDomException("No active pointer with the given id is found.", "NotFoundError");
+            throw new Dom.DomException("No active pointer with the given id is found.", "NotFoundError");
         }
         if (_pending.TryGetValue(pointerId, out MutableNode p) && p == element)
         {

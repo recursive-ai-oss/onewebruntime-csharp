@@ -392,11 +392,11 @@ public sealed class InputEventTests
         var env = new InputEnv(Page);
         Element a = env.Id("a");
         env.Do(i => i.MoveTo(30, 40));
-        Assert.Equal("NotFoundError", Assert.Throws<WebDomException>(() => a.SetPointerCapture(77)).Name);
+        Assert.Equal("NotFoundError", Assert.Throws<DomException>(() => a.SetPointerCapture(77)).Name);
         a.SetPointerCapture(1);
         Assert.False(a.HasPointerCapture(1));
         var detached = env.Document.CreateElement("div");
-        Assert.Equal("InvalidStateError", Assert.Throws<WebDomException>(() => detached.SetPointerCapture(1)).Name);
+        Assert.Equal("InvalidStateError", Assert.Throws<DomException>(() => detached.SetPointerCapture(1)).Name);
     }
 
     // ---- wheel and keys ----
@@ -545,7 +545,7 @@ public sealed class InputEventTests
         env.Do(_ =>
         {
             inp.Value = "abc";
-            inp.Focus_(null);
+            inp.Focus();
         });
         Assert.Same(inp, env.Document.ActiveElement);
         env.Do(i => i.TypeText("d"));
@@ -559,13 +559,13 @@ public sealed class InputEventTests
         var area = (HTMLTextAreaElement)env.Id("area");
         env.Do(i =>
         {
-            area.Focus_(null);
+            area.Focus();
             i.TypeText("a");
             i.PressKey("Enter");
             i.TypeText("b");
         });
         Assert.Equal("a\nb", area.Value);
-        env.Do(_ => inp.Blur_());
+        env.Do(_ => inp.Blur());
     }
 
     [Fact]
@@ -664,7 +664,7 @@ public sealed class InputEventTests
         var env = new InputEnv(Page);
         Element body = env.Document.Body!;
         var m = Assert.IsType<MouseEvent>(env.Document.CreateEvent("MouseEvents"));
-        Assert.Equal("InvalidStateError", Assert.Throws<WebDomException>(() => body.DispatchEvent(m)).Name);
+        Assert.Equal("InvalidStateError", Assert.Throws<DomException>(() => body.DispatchEvent(m)).Name);
         m.InitMouseEvent("click", true, true, env.Env.Window, 3, 10, 20, 30, 40, true, false, true, false, 1, body);
         Assert.Equal(("click", true, true, 3, 10, 20, 30, 40), (m.Type, m.Bubbles, m.Cancelable, m.Detail, m.ScreenX, m.ScreenY, m.ClientX, m.ClientY));
         Assert.True(m.CtrlKey && !m.AltKey && m.ShiftKey && !m.MetaKey);
@@ -679,6 +679,6 @@ public sealed class InputEventTests
         Assert.Equal((5, true), (u.Detail, u.Bubbles));
         Assert.IsType<CompositionEvent>(env.Document.CreateEvent("CompositionEvent"));
         Assert.IsType<FocusEvent>(env.Document.CreateEvent("FocusEvent"));
-        Assert.Equal("NotSupportedError", Assert.Throws<WebDomException>(() => env.Document.CreateEvent("Nonsense")).Name);
+        Assert.Equal("NotSupportedError", Assert.Throws<DomException>(() => env.Document.CreateEvent("Nonsense")).Name);
     }
 }

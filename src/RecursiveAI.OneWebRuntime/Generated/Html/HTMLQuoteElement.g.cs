@@ -19,6 +19,24 @@ public partial class HTMLQuoteElement : HTMLElement
     }
 
     /// <summary>The IDL attribute <c>cite</c>.</summary>
-    public virtual partial string Cite { get; set; }
-    public virtual partial string Cite { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetUrl(this, "cite"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "cite", value); }
+    public string Cite
+    {
+        get => CiteCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                CiteCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Cite</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string CiteCore { get; set; }
+    protected virtual partial string CiteCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetUrl(this, "cite"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "cite", value); }
 }

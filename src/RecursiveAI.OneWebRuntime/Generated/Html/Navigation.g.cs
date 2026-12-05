@@ -39,7 +39,7 @@ public partial class Navigation : global::RecursiveAI.OneWebRuntime.Dom.EventTar
     public virtual partial bool CanGoForward => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Navigation.CanGoForward");
 
     /// <summary>Raised for the <c>navigate</c> event (the IDL attribute <c>onnavigate</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Navigate
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? NavigateEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "navigate", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "navigate", value);
@@ -75,8 +75,8 @@ public partial class Navigation : global::RecursiveAI.OneWebRuntime.Dom.EventTar
     public virtual partial void UpdateCurrentEntry(NavigationUpdateCurrentEntryOptions options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Navigation.UpdateCurrentEntry");
 
     /// <summary>The IDL operation <c>navigate</c>.</summary>
-    public virtual partial NavigationResult Navigate_(string url, NavigationNavigateOptions? options);
-    public virtual partial NavigationResult Navigate_(string url, NavigationNavigateOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Navigation.Navigate_");
+    public virtual partial NavigationResult Navigate(string url, NavigationNavigateOptions? options);
+    public virtual partial NavigationResult Navigate(string url, NavigationNavigateOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Navigation.Navigate");
 
     /// <summary>The IDL operation <c>reload</c>.</summary>
     public virtual partial NavigationResult Reload(NavigationReloadOptions? options);
@@ -95,7 +95,7 @@ public partial class Navigation : global::RecursiveAI.OneWebRuntime.Dom.EventTar
     public virtual partial NavigationResult Forward(NavigationOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Navigation.Forward");
 
     /// <summary>Overload of <c>navigate</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
-    public NavigationResult Navigate_(string url) => Navigate_(url, default(NavigationNavigateOptions?));
+    public NavigationResult Navigate(string url) => Navigate(url, default(NavigationNavigateOptions?));
 
     /// <summary>Overload of <c>reload</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public NavigationResult Reload() => Reload(default(NavigationReloadOptions?));

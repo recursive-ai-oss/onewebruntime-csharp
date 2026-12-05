@@ -74,7 +74,7 @@ public sealed class XhrTests
         h.PumpUntil(() => x.ReadyState == XMLHttpRequest.Done);
         h.Pump(5);
         Assert.Equal(
-            ["rs:1", "loadstart:0/0", "rs:2", "rs:3", "progress:5/10", "progress:10/10", "progress:10/10", "rs:4", "load:10/10", "loadend:10/10"],
+            ["rs:1", "loadstart:0/0", "rs:2", "rs:3", "progress:5/10", "progress:10/10", "rs:4", "load:10/10", "loadend:10/10"],
             log);
         Assert.Equal("1234567890", x.ResponseText);
         Assert.Equal("1234567890", x.Response);
@@ -94,7 +94,7 @@ public sealed class XhrTests
         h.PumpUntil(() => x.ReadyState == XMLHttpRequest.Done);
         Assert.Equal(["up.loadstart:0/5", "up.progress:5/5", "up.load:5/5", "up.loadend:5/5"], upload);
         Assert.Equal("loadstart:0/0", log[1]);
-        Assert.Equal(["rs:1", "loadstart:0/0", "rs:2", "rs:3", "progress:10/0", "progress:10/0", "rs:4", "load:10/0", "loadend:10/0"], log);
+        Assert.Equal(["rs:1", "loadstart:0/0", "rs:2", "rs:3", "progress:10/0", "rs:4", "load:10/0", "loadend:10/0"], log);
         Assert.Equal("echo:hello", x.ResponseText);
         SeenRequest seen = h.Resolver.Seen[0];
         Assert.Equal("text/plain;charset=UTF-8", seen.Header("content-type"));
@@ -131,7 +131,7 @@ public sealed class XhrTests
         x.Open("GET", "/slow");
         x.Send();
         h.PumpUntil(() => x.ReadyState == XMLHttpRequest.HeadersReceived);
-        x.Abort_();
+        x.Abort();
         Assert.Equal(["rs:1", "loadstart:0/0", "rs:2", "rs:4", "abort:0/0", "loadend:0/0"], log);
         // XHR §4.5 abort(): the request error steps leave the state DONE, and abort() then returns it to UNSENT without an event.
         Assert.Equal(XMLHttpRequest.Unsent, x.ReadyState);
@@ -139,7 +139,7 @@ public sealed class XhrTests
         h.Pump(10);
         Assert.Equal(6, log.Count);
         Assert.True(pipe.Disposed);
-        x.Abort_();
+        x.Abort();
         Assert.Equal(XMLHttpRequest.Unsent, x.ReadyState);
         Assert.Equal(6, log.Count);
 
@@ -149,7 +149,7 @@ public sealed class XhrTests
         x.Send();
         h.PumpUntil(() => x.ReadyState == XMLHttpRequest.Done);
         int before = log.Count;
-        x.Abort_();
+        x.Abort();
         Assert.Equal(XMLHttpRequest.Unsent, x.ReadyState);
         Assert.Equal(before, log.Count);
     }
@@ -161,7 +161,7 @@ public sealed class XhrTests
         h.Resolver.Text("https://app.test/x", "x");
         var x = new XMLHttpRequest();
         List<string> log = Record(x);
-        x.On("loadstart", _ => x.Abort_());
+        x.On("loadstart", _ => x.Abort());
         x.Open("GET", "/x");
         x.Send();
         h.Pump(20);
@@ -175,7 +175,7 @@ public sealed class XhrTests
         using var h = new NetHarness();
         var pipe = new PipeStream();
         h.Resolver.Route("https://app.test/hang", _ => new ResourceResponse(200, pipe));
-        var x = new XMLHttpRequest { TimeoutMilliseconds = 500 };
+        var x = new XMLHttpRequest { Timeout = 500 };
         List<string> log = Record(x);
         x.Open("GET", "/hang");
         x.Send();
@@ -209,7 +209,7 @@ public sealed class XhrTests
 
         XMLHttpRequest json = Run("/j", XMLHttpRequestResponseType.Json);
         Assert.Equal([1.0, 2.0], (List<object?>)((Dictionary<string, object?>)json.Response!)["a"]!);
-        Assert.Throws<WebDomException>(() => json.ResponseText);
+        Assert.Throws<DomException>(() => json.ResponseText);
         Assert.Null(Run("/bad", XMLHttpRequestResponseType.Json).Response);
 
         XMLHttpRequest buffer = Run("/b", XMLHttpRequestResponseType.Arraybuffer);
@@ -240,7 +240,7 @@ public sealed class XhrTests
         x.Send();
         Assert.Null(x.Response);
         h.PumpUntil(() => x.ReadyState == XMLHttpRequest.Done);
-        WebDomException e = Assert.Throws<WebDomException>(() => x.ResponseType = XMLHttpRequestResponseType.Text);
+        DomException e = Assert.Throws<DomException>(() => x.ResponseType = XMLHttpRequestResponseType.Text);
         Assert.Equal("InvalidStateError", e.Name);
     }
 
@@ -265,25 +265,25 @@ public sealed class XhrTests
     {
         using var h = new NetHarness();
         var x = new XMLHttpRequest();
-        Assert.Equal("SyntaxError", Assert.Throws<WebDomException>(() => x.Open("bad method", "/x")).Name);
-        Assert.Equal("SecurityError", Assert.Throws<WebDomException>(() => x.Open("TRACE", "/x")).Name);
-        Assert.Equal("SyntaxError", Assert.Throws<WebDomException>(() => x.Open("GET", "http://[bad")).Name);
-        Assert.Equal("InvalidStateError", Assert.Throws<WebDomException>(() => x.Send()).Name);
-        Assert.Equal("InvalidStateError", Assert.Throws<WebDomException>(() => x.SetRequestHeader("a", "b")).Name);
+        Assert.Equal("SyntaxError", Assert.Throws<DomException>(() => x.Open("bad method", "/x")).Name);
+        Assert.Equal("SecurityError", Assert.Throws<DomException>(() => x.Open("TRACE", "/x")).Name);
+        Assert.Equal("SyntaxError", Assert.Throws<DomException>(() => x.Open("GET", "http://[bad")).Name);
+        Assert.Equal("InvalidStateError", Assert.Throws<DomException>(() => x.Send()).Name);
+        Assert.Equal("InvalidStateError", Assert.Throws<DomException>(() => x.SetRequestHeader("a", "b")).Name);
         h.Resolver.Text("https://app.test/ok", "ok");
         x.Open("GET", "/ok");
-        Assert.Equal("SyntaxError", Assert.Throws<WebDomException>(() => x.SetRequestHeader("bad name", "b")).Name);
+        Assert.Equal("SyntaxError", Assert.Throws<DomException>(() => x.SetRequestHeader("bad name", "b")).Name);
         x.SetRequestHeader("Cookie", "ignored");
         x.SetRequestHeader("X-Multi", "a");
         x.SetRequestHeader("x-multi", "b");
         x.Send();
-        Assert.Equal("InvalidStateError", Assert.Throws<WebDomException>(() => x.Send()).Name);
-        Assert.Equal("InvalidStateError", Assert.Throws<WebDomException>(() => x.SetRequestHeader("a", "b")).Name);
-        Assert.Equal("InvalidStateError", Assert.Throws<WebDomException>(() => x.WithCredentials = true).Name);
+        Assert.Equal("InvalidStateError", Assert.Throws<DomException>(() => x.Send()).Name);
+        Assert.Equal("InvalidStateError", Assert.Throws<DomException>(() => x.SetRequestHeader("a", "b")).Name);
+        Assert.Equal("InvalidStateError", Assert.Throws<DomException>(() => x.WithCredentials = true).Name);
         h.PumpUntil(() => x.ReadyState == XMLHttpRequest.Done);
         Assert.Null(h.Resolver.Seen[0].Header("cookie"));
         Assert.Equal("a, b", h.Resolver.Seen[0].Header("x-multi"));
-        Assert.Equal("InvalidStateError", Assert.Throws<WebDomException>(() => x.OverrideMimeType("text/plain")).Name);
+        Assert.Equal("InvalidStateError", Assert.Throws<DomException>(() => x.OverrideMimeType("text/plain")).Name);
     }
 
     [Fact]
@@ -334,7 +334,7 @@ public sealed class XhrTests
         var failing = new XMLHttpRequest();
         List<string> failLog = Record(failing);
         failing.Open("GET", "/nope", false);
-        WebDomException e = Assert.Throws<WebDomException>(() => failing.Send());
+        DomException e = Assert.Throws<DomException>(() => failing.Send());
         Assert.Equal("NetworkError", e.Name);
         Assert.Equal(["rs:1", "rs:4", "error:0/0", "loadend:0/0"], failLog);
     }
@@ -343,12 +343,12 @@ public sealed class XhrTests
     public void Synchronous_requests_refuse_a_timeout_credentials_and_a_response_type()
     {
         using var h = new NetHarness();
-        var x = new XMLHttpRequest { TimeoutMilliseconds = 10 };
-        Assert.Equal("InvalidAccessError", Assert.Throws<WebDomException>(() => x.Open("GET", "/x", false)).Name);
+        var x = new XMLHttpRequest { Timeout = 10 };
+        Assert.Equal("InvalidAccessError", Assert.Throws<DomException>(() => x.Open("GET", "/x", false)).Name);
         var y = new XMLHttpRequest();
         y.Open("GET", "/x", false);
-        Assert.Equal("InvalidAccessError", Assert.Throws<WebDomException>(() => y.ResponseType = XMLHttpRequestResponseType.Json).Name);
-        Assert.Equal("InvalidAccessError", Assert.Throws<WebDomException>(() => y.TimeoutMilliseconds = 5).Name);
+        Assert.Equal("InvalidAccessError", Assert.Throws<DomException>(() => y.ResponseType = XMLHttpRequestResponseType.Json).Name);
+        Assert.Equal("InvalidAccessError", Assert.Throws<DomException>(() => y.Timeout = 5).Name);
     }
 }
 
@@ -367,7 +367,7 @@ public sealed class WebSocketTests
     private static WebSocket Make(NetHarness h, MemorySocket socket, string url = "wss://sock.test/chat", params string[] protocols)
     {
         h.Resolver.SocketFactory = (_, _) => socket;
-        return new WebSocket(url, protocols.Length == 0 ? null : new Union<string, IReadOnlyList<string>>((IReadOnlyList<string>)protocols));
+        return new WebSocket(url, protocols.Length == 0 ? default(Union<string, IReadOnlyList<string>>?) : new Union<string, IReadOnlyList<string>>((IReadOnlyList<string>)protocols));
     }
 
     [Fact]
@@ -398,7 +398,7 @@ public sealed class WebSocketTests
         Assert.Equal([true, false], socket.Sent.Select(m => m.IsText).ToArray());
         Assert.Equal("out", System.Text.Encoding.UTF8.GetString(socket.Sent[0].Data.Span));
 
-        ws.Close_(1000, "bye");
+        ws.Close(1000, "bye");
         Assert.Equal(WebSocket.Closing, ws.ReadyState);
         h.PumpUntil(() => ws.ReadyState == WebSocket.Closed);
         Assert.Equal(["open:1", "message:one", "message:two", "close:1000:True:bye"], log);
@@ -406,7 +406,7 @@ public sealed class WebSocketTests
         Assert.True(socket.Disposed);
     }
 
-    private static string WebErrorKindOf(Action a) => Assert.Throws<WebDomException>(a).Name;
+    private static string WebErrorKindOf(Action a) => Assert.Throws<DomException>(a).Name;
 
     [Fact]
     public void Binary_messages_arrive_as_blob_or_array_buffer_by_binary_type()
@@ -452,14 +452,14 @@ public sealed class WebSocketTests
         var socket = new MemorySocket();
         WebSocket ws = Make(h, socket);
         List<string> log = Record(ws);
-        Assert.Equal("InvalidAccessError", Assert.Throws<WebDomException>(() => ws.Close_(1001)).Name);
-        Assert.Equal("InvalidAccessError", Assert.Throws<WebDomException>(() => ws.Close_(2999)).Name);
-        Assert.Equal("SyntaxError", Assert.Throws<WebDomException>(() => ws.Close_(1000, new string('x', 124))).Name);
-        ws.Close_();
+        Assert.Equal("InvalidAccessError", Assert.Throws<DomException>(() => ws.Close(1001)).Name);
+        Assert.Equal("InvalidAccessError", Assert.Throws<DomException>(() => ws.Close(2999)).Name);
+        Assert.Equal("SyntaxError", Assert.Throws<DomException>(() => ws.Close(1000, new string('x', 124))).Name);
+        ws.Close();
         Assert.Equal(WebSocket.Closing, ws.ReadyState);
         h.PumpUntil(() => ws.ReadyState == WebSocket.Closed);
         Assert.Equal(["error", "close:1006:False:"], log);
-        ws.Close_();
+        ws.Close();
         ws.Send("after close");
         Assert.Equal((ulong)11, ws.BufferedAmount);
     }
@@ -469,11 +469,11 @@ public sealed class WebSocketTests
     {
         using var h = new NetHarness();
         h.Resolver.SocketFactory = (_, _) => new MemorySocket();
-        Assert.Equal("SyntaxError", Assert.Throws<WebDomException>(() => new WebSocket("ftp://x/")).Name);
-        Assert.Equal("SyntaxError", Assert.Throws<WebDomException>(() => new WebSocket("wss://x/#frag")).Name);
-        Assert.Equal("SyntaxError", Assert.Throws<WebDomException>(() => new WebSocket("http://[bad")).Name);
-        Assert.Equal("SyntaxError", Assert.Throws<WebDomException>(() => new WebSocket("wss://x/", new Union<string, IReadOnlyList<string>>("bad protocol"))).Name);
-        Assert.Equal("SyntaxError", Assert.Throws<WebDomException>(() => new WebSocket("wss://x/", new Union<string, IReadOnlyList<string>>((IReadOnlyList<string>)new[] { "a", "a" }))).Name);
+        Assert.Equal("SyntaxError", Assert.Throws<DomException>(() => new WebSocket("ftp://x/")).Name);
+        Assert.Equal("SyntaxError", Assert.Throws<DomException>(() => new WebSocket("wss://x/#frag")).Name);
+        Assert.Equal("SyntaxError", Assert.Throws<DomException>(() => new WebSocket("http://[bad")).Name);
+        Assert.Equal("SyntaxError", Assert.Throws<DomException>(() => new WebSocket("wss://x/", new Union<string, IReadOnlyList<string>>("bad protocol"))).Name);
+        Assert.Equal("SyntaxError", Assert.Throws<DomException>(() => new WebSocket("wss://x/", new Union<string, IReadOnlyList<string>>((IReadOnlyList<string>)new[] { "a", "a" }))).Name);
         Assert.Equal("wss://app.test/rel", new WebSocket("https://app.test/rel").Url);
         Assert.Equal("wss://app.test/page/rel", new WebSocket("rel").Url);
     }
@@ -487,7 +487,7 @@ public sealed class WebSocketTests
         h.PumpUntil(() => ws.ReadyState == WebSocket.Open);
         ws.Send("a");
         ws.Send("b");
-        ws.Close_(1000);
+        ws.Close(1000);
         h.PumpUntil(() => ws.ReadyState == WebSocket.Closed);
         Assert.Equal(2, socket.Sent.Count);
         Assert.Equal((ushort)1000, socket.ClosedWith);

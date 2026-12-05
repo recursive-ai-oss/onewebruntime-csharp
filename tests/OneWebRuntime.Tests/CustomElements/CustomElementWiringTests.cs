@@ -55,13 +55,13 @@ public sealed class CustomElementWiringTests
     }
 
     [Fact]
-    public void Markup_is_upgraded_from_the_backup_queue_when_the_loop_runs_the_microtask()
+    public void Markup_set_outside_a_bracket_is_upgraded_from_the_backup_queue_when_the_loop_runs_the_microtask()
     {
         var (env, _, root, window) = Page();
         window.CustomElements.Define("x-w", () => new Wired(), new CustomElementOptions { ObservedAttributes = ["a"] });
 
-        // innerHTML outside a [CEReactions] bracket queues its reactions on the backup element queue.
-        root.InnerHTML = "<x-w a=1>text</x-w>";
+        // A change made to the mutable layer directly, outside any [CEReactions] bracket, queues its reactions on the backup element queue.
+        root.MNode.SetInnerHtml("<x-w a=1>text</x-w>");
         Assert.Empty(Wired.Log!);
         env.Run();
         Assert.Equal(["ctor attrs=1 children=1", "attr a null->1", "connected"], Wired.Log);
@@ -80,14 +80,25 @@ public sealed class CustomElementWiringTests
         Assert.Equal(["ctor attrs=0 children=0"], Wired.Log);
         Wired.Log!.Clear();
 
+        // The public members with [CEReactions] bracket themselves, so each call's reactions have run when it returns.
         root.AppendChild(el);
+        Assert.Equal(["connected"], Wired.Log);
         el.SetAttribute("a", "1");
         el.SetAttribute("b", "ignored");
         el.RemoveAttribute("a");
         el.Remove();
-        Assert.Empty(Wired.Log);
-        env.Run();
         Assert.Equal(["connected", "attr a null->1", "attr a 1->null", "disconnected"], Wired.Log);
+        env.Run();
+        Assert.Equal(4, Wired.Log.Count);
+    }
+
+    [Fact]
+    public void A_C_sharp_innerHTML_set_upgrades_its_markup_before_it_returns()
+    {
+        var (_, _, root, window) = Page();
+        window.CustomElements.Define("x-w", () => new Wired(), new CustomElementOptions { ObservedAttributes = ["a"] });
+        root.InnerHTML = "<x-w a=1>text</x-w>";
+        Assert.Equal(["ctor attrs=1 children=1", "attr a null->1", "connected"], Wired.Log);
     }
 
     [Fact]

@@ -116,7 +116,7 @@ internal sealed partial class CustomElementsHost
         if (!CustomElementNames.IsValid(name))
         {
             return Task.FromException<Mut.CustomElementDefinition>(
-                new WebDomException("'" + name + "' is not a valid custom element name.", "SyntaxError"));
+                new RecursiveAI.OneWebRuntime.Dom.DomException("'" + name + "' is not a valid custom element name.", "SyntaxError"));
         }
 
         if (Core.Get(name) is { } existing)
@@ -217,7 +217,7 @@ internal sealed partial class CustomElementsHost
         }
         catch (Mut.DomException e)
         {
-            throw WebDomException.Translate(e);
+            throw RecursiveAI.OneWebRuntime.Dom.DomException.Translate(e);
         }
     }
 
@@ -248,7 +248,7 @@ internal sealed partial class CustomElementsHost
         }
         catch (Mut.DomException e)
         {
-            throw WebDomException.Translate(e);
+            throw RecursiveAI.OneWebRuntime.Dom.DomException.Translate(e);
         }
     }
 }

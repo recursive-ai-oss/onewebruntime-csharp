@@ -43,7 +43,7 @@ public partial class ElementInternals
         }
         catch (Mut.DomException e)
         {
-            throw WebDomException.Translate(e);
+            throw RecursiveAI.OneWebRuntime.Dom.DomException.Translate(e);
         }
     }
 

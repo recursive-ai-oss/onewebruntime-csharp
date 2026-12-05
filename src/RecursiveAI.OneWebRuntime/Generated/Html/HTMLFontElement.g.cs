@@ -19,14 +19,68 @@ public partial class HTMLFontElement : HTMLElement
     }
 
     /// <summary>The IDL attribute <c>color</c>.</summary>
-    public virtual partial string Color { get; set; }
-    public virtual partial string Color { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "color"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "color", value); }
+    public string Color
+    {
+        get => ColorCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                ColorCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Color</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string ColorCore { get; set; }
+    protected virtual partial string ColorCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "color"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "color", value); }
 
     /// <summary>The IDL attribute <c>face</c>.</summary>
-    public virtual partial string Face { get; set; }
-    public virtual partial string Face { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "face"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "face", value); }
+    public string Face
+    {
+        get => FaceCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                FaceCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Face</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string FaceCore { get; set; }
+    protected virtual partial string FaceCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "face"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "face", value); }
 
     /// <summary>The IDL attribute <c>size</c>.</summary>
-    public virtual partial string Size { get; set; }
-    public virtual partial string Size { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "size"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "size", value); }
+    public string Size
+    {
+        get => SizeCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                SizeCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Size</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string SizeCore { get; set; }
+    protected virtual partial string SizeCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "size"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "size", value); }
 }

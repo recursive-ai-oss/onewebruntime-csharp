@@ -38,6 +38,9 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
     /// <summary>Reads the bytes of a linked style sheet by absolute URL, synchronously (style is built in one step); null answers "not found". Default: no linked sheets load.</summary>
     public Func<string, byte[]?>? StylesheetBytes { get; init; }
 
+    /// <summary>Where images and the natural sizes of replaced elements come from (<c>background-image</c>, <c>img</c>); paint with the same store as the image resolver. Default: no images.</summary>
+    public OneRender.Image.ImageStore? Images { get; init; }
+
     /// <summary>The fonts text is measured and drawn with. Default: the faces packaged with OneRender.</summary>
     public IFontProvider? Fonts { get; init; }
 
@@ -66,6 +69,8 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
             BaseUrl = documentUrl.IsAbsoluteUri && documentUrl.Scheme != "about" ? documentUrl.AbsoluteUri : null,
             StylesheetBytes = StylesheetBytes,
             Scrollbars = Scrollbars,
+            Images = Images,
+            Replaced = Images,
         };
         var provider = new OneRenderLayoutProvider(InteractivePage.Create(document, options), Media);
         Current = provider;

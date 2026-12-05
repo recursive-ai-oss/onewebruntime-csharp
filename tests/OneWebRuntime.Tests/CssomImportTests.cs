@@ -6,6 +6,8 @@ using RecursiveAI.OneWebRuntime.Dom;
 using RecursiveAI.OneWebRuntime.Html;
 using Xunit;
 
+using DomException = RecursiveAI.OneWebRuntime.Dom.DomException;
+
 namespace RecursiveAI.OneWebRuntime.Tests;
 
 /// <summary>@import loading, descriptor blocks, registered properties, property attributes, and the cascade workarounds.</summary>
@@ -87,7 +89,7 @@ public sealed class CssomImportTests
         await sheet.Replace("@import url(y.css); @media print { b { top: 1px } }");
         Assert.Equal(1u, sheet.CssRules.Length);
         Assert.IsType<CSSMediaRule>(sheet.CssRules[0]!);
-        var e = Assert.Throws<WebDomException>(() => sheet.InsertRule("@import url(z.css)", 0));
+        var e = Assert.Throws<DomException>(() => sheet.InsertRule("@import url(z.css)", 0));
         Assert.Equal("SyntaxError", e.Name);
     }
 
@@ -127,11 +129,11 @@ public sealed class CssomImportTests
         Assert.Equal("4px", f.Computed("p", "--gap"));
         f.El("p").Style.SetProperty("--gap", "9px", "");
         Assert.Equal("9px", f.Computed("p", "--gap"));
-        Assert.Equal("InvalidModificationError", Assert.Throws<WebDomException>(() =>
+        Assert.Equal("InvalidModificationError", Assert.Throws<DomException>(() =>
             CSS.RegisterProperty(new PropertyDefinition { Name = "--gap", Syntax = "*" })).Name);
-        Assert.Equal("SyntaxError", Assert.Throws<WebDomException>(() =>
+        Assert.Equal("SyntaxError", Assert.Throws<DomException>(() =>
             CSS.RegisterProperty(new PropertyDefinition { Name = "--bad", Syntax = "<nonsense>", InitialValue = "1" })).Name);
-        Assert.Equal("SyntaxError", Assert.Throws<WebDomException>(() =>
+        Assert.Equal("SyntaxError", Assert.Throws<DomException>(() =>
             CSS.RegisterProperty(new PropertyDefinition { Name = "nodashes", Syntax = "*" })).Name);
         CSS.RegisterProperty(new PropertyDefinition { Name = "--kw", Syntax = "auto | none | <number>#", InitialValue = "auto" });
     }

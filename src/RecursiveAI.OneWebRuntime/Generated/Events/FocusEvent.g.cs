@@ -28,4 +28,9 @@ public partial class FocusEvent : UIEvent
     }
 
     private partial void Construct(string type, FocusEventInit? eventInitDict);
+
+    /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
+    public FocusEvent(string type) : this(type, default(FocusEventInit?))
+    {
+    }
 }

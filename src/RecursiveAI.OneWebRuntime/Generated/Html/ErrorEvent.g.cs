@@ -49,4 +49,9 @@ public partial class ErrorEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
     {
         throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ErrorEvent constructor");
     }
+
+    /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
+    public ErrorEvent(string type) : this(type, default(ErrorEventInit?))
+    {
+    }
 }

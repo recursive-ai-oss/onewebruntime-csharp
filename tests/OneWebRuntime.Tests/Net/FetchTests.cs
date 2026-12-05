@@ -189,7 +189,7 @@ public sealed class FetchTests
         using var h = new NetHarness();
         h.Resolver.Text("https://app.test/bad.json", "{oops", "application/json");
         Response r = h.Await(Fetch("/bad.json"));
-        WebDomException e = Assert.Throws<WebDomException>(() => h.Await(r.Json()));
+        DomException e = Assert.Throws<DomException>(() => h.Await(r.Json()));
         Assert.Equal("SyntaxError", e.Name);
     }
 
@@ -365,9 +365,9 @@ public sealed class FetchTests
         Assert.StartsWith("Failed to fetch", e.Message);
 
         h.Resolver.Seen.Clear();
-        AbortSignal aborted = AbortSignal.Abort_(null);
+        AbortSignal aborted = AbortSignal.Abort(null);
         Exception reason = h.AwaitFault(Fetch("/missing", new RequestInit { Signal = aborted }));
-        Assert.Equal("AbortError", Assert.IsType<WebDomException>(reason).Name);
+        Assert.Equal("AbortError", Assert.IsType<DomException>(reason).Name);
         Assert.Empty(h.Resolver.Seen);
     }
 
@@ -402,9 +402,9 @@ public sealed class FetchTests
         Task<ReadableStreamReadResult> pending = reader.Read();
         h.Pump(5);
         Assert.False(pending.IsCompleted);
-        controller.Abort(new WebDomException("stop", "AbortError"));
+        controller.Abort(new DomException("stop", "AbortError"));
         Exception e = h.AwaitFault(pending);
-        Assert.Equal("AbortError", Assert.IsType<WebDomException>(e).Name);
+        Assert.Equal("AbortError", Assert.IsType<DomException>(e).Name);
         Assert.True(pipe.Disposed);
     }
 

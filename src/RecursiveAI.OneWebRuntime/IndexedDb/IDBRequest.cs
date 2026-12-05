@@ -35,7 +35,7 @@ public partial class IDBRequest
     internal override HostEventTarget CreateHostTarget() => new IdbHostTarget(this, () => _request);
 
     /// <summary>The result: a value, a key, a cursor or a database; null when there is none.</summary>
-    /// <exception cref="WebDomException"><c>InvalidStateError</c> while the request is pending.</exception>
+    /// <exception cref="DomException"><c>InvalidStateError</c> while the request is pending.</exception>
     public virtual partial object? Result
     {
         get
@@ -43,14 +43,14 @@ public partial class IDBRequest
             var r = Engine;
             if (!r.Done)
             {
-                throw new WebDomException("The request has not finished.", "InvalidStateError");
+                throw new DomException("The request has not finished.", "InvalidStateError");
             }
             return IdbConvert.Result(r.Result);
         }
     }
 
     /// <summary>The error of a failed request, or null.</summary>
-    /// <exception cref="WebDomException"><c>InvalidStateError</c> while the request is pending.</exception>
+    /// <exception cref="DomException"><c>InvalidStateError</c> while the request is pending.</exception>
     public virtual partial DOMException? Error
     {
         get
@@ -58,7 +58,7 @@ public partial class IDBRequest
             var r = Engine;
             if (!r.Done)
             {
-                throw new WebDomException("The request has not finished.", "InvalidStateError");
+                throw new DomException("The request has not finished.", "InvalidStateError");
             }
             return IdbErrors.ToObject(r.Error);
         }

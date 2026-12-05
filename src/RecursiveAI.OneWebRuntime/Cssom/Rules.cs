@@ -179,12 +179,12 @@ public partial class CSSGroupingRule
     /// <summary>Implements <c>insertRule</c> (CSSOM §6.4.4 "insert a CSS rule" with this rule as the parent).</summary>
     /// <param name="rule">The rule text.</param>
     /// <param name="index">Where to insert it; not more than the number of rules.</param>
-    /// <exception cref="WebDomException"><c>SyntaxError</c>, <c>IndexSizeError</c> or <c>HierarchyRequestError</c>.</exception>
+    /// <exception cref="DomException"><c>SyntaxError</c>, <c>IndexSizeError</c> or <c>HierarchyRequestError</c>.</exception>
     public virtual partial uint InsertRule(string rule, uint index) => RuleParser.InsertRule(rule, index, Children, this, OwnerSheet?.IsConstructed ?? false);
 
     /// <summary>Implements <c>deleteRule</c> (CSSOM §6.4.4 "remove a CSS rule").</summary>
     /// <param name="index">The rule's index.</param>
-    /// <exception cref="WebDomException"><c>IndexSizeError</c> when out of range.</exception>
+    /// <exception cref="DomException"><c>IndexSizeError</c> when out of range.</exception>
     public virtual partial void DeleteRule(uint index) => RuleParser.DeleteRule(index, Children, this);
 }
 

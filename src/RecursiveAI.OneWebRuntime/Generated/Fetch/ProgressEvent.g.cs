@@ -34,4 +34,9 @@ public partial class ProgressEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
     }
 
     private partial void Construct(string type, ProgressEventInit? eventInitDict);
+
+    /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
+    public ProgressEvent(string type) : this(type, default(ProgressEventInit?))
+    {
+    }
 }

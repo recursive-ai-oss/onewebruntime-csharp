@@ -64,6 +64,12 @@ internal sealed class TypeMapper
     /// <summary>Qualifies the name of a generated type for use from the current file (empty-handed when the mapper has no emitter behind it).</summary>
     public Func<string, string>? Qualify { get; set; }
 
+    /// <summary>
+    /// Trusted Types members of unions (<c>(TrustedHTML or DOMString)</c>): the union is the string type, since Trusted Types enforcement is not part of this
+    /// library's app tier and the string conversion of the bindings applies.
+    /// </summary>
+    public static bool IsTrustedType(string name) => name is "TrustedHTML" or "TrustedScript" or "TrustedScriptURL";
+
     /// <summary>Whether <paramref name="name"/> is an IDL built-in type with a fixed C# mapping.</summary>
     public static bool IsBuiltin(string name) => s_primitives.ContainsKey(name);
 
@@ -168,6 +174,10 @@ internal sealed class TypeMapper
                 continue;
             }
             nullable |= m.Nullable;
+            if (m.Kind == IdlTypeKind.Named && IsTrustedType(m.Name))
+            {
+                continue;
+            }
             string text = Map(m with { Nullable = false });
             if (text == "void")
             {

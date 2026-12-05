@@ -19,6 +19,24 @@ public partial class HTMLTimeElement : HTMLElement
     }
 
     /// <summary>The IDL attribute <c>dateTime</c>.</summary>
-    public virtual partial string DateTime { get; set; }
-    public virtual partial string DateTime { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "datetime"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "datetime", value); }
+    public string DateTime
+    {
+        get => DateTimeCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                DateTimeCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>DateTime</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string DateTimeCore { get; set; }
+    protected virtual partial string DateTimeCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "datetime"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "datetime", value); }
 }

@@ -79,7 +79,7 @@ public partial class WebSocket
         UrlRecord? parsed = UrlParser.Parse(url, baseRecord);
         if (parsed is null)
         {
-            throw new WebDomException("Failed to construct 'WebSocket': The URL '" + Shorten(url) + "' is invalid.", "SyntaxError");
+            throw new DomException("Failed to construct 'WebSocket': The URL '" + Shorten(url) + "' is invalid.", "SyntaxError");
         }
 
         if (parsed.Scheme == "http")
@@ -93,12 +93,12 @@ public partial class WebSocket
 
         if (parsed.Scheme is not ("ws" or "wss"))
         {
-            throw new WebDomException("Failed to construct 'WebSocket': The URL's scheme must be either 'http', 'https', 'ws', or 'wss'. '" + parsed.Scheme + "' is not allowed.", "SyntaxError");
+            throw new DomException("Failed to construct 'WebSocket': The URL's scheme must be either 'http', 'https', 'ws', or 'wss'. '" + parsed.Scheme + "' is not allowed.", "SyntaxError");
         }
 
         if (parsed.Fragment is not null)
         {
-            throw new WebDomException("Failed to construct 'WebSocket': The URL contains a fragment identifier ('#" + Shorten(parsed.Fragment) + "'). Fragment identifiers are not allowed in WebSocket URLs.", "SyntaxError");
+            throw new DomException("Failed to construct 'WebSocket': The URL contains a fragment identifier ('#" + Shorten(parsed.Fragment) + "'). Fragment identifiers are not allowed in WebSocket URLs.", "SyntaxError");
         }
 
         List<string> subprotocols = [];
@@ -119,12 +119,12 @@ public partial class WebSocket
         {
             if (!HeaderRules.IsToken(sub))
             {
-                throw new WebDomException("Failed to construct 'WebSocket': The subprotocol '" + Shorten(sub) + "' is invalid.", "SyntaxError");
+                throw new DomException("Failed to construct 'WebSocket': The subprotocol '" + Shorten(sub) + "' is invalid.", "SyntaxError");
             }
 
             if (!seen.Add(sub))
             {
-                throw new WebDomException("Failed to construct 'WebSocket': The subprotocol '" + Shorten(sub) + "' is duplicated.", "SyntaxError");
+                throw new DomException("Failed to construct 'WebSocket': The subprotocol '" + Shorten(sub) + "' is duplicated.", "SyntaxError");
             }
         }
 
@@ -160,20 +160,17 @@ public partial class WebSocket
     /// Starts the closing handshake (WebSockets §3.1 <c>close()</c>). <paramref name="code"/>, when given, must be 1000 or 3000 to 4999
     /// (<c>InvalidAccessError</c>); <paramref name="reason"/> must be at most 123 UTF-8 bytes (<c>SyntaxError</c>). A socket still connecting fails.
     /// </summary>
-    // The generator names the method Close_ because the event is named Close.
-#pragma warning disable CA1707
-    public virtual partial void Close_(ushort? code, string? reason)
-#pragma warning restore CA1707
+    public virtual partial void Close(ushort? code, string? reason)
     {
         if (code is { } c && c != 1000 && (c < 3000 || c > 4999))
         {
-            throw new WebDomException("Failed to execute 'close' on 'WebSocket': The code must be either 1000, or between 3000 and 4999. " + c + " is neither.", "InvalidAccessError");
+            throw new DomException("Failed to execute 'close' on 'WebSocket': The code must be either 1000, or between 3000 and 4999. " + c + " is neither.", "InvalidAccessError");
         }
 
         string text = Scrub(reason ?? "");
         if (new UTF8Encoding(false).GetByteCount(text) > 123)
         {
-            throw new WebDomException("Failed to execute 'close' on 'WebSocket': The message must not be greater than 123 bytes.", "SyntaxError");
+            throw new DomException("Failed to execute 'close' on 'WebSocket': The message must not be greater than 123 bytes.", "SyntaxError");
         }
 
         if (_readyState is Closing or Closed)
@@ -196,12 +193,12 @@ public partial class WebSocket
     }
 
     /// <summary>Sends a message (WebSockets §3.1 <c>send()</c>): a string as a text message, a byte buffer or <see cref="Blob"/> as a binary one.</summary>
-    /// <exception cref="WebDomException"><c>InvalidStateError</c> while the socket is connecting.</exception>
+    /// <exception cref="DomException"><c>InvalidStateError</c> while the socket is connecting.</exception>
     public virtual partial void Send(object data)
     {
         if (_readyState == Connecting)
         {
-            throw new WebDomException("Failed to execute 'send' on 'WebSocket': Still in CONNECTING state.", "InvalidStateError");
+            throw new DomException("Failed to execute 'send' on 'WebSocket': Still in CONNECTING state.", "InvalidStateError");
         }
 
         ArgumentNullException.ThrowIfNull(data);
@@ -257,6 +254,7 @@ public partial class WebSocket
         {
             // close() ran while the handshake was in flight: the connection is dropped and the socket reports a failure.
             await channel.DisposeAsync().ConfigureAwait(false);
+            await _context.SwitchToLoopAsync().ConfigureAwait(false);
             FailConnection();
             return;
         }

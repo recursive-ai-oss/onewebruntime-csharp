@@ -14,10 +14,10 @@ public partial class FileReader
     private Dom.DOMException? _error;
     private long _generation;
 
-    /// <summary>Creates a reader (File API §6.2 constructor). Written by hand because the generated surface has no public constructor for this type.</summary>
-    public FileReader()
-        : this(default(InheritanceToken))
+    /// <summary>The constructor steps (File API §6.2): a new reader is empty and has no work to do.</summary>
+    private partial void Construct()
     {
+        _readyState = Empty;
     }
 
     /// <summary>A hook that sees every event the reader fires, with its loaded and total byte counts, before it is dispatched (for tests and tracing).</summary>
@@ -61,10 +61,7 @@ public partial class FileReader
     });
 
     /// <summary>Aborts a read in progress (§6.4.? <c>abort()</c>): fires <c>abort</c> and <c>loadend</c>; does nothing when no read is running.</summary>
-    // The generator names the method Abort_ because the event is named Abort.
-#pragma warning disable CA1707
-    public virtual partial void Abort_()
-#pragma warning restore CA1707
+    public virtual partial void Abort()
     {
         if (_readyState != Loading)
         {

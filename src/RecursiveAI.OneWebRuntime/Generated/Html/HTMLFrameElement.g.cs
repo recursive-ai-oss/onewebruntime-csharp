@@ -19,28 +19,136 @@ public partial class HTMLFrameElement : HTMLElement
     }
 
     /// <summary>The IDL attribute <c>name</c>.</summary>
-    public virtual partial string Name { get; set; }
-    public virtual partial string Name { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "name"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "name", value); }
+    public string Name
+    {
+        get => NameCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                NameCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Name</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string NameCore { get; set; }
+    protected virtual partial string NameCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "name"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "name", value); }
 
     /// <summary>The IDL attribute <c>scrolling</c>.</summary>
-    public virtual partial string Scrolling { get; set; }
-    public virtual partial string Scrolling { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "scrolling"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "scrolling", value); }
+    public string Scrolling
+    {
+        get => ScrollingCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                ScrollingCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Scrolling</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string ScrollingCore { get; set; }
+    protected virtual partial string ScrollingCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "scrolling"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "scrolling", value); }
 
     /// <summary>The IDL attribute <c>src</c>.</summary>
-    public virtual partial string Src { get; set; }
-    public virtual partial string Src { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetUrl(this, "src"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "src", value); }
+    public string Src
+    {
+        get => SrcCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                SrcCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Src</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string SrcCore { get; set; }
+    protected virtual partial string SrcCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetUrl(this, "src"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "src", value); }
 
     /// <summary>The IDL attribute <c>frameBorder</c>.</summary>
-    public virtual partial string FrameBorder { get; set; }
-    public virtual partial string FrameBorder { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "frameborder"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "frameborder", value); }
+    public string FrameBorder
+    {
+        get => FrameBorderCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                FrameBorderCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>FrameBorder</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string FrameBorderCore { get; set; }
+    protected virtual partial string FrameBorderCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "frameborder"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "frameborder", value); }
 
     /// <summary>The IDL attribute <c>longDesc</c>.</summary>
-    public virtual partial string LongDesc { get; set; }
-    public virtual partial string LongDesc { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetUrl(this, "longdesc"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "longdesc", value); }
+    public string LongDesc
+    {
+        get => LongDescCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                LongDescCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>LongDesc</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string LongDescCore { get; set; }
+    protected virtual partial string LongDescCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetUrl(this, "longdesc"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "longdesc", value); }
 
     /// <summary>The IDL attribute <c>noResize</c>.</summary>
-    public virtual partial bool NoResize { get; set; }
-    public virtual partial bool NoResize { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "noresize"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "noresize", value); }
+    public bool NoResize
+    {
+        get => NoResizeCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                NoResizeCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>NoResize</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial bool NoResizeCore { get; set; }
+    protected virtual partial bool NoResizeCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "noresize"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "noresize", value); }
 
     /// <summary>The IDL attribute <c>contentDocument</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Document? ContentDocument { get; }
@@ -51,10 +159,46 @@ public partial class HTMLFrameElement : HTMLElement
     public virtual partial Window? ContentWindow => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFrameElement.ContentWindow");
 
     /// <summary>The IDL attribute <c>marginHeight</c>.</summary>
-    public virtual partial string MarginHeight { get; set; }
-    public virtual partial string MarginHeight { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "marginheight"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "marginheight", value); }
+    public string MarginHeight
+    {
+        get => MarginHeightCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                MarginHeightCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>MarginHeight</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string MarginHeightCore { get; set; }
+    protected virtual partial string MarginHeightCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "marginheight"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "marginheight", value); }
 
     /// <summary>The IDL attribute <c>marginWidth</c>.</summary>
-    public virtual partial string MarginWidth { get; set; }
-    public virtual partial string MarginWidth { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "marginwidth"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "marginwidth", value); }
+    public string MarginWidth
+    {
+        get => MarginWidthCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                MarginWidthCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>MarginWidth</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string MarginWidthCore { get; set; }
+    protected virtual partial string MarginWidthCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "marginwidth"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "marginwidth", value); }
 }

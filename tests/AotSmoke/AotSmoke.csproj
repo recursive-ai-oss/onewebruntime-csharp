@@ -8,8 +8,13 @@
     <EnableAotAnalyzer>true</EnableAotAnalyzer>
     <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
     <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <!-- SmokeMode: Baseline (touches nothing of the library), DomOnly (the Dom binding group) or Script (a whole script environment). -->
+    <SmokeMode Condition="'$(SmokeMode)' == ''">Script</SmokeMode>
+    <DefineConstants Condition="'$(SmokeMode)' == 'Script'">$(DefineConstants);SMOKE_SCRIPT</DefineConstants>
+    <DefineConstants Condition="'$(SmokeMode)' == 'DomOnly'">$(DefineConstants);SMOKE_DOM_ONLY</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime/RecursiveAI.OneWebRuntime.csproj" />
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.Headless/RecursiveAI.OneWebRuntime.Headless.csproj" />
   </ItemGroup>
 </Project>

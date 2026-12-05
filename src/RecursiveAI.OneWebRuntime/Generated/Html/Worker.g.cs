@@ -53,4 +53,21 @@ public partial class Worker : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
 
     /// <summary>Overload of <c>postMessage</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void PostMessage(object? message) => PostMessage(message, default(StructuredSerializeOptions?));
+
+    /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
+    public Worker(string scriptURL, WorkerOptions? options) : this()
+    {
+        Construct(scriptURL, options);
+    }
+
+    private partial void Construct(string scriptURL, WorkerOptions? options);
+    private partial void Construct(string scriptURL, WorkerOptions? options)
+    {
+        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Worker constructor");
+    }
+
+    /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
+    public Worker(string scriptURL) : this(scriptURL, default(WorkerOptions?))
+    {
+    }
 }

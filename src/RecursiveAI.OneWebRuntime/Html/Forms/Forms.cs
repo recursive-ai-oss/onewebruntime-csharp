@@ -269,7 +269,7 @@ internal sealed class FormControlsCollection : HTMLFormControlsCollection
         }
         return count switch
         {
-            0 => null,
+            0 => default(Union<RadioNodeList, Element>?),
             1 => new Union<RadioNodeList, Element>(first!),
             _ => new Union<RadioNodeList, Element>(new RadioNodeListImpl(_ctx, this, name)),
         };

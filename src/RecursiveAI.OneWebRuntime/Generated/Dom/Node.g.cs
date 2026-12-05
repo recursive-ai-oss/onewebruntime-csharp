@@ -109,10 +109,46 @@ public partial class Node : EventTarget
     public virtual partial Node? NextSibling { get; }
 
     /// <summary>The IDL attribute <c>nodeValue</c>.</summary>
-    public virtual partial string? NodeValue { get; set; }
+    public string? NodeValue
+    {
+        get => NodeValueCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                NodeValueCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>NodeValue</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? NodeValueCore { get; set; }
 
     /// <summary>The IDL attribute <c>textContent</c>.</summary>
-    public virtual partial string? TextContent { get; set; }
+    public string? TextContent
+    {
+        get => TextContentCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                TextContentCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>TextContent</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? TextContentCore { get; set; }
 
     /// <summary>The IDL operation <c>getRootNode</c>.</summary>
     public virtual partial Node GetRootNode(GetRootNodeOptions? options);
@@ -121,10 +157,38 @@ public partial class Node : EventTarget
     public virtual partial bool HasChildNodes();
 
     /// <summary>The IDL operation <c>normalize</c>.</summary>
-    public virtual partial void Normalize();
+    public void Normalize()
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            NormalizeCore();
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>Normalize</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void NormalizeCore();
 
     /// <summary>The IDL operation <c>cloneNode</c>.</summary>
-    public virtual partial Node CloneNode(bool subtree);
+    public Node CloneNode(bool subtree)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            return CloneNodeCore(subtree);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>CloneNode</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial Node CloneNodeCore(bool subtree);
 
     /// <summary>The IDL operation <c>isEqualNode</c>.</summary>
     public virtual partial bool IsEqualNode(Node? otherNode);
@@ -148,16 +212,72 @@ public partial class Node : EventTarget
     public virtual partial bool IsDefaultNamespace(string? @namespace);
 
     /// <summary>The IDL operation <c>insertBefore</c>.</summary>
-    public virtual partial Node InsertBefore(Node node, Node? child);
+    public Node InsertBefore(Node node, Node? child)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            return InsertBeforeCore(node, child);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>InsertBefore</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial Node InsertBeforeCore(Node node, Node? child);
 
     /// <summary>The IDL operation <c>appendChild</c>.</summary>
-    public virtual partial Node AppendChild(Node node);
+    public Node AppendChild(Node node)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            return AppendChildCore(node);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>AppendChild</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial Node AppendChildCore(Node node);
 
     /// <summary>The IDL operation <c>replaceChild</c>.</summary>
-    public virtual partial Node ReplaceChild(Node node, Node child);
+    public Node ReplaceChild(Node node, Node child)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            return ReplaceChildCore(node, child);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>ReplaceChild</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial Node ReplaceChildCore(Node node, Node child);
 
     /// <summary>The IDL operation <c>removeChild</c>.</summary>
-    public virtual partial Node RemoveChild(Node child);
+    public Node RemoveChild(Node child)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            return RemoveChildCore(child);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>RemoveChild</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial Node RemoveChildCore(Node child);
 
     /// <summary>Overload of <c>getRootNode</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public Node GetRootNode() => GetRootNode(default(GetRootNodeOptions?));

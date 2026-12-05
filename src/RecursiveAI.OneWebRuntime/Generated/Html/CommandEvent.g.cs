@@ -31,4 +31,9 @@ public partial class CommandEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
     }
 
     private partial void Construct(string type, CommandEventInit? eventInitDict);
+
+    /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
+    public CommandEvent(string type) : this(type, default(CommandEventInit?))
+    {
+    }
 }

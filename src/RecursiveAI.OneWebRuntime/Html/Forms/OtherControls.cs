@@ -9,6 +9,7 @@ using Element = RecursiveAI.OneWebRuntime.Dom.Element;
 using Document = RecursiveAI.OneWebRuntime.Dom.Document;
 using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneWebRuntime.Dom;
+using DomException = RecursiveAI.OneWebRuntime.Dom.DomException;
 
 namespace RecursiveAI.OneWebRuntime.Html;
 
@@ -34,7 +35,7 @@ public partial class HTMLTextAreaElement
     public virtual partial HTMLFormElement? Form => Forms.FormOwner(this);
 
     /// <summary>Implements <c>defaultValue</c>: the child text content.</summary>
-    public virtual partial string DefaultValue
+    protected virtual partial string DefaultValueCore
     {
         get => TextContent ?? string.Empty;
         set => TextContent = value;
@@ -110,13 +111,13 @@ public partial class HTMLTextAreaElement
     public virtual partial void SetRangeText(string replacement) => SetRangeText(replacement, (uint)_selStart, (uint)_selEnd, SelectionMode.Preserve);
 
     /// <summary>Implements <c>setRangeText(replacement, start, end, selectionMode)</c>.</summary>
-    /// <exception cref="WebDomException"><c>IndexSizeError</c> when start is past end.</exception>
+    /// <exception cref="DomException"><c>IndexSizeError</c> when start is past end.</exception>
     public virtual partial void SetRangeText(string replacement, uint start, uint end, SelectionMode selectionMode)
     {
         ArgumentNullException.ThrowIfNull(replacement);
         if (start > end)
         {
-            throw new WebDomException("The provided start value (" + start + ") is larger than the provided end value (" + end + ").", "IndexSizeError");
+            throw new DomException("The provided start value (" + start + ") is larger than the provided end value (" + end + ").", "IndexSizeError");
         }
         string value = Value;
         int s = (int)Math.Min(start, (uint)value.Length), e = (int)Math.Min(end, (uint)value.Length);
@@ -144,8 +145,7 @@ public partial class HTMLTextAreaElement
     }
 
     /// <summary>Implements <c>select()</c>.</summary>
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "The name comes from the IDL naming rules: the plain name collides with an inherited member or event.")]
-    public virtual partial void Select_()
+    public virtual partial void Select()
     {
         _selStart = 0;
         _selEnd = Value.Length;
@@ -154,7 +154,7 @@ public partial class HTMLTextAreaElement
     }
 
     /// <summary>Implements <c>autocomplete</c>.</summary>
-    public virtual partial string Autocomplete
+    protected virtual partial string AutocompleteCore
     {
         get => (GetAttribute("autocomplete") ?? string.Empty).Trim(' ', '\t', '\n', '\f', '\r').ToLowerInvariant();
         set => SetAttribute("autocomplete", value);
@@ -244,11 +244,27 @@ public partial class HTMLButtonElement
 {
     private string _customValidity = string.Empty;
 
+    /// <summary>Implements <c>command</c> (HTML §4.10.18.4 command attribute): the keyword in lower case for a built-in command, the value itself for a custom command (<c>--</c> prefix), otherwise the empty string.</summary>
+    protected virtual partial string CommandCore
+    {
+        get
+        {
+            string raw = GetAttribute("command") ?? string.Empty;
+            string lower = raw.ToLowerInvariant();
+            if (lower is "toggle-popover" or "show-popover" or "hide-popover" or "close" or "request-close" or "show-modal")
+            {
+                return lower;
+            }
+            return raw.StartsWith("--", StringComparison.Ordinal) ? raw : string.Empty;
+        }
+        set => SetAttribute("command", value);
+    }
+
     /// <summary>Implements <c>form</c>.</summary>
     public virtual partial HTMLFormElement? Form => Forms.FormOwner(this);
 
     /// <summary>Implements <c>formAction</c>: the resolved <c>formaction</c>, empty when absent.</summary>
-    public virtual partial string FormAction
+    protected virtual partial string FormActionCore
     {
         get => Reflect.GetUrl(this, "formaction");
         set => SetAttribute("formaction", value);
@@ -344,7 +360,7 @@ public partial class HTMLOutputElement
     public virtual partial HTMLFormElement? Form => Forms.FormOwner(this);
 
     /// <summary>Implements <c>defaultValue</c>.</summary>
-    public virtual partial string DefaultValue
+    protected virtual partial string DefaultValueCore
     {
         get => _defaultValueOverride ?? TextContent ?? string.Empty;
         set
@@ -362,7 +378,7 @@ public partial class HTMLOutputElement
     }
 
     /// <summary>Implements <c>value</c>: the text content; setting it enters value mode and replaces the content.</summary>
-    public virtual partial string Value
+    protected virtual partial string ValueCore
     {
         get => TextContent ?? string.Empty;
         set
@@ -441,42 +457,42 @@ public partial class HTMLMeterElement
     private double HighValue => Math.Clamp(Num("high", MaxValue), LowValue, MaxValue);
 
     /// <summary>Implements <c>value</c>: clamped to the range, 0 when absent.</summary>
-    public virtual partial double Value
+    protected virtual partial double ValueCore
     {
         get => Math.Clamp(Num("value", 0), MinValue, MaxValue);
         set => Reflect.SetDouble(this, "value", value, Limit.Any);
     }
 
     /// <summary>Implements <c>min</c>.</summary>
-    public virtual partial double Min
+    protected virtual partial double MinCore
     {
         get => MinValue;
         set => Reflect.SetDouble(this, "min", value, Limit.Any);
     }
 
     /// <summary>Implements <c>max</c>: at least <c>min</c>.</summary>
-    public virtual partial double Max
+    protected virtual partial double MaxCore
     {
         get => MaxValue;
         set => Reflect.SetDouble(this, "max", value, Limit.Any);
     }
 
     /// <summary>Implements <c>low</c>.</summary>
-    public virtual partial double Low
+    protected virtual partial double LowCore
     {
         get => LowValue;
         set => Reflect.SetDouble(this, "low", value, Limit.Any);
     }
 
     /// <summary>Implements <c>high</c>.</summary>
-    public virtual partial double High
+    protected virtual partial double HighCore
     {
         get => HighValue;
         set => Reflect.SetDouble(this, "high", value, Limit.Any);
     }
 
     /// <summary>Implements <c>optimum</c>: the midpoint when absent.</summary>
-    public virtual partial double Optimum
+    protected virtual partial double OptimumCore
     {
         get => Math.Clamp(Num("optimum", MinValue + (MaxValue - MinValue) / 2), MinValue, MaxValue);
         set => Reflect.SetDouble(this, "optimum", value, Limit.Any);
@@ -490,7 +506,7 @@ public partial class HTMLMeterElement
 public partial class HTMLProgressElement
 {
     /// <summary>Implements <c>value</c>: 0 when absent or invalid, at most <c>max</c>.</summary>
-    public virtual partial double Value
+    protected virtual partial double ValueCore
     {
         get
         {
@@ -521,14 +537,14 @@ public partial class HTMLImageElement
     private readonly record struct ImageStateSnapshot(Host.ImageState State);
 
     /// <summary>Implements <c>width</c>: the attribute when it is a valid non-negative integer, else the natural width.</summary>
-    public virtual partial uint Width
+    protected virtual partial uint WidthCore
     {
         get => Reflect.ParseInteger(GetAttribute("width")) is { } w && w >= 0 && w <= int.MaxValue ? (uint)w : NaturalWidth;
         set => Reflect.SetInteger(this, "width", value, 0, 0, int.MaxValue, Limit.Unsigned);
     }
 
     /// <summary>Implements <c>height</c>.</summary>
-    public virtual partial uint Height
+    protected virtual partial uint HeightCore
     {
         get => Reflect.ParseInteger(GetAttribute("height")) is { } h && h >= 0 && h <= int.MaxValue ? (uint)h : NaturalHeight;
         set => Reflect.SetInteger(this, "height", value, 0, 0, int.MaxValue, Limit.Unsigned);

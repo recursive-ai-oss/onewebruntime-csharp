@@ -1,0 +1,76 @@
+# Networking
+
+Fetch, `XMLHttpRequest`, `WebSocket` and `EventSource` are implemented once in C# (`OneWebRuntime.Fetch`, `OneWebRuntime.Html`) and reach the outside world only through the host's resolver (`IResourceResolver`). Nothing in the engine opens a socket. A host that does not install a resolver gets `DenyAllResolver`: every request is a network error.
+
+## What each API does
+
+| API | Spec | Notes |
+|---|---|---|
+| `Headers`, `Request`, `Response`, `fetch()` | Fetch | Guards and forbidden names, body mixin (`Text`, `Json`, `ArrayBuffer`, `Blob`, `FormData`, `Bytes`), `Clone` tees the body, `Response.Error/Redirect/Json`, redirect modes `follow`/`error`/`manual` with the 20-redirect limit, integrity metadata, `AbortSignal` cancellation. |
+| Schemes | Fetch §4 | `http(s)` through the resolver, `data:` (media type serialized the way Chrome does: parameter values lowercased, `text/plain;charset=us-ascii` when none), `blob:` through the document's blob URL store, `about:blank`. |
+| `XMLHttpRequest` | XHR | States, `open/send/abort`, upload and download `ProgressEvent`s in the standard's order, `responseType` text/json/arraybuffer/blob/document (HTML only), `overrideMimeType`, `getAllResponseHeaders`, `withCredentials`, timeout (`TimeoutMilliseconds`, see below). |
+| `WebSocket` | WebSockets | Over `IWebSocketChannel`; `binaryType`, `bufferedAmount`, close codes and reasons, `error` then `close(1006)` for a dropped connection. |
+| `EventSource` | HTML §9.2 | `EventStreamParser` (bounded: lines and events are capped at 16 MiB), reconnection through the host scheduler, `Last-Event-ID`, named events, `MessageEvent`. |
+
+All tasks queue on the event loop's networking task source. Nothing blocks the loop thread except synchronous XHR (below).
+
+## App-tier policy
+
+An application's documents are same-origin with their assets. CORS is not enforced in this tier: request `mode`, `credentials`, `cache` and `referrer` are recorded, response tainting (`basic`, `cors`, `opaque`) is set the way the standard sets it from the request, and the resolver decides what is allowed. A host that wants a policy writes it in its resolver (`NetworkResolverOptions.Allow` is the simple form).
+
+## The resolver contract
+
+`IResourceResolver.FetchAsync(ResourceRequest, CancellationToken)` and `ConnectWebSocketAsync(...)`. The shared request and response types grew compatibly; existing users (scripts, modules, styles, the embedded asset resolver, storage) are unchanged.
+
+- `ResourceRequest` carries `Method`, `Headers`, `Body` (bytes) or `BodyStream` (a request body that streams; takes precedence), `Mode`, `Credentials`, `Redirect`, `Cache`, `Keepalive`, `Referrer`, `Integrity`, `InitiatorOrigin` and the `ResourceKind` (`Fetch`, `Xhr`, `EventSource`, …).
+- `Redirect`: `follow` (default; the resolver follows and reports `FinalUrl`) or `manual` (return the redirect response unfollowed). **`fetch()`, XHR and `EventSource` send `manual` and the engine follows redirects itself**, so the redirect modes, method/body rewriting and the limit are the standard's. A resolver that follows anyway stays correct: the final URL it reports is recorded.
+- `ResourceResponse` has `Status`, `StatusText`, `Headers`, `FinalUrl` and a streaming `Body`. The engine disposes it.
+- `IWebSocketChannel` gained default members `CloseCode` (`ushort?`) and `CloseReason`; `CloseAsync(1005, …)` means "no status".
+- The default network implementation `NetworkResolver` (over `HttpClient` and `ClientWebSocket`) is opt-in: `new WebHost { Resolver = new NetworkResolver(options) }`. It keeps no cookies or cache, does not enforce CORS, decompresses gzip/deflate/brotli, and refuses what `Allow` refuses (redirect targets included).
+- Threading: the engine calls the resolver from the loop thread; its tasks may complete anywhere. Response bodies are read on pool threads and handed back through the loop (next section).
+
+## Resuming on the event loop
+
+Stream and platform-object state is touched only on the loop thread, and `WebContext.Current` and the stream microtask queue are thread-static. A task that completes while a loop task is running under the loop's `SynchronizationContext` does **not** resume its awaiters inline: they run on a thread-pool thread, `ConfigureAwait(false)` or not. Code after such an await that touches streams, events or `WebContext.Current` races or loses work (this was the cause of a hanging `Response.Clone` and a corrupted event list).
+
+The rule: after awaiting anything that can complete off the loop (a resolver call, a channel operation, a stream read), come back before touching engine state. The helpers, both on `WebContext`:
+
+- `await context.SwitchToLoopAsync()` continues inside a networking task with the context entered.
+- `await context.ReadOnLoop(reader)` reads one chunk from a `ReadableStreamDefaultReader` and continues in a loop task.
+
+Both run the continuation from the queued task itself, so the code after them is a loop task. `FetchBody.ReadAllAsync`, the XHR body reader and the EventSource read loop use `ReadOnLoop`; every resolver and channel await is followed by `SwitchToLoopAsync`.
+
+## Synchronous XHR
+
+`open(…, false)` is allowed in a window and throws `InvalidAccessError` with a timeout, `withCredentials` or a `responseType` set (as Chrome does). The call clears the current `SynchronizationContext` for its duration and blocks the loop thread on the resolver; the fetch runs with `FetchController.Synchronous`, so it never queues loop tasks. See the class remarks of `XMLHttpRequest` for the event order of a synchronous send.
+
+## Known gaps
+
+- Generated `XMLHttpRequest` has no `timeout` attribute yet (a generator collision with the `ontimeout` handler); `TimeoutMilliseconds` stands in until the generator emits it.
+- Not implemented: `Request`/`Response.textStream`, `Window.fetchLater`, XHR `send(Document)`, XML `responseXML`. `RequestInit.signal: null` cannot be told from an absent signal in C#.
+- `ProgressEvent` and `MessageEvent` live in this area and are the ones other APIs (`postMessage`, `MessageChannel`) reuse.
+
+## Tests
+
+`tests/OneWebRuntime.Tests/Net`: in-memory resolver and socket on the real `HtmlEventLoop` with a manual synchronization context and manual clock (`NetHarness`); `LoopbackTests` run the default `NetworkResolver` against an in-process `HttpListener` server (fetch, XHR, WebSocket); `NetOrderTests` compare a scripted event order with Chrome (`testdata/oracle/net-order`, see `docs/oracle-traces.md`).
+
+## WPT files runnable without the WPT server
+
+The suites for this area (`fetch/api`, `xhr`, `websockets`, `eventsource` at the pinned revision) are mostly server-backed. A scan of the window tests (not a run; the JS bindings and a WPT server resolver are not in yet) puts them in two groups:
+
+| Directory | No server handler needed | Needs a handler |
+|---|---|---|
+| `fetch/api` | 57 | 130 |
+| `xhr` | 109 | 225 |
+| `websockets` | 8 | 206 |
+| `eventsource` | 15 | 50 |
+
+The first group (listed in `tests/wpt/net-in-process.txt`) runs on the in-memory resolver as soon as the bindings exist: headers, request/response construction and consumption, `data:`/`blob:`/`about:` fetches, XHR state machines and the constructor/readyState/url checks of WebSocket and EventSource. The second group needs an in-process server that implements the handlers the tests call. By number of references the first ones to write are `message.py` (45), `redirect.py` (41), `inspect-headers.py` (29), `trickle.py` (20), `content.py` (19), the stash handlers (`stash-take`, `stash-put`, `clean-stash`; 37), `preflight.py` (15, only meaningful once CORS is enforced), `status.py` (13) and `delay.py` (13). Cookie, CORS-preflight, service-worker and `.sub.` tests belong to the website tier.
+
+## Where this differs from the standard (observed in Chrome)
+
+Recorded in `testdata/oracle/net-order/chrome.expected.json` (Chrome for Testing 156.0.8078.47, scenarios in `index.html`); `NetOrderTests` compares our event order with it event by event, and the two agree.
+
+- XHR fires `progress` for each received chunk and not again at the end of the body, so a one-chunk response gives `readystatechange(3)`, `progress`, `readystatechange(4)`, `load`, `loadend`, and an empty or 404-without-body response gives no `progress` at all. The standard fires one more `progress` before `load`.
+- `abort()` on a request that had no body also fires `abort` and `loadend` at `xhr.upload`. Network errors do not (the standard's upload-complete rule), and neither do timeouts.
+- A `data:` URL's media type is serialized with lowercased parameter values.

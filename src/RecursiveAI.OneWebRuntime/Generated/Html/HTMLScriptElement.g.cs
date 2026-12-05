@@ -19,41 +19,283 @@ public partial class HTMLScriptElement : HTMLElement
     }
 
     /// <summary>The IDL attribute <c>type</c>.</summary>
-    public virtual partial string Type { get; set; }
+    public string Type
+    {
+        get => TypeCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                TypeCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Type</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string TypeCore { get; set; }
+
+    /// <summary>The IDL attribute <c>src</c>.</summary>
+    public string Src
+    {
+        get => SrcCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                SrcCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Src</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string SrcCore { get; set; }
+    protected virtual partial string SrcCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.Src"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.Src"); }
 
     /// <summary>The IDL attribute <c>noModule</c>.</summary>
-    public virtual partial bool NoModule { get; set; }
+    public bool NoModule
+    {
+        get => NoModuleCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                NoModuleCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>NoModule</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial bool NoModuleCore { get; set; }
 
     /// <summary>The IDL attribute <c>async</c>.</summary>
-    public virtual partial bool Async { get; set; }
+    public bool Async
+    {
+        get => AsyncCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AsyncCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Async</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial bool AsyncCore { get; set; }
 
     /// <summary>The IDL attribute <c>defer</c>.</summary>
-    public virtual partial bool Defer { get; set; }
+    public bool Defer
+    {
+        get => DeferCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                DeferCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Defer</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial bool DeferCore { get; set; }
 
     /// <summary>The IDL attribute <c>blocking</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.DOMTokenList Blocking { get; }
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.DOMTokenList Blocking => global::RecursiveAI.OneWebRuntime.Html.Reflect.TokenList(this, "blocking");
 
     /// <summary>The IDL attribute <c>crossOrigin</c>.</summary>
-    public virtual partial string? CrossOrigin { get; set; }
+    public string? CrossOrigin
+    {
+        get => CrossOriginCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                CrossOriginCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>CrossOrigin</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? CrossOriginCore { get; set; }
 
     /// <summary>The IDL attribute <c>referrerPolicy</c>.</summary>
-    public virtual partial string ReferrerPolicy { get; set; }
+    public string ReferrerPolicy
+    {
+        get => ReferrerPolicyCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                ReferrerPolicyCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>ReferrerPolicy</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string ReferrerPolicyCore { get; set; }
 
     /// <summary>The IDL attribute <c>integrity</c>.</summary>
-    public virtual partial string Integrity { get; set; }
+    public string Integrity
+    {
+        get => IntegrityCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                IntegrityCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Integrity</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string IntegrityCore { get; set; }
 
     /// <summary>The IDL attribute <c>fetchPriority</c>.</summary>
-    public virtual partial string FetchPriority { get; set; }
+    public string FetchPriority
+    {
+        get => FetchPriorityCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                FetchPriorityCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>FetchPriority</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string FetchPriorityCore { get; set; }
+
+    /// <summary>The IDL attribute <c>text</c>.</summary>
+    public string Text
+    {
+        get => TextCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                TextCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Text</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string TextCore { get; set; }
+    protected virtual partial string TextCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.Text"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.Text"); }
 
     /// <summary>The IDL attribute <c>charset</c>.</summary>
-    public virtual partial string Charset { get; set; }
+    public string Charset
+    {
+        get => CharsetCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                CharsetCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Charset</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string CharsetCore { get; set; }
 
     /// <summary>The IDL attribute <c>event</c>.</summary>
-    public virtual partial string Event { get; set; }
+    public string Event
+    {
+        get => EventCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                EventCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Event</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string EventCore { get; set; }
 
     /// <summary>The IDL attribute <c>htmlFor</c>.</summary>
-    public virtual partial string HtmlFor { get; set; }
+    public string HtmlFor
+    {
+        get => HtmlForCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                HtmlForCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>HtmlFor</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string HtmlForCore { get; set; }
 
     /// <summary>The IDL operation <c>supports</c> (static).</summary>
     public static partial bool Supports(string type);

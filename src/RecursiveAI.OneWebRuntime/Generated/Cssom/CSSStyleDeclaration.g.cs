@@ -19,7 +19,25 @@ public partial class CSSStyleDeclaration : RecursiveAI.OneWebRuntime.PlatformObj
     }
 
     /// <summary>The IDL attribute <c>cssText</c>.</summary>
-    public virtual partial string CssText { get; set; }
+    public string CssText
+    {
+        get => CssTextCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                CssTextCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>CssText</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string CssTextCore { get; set; }
 
     /// <summary>The IDL attribute <c>length</c> (read-only).</summary>
     public virtual partial uint Length { get; }
@@ -37,10 +55,38 @@ public partial class CSSStyleDeclaration : RecursiveAI.OneWebRuntime.PlatformObj
     public virtual partial string GetPropertyPriority(string property);
 
     /// <summary>The IDL operation <c>setProperty</c>.</summary>
-    public virtual partial void SetProperty(string property, string value, string priority);
+    public void SetProperty(string property, string value, string priority)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            SetPropertyCore(property, value, priority);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>SetProperty</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void SetPropertyCore(string property, string value, string priority);
 
     /// <summary>The IDL operation <c>removeProperty</c>.</summary>
-    public virtual partial string RemoveProperty(string property);
+    public string RemoveProperty(string property)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            return RemovePropertyCore(property);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>RemoveProperty</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial string RemovePropertyCore(string property);
 
     /// <summary>Overload of <c>setProperty</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void SetProperty(string property, string value) => SetProperty(property, value, "");

@@ -18,7 +18,7 @@ internal static class JsonValueCodec
     internal const int MaxDepth = 512;
 
     /// <summary>Parses UTF-8 JSON text (ECMA-262 <c>JSON.parse</c> grammar). A byte order mark is not allowed.</summary>
-    /// <exception cref="Dom.WebDomException">A <c>SyntaxError</c> for invalid input, trailing content or nesting beyond <see cref="MaxDepth"/>.</exception>
+    /// <exception cref="Dom.DomException">A <c>SyntaxError</c> for invalid input, trailing content or nesting beyond <see cref="MaxDepth"/>.</exception>
     internal static object? Parse(ReadOnlySpan<byte> utf8)
     {
         try

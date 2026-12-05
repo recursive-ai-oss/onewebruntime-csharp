@@ -67,7 +67,7 @@ public static partial class CSS
     /// that <c>getComputedStyle</c> reports the initial value of a registered property no declaration sets, and later registrations of the same name fail.
     /// </summary>
     /// <param name="definition">The definition.</param>
-    /// <exception cref="WebDomException"><c>SyntaxError</c> for a bad name, syntax or initial value; <c>InvalidModificationError</c> when the name is registered.</exception>
+    /// <exception cref="DomException"><c>SyntaxError</c> for a bad name, syntax or initial value; <c>InvalidModificationError</c> when the name is registered.</exception>
     /// <exception cref="InvalidOperationException">No document is current on this thread.</exception>
     public static partial void RegisterProperty(PropertyDefinition definition)
     {
@@ -75,28 +75,28 @@ public static partial class CSS
         DomHost host = DomHost.Current ?? throw new InvalidOperationException("CSS.registerProperty needs a current document.");
         if (!definition.Name.StartsWith("--", StringComparison.Ordinal) || definition.Name.Length < 3)
         {
-            throw new WebDomException("The property name must start with two dashes.", "SyntaxError");
+            throw new DomException("The property name must start with two dashes.", "SyntaxError");
         }
 
         string syntax = definition.Syntax.Trim();
         if (syntax.Length == 0)
         {
-            throw new WebDomException("The syntax is empty.", "SyntaxError");
+            throw new DomException("The syntax is empty.", "SyntaxError");
         }
 
         if (syntax != "*" && string.IsNullOrWhiteSpace(definition.InitialValue))
         {
-            throw new WebDomException("A registered property with a syntax needs an initial value.", "SyntaxError");
+            throw new DomException("A registered property with a syntax needs an initial value.", "SyntaxError");
         }
 
         if (!IsValidSyntax(syntax))
         {
-            throw new WebDomException("The syntax is not a valid syntax definition.", "SyntaxError");
+            throw new DomException("The syntax is not a valid syntax definition.", "SyntaxError");
         }
 
         if (host.Styles.Registrations.ContainsKey(definition.Name))
         {
-            throw new WebDomException("The property is already registered.", "InvalidModificationError");
+            throw new DomException("The property is already registered.", "InvalidModificationError");
         }
 
         host.Styles.Registrations[definition.Name] = definition;
