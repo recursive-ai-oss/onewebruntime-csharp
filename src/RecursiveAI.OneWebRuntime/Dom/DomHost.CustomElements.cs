@@ -25,7 +25,14 @@ internal sealed partial class DomHost : IDomBridge
         _loop = loop;
         _scriptStackIsEmpty = scriptStackIsEmpty;
         _ = Styles;
+        if (Seams.ImageDecoder is { } decoder && Images is null)
+        {
+            Images = new Html.ImageHost(this, decoder);
+        }
     }
+
+    /// <summary>The loading of the document's <c>img</c> elements; null when the host has no image decoder.</summary>
+    internal Html.ImageHost? Images { get; private set; }
 
     /// <summary>The document's event loop, or null when it has none.</summary>
     internal HtmlEventLoop? Loop => _loop;

@@ -55,8 +55,7 @@ bound too; see `typed-om.md`.
 - `HTMLCanvasElement.width`/`height` reflect their attributes (default 300x150). `getContext` is absent: a canvas has no drawing surface yet, so
   script that feature-detects it sees what a browser without canvas sees.
 - Not supported on purpose, feature-detectable: `document.startViewTransition`, `Highlight` and `CSS.highlights`.
-- `HTMLImageElement` has no loading pipeline by default (`IImageSource` reports nothing loaded), so `load`/`error` do not fire for `img`;
-  reftests that wait on `img.onload` never finish until a host supplies one.
+- `HTMLImageElement` loads images when the host sets `WebHost.ImageDecoder`; see `images.md`. Without a decoder `IImageSource` answers and `load`/`error` do not fire.
 
 ## Tests and Chrome comparison
 

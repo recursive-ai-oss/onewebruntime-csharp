@@ -1,0 +1,157 @@
+using System;
+using System.Linq;
+using System.Threading.Tasks;
+using OneRender.Image;
+using Xunit;
+
+namespace RecursiveAI.OneWebRuntime.Headless.Tests;
+
+// HTML §4.8.3 (the img element), §4.8.4.3 (update the image data, srcset, sizes, picture) on the real event loop and the OneRender decoder.
+public sealed class ImageTests
+{
+    private static byte[] Png(int w, int h)
+    {
+        byte[] px = new byte[w * h * 4];
+        for (int i = 0; i < px.Length; i += 4)
+        {
+            px[i] = 200;
+            px[i + 1] = 30;
+            px[i + 2] = 30;
+            px[i + 3] = 255;
+        }
+
+        return new RgbaImage(w, h, px).ToPng();
+    }
+
+    private static MapResolver Files() => new MapResolver()
+        .AddBytes("/a.png", Png(4, 2), "image/png")
+        .AddBytes("/b.png", Png(8, 4), "image/png")
+        .AddBytes("/c.png", Png(16, 8), "image/png")
+        .AddBytes("/bad.png", [1, 2, 3, 4, 5], "image/png");
+
+    private static string Log(HeadlessPage page) => string.Join(",", page.Console.Select(m => m.Text));
+
+    private static HeadlessPage Open(MapResolver files, string html, double dpr = 1, int width = 800)
+    {
+        files.Add("/index.html", html);
+        return HeadlessPage.Load(new Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = files, DevicePixelRatio = dpr, Width = width });
+    }
+
+    [Fact]
+    public void A_loaded_image_fires_load_before_the_window_load_and_reports_its_size()
+    {
+        const string html = "<img id=i src=a.png onload=\"console.log('img', this.complete, this.naturalWidth, this.naturalHeight, this.currentSrc)\">" +
+            "<script>window.onload = () => console.log('window', document.getElementById('i').complete)</script>";
+        using HeadlessPage page = Open(Files(), html);
+        Assert.Equal("img true 4 2 https://headless.test/a.png,window true", Log(page));
+    }
+
+    [Fact]
+    public void The_window_load_comes_after_every_image_event()
+    {
+        const string html = "<img src=a.png onload=\"console.log('a')\"><img src=b.png onload=\"console.log('b')\"><img src=missing.png onerror=\"console.log('m')\">" +
+            "<script>window.onload = () => console.log('window'); document.addEventListener('DOMContentLoaded', () => console.log('dcl'))</script>";
+        using HeadlessPage page = Open(Files(), html);
+        string[] log = Log(page).Split(',');
+        Assert.Equal("window", log[^1]);
+        Assert.Equal(["a", "b", "dcl", "m"], log[..^1].OrderBy(x => x).ToArray());
+    }
+
+    [Fact]
+    public void A_missing_or_undecodable_image_fires_error_and_is_complete_with_no_size()
+    {
+        const string html = "<img id=m src=missing.png onerror=\"console.log('m', this.complete, this.naturalWidth)\">" +
+            "<img id=b src=bad.png onerror=\"console.log('b', this.complete, this.naturalWidth)\" onload=\"console.log('wrong')\">";
+        using HeadlessPage page = Open(Files(), html);
+        Assert.Equal("m true 0,b true 0", Log(page));
+    }
+
+    [Fact]
+    public void An_empty_src_fires_error_and_an_absent_one_nothing()
+    {
+        const string html = "<img src=\"\" onerror=\"console.log('empty', this.complete)\"><img onerror=\"console.log('none')\" onload=\"console.log('none-load')\"><script>console.log(document.images[1].complete)</script>";
+        using HeadlessPage page = Open(Files(), html);
+        Assert.Equal("true,empty true", Log(page));
+    }
+
+    [Fact]
+    public void A_scripted_image_loads_when_src_is_set_and_complete_is_false_until_then()
+    {
+        const string html = "<script>var i = new Image(); i.onload = () => console.log('load', i.width, i.height, i.naturalWidth);" +
+            "i.src = 'b.png'; console.log('after set', i.complete, i.naturalWidth); Promise.resolve().then(() => console.log('micro', i.complete));</script>";
+        using HeadlessPage page = Open(Files(), html);
+        Assert.Equal("after set false 0,micro false,load 8 4 8", Log(page));
+    }
+
+    [Fact]
+    public void Setting_src_again_replaces_the_image_and_the_old_request_never_fires()
+    {
+        const string html = "<img id=i src=a.png onload=\"console.log('load', this.currentSrc.split('/').pop())\" onerror=\"console.log('error')\">" +
+            "<script>document.getElementById('i').src = 'b.png';</script>";
+        using HeadlessPage page = Open(Files(), html);
+        Assert.Equal("load b.png", Log(page));
+    }
+
+    [Fact]
+    public void Srcset_with_pixel_densities_picks_the_one_matching_the_device()
+    {
+        const string html = "<img id=i srcset=\"a.png 1x, b.png 2x, c.png 4x\" onload=\"console.log(this.currentSrc.split('/').pop(), this.naturalWidth)\">";
+        using HeadlessPage one = Open(Files(), html);
+        Assert.Equal("a.png 4", Log(one));
+        using HeadlessPage two = Open(Files(), html, dpr: 2);
+        Assert.Equal("b.png 4", Log(two)); // 8 px wide at 2x is 4 CSS px
+        using HeadlessPage three = Open(Files(), html, dpr: 3);
+        Assert.Equal("c.png 4", Log(three));
+    }
+
+    [Fact]
+    public void Srcset_with_widths_and_sizes_picks_by_the_slot_the_image_fills()
+    {
+        const string html = "<img srcset=\"a.png 400w, b.png 800w, c.png 1600w\" sizes=\"(min-width: 700px) 800px, 400px\" onload=\"console.log(this.currentSrc.split('/').pop(), this.naturalWidth)\">";
+        using HeadlessPage wide = Open(Files(), html, width: 900);
+        Assert.Equal("b.png 8", Log(wide));
+        using HeadlessPage narrow = Open(Files(), html, width: 500);
+        Assert.Equal("a.png 4", Log(narrow));
+    }
+
+    [Fact]
+    public void A_picture_takes_the_first_source_whose_media_and_type_fit()
+    {
+        const string html = "<picture><source media=\"(min-width: 1000px)\" srcset=c.png><source type=\"image/unknown\" srcset=b.png><source media=\"(min-width: 600px)\" srcset=\"b.png\"><img src=a.png onload=\"console.log(this.currentSrc.split('/').pop())\"></picture>";
+        using HeadlessPage mid = Open(Files(), html, width: 800);
+        Assert.Equal("b.png", Log(mid));
+        using HeadlessPage small = Open(Files(), html, width: 300);
+        Assert.Equal("a.png", Log(small));
+    }
+
+    [Fact]
+    public void Decode_resolves_for_a_loaded_image_and_rejects_for_a_broken_one()
+    {
+        const string html = "<img id=g src=a.png><img id=x src=bad.png><script>" +
+            "document.getElementById('g').decode().then(() => console.log('ok'), e => console.log('g', e.name));" +
+            "document.getElementById('x').decode().then(() => console.log('wrong'), e => console.log('x', e.name));</script>";
+        using HeadlessPage page = Open(Files(), html);
+        Assert.Equal("ok,x EncodingError", Log(page));
+    }
+
+    [Fact]
+    public void A_lazy_image_far_below_the_viewport_stays_unloaded_and_one_in_view_loads()
+    {
+        const string html = "<img id=near loading=lazy src=a.png width=10 height=10 onload=\"console.log('near')\">" +
+            "<div style=\"height: 5000px\"></div><img id=far loading=lazy src=b.png width=10 height=10 onload=\"console.log('far')\">" +
+            "<script>window.onload = () => { console.log('window', document.getElementById('far').complete); setTimeout(() => window.scrollTo(0, 4500), 100); };</script>";
+        using HeadlessPage page = Open(Files(), html);
+        page.AdvanceTime(500);
+        page.RunUntilIdle();
+        // A lazy image does not delay the load event: window load comes first, then the image near the viewport loads at the next rendering update.
+        Assert.Equal("window false,near,far", Log(page));
+    }
+
+    [Fact]
+    public void Images_do_not_load_when_the_page_opts_out()
+    {
+        MapResolver files = Files().Add("/index.html", "<img src=a.png onload=\"console.log('load')\"><script>console.log(document.images[0].complete)</script>");
+        using HeadlessPage page = HeadlessPage.Load(new Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = files, LoadImages = false });
+        Assert.Equal("false", Log(page));
+    }
+}

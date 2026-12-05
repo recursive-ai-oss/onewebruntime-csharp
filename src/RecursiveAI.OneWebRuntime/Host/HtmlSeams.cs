@@ -51,6 +51,27 @@ public interface IImageSource
     Task Decode(HTMLImageElement image, CancellationToken cancellationToken);
 }
 
+/// <summary>What a decoder reports about an image it accepted.</summary>
+/// <param name="Width">The intrinsic width in CSS pixels, 0 when the image has none (an SVG with no width).</param>
+/// <param name="Height">The intrinsic height in CSS pixels, 0 when the image has none.</param>
+public readonly record struct DecodedImage(uint Width, uint Height);
+
+/// <summary>
+/// Decodes fetched image bytes. The engine fetches an <c>img</c> element's resource through <see cref="WebHost.Resolver"/> and hands the bytes
+/// here; whether they are a decodable image decides between the <c>load</c> and <c>error</c> events (HTML §4.8.4.3, "update the image data").
+/// A host without a decoder keeps the behaviour of <see cref="IImageSource"/>: no image is ever loaded.
+/// </summary>
+/// <remarks>Called on the event-loop thread, once per fetched resource. Implementations should reject, not throw, on malformed input.</remarks>
+public interface IImageDecoder
+{
+    /// <summary>Decodes an image.</summary>
+    /// <param name="url">The final URL the bytes came from.</param>
+    /// <param name="bytes">The response body, at most 64 MiB.</param>
+    /// <param name="image">Its intrinsic size.</param>
+    /// <returns>False when the bytes are not an image the decoder supports.</returns>
+    bool TryDecode(Uri url, ReadOnlyMemory<byte> bytes, out DecodedImage image);
+}
+
 internal sealed class NoImages : IImageSource
 {
     public static readonly NoImages Instance = new();
