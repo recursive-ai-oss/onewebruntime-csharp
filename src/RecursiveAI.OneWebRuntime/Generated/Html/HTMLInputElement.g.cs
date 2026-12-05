@@ -124,7 +124,7 @@ public partial class HTMLInputElement : HTMLElement
 
     /// <summary>The IDL attribute <c>size</c>.</summary>
     public virtual partial uint Size { get; set; }
-    public virtual partial uint Size { get => (uint)global::RecursiveAI.OneWebRuntime.Html.Reflect.GetInteger(this, "size", 0L, 0L, 2147483647L, global::RecursiveAI.OneWebRuntime.Html.Limit.Unsigned); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetInteger(this, "size", value, 0L, 0L, 2147483647L, global::RecursiveAI.OneWebRuntime.Html.Limit.Unsigned); }
+    public virtual partial uint Size { get => (uint)global::RecursiveAI.OneWebRuntime.Html.Reflect.GetInteger(this, "size", 20L, 0L, 2147483647L, global::RecursiveAI.OneWebRuntime.Html.Limit.PositiveWithFallback); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetInteger(this, "size", value, 20L, 0L, 2147483647L, global::RecursiveAI.OneWebRuntime.Html.Limit.PositiveWithFallback); }
 
     /// <summary>The IDL attribute <c>src</c>.</summary>
     public virtual partial string Src { get; set; }

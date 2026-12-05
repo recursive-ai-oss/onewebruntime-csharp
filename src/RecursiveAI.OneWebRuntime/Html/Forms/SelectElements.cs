@@ -14,6 +14,7 @@ namespace RecursiveAI.OneWebRuntime.Html;
 public partial class HTMLSelectElement
 {
     private string _customValidity = string.Empty;
+    private bool _needsNormalize = true;
     private HTMLOptionsCollection? _options;
     private HTMLCollection? _selectedOptions;
 
@@ -57,6 +58,11 @@ public partial class HTMLSelectElement
     /// <summary>HTML §4.10.7 "selectedness setting algorithm": keeps one option selected in a drop-down and one at most.</summary>
     internal void NormalizeSelectedness()
     {
+        if (!_needsNormalize)
+        {
+            return;
+        }
+        _needsNormalize = false;
         if (HasAttribute("multiple") || DisplaySize != 1)
         {
             return;
@@ -90,6 +96,9 @@ public partial class HTMLSelectElement
             }
         }
     }
+
+    /// <summary>Called when options came or went or an attribute that decides the selectedness setting algorithm changed: it runs again at the next read.</summary>
+    internal void SelectednessChanged() => _needsNormalize = true;
 
     /// <summary>Implements <c>type</c>: <c>select-one</c> or <c>select-multiple</c>.</summary>
     public virtual partial string Type => HasAttribute("multiple") ? "select-multiple" : "select-one";
@@ -350,6 +359,7 @@ public partial class HTMLSelectElement
             o.SelectednessOverride = null;
             o.DirtySelectedness = false;
         }
+        _needsNormalize = true;
         NormalizeSelectedness();
     }
 
@@ -452,6 +462,7 @@ public partial class HTMLOptionElement
                         }
                     }
                 }
+                s.SelectednessChanged();
                 s.NormalizeSelectedness();
             }
         }

@@ -243,6 +243,12 @@ internal sealed class HtmlHooks(DomHost owner) : MutationHooks
                     }
                 }
                 break;
+            case "selected" when element.LocalName == "option" && owner.TryGetObject(element, out var oo) && oo is HTMLOptionElement option:
+                option.OwnerSelect?.SelectednessChanged();
+                break;
+            case "multiple" or "size" when element.LocalName == "select" && owner.TryGetObject(element, out var so) && so is HTMLSelectElement select:
+                select.SelectednessChanged();
+                break;
             case "checked" when element.LocalName == "input" && owner.TryGetObject(element, out var io) && io is HTMLInputElement input:
                 input.CheckedAttributeChanged(value is not null, ScriptWriteDepth > 0);
                 break;
@@ -270,8 +276,20 @@ internal sealed class HtmlHooks(DomHost owner) : MutationHooks
         }
     }
 
+    public override void InsertionSteps(MutableNode inserted)
+    {
+        if (inserted.Kind == NodeKind.Element && inserted.Namespace == ElementNamespace.Html && inserted.LocalName is "option" or "optgroup" or "select" && owner.TryGetObject(inserted, out var o))
+        {
+            (o as HTMLSelectElement ?? (o as HTMLOptionElement)?.OwnerSelect ?? (o as HTMLOptGroupElement)?.ParentNode as HTMLSelectElement)?.SelectednessChanged();
+        }
+    }
+
     public override void RemovingSteps(MutableNode removed, MutableNode oldParent)
     {
+        if (!oldParent.IsNull && removed.Kind == NodeKind.Element && removed.LocalName is "option" or "optgroup" && owner.TryGetObject(oldParent, out var parent))
+        {
+            (parent as HTMLSelectElement ?? (parent as HTMLOptGroupElement)?.ParentNode as HTMLSelectElement)?.SelectednessChanged();
+        }
         // HTML §6.12.? and §4.11.4 removing steps: a showing popover hides without events; a modal dialog leaves the top layer.
         if (removed.Kind == NodeKind.Element && owner.TryGetObject(removed, out var o) && o is HTMLElement { IsPopoverShowing: true } p)
         {

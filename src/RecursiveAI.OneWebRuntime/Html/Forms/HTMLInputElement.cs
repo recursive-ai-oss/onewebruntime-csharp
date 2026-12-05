@@ -20,7 +20,7 @@ public partial class HTMLInputElement
     private bool _dirtyChecked;
     private bool _indeterminate;
     private string _customValidity = string.Empty;
-    private int _selStart, _selEnd;
+    private int _selStart = -1, _selEnd = -1;
     private string _selDir = "none";
 
     private string TypeKeyword
@@ -183,7 +183,20 @@ public partial class HTMLInputElement
             }
             return;
         }
-        _checkedOverride = nowPresent;
+        // OneHtml's activation toggles the attribute from what it sees. A checkbox flips; a radio is set or unset.
+        if (TypeKeyword == "checkbox")
+        {
+            bool prior = _checkedOverride ?? !nowPresent;
+            _checkedOverride = !prior;
+        }
+        else
+        {
+            _checkedOverride = nowPresent;
+            if (nowPresent && TypeKeyword == "radio")
+            {
+                UncheckGroupPeers();
+            }
+        }
         _dirtyChecked = true;
     }
 
@@ -415,28 +428,33 @@ public partial class HTMLInputElement
 
     // ---- selection (HTML §4.10.5.? "text entry cursor position") ----
 
+    // Before anything sets it, the cursor sits at the end of the value.
+    private int SelStart => _selStart < 0 ? ValueLength : _selStart;
+
+    private int SelEnd => _selEnd < 0 ? ValueLength : _selEnd;
+
     private bool SelectionApplies => InputTypes.SupportsSelection(TypeKeyword);
 
     /// <summary>Implements <c>selectionStart</c>: null when the type has no selection.</summary>
     public virtual partial uint? SelectionStart
     {
-        get => SelectionApplies ? (uint)Math.Min(_selStart, ValueLength) : null;
+        get => SelectionApplies ? (uint)Math.Min(SelStart, ValueLength) : null;
         set
         {
             RequireSelection();
             uint v = value ?? 0;
-            SelectionRange(v, Math.Max(v, (uint)_selEnd), _selDir);
+            SelectionRange(v, Math.Max(v, (uint)SelEnd), _selDir);
         }
     }
 
     /// <summary>Implements <c>selectionEnd</c>.</summary>
     public virtual partial uint? SelectionEnd
     {
-        get => SelectionApplies ? (uint)Math.Min(_selEnd, ValueLength) : null;
+        get => SelectionApplies ? (uint)Math.Min(SelEnd, ValueLength) : null;
         set
         {
             RequireSelection();
-            SelectionRange((uint)_selStart, value ?? 0, _selDir);
+            SelectionRange((uint)SelStart, value ?? 0, _selDir);
         }
     }
 
@@ -447,7 +465,7 @@ public partial class HTMLInputElement
         set
         {
             RequireSelection();
-            SelectionRange((uint)_selStart, (uint)_selEnd, value ?? "none");
+            SelectionRange((uint)SelStart, (uint)SelEnd, value ?? "none");
         }
     }
 
@@ -481,7 +499,7 @@ public partial class HTMLInputElement
     public virtual partial void SetRangeText(string replacement)
     {
         RequireSelection();
-        SetRangeTextCore(replacement, (uint)_selStart, (uint)_selEnd, SelectionMode.Preserve);
+        SetRangeTextCore(replacement, (uint)SelStart, (uint)SelEnd, SelectionMode.Preserve);
     }
 
     /// <summary>Implements <c>setRangeText(replacement, start, end, selectionMode)</c>.</summary>
@@ -501,7 +519,7 @@ public partial class HTMLInputElement
         }
         string value = RawValue(TypeKeyword);
         int s = (int)Math.Min(start, (uint)value.Length), e = (int)Math.Min(end, (uint)value.Length);
-        int oldStart = _selStart, oldEnd = _selEnd;
+        int oldStart = SelStart, oldEnd = SelEnd;
         string updated = string.Concat(value.AsSpan(0, s), replacement, value.AsSpan(e));
         SetValueCore(TypeKeyword, updated);
         int newEnd = s + replacement.Length;
@@ -724,7 +742,7 @@ public partial class HTMLInputElement
         _value = string.Empty;
         _checkedOverride = null;
         _dirtyChecked = false;
-        _selStart = _selEnd = ValueLength;
+        _selStart = _selEnd = -1;
         _selDir = "none";
     }
 

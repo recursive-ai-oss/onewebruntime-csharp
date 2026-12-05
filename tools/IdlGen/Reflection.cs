@@ -71,6 +71,13 @@ internal static class Reflection
             [("off", "none"), ("on", "sentences")]),
     };
 
+    /// <summary>Attributes whose limit is stated in the specification's prose rather than in the IDL: key, reflection kind, default.</summary>
+    internal static readonly Dictionary<string, (string Kind, string Default)> ProseRules = new(StringComparer.Ordinal)
+    {
+        // HTML §4.10.5.? : size is limited to only non-negative numbers greater than zero with fallback.
+        ["HTMLInputElement.size"] = ("ReflectPositiveWithFallback", "20"),
+    };
+
     private static Enumerated ReferrerPolicy() =>
         new("referrerpolicy", ["", "no-referrer", "no-referrer-when-downgrade", "same-origin", "origin", "strict-origin", "origin-when-cross-origin", "strict-origin-when-cross-origin", "unsafe-url"], "", "");
 
@@ -119,9 +126,15 @@ internal static class Reflection
         {
             return null;
         }
+        string? prose = null;
+        if (ProseRules.TryGetValue(iface + "." + a.Name, out var rule))
+        {
+            reflect = new IdlExtAttr(rule.Kind, ExtAttrForm.NoArgs, [], []);
+            prose = rule.Default;
+        }
         string content = reflect.Value ?? a.Name.ToLowerInvariant();
         string q = Quote(content);
-        string? deflt = a.GetExtAttr("ReflectDefault")?.Value;
+        string? deflt = prose ?? a.GetExtAttr("ReflectDefault")?.Value;
         var range = a.GetExtAttr("ReflectRange");
         bool nonNeg = reflect.Name == "ReflectNonNegative";
         bool positive = reflect.Name == "ReflectPositive";
