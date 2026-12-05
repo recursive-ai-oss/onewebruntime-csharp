@@ -155,7 +155,17 @@ internal sealed class LiveHtmlCollection : HTMLCollection
             return new(root, false, static _ => true);
         }
         string lower = qualifiedName.ToLowerInvariantAscii();
-        return new(root, false, n => n.Namespace == ElementNamespace.Html ? n.LocalName == lower : n.LocalName == qualifiedName);
+        bool xml = root.Doc.IsXmlDocument;
+        return new(root, false, n => (!xml && n.Namespace == ElementNamespace.Html ? lower : qualifiedName) == n.QualifiedName);
+    }
+
+    /// <summary>DOM §4.9 getElementsByTagNameNS: <c>*</c> matches any namespace or any local name; no namespace is the empty string.</summary>
+    internal static LiveHtmlCollection ForTagNameNS(Node root, string? @namespace, string localName)
+    {
+        string? ns = string.IsNullOrEmpty(@namespace) ? null : @namespace;
+        bool anyNs = ns == "*";
+        bool anyLocal = localName == "*";
+        return new(root, false, n => (anyNs || n.NamespaceUri == ns) && (anyLocal || n.LocalName == localName));
     }
 
     internal static LiveHtmlCollection ForClassName(Node root, string classNames)
@@ -554,190 +564,5 @@ internal sealed class DomStringMapImpl : DOMStringMap
             }
         }
         return sb.ToString();
-    }
-}
-
-/// <summary>
-/// An <c>Attr</c> (DOM §4.9.2) of an element. The mutable layer stores attributes as name/value pairs, so the attr object is a view
-/// the element caches: one per attribute for as long as the element lives, reading and writing through to the element. It is a
-/// <c>Node</c> by interface only: it has no place in a tree.
-/// </summary>
-internal sealed class AttrImpl : Attr
-{
-    private readonly AttributeNamespace _ns;
-    private readonly Element _owner;
-    private string? _detachedValue;
-
-    internal AttrImpl(Element owner, AttributeNamespace ns, string localName)
-    {
-        _owner = owner;
-        _ns = ns;
-        LocalNameValue = localName;
-    }
-
-    private string LocalNameValue { get; }
-
-    internal static string? NamespaceOf(AttributeNamespace ns) => ns switch
-    {
-        AttributeNamespace.XLink => "http://www.w3.org/1999/xlink",
-        AttributeNamespace.Xml => "http://www.w3.org/XML/1998/namespace",
-        AttributeNamespace.Xmlns => "http://www.w3.org/2000/xmlns/",
-        _ => null,
-    };
-
-    /// <summary>Implements <c>nodeType</c>.</summary>
-    public override ushort NodeType => AttributeNode;
-
-    /// <summary>Implements <c>nodeName</c>.</summary>
-    public override string NodeName => Name;
-
-    /// <summary>Implements <c>nodeValue</c>.</summary>
-    protected override string? NodeValueCore
-    {
-        get => Value;
-        set => Value = value ?? string.Empty;
-    }
-
-    /// <summary>Implements <c>textContent</c>.</summary>
-    protected override string? TextContentCore
-    {
-        get => Value;
-        set => Value = value ?? string.Empty;
-    }
-
-    /// <summary>Implements <c>localName</c>.</summary>
-    public override string LocalName => LocalNameValue;
-
-    /// <summary>Implements <c>name</c>: the qualified name.</summary>
-    public override string Name => Element.QualifiedName(new MutableAttr(_ns, LocalNameValue, string.Empty));
-
-    /// <summary>Implements <c>namespaceURI</c>.</summary>
-    public override string? NamespaceURI => NamespaceOf(_ns);
-
-    /// <summary>Implements <c>prefix</c>.</summary>
-    public override string? Prefix => _ns switch
-    {
-        AttributeNamespace.XLink => "xlink",
-        AttributeNamespace.Xml => "xml",
-        AttributeNamespace.Xmlns => LocalNameValue == "xmlns" ? null : "xmlns",
-        _ => null,
-    };
-
-    /// <summary>Implements <c>ownerElement</c>: null once the attribute was removed.</summary>
-    public override Element? OwnerElement => Present ? _owner : null;
-
-    /// <summary>Implements <c>specified</c>: always true.</summary>
-    public override bool Specified => true;
-
-    private bool Present
-    {
-        get
-        {
-            foreach (var a in _owner.MNode.Attributes)
-            {
-                if (a.Namespace == _ns && a.LocalName == LocalNameValue)
-                {
-                    return true;
-                }
-            }
-            return false;
-        }
-    }
-
-    /// <summary>Implements <c>value</c>. Setting a removed attribute's value keeps it on the attr only.</summary>
-    protected override string ValueCore
-    {
-        get
-        {
-            foreach (var a in _owner.MNode.Attributes)
-            {
-                if (a.Namespace == _ns && a.LocalName == LocalNameValue)
-                {
-                    return a.Value;
-                }
-            }
-            return _detachedValue ?? string.Empty;
-        }
-        set
-        {
-            ArgumentNullException.ThrowIfNull(value);
-            if (Present)
-            {
-                Run(() => _owner.MNode.SetAttribute(_ns, LocalNameValue, value));
-            }
-            else
-            {
-                _detachedValue = value;
-            }
-        }
-    }
-
-    internal void Detach(string lastValue) => _detachedValue = lastValue;
-}
-
-/// <summary><c>Element.attributes</c> (DOM §4.9.1): a live <c>NamedNodeMap</c> over the element's attributes.</summary>
-internal sealed class AttributeMap : NamedNodeMap
-{
-    internal override Html.CustomElementsHost? ReactionHost => _element.ReactionHost;
-
-    private readonly Element _element;
-
-    internal AttributeMap(Element element) => _element = element;
-
-    /// <summary>The supported property names (DOM §4.2.10.2 for <c>NamedNodeMap</c>): the qualified names of the attributes, without duplicates.</summary>
-    public override IReadOnlyList<string> SupportedPropertyNames
-    {
-        get
-        {
-            var names = new List<string>();
-            foreach (var a in _element.MNode.Attributes)
-            {
-                string qualified = _element.AttrFor(a.Namespace, a.LocalName).Name;
-                if (!names.Contains(qualified))
-                {
-                    names.Add(qualified);
-                }
-            }
-
-            return names;
-        }
-    }
-
-    /// <summary>Implements <c>length</c>.</summary>
-    public override uint Length => (uint)_element.MNode.Attributes.Count;
-
-    /// <summary>Implements <c>item(index)</c>: null past the end.</summary>
-    public override Attr? Item(uint index)
-    {
-        var attrs = _element.MNode.Attributes;
-        if (index >= (uint)attrs.Count)
-        {
-            return null;
-        }
-        var a = attrs[(int)index];
-        return _element.AttrFor(a.Namespace, a.LocalName);
-    }
-
-    /// <summary>Implements <c>getNamedItem(qualifiedName)</c>.</summary>
-    public override Attr? GetNamedItem(string qualifiedName) => _element.GetAttributeNode(qualifiedName);
-
-    /// <summary>Implements <c>getNamedItemNS(namespace, localName)</c>.</summary>
-    public override Attr? GetNamedItemNS(string? @namespace, string localName) => _element.GetAttributeNodeNS(@namespace, localName);
-
-    /// <summary>Implements <c>removeNamedItem(qualifiedName)</c>.</summary>
-    /// <exception cref="DomException"><c>NotFoundError</c> when there is no such attribute.</exception>
-    protected override Attr RemoveNamedItemCore(string qualifiedName)
-    {
-        var attr = (AttrImpl?)_element.GetAttributeNode(qualifiedName) ?? throw new DomException("No attribute '" + qualifiedName + "'.", "NotFoundError");
-        attr.Detach(attr.Value);
-        _element.RemoveAttribute(qualifiedName);
-        return attr;
-    }
-
-    /// <summary>Implements <c>removeNamedItemNS(namespace, localName)</c>.</summary>
-    protected override Attr RemoveNamedItemNSCore(string? @namespace, string localName)
-    {
-        var attr = (AttrImpl?)_element.GetAttributeNodeNS(@namespace, localName) ?? throw new DomException("No attribute '" + localName + "'.", "NotFoundError");
-        return RemoveNamedItem(attr.Name);
     }
 }
