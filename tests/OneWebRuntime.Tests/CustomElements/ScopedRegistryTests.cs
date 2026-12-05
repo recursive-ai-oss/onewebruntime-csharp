@@ -5,18 +5,24 @@ namespace RecursiveAI.OneWebRuntime.Tests;
 /// <summary>Scoped custom element registries (HTML 4.13.4), <c>ElementInternals.shadowRoot</c> and <c>adoptedCallback</c> across documents, from script.</summary>
 public sealed class ScopedRegistryTests : System.IDisposable
 {
-    private System.IDisposable? _current;
+    private System.IDisposable[] _scopes = [];
 
     // Platform constructors (new CustomElementRegistry()) read the ambient context; a real page's tasks set it, a bare world sets it here
     // and the test class gives it back so no other test on the thread sees it.
     private ScriptWorld World(string html)
     {
         var world = new ScriptWorld(html);
-        _current = world.Context.MakeCurrent();
+        _scopes = [world.Context.MakeCurrent(), world.Context.Dom!.MakeCurrent()];
         return world;
     }
 
-    public void Dispose() => _current?.Dispose();
+    public void Dispose()
+    {
+        for (int i = _scopes.Length - 1; i >= 0; i--)
+        {
+            _scopes[i].Dispose();
+        }
+    }
 
     [Fact]
     public void A_scoped_registry_upgrades_elements_of_its_shadow_root_only()
@@ -127,5 +133,20 @@ public sealed class ScopedRegistryTests : System.IDisposable
             """);
         Assert.Empty(w.Dom.Reported);
         Assert.Equal(["adopted true true", "true|true"], w.Log);
+    }
+}
+
+/// <summary>DOM <c>createDocument</c> adopts the doctype it is given and keeps its object.</summary>
+public sealed class CreateDocumentDoctypeTests
+{
+    [Fact]
+    public void The_doctype_object_moves_into_the_new_document()
+    {
+        var w = new ScriptWorld("<div></div>");
+        Assert.Equal("true|true|true", w.Eval("""
+            const dt = document.implementation.createDocumentType('foo', 'a', 'b');
+            const d = document.implementation.createDocument(null, null, dt);
+            [d.doctype === dt, dt.ownerDocument === d, d.childNodes.length === 1].join('|')
+            """));
     }
 }

@@ -14,7 +14,7 @@ have=""; [ -f "$dest/.complete" ] && have=$(cat "$dest/.complete")
 missing=$(comm -23 <(printf '%s\n' "$wanted") <(printf '%s\n' "$have" | sort -u) | grep . || true)
 if [ -z "$missing" ]; then echo "$dest"; exit 0; fi
 all=$(printf '%s\n%s\n' "$wanted" "$have" | grep . | sort -u)
-patterns=('*/LICENSE.md' '*/resources' '*/common' '*/interfaces')
+patterns=('*/LICENSE.md' '*/resources' '*/common' '*/interfaces' '*/dom/common.js')
 while read -r d; do patterns+=("*/$d"); done <<< "$all"
 part="$dest.partial"
 rm -rf -- "$part"; mkdir -p "$part"

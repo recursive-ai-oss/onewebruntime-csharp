@@ -320,8 +320,23 @@ public partial class DOMImplementation
         ArgumentNullException.ThrowIfNull(qualifiedName);
         return Node.Run(() =>
         {
-            var document = MutableDocument.ImplementationCreateDocument(@namespace, qualifiedName, doctype is null ? default : doctype.MNode);
-            return (XMLDocument)_owner.Ctx.CreateSibling(document, XMLDocument.NewXMLDocument()).DocumentObject;
+            var oldDoctype = doctype is null ? default : doctype.MNode;
+            var document = MutableDocument.ImplementationCreateDocument(@namespace, qualifiedName, oldDoctype);
+            var sibling = _owner.Ctx.CreateSibling(document, XMLDocument.NewXMLDocument());
+            if (doctype is not null)
+            {
+                // DOM createDocument step 3: the doctype is adopted by the new document; its object follows it.
+                for (var child = document.Root.FirstChild; !child.IsNull; child = child.NextSibling)
+                {
+                    if (child.Kind == NodeKind.DocumentType)
+                    {
+                        sibling.MoveObjectFrom(_owner.Ctx, oldDoctype, child);
+                        break;
+                    }
+                }
+            }
+
+            return (XMLDocument)sibling.DocumentObject;
         });
     }
 
