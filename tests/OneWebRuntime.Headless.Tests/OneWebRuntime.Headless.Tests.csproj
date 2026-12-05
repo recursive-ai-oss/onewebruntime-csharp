@@ -10,6 +10,9 @@
     <PackageReference Include="xunit.v3" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="../../testdata/wpt-resources/*.js" LogicalName="wpt/%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.Headless/RecursiveAI.OneWebRuntime.Headless.csproj" />
   </ItemGroup>
 </Project>
