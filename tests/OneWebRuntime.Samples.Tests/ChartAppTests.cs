@@ -104,6 +104,36 @@ public sealed class ChartAppTests
     }
 
     [Fact]
+    public void The_window_paints_the_charts_canvas_bitmaps_into_a_capture()
+    {
+        using var app = Start();
+        app.WaitIdle();
+        // The window draws canvas bitmaps itself (through the runtime's image source), so a plain capture shows the charts.
+        OneApp.CapturedFrame frame = app.Capture();
+        foreach (var canvas in app.Web.Document.QuerySelectorAll("canvas").Items().Take(2).Cast<RecursiveAI.OneWebRuntime.Dom.Element>())
+        {
+            var r = canvas.GetBoundingClientRect();
+            int x0 = (int)r.Left, y0 = (int)r.Top, x1 = Math.Min(frame.Width, (int)r.Right), y1 = Math.Min(frame.Height, (int)r.Bottom);
+            Assert.True(x1 - x0 > 50 && y1 - y0 > 50, "the canvas is laid out inside the window");
+            ReadOnlySpan<byte> rgba = frame.Rgba;
+            int Px(int x, int y) => BitConverter.ToInt32(rgba.Slice(((y * frame.Width) + x) * 4, 4));
+            int background = Px(x0 + 1, y0 + 1), different = 0;
+            for (int y = y0; y < y1; y++)
+            {
+                for (int x = x0; x < x1; x++)
+                {
+                    if (Px(x, y) != background)
+                    {
+                        different++;
+                    }
+                }
+            }
+
+            Assert.True(different > 500, "canvas " + canvas.Id + " shows its drawing: " + different + " pixels differ from its background");
+        }
+    }
+
+    [Fact]
     public void A_chart_with_a_device_pixel_ratio_of_two_draws_twice_the_pixels_into_the_same_css_size()
     {
         using var app = Start();

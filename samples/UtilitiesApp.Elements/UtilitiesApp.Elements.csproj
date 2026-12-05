@@ -39,6 +39,8 @@
   <ItemGroup>
     <!-- The files the page serves from the assembly. -->
     <EmbeddedResource Include="js/app/*.js" LogicalName="app/%(Filename)%(Extension)" />
+    <!-- The window's style sheet, which the page links: the component's own CSS only reaches the elements its markup made, not the form script builds. -->
+    <EmbeddedResource Include="../UtilitiesApp/Shell.css" LogicalName="app/shell.css" Link="js/app/shell.css" />
   </ItemGroup>
 
   <Import Project="../../src/RecursiveAI.OneWebRuntime.Build/build/RecursiveAI.OneWebRuntime.Build.targets" />

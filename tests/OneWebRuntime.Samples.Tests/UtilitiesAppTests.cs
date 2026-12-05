@@ -27,6 +27,18 @@ public sealed class UtilitiesAppTests
     private static string[] Errors(JsonNode facts) => [.. facts["errors"]!.AsArray().Select(e => e![0]!.GetValue<string>() + "=" + e[1]!.GetValue<string>())];
 
     [Fact]
+    public void The_pages_style_sheet_is_read_through_the_resolver_and_applies_to_the_form_the_script_builds()
+    {
+        using var app = Start();
+        var form = app.Web.Document.QuerySelector("form")!;
+        var style = app.Web.Window.GetComputedStyle(form);
+        // Shell.css is linked from the head; its rules reach elements that script made.
+        Assert.NotNull(app.Web.Document.QuerySelector("link[rel=stylesheet][href='/app/shell.css']"));
+        Assert.Equal("grid", style.GetPropertyValue("display"));
+        Assert.Equal("260px 260px", style.GetPropertyValue("grid-template-columns"));
+    }
+
+    [Fact]
     public void The_tour_fills_the_form_with_the_windows_input_and_date_fns_and_zod_answer_in_the_page()
     {
         using var app = Start();

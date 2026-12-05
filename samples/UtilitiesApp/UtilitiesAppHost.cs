@@ -72,6 +72,11 @@ public sealed class UtilitiesAppHost : IDisposable
     /// <summary>Loads the page's module, which builds the form, and runs the loop until it has settled.</summary>
     public void Mount()
     {
+        // The page's style sheet is a linked file, read by the window through the runtime's StylesheetBytes (the component's own CSS does not reach the form script builds).
+        var link = Web.Document.CreateElement("link");
+        link.SetAttribute("rel", "stylesheet");
+        link.SetAttribute("href", "/app/shell.css");
+        Web.Document.Head!.AppendChild(link);
         Await(Web.ImportModuleAsync(new Uri(BaseUrl, "app/main.js")));
         Web.RunScript(((AssemblyResolver)Runtime.Resolver).ReadText("app/facts.js"), "facts.js");
         Settle();
