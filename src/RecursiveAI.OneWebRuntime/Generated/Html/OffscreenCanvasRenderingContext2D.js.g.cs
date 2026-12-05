@@ -66,6 +66,7 @@ internal static class OffscreenCanvasRenderingContext2DJs
         Binder.Operation(realm, iface, "createLinearGradient", 4, (self, args) => Op_createLinearGradient(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "createRadialGradient", 6, (self, args) => Op_createRadialGradient(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "createConicGradient", 3, (self, args) => Op_createConicGradient(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "createPattern", 2, (self, args) => Op_createPattern(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "clearRect", 4, (self, args) => Op_clearRect(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "fillRect", 4, (self, args) => Op_fillRect(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "strokeRect", 4, (self, args) => Op_strokeRect(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
@@ -78,6 +79,7 @@ internal static class OffscreenCanvasRenderingContext2DJs
         Binder.Operation(realm, iface, "fillText", 3, (self, args) => Op_fillText(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "strokeText", 3, (self, args) => Op_strokeText(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "measureText", 1, (self, args) => Op_measureText(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "drawImage", 3, (self, args) => Op_drawImage(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "createImageData", 1, (self, args) => Op_createImageData(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getImageData", 4, (self, args) => Op_getImageData(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "putImageData", 3, (self, args) => Op_putImageData(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
@@ -390,6 +392,25 @@ internal static class OffscreenCanvasRenderingContext2DJs
             }
             default:
                 throw Binder.TooFew("OffscreenCanvasRenderingContext2D.CreateConicGradient", "CreateConicGradient(double startAngle, double x, double y)", 3, n);
+        }
+    }
+
+    private static JsValue Op_createPattern(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (OffscreenCanvasRenderingContext2D)self!.Target;
+        int n = args.Length;
+        if (n > 2) { n = 2; }
+        if (n < 2) { throw Binder.TooFew("OffscreenCanvasRenderingContext2D.CreatePattern", "CreatePattern(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> image, string repetition)", 2, n); }
+        switch (n)
+        {
+            case 2:
+            {
+            var a0 = new Arg(realm, "OffscreenCanvasRenderingContext2D.CreatePattern", "CreatePattern(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> image, string repetition)", "image");
+            var a1 = new Arg(realm, "OffscreenCanvasRenderingContext2D.CreatePattern", "CreatePattern(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> image, string repetition)", "repetition");
+            return (target.CreatePattern(JsUnions.U2(a0, args[0]), Conv.NullToEmptyString(a1, args[1])) is { } x1 ? Out.Platform(realm, x1) : JsValue.Null);
+            }
+            default:
+                throw Binder.TooFew("OffscreenCanvasRenderingContext2D.CreatePattern", "CreatePattern(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> image, string repetition)", 2, n);
         }
     }
 
@@ -740,6 +761,51 @@ internal static class OffscreenCanvasRenderingContext2DJs
         }
     }
 
+    private static JsValue Op_drawImage(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (OffscreenCanvasRenderingContext2D)self!.Target;
+        int n = args.Length;
+        if (n > 9) { n = 9; }
+        if (n < 3) { throw Binder.TooFew("OffscreenCanvasRenderingContext2D.DrawImage", "DrawImage(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> image, double dx, double dy)", 3, n); }
+        switch (n)
+        {
+            case 3:
+            {
+            var a0 = new Arg(realm, "OffscreenCanvasRenderingContext2D.DrawImage", "DrawImage(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> image, double dx, double dy)", "image");
+            var a1 = new Arg(realm, "OffscreenCanvasRenderingContext2D.DrawImage", "DrawImage(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> image, double dx, double dy)", "dx");
+            var a2 = new Arg(realm, "OffscreenCanvasRenderingContext2D.DrawImage", "DrawImage(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> image, double dx, double dy)", "dy");
+            target.DrawImage(JsUnions.U2(a0, args[0]), Conv.UnrestrictedDouble(a1, args[1]), Conv.UnrestrictedDouble(a2, args[2]));
+            return JsValue.Undefined;
+            }
+            case 5:
+            {
+            var a0 = new Arg(realm, "OffscreenCanvasRenderingContext2D.DrawImage", "DrawImage(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> image, double dx, double dy, double dw, double dh)", "image");
+            var a1 = new Arg(realm, "OffscreenCanvasRenderingContext2D.DrawImage", "DrawImage(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> image, double dx, double dy, double dw, double dh)", "dx");
+            var a2 = new Arg(realm, "OffscreenCanvasRenderingContext2D.DrawImage", "DrawImage(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> image, double dx, double dy, double dw, double dh)", "dy");
+            var a3 = new Arg(realm, "OffscreenCanvasRenderingContext2D.DrawImage", "DrawImage(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> image, double dx, double dy, double dw, double dh)", "dw");
+            var a4 = new Arg(realm, "OffscreenCanvasRenderingContext2D.DrawImage", "DrawImage(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> image, double dx, double dy, double dw, double dh)", "dh");
+            target.DrawImage(JsUnions.U2(a0, args[0]), Conv.UnrestrictedDouble(a1, args[1]), Conv.UnrestrictedDouble(a2, args[2]), Conv.UnrestrictedDouble(a3, args[3]), Conv.UnrestrictedDouble(a4, args[4]));
+            return JsValue.Undefined;
+            }
+            case 9:
+            {
+            var a0 = new Arg(realm, "OffscreenCanvasRenderingContext2D.DrawImage", "DrawImage(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> image, double sx, double sy, double sw, double sh, double dx, double dy, double dw, double dh)", "image");
+            var a1 = new Arg(realm, "OffscreenCanvasRenderingContext2D.DrawImage", "DrawImage(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> image, double sx, double sy, double sw, double sh, double dx, double dy, double dw, double dh)", "sx");
+            var a2 = new Arg(realm, "OffscreenCanvasRenderingContext2D.DrawImage", "DrawImage(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> image, double sx, double sy, double sw, double sh, double dx, double dy, double dw, double dh)", "sy");
+            var a3 = new Arg(realm, "OffscreenCanvasRenderingContext2D.DrawImage", "DrawImage(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> image, double sx, double sy, double sw, double sh, double dx, double dy, double dw, double dh)", "sw");
+            var a4 = new Arg(realm, "OffscreenCanvasRenderingContext2D.DrawImage", "DrawImage(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> image, double sx, double sy, double sw, double sh, double dx, double dy, double dw, double dh)", "sh");
+            var a5 = new Arg(realm, "OffscreenCanvasRenderingContext2D.DrawImage", "DrawImage(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> image, double sx, double sy, double sw, double sh, double dx, double dy, double dw, double dh)", "dx");
+            var a6 = new Arg(realm, "OffscreenCanvasRenderingContext2D.DrawImage", "DrawImage(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> image, double sx, double sy, double sw, double sh, double dx, double dy, double dw, double dh)", "dy");
+            var a7 = new Arg(realm, "OffscreenCanvasRenderingContext2D.DrawImage", "DrawImage(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> image, double sx, double sy, double sw, double sh, double dx, double dy, double dw, double dh)", "dw");
+            var a8 = new Arg(realm, "OffscreenCanvasRenderingContext2D.DrawImage", "DrawImage(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> image, double sx, double sy, double sw, double sh, double dx, double dy, double dw, double dh)", "dh");
+            target.DrawImage(JsUnions.U2(a0, args[0]), Conv.UnrestrictedDouble(a1, args[1]), Conv.UnrestrictedDouble(a2, args[2]), Conv.UnrestrictedDouble(a3, args[3]), Conv.UnrestrictedDouble(a4, args[4]), Conv.UnrestrictedDouble(a5, args[5]), Conv.UnrestrictedDouble(a6, args[6]), Conv.UnrestrictedDouble(a7, args[7]), Conv.UnrestrictedDouble(a8, args[8]));
+            return JsValue.Undefined;
+            }
+            default:
+                throw Binder.TooFew("OffscreenCanvasRenderingContext2D.DrawImage", "DrawImage(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> image, double dx, double dy)", 3, n);
+        }
+    }
+
     private static JsValue Op_createImageData(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
     {
         var target = (OffscreenCanvasRenderingContext2D)self!.Target;
@@ -1041,7 +1107,7 @@ internal static class OffscreenCanvasRenderingContext2DJs
             var a2 = new Arg(realm, "OffscreenCanvasRenderingContext2D.RoundRect", "RoundRect(double x, double y, double w, double h, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>> radii)", "w");
             var a3 = new Arg(realm, "OffscreenCanvasRenderingContext2D.RoundRect", "RoundRect(double x, double y, double w, double h, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>> radii)", "h");
             var a4 = new Arg(realm, "OffscreenCanvasRenderingContext2D.RoundRect", "RoundRect(double x, double y, double w, double h, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>> radii)", "radii");
-            target.RoundRect(Conv.UnrestrictedDouble(a0, args[0]), Conv.UnrestrictedDouble(a1, args[1]), Conv.UnrestrictedDouble(a2, args[2]), Conv.UnrestrictedDouble(a3, args[3]), (args[4].IsUndefined ? new RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>>((double)0) : JsUnions.U2(a4, args[4])));
+            target.RoundRect(Conv.UnrestrictedDouble(a0, args[0]), Conv.UnrestrictedDouble(a1, args[1]), Conv.UnrestrictedDouble(a2, args[2]), Conv.UnrestrictedDouble(a3, args[3]), (args[4].IsUndefined ? new RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit, System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Geometry.DOMPointInit>>>((double)0) : JsUnions.U3(a4, args[4])));
             return JsValue.Undefined;
             }
             default:

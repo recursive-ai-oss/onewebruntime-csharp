@@ -25,7 +25,7 @@ internal static class TrackEventJs
             ConstructorLength = 1,
         });
         created = iface;
-        Binder.Attribute(realm, iface, "track", self => (((TrackEvent)self.Target).Track is { } x1 ? JsUnions.O22(realm, x1) : JsValue.Null), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "track", self => (((TrackEvent)self.Target).Track is { } x1 ? JsUnions.O26(realm, x1) : JsValue.Null), null, JsExtendedAttributes.None);
         return iface;
     }
 

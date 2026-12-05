@@ -29,6 +29,7 @@ internal static class OffscreenCanvasJs
         Binder.Attribute(realm, iface, "height", self => Out.Number(((OffscreenCanvas)self.Target).Height), (self, value) => ((OffscreenCanvas)self.Target).Height = Conv.ULongLong(new Arg(realm, "OffscreenCanvas.Height", "Height { set; }", "height"), value, IntFlags.EnforceRange), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "oncontextlost", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "contextlost"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "contextlost", value));
         Binder.Attribute(realm, iface, "oncontextrestored", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "contextrestored"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "contextrestored", value));
+        Binder.Operation(realm, iface, "getContext", 1, (self, args) => Op_getContext(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "transferToImageBitmap", 0, (self, args) => Op_transferToImageBitmap(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "convertToBlob", 0, (self, args) => Op_convertToBlob(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, promise: true);
         return iface;
@@ -50,6 +51,30 @@ internal static class OffscreenCanvasJs
             }
             default:
                 throw Binder.TooFew("OffscreenCanvas constructor", "OffscreenCanvas(ulong width, ulong height)", 2, n);
+        }
+    }
+
+    private static JsValue Op_getContext(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (OffscreenCanvas)self!.Target;
+        int n = args.Length;
+        if (n > 2) { n = 2; }
+        if (n < 1) { throw Binder.TooFew("OffscreenCanvas.GetContext", "GetContext(OffscreenRenderingContextId contextId, object? options)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "OffscreenCanvas.GetContext", "GetContext(OffscreenRenderingContextId contextId, object? options)", "contextId");
+            return (target.GetContext(Conv.Enum<OffscreenRenderingContextId>(a0, args[0], OffscreenRenderingContextIdExtensions.TryParse, "OffscreenRenderingContextId")) is { } x1 ? JsUnions.O18(realm, x1) : JsValue.Null);
+            }
+            case 2:
+            {
+            var a0 = new Arg(realm, "OffscreenCanvas.GetContext", "GetContext(OffscreenRenderingContextId contextId, object? options)", "contextId");
+            var a1 = new Arg(realm, "OffscreenCanvas.GetContext", "GetContext(OffscreenRenderingContextId contextId, object? options)", "options");
+            return (target.GetContext(Conv.Enum<OffscreenRenderingContextId>(a0, args[0], OffscreenRenderingContextIdExtensions.TryParse, "OffscreenRenderingContextId"), (args[1].IsUndefined ? null : Conv.Any(a1, args[1]))) is { } x2 ? JsUnions.O18(realm, x2) : JsValue.Null);
+            }
+            default:
+                throw Binder.TooFew("OffscreenCanvas.GetContext", "GetContext(OffscreenRenderingContextId contextId, object? options)", 1, n);
         }
     }
 

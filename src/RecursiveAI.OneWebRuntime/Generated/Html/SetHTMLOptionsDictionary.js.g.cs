@@ -16,14 +16,14 @@ internal static class SetHTMLOptionsJs
         var m0 = Conv.Member(a, v, "sanitizer");
         return new SetHTMLOptions
         {
-            Sanitizer = m0.IsUndefined ? new RecursiveAI.OneWebRuntime.Union<Sanitizer, SanitizerConfig, SanitizerPresets>(SanitizerPresets.Default) : JsUnions.U24(a.Sub("sanitizer"), m0),
+            Sanitizer = m0.IsUndefined ? new RecursiveAI.OneWebRuntime.Union<Sanitizer, SanitizerConfig, SanitizerPresets>(SanitizerPresets.Default) : JsUnions.U28(a.Sub("sanitizer"), m0),
         };
     }
 
     internal static JsValue ToJs(WebRealm realm, SetHTMLOptions value)
     {
         var obj = realm.Js.NewObject();
-        realm.Js.DefineData(obj, "sanitizer", JsUnions.O24(realm, value.Sanitizer));
+        realm.Js.DefineData(obj, "sanitizer", JsUnions.O28(realm, value.Sanitizer));
         return JsValue.FromObject(obj);
     }
 }

@@ -194,6 +194,10 @@ public partial class OffscreenCanvasRenderingContext2D : RecursiveAI.OneWebRunti
     public virtual partial CanvasGradient CreateConicGradient(double startAngle, double x, double y);
     public virtual partial CanvasGradient CreateConicGradient(double startAngle, double x, double y) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("OffscreenCanvasRenderingContext2D.CreateConicGradient");
 
+    /// <summary>The IDL operation <c>createPattern</c>.</summary>
+    public virtual partial CanvasPattern? CreatePattern(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> image, string repetition);
+    public virtual partial CanvasPattern? CreatePattern(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> image, string repetition) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("OffscreenCanvasRenderingContext2D.CreatePattern");
+
     /// <summary>The IDL operation <c>clearRect</c>.</summary>
     public virtual partial void ClearRect(double x, double y, double w, double h);
     public virtual partial void ClearRect(double x, double y, double w, double h) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("OffscreenCanvasRenderingContext2D.ClearRect");
@@ -261,6 +265,18 @@ public partial class OffscreenCanvasRenderingContext2D : RecursiveAI.OneWebRunti
     /// <summary>The IDL operation <c>measureText</c>.</summary>
     public virtual partial TextMetrics MeasureText(string text);
     public virtual partial TextMetrics MeasureText(string text) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("OffscreenCanvasRenderingContext2D.MeasureText");
+
+    /// <summary>The IDL operation <c>drawImage</c>.</summary>
+    public virtual partial void DrawImage(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> image, double dx, double dy);
+    public virtual partial void DrawImage(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> image, double dx, double dy) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("OffscreenCanvasRenderingContext2D.DrawImage");
+
+    /// <summary>The IDL operation <c>drawImage</c>.</summary>
+    public virtual partial void DrawImage(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> image, double dx, double dy, double dw, double dh);
+    public virtual partial void DrawImage(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> image, double dx, double dy, double dw, double dh) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("OffscreenCanvasRenderingContext2D.DrawImage");
+
+    /// <summary>The IDL operation <c>drawImage</c>.</summary>
+    public virtual partial void DrawImage(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> image, double sx, double sy, double sw, double sh, double dx, double dy, double dw, double dh);
+    public virtual partial void DrawImage(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas> image, double sx, double sy, double sw, double sh, double dx, double dy, double dw, double dh) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("OffscreenCanvasRenderingContext2D.DrawImage");
 
     /// <summary>The IDL operation <c>createImageData</c>.</summary>
     public virtual partial ImageData CreateImageData(int sw, int sh, ImageDataSettings? settings);

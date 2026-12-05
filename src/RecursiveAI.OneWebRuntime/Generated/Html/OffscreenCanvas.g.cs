@@ -40,6 +40,10 @@ public partial class OffscreenCanvas : global::RecursiveAI.OneWebRuntime.Dom.Eve
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "contextrestored", value);
     }
 
+    /// <summary>The IDL operation <c>getContext</c>.</summary>
+    public virtual partial RecursiveAI.OneWebRuntime.Union<OffscreenCanvasRenderingContext2D, ImageBitmapRenderingContext>? GetContext(OffscreenRenderingContextId contextId, object? options);
+    public virtual partial RecursiveAI.OneWebRuntime.Union<OffscreenCanvasRenderingContext2D, ImageBitmapRenderingContext>? GetContext(OffscreenRenderingContextId contextId, object? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("OffscreenCanvas.GetContext");
+
     /// <summary>The IDL operation <c>transferToImageBitmap</c>.</summary>
     public virtual partial ImageBitmap TransferToImageBitmap();
     public virtual partial ImageBitmap TransferToImageBitmap() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("OffscreenCanvas.TransferToImageBitmap");
@@ -47,6 +51,9 @@ public partial class OffscreenCanvas : global::RecursiveAI.OneWebRuntime.Dom.Eve
     /// <summary>The IDL operation <c>convertToBlob</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Files.Blob> ConvertToBlob(ImageEncodeOptions? options);
     public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Files.Blob> ConvertToBlob(ImageEncodeOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("OffscreenCanvas.ConvertToBlob");
+
+    /// <summary>Overload of <c>getContext</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public RecursiveAI.OneWebRuntime.Union<OffscreenCanvasRenderingContext2D, ImageBitmapRenderingContext>? GetContext(OffscreenRenderingContextId contextId) => GetContext(contextId, null);
 
     /// <summary>Overload of <c>convertToBlob</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Files.Blob> ConvertToBlob() => ConvertToBlob(default(ImageEncodeOptions?));
