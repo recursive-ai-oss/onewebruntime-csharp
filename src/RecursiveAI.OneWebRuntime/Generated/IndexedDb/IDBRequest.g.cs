@@ -20,28 +20,30 @@ public partial class IDBRequest : global::RecursiveAI.OneWebRuntime.Dom.EventTar
 
     /// <summary>The IDL attribute <c>result</c> (read-only).</summary>
     public virtual partial object? Result { get; }
-    public virtual partial object? Result => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBRequest.Result");
 
     /// <summary>The IDL attribute <c>error</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.DOMException? Error { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.DOMException? Error => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBRequest.Error");
 
     /// <summary>The IDL attribute <c>source</c> (read-only).</summary>
     public virtual partial RecursiveAI.OneWebRuntime.Union<IDBObjectStore, IDBIndex, IDBCursor>? Source { get; }
-    public virtual partial RecursiveAI.OneWebRuntime.Union<IDBObjectStore, IDBIndex, IDBCursor>? Source => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBRequest.Source");
 
     /// <summary>The IDL attribute <c>transaction</c> (read-only).</summary>
     public virtual partial IDBTransaction? Transaction { get; }
-    public virtual partial IDBTransaction? Transaction => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBRequest.Transaction");
 
     /// <summary>The IDL attribute <c>readyState</c> (read-only).</summary>
     public virtual partial IDBRequestReadyState ReadyState { get; }
-    public virtual partial IDBRequestReadyState ReadyState => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBRequest.ReadyState");
 
     /// <summary>Raised for the <c>success</c> event (the IDL attribute <c>onsuccess</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Success
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "success", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "success", value);
+    }
+
+    /// <summary>Raised for the <c>error</c> event (the IDL attribute <c>onerror</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? ErrorEvent
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "error", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "error", value);
     }
 }

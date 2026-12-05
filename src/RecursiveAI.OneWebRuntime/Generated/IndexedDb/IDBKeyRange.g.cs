@@ -20,39 +20,30 @@ public partial class IDBKeyRange : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>lower</c> (read-only).</summary>
     public virtual partial object? Lower { get; }
-    public virtual partial object? Lower => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBKeyRange.Lower");
 
     /// <summary>The IDL attribute <c>upper</c> (read-only).</summary>
     public virtual partial object? Upper { get; }
-    public virtual partial object? Upper => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBKeyRange.Upper");
 
     /// <summary>The IDL attribute <c>lowerOpen</c> (read-only).</summary>
     public virtual partial bool LowerOpen { get; }
-    public virtual partial bool LowerOpen => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBKeyRange.LowerOpen");
 
     /// <summary>The IDL attribute <c>upperOpen</c> (read-only).</summary>
     public virtual partial bool UpperOpen { get; }
-    public virtual partial bool UpperOpen => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBKeyRange.UpperOpen");
 
     /// <summary>The IDL operation <c>only</c> (static).</summary>
     public static partial IDBKeyRange Only(object? value);
-    public static partial IDBKeyRange Only(object? value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBKeyRange.Only");
 
     /// <summary>The IDL operation <c>lowerBound</c> (static).</summary>
     public static partial IDBKeyRange LowerBound(object? lower, bool open);
-    public static partial IDBKeyRange LowerBound(object? lower, bool open) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBKeyRange.LowerBound");
 
     /// <summary>The IDL operation <c>upperBound</c> (static).</summary>
     public static partial IDBKeyRange UpperBound(object? upper, bool open);
-    public static partial IDBKeyRange UpperBound(object? upper, bool open) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBKeyRange.UpperBound");
 
     /// <summary>The IDL operation <c>bound</c> (static).</summary>
     public static partial IDBKeyRange Bound(object? lower, object? upper, bool lowerOpen, bool upperOpen);
-    public static partial IDBKeyRange Bound(object? lower, object? upper, bool lowerOpen, bool upperOpen) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBKeyRange.Bound");
 
     /// <summary>The IDL operation <c>includes</c>.</summary>
     public virtual partial bool Includes(object? key);
-    public virtual partial bool Includes(object? key) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBKeyRange.Includes");
 
     /// <summary>Overload of <c>lowerBound</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public static IDBKeyRange LowerBound(object? lower) => LowerBound(lower, false);

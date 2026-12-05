@@ -20,5 +20,4 @@ public partial class IDBCursorWithValue : IDBCursor
 
     /// <summary>The IDL attribute <c>value</c> (read-only).</summary>
     public virtual partial object? Value { get; }
-    public virtual partial object? Value => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBCursorWithValue.Value");
 }

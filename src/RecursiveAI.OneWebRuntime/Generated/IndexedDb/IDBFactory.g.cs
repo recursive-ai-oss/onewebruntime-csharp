@@ -20,19 +20,15 @@ public partial class IDBFactory : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL operation <c>open</c>.</summary>
     public virtual partial IDBOpenDBRequest Open(string name, ulong? version);
-    public virtual partial IDBOpenDBRequest Open(string name, ulong? version) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBFactory.Open");
 
     /// <summary>The IDL operation <c>deleteDatabase</c>.</summary>
     public virtual partial IDBOpenDBRequest DeleteDatabase(string name);
-    public virtual partial IDBOpenDBRequest DeleteDatabase(string name) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBFactory.DeleteDatabase");
 
     /// <summary>The IDL operation <c>databases</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<IDBDatabaseInfo>> Databases();
-    public virtual partial System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<IDBDatabaseInfo>> Databases() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBFactory.Databases");
 
     /// <summary>The IDL operation <c>cmp</c>.</summary>
     public virtual partial short Cmp(object? first, object? second);
-    public virtual partial short Cmp(object? first, object? second) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBFactory.Cmp");
 
     /// <summary>Overload of <c>open</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public IDBOpenDBRequest Open(string name) => Open(name, default(ulong?));

@@ -96,7 +96,6 @@ public partial class Navigator : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>storage</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Storage.StorageManager Storage { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Storage.StorageManager Storage => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Navigator.Storage");
 
     /// <summary>The IDL operation <c>taintEnabled</c>.</summary>
     public virtual partial bool TaintEnabled();
