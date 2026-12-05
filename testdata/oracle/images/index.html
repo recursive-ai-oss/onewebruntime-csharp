@@ -1,0 +1,27 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>images</title>
+<style>body { margin: 0; background: #fff; } img { display: block; margin: 0 0 4px 0; }</style>
+<img id="plain" src="a.png">
+<img id="srcset1x" srcset="a.png 1x, b.png 2x" width="32" height="16">
+<img id="srcsetw" srcset="a.png 100w, b.png 200w, c.png 400w" sizes="(min-width: 100px) 200px, 100px" width="32" height="16">
+<picture id="pic"><source media="(min-width: 10000px)" srcset="c.png"><source type="image/png" srcset="b.png"><img id="picimg" src="a.png" width="32" height="16"></picture>
+<img id="broken" src="missing.png" width="20" height="10">
+<script>
+// Load and error events, completeness, natural sizes and currentSrc, as the page sees them once the window load event fires.
+const events = [];
+const imgs = [...document.images];
+for (const i of imgs) {
+  i.addEventListener('load', () => events.push(i.id + ' load'));
+  i.addEventListener('error', () => events.push(i.id + ' error'));
+}
+window.facts = null;
+window.addEventListener('load', () => {
+  const base = s => s.split('/').pop();
+  window.facts = {
+    eventsSorted: [...events].sort(),
+    allEventsBeforeWindowLoad: events.length === imgs.length,
+    images: imgs.map(i => ({ id: i.id, complete: i.complete, naturalWidth: i.naturalWidth, naturalHeight: i.naturalHeight, currentSrc: base(i.currentSrc) })),
+  };
+});
+</script>
