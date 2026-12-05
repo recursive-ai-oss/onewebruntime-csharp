@@ -1,0 +1,236 @@
+{
+  "name": "router",
+  "root": "fixture",
+  "page": "index.html",
+  "viewport": {
+    "width": 720,
+    "height": 1500,
+    "dpr": 1
+  },
+  "steps": [
+    {
+      "op": "wait",
+      "until": "window.__routerReady === true && window.__router.state.initialized"
+    },
+    {
+      "op": "eval",
+      "label": "mounted",
+      "expr": "window.__factsSoon()"
+    },
+    {
+      "op": "snapshot",
+      "label": "mounted",
+      "observe": {
+        "dom": false,
+        "events": false
+      },
+      "pixels": true
+    },
+    {
+      "op": "click",
+      "target": "#nav a[href=\"/users\"]"
+    },
+    {
+      "op": "eval",
+      "label": "users",
+      "expr": "window.__factsSoon()"
+    },
+    {
+      "op": "click",
+      "target": "#user-list a[href=\"/users/1\"]"
+    },
+    {
+      "op": "eval",
+      "label": "user 1",
+      "expr": "window.__factsSoon()"
+    },
+    {
+      "op": "click",
+      "target": "#go-grace"
+    },
+    {
+      "op": "eval",
+      "label": "navigate to Grace",
+      "expr": "window.__factsSoon()"
+    },
+    {
+      "op": "click",
+      "target": "#add-user"
+    },
+    {
+      "op": "eval",
+      "label": "new user form",
+      "expr": "window.__factsSoon()"
+    },
+    {
+      "op": "click",
+      "target": "#u-save"
+    },
+    {
+      "op": "eval",
+      "label": "saved without a name",
+      "expr": "window.__factsSoon()"
+    },
+    {
+      "op": "click",
+      "target": "#u-name"
+    },
+    {
+      "op": "type",
+      "text": "Hopper"
+    },
+    {
+      "op": "eval",
+      "label": "set the role",
+      "expr": "document.getElementById('u-role').value = 'writer'"
+    },
+    {
+      "op": "click",
+      "target": "#u-save"
+    },
+    {
+      "op": "eval",
+      "label": "saved the user",
+      "expr": "window.__factsSoon()"
+    },
+    {
+      "op": "snapshot",
+      "label": "saved the user",
+      "observe": {
+        "dom": false,
+        "events": false
+      },
+      "pixels": true
+    },
+    {
+      "op": "eval",
+      "label": "no such user",
+      "expr": "(() => { window.__router.navigate('/users/99'); })(); window.__factsSoon()"
+    },
+    {
+      "op": "eval",
+      "label": "not found",
+      "expr": "(() => { window.__router.navigate('/nowhere/at/all'); })(); window.__factsSoon()"
+    },
+    {
+      "op": "eval",
+      "label": "loader threw",
+      "expr": "(() => { window.__router.navigate('/boom'); })(); window.__factsSoon()"
+    },
+    {
+      "op": "click",
+      "target": "#error a"
+    },
+    {
+      "op": "eval",
+      "label": "back home from the error",
+      "expr": "window.__factsSoon()"
+    },
+    {
+      "op": "click",
+      "target": "#nav a[href=\"/old\"]"
+    },
+    {
+      "op": "eval",
+      "label": "redirected",
+      "expr": "window.__factsSoon()"
+    },
+    {
+      "op": "click",
+      "target": "#nav a[href=\"/search\"]"
+    },
+    {
+      "op": "eval",
+      "label": "search",
+      "expr": "window.__factsSoon()"
+    },
+    {
+      "op": "click",
+      "target": "#sort-desc"
+    },
+    {
+      "op": "eval",
+      "label": "sorted",
+      "expr": "window.__factsSoon()"
+    },
+    {
+      "op": "click",
+      "target": "#q"
+    },
+    {
+      "op": "type",
+      "text": "a"
+    },
+    {
+      "op": "click",
+      "target": "#search-go"
+    },
+    {
+      "op": "eval",
+      "label": "searched",
+      "expr": "window.__factsSoon()"
+    },
+    {
+      "op": "snapshot",
+      "label": "searched",
+      "observe": {
+        "dom": false,
+        "events": false
+      },
+      "pixels": true
+    },
+    {
+      "op": "click",
+      "target": "#nav a[href=\"/about\"]"
+    },
+    {
+      "op": "eval",
+      "label": "about",
+      "expr": "window.__factsSoon()"
+    },
+    {
+      "op": "eval",
+      "label": "back",
+      "expr": "(() => { history.back(); })(); window.__factsSoon()"
+    },
+    {
+      "op": "eval",
+      "label": "forward",
+      "expr": "(() => { history.forward(); })(); window.__factsSoon()"
+    },
+    {
+      "op": "eval",
+      "label": "go back three",
+      "expr": "(() => { history.go(-3); })(); window.__factsSoon()"
+    },
+    {
+      "op": "eval",
+      "label": "long page",
+      "expr": "(() => { window.__router.navigate('/long'); })(); window.__factsSoon()"
+    },
+    {
+      "op": "eval",
+      "label": "scrolled",
+      "expr": "(() => { window.scrollTo(0, 600); })(); window.__factsSoon()"
+    },
+    {
+      "op": "eval",
+      "label": "left the long page",
+      "expr": "(() => { document.querySelector('#nav a[href=\"/\"]').click(); })(); window.__factsSoon()"
+    },
+    {
+      "op": "eval",
+      "label": "back to the long page",
+      "expr": "(() => { history.back(); })(); window.__factsSoon()"
+    },
+    {
+      "op": "snapshot",
+      "label": "back to the long page",
+      "observe": {
+        "dom": false,
+        "events": false
+      },
+      "pixels": true
+    }
+  ]
+}

@@ -154,6 +154,11 @@ internal sealed partial class ProxyMapper
         _result.Stats.Types = _result.Types.Count;
         RenameHolderClashes(facade);
         foreach (var t in _result.Types) FixTypeParameterClashes(t);
+        var typeNames = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var t in _result.Types) CollectTypeNames(t, typeNames);
+        CollectTypeNames(facade, typeNames);
+        foreach (var t in _result.Types) FixMethodTypeParameterClashes(t, typeNames);
+        FixMethodTypeParameterClashes(facade, typeNames);
         if (facade.Members.Count > 0 || facade.Nested.Count > 0) _result.Types.Insert(0, facade);
         return _result;
     }
@@ -208,7 +213,7 @@ internal sealed partial class ProxyMapper
         {
             string before = n.Name;
             while (facade.Members.Any(m => m.Name == n.Name) || facade.Nested.Any(o => !ReferenceEquals(o, n) && o.Name == n.Name)) n.Name += "Members";
-            if (n.Name != before) Diag("OWR005", "name collision in " + facade.Name + ": the namespace " + before + " was renamed " + n.Name + " because a member has the same name", true);
+            if (n.Name != before) Diag("OWR005", "name collision in " + facade.Name + ": the namespace " + before + " was renamed " + n.Name + " because a member has the same name");
         }
     }
 
@@ -220,7 +225,7 @@ internal sealed partial class ProxyMapper
             string tp = d.TypeParams[i];
             if (!d.Members.Any(m => m.Name == tp)) continue;
             string renamed = tp + "Arg";
-            Diag("OWR005", "name collision in " + d.Name + ": the type parameter " + tp + " was renamed " + renamed + " because a member has the same name", true);
+            Diag("OWR005", "name collision in " + d.Name + ": the type parameter " + tp + " was renamed " + renamed + " because a member has the same name");
             d.TypeParams[i] = renamed;
             if (d.BaseType != null) d.BaseType = ReplaceWord(d.BaseType, tp, renamed);
             foreach (var m in d.Members)
@@ -230,6 +235,35 @@ internal sealed partial class ProxyMapper
                 if (m.EventArgsType != null) m.EventArgsType = ReplaceWord(m.EventArgsType, tp, renamed);
             }
         }
+    }
+
+    private static void CollectTypeNames(CsDecl d, HashSet<string> names)
+    {
+        names.Add(d.Name);
+        foreach (var n in d.Nested) CollectTypeNames(n, names);
+    }
+
+    /// <summary>
+    /// A method's type parameter named like a generated type (a TypeScript <c>useOutletContext&lt;Context&gt;()</c> beside an interface <c>Context</c>) hides
+    /// that type inside the method, so the result would be read as the class and not as the parameter; the parameter gets an <c>Arg</c> suffix.
+    /// </summary>
+    private void FixMethodTypeParameterClashes(CsDecl d, HashSet<string> typeNames)
+    {
+        foreach (var m in d.Members)
+        {
+            for (int i = 0; i < m.TypeParams.Count; i++)
+            {
+                string tp = m.TypeParams[i];
+                if (!typeNames.Contains(tp)) continue;
+                string renamed = tp + "Arg";
+                Diag("OWR005", "name collision in " + d.Name + "." + m.Name + ": the type parameter " + tp + " was renamed " + renamed + " because a type has the same name");
+                m.TypeParams[i] = renamed;
+                m.Type = RetypeWord(m.Type, tp, renamed);
+                foreach (var p in m.Params) p.Type = RetypeWord(p.Type, tp, renamed);
+                if (m.EventArgsType != null) m.EventArgsType = ReplaceWord(m.EventArgsType, tp, renamed);
+            }
+        }
+        foreach (var n in d.Nested) FixMethodTypeParameterClashes(n, typeNames);
     }
 
     private static CsT RetypeWord(CsT t, string from, string to) => new CsT { Text = ReplaceWord(t.Text, from, to), Fallback = t.Fallback, IsVoid = t.IsVoid, StringEnum = t.StringEnum, IsNullish = t.IsNullish, Nullable = t.Nullable };

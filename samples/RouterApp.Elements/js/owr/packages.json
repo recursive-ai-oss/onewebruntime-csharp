@@ -1,0 +1,12 @@
+{
+  "packages": [
+    {
+      "name": "owr-router-app",
+      "version": "1.0.0",
+      "root": true,
+      "directory": "types/owr-router-app@1.0.0",
+      "types": "index.d.ts",
+      "declarations": []
+    }
+  ]
+}
