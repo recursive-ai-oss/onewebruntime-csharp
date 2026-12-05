@@ -42,7 +42,33 @@ internal static class Keyframes
                 PropertyIndexed(indexed, result);
                 break;
         }
+        Validate(result);
         return result;
+    }
+
+    // Web Animations 1 §6.5.4 "process a keyframes argument", steps 9 to 11: offsets lie in 0 to 1 and do not decrease; easings parse.
+    private static void Validate(List<KeyframeData> keyframes)
+    {
+        double previous = 0;
+        foreach (KeyframeData k in keyframes)
+        {
+            if (k.Offset is { } o)
+            {
+                if (double.IsNaN(o) || o < 0 || o > 1)
+                {
+                    throw WebErrors.TypeError("A keyframe offset must be between 0 and 1.");
+                }
+                if (o < previous)
+                {
+                    throw WebErrors.TypeError("Keyframe offsets must not decrease.");
+                }
+                previous = o;
+            }
+            if (k.Easing is { } e && !EasingSyntax.IsValid(e))
+            {
+                throw WebErrors.TypeError("'" + e + "' is not an easing function.");
+            }
+        }
     }
 
     // Script values become plain .NET data first, so one algorithm serves both languages.
@@ -136,16 +162,39 @@ internal static class Keyframes
         return ReadObject(js, obj);
     }
 
+    // §6.5.4 step 4: the members composite, easing and offset first, then the animatable properties in sorted order, each read once with [[Get]].
     private static Dictionary<string, object?> ReadObject(JsRealm js, JsObject o)
     {
         var d = new Dictionary<string, object?>();
+        foreach (string special in new[] { "composite", "easing", "offset" })
+        {
+            if (js.Has(o, special))
+            {
+                d[special] = ReadValue(js, js.Get(o, special));
+            }
+        }
+        var names = new List<string>();
         foreach (JsValue key in js.OwnKeys(o, onlyEnumerable: true))
         {
             string name = key.AsString;
+            if (IsAnimatable(name))
+            {
+                names.Add(name);
+            }
+        }
+        names.Sort(StringComparer.Ordinal);
+        foreach (string name in names)
+        {
             d[name] = ReadValue(js, js.Get(o, name));
         }
         return d;
     }
+
+    // An IDL attribute name of an animatable property: a CSS property attribute that is not a transition or animation property (§6.5.4 "animation property name").
+    private static bool IsAnimatable(string name) =>
+        name is "cssFloat" or "cssOffset" ||
+        (!name.Contains('-', StringComparison.Ordinal) && Cssom.CssPropertyNames.TryGetProperty(name, out string property) &&
+         !property.StartsWith("animation", StringComparison.Ordinal) && !property.StartsWith("transition", StringComparison.Ordinal));
 
     private static object? ReadValue(JsRealm js, JsValue v)
     {

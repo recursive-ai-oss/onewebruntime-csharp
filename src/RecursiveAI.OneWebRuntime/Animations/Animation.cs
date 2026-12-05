@@ -156,6 +156,31 @@ public partial class Animation
         }
     }
 
+    /// <summary>
+    /// Implements <c>overallProgress</c> (Web Animations 2 §3.?): the current time as a fraction of the effect's end time, clamped to 0 to 1; null while
+    /// the current time is unresolved, 0 when the end time is unbounded.
+    /// </summary>
+    public virtual partial double? OverallProgress
+    {
+        get
+        {
+            if (_handle is not { } h || double.IsNaN(h.CurrentTime))
+            {
+                return null;
+            }
+            double end = h.GetComputedTiming().EndTime;
+            if (double.IsInfinity(end))
+            {
+                return 0;
+            }
+            if (end <= 0)
+            {
+                return h.CurrentTime >= end ? 1 : 0;
+            }
+            return Math.Clamp(h.CurrentTime / end, 0, 1);
+        }
+    }
+
     /// <summary>Implements <c>id</c>.</summary>
     public virtual partial string Id
     {

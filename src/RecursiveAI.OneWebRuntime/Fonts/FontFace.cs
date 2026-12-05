@@ -221,6 +221,11 @@ internal static class FontSyntax
         {
             tokens.Add(current.ToString());
         }
+        // CSS-wide keywords are not allowed in a font shorthand here (CSS Font Loading 3 §3.? "parse a font shorthand": the value must not be one).
+        if (tokens.Exists(t => t.ToLowerInvariant() is "initial" or "inherit" or "unset" or "revert" or "revert-layer"))
+        {
+            return null;
+        }
         int size = tokens.FindIndex(t => s_size.IsMatch(t));
         if (size < 0 || size == tokens.Count - 1)
         {

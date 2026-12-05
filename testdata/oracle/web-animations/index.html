@@ -16,7 +16,7 @@ const log = s => window.animLog.push(s);
 const box = document.getElementById('box');
 const other = document.getElementById('other');
 const state = a => [a.playState, 'pending=' + a.pending, 'rate=' + a.playbackRate, 'replace=' + a.replaceState].join(' ');
-const style = () => getComputedStyle(box).opacity;
+const style = () => getComputedStyle(box).getPropertyValue('opacity');
 const rounded = t => t === null ? 'null' : String(Math.round(t));
 
 (async () => {
@@ -72,6 +72,8 @@ const rounded = t => t === null ? 'null' : String(Math.round(t));
   try { a.effect.updateTiming({ iterations: -1 }); } catch (e) { log('bad timing ' + e.name); }
   try { box.animate([{ opacity: 0, offset: 0.8 }, { opacity: 1, offset: 0.2 }], 100); } catch (e) { log('bad keyframes ' + e.name); }
 
+  a.currentTime = 100; // leaves the finished state: finished is a new promise
+  log('left finished ' + state(a));
   const fin = a.finished.then(() => log('unexpected'), e => log('finished rejected ' + e.name));
   a.cancel();
   log('cancel called ' + state(a) + ' ct=' + a.currentTime);

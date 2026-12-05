@@ -75,7 +75,6 @@ public partial class Animation : global::RecursiveAI.OneWebRuntime.Dom.EventTarg
 
     /// <summary>The IDL attribute <c>overallProgress</c> (read-only).</summary>
     public virtual partial double? OverallProgress { get; }
-    public virtual partial double? OverallProgress => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Animation.OverallProgress");
 
     /// <summary>The IDL operation <c>cancel</c>.</summary>
     public virtual partial void Cancel();

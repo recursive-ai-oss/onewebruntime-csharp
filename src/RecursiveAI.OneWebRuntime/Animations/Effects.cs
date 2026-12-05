@@ -99,6 +99,10 @@ internal static class TimingConvert
         {
             throw WebErrors.TypeError("The duration must not be negative.");
         }
+        if (!EasingSyntax.IsValid(t.Easing))
+        {
+            throw WebErrors.TypeError("'" + t.Easing + "' is not an easing function.");
+        }
         if (!double.IsFinite(t.Delay) || !double.IsFinite(t.EndDelay))
         {
             throw WebErrors.TypeError("The delay and end delay must be finite.");

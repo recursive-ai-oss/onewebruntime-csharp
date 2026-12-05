@@ -18,8 +18,10 @@ patterns=('*/LICENSE.md' '*/resources' '*/common' '*/interfaces')
 while read -r d; do patterns+=("*/$d"); done <<< "$all"
 part="$dest.partial"
 rm -rf -- "$part"; mkdir -p "$part"
+# GNU tar needs --wildcards; bsdtar (macOS) treats the patterns as wildcards already and lets * match a slash.
+if tar --version 2>/dev/null | grep -q 'GNU tar'; then tarflags=(--wildcards --no-wildcards-match-slash); else tarflags=(); fi
 curl -fsSL --retry 3 "https://codeload.github.com/web-platform-tests/wpt/tar.gz/$REVISION" |
-  tar -xz --strip-components=1 -C "$part" --wildcards --no-wildcards-match-slash "${patterns[@]}"
+  tar -xz --strip-components=1 -C "$part" ${tarflags[@]+"${tarflags[@]}"} "${patterns[@]}"
 rm -rf -- "$dest"; mv "$part" "$dest"
 printf '%s\n' "$all" > "$dest/.complete"
 echo "$dest"
