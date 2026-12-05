@@ -59,6 +59,8 @@ public sealed class EditorAppHost : IDisposable
             Height = height,
             Backend = headless ? PlatformBackendKind.Headless : PlatformBackendKind.Auto,
             UseGpu = !headless,
+            // The Chrome trace's page is captured with scrollbars hidden (headless Chrome hides them), so the window lays out at the full width too.
+            Scrollbars = OneRender.Layout.ScrollbarMode.Hidden,
         }.CreateHost(web);
         var app = new EditorAppHost(host, web, shell, log);
         // The window makes its page and mounts the shell on its first turn: its elements come from markup and wait for their definitions.

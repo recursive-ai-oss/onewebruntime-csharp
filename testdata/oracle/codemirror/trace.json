@@ -202,7 +202,7 @@
     },
     {
       "op": "wait",
-      "until": "window.__idle()",
+      "until": "window.__idle() && window.__facts().main.scrollTop > 0",
       "timeoutMs": 8000
     },
     {
@@ -242,7 +242,7 @@
     },
     {
       "op": "wait",
-      "until": "window.__idle()",
+      "until": "window.__idle() && window.__facts().main.scrollTop > 1187",
       "timeoutMs": 8000
     },
     {
