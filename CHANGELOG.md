@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- `RecursiveAI.OneWebRuntime.Headless`: `HeadlessPage`, a deterministic host that loads a document through a resolver, runs it on a manual clock with rendering updates, completion conditions (idle, condition, `reftest-wait`) and a step budget, and exposes the live OneRender page; a minimal `FontFaceSet`. `ManualClock.NextTimerDue` and `HasPendingFrames`; `OneRenderLayoutFactory.Images`. See `docs/headless.md`.
+- `tools/Oracle`: `wpt run --engine owr` runs tests on the headless host in virtual time; `capture --engine headless|chrome`.
 - Layout queries, scrolling and observers (CSSOM View, Geometry Interfaces, Resize Observer, Intersection Observer): `getBoundingClientRect`, `getClientRects`, the offset, client and scroll metrics, `scroll*`, `scrollIntoView`, `checkVisibility`, the `Window` viewport, scroll and screen members, `elementFromPoint`, `elementsFromPoint` and `caretPositionFromPoint`, `DOMRect`, `DOMRectList`, scroll and `scrollend` events in the rendering update, and `ResizeObserver` and `IntersectionObserver` with their loop. A document asks its `ILayoutProvider` (`WebHost.Layout`); the new package `RecursiveAI.OneWebRuntime.Layout` provides one over OneRender, so apps that do not lay out do not take OneRender. Documents without a provider answer as documents that are not rendered. See `docs/layout.md`.
 - `ScriptingContext.DocumentObject`: the `Document` platform object of the tree.
 - `tools/Oracle` `layout` command: layout-query numbers from the C# API against Chrome for Testing's script values on a fixture (`testdata/oracle/layout-queries`).
