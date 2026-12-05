@@ -70,7 +70,7 @@ internal static class Naming
         ["url"] = "Url", ["encoding"] = "Encoding", ["streams"] = "Streams", ["compression"] = "Streams",
         ["storage"] = "Storage", ["webstorage"] = "Storage", ["IndexedDB"] = "IndexedDb", ["service-workers"] = "Workers",
         ["FileAPI"] = "Files", ["webcrypto"] = "Crypto", ["svg"] = "Svg", ["SVG"] = "Svg", ["SVG-animation"] = "Svg",
-        ["web-animations"] = "Animations", ["webidl"] = "Core", ["console"] = "Console", ["hr-time"] = "Performance",
+        ["web-animations"] = "Animations", ["webidl"] = "Dom", ["console"] = "Console", ["hr-time"] = "Performance",
         ["performance-timeline"] = "Performance", ["user-timing"] = "Performance", ["resize-observer"] = "Observers",
         ["intersection-observer"] = "Observers", ["mutation-observer"] = "Dom",
     };
