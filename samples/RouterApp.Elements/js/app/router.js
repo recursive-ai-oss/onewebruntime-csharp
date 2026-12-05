@@ -109,7 +109,9 @@ function Search() {
 }
 
 function Long() {
-  return h("div", { id: "long" }, h("h2", null, "Long page"), h("div", { id: "tall", style: { height: "3000px" } }, "A page taller than the window."));
+  // Rows with a visible number and border, so a scrolled page looks different from the top of it.
+  const rows = Array.from({ length: 30 }, (_, i) => h("div", { key: i, className: "row" }, "Row " + (i + 1)));
+  return h("div", { id: "long" }, h("h2", null, "Long page"), h("div", { id: "tall" }, rows));
 }
 
 function NotFound() {

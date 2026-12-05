@@ -39,4 +39,11 @@ react-router 8 does not use the Navigation API; it uses `history.pushState` / `r
 
 ## Known differences
 
-See `docs/oracle-traces.md` for the Chrome comparison method; differences found by the trace are listed here once it has run.
+The 45-step Chrome for Testing trace (156.0.8078.47) compares the facts after every step: **0 divergences**. Settled by the trace:
+
+- **Start URL.** The Chrome fixture is a file served at `/index.html`; the window's page is `/`. The fixture page calls `history.replaceState(null, "", "/")` before the router is created, so both start at the same URL (without it the router, correctly, matches no route at `/index.html`).
+- **`history.length`.** Chrome's driver tab starts with an entry before the page's own, so its `history.length` is one higher throughout. The facts report the length relative to the page's first entry (observed: a constant +1 from the first step on, with every later change identical); a missing or extra entry in either engine would still show.
+- **Scroll bars.** The Chrome trace runs with scroll bars hidden. The window draws classic scroll bars when a page scrolls (observed in a capture of the long page: a thumb and arrows at the right edge), which is what a user of the window sees, but not what the oracle shows. The sample's style sheet sets `html { scrollbar-width: none }` so the two captures compare; the window honours it. Layout and scroll positions are unaffected (the facts, including `scrollY` 600 after going back to the long page, match).
+- **Pixels.** At the four snapshot steps (mounted, saved the user, searched, back to the long page) the two captures differ in 3,400 to 4,300 of 1,080,000 pixels; the diff images are in the run's output.
+
+The PNG reader of the comparison tool decodes every colour type, bit depth and interlace method (a capture written as a 4-bit palette image failed to compare before).

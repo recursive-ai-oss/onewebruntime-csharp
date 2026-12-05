@@ -12,3 +12,6 @@
 #root label { display: block; margin-top: 6px; }
 #root .error { display: block; color: #b91c1c; font-size: 12px; }
 #root #nav-state { margin: 4px 0 0; color: #71717a; font-size: 12px; }
+#root #tall .row { box-sizing: border-box; height: 100px; padding: 8px; border-bottom: 1px solid #a1a1aa; }
+/* No scroll bars in either capture: the Chrome trace runs without them, and the scroll position is what the step shows. */
+html { scrollbar-width: none; }

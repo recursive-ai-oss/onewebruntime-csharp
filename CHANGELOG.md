@@ -10,6 +10,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- react-router 8 acceptance: `samples/RouterApp` runs a React data router (nested routes, loaders and actions through the resolver, redirects, a 404 route, error elements, a lazy route, scroll restoration) from npm in a OneApp window, and C# drives it through a generated proxy (`Navigate`, `State`, `Subscribe`). The Chrome trace of 45 steps has no divergences in facts. See `docs/router.md`.
+- Proxies: script arrays of generated classes convert to `IReadOnlyList<T>` and string-keyed objects to `IReadOnlyDictionary<string, T>`; a method type parameter named like a generated type is renamed; `OWR005` is information.
+- A listener called by the window's own input runs in the document's settings object, so `fetch` and `new Request` with a relative URL resolve against the document.
+- Oracle tool: the PNG reader decodes every colour type, bit depth and interlace method.
 - Sample `samples/SolidApp`: a Solid 2 application from npm in a OneApp window, written with the tagged-template runtime `@solidjs/html` (signals, memos, a store, keyed and non-keyed lists, `Show`, `Switch`, a portal, a `Loading` boundary over an async memo that calls `fetch`, an `Errored` boundary, context, controlled inputs, delegated events); C# renders Solid components through proxies generated from `solid-js` and `@solidjs/web`, owns a signal and receives callbacks as delegates. See `docs/solid.md`.
 - `.Generators`: a script function converts to a C# `Func`/`Action` and a script array to a value tuple (`JsConversions`, registered by the generated code before it converts a result of that type; no reflection); a constructor signature's type parameter is the class's own; a derived indexer hides the inherited one; an element type that holds an array of itself through an interface (the JSX `Element` shape) is a script value.
 - A script element that a running script creates and inserts while the parser waits for a script is no longer treated as parser-inserted, so its fetch, `load` and `error` happen; script fetches count as outstanding work for the headless host's idle check.
