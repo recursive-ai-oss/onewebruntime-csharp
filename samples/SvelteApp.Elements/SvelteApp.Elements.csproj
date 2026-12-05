@@ -21,7 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The components, compiled during the build and served from the assembly under app/<name>.svelte.js. -->
+    <!-- The components, compiled during the build and served from the assembly under app/<name>.svelte. -->
     <SvelteComponent Include="js/app/**/*.svelte" Exclude="js/app/CounterElement.svelte" />
     <SvelteComponent Include="js/app/CounterElement.svelte" CustomElement="true" />
     <SvelteComponent Include="js/app/**/*.svelte.js" />

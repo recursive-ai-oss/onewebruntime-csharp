@@ -88,6 +88,9 @@ public sealed class SvelteCompiler
         Version = version;
     }
 
+    /// <summary>A hash of the script that drives the compiler; a cache of compiled output is stale when it changes.</summary>
+    public static string LayerHash { get; } = ComputeLayerHash();
+
     /// <summary>The version of the <c>svelte</c> package that compiles.</summary>
     public string Version { get; }
 
@@ -202,6 +205,17 @@ public sealed class SvelteCompiler
         }
 
         return (root.GetProperty("declaration").GetRawText(), root.GetProperty("tag").GetString()!);
+    }
+
+    private static string ComputeLayerHash()
+    {
+        using Stream? s = typeof(SvelteCompiler).Assembly.GetManifestResourceStream("RecursiveAI.OneWebRuntime.Build.Svelte.entry.js");
+        if (s is null)
+        {
+            return "none";
+        }
+
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(s))[..16];
     }
 
     private static SvelteCompileException Failure(JsonElement err) =>

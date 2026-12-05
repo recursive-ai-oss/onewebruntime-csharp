@@ -126,6 +126,14 @@ internal sealed partial class ProxyMapper
             if (top && values.Count <= 256) return EnumFromStrings(values, ctx);
             return CsT.Of("string");
         }
+        // Rule: a union member that is a constructor type (a legacy class-component type next to its function form, Svelte's `ComponentType<…> |
+        // Component<…>`) is left out of the C# signature when another member remains: C# cannot pass a constructor, and keeping it would make
+        // the whole union JsValue.
+        if (members.Count > 1)
+        {
+            var callable = members.Where(m => !IsConstructorShape(m, ctx, 0)).ToList();
+            if (callable.Count > 0 && callable.Count < members.Count) members = callable;
+        }
         var parts = new List<CsT>();
         foreach (var m in members)
         {
@@ -191,6 +199,101 @@ internal sealed partial class ProxyMapper
         return new CsT { Text = "global::RecursiveAI.OneWebRuntime.Union<" + t.Text + ", " + f.Text + ">" };
     }
 
+    /// <summary>True for <c>new (…) =&gt; T</c>, an intersection that has one, and a reference to an alias of either.</summary>
+    private bool IsConstructorShape(TsType t, TypeCtx ctx, int depth)
+    {
+        if (depth > 6) return false;
+        switch (t)
+        {
+            case FunctionType f: return f.IsConstructor;
+            case IntersectionType x: return x.Types.Any(p => IsConstructorShape(p, ctx, depth + 1));
+            case TypeReference r when !(r.Name.Count == 1 && ctx.Env.ContainsKey(r.Name[0])):
+            {
+                var sym = ResolveTypeEntity(ctx.Scope, r.Name);
+                return sym != null && sym.Declarations.Count > 0 && sym.Declarations.All(d => d.Node is TypeAliasDeclaration ta && IsConstructorShape(ta.Type, ctx, depth + 1));
+            }
+            default: return false;
+        }
+    }
+
+    /// <summary>
+    /// Rule: a conditional type that is one part of an intersection (Svelte's <c>MountOptions</c>: <c>(Renderer extends undefined ? A : B) &amp; {…} &amp;
+    /// ({} extends Props ? {props?: Props} : {props: Props})</c>) is decided by type arguments a C# type cannot see, so it contributes the members of
+    /// every branch. A member is required only when every branch has it and none marks it optional. Returns false when a branch is not object-like.
+    /// </summary>
+    private bool GatherConditionalSources(ConditionalType c, TypeCtx ctx, TypeCtx captured, List<MemberSource> into)
+    {
+        var leaves = new List<List<MemberSource>>();
+        if (!CollectBranches(c, ctx, captured, leaves, 0)) return false;
+        var required = new Dictionary<string, bool>(StringComparer.Ordinal);
+        foreach (var leaf in leaves)
+        {
+            var names = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var src in leaf)
+                foreach (var m in src.Members)
+                    if (m.Name != null && (m.Kind == MemberKind.Property || m.Kind == MemberKind.Method))
+                    {
+                        names.Add(m.Name);
+                        if (m.Optional) required[m.Name] = false;
+                        else if (!required.ContainsKey(m.Name)) required[m.Name] = true;
+                    }
+            foreach (var n in required.Keys.ToList())
+                if (!names.Contains(n)) required[n] = false;
+        }
+        // Added last-first so the first branch's type for a name is the one the intersection keeps (a later source replaces an earlier one).
+        for (int i = leaves.Count - 1; i >= 0; i--)
+            foreach (var src in leaves[i])
+            {
+                var copy = new MemberSource { Ctx = src.Ctx, Doc = src.Doc };
+                foreach (var m in src.Members)
+                {
+                    if (m.Name != null && required.TryGetValue(m.Name, out bool req) && !req && !m.Optional)
+                        copy.Members.Add(new Member { Kind = m.Kind, Name = m.Name, Computed = m.Computed, Optional = true, ReadOnly = m.ReadOnly, Static = m.Static, TypeParameters = m.TypeParameters, Parameters = m.Parameters, Type = m.Type, Doc = m.Doc, Line = m.Line, IndexParameter = m.IndexParameter });
+                    else copy.Members.Add(m);
+                }
+                into.Add(copy);
+            }
+        return true;
+    }
+
+    private bool CollectBranches(TsType t, TypeCtx ctx, TypeCtx captured, List<List<MemberSource>> leaves, int depth)
+    {
+        if (depth > 8) return false;
+        switch (t)
+        {
+            case ConditionalType c:
+                return CollectBranches(c.True, ctx, captured, leaves, depth + 1) && CollectBranches(c.False, ctx, captured, leaves, depth + 1);
+            case KeywordType k when k.Name == "never":
+                return true;
+            case ObjectType o when !o.Members.Any(mm => mm.Kind == MemberKind.CallSignature || mm.Kind == MemberKind.Index || mm.Kind == MemberKind.Constructor):
+                leaves.Add(new List<MemberSource> { new MemberSource { Members = o.Members, Ctx = captured } });
+                return true;
+            case IntersectionType x:
+            {
+                var leaf = new List<MemberSource>();
+                foreach (var part in x.Types)
+                {
+                    var inner = new List<List<MemberSource>>();
+                    if (!CollectBranches(part, ctx, captured, inner, depth + 1) || inner.Count != 1) return false;
+                    leaf.AddRange(inner[0]);
+                }
+                leaves.Add(leaf);
+                return true;
+            }
+            case TypeReference r when !(r.Name.Count == 1 && ctx.Env.ContainsKey(r.Name[0])):
+            {
+                var sym = ResolveTypeEntity(ctx.Scope, r.Name);
+                if (sym == null || sym.Declarations.Count == 0 || !sym.Declarations.All(d => d.Node is InterfaceDeclaration || d.Node is ClassDeclaration || d.Node is TypeAliasDeclaration ta && ta.Type is ObjectType)) return false;
+                var leaf = new List<MemberSource>();
+                GatherSources(sym, r.Arguments, ctx, leaf, 0);
+                leaves.Add(leaf);
+                return true;
+            }
+            default:
+                return false;
+        }
+    }
+
     private CsT MapIntersection(IntersectionType x, TypeCtx ctx)
     {
         // An intersection with `{}`-style brand parts is its one real member.
@@ -233,6 +336,10 @@ internal sealed partial class ProxyMapper
                     var sym = ResolveTypeEntity(ctx.Scope, r.Name);
                     if (sym == null || !sym.Declarations.All(d => d.Node is InterfaceDeclaration || d.Node is ClassDeclaration || d.Node is TypeAliasDeclaration ta && ta.Type is ObjectType) || sym.Declarations.Count == 0) return Fb("intersection type");
                     GatherSources(sym, r.Arguments, ctx, sources, 0);
+                }
+                else if (part is ConditionalType cp)
+                {
+                    if (!GatherConditionalSources(cp, ctx, captured, sources)) return Fb("intersection type");
                 }
                 else return Fb("intersection type");
             }

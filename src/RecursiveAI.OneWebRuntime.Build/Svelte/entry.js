@@ -92,10 +92,13 @@ globalThis.__owrDescribe = (source, name) => {
     }
     for (const n of Object.keys(props)) addField(n, typeOf(null, props[n]));
     const events = [];
-    const re = /new\s+CustomEvent\(\s*(['"`])([^'"`$]+)\1/g;
+    // `new CustomEvent('name', { detail: x })`: the detail is typed when x is a property of the component.
+    const re = /new\s+CustomEvent\(\s*(['"`])([^'"`$]+)\1(?:\s*,\s*\{[^}]*?detail\s*:\s*([A-Za-z_$][\w$]*))?/g;
     let m;
     while ((m = re.exec(source))) {
-      if (!events.some((e) => e.name === m[2])) events.push({ name: m[2], type: { text: 'CustomEvent<unknown>' } });
+      if (events.some((e) => e.name === m[2])) continue;
+      const field = m[3] ? members.find((x) => x.kind === 'field' && x.name === m[3]) : null;
+      events.push({ name: m[2], type: { text: 'CustomEvent<' + (field ? field.type.text : 'unknown') + '>' } });
     }
     return JSON.stringify({
       tag: cfg.tag || null,

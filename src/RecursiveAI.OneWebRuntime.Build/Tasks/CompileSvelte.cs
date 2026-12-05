@@ -77,7 +77,7 @@ public sealed class CompileSvelte : Microsoft.Build.Utilities.Task
                 string path = item.GetMetadata("FullPath");
                 string relative = (item.GetMetadata("RecursiveDir") + item.GetMetadata("Filename") + item.GetMetadata("Extension")).Replace('\\', '/');
                 string source = File.ReadAllText(path, Encoding.UTF8);
-                bool isModule = path.EndsWith(".svelte.js", StringComparison.Ordinal) || path.EndsWith(".svelte.ts", StringComparison.Ordinal);
+                bool isModule = path.EndsWith(".svelte.js", StringComparison.Ordinal);
                 var options = new SvelteCompileOptions
                 {
                     Dev = ParseBool(item.GetMetadata("Dev"), Dev),
@@ -88,7 +88,7 @@ public sealed class CompileSvelte : Microsoft.Build.Utilities.Task
                 };
                 // The file name the compiler sees is the logical one, so scoped class names do not depend on where the project is checked out.
                 string logical = LogicalPrefix + relative;
-                string key = Hash(version + "\n" + options.Dev + options.CustomElement + options.Module + options.Runes + options.Namespace + "\n" + logical + "\n" + source);
+                string key = Hash("1\n" + version + SvelteCompiler.LayerHash + "\n" + options.Dev + options.CustomElement + options.Module + options.Runes + options.Namespace + "\n" + logical + "\n" + source);
                 string cached = Path.Combine(OutputDirectory, "compiled", key + ".js");
                 string describeCache = Path.Combine(OutputDirectory, "compiled", key + ".manifest.json");
                 if (!File.Exists(cached) || (options.CustomElement && !File.Exists(describeCache)))
@@ -103,7 +103,7 @@ public sealed class CompileSvelte : Microsoft.Build.Utilities.Task
                         }
 
                         Directory.CreateDirectory(Path.GetDirectoryName(cached)!);
-                        File.WriteAllText(cached, RewriteSpecifiers(result.Code), new UTF8Encoding(false));
+                        File.WriteAllText(cached, result.Code, new UTF8Encoding(false));
                         if (options.CustomElement)
                         {
                             var d = compiler.Describe(source, ClassName(relative));
@@ -130,12 +130,13 @@ public sealed class CompileSvelte : Microsoft.Build.Utilities.Task
                     }
                 }
 
-                // A component is served as <name>.svelte.js, so a module's `./Child.svelte` import is rewritten to match (see RewriteSpecifiers).
-                string url = isModule ? logical : logical + ".js";
+                // The compiled component is served at the component's own name (app/Child.svelte): imports of './Child.svelte' need no rewriting. The host
+                // answers a .svelte file with a JavaScript media type.
+                string url = logical;
                 var output = new TaskItem(cached);
                 output.SetMetadata("LogicalName", url);
                 outputs.Add(output);
-                // Also laid out as the page will see it (served/app/Foo.svelte.js), so a trace fixture or a static server can use the files as they are.
+                // Also laid out as the page will see it (served/app/Foo.svelte), so a trace fixture or a static server can use the files as they are.
                 string served = Path.Combine(OutputDirectory, "served", url.Replace('/', Path.DirectorySeparatorChar));
                 Directory.CreateDirectory(Path.GetDirectoryName(served)!);
                 File.Copy(cached, served, true);
@@ -155,39 +156,6 @@ public sealed class CompileSvelte : Microsoft.Build.Utilities.Task
         return !Log.HasLoggedErrors;
     }
 
-    /// <summary>
-    /// A relative import of a <c>.svelte</c> file keeps its name in the compiler's output, but the page loads the compiled file as
-    /// <c>name.svelte.js</c>, so a script-type MIME check passes and no server needs to know the extension. Only import and export-from declarations
-    /// at the start of a line are rewritten: that is where the compiler writes them.
-    /// </summary>
-    internal static string RewriteSpecifiers(string code)
-    {
-        var sb = new StringBuilder(code.Length);
-        foreach (string line in code.Split('\n'))
-        {
-            string l = line;
-            if (l.StartsWith("import ", StringComparison.Ordinal) || l.StartsWith("export ", StringComparison.Ordinal))
-            {
-                int from = l.LastIndexOf(" from ", StringComparison.Ordinal);
-                int start = from >= 0 ? from + 6 : (l.StartsWith("import '", StringComparison.Ordinal) || l.StartsWith("import \"", StringComparison.Ordinal) ? 7 : -1);
-                if (start >= 0 && start < l.Length && l[start] is '\'' or '"')
-                {
-                    char q = l[start];
-                    int end = l.IndexOf(q, start + 1);
-                    if (end > start && l[(start + 1)..end].EndsWith(".svelte", StringComparison.Ordinal) && l[start + 1] == '.')
-                    {
-                        l = l[..end] + ".js" + l[end..];
-                    }
-                }
-            }
-
-            sb.Append(l).Append('\n');
-        }
-
-        sb.Length--;
-        return sb.ToString();
-    }
-
     private void WriteManifest(List<(string Name, string Json)> declarations)
     {
         string dir = Path.Combine(OutputDirectory, "types", ManifestPackage + "@1.0.0");
@@ -204,7 +172,7 @@ public sealed class CompileSvelte : Microsoft.Build.Utilities.Task
                 {
                     using JsonDocument decl = JsonDocument.Parse(json);
                     string tag = decl.RootElement.GetProperty("tagName").GetString()!;
-                    string url = name + ".js";
+                    string url = name;
                     w.WriteStartObject();
                     w.WriteString("kind", "javascript-module");
                     w.WriteString("path", url);
