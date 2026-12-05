@@ -20,85 +20,64 @@ public partial class CSSFontFaceDescriptors : CSSStyleDeclaration
 
     /// <summary>The IDL attribute <c>src</c>.</summary>
     public virtual partial string Src { get; set; }
-    public virtual partial string Src { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.Src"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.Src"); }
 
     /// <summary>The IDL attribute <c>fontFamily</c>.</summary>
     public virtual partial string FontFamily { get; set; }
-    public virtual partial string FontFamily { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.FontFamily"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.FontFamily"); }
 
     /// <summary>The IDL attribute <c>fontStyle</c>.</summary>
     public virtual partial string FontStyle { get; set; }
-    public virtual partial string FontStyle { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.FontStyle"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.FontStyle"); }
 
     /// <summary>The IDL attribute <c>fontWeight</c>.</summary>
     public virtual partial string FontWeight { get; set; }
-    public virtual partial string FontWeight { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.FontWeight"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.FontWeight"); }
 
     /// <summary>The IDL attribute <c>fontStretch</c>.</summary>
     public virtual partial string FontStretch { get; set; }
-    public virtual partial string FontStretch { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.FontStretch"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.FontStretch"); }
 
     /// <summary>The IDL attribute <c>fontWidth</c>.</summary>
     public virtual partial string FontWidth { get; set; }
-    public virtual partial string FontWidth { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.FontWidth"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.FontWidth"); }
 
     /// <summary>The IDL attribute <c>fontSize</c>.</summary>
     public virtual partial string FontSize { get; set; }
-    public virtual partial string FontSize { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.FontSize"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.FontSize"); }
 
     /// <summary>The IDL attribute <c>sizeAdjust</c>.</summary>
     public virtual partial string SizeAdjust { get; set; }
-    public virtual partial string SizeAdjust { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.SizeAdjust"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.SizeAdjust"); }
 
     /// <summary>The IDL attribute <c>unicodeRange</c>.</summary>
     public virtual partial string UnicodeRange { get; set; }
-    public virtual partial string UnicodeRange { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.UnicodeRange"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.UnicodeRange"); }
 
     /// <summary>The IDL attribute <c>fontFeatureSettings</c>.</summary>
     public virtual partial string FontFeatureSettings { get; set; }
-    public virtual partial string FontFeatureSettings { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.FontFeatureSettings"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.FontFeatureSettings"); }
 
     /// <summary>The IDL attribute <c>fontVariationSettings</c>.</summary>
     public virtual partial string FontVariationSettings { get; set; }
-    public virtual partial string FontVariationSettings { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.FontVariationSettings"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.FontVariationSettings"); }
 
     /// <summary>The IDL attribute <c>fontNamedInstance</c>.</summary>
     public virtual partial string FontNamedInstance { get; set; }
-    public virtual partial string FontNamedInstance { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.FontNamedInstance"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.FontNamedInstance"); }
 
     /// <summary>The IDL attribute <c>fontDisplay</c>.</summary>
     public virtual partial string FontDisplay { get; set; }
-    public virtual partial string FontDisplay { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.FontDisplay"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.FontDisplay"); }
 
     /// <summary>The IDL attribute <c>fontLanguageOverride</c>.</summary>
     public virtual partial string FontLanguageOverride { get; set; }
-    public virtual partial string FontLanguageOverride { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.FontLanguageOverride"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.FontLanguageOverride"); }
 
     /// <summary>The IDL attribute <c>ascentOverride</c>.</summary>
     public virtual partial string AscentOverride { get; set; }
-    public virtual partial string AscentOverride { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.AscentOverride"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.AscentOverride"); }
 
     /// <summary>The IDL attribute <c>descentOverride</c>.</summary>
     public virtual partial string DescentOverride { get; set; }
-    public virtual partial string DescentOverride { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.DescentOverride"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.DescentOverride"); }
 
     /// <summary>The IDL attribute <c>lineGapOverride</c>.</summary>
     public virtual partial string LineGapOverride { get; set; }
-    public virtual partial string LineGapOverride { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.LineGapOverride"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.LineGapOverride"); }
 
     /// <summary>The IDL attribute <c>superscriptPositionOverride</c>.</summary>
     public virtual partial string SuperscriptPositionOverride { get; set; }
-    public virtual partial string SuperscriptPositionOverride { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.SuperscriptPositionOverride"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.SuperscriptPositionOverride"); }
 
     /// <summary>The IDL attribute <c>subscriptPositionOverride</c>.</summary>
     public virtual partial string SubscriptPositionOverride { get; set; }
-    public virtual partial string SubscriptPositionOverride { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.SubscriptPositionOverride"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.SubscriptPositionOverride"); }
 
     /// <summary>The IDL attribute <c>superscriptSizeOverride</c>.</summary>
     public virtual partial string SuperscriptSizeOverride { get; set; }
-    public virtual partial string SuperscriptSizeOverride { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.SuperscriptSizeOverride"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.SuperscriptSizeOverride"); }
 
     /// <summary>The IDL attribute <c>subscriptSizeOverride</c>.</summary>
     public virtual partial string SubscriptSizeOverride { get; set; }
-    public virtual partial string SubscriptSizeOverride { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.SubscriptSizeOverride"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSFontFaceDescriptors.SubscriptSizeOverride"); }
 }

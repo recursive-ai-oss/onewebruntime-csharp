@@ -20,37 +20,28 @@ public partial class CSSPageDescriptors : CSSStyleDeclaration
 
     /// <summary>The IDL attribute <c>margin</c>.</summary>
     public virtual partial string Margin { get; set; }
-    public virtual partial string Margin { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSPageDescriptors.Margin"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSPageDescriptors.Margin"); }
 
     /// <summary>The IDL attribute <c>marginTop</c>.</summary>
     public virtual partial string MarginTop { get; set; }
-    public virtual partial string MarginTop { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSPageDescriptors.MarginTop"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSPageDescriptors.MarginTop"); }
 
     /// <summary>The IDL attribute <c>marginRight</c>.</summary>
     public virtual partial string MarginRight { get; set; }
-    public virtual partial string MarginRight { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSPageDescriptors.MarginRight"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSPageDescriptors.MarginRight"); }
 
     /// <summary>The IDL attribute <c>marginBottom</c>.</summary>
     public virtual partial string MarginBottom { get; set; }
-    public virtual partial string MarginBottom { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSPageDescriptors.MarginBottom"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSPageDescriptors.MarginBottom"); }
 
     /// <summary>The IDL attribute <c>marginLeft</c>.</summary>
     public virtual partial string MarginLeft { get; set; }
-    public virtual partial string MarginLeft { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSPageDescriptors.MarginLeft"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSPageDescriptors.MarginLeft"); }
 
     /// <summary>The IDL attribute <c>size</c>.</summary>
     public virtual partial string Size { get; set; }
-    public virtual partial string Size { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSPageDescriptors.Size"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSPageDescriptors.Size"); }
 
     /// <summary>The IDL attribute <c>pageOrientation</c>.</summary>
     public virtual partial string PageOrientation { get; set; }
-    public virtual partial string PageOrientation { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSPageDescriptors.PageOrientation"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSPageDescriptors.PageOrientation"); }
 
     /// <summary>The IDL attribute <c>marks</c>.</summary>
     public virtual partial string Marks { get; set; }
-    public virtual partial string Marks { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSPageDescriptors.Marks"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSPageDescriptors.Marks"); }
 
     /// <summary>The IDL attribute <c>bleed</c>.</summary>
     public virtual partial string Bleed { get; set; }
-    public virtual partial string Bleed { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSPageDescriptors.Bleed"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSPageDescriptors.Bleed"); }
 }
