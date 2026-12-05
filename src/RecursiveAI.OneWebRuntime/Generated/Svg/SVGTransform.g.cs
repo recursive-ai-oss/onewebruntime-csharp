@@ -41,35 +41,30 @@ public partial class SVGTransform : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>type</c> (read-only).</summary>
     public virtual partial ushort Type { get; }
-    public virtual partial ushort Type => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGTransform.Type");
+
+    /// <summary>The IDL attribute <c>matrix</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix Matrix { get; }
 
     /// <summary>The IDL attribute <c>angle</c> (read-only).</summary>
     public virtual partial float Angle { get; }
-    public virtual partial float Angle => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGTransform.Angle");
 
     /// <summary>The IDL operation <c>setMatrix</c>.</summary>
     public virtual partial void SetMatrix(global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix2DInit? matrix);
-    public virtual partial void SetMatrix(global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix2DInit? matrix) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGTransform.SetMatrix");
 
     /// <summary>The IDL operation <c>setTranslate</c>.</summary>
     public virtual partial void SetTranslate(float tx, float ty);
-    public virtual partial void SetTranslate(float tx, float ty) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGTransform.SetTranslate");
 
     /// <summary>The IDL operation <c>setScale</c>.</summary>
     public virtual partial void SetScale(float sx, float sy);
-    public virtual partial void SetScale(float sx, float sy) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGTransform.SetScale");
 
     /// <summary>The IDL operation <c>setRotate</c>.</summary>
     public virtual partial void SetRotate(float angle, float cx, float cy);
-    public virtual partial void SetRotate(float angle, float cx, float cy) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGTransform.SetRotate");
 
     /// <summary>The IDL operation <c>setSkewX</c>.</summary>
     public virtual partial void SetSkewX(float angle);
-    public virtual partial void SetSkewX(float angle) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGTransform.SetSkewX");
 
     /// <summary>The IDL operation <c>setSkewY</c>.</summary>
     public virtual partial void SetSkewY(float angle);
-    public virtual partial void SetSkewY(float angle) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGTransform.SetSkewY");
 
     /// <summary>Overload of <c>setMatrix</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void SetMatrix() => SetMatrix(default(global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix2DInit?));

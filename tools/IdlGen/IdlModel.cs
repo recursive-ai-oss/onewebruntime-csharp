@@ -94,6 +94,12 @@ internal sealed class IdlModel
                 diagnostics.Add(e.Message);
             }
         }
+        // SVG 2 §4.? "SVG DOM" names the point, rectangle and matrix types of the Geometry Interfaces module SVGPoint, SVGRect and SVGMatrix.
+        // The published IDL leaves the three typedefs to the prose, so they are added here; an IDL file that defines them wins.
+        if (!defs.OfType<IdlTypedef>().Any(t => t.Name == "SVGRect"))
+        {
+            defs.AddRange(IdlParser.Parse("typedef DOMPoint SVGPoint; typedef DOMRect SVGRect; typedef DOMMatrix SVGMatrix;", "svg-typedefs"));
+        }
         return Build(defs, diagnostics);
     }
 

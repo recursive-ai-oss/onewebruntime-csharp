@@ -20,9 +20,7 @@ public partial class SVGPolylineElement : SVGGeometryElement
 
     /// <summary>The IDL attribute <c>points</c> (read-only).</summary>
     public virtual partial SVGPointList Points { get; }
-    public virtual partial SVGPointList Points => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGPolylineElement.Points");
 
     /// <summary>The IDL attribute <c>animatedPoints</c> (read-only).</summary>
     public virtual partial SVGPointList AnimatedPoints { get; }
-    public virtual partial SVGPointList AnimatedPoints => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGPolylineElement.AnimatedPoints");
 }

@@ -20,25 +20,19 @@ public partial class SVGRadialGradientElement : SVGGradientElement
 
     /// <summary>The IDL attribute <c>cx</c> (read-only).</summary>
     public virtual partial SVGAnimatedLength Cx { get; }
-    public virtual partial SVGAnimatedLength Cx => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGRadialGradientElement.Cx");
 
     /// <summary>The IDL attribute <c>cy</c> (read-only).</summary>
     public virtual partial SVGAnimatedLength Cy { get; }
-    public virtual partial SVGAnimatedLength Cy => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGRadialGradientElement.Cy");
 
     /// <summary>The IDL attribute <c>r</c> (read-only).</summary>
     public virtual partial SVGAnimatedLength R { get; }
-    public virtual partial SVGAnimatedLength R => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGRadialGradientElement.R");
 
     /// <summary>The IDL attribute <c>fx</c> (read-only).</summary>
     public virtual partial SVGAnimatedLength Fx { get; }
-    public virtual partial SVGAnimatedLength Fx => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGRadialGradientElement.Fx");
 
     /// <summary>The IDL attribute <c>fy</c> (read-only).</summary>
     public virtual partial SVGAnimatedLength Fy { get; }
-    public virtual partial SVGAnimatedLength Fy => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGRadialGradientElement.Fy");
 
     /// <summary>The IDL attribute <c>fr</c> (read-only).</summary>
     public virtual partial SVGAnimatedLength Fr { get; }
-    public virtual partial SVGAnimatedLength Fr => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGRadialGradientElement.Fr");
 }

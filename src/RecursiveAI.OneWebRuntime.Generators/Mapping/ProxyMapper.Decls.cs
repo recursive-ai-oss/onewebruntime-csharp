@@ -167,6 +167,13 @@ internal sealed partial class ProxyMapper
         return g;
     }
 
+    // Rule: a type parameter whose default is `never` (d3's `ScaleLinear<Range, Output, Unknown = never>`) is not a C# type parameter. Where it
+    // is used it stands for "nothing, or absent": in a union with other types it becomes nullability, which is what such a parameter means
+    // (a scale returns undefined for what it does not know). An explicit argument for it is ignored.
+    private static bool IsErased(TypeParameter tp) => tp.Default is KeywordType { Name: "never" };
+
+    private static CsT ErasedParameter() => new CsT { Text = "", IsNullish = true };
+
     private CsT DeclRef(Symbol sym, List<TsType> args, TypeCtx ctx)
     {
         var tps = TypeParametersOf(sym);
@@ -184,19 +191,21 @@ internal sealed partial class ProxyMapper
             }
             else t = Fb("missing type argument for '" + sym.Name + "'");
             texts.Add(t);
-            fb |= t.Fallback;
+            fb |= t.Fallback && !IsErased(tps[i]);
         }
         if (!_declByKey.TryGetValue(sym, out var decl))
         {
             if (_result.Types.Count >= _options.MaxTypes) return Fb("type limit reached");
             decl = new CsDecl { Name = AllocateTypeName(sym.Name) };
-            foreach (var tp in tps) decl.TypeParams.Add(GenericNameFor(sym, tp.Name));
+            foreach (var tp in tps) if (!IsErased(tp)) decl.TypeParams.Add(GenericNameFor(sym, tp.Name));
             _declByKey[sym] = decl;
             _result.Types.Add(decl);
             var d2 = decl;
             _queue.Enqueue(() => BuildSymbolDecl(d2, sym));
         }
-        string text = decl.Name + (texts.Count > 0 ? "<" + Join(texts) + ">" : "");
+        var shown = new List<CsT>();
+        for (int i = 0; i < texts.Count; i++) if (!IsErased(tps[i])) shown.Add(texts[i]);
+        string text = decl.Name + (shown.Count > 0 ? "<" + Join(shown) + ">" : "");
         return new CsT { Text = text, Fallback = fb };
     }
 
@@ -265,7 +274,7 @@ internal sealed partial class ProxyMapper
         var sources = new List<MemberSource>();
         var tps = TypeParametersOf(sym);
         var env = new Dictionary<string, CsT>(StringComparer.Ordinal);
-        foreach (var tp in tps) env[tp.Name] = CsT.Of(GenericNameFor(sym, tp.Name));
+        foreach (var tp in tps) env[tp.Name] = IsErased(tp) ? ErasedParameter() : CsT.Of(GenericNameFor(sym, tp.Name));
         string thisText = decl.Name + (decl.TypeParams.Count > 0 ? "<" + string.Join(", ", decl.TypeParams) + ">" : "");
         Declaration? firstDecl = sym.Declarations.Count > 0 ? sym.Declarations[0] : null;
         var interfaceBases = new List<KeyValuePair<TypeReference, Declaration>>();
@@ -275,7 +284,14 @@ internal sealed partial class ProxyMapper
             // Each declaration names its own type parameters; bind them positionally to the type's parameter names.
             List<TypeParameter>? own = d.Node is ClassDeclaration cc ? cc.TypeParameters : d.Node is InterfaceDeclaration ii ? ii.TypeParameters : d.Node is TypeAliasDeclaration aa ? aa.TypeParameters : null;
             if (own != null)
-                for (int i = 0; i < own.Count && i < decl.TypeParams.Count; i++) ctx.Env[own[i].Name] = CsT.Of(decl.TypeParams[i]);
+            {
+                int next = 0;
+                for (int i = 0; i < own.Count; i++)
+                {
+                    if (IsErased(own[i])) ctx.Env[own[i].Name] = ErasedParameter();
+                    else if (next < decl.TypeParams.Count) ctx.Env[own[i].Name] = CsT.Of(decl.TypeParams[next++]);
+                }
+            }
             switch (d.Node)
             {
                 case ClassDeclaration c:
@@ -529,6 +545,18 @@ internal sealed partial class ProxyMapper
             int tpIndex = 0;
             foreach (var tp in typeParams)
             {
+                // Rule: a type parameter whose constraint is `string` (d3's `on<Source extends string>(typenames: Source, ...)`) only carries a string
+                // literal for the types that follow it, which C# cannot use; the parameter is a plain string.
+                if (tp.Constraint is KeywordType { Name: "string" })
+                {
+                    local.Env[tp.Name] = CsT.Of("string");
+                    continue;
+                }
+                if (IsErased(tp))
+                {
+                    local.Env[tp.Name] = ErasedParameter();
+                    continue;
+                }
                 string g = GenericName(tp.Name);
                 if (source != null && source.Kind == MemberKind.Constructor)
                 {

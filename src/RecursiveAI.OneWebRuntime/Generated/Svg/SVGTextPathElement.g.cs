@@ -47,21 +47,16 @@ public partial class SVGTextPathElement : SVGTextContentElement
 
     /// <summary>The IDL attribute <c>startOffset</c> (read-only).</summary>
     public virtual partial SVGAnimatedLength StartOffset { get; }
-    public virtual partial SVGAnimatedLength StartOffset => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGTextPathElement.StartOffset");
 
     /// <summary>The IDL attribute <c>method</c> (read-only).</summary>
     public virtual partial SVGAnimatedEnumeration Method { get; }
-    public virtual partial SVGAnimatedEnumeration Method => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGTextPathElement.Method");
 
     /// <summary>The IDL attribute <c>spacing</c> (read-only).</summary>
     public virtual partial SVGAnimatedEnumeration Spacing { get; }
-    public virtual partial SVGAnimatedEnumeration Spacing => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGTextPathElement.Spacing");
 
     /// <summary>The IDL attribute <c>side</c> (read-only).</summary>
     public virtual partial SVGAnimatedEnumeration Side { get; }
-    public virtual partial SVGAnimatedEnumeration Side => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGTextPathElement.Side");
 
     /// <summary>The IDL attribute <c>href</c> (read-only).</summary>
     public virtual partial SVGAnimatedString Href { get; }
-    public virtual partial SVGAnimatedString Href => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGTextPathElement.Href");
 }

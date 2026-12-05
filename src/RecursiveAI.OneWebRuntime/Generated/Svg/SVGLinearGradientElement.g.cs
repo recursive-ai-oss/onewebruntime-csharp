@@ -20,17 +20,13 @@ public partial class SVGLinearGradientElement : SVGGradientElement
 
     /// <summary>The IDL attribute <c>x1</c> (read-only).</summary>
     public virtual partial SVGAnimatedLength X1 { get; }
-    public virtual partial SVGAnimatedLength X1 => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGLinearGradientElement.X1");
 
     /// <summary>The IDL attribute <c>y1</c> (read-only).</summary>
     public virtual partial SVGAnimatedLength Y1 { get; }
-    public virtual partial SVGAnimatedLength Y1 => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGLinearGradientElement.Y1");
 
     /// <summary>The IDL attribute <c>x2</c> (read-only).</summary>
     public virtual partial SVGAnimatedLength X2 { get; }
-    public virtual partial SVGAnimatedLength X2 => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGLinearGradientElement.X2");
 
     /// <summary>The IDL attribute <c>y2</c> (read-only).</summary>
     public virtual partial SVGAnimatedLength Y2 { get; }
-    public virtual partial SVGAnimatedLength Y2 => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGLinearGradientElement.Y2");
 }

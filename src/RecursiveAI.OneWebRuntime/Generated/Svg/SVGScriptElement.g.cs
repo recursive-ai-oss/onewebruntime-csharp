@@ -20,17 +20,13 @@ public partial class SVGScriptElement : SVGElement
 
     /// <summary>The IDL attribute <c>type</c>.</summary>
     public virtual partial string Type { get; set; }
-    public virtual partial string Type { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "type"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "type", value); }
 
     /// <summary>The IDL attribute <c>crossOrigin</c>.</summary>
     public virtual partial string? CrossOrigin { get; set; }
-    public virtual partial string? CrossOrigin { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGScriptElement.CrossOrigin"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGScriptElement.CrossOrigin"); }
 
     /// <summary>The IDL attribute <c>referrerPolicy</c>.</summary>
     public virtual partial string ReferrerPolicy { get; set; }
-    public virtual partial string ReferrerPolicy { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGScriptElement.ReferrerPolicy"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGScriptElement.ReferrerPolicy"); }
 
     /// <summary>The IDL attribute <c>href</c> (read-only).</summary>
     public virtual partial SVGAnimatedString Href { get; }
-    public virtual partial SVGAnimatedString Href => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGScriptElement.Href");
 }

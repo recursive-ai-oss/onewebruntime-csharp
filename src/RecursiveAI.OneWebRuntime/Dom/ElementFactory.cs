@@ -10,6 +10,10 @@ internal static class ElementFactory
     /// <summary>The object for an element: the generated class of its local name in the HTML namespace (HTMLUnknownElement for unknown names without a hyphen), or Element for other namespaces.</summary>
     public static Element Create(MutableNode n)
     {
+        if (n.Namespace == ElementNamespace.Svg)
+        {
+            return Svg.SvgFactory.Create(n);
+        }
         if (n.Namespace != ElementNamespace.Html)
         {
             return Element.NewElement();

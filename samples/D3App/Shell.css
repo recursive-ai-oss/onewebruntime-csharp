@@ -1,0 +1,4 @@
+.page { box-sizing: border-box; padding: 16px 20px; font-family: sans-serif; font-size: 14px; color: #09090b; background: #fafafa; min-height: 100vh; }
+.page h2 { margin: 0 0 8px; font-size: 16px; }
+#bars, #zoom, #csharp-root { height: 220px; margin-bottom: 12px; }
+.status { margin: 12px 0 0; color: #52525b; }

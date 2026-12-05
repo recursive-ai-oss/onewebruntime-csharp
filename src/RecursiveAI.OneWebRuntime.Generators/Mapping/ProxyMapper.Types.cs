@@ -396,6 +396,9 @@ internal sealed partial class ProxyMapper
         foreach (var p in f.Parameters)
         {
             var pt = p.Rest ? MapRestType(p.Type, local) : MapType(p.Type, local);
+            // Rule: a callback parameter named `event` that has no C# type of its own (d3's `event: any`, or the conditional `EventOf<Source, GElement>`
+            // that picks the DOM event interface by event name) is the platform's `Event`; a handler casts it to the interface it expects.
+            if (p.Name == "event" && pt.Text == JsValueText) pt = CsT.Of("global::RecursiveAI.OneWebRuntime.Dom.Event");
             ps.Add(pt);
         }
         CsT ret = f.Return == null ? new CsT { Text = "void", IsVoid = true } : MapReturn(f.Return, local);

@@ -23,6 +23,8 @@ internal static class SVGAnimatedRectJs
             Parent = parent,
         });
         created = iface;
+        Binder.Attribute(realm, iface, "baseVal", self => Out.Platform(realm, ((SVGAnimatedRect)self.Target).BaseVal), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "animVal", self => Out.Platform(realm, ((SVGAnimatedRect)self.Target).AnimVal), null, JsExtendedAttributes.None);
         return iface;
     }
 }

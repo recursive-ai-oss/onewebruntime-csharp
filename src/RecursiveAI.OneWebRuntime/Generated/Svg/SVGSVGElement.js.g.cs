@@ -28,6 +28,7 @@ internal static class SVGSVGElementJs
         Binder.Attribute(realm, iface, "width", self => Out.Platform(realm, ((SVGSVGElement)self.Target).Width), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "height", self => Out.Platform(realm, ((SVGSVGElement)self.Target).Height), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "currentScale", self => Out.Number(((SVGSVGElement)self.Target).CurrentScale), (self, value) => ((SVGSVGElement)self.Target).CurrentScale = Conv.Float(new Arg(realm, "SVGSVGElement.CurrentScale", "CurrentScale { set; }", "currentScale"), value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "currentTranslate", self => Out.Platform(realm, ((SVGSVGElement)self.Target).CurrentTranslate), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "viewBox", self => Out.Platform(realm, ((SVGSVGElement)self.Target).ViewBox), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "preserveAspectRatio", self => Out.Platform(realm, ((SVGSVGElement)self.Target).PreserveAspectRatio), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "onafterprint", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "afterprint"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "afterprint", value));
@@ -48,10 +49,17 @@ internal static class SVGSVGElementJs
         Binder.Attribute(realm, iface, "onstorage", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "storage"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "storage", value));
         Binder.Attribute(realm, iface, "onunhandledrejection", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "unhandledrejection"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "unhandledrejection", value));
         Binder.Attribute(realm, iface, "onunload", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "unload"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "unload", value));
+        Binder.Operation(realm, iface, "getIntersectionList", 2, (self, args) => Op_getIntersectionList(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "getEnclosureList", 2, (self, args) => Op_getEnclosureList(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "checkIntersection", 2, (self, args) => Op_checkIntersection(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "checkEnclosure", 2, (self, args) => Op_checkEnclosure(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "deselectAll", 0, (self, args) => Op_deselectAll(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "createSVGNumber", 0, (self, args) => Op_createSVGNumber(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "createSVGLength", 0, (self, args) => Op_createSVGLength(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "createSVGAngle", 0, (self, args) => Op_createSVGAngle(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "createSVGPoint", 0, (self, args) => Op_createSVGPoint(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "createSVGMatrix", 0, (self, args) => Op_createSVGMatrix(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "createSVGRect", 0, (self, args) => Op_createSVGRect(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "createSVGTransform", 0, (self, args) => Op_createSVGTransform(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "createSVGTransformFromMatrix", 0, (self, args) => Op_createSVGTransformFromMatrix(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getElementById", 1, (self, args) => Op_getElementById(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
@@ -60,6 +68,82 @@ internal static class SVGSVGElementJs
         Binder.Operation(realm, iface, "unsuspendRedrawAll", 0, (self, args) => Op_unsuspendRedrawAll(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "forceRedraw", 0, (self, args) => Op_forceRedraw(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
+    }
+
+    private static JsValue Op_getIntersectionList(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (SVGSVGElement)self!.Target;
+        int n = args.Length;
+        if (n > 2) { n = 2; }
+        if (n < 2) { throw Binder.TooFew("SVGSVGElement.GetIntersectionList", "GetIntersectionList(global::RecursiveAI.OneWebRuntime.Geometry.DOMRect rect, SVGElement? referenceElement)", 2, n); }
+        switch (n)
+        {
+            case 2:
+            {
+            var a0 = new Arg(realm, "SVGSVGElement.GetIntersectionList", "GetIntersectionList(global::RecursiveAI.OneWebRuntime.Geometry.DOMRect rect, SVGElement? referenceElement)", "rect");
+            var a1 = new Arg(realm, "SVGSVGElement.GetIntersectionList", "GetIntersectionList(global::RecursiveAI.OneWebRuntime.Geometry.DOMRect rect, SVGElement? referenceElement)", "referenceElement");
+            return Out.Platform(realm, target.GetIntersectionList(Conv.Interface<global::RecursiveAI.OneWebRuntime.Geometry.DOMRect>(a0, args[0], global::RecursiveAI.OneWebRuntime.Geometry.DOMRectJs.Brand), (args[1].IsNullish ? default(SVGElement?) : (SVGElement?)Conv.Interface<SVGElement>(a1, args[1], SVGElementJs.Brand))));
+            }
+            default:
+                throw Binder.TooFew("SVGSVGElement.GetIntersectionList", "GetIntersectionList(global::RecursiveAI.OneWebRuntime.Geometry.DOMRect rect, SVGElement? referenceElement)", 2, n);
+        }
+    }
+
+    private static JsValue Op_getEnclosureList(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (SVGSVGElement)self!.Target;
+        int n = args.Length;
+        if (n > 2) { n = 2; }
+        if (n < 2) { throw Binder.TooFew("SVGSVGElement.GetEnclosureList", "GetEnclosureList(global::RecursiveAI.OneWebRuntime.Geometry.DOMRect rect, SVGElement? referenceElement)", 2, n); }
+        switch (n)
+        {
+            case 2:
+            {
+            var a0 = new Arg(realm, "SVGSVGElement.GetEnclosureList", "GetEnclosureList(global::RecursiveAI.OneWebRuntime.Geometry.DOMRect rect, SVGElement? referenceElement)", "rect");
+            var a1 = new Arg(realm, "SVGSVGElement.GetEnclosureList", "GetEnclosureList(global::RecursiveAI.OneWebRuntime.Geometry.DOMRect rect, SVGElement? referenceElement)", "referenceElement");
+            return Out.Platform(realm, target.GetEnclosureList(Conv.Interface<global::RecursiveAI.OneWebRuntime.Geometry.DOMRect>(a0, args[0], global::RecursiveAI.OneWebRuntime.Geometry.DOMRectJs.Brand), (args[1].IsNullish ? default(SVGElement?) : (SVGElement?)Conv.Interface<SVGElement>(a1, args[1], SVGElementJs.Brand))));
+            }
+            default:
+                throw Binder.TooFew("SVGSVGElement.GetEnclosureList", "GetEnclosureList(global::RecursiveAI.OneWebRuntime.Geometry.DOMRect rect, SVGElement? referenceElement)", 2, n);
+        }
+    }
+
+    private static JsValue Op_checkIntersection(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (SVGSVGElement)self!.Target;
+        int n = args.Length;
+        if (n > 2) { n = 2; }
+        if (n < 2) { throw Binder.TooFew("SVGSVGElement.CheckIntersection", "CheckIntersection(SVGElement element, global::RecursiveAI.OneWebRuntime.Geometry.DOMRect rect)", 2, n); }
+        switch (n)
+        {
+            case 2:
+            {
+            var a0 = new Arg(realm, "SVGSVGElement.CheckIntersection", "CheckIntersection(SVGElement element, global::RecursiveAI.OneWebRuntime.Geometry.DOMRect rect)", "element");
+            var a1 = new Arg(realm, "SVGSVGElement.CheckIntersection", "CheckIntersection(SVGElement element, global::RecursiveAI.OneWebRuntime.Geometry.DOMRect rect)", "rect");
+            return Out.Bool(target.CheckIntersection(Conv.Interface<SVGElement>(a0, args[0], SVGElementJs.Brand), Conv.Interface<global::RecursiveAI.OneWebRuntime.Geometry.DOMRect>(a1, args[1], global::RecursiveAI.OneWebRuntime.Geometry.DOMRectJs.Brand)));
+            }
+            default:
+                throw Binder.TooFew("SVGSVGElement.CheckIntersection", "CheckIntersection(SVGElement element, global::RecursiveAI.OneWebRuntime.Geometry.DOMRect rect)", 2, n);
+        }
+    }
+
+    private static JsValue Op_checkEnclosure(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (SVGSVGElement)self!.Target;
+        int n = args.Length;
+        if (n > 2) { n = 2; }
+        if (n < 2) { throw Binder.TooFew("SVGSVGElement.CheckEnclosure", "CheckEnclosure(SVGElement element, global::RecursiveAI.OneWebRuntime.Geometry.DOMRect rect)", 2, n); }
+        switch (n)
+        {
+            case 2:
+            {
+            var a0 = new Arg(realm, "SVGSVGElement.CheckEnclosure", "CheckEnclosure(SVGElement element, global::RecursiveAI.OneWebRuntime.Geometry.DOMRect rect)", "element");
+            var a1 = new Arg(realm, "SVGSVGElement.CheckEnclosure", "CheckEnclosure(SVGElement element, global::RecursiveAI.OneWebRuntime.Geometry.DOMRect rect)", "rect");
+            return Out.Bool(target.CheckEnclosure(Conv.Interface<SVGElement>(a0, args[0], SVGElementJs.Brand), Conv.Interface<global::RecursiveAI.OneWebRuntime.Geometry.DOMRect>(a1, args[1], global::RecursiveAI.OneWebRuntime.Geometry.DOMRectJs.Brand)));
+            }
+            default:
+                throw Binder.TooFew("SVGSVGElement.CheckEnclosure", "CheckEnclosure(SVGElement element, global::RecursiveAI.OneWebRuntime.Geometry.DOMRect rect)", 2, n);
+        }
     }
 
     private static JsValue Op_deselectAll(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
@@ -124,6 +208,54 @@ internal static class SVGSVGElementJs
             }
             default:
                 throw Binder.TooFew("SVGSVGElement.CreateSVGAngle", "CreateSVGAngle()", 0, n);
+        }
+    }
+
+    private static JsValue Op_createSVGPoint(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (SVGSVGElement)self!.Target;
+        int n = args.Length;
+        if (n > 0) { n = 0; }
+        switch (n)
+        {
+            case 0:
+            {
+            return Out.Platform(realm, target.CreateSVGPoint());
+            }
+            default:
+                throw Binder.TooFew("SVGSVGElement.CreateSVGPoint", "CreateSVGPoint()", 0, n);
+        }
+    }
+
+    private static JsValue Op_createSVGMatrix(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (SVGSVGElement)self!.Target;
+        int n = args.Length;
+        if (n > 0) { n = 0; }
+        switch (n)
+        {
+            case 0:
+            {
+            return Out.Platform(realm, target.CreateSVGMatrix());
+            }
+            default:
+                throw Binder.TooFew("SVGSVGElement.CreateSVGMatrix", "CreateSVGMatrix()", 0, n);
+        }
+    }
+
+    private static JsValue Op_createSVGRect(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (SVGSVGElement)self!.Target;
+        int n = args.Length;
+        if (n > 0) { n = 0; }
+        switch (n)
+        {
+            case 0:
+            {
+            return Out.Platform(realm, target.CreateSVGRect());
+            }
+            default:
+                throw Binder.TooFew("SVGSVGElement.CreateSVGRect", "CreateSVGRect()", 0, n);
         }
     }
 

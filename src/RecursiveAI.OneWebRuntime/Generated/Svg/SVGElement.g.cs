@@ -20,11 +20,9 @@ public partial class SVGElement : global::RecursiveAI.OneWebRuntime.Dom.Element
 
     /// <summary>The IDL attribute <c>ownerSVGElement</c> (read-only).</summary>
     public virtual partial SVGSVGElement? OwnerSVGElement { get; }
-    public virtual partial SVGSVGElement? OwnerSVGElement => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGElement.OwnerSVGElement");
 
     /// <summary>The IDL attribute <c>viewportElement</c> (read-only).</summary>
     public virtual partial SVGElement? ViewportElement { get; }
-    public virtual partial SVGElement? ViewportElement => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGElement.ViewportElement");
 
     /// <summary>Raised for the <c>abort</c> event (the IDL attribute <c>onabort</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Abort
@@ -700,11 +698,9 @@ public partial class SVGElement : global::RecursiveAI.OneWebRuntime.Dom.Element
 
     /// <summary>The IDL attribute <c>dataset</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.DOMStringMap Dataset { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Html.DOMStringMap Dataset => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGElement.Dataset");
 
     /// <summary>The IDL attribute <c>nonce</c>.</summary>
     public virtual partial string Nonce { get; set; }
-    public virtual partial string Nonce { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGElement.Nonce"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGElement.Nonce"); }
 
     /// <summary>The IDL attribute <c>autofocus</c>.</summary>
     public bool Autofocus
@@ -748,22 +744,18 @@ public partial class SVGElement : global::RecursiveAI.OneWebRuntime.Dom.Element
 
     /// <summary>The behaviour of <c>TabIndex</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial int TabIndexCore { get; set; }
-    protected virtual partial int TabIndexCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGElement.TabIndex"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGElement.TabIndex"); }
 
     /// <summary>The IDL attribute <c>style</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleProperties Style { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleProperties Style => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGElement.Style");
 
     /// <summary>The IDL attribute <c>attributeStyleMap</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.StylePropertyMap AttributeStyleMap { get; }
 
     /// <summary>The IDL operation <c>focus</c>.</summary>
     public virtual partial void Focus(global::RecursiveAI.OneWebRuntime.Html.FocusOptions? options);
-    public virtual partial void Focus(global::RecursiveAI.OneWebRuntime.Html.FocusOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGElement.Focus");
 
     /// <summary>The IDL operation <c>blur</c>.</summary>
     public virtual partial void Blur();
-    public virtual partial void Blur() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGElement.Blur");
 
     /// <summary>Overload of <c>focus</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void Focus() => Focus(default(global::RecursiveAI.OneWebRuntime.Html.FocusOptions?));

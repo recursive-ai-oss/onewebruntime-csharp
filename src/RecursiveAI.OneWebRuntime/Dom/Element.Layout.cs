@@ -64,7 +64,14 @@ public partial class Element
     public virtual partial DOMRectList GetClientRects()
     {
         var rects = new List<DOMRect>();
-        if (Layout is { } p)
+        if (Svg.SvgGeometry.TryClientRect(this, out DOMRect? svgRect))
+        {
+            if (svgRect is not null)
+            {
+                rects.Add(svgRect);
+            }
+        }
+        else if (Layout is { } p)
         {
             var raw = new List<LayoutRect>();
             p.GetClientRects(MNode, raw);
@@ -77,7 +84,8 @@ public partial class Element
     }
 
     /// <summary>Implements <c>getBoundingClientRect()</c>: the union of the client rects in the viewport; all zero without a box.</summary>
-    public virtual partial DOMRect GetBoundingClientRect() => Layout is { } p ? DOMRect.From(p.GetBoundingClientRect(MNode)) : new DOMRect();
+    public virtual partial DOMRect GetBoundingClientRect() =>
+        Svg.SvgGeometry.TryClientRect(this, out DOMRect? svgRect) ? svgRect ?? new DOMRect() : Layout is { } p ? DOMRect.From(p.GetBoundingClientRect(MNode)) : new DOMRect();
 
     /// <summary>
     /// Implements <c>checkVisibility(options)</c> (CSSOM View §6.1): false when the element has no box or sits inside <c>content-visibility: hidden</c>;
