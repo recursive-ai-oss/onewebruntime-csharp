@@ -20,11 +20,9 @@ public partial class File : Blob
 
     /// <summary>The IDL attribute <c>name</c> (read-only).</summary>
     public virtual partial string Name { get; }
-    public virtual partial string Name => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("File.Name");
 
     /// <summary>The IDL attribute <c>lastModified</c> (read-only).</summary>
     public virtual partial long LastModified { get; }
-    public virtual partial long LastModified => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("File.LastModified");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public File(System.Collections.Generic.IReadOnlyList<object> fileBits, string fileName, FilePropertyBag? options) : this()
@@ -33,10 +31,6 @@ public partial class File : Blob
     }
 
     private partial void Construct(System.Collections.Generic.IReadOnlyList<object> fileBits, string fileName, FilePropertyBag? options);
-    private partial void Construct(System.Collections.Generic.IReadOnlyList<object> fileBits, string fileName, FilePropertyBag? options)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("File constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public File(System.Collections.Generic.IReadOnlyList<object> fileBits, string fileName) : this(fileBits, fileName, default(FilePropertyBag?))

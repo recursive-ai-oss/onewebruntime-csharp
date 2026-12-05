@@ -30,15 +30,12 @@ public partial class FileReader : global::RecursiveAI.OneWebRuntime.Dom.EventTar
 
     /// <summary>The IDL attribute <c>readyState</c> (read-only).</summary>
     public virtual partial ushort ReadyState { get; }
-    public virtual partial ushort ReadyState => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("FileReader.ReadyState");
 
     /// <summary>The IDL attribute <c>result</c> (read-only).</summary>
     public virtual partial RecursiveAI.OneWebRuntime.Union<string, System.Memory<byte>>? Result { get; }
-    public virtual partial RecursiveAI.OneWebRuntime.Union<string, System.Memory<byte>>? Result => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("FileReader.Result");
 
     /// <summary>The IDL attribute <c>error</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.DOMException? Error { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.DOMException? Error => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("FileReader.Error");
 
     /// <summary>Raised for the <c>loadstart</c> event (the IDL attribute <c>onloadstart</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? LoadStart
@@ -77,23 +74,18 @@ public partial class FileReader : global::RecursiveAI.OneWebRuntime.Dom.EventTar
 
     /// <summary>The IDL operation <c>readAsArrayBuffer</c>.</summary>
     public virtual partial void ReadAsArrayBuffer(Blob blob);
-    public virtual partial void ReadAsArrayBuffer(Blob blob) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("FileReader.ReadAsArrayBuffer");
 
     /// <summary>The IDL operation <c>readAsBinaryString</c>.</summary>
     public virtual partial void ReadAsBinaryString(Blob blob);
-    public virtual partial void ReadAsBinaryString(Blob blob) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("FileReader.ReadAsBinaryString");
 
     /// <summary>The IDL operation <c>readAsText</c>.</summary>
     public virtual partial void ReadAsText(Blob blob, string? encoding);
-    public virtual partial void ReadAsText(Blob blob, string? encoding) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("FileReader.ReadAsText");
 
     /// <summary>The IDL operation <c>readAsDataURL</c>.</summary>
     public virtual partial void ReadAsDataURL(Blob blob);
-    public virtual partial void ReadAsDataURL(Blob blob) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("FileReader.ReadAsDataURL");
 
     /// <summary>The IDL operation <c>abort</c>.</summary>
     public virtual partial void Abort_();
-    public virtual partial void Abort_() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("FileReader.Abort_");
 
     /// <summary>Overload of <c>readAsText</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void ReadAsText(Blob blob) => ReadAsText(blob, default(string?));

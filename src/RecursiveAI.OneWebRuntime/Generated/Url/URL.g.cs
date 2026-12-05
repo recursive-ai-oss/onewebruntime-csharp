@@ -20,70 +20,54 @@ public partial class URL : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>href</c>.</summary>
     public virtual partial string Href { get; set; }
-    public virtual partial string Href { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("URL.Href"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("URL.Href"); }
 
     /// <summary>The stringifier: the value of <see cref="Href"/>.</summary>
     public override string ToString() => Href ?? string.Empty;
 
     /// <summary>The IDL attribute <c>origin</c> (read-only).</summary>
     public virtual partial string Origin { get; }
-    public virtual partial string Origin => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("URL.Origin");
 
     /// <summary>The IDL attribute <c>protocol</c>.</summary>
     public virtual partial string Protocol { get; set; }
-    public virtual partial string Protocol { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("URL.Protocol"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("URL.Protocol"); }
 
     /// <summary>The IDL attribute <c>username</c>.</summary>
     public virtual partial string Username { get; set; }
-    public virtual partial string Username { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("URL.Username"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("URL.Username"); }
 
     /// <summary>The IDL attribute <c>password</c>.</summary>
     public virtual partial string Password { get; set; }
-    public virtual partial string Password { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("URL.Password"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("URL.Password"); }
 
     /// <summary>The IDL attribute <c>host</c>.</summary>
     public virtual partial string Host { get; set; }
-    public virtual partial string Host { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("URL.Host"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("URL.Host"); }
 
     /// <summary>The IDL attribute <c>hostname</c>.</summary>
     public virtual partial string Hostname { get; set; }
-    public virtual partial string Hostname { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("URL.Hostname"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("URL.Hostname"); }
 
     /// <summary>The IDL attribute <c>port</c>.</summary>
     public virtual partial string Port { get; set; }
-    public virtual partial string Port { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("URL.Port"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("URL.Port"); }
 
     /// <summary>The IDL attribute <c>pathname</c>.</summary>
     public virtual partial string Pathname { get; set; }
-    public virtual partial string Pathname { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("URL.Pathname"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("URL.Pathname"); }
 
     /// <summary>The IDL attribute <c>search</c>.</summary>
     public virtual partial string Search { get; set; }
-    public virtual partial string Search { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("URL.Search"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("URL.Search"); }
 
     /// <summary>The IDL attribute <c>searchParams</c> (read-only).</summary>
     public virtual partial URLSearchParams SearchParams { get; }
-    public virtual partial URLSearchParams SearchParams => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("URL.SearchParams");
 
     /// <summary>The IDL attribute <c>hash</c>.</summary>
     public virtual partial string Hash { get; set; }
-    public virtual partial string Hash { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("URL.Hash"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("URL.Hash"); }
 
     /// <summary>The IDL operation <c>parse</c> (static).</summary>
     public static partial URL? Parse(string url, string? @base);
-    public static partial URL? Parse(string url, string? @base) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("URL.Parse");
 
     /// <summary>The IDL operation <c>canParse</c> (static).</summary>
     public static partial bool CanParse(string url, string? @base);
-    public static partial bool CanParse(string url, string? @base) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("URL.CanParse");
 
     /// <summary>The IDL operation <c>toJSON</c>.</summary>
     public virtual partial string ToJSON();
-    public virtual partial string ToJSON() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("URL.ToJSON");
 
     /// <summary>The IDL operation <c>revokeObjectURL</c> (static).</summary>
     public static partial void RevokeObjectURL(string url);
-    public static partial void RevokeObjectURL(string url) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("URL.RevokeObjectURL");
 
     /// <summary>Overload of <c>parse</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public static URL? Parse(string url) => Parse(url, default(string?));
@@ -98,10 +82,6 @@ public partial class URL : RecursiveAI.OneWebRuntime.PlatformObject
     }
 
     private partial void Construct(string url, string? @base);
-    private partial void Construct(string url, string? @base)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("URL constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public URL(string url) : this(url, default(string?))

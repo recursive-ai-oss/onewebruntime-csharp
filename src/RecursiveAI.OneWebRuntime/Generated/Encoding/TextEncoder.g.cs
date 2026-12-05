@@ -21,15 +21,12 @@ public partial class TextEncoder : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>encoding</c> (read-only).</summary>
     public virtual partial string Encoding { get; }
-    public virtual partial string Encoding => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextEncoder.Encoding");
 
     /// <summary>The IDL operation <c>encode</c>.</summary>
     public virtual partial System.Memory<byte> Encode(string input);
-    public virtual partial System.Memory<byte> Encode(string input) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextEncoder.Encode");
 
     /// <summary>The IDL operation <c>encodeInto</c>.</summary>
     public virtual partial TextEncoderEncodeIntoResult EncodeInto(string source, System.Memory<byte> destination);
-    public virtual partial TextEncoderEncodeIntoResult EncodeInto(string source, System.Memory<byte> destination) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextEncoder.EncodeInto");
 
     /// <summary>Overload of <c>encode</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public System.Memory<byte> Encode() => Encode("");
@@ -41,8 +38,4 @@ public partial class TextEncoder : RecursiveAI.OneWebRuntime.PlatformObject
     }
 
     private partial void Construct();
-    private partial void Construct()
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextEncoder constructor");
-    }
 }

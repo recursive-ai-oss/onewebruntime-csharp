@@ -21,39 +21,30 @@ public partial class URLSearchParams : RecursiveAI.OneWebRuntime.PlatformObject,
 
     /// <summary>The IDL attribute <c>size</c> (read-only).</summary>
     public virtual partial uint Size { get; }
-    public virtual partial uint Size => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("URLSearchParams.Size");
 
     /// <summary>The IDL operation <c>append</c>.</summary>
     public virtual partial void Append(string name, string value);
-    public virtual partial void Append(string name, string value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("URLSearchParams.Append");
 
     /// <summary>The IDL operation <c>delete</c>.</summary>
     public virtual partial void Delete(string name, string? value);
-    public virtual partial void Delete(string name, string? value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("URLSearchParams.Delete");
 
     /// <summary>The IDL operation <c>get</c>.</summary>
     public virtual partial string? Get(string name);
-    public virtual partial string? Get(string name) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("URLSearchParams.Get");
 
     /// <summary>The IDL operation <c>getAll</c>.</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<string> GetAll(string name);
-    public virtual partial System.Collections.Generic.IReadOnlyList<string> GetAll(string name) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("URLSearchParams.GetAll");
 
     /// <summary>The IDL operation <c>has</c>.</summary>
     public virtual partial bool Has(string name, string? value);
-    public virtual partial bool Has(string name, string? value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("URLSearchParams.Has");
 
     /// <summary>The IDL operation <c>set</c>.</summary>
     public virtual partial void Set(string name, string value);
-    public virtual partial void Set(string name, string value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("URLSearchParams.Set");
 
     /// <summary>The IDL operation <c>sort</c>.</summary>
     public virtual partial void Sort();
-    public virtual partial void Sort() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("URLSearchParams.Sort");
 
     /// <summary>The stringifier of <c>URLSearchParams</c>.</summary>
     public override partial string ToString();
-    public override partial string ToString() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("URLSearchParams.ToString");
 
     /// <summary>Overload of <c>delete</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void Delete(string name) => Delete(name, default(string?));
@@ -63,7 +54,6 @@ public partial class URLSearchParams : RecursiveAI.OneWebRuntime.PlatformObject,
 
     /// <summary>Returns an enumerator over the key and value pairs (the IDL pair iterator).</summary>
     public virtual partial System.Collections.Generic.IEnumerator<System.Collections.Generic.KeyValuePair<string, string>> GetEnumerator();
-    public virtual partial System.Collections.Generic.IEnumerator<System.Collections.Generic.KeyValuePair<string, string>> GetEnumerator() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("URLSearchParams.GetEnumerator");
 
     System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
 
@@ -105,10 +95,6 @@ public partial class URLSearchParams : RecursiveAI.OneWebRuntime.PlatformObject,
     }
 
     private partial void Construct(RecursiveAI.OneWebRuntime.Union<System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string>>, System.Collections.Generic.IReadOnlyDictionary<string, string>, string> init);
-    private partial void Construct(RecursiveAI.OneWebRuntime.Union<System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string>>, System.Collections.Generic.IReadOnlyDictionary<string, string>, string> init)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("URLSearchParams constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public URLSearchParams() : this(new RecursiveAI.OneWebRuntime.Union<System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string>>, System.Collections.Generic.IReadOnlyDictionary<string, string>, string>(""))

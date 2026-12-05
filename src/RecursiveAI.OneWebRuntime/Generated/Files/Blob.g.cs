@@ -21,15 +21,12 @@ public partial class Blob : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>size</c> (read-only).</summary>
     public virtual partial ulong Size { get; }
-    public virtual partial ulong Size => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Blob.Size");
 
     /// <summary>The IDL attribute <c>type</c> (read-only).</summary>
     public virtual partial string Type { get; }
-    public virtual partial string Type => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Blob.Type");
 
     /// <summary>The IDL operation <c>slice</c>.</summary>
     public virtual partial Blob Slice(long? start, long? end, string? contentType);
-    public virtual partial Blob Slice(long? start, long? end, string? contentType) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Blob.Slice");
 
     /// <summary>The IDL operation <c>stream</c>.</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Streams.ReadableStream Stream();
@@ -37,11 +34,9 @@ public partial class Blob : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL operation <c>text</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<string> Text();
-    public virtual partial System.Threading.Tasks.Task<string> Text() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Blob.Text");
 
     /// <summary>The IDL operation <c>arrayBuffer</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<System.Memory<byte>> ArrayBuffer();
-    public virtual partial System.Threading.Tasks.Task<System.Memory<byte>> ArrayBuffer() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Blob.ArrayBuffer");
 
     /// <summary>The IDL operation <c>textStream</c>.</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Streams.ReadableStream TextStream();
@@ -49,7 +44,6 @@ public partial class Blob : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL operation <c>bytes</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<System.Memory<byte>> Bytes();
-    public virtual partial System.Threading.Tasks.Task<System.Memory<byte>> Bytes() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Blob.Bytes");
 
     /// <summary>Overload of <c>slice</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public Blob Slice() => Slice(default(long?), default(long?), default(string?));
@@ -67,10 +61,6 @@ public partial class Blob : RecursiveAI.OneWebRuntime.PlatformObject
     }
 
     private partial void Construct(System.Collections.Generic.IReadOnlyList<object>? blobParts, BlobPropertyBag? options);
-    private partial void Construct(System.Collections.Generic.IReadOnlyList<object>? blobParts, BlobPropertyBag? options)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Blob constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public Blob() : this(default(System.Collections.Generic.IReadOnlyList<object>?), default(BlobPropertyBag?))

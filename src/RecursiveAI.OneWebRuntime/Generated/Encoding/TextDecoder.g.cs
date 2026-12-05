@@ -21,19 +21,15 @@ public partial class TextDecoder : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>encoding</c> (read-only).</summary>
     public virtual partial string Encoding { get; }
-    public virtual partial string Encoding => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextDecoder.Encoding");
 
     /// <summary>The IDL attribute <c>fatal</c> (read-only).</summary>
     public virtual partial bool Fatal { get; }
-    public virtual partial bool Fatal => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextDecoder.Fatal");
 
     /// <summary>The IDL attribute <c>ignoreBOM</c> (read-only).</summary>
     public virtual partial bool IgnoreBOM { get; }
-    public virtual partial bool IgnoreBOM => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextDecoder.IgnoreBOM");
 
     /// <summary>The IDL operation <c>decode</c>.</summary>
     public virtual partial string Decode(object? input, TextDecodeOptions? options);
-    public virtual partial string Decode(object? input, TextDecodeOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextDecoder.Decode");
 
     /// <summary>Overload of <c>decode</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public string Decode() => Decode(default(object?), default(TextDecodeOptions?));
@@ -48,10 +44,6 @@ public partial class TextDecoder : RecursiveAI.OneWebRuntime.PlatformObject
     }
 
     private partial void Construct(string label, TextDecoderOptions? options);
-    private partial void Construct(string label, TextDecoderOptions? options)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextDecoder constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public TextDecoder() : this("utf-8", default(TextDecoderOptions?))
