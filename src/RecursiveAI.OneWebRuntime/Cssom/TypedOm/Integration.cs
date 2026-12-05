@@ -22,7 +22,7 @@ namespace RecursiveAI.OneWebRuntime.Dom
         /// live: it reads the document's current style when asked.
         /// </summary>
         public virtual partial StylePropertyMapReadOnly ComputedStyleMap() =>
-            _computedStyleMap ??= new StylePropertyMapReadOnly(new ComputedBacking(Ctx.Styles, this, null), computed: true);
+            _computedStyleMap ??= new StylePropertyMapReadOnly(new ComputedBacking(Ctx.Styles, this, null, computedOnly: true), computed: true);
     }
 }
 

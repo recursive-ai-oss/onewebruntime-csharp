@@ -144,7 +144,7 @@ internal sealed class InlineBacking(Element element) : BlockBacking
 }
 
 /// <summary>The resolved values of an element (CSSOM §9 <c>getComputedStyle</c>), read-only and live: every read looks at the document's current style.</summary>
-internal sealed class ComputedBacking(StyleHost host, Element element, string? pseudo) : DeclarationBacking
+internal sealed class ComputedBacking(StyleHost host, Element element, string? pseudo, bool computedOnly = false) : DeclarationBacking
 {
     private static readonly string[] s_longhands = BuildLonghands();
 
@@ -188,7 +188,7 @@ internal sealed class ComputedBacking(StyleHost host, Element element, string? p
         }
 
         string name = property.StartsWith("--", StringComparison.Ordinal) ? property : CssStrings.AsciiLower(property);
-        return host.ResolvedValue(element, pseudo, name, style);
+        return host.ResolvedValue(element, pseudo, name, style, computedOnly);
     }
 
     public override string GetPriority(string property) => string.Empty;

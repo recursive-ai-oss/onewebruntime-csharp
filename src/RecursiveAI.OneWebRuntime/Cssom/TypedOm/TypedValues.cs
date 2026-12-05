@@ -69,7 +69,14 @@ internal static class TypedValues
     public static CSSNumericValue? NumericOf(ComponentValue cv, bool canonical)
     {
         CSSNumericValue? v = NumericCore(cv);
-        return v is not null && canonical ? Canonical(v) : v;
+        if (v is null || !canonical)
+        {
+            return v;
+        }
+
+        // A computed calc() whose terms fold to one unit is that unit value (CSS Values 4 §10.9).
+        v = Canonical(v);
+        return v is CSSMathSum { Items: [CSSUnitValue only] } ? only : v;
     }
 
     private static CSSNumericValue? NumericCore(ComponentValue cv)
@@ -675,23 +682,8 @@ internal static class TypedValues
         or "-webkit-linear-gradient" or "-webkit-radial-gradient";
 
     /// <summary>Whether a property's grammar can hold numbers, percentages or dimensions, so a lone numeric token reifies as a numeric value.</summary>
-    private static bool AcceptsNumeric(string name, string syntax)
-    {
-        if (syntax.Length == 0)
-        {
-            return true;
-        }
-
-        foreach (string kind in new[] { "<length", "<percentage", "<number", "<integer", "<angle", "<time", "<frequency", "<resolution", "<flex", "<alpha", "<line-width", "<dimension", "<size", "<'", "<position", "<anchor", "<ratio", "<opacity", "<font-weight", "<line-height" })
-        {
-            if (syntax.Contains(kind, StringComparison.Ordinal))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+    private static bool AcceptsNumeric(string name, string syntax) =>
+        syntax.Length == 0 || (SyntaxTypes.Of(name) & ~ValueKinds.Transform) != ValueKinds.None;
 
     // ---------------------------------------------------------------- transforms
 

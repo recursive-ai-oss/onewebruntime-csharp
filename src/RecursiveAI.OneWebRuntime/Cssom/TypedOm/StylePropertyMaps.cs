@@ -70,7 +70,15 @@ public partial class StylePropertyMapReadOnly
     internal List<CSSStyleValue> ReifyAll(string name)
     {
         string text = Source.GetValue(name);
-        return text.Length == 0 ? [] : TypedValues.Reify(name, text, _computed);
+        if (text.Length == 0)
+        {
+            // Every property has a computed value (§3.1). Where the style engine does not report one, the map still answers with a value that has no typed form.
+            return _computed && !TypedValues.IsCustomName(name) && Source is ComputedBacking && Source.Length > 0
+                ? [new CSSStyleValue(string.Empty) { AssociatedProperty = name }]
+                : [];
+        }
+
+        return TypedValues.Reify(name, text, _computed);
     }
 
     /// <summary>Implements <c>size</c> (§3): the number of properties with a value.</summary>
@@ -125,6 +133,20 @@ public partial class StylePropertyMap
         if (v.AssociatedProperty is { } associated && associated != name)
         {
             throw WebErrors.TypeError("A value read from '" + associated + "' cannot be set on '" + name + "'.");
+        }
+
+        // §3 "match a grammar": a numeric value matches what its type matches, a transform value matches <transform-list>.
+        if (!TypedValues.IsCustomName(name))
+        {
+            if (v is CSSNumericValue n && !SyntaxTypes.Accepts(name, SyntaxTypes.KindOf(n)))
+            {
+                throw WebErrors.TypeError("'" + name + "' does not take " + v + ".");
+            }
+
+            if (v is CSSTransformValue && !SyntaxTypes.Accepts(name, ValueKinds.Transform))
+            {
+                throw WebErrors.TypeError("'" + name + "' does not take a transform list.");
+            }
         }
 
         string text = v.Serialize();
