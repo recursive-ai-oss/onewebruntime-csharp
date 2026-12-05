@@ -765,7 +765,8 @@ internal sealed class StyleHost : MutationHooks, IDisposable
             return block.GetValue(info.Name);
         }
 
-        if (s_layoutDependent.Contains(info.Name) && _host.Seams.ResolvedStyles?.GetResolvedValue(element, pseudo, info.Name) is { } used)
+        if (s_layoutDependent.Contains(info.Name)
+            && (_host.Seams.ResolvedStyles?.GetResolvedValue(element, pseudo, info.Name) ?? (element.MNode.IsConnected ? _host.Layout?.GetResolvedValue(element.MNode, pseudo, info.Name) : null)) is { } used)
         {
             return used;
         }

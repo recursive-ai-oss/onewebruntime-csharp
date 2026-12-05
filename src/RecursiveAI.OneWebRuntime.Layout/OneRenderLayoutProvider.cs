@@ -94,6 +94,9 @@ public sealed class OneRenderLayoutProvider : ILayoutProvider
     {
         _page = page;
         _media = media;
+        // Scrolling queues its scroll and scrollend events; the document fires them in the rendering update's scroll steps (CSSOM View §13).
+        _page.DeferScrollEvents = true;
+        _page.ViewportChanged += OnViewportChanged;
         SyncMedia();
     }
 
@@ -119,6 +122,10 @@ public sealed class OneRenderLayoutProvider : ILayoutProvider
         _page.SetDevicePixelRatio(devicePixelRatio);
         Touched();
     }
+
+    // The page raises this after layout follows a new viewport size or device pixel ratio: matchMedia lists see the new values and the
+    // document asks for a rendering update, which fires resize and runs the observers.
+    private void OnViewportChanged(InteractivePage page, in ViewportInfo previous, in ViewportInfo current) => Touched();
 
     /// <summary>Tells the document that the host changed the page behind its back (scrolled it with a wheel event, say), so the next rendering update looks again.</summary>
     public void Touched()
@@ -259,16 +266,13 @@ public sealed class OneRenderLayoutProvider : ILayoutProvider
     /// <inheritdoc/>
     public double ScrollTop(MutableNode element) => IsRoot(element) ? ViewportScrollY : Q.ScrollTop(element);
 
+    private static ScrollToOptions Instant(double left, double top) => new() { Left = left, Top = top, Behavior = ScrollBehavior.Instant };
+
     /// <inheritdoc/>
     public bool ScrollTo(MutableNode element, double left, double top)
     {
         Sync();
-        Node node = _page.NodeOf(element);
-        if (node.IsNull)
-        {
-            return false;
-        }
-        bool moved = _page.ScrollElementTo(node, Snap(left), Snap(top));
+        bool moved = IsRoot(element) ? _page.ScrollViewport(Instant(left, top)) : _page.ScrollTo(element, Instant(left, top));
         if (moved)
         {
             _version++;
@@ -280,7 +284,7 @@ public sealed class OneRenderLayoutProvider : ILayoutProvider
     public bool ScrollViewportTo(double left, double top)
     {
         Sync();
-        bool moved = _page.ScrollViewportTo(Snap(left), Snap(top));
+        bool moved = _page.ScrollViewport(Instant(left, top));
         if (moved)
         {
             _version++;
@@ -288,177 +292,85 @@ public sealed class OneRenderLayoutProvider : ILayoutProvider
         return moved;
     }
 
-    // A scroll offset is a whole number of device pixels, rounded half away from zero (observed in Chrome: scrollTop = 10.5 reads 11 at a
-    // ratio of 1, and 10.5 at a ratio of 2).
-    private double Snap(double offset) => Math.Round(offset * _page.DevicePixelRatio, MidpointRounding.AwayFromZero) / _page.DevicePixelRatio;
-
-    // ---- scroll into view ----
-
-    private bool ClipsOverflow(MutableNode element, out bool clipX, out bool clipY)
+    private static ScrollLogicalPosition Map(ScrollAlignment a) => a switch
     {
-        clipX = clipY = false;
-        StyledNode s = StyledOf(element);
-        if (s.IsNull || s.Kind != StyledNodeKind.Element)
-        {
-            return false;
-        }
-        ref readonly ComputedValues v = ref s.Values;
-        clipX = v.OverflowX != OverflowKind.Visible;
-        clipY = v.OverflowY != OverflowKind.Visible;
-        return clipX || clipY;
-    }
-
-    private StyledNode StyledOf(MutableNode element)
-    {
-        Sync();
-        Node node = _page.NodeOf(element);
-        return node.IsNull ? default : _page.Page.Styled.FindBySource(node.Index);
-    }
-
-    private bool FirstFragment(MutableNode element, out Fragment fragment, out Box box)
-    {
-        fragment = default;
-        box = default;
-        StyledNode s = StyledOf(element);
-        if (s.IsNull)
-        {
-            return false;
-        }
-        box = _page.Page.Boxes.PrincipalBox(s);
-        if (box.IsNull)
-        {
-            return false;
-        }
-        fragment = _page.Page.Fragments.FragmentOf(box);
-        return !fragment.IsNull;
-    }
-
-    // The scrolling box's visible area in viewport coordinates: its padding box less scroll bars (client size from the border edge).
-    private bool TryScrollport(MutableNode element, out LayoutRect port)
-    {
-        port = default;
-        if (!FirstFragment(element, out Fragment f, out _))
-        {
-            return false;
-        }
-        LayoutRect bcr = GetBoundingClientRect(element);
-        port = new LayoutRect(bcr.X + f.Border.Left, bcr.Y + f.Border.Top, ClientWidth(element), ClientHeight(element));
-        return true;
-    }
-
-    // CSSOM View "scroll an element into view" §6.3: the distance to scroll along one axis for an alignment. Edges A and B are the
-    // start and end of the element and of the scrolling box.
-    private static double Delta(ScrollAlignment align, double start, double end, double portStart, double portEnd)
-    {
-        switch (align)
-        {
-            case ScrollAlignment.Start:
-                return start - portStart;
-            case ScrollAlignment.End:
-                return end - portEnd;
-            case ScrollAlignment.Center:
-                return ((start + end) / 2) - ((portStart + portEnd) / 2);
-            default:
-                bool aOutside = start < portStart;
-                bool bOutside = end > portEnd;
-                if (aOutside == bOutside)
-                {
-                    return 0;
-                }
-                bool smaller = end - start < portEnd - portStart;
-                return aOutside ? (smaller ? start - portStart : end - portEnd) : (smaller ? end - portEnd : start - portStart);
-        }
-    }
+        ScrollAlignment.Start => ScrollLogicalPosition.Start,
+        ScrollAlignment.Center => ScrollLogicalPosition.Center,
+        ScrollAlignment.End => ScrollLogicalPosition.End,
+        _ => ScrollLogicalPosition.Nearest,
+    };
 
     /// <inheritdoc/>
     public bool ScrollIntoView(MutableNode element, ScrollAlignment block, ScrollAlignment inline)
     {
-        if (!HasBox(element))
+        Sync();
+        bool moved = _page.ScrollIntoView(element, new ScrollIntoViewOptions { Behavior = ScrollBehavior.Instant, Block = Map(block), Inline = Map(inline) });
+        if (moved)
         {
-            return false;
+            _version++;
         }
-        bool any = false;
-        for (MutableNode a = Parent(element); !a.IsNull; a = Parent(a))
-        {
-            if (a.Kind != NodeKind.Element || IsRoot(a) || !ClipsOverflow(a, out bool cx, out bool cy) || !TryScrollport(a, out LayoutRect port))
-            {
-                continue;
-            }
-            LayoutRect box = GetBoundingClientRect(element);
-            double dx = cx ? Delta(inline, box.X, box.Right, port.X, port.Right) : 0;
-            double dy = cy ? Delta(block, box.Y, box.Bottom, port.Y, port.Bottom) : 0;
-            if (dx != 0 || dy != 0)
-            {
-                any |= ScrollTo(a, ScrollLeft(a) + dx, ScrollTop(a) + dy);
-            }
-        }
-        LayoutRect final = GetBoundingClientRect(element);
-        double vx = Delta(inline, final.X, final.Right, 0, ViewportWidth);
-        double vy = Delta(block, final.Y, final.Bottom, 0, ViewportHeight);
-        if (vx != 0 || vy != 0)
-        {
-            any |= ScrollViewportTo(ViewportScrollX + vx, ViewportScrollY + vy);
-        }
-        return any;
-    }
-
-    private static MutableNode Parent(MutableNode n)
-    {
-        MutableNode p = n.Parent;
-        return p.IsNull && n.IsShadowRoot ? n.Host : p;
-    }
-
-    // ---- boxes for the observers ----
-
-    /// <inheritdoc/>
-    public bool TryGetBoxMetrics(MutableNode element, out BoxMetrics metrics)
-    {
-        metrics = default;
-        if (!FirstFragment(element, out Fragment f, out Box box) || box.Kind is BoxKind.Inline or BoxKind.Text or BoxKind.LineBreak)
-        {
-            return false;
-        }
-        Insets border = f.Border;
-        Insets padding = f.Padding;
-        double right = padding.Right;
-        double bottom = padding.Bottom;
-        // A classic scroll bar takes room from the padding box; the content box does not include it.
-        double paddingBoxWidth = f.BorderBox.Width - border.Left - border.Right;
-        double paddingBoxHeight = f.BorderBox.Height - border.Top - border.Bottom;
-        double clientWidth = ClientWidth(element);
-        double clientHeight = ClientHeight(element);
-        if (!IsRoot(element))
-        {
-            if (paddingBoxWidth - clientWidth >= 1)
-            {
-                right += paddingBoxWidth - clientWidth;
-            }
-            if (paddingBoxHeight - clientHeight >= 1)
-            {
-                bottom += paddingBoxHeight - clientHeight;
-            }
-        }
-        metrics = new BoxMetrics(f.BorderBox.Width, f.BorderBox.Height, border.Left, border.Top, border.Right, border.Bottom, padding.Left, padding.Top, right, bottom);
-        return true;
+        return moved;
     }
 
     /// <inheritdoc/>
-    public bool TryGetClip(MutableNode element, out LayoutRect clip)
+    public int DispatchPendingScrollEvents() => _page.DispatchPendingScrollEvents();
+
+    /// <inheritdoc/>
+    public int PendingScrollEventCount => _page.PendingScrollEventCount;
+
+    // ---- observers, visibility and resolved style ----
+
+    /// <inheritdoc/>
+    public bool TryGetResizeObservation(MutableNode element, out LayoutResizeObservation observation)
     {
-        clip = default;
-        if (!ClipsOverflow(element, out bool cx, out bool cy) || !FirstFragment(element, out Fragment f, out _))
+        observation = default;
+        if (!Q.GetResizeObservation(element, out ResizeObservation r))
         {
             return false;
         }
-        LayoutRect bcr = GetBoundingClientRect(element);
-        Insets b = f.Border;
-        const double Far = 1e9;
-        double x = cx ? bcr.X + b.Left : -Far;
-        double y = cy ? bcr.Y + b.Top : -Far;
-        double w = cx ? Math.Max(0, bcr.Width - b.Left - b.Right) : 2 * Far;
-        double h = cy ? Math.Max(0, bcr.Height - b.Top - b.Bottom) : 2 * Far;
-        clip = new LayoutRect(x, y, w, h);
+        observation = new LayoutResizeObservation(true, r.ContentBox.Width, r.ContentBox.Height, r.BorderBox.Width, r.BorderBox.Height, r.DevicePixelContentBox.Width, r.DevicePixelContentBox.Height, r.ContentLeft, r.ContentTop);
         return true;
+    }
+
+    private static MarginLength Length(LayoutMarginValue v) => new(v.Value, v.IsPercent);
+
+    private static IntersectionMargin Convert(in LayoutMargins m) => new(Length(m.Top), Length(m.Right), Length(m.Bottom), Length(m.Left));
+
+    /// <inheritdoc/>
+    public bool ComputeIntersection(MutableNode target, MutableNode root, in LayoutMargins rootMargin, in LayoutMargins scrollMargin, out LayoutIntersection result)
+    {
+        Sync();
+        bool hit = _page.Layout.ComputeIntersection(target, root, Convert(in rootMargin), Convert(in scrollMargin), out IntersectionResult r);
+        result = new LayoutIntersection(Convert(r.TargetRect), Convert(r.RootBounds), Convert(r.IntersectionRect), r.IsIntersecting, r.IntersectionRatio, root.IsNull || HasBox(root));
+        return hit;
+    }
+
+    /// <inheritdoc/>
+    public bool CheckVisibility(MutableNode element, in LayoutVisibilityOptions options)
+    {
+        var o = new CheckVisibilityOptions { CheckOpacity = options.CheckOpacity, CheckVisibilityCss = options.CheckVisibilityCss, ContentVisibilityAuto = options.ContentVisibilityAuto };
+        return Q.CheckVisibility(element, in o);
+    }
+
+    /// <inheritdoc/>
+    public string? GetResolvedValue(MutableNode element, string? pseudoElement, string property)
+    {
+        PseudoElementTarget pseudo = PseudoElementTarget.None;
+        if (!string.IsNullOrEmpty(pseudoElement))
+        {
+            switch (pseudoElement.TrimStart(':').ToLowerInvariant())
+            {
+                case "before":
+                    pseudo = PseudoElementTarget.Before;
+                    break;
+                case "after":
+                    pseudo = PseudoElementTarget.After;
+                    break;
+                default:
+                    return null;
+            }
+        }
+        return _page.GetResolvedValue(element, property, pseudo);
     }
 
     // ---- point queries ----
