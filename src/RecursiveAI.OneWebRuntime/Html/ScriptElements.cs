@@ -151,6 +151,21 @@ public sealed class ScriptElements : MutationHooks
 
     // ---- hooks ----
 
+    /// <summary>The number of parser calls on the stack: nodes the parser inserts while it is above zero are parser-inserted (HTML §4.12.1 "parser document").</summary>
+    internal int ParserDepth { get; set; }
+
+    /// <summary>True when the pending parsing-blocking script has been fetched (or failed) and may be executed.</summary>
+    internal bool IsPendingParsingBlockingScriptReady => _parsingBlocking is { Ready: true };
+
+    /// <inheritdoc />
+    public override void InsertionSteps(MutableNode inserted)
+    {
+        if (ParserDepth > 0 && IsScript(inserted))
+        {
+            MarkParserInserted(inserted);
+        }
+    }
+
     /// <inheritdoc />
     public override void PostConnectionSteps(MutableNode connected)
     {

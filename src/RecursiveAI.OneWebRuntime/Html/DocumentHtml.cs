@@ -88,6 +88,9 @@ public partial class Document
         Fire.Simple(this, "readystatechange");
     }
 
+    /// <summary>A document that a parser is about to build starts in <c>loading</c> without an event (HTML §7.4.1: the document is created with that readiness).</summary>
+    internal void BeginLoading() => _readyState = DocumentReadyState.Loading;
+
     /// <summary>Implements <c>readyState</c>: <c>complete</c> unless the host reports loading through <see cref="UpdateReadiness"/>.</summary>
     public virtual partial DocumentReadyState ReadyState => _readyState;
 

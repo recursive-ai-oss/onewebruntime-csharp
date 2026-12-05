@@ -29,6 +29,9 @@ public partial class Document
     /// <summary>Implements <c>inputEncoding</c>.</summary>
     public virtual partial string InputEncoding => "UTF-8";
 
+    /// <summary>Implements <c>defaultView</c> (HTML): the window of the document; null for a document with no browsing context (<c>createHTMLDocument</c>, <c>new Document()</c>).</summary>
+    public virtual partial Window? DefaultView => Ctx.DefaultView;
+
     /// <summary>Implements <c>doctype</c>: the document's first doctype child, or null.</summary>
     public virtual partial DocumentType? Doctype => (DocumentType?)Ctx.Wrap(Doc.Doctype);
 
@@ -56,6 +59,24 @@ public partial class Document
             }
         }
     }
+
+    private Html.DocumentParser Parser => Ctx.ParserSource?.Invoke() ?? throw new DomException("The document has no parser.", "InvalidStateError");
+
+    /// <summary>Implements <c>open()</c> (HTML §8.4.2): discards the document's content and starts a new input stream for <c>write</c>.</summary>
+    protected virtual partial Document OpenCore(string? unused1, string? unused2)
+    {
+        Run(Parser.Open);
+        return this;
+    }
+
+    /// <summary>Implements <c>close()</c> (HTML §8.4.3): ends the input stream <c>open</c> or an implied open began.</summary>
+    protected virtual partial void CloseCore() => Run(Parser.Close);
+
+    /// <summary>Implements <c>write(...text)</c> (HTML §8.4.3): inserts at the parser's insertion point, or opens the document first when there is none.</summary>
+    protected virtual partial void WriteCore(params IReadOnlyList<string> text) => Run(() => Parser.Write(string.Concat(text), lineFeed: false));
+
+    /// <summary>Implements <c>writeln(...text)</c>.</summary>
+    protected virtual partial void WritelnCore(params IReadOnlyList<string> text) => Run(() => Parser.Write(string.Concat(text), lineFeed: true));
 
     /// <summary>Implements <c>createElement(localName, options)</c> (DOM §4.5): lower-cased in an HTML document, case kept in an XML document.</summary>
     /// <exception cref="DomException"><c>InvalidCharacterError</c> for a name that is not a valid element local name.</exception>

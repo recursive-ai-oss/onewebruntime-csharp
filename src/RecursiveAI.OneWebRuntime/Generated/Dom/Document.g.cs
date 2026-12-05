@@ -165,7 +165,6 @@ public partial class Document : Node
 
     /// <summary>The IDL attribute <c>defaultView</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.Window? DefaultView { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Html.Window? DefaultView => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.DefaultView");
 
     /// <summary>The IDL attribute <c>designMode</c>.</summary>
     public string DesignMode
@@ -1161,7 +1160,6 @@ public partial class Document : Node
 
     /// <summary>The behaviour of <c>Open</c>, called inside the custom element reactions bracket.</summary>
     protected virtual partial Document OpenCore(string? unused1, string? unused2);
-    protected virtual partial Document OpenCore(string? unused1, string? unused2) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Open");
 
     /// <summary>The IDL operation <c>open</c>.</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.Window? Open(string url, string name, string features);
@@ -1183,7 +1181,6 @@ public partial class Document : Node
 
     /// <summary>The behaviour of <c>Close</c>, called inside the custom element reactions bracket.</summary>
     protected virtual partial void CloseCore();
-    protected virtual partial void CloseCore() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Close");
 
     /// <summary>The IDL operation <c>write</c>.</summary>
     public void Write(params System.Collections.Generic.IReadOnlyList<string> text)
@@ -1201,7 +1198,6 @@ public partial class Document : Node
 
     /// <summary>The behaviour of <c>Write</c>, called inside the custom element reactions bracket.</summary>
     protected virtual partial void WriteCore(params System.Collections.Generic.IReadOnlyList<string> text);
-    protected virtual partial void WriteCore(params System.Collections.Generic.IReadOnlyList<string> text) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Write");
 
     /// <summary>The IDL operation <c>writeln</c>.</summary>
     public void Writeln(params System.Collections.Generic.IReadOnlyList<string> text)
@@ -1219,7 +1215,6 @@ public partial class Document : Node
 
     /// <summary>The behaviour of <c>Writeln</c>, called inside the custom element reactions bracket.</summary>
     protected virtual partial void WritelnCore(params System.Collections.Generic.IReadOnlyList<string> text);
-    protected virtual partial void WritelnCore(params System.Collections.Generic.IReadOnlyList<string> text) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Writeln");
 
     /// <summary>The IDL operation <c>hasFocus</c>.</summary>
     public virtual partial bool HasFocus();
