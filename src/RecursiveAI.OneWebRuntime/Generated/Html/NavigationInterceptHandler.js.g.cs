@@ -10,7 +10,7 @@ namespace RecursiveAI.OneWebRuntime.Html;
 
 internal static class NavigationInterceptHandlerJs
 {
-    internal static NavigationInterceptHandler? FromJs(in Arg a, JsValue v, bool nullable)
+    internal static NavigationInterceptHandler? FromJs(in Arg a, JsValue v, bool nullable, JsValue? thisValue = null)
     {
         var callback = Conv.CallbackFunction(a, v, nullable);
         if (callback is null)
@@ -18,7 +18,12 @@ internal static class NavigationInterceptHandlerJs
             return null;
         }
         var realm = a.Realm;
-        return realm.CallbackAdapter(callback.ScriptObject, "NavigationInterceptHandler", () => new Adapter(realm, callback)).Invoke;
+        // A callback read from a dictionary the spec says to invoke with that dictionary as this (Streams) is not shared between objects.
+        if (thisValue is { } boundThis)
+        {
+            return new Adapter(realm, callback, boundThis).Invoke;
+        }
+        return realm.CallbackAdapter(callback.ScriptObject, "NavigationInterceptHandler", () => new Adapter(realm, callback, JsValue.Undefined)).Invoke;
     }
 
     internal static JsValue ToJs(WebRealm realm, NavigationInterceptHandler value)
@@ -28,10 +33,13 @@ internal static class NavigationInterceptHandlerJs
             return JsValue.FromObject(adapter.ScriptObject);
         }
 
-        throw new System.NotSupportedException("A C# NavigationInterceptHandler cannot be handed to script yet.");
+        return JsValue.FromObject(realm.Js.NewFunction("NavigationInterceptHandler", 0, (thisValue, args) =>
+        {
+            return Out.Promise(realm, value());
+        }));
     }
 
-    private sealed class Adapter(WebRealm realm, JsCallback callback) : IScriptCallable
+    private sealed class Adapter(WebRealm realm, JsCallback callback, JsValue thisValue) : IScriptCallable
     {
         public WebRealm Realm => realm;
 
@@ -39,8 +47,15 @@ internal static class NavigationInterceptHandlerJs
 
         public System.Threading.Tasks.Task Invoke()
         {
-            realm.InvokeCallback(callback, JsValue.Undefined);
-            throw new System.NotSupportedException("Promise results of callbacks are not supported yet.");
+            try
+            {
+                var result = realm.InvokeCallback(callback, thisValue);
+                return Conv.PromiseTask(realm, result);
+            }
+            catch (System.Exception e) when (e is not System.OutOfMemoryException)
+            {
+                return System.Threading.Tasks.Task.FromException(e);
+            }
         }
     }
 }

@@ -72,6 +72,9 @@ internal static class Out
                 return JsValue.FromBigInt(big);
             case PlatformObject p:
                 return realm.Wrap(p);
+            case Exception exception:
+                // A stream or promise carried a C# error as its reason: script sees the error value it stands for.
+                return ErrorMap.RejectionValue(realm, exception);
             case DateTime dt:
                 return ScriptValues.NewDate(realm, new DateTimeOffset(dt.ToUniversalTime()).ToUnixTimeMilliseconds());
             case DateTimeOffset dto:

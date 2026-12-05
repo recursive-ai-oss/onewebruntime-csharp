@@ -10,7 +10,7 @@ namespace RecursiveAI.OneWebRuntime.Streams;
 
 internal static class UnderlyingSourceStartCallbackJs
 {
-    internal static UnderlyingSourceStartCallback? FromJs(in Arg a, JsValue v, bool nullable)
+    internal static UnderlyingSourceStartCallback? FromJs(in Arg a, JsValue v, bool nullable, JsValue? thisValue = null)
     {
         var callback = Conv.CallbackFunction(a, v, nullable);
         if (callback is null)
@@ -18,7 +18,12 @@ internal static class UnderlyingSourceStartCallbackJs
             return null;
         }
         var realm = a.Realm;
-        return realm.CallbackAdapter(callback.ScriptObject, "UnderlyingSourceStartCallback", () => new Adapter(realm, callback)).Invoke;
+        // A callback read from a dictionary the spec says to invoke with that dictionary as this (Streams) is not shared between objects.
+        if (thisValue is { } boundThis)
+        {
+            return new Adapter(realm, callback, boundThis).Invoke;
+        }
+        return realm.CallbackAdapter(callback.ScriptObject, "UnderlyingSourceStartCallback", () => new Adapter(realm, callback, JsValue.Undefined)).Invoke;
     }
 
     internal static JsValue ToJs(WebRealm realm, UnderlyingSourceStartCallback value)
@@ -34,7 +39,7 @@ internal static class UnderlyingSourceStartCallbackJs
         }));
     }
 
-    private sealed class Adapter(WebRealm realm, JsCallback callback) : IScriptCallable
+    private sealed class Adapter(WebRealm realm, JsCallback callback, JsValue thisValue) : IScriptCallable
     {
         public WebRealm Realm => realm;
 
@@ -42,7 +47,7 @@ internal static class UnderlyingSourceStartCallbackJs
 
         public object? Invoke(RecursiveAI.OneWebRuntime.Union<ReadableStreamDefaultController, ReadableByteStreamController> controller)
         {
-            var result = realm.InvokeCallback(callback, JsValue.Undefined, JsUnions.O2(realm, controller));
+            var result = realm.InvokeCallback(callback, thisValue, JsUnions.O2(realm, controller));
             return Conv.Any(new Arg(realm, "UnderlyingSourceStartCallback", "", "return value"), result);
         }
     }

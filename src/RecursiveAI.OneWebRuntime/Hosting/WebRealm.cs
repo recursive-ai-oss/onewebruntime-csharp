@@ -183,6 +183,9 @@ public sealed class WebRealm
         return (T)adapter;
     }
 
+    /// <summary>Script views the running member may write into, with the bytes to write back when it returns (see <see cref="Bindings.Buffers.ToWritableBytes"/>).</summary>
+    internal List<(JsValue Target, Memory<byte> Bytes)>? WriteBacks { get; set; }
+
     /// <summary>The helper functions of <see cref="Bindings.Buffers"/>, made on first use.</summary>
     internal JsValue[]? BufferHelpers { get; set; }
 

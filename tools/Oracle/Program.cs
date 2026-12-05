@@ -21,7 +21,7 @@ internal static class Program
           capture       --root <dir> --page </path> --viewport <W>x<H> [--dpr <n>] [--move <x>,<y>] [--engine owr|headless|chrome] --out <prefix>   PNG of the page (and after a pointer move)
           pixeldiff     <expected.png> <actual.png> [--out <diff.png>] [--threshold <0..255>]   exit 1 when pixels differ
           wpt discover  --wpt <checkout> --dir <area> [--dir <area> ...] [--json <file>]
-          wpt run       --wpt <checkout> --dir <area> [--dir ...] --out <report.json> [--filter <text>] [--limit <n>] [--engine owr | chrome options]
+          wpt run       --wpt <checkout> --dir <area> [--dir ...] --out <report.json> [--filter <text>] [--exclude <text,text>] [--limit <n>] [--engine owr | chrome options]
           wpt floors    check|raise --report <report.json> --floors <floors.json>
 
         chrome options: --chrome <path> --driver <path> --fontconfig <file> --work <dir> --no-sandbox
@@ -163,6 +163,11 @@ internal static class Program
         List<string> roots = a.All("--dir");
         WptDiscoveryResult found = WptDiscovery.Discover(checkout, roots);
         if (a.Opt("--filter") is string flt) { found.Tests.RemoveAll(t => !t.Id.Contains(flt, StringComparison.Ordinal)); }
+        if (a.Opt("--exclude") is string excl)
+        {
+            string[] parts = excl.Split(',', StringSplitOptions.RemoveEmptyEntries);
+            found.Tests.RemoveAll(t => parts.Any(p => t.Id.Contains(p, StringComparison.Ordinal)));
+        }
         if (a.Opt("--limit") is string lim) { int n = int.Parse(lim, System.Globalization.CultureInfo.InvariantCulture); if (found.Tests.Count > n) { found.Tests.RemoveRange(n, found.Tests.Count - n); } }
         // --engine owr runs the tests on our engine through the headless host (virtual time); the default is Chrome for Testing.
         bool ours = a.Opt("--engine") == "owr";
@@ -222,7 +227,7 @@ internal sealed class Args
     // Arguments that are not options or option values, after the first `skip` words.
     internal List<string> Positional(int skip)
     {
-        string[] withValue = ["--out", "--root", "--page", "--viewport", "--dpr", "--move", "--threshold", "--tolerance", "--engine", "--trace", "--wpt", "--dir", "--json", "--chrome", "--driver", "--fontconfig", "--work", "--filter", "--limit", "--report", "--floors"];
+        string[] withValue = ["--out", "--root", "--page", "--viewport", "--dpr", "--move", "--threshold", "--tolerance", "--engine", "--trace", "--wpt", "--dir", "--json", "--chrome", "--driver", "--fontconfig", "--work", "--filter", "--exclude", "--limit", "--report", "--floors"];
         List<string> r = [];
         for (int i = skip; i < Words.Length; i++)
         {

@@ -199,6 +199,19 @@ public sealed class HtmlEventLoop : IEventLoop
         }
     }
 
+    private int _external;
+
+    /// <summary>
+    /// The number of operations that were started on the loop and will queue a task here when a host operation (a read, a thread-pool
+    /// continuation) finishes. A host whose clock moves on whenever nothing is queued, such as a headless test host, waits for this to reach
+    /// zero first; otherwise a finished operation that has not yet queued its task could be overtaken by every timer.
+    /// </summary>
+    public int ExternalOperations => System.Threading.Volatile.Read(ref _external);
+
+    internal void BeginExternal() => System.Threading.Interlocked.Increment(ref _external);
+
+    internal void EndExternal() => System.Threading.Interlocked.Decrement(ref _external);
+
     /// <summary>Runs the next task, if any, on the calling thread, with its checkpoint and commit. For hosts that drive turns themselves.</summary>
     /// <returns>False when no task was waiting.</returns>
     public bool RunNextTask()

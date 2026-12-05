@@ -46,7 +46,7 @@ internal static class AbortSignalJs
             case 1:
             {
             var a0 = new Arg(realm, "AbortSignal.Abort", "Abort(object? reason)", "reason");
-            return Out.Platform(realm, AbortSignal.Abort((args[0].IsUndefined ? default(object?) : Conv.Any(a0, args[0]))));
+            return Out.Platform(realm, AbortSignal.Abort((args[0].IsUndefined ? default(object?) : Conv.AnyKeepNull(a0, args[0]))));
             }
             default:
                 throw Binder.TooFew("AbortSignal.Abort", "Abort(object? reason)", 0, n);

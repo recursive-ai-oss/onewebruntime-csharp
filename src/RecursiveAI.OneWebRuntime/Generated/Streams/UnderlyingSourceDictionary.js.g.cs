@@ -21,9 +21,9 @@ internal static class UnderlyingSourceJs
         return new UnderlyingSource
         {
             AutoAllocateChunkSize = m0.IsUndefined ? default(ulong?) : (ulong?)Conv.ULongLong(a.Sub("autoAllocateChunkSize"), m0),
-            Cancel = m1.IsUndefined ? default(UnderlyingSourceCancelCallback?) : (UnderlyingSourceCancelCallback?)UnderlyingSourceCancelCallbackJs.FromJs(a.Sub("cancel"), m1, false)!,
-            Pull = m2.IsUndefined ? default(UnderlyingSourcePullCallback?) : (UnderlyingSourcePullCallback?)UnderlyingSourcePullCallbackJs.FromJs(a.Sub("pull"), m2, false)!,
-            Start = m3.IsUndefined ? default(UnderlyingSourceStartCallback?) : (UnderlyingSourceStartCallback?)UnderlyingSourceStartCallbackJs.FromJs(a.Sub("start"), m3, false)!,
+            Cancel = m1.IsUndefined ? default(UnderlyingSourceCancelCallback?) : (UnderlyingSourceCancelCallback?)UnderlyingSourceCancelCallbackJs.FromJs(a.Sub("cancel"), m1, false, v)!,
+            Pull = m2.IsUndefined ? default(UnderlyingSourcePullCallback?) : (UnderlyingSourcePullCallback?)UnderlyingSourcePullCallbackJs.FromJs(a.Sub("pull"), m2, false, v)!,
+            Start = m3.IsUndefined ? default(UnderlyingSourceStartCallback?) : (UnderlyingSourceStartCallback?)UnderlyingSourceStartCallbackJs.FromJs(a.Sub("start"), m3, false, v)!,
             Type = m4.IsUndefined ? default(ReadableStreamType?) : (ReadableStreamType?)Conv.Enum<ReadableStreamType>(a.Sub("type"), m4, ReadableStreamTypeExtensions.TryParse, "ReadableStreamType"),
         };
     }

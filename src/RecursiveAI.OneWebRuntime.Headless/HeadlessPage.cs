@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -419,6 +420,10 @@ public sealed class HeadlessPage : IDisposable
             {
                 return new RunResult(StopReason.Condition, steps, Clock.MonotonicMilliseconds - start);
             }
+            if (WaitForExternalOperations())
+            {
+                continue;
+            }
             double now = Clock.MonotonicMilliseconds;
             double timerAt = Clock.NextTimerDue ?? double.PositiveInfinity;
             double frameAt = double.PositiveInfinity;
@@ -455,6 +460,48 @@ public sealed class HeadlessPage : IDisposable
                 RenderingUpdateAt(next);
             }
         }
+    }
+
+    // The clock moves on whenever nothing is queued, but work that has already finished elsewhere may be on its way to the queue: a continuation
+    // that hopped to the thread pool, or an operation the loop counts as in flight. Without a wait every timer overtakes it and the run depends
+    // on machine load, so the page waits in real time, briefly and boundedly, until the pool is quiet and nothing is counted.
+    private bool WaitForExternalOperations()
+    {
+        if (_sync.Pending > 0)
+        {
+            return true;
+        }
+
+        HtmlEventLoop loop = _context.Loop;
+        long deadline = Stopwatch.GetTimestamp() + Stopwatch.Frequency / 5;
+        int quiet = 0;
+        while (quiet < 2)
+        {
+            ThreadPool.GetMaxThreads(out int maxWorkers, out _);
+            ThreadPool.GetAvailableThreads(out int availableWorkers, out _);
+            bool busy = loop.ExternalOperations > 0 || ThreadPool.PendingWorkItemCount > 0 || maxWorkers - availableWorkers > 0;
+            if (_sync.Pending > 0)
+            {
+                return true;
+            }
+
+            if (!busy)
+            {
+                quiet++;
+            }
+            else
+            {
+                quiet = 0;
+                if (Stopwatch.GetTimestamp() > deadline)
+                {
+                    return false;
+                }
+            }
+
+            Thread.Sleep(0);
+        }
+
+        return _sync.Pending > 0;
     }
 
     private void RenderingUpdateAt(double at)

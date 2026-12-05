@@ -207,7 +207,8 @@ public partial class Blob
     private static Task<T> Complete<T>(Func<T> read)
     {
         // §3.1: the promise settles from a queued task on the file reading task source.
-        TaskCompletionSource<T> tcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        // Completed inside a loop task, so continuations run there too: a script promise made from this task settles before the clock moves on.
+        TaskCompletionSource<T> tcs = new(TaskCreationOptions.None);
         WebContext.Current.QueueTask(TaskSource.FileReading, () => tcs.SetResult(read()));
         return tcs.Task;
     }

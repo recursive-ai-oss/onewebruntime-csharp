@@ -20,6 +20,8 @@ internal static class ErrorMap
                 return null;
             case DomException d:
                 return new JsException(realm.Wrap(d.Value));
+            case ArgumentOutOfRangeException r:
+                return realm.Js.NewException("RangeError", r.Message);
             case ArgumentException a:
                 return realm.Js.NewException("TypeError", a.Message);
             default:
@@ -34,9 +36,14 @@ internal static class ErrorMap
         {
             e = agg.InnerExceptions[0];
         }
-        if (e is JsException js)
+        switch (e)
         {
-            return js.Value;
+            case JsException js:
+                return js.Value;
+            case JsRejectedException rejected:
+                return rejected.Reason;
+            case Streams.StreamRejectedException stream:
+                return Out.Any(realm, stream.Reason);
         }
         if (Map(realm, e) is { } mapped)
         {

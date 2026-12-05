@@ -61,7 +61,7 @@ internal static class AbortControllerJs
             case 1:
             {
             var a0 = new Arg(realm, "AbortController.Abort", "Abort(object? reason)", "reason");
-            target.Abort((args[0].IsUndefined ? default(object?) : Conv.Any(a0, args[0])));
+            target.Abort((args[0].IsUndefined ? default(object?) : Conv.AnyKeepNull(a0, args[0])));
             return JsValue.Undefined;
             }
             default:

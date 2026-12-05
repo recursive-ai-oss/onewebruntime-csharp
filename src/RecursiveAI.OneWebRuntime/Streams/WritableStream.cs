@@ -30,11 +30,7 @@ public partial class WritableStream
 
     private partial void Construct(object? underlyingSink, QueuingStrategy? strategy)
     {
-        UnderlyingSink? sink = underlyingSink as UnderlyingSink;
-        if (underlyingSink is not null && sink is null)
-        {
-            throw StreamOps.TypeError("WritableStream: the underlying sink must be an UnderlyingSink");
-        }
+        UnderlyingSink? sink = StreamOps.ToDictionary(underlyingSink, "WritableStream constructor", "underlyingSink", UnderlyingSinkJs.FromJs);
 
         if (sink?.Type is not null)
         {

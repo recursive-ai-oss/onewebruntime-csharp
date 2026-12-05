@@ -17,6 +17,29 @@ internal delegate bool EnumParser<T>(string? value, out T result);
 /// </summary>
 internal static class Conv
 {
+    /// <summary>The result of a promise-returning callback as a task: script's promise (or plain value) is followed as <c>Promise.resolve</c> would (Web IDL 3.2.19).</summary>
+    public static System.Threading.Tasks.Task PromiseTask(WebRealm realm, JsValue result) =>
+        (realm.Promises ?? throw new InvalidOperationException("The realm has no promise bridge.")).ToTask(realm, result);
+
+    /// <summary>Like <see cref="PromiseTask(WebRealm, JsValue)"/> for a promise of <typeparamref name="T"/>: the fulfilment value is converted by <paramref name="convert"/>.</summary>
+    public static async System.Threading.Tasks.Task<T> PromiseTask<T>(WebRealm realm, JsValue result, Func<JsValue, T> convert)
+    {
+        JsValue resolved = await (realm.Promises ?? throw new InvalidOperationException("The realm has no promise bridge.")).ToTask(realm, result).ConfigureAwait(true);
+        return convert(resolved);
+    }
+
+    /// <summary>The arguments from <paramref name="start"/> on, converted one by one (a variadic parameter of a callback handed to script).</summary>
+    public static List<T> Variadic<T>(ReadOnlySpan<JsValue> args, int start, Func<JsValue, T> convert)
+    {
+        var list = new List<T>(Math.Max(0, args.Length - start));
+        for (int i = start; i < args.Length; i++)
+        {
+            list.Add(convert(args[i]));
+        }
+
+        return list;
+    }
+
     public static bool Boolean(JsValue v) => JsRealm.ToBoolean(v);
 
     // ---- numbers ----
@@ -234,6 +257,9 @@ internal static class Conv
     /// <summary>Any for operations that clone or store the value: like <see cref="Any"/>, but script <c>undefined</c> arrives as <see cref="Html.UndefinedValue"/>, not <c>null</c>.</summary>
     public static object? AnyKeepUndefined(in Arg a, JsValue v) => v.IsUndefined ? Html.UndefinedValue.Instance : Any(a, v);
 
+    /// <summary>Any for operations where script's <c>null</c> must stay distinct from a missing argument: it arrives as <see cref="Html.NullKey"/>.</summary>
+    public static object? AnyKeepNull(in Arg a, JsValue v) => v.IsNull ? Html.NullKey.Instance : Any(a, v);
+
     /// <summary>object: a script object (its platform object when it is a wrapper).</summary>
     public static object Object(in Arg a, JsValue v)
     {
@@ -261,6 +287,25 @@ internal static class Conv
     /// <summary>A conversion the bindings do not generate yet: a TypeError naming what is missing.</summary>
     /// <summary>A union wider than the generated ones is passed as an object; null and undefined arrive as null.</summary>
     public static object WideUnion(in Arg a, JsValue v) => Any(a, v)!;
+
+    /// <summary>
+    /// <c>(BufferSource or Blob or USVString)</c> (File API §3.1): a Blob stays itself, an ArrayBuffer or view becomes its bytes, anything else
+    /// goes through the USVString conversion (so <c>8</c> becomes <c>"8"</c>).
+    /// </summary>
+    public static object BlobPart(in Arg a, JsValue v)
+    {
+        if (v.AsObject is JsHostObject { Target: Files.Blob blob })
+        {
+            return blob;
+        }
+
+        if (v.IsObject && Buffers.TryBytes(a.Realm, v, out byte[] bytes))
+        {
+            return bytes;
+        }
+
+        return UsvString(a, v);
+    }
 
     public static T Unsupported<T>(in Arg a, JsValue v, string what) => throw a.Fail(what + " (not supported by the bindings yet)", v);
 

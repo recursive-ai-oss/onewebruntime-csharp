@@ -134,7 +134,7 @@ internal static class RequestJs
         {
             case 0:
             {
-            return Out.Promise(realm, target.Bytes(), static (WebRealm r, System.Memory<byte> x) => Out.Unsupported("Uint8Array"));
+            return Out.Promise(realm, target.Bytes(), static (WebRealm r, System.Memory<byte> x) => Buffers.FromBytes(r, x, true));
             }
             default:
                 throw Binder.TooFew("Request.Bytes", "Bytes()", 0, n);

@@ -10,7 +10,7 @@ namespace RecursiveAI.OneWebRuntime.Html;
 
 internal static class OnErrorEventHandlerNonNullJs
 {
-    internal static OnErrorEventHandlerNonNull? FromJs(in Arg a, JsValue v, bool nullable)
+    internal static OnErrorEventHandlerNonNull? FromJs(in Arg a, JsValue v, bool nullable, JsValue? thisValue = null)
     {
         var callback = Conv.CallbackFunction(a, v, nullable, true);
         if (callback is null)
@@ -18,7 +18,12 @@ internal static class OnErrorEventHandlerNonNullJs
             return null;
         }
         var realm = a.Realm;
-        return realm.CallbackAdapter(callback.ScriptObject, "OnErrorEventHandlerNonNull", () => new Adapter(realm, callback)).Invoke;
+        // A callback read from a dictionary the spec says to invoke with that dictionary as this (Streams) is not shared between objects.
+        if (thisValue is { } boundThis)
+        {
+            return new Adapter(realm, callback, boundThis).Invoke;
+        }
+        return realm.CallbackAdapter(callback.ScriptObject, "OnErrorEventHandlerNonNull", () => new Adapter(realm, callback, JsValue.Undefined)).Invoke;
     }
 
     internal static JsValue ToJs(WebRealm realm, OnErrorEventHandlerNonNull value)
@@ -34,7 +39,7 @@ internal static class OnErrorEventHandlerNonNullJs
         }));
     }
 
-    private sealed class Adapter(WebRealm realm, JsCallback callback) : IScriptCallable
+    private sealed class Adapter(WebRealm realm, JsCallback callback, JsValue thisValue) : IScriptCallable
     {
         public WebRealm Realm => realm;
 
@@ -42,7 +47,7 @@ internal static class OnErrorEventHandlerNonNullJs
 
         public object? Invoke(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Event, string> @event, string? source, uint? lineno, uint? colno, object? error)
         {
-            var result = realm.InvokeCallback(callback, JsValue.Undefined, JsUnions.O23(realm, @event), (source is { } x1 ? Out.Str(x1) : JsValue.Null), (lineno is { } x2 ? Out.Number(x2) : JsValue.Null), (colno is { } x3 ? Out.Number(x3) : JsValue.Null), Out.Any(realm, error));
+            var result = realm.InvokeCallback(callback, thisValue, JsUnions.O23(realm, @event), (source is { } x1 ? Out.Str(x1) : JsValue.Null), (lineno is { } x2 ? Out.Number(x2) : JsValue.Null), (colno is { } x3 ? Out.Number(x3) : JsValue.Null), Out.Any(realm, error));
             return Conv.Any(new Arg(realm, "OnErrorEventHandlerNonNull", "", "return value"), result);
         }
     }

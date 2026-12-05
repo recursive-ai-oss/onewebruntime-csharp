@@ -38,7 +38,6 @@ public partial class HTMLBaseElement : HTMLElement
 
     /// <summary>The behaviour of <c>Href</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string HrefCore { get; set; }
-    protected virtual partial string HrefCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLBaseElement.Href"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLBaseElement.Href"); }
 
     /// <summary>The IDL attribute <c>target</c>.</summary>
     public string Target

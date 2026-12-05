@@ -10,7 +10,7 @@ namespace RecursiveAI.OneWebRuntime.Streams;
 
 internal static class UnderlyingSourcePullCallbackJs
 {
-    internal static UnderlyingSourcePullCallback? FromJs(in Arg a, JsValue v, bool nullable)
+    internal static UnderlyingSourcePullCallback? FromJs(in Arg a, JsValue v, bool nullable, JsValue? thisValue = null)
     {
         var callback = Conv.CallbackFunction(a, v, nullable);
         if (callback is null)
@@ -18,7 +18,12 @@ internal static class UnderlyingSourcePullCallbackJs
             return null;
         }
         var realm = a.Realm;
-        return realm.CallbackAdapter(callback.ScriptObject, "UnderlyingSourcePullCallback", () => new Adapter(realm, callback)).Invoke;
+        // A callback read from a dictionary the spec says to invoke with that dictionary as this (Streams) is not shared between objects.
+        if (thisValue is { } boundThis)
+        {
+            return new Adapter(realm, callback, boundThis).Invoke;
+        }
+        return realm.CallbackAdapter(callback.ScriptObject, "UnderlyingSourcePullCallback", () => new Adapter(realm, callback, JsValue.Undefined)).Invoke;
     }
 
     internal static JsValue ToJs(WebRealm realm, UnderlyingSourcePullCallback value)
@@ -28,10 +33,13 @@ internal static class UnderlyingSourcePullCallbackJs
             return JsValue.FromObject(adapter.ScriptObject);
         }
 
-        throw new System.NotSupportedException("A C# UnderlyingSourcePullCallback cannot be handed to script yet.");
+        return JsValue.FromObject(realm.Js.NewFunction("UnderlyingSourcePullCallback", 1, (thisValue, args) =>
+        {
+            return Out.Promise(realm, value(JsUnions.U2(new Arg(realm, "UnderlyingSourcePullCallback", "", "controller"), (args.Length > 0 ? args[0] : JsValue.Undefined))));
+        }));
     }
 
-    private sealed class Adapter(WebRealm realm, JsCallback callback) : IScriptCallable
+    private sealed class Adapter(WebRealm realm, JsCallback callback, JsValue thisValue) : IScriptCallable
     {
         public WebRealm Realm => realm;
 
@@ -39,8 +47,15 @@ internal static class UnderlyingSourcePullCallbackJs
 
         public System.Threading.Tasks.Task Invoke(RecursiveAI.OneWebRuntime.Union<ReadableStreamDefaultController, ReadableByteStreamController> controller)
         {
-            realm.InvokeCallback(callback, JsValue.Undefined, JsUnions.O2(realm, controller));
-            throw new System.NotSupportedException("Promise results of callbacks are not supported yet.");
+            try
+            {
+                var result = realm.InvokeCallback(callback, thisValue, JsUnions.O2(realm, controller));
+                return Conv.PromiseTask(realm, result);
+            }
+            catch (System.Exception e) when (e is not System.OutOfMemoryException)
+            {
+                return System.Threading.Tasks.Task.FromException(e);
+            }
         }
     }
 }

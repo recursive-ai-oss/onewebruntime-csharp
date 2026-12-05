@@ -5,6 +5,7 @@
 # its licence (3-clause BSD) is in LICENSE.md inside it. Re-running with more directories adds them.
 # Usage: fetch-wpt.sh [dir ...]      default: dom/nodes shadow-dom      prints the checkout path.
 set -euo pipefail
+export LC_ALL=C  # comm and sort must agree on order; locale collation put xhr/formdata before xhr and broke the comparison
 REVISION=ffc4686d117de150daf1287809302e3edea82dc6
 home="${ONEWEBRUNTIME_HOME:-$HOME/onewebruntime}"
 dest="$home/wpt/$REVISION"

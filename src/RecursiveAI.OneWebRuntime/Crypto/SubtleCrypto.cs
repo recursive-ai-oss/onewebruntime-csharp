@@ -29,7 +29,8 @@ public partial class SubtleCrypto
 
     private Task<T> Run<T>(Func<T> operation)
     {
-        var completion = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+        // Completed inside a loop task, so continuations run there too: a script promise made from this task settles before the clock moves on.
+        var completion = new TaskCompletionSource<T>(TaskCreationOptions.None);
         T result = default!;
         Exception? error = null;
         try

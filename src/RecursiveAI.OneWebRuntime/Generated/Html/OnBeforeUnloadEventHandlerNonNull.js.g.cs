@@ -10,7 +10,7 @@ namespace RecursiveAI.OneWebRuntime.Html;
 
 internal static class OnBeforeUnloadEventHandlerNonNullJs
 {
-    internal static OnBeforeUnloadEventHandlerNonNull? FromJs(in Arg a, JsValue v, bool nullable)
+    internal static OnBeforeUnloadEventHandlerNonNull? FromJs(in Arg a, JsValue v, bool nullable, JsValue? thisValue = null)
     {
         var callback = Conv.CallbackFunction(a, v, nullable, true);
         if (callback is null)
@@ -18,7 +18,12 @@ internal static class OnBeforeUnloadEventHandlerNonNullJs
             return null;
         }
         var realm = a.Realm;
-        return realm.CallbackAdapter(callback.ScriptObject, "OnBeforeUnloadEventHandlerNonNull", () => new Adapter(realm, callback)).Invoke;
+        // A callback read from a dictionary the spec says to invoke with that dictionary as this (Streams) is not shared between objects.
+        if (thisValue is { } boundThis)
+        {
+            return new Adapter(realm, callback, boundThis).Invoke;
+        }
+        return realm.CallbackAdapter(callback.ScriptObject, "OnBeforeUnloadEventHandlerNonNull", () => new Adapter(realm, callback, JsValue.Undefined)).Invoke;
     }
 
     internal static JsValue ToJs(WebRealm realm, OnBeforeUnloadEventHandlerNonNull value)
@@ -34,7 +39,7 @@ internal static class OnBeforeUnloadEventHandlerNonNullJs
         }));
     }
 
-    private sealed class Adapter(WebRealm realm, JsCallback callback) : IScriptCallable
+    private sealed class Adapter(WebRealm realm, JsCallback callback, JsValue thisValue) : IScriptCallable
     {
         public WebRealm Realm => realm;
 
@@ -42,7 +47,7 @@ internal static class OnBeforeUnloadEventHandlerNonNullJs
 
         public string? Invoke(global::RecursiveAI.OneWebRuntime.Dom.Event @event)
         {
-            var result = realm.InvokeCallback(callback, JsValue.Undefined, Out.Platform(realm, @event));
+            var result = realm.InvokeCallback(callback, thisValue, Out.Platform(realm, @event));
             return (result.IsNullish ? default(string?) : (string?)Conv.DomString(new Arg(realm, "OnBeforeUnloadEventHandlerNonNull", "", "return value"), result));
         }
     }

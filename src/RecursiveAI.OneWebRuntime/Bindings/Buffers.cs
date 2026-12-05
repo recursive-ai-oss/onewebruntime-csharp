@@ -34,6 +34,10 @@ internal static class Buffers
               for (let i = 0; i < s.length; i++) { u[i] = s.charCodeAt(i); }
               return view ? u : u.buffer;
             },
+            (v, s) => {
+              const u = isView(v) ? new U8(v.buffer, v.byteOffset, v.byteLength) : new U8(v);
+              for (let i = 0; i < u.length; i++) { u[i] = s.charCodeAt(i); }
+            },
           ];
         })()
         """;
@@ -45,8 +49,8 @@ internal static class Buffers
             return existing;
         }
         var list = realm.Js.Evaluate(HelperSource, "buffer helpers");
-        var helpers = new JsValue[3];
-        for (int i = 0; i < 3; i++)
+        var helpers = new JsValue[4];
+        for (int i = 0; i < 4; i++)
         {
             helpers[i] = realm.Js.Get(list.AsObject!, i.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
@@ -93,6 +97,40 @@ internal static class Buffers
             bytes[i] = (byte)s[i];
         }
         return bytes;
+    }
+
+    /// <summary>
+    /// Converts a <c>Uint8Array</c> argument that the operation may write into (Web IDL 3.2.26: a view the callee changes, such as
+    /// <c>TextEncoder.encodeInto</c>'s destination): the bytes are a copy, written back to the script view when the member returns.
+    /// </summary>
+    public static Memory<byte> ToWritableBytes(in Arg a, JsValue v)
+    {
+        Memory<byte> bytes = ToBytes(a, v);
+        (a.Realm.WriteBacks ??= []).Add((v, bytes));
+        return bytes;
+    }
+
+    /// <summary>Writes the pending copies back into their script views (see <see cref="ToWritableBytes"/>).</summary>
+    public static void FlushWriteBacks(WebRealm realm)
+    {
+        var pending = realm.WriteBacks;
+        if (pending is null)
+        {
+            return;
+        }
+
+        realm.WriteBacks = null;
+        foreach (var (target, bytes) in pending)
+        {
+            var span = bytes.Span;
+            var chars = new char[span.Length];
+            for (int i = 0; i < chars.Length; i++)
+            {
+                chars[i] = (char)span[i];
+            }
+
+            realm.Js.Call(HelpersOf(realm)[3], JsValue.Undefined, target, JsValue.FromString(new string(chars)));
+        }
     }
 
     /// <summary>Converts bytes to a new <c>ArrayBuffer</c> (or, when <paramref name="view"/> is set, a <c>Uint8Array</c>).</summary>

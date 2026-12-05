@@ -126,6 +126,16 @@ public sealed class TaskPromiseBridge : IPromiseBridge
         JsPromise promise = realm.Js.NewPromise();
         // Stack stitching across the await: the script stack at the call is entered again when the promise settles.
         AsyncStackContext stack = realm.Js.Engine.CaptureAsyncContext();
+        if (Streams.StreamPromise.TryGetOrigin(task, out Streams.StreamPromise? origin))
+        {
+            // The task stands for a Streams Standard promise: the script promise settles in the reaction job that settles it, in the
+            // standard's order, instead of a loop task later (which would let timers and other tasks run in between).
+            origin!.React(
+                _ => Settle(realm, promise, task, result, stack, signal),
+                _ => Settle(realm, promise, task, result, stack, signal));
+            return promise.Value;
+        }
+
         if (immediate)
         {
             // The operation settles its promise inside the call or the task that completes it (HTML 4.13.4 whenDefined): reactions
@@ -143,8 +153,29 @@ public sealed class TaskPromiseBridge : IPromiseBridge
                 TaskScheduler.Default);
             return promise.Value;
         }
+        // A task that has already finished reaches the loop through a continuation that may hop threads: the loop counts it so a host
+        // clock does not move on before the settling task is queued.
+        bool counted = task.IsCompleted;
+        if (counted)
+        {
+            _loop.BeginExternal();
+        }
+
         _ = task.ContinueWith(
-            (t, _) => _loop.QueueTask(source, () => Settle(realm, promise, t, result, stack, signal)),
+            (t, _) =>
+            {
+                try
+                {
+                    _loop.QueueTask(source, () => Settle(realm, promise, t, result, stack, signal));
+                }
+                finally
+                {
+                    if (counted)
+                    {
+                        _loop.EndExternal();
+                    }
+                }
+            },
             null,
             CancellationToken.None,
             TaskContinuationOptions.ExecuteSynchronously,
@@ -182,7 +213,13 @@ public sealed class TaskPromiseBridge : IPromiseBridge
         {
             inner = agg.InnerExceptions[0];
         }
-        return inner is Dom.DomException && Bindings.ErrorMap.Map(realm, inner) is { } mapped
+        if (inner is Streams.StreamRejectedException stream)
+        {
+            // A stream rejected with a value that is not an error (Streams §5: any reason): script sees that value.
+            return Bindings.Out.Any(realm, stream.Reason);
+        }
+
+        return inner is Dom.DomException or ArgumentException && Bindings.ErrorMap.Map(realm, inner) is { } mapped
             ? mapped.Value
             : ToScriptError(realm.Js, exception, signal);
     }
