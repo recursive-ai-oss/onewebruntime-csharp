@@ -337,10 +337,75 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
 public static class AppHostExtensions
 {
     /// <summary>
-    /// Joins a runtime to the host's main window: <c>AppHost.Create(new AppOptions(root) { ElementInterop = web, Setup = web.Setup }).UseWebRuntime(web)</c>.
+    /// Returns a copy of the options that gives the runtime to the window as its element hook and its setup callback; a <c>Setup</c> the options
+    /// already had still runs, first. The runtime still has to be joined to the window once it exists: use <see cref="CreateHost"/>, or
+    /// call <see cref="UseWebRuntime(AppHost, OneAppWebRuntime)"/> on the host.
+    /// </summary>
+    /// <param name="options">The window's options; not changed.</param>
+    /// <param name="runtime">The runtime for this window only.</param>
+    /// <returns>New options with <c>ElementInterop</c> and <c>Setup</c> set.</returns>
+    /// <exception cref="ArgumentNullException">An argument is null.</exception>
+    /// <exception cref="InvalidOperationException">The options already have a different <c>ElementInterop</c>.</exception>
+    public static AppOptions UseWebRuntime(this AppOptions options, OneAppWebRuntime runtime)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(runtime);
+        if (options.ElementInterop is { } other && !ReferenceEquals(other, runtime))
+        {
+            throw new InvalidOperationException("The options already have an ElementInterop; a window has one element hook.");
+        }
+
+        Action<InteractivePage>? existing = options.Setup;
+        return new AppOptions(options)
+        {
+            ElementInterop = runtime,
+            Setup = existing is null ? runtime.Setup : page =>
+            {
+                existing(page);
+                runtime.Setup(page);
+            },
+        };
+    }
+
+    /// <summary>The one-line setup: <c>AppHost host = new AppOptions(root) { … }.CreateHost(web);</c> creates the host with the runtime wired in and joined to its main window.</summary>
+    /// <param name="options">The window's options.</param>
+    /// <param name="runtime">The runtime for the main window.</param>
+    /// <returns>The host.</returns>
+    /// <exception cref="ArgumentNullException">An argument is null.</exception>
+    public static AppHost CreateHost(this AppOptions options, OneAppWebRuntime runtime) => AppHost.Create(options.UseWebRuntime(runtime)).UseWebRuntime(runtime);
+
+    /// <summary>Returns a copy of the window options with the runtime as element hook and setup callback (see <see cref="UseWebRuntime(AppOptions, OneAppWebRuntime)"/>); join it with <see cref="UseWebRuntime(AppWindow, OneAppWebRuntime)"/> once the window is open.</summary>
+    /// <param name="options">The window's options; not changed.</param>
+    /// <param name="runtime">The runtime for this window only.</param>
+    /// <returns>New options.</returns>
+    /// <exception cref="ArgumentNullException">An argument is null.</exception>
+    /// <exception cref="InvalidOperationException">The options already have a different <c>ElementInterop</c>.</exception>
+    public static AppWindowOptions UseWebRuntime(this AppWindowOptions options, OneAppWebRuntime runtime)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(runtime);
+        if (options.ElementInterop is { } other && !ReferenceEquals(other, runtime))
+        {
+            throw new InvalidOperationException("The options already have an ElementInterop; a window has one element hook.");
+        }
+
+        Action<InteractivePage>? existing = options.Setup;
+        return new AppWindowOptions(options)
+        {
+            ElementInterop = runtime,
+            Setup = existing is null ? runtime.Setup : page =>
+            {
+                existing(page);
+                runtime.Setup(page);
+            },
+        };
+    }
+
+    /// <summary>
+    /// Joins a runtime to the host's main window: <c>AppHost.Create(options.UseWebRuntime(web)).UseWebRuntime(web)</c> (what <see cref="CreateHost"/> does).
     /// </summary>
     /// <param name="host">A host whose main window shows a component tree.</param>
-    /// <param name="runtime">The runtime that was given as the window's <c>ElementInterop</c> and <c>Setup</c>.</param>
+    /// <param name="runtime">The runtime that was given to the window's options with <c>UseWebRuntime</c>.</param>
     /// <returns><paramref name="host"/>, for chaining.</returns>
     /// <exception cref="ArgumentNullException">An argument is null.</exception>
     public static AppHost UseWebRuntime(this AppHost host, OneAppWebRuntime runtime)
@@ -351,7 +416,7 @@ public static class AppHostExtensions
         return host;
     }
 
-    /// <summary>Joins a runtime to a window opened with <c>AppHost.OpenWindow</c>, given the same runtime as <c>AppWindowOptions.ElementInterop</c> and <c>Setup</c>.</summary>
+    /// <summary>Joins a runtime to a window opened with <c>AppHost.OpenWindow</c>, whose options went through <c>UseWebRuntime</c> with the same runtime.</summary>
     /// <param name="window">The window.</param>
     /// <param name="runtime">The runtime for this window only.</param>
     /// <returns><paramref name="window"/>, for chaining.</returns>
