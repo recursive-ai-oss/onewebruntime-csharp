@@ -25,11 +25,10 @@ internal static class FontFaceVariationsJs
         created = iface;
         Binder.Attribute(realm, iface, "size", self => Out.Number(((FontFaceVariations)self.Target).Size), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "has", 1, (self, args) => Out.Bool(((FontFaceVariations)self.Target).Has(Conv.Interface<FontFaceVariationAxis>(new Arg(realm, "FontFaceVariations.Has", "Has(FontFaceVariationAxis value)", "value"), (args.Length > 0 ? args[0] : JsValue.Undefined), FontFaceVariationAxisJs.Brand))), JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "values", 0, (self, args) => Setlike.Iterate(realm, Out.Array(realm, ((FontFaceVariations)self.Target).Values(), static (WebRealm r, FontFaceVariationAxis x) => Out.Platform(r, x))), JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "keys", 0, (self, args) => Setlike.Iterate(realm, Out.Array(realm, ((FontFaceVariations)self.Target).Values(), static (WebRealm r, FontFaceVariationAxis x) => Out.Platform(r, x))), JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "entries", 0, (self, args) => Setlike.Iterate(realm, Out.Array(realm, ((FontFaceVariations)self.Target).Values(), static (WebRealm r, FontFaceVariationAxis x) => Setlike.Pair(r, Out.Platform(r, x)))), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "values", 0, (self, args) => Setlike.Values(realm, Out.Array(realm, ((FontFaceVariations)self.Target).Values(), static (WebRealm r, FontFaceVariationAxis x) => Out.Platform(r, x))), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "entries", 0, (self, args) => Setlike.Entries(realm, Out.Array(realm, ((FontFaceVariations)self.Target).Values(), static (WebRealm r, FontFaceVariationAxis x) => Out.Platform(r, x))), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "forEach", 1, (self, args) => Setlike.ForEach(realm, self, Out.Array(realm, ((FontFaceVariations)self.Target).Values(), static (WebRealm r, FontFaceVariationAxis x) => Out.Platform(r, x)), args), JsExtendedAttributes.None);
-        Setlike.DefineIterator(realm, iface);
+        Setlike.DefineAliases(realm, iface);
         return iface;
     }
 }

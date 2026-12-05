@@ -32,7 +32,7 @@ internal static class HTMLOptionElementJs
         Binder.Attribute(realm, iface, "value", self => Out.Str(((HTMLOptionElement)self.Target).Value), (self, value) => ((HTMLOptionElement)self.Target).Value = Conv.DomString(new Arg(realm, "HTMLOptionElement.Value", "Value { set; }", "value"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "text", self => Out.Str(((HTMLOptionElement)self.Target).Text), (self, value) => ((HTMLOptionElement)self.Target).Text = Conv.DomString(new Arg(realm, "HTMLOptionElement.Text", "Text { set; }", "text"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "index", self => Out.Number(((HTMLOptionElement)self.Target).Index), null, JsExtendedAttributes.None);
-        iface.LegacyFactoryFunction("Option", 0, (args, newTarget) => Factory(realm, iface, args, newTarget));
+        iface.LegacyFactoryFunction("Option", 0, (args, newTarget) => Binder.Construct(realm, iface, args, newTarget, Factory));
         return iface;
     }
 

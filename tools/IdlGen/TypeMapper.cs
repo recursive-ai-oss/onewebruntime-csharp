@@ -65,11 +65,12 @@ internal sealed class TypeMapper
     public Func<string, string>? Qualify { get; set; }
 
     /// <summary>
-    /// Trusted Types members of unions (<c>(TrustedHTML or DOMString)</c>): the union is the string type, since Trusted Types enforcement is not part of this
-    /// library's app tier and the string conversion of the bindings applies. The same rule drops <c>CSSNumericValue</c> from <c>CSSNumberish</c> and the
-    /// animation durations: Typed OM numeric values are not generated, so those members are plain numbers in milliseconds.
+    /// Members of unions that are left out: Trusted Types (<c>(TrustedHTML or DOMString)</c>: the union is the string type, since Trusted Types enforcement
+    /// is not part of this library's app tier and the string conversion of the bindings applies), <c>MediaSource</c> (<c>URL.createObjectURL</c>
+    /// takes a <c>Blob</c> until media sources are generated; the member reappears with the media group) and <c>CSSNumericValue</c> (Typed OM numeric values
+    /// are not generated, so <c>CSSNumberish</c> and the animation durations are plain numbers in milliseconds).
     /// </summary>
-    public static bool IsTrustedType(string name) => name is "TrustedHTML" or "TrustedScript" or "TrustedScriptURL" or "CSSNumericValue";
+    public static bool IsSkippedUnionMember(string name) => name is "TrustedHTML" or "TrustedScript" or "TrustedScriptURL" or "MediaSource" or "CSSNumericValue";
 
     /// <summary>Whether <paramref name="name"/> is an IDL built-in type with a fixed C# mapping.</summary>
     public static bool IsBuiltin(string name) => s_primitives.ContainsKey(name);
@@ -175,7 +176,7 @@ internal sealed class TypeMapper
                 continue;
             }
             nullable |= m.Nullable;
-            if (m.Kind == IdlTypeKind.Named && IsTrustedType(m.Name))
+            if (m.Kind == IdlTypeKind.Named && IsSkippedUnionMember(m.Name))
             {
                 continue;
             }

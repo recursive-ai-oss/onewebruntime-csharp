@@ -20,6 +20,7 @@ namespace RecursiveAI.OneWebRuntime.Hosting;
 public sealed class WebRealm
 {
     private readonly HashSet<BindingGroup> _installed = [];
+    private readonly HashSet<InterfaceBinding> _firstInstance = [];
     private readonly Dictionary<InterfaceBinding, JsInterface> _interfaces = [];
     private readonly Dictionary<Type, InterfaceBinding> _byType = [];
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<JsObject, Dictionary<string, object>> _callbackAdapters = [];
@@ -154,7 +155,13 @@ public sealed class WebRealm
         {
             if (_byType.TryGetValue(t, out var binding))
             {
-                return _interfaces[binding].NewObject(value);
+                JsInterface iface = _interfaces[binding];
+                if (binding.OnFirstInstance is { } first && _firstInstance.Add(binding))
+                {
+                    first(this);
+                }
+
+                return iface.NewObject(value);
             }
         }
         throw new InvalidOperationException("No interface that " + value.GetType().Name + " derives from is installed in this realm.");
@@ -178,6 +185,9 @@ public sealed class WebRealm
 
     /// <summary>The helper functions of <see cref="Bindings.Buffers"/>, made on first use.</summary>
     internal JsValue[]? BufferHelpers { get; set; }
+
+    /// <summary>The helper functions of <see cref="Bindings.ScriptValues"/>, made on first use.</summary>
+    internal JsValue[]? ValueHelpers { get; set; }
 
     /// <summary>The global <c>String</c> function, for the ToString conversions of Web IDL.</summary>
     internal JsValue StringFunction => _stringFunction.IsUndefined ? (_stringFunction = Js.Get(Js.Global, "String")) : _stringFunction;

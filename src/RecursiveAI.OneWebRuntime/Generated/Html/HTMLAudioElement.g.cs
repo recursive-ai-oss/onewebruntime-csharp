@@ -20,7 +20,6 @@ public partial class HTMLAudioElement : HTMLMediaElement
 
     /// <summary>The legacy factory function <c>Audio</c>: creates the object the way script's <c>Audio(...)</c> does.</summary>
     public static partial HTMLAudioElement NewAudio(string? src);
-    public static partial HTMLAudioElement NewAudio(string? src) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAudioElement.NewAudio");
 
     /// <summary>The legacy factory function, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public static HTMLAudioElement NewAudio() => NewAudio(default(string?));

@@ -21,7 +21,7 @@ internal static class DocumentJs
         var iface = js.DefineInterface(new JsInterfaceDefinition("Document", Brand)
         {
             Parent = parent,
-            Constructor = (args, newTarget) => Construct(realm, created!, args, newTarget),
+            Constructor = (args, newTarget) => Binder.Construct(realm, created!, args, newTarget, ConstructCore),
             ConstructorLength = 0,
             LegacyHandler = new global::RecursiveAI.OneWebRuntime.Dom.DocumentJs.Handler(realm),
         });
@@ -248,7 +248,7 @@ internal static class DocumentJs
         public override void GetSupportedNames(JsHostObject self, System.Collections.Generic.List<string> names) => names.AddRange(((Document)self.Target).SupportedPropertyNames);
     }
 
-    private static JsValue Construct(WebRealm realm, JsInterface iface, System.ReadOnlySpan<JsValue> args, JsObject newTarget)
+    private static JsValue ConstructCore(WebRealm realm, JsInterface iface, System.ReadOnlySpan<JsValue> args, JsObject newTarget)
     {
         // Web IDL 3.7.1: the object is created from the arguments, with the prototype of new.target.
         int n = args.Length;

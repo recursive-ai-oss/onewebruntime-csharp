@@ -21,7 +21,7 @@ internal static class WorkerJs
         var iface = js.DefineInterface(new JsInterfaceDefinition("Worker", Brand)
         {
             Parent = parent,
-            Constructor = (args, newTarget) => Construct(realm, created!, args, newTarget),
+            Constructor = (args, newTarget) => Binder.Construct(realm, created!, args, newTarget, ConstructCore),
             ConstructorLength = 1,
         });
         created = iface;
@@ -33,7 +33,7 @@ internal static class WorkerJs
         return iface;
     }
 
-    private static JsValue Construct(WebRealm realm, JsInterface iface, System.ReadOnlySpan<JsValue> args, JsObject newTarget)
+    private static JsValue ConstructCore(WebRealm realm, JsInterface iface, System.ReadOnlySpan<JsValue> args, JsObject newTarget)
     {
         // Web IDL 3.7.1: the object is created from the arguments, with the prototype of new.target.
         int n = args.Length;
@@ -85,7 +85,7 @@ internal static class WorkerJs
             case 1:
             {
             var a0 = new Arg(realm, "Worker.PostMessage", "PostMessage(object? message, StructuredSerializeOptions? options)", "message");
-            target.PostMessage(Conv.Any(a0, args[0]));
+            target.PostMessage(Conv.AnyKeepUndefined(a0, args[0]));
             return JsValue.Undefined;
             }
             case 2:
@@ -96,14 +96,14 @@ internal static class WorkerJs
                     {
             var a0 = new Arg(realm, "Worker.PostMessage", "PostMessage(object? message, System.Collections.Generic.IReadOnlyList<object> transfer)", "message");
             var a1 = new Arg(realm, "Worker.PostMessage", "PostMessage(object? message, System.Collections.Generic.IReadOnlyList<object> transfer)", "transfer");
-            target.PostMessage(Conv.Any(a0, args[0]), Conv.Sequence(a1, args[1], static (Arg ea, JsValue ev) => Conv.Object(ea, ev)));
+            target.PostMessage(Conv.AnyKeepUndefined(a0, args[0]), Conv.Sequence(a1, args[1], static (Arg ea, JsValue ev) => Conv.Object(ea, ev)));
             return JsValue.Undefined;
                     }
                     case 1:
                     {
             var a0 = new Arg(realm, "Worker.PostMessage", "PostMessage(object? message, StructuredSerializeOptions? options)", "message");
             var a1 = new Arg(realm, "Worker.PostMessage", "PostMessage(object? message, StructuredSerializeOptions? options)", "options");
-            target.PostMessage(Conv.Any(a0, args[0]), (args[1].IsUndefined ? default(StructuredSerializeOptions?) : StructuredSerializeOptionsJs.FromJs(a1, args[1])));
+            target.PostMessage(Conv.AnyKeepUndefined(a0, args[0]), (args[1].IsUndefined ? default(StructuredSerializeOptions?) : StructuredSerializeOptionsJs.FromJs(a1, args[1])));
             return JsValue.Undefined;
                     }
                     default:

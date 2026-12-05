@@ -14,8 +14,8 @@ Counts per spec group namespace. Members are the generated members (attributes, 
 | RecursiveAI.OneWebRuntime.Fetch | 11 | 5 | 10 | 0 | 0 | 174 | 3 |
 | RecursiveAI.OneWebRuntime.Files | 5 | 2 | 1 | 0 | 0 | 49 | 5 |
 | RecursiveAI.OneWebRuntime.Fonts | 8 | 2 | 2 | 0 | 0 | 81 | 19 |
-| RecursiveAI.OneWebRuntime.Geometry | 8 | 5 | 0 | 0 | 0 | 239 | 103 |
-| RecursiveAI.OneWebRuntime.Html | 163 | 52 | 34 | 10 | 0 | 1914 | 533 |
+| RecursiveAI.OneWebRuntime.Geometry | 8 | 5 | 0 | 0 | 0 | 239 | 91 |
+| RecursiveAI.OneWebRuntime.Html | 163 | 52 | 34 | 10 | 0 | 1914 | 530 |
 | RecursiveAI.OneWebRuntime.IndexedDb | 12 | 6 | 4 | 0 | 0 | 139 | 0 |
 | RecursiveAI.OneWebRuntime.Observers | 5 | 3 | 1 | 2 | 0 | 48 | 0 |
 | RecursiveAI.OneWebRuntime.Permissions | 2 | 2 | 1 | 0 | 0 | 7 | 3 |
@@ -24,6 +24,6 @@ Counts per spec group namespace. Members are the generated members (attributes, 
 | RecursiveAI.OneWebRuntime.Streams | 13 | 11 | 2 | 12 | 0 | 112 | 0 |
 | RecursiveAI.OneWebRuntime.Svg | 59 | 1 | 0 | 0 | 0 | 433 | 235 |
 | RecursiveAI.OneWebRuntime.Timing | 7 | 4 | 0 | 1 | 0 | 48 | 1 |
-| RecursiveAI.OneWebRuntime.Url | 2 | 0 | 0 | 0 | 0 | 38 | 0 |
+| RecursiveAI.OneWebRuntime.Url | 2 | 0 | 0 | 0 | 0 | 39 | 0 |
 
 Default values the generator could not express (the parameter or member is nullable instead): 18.

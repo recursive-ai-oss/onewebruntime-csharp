@@ -109,7 +109,7 @@ internal static class IDBCursorJs
             case 1:
             {
             var a0 = new Arg(realm, "IDBCursor.Update", "Update(object? value)", "value");
-            return Out.Platform(realm, target.Update(Conv.Any(a0, args[0])));
+            return Out.Platform(realm, target.Update(Conv.AnyKeepUndefined(a0, args[0])));
             }
             default:
                 throw Binder.TooFew("IDBCursor.Update", "Update(object? value)", 1, n);

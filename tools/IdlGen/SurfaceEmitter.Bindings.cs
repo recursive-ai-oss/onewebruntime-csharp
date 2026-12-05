@@ -44,6 +44,24 @@ internal sealed partial class SurfaceEmitter
 
     private static readonly HashSet<string> s_stringNames = new(StringComparer.Ordinal) { "DOMString", "USVString", "ByteString", "CSSOMString" };
 
+    // Operations whose `any` arguments are cloned or stored, so script's undefined must reach C# as itself (UndefinedValue) rather than as null:
+    // structuredClone(undefined) is undefined, a message or a record may be undefined. Every other `any` argument reads undefined as null.
+    private static readonly HashSet<string> s_keepUndefinedMembers = new(StringComparer.Ordinal)
+    {
+        "Window.StructuredClone", "WorkerGlobalScope.StructuredClone", "Window.PostMessage", "MessagePort.PostMessage", "BroadcastChannel.PostMessage",
+        "DedicatedWorkerGlobalScope.PostMessage", "Worker.PostMessage", "History.PushState", "History.ReplaceState",
+        "IDBObjectStore.Put", "IDBObjectStore.Add", "IDBCursor.Update",
+    };
+
+    private bool _keepUndefined;
+
+    // Interfaces whose members are defined the first time the realm wraps an object of them (see InterfaceBinding.OnFirstInstance): the property
+    // attributes of CSSStyleProperties number in the thousands and are not in the IDL, so a table of hand-written code defines them on demand.
+    private static readonly Dictionary<string, string> s_firstInstance = new(StringComparer.Ordinal)
+    {
+        ["CSSStyleProperties"] = "static realm => global::RecursiveAI.OneWebRuntime.Cssom.CssStyleAccessors.Define(realm)",
+    };
+
     private (string Kind, string? Brand) KindOf(IdlType t)
     {
         t = _model.ResolveTypedefs(t);
@@ -139,7 +157,7 @@ internal sealed partial class SurfaceEmitter
                 return original.HasExtAttr("LegacyNullToEmptyString") ? "Conv.NullToEmptyString(" + a + ", " + v + ")" : "Conv.DomString(" + a + ", " + v + ")";
             case "USVString": return "Conv.UsvString(" + a + ", " + v + ")";
             case "ByteString": return "Conv.ByteString(" + a + ", " + v + ")";
-            case "any" or "symbol": return "Conv.Any(" + a + ", " + v + ")";
+            case "any" or "symbol": return (_keepUndefined && n == "any" ? "Conv.AnyKeepUndefined(" : "Conv.Any(") + a + ", " + v + ")";
             case "object": return "Conv.Object(" + a + ", " + v + ")";
             case "ArrayBuffer" or "SharedArrayBuffer" or "DataView": return "Buffers.ToBytes(" + a + ", " + v + ")";
             case "WindowProxy": return "Conv.Interface<" + Qualify("Window") + ">(" + a + ", " + v + ", " + QualifyJs("Window") + ".Brand)";
@@ -184,7 +202,7 @@ internal sealed partial class SurfaceEmitter
                     continue;
                 }
                 any |= m.Nullable;
-                if (m.Kind == IdlTypeKind.Named && TypeMapper.IsTrustedType(m.Name))
+                if (m.Kind == IdlTypeKind.Named && TypeMapper.IsSkippedUnionMember(m.Name))
                 {
                     continue;
                 }
@@ -431,6 +449,7 @@ internal sealed partial class SurfaceEmitter
     private string CallArgs(StringBuilder pre, string indent, string memberText, string sig, Ov ov, int n)
     {
         var list = new List<string>();
+        _keepUndefined = s_keepUndefinedMembers.Contains(memberText);
         for (int i = 0; i < ov.Total; i++)
         {
             var a = ov.Args[i];
@@ -460,6 +479,7 @@ internal sealed partial class SurfaceEmitter
                 list.Add(conv);
             }
         }
+        _keepUndefined = false;
         return string.Join(", ", list);
     }
 
@@ -557,7 +577,7 @@ internal sealed partial class SurfaceEmitter
         body.Append("        var iface = js.DefineInterface(new JsInterfaceDefinition(").Append(CsString(iface.Name)).Append(", Brand)\n        {\n            Parent = parent,\n");
         if (ctorText.Length > 0)
         {
-            body.Append("            Constructor = (args, newTarget) => Construct(realm, created!, args, newTarget),\n            ConstructorLength = ").Append(Naming.Invariant(c.Ctors.Count == 0 ? 0 : c.Ctors.Min(k => RequiredCount(k.Arguments)))).Append(",\n");
+            body.Append("            Constructor = (args, newTarget) => Binder.Construct(realm, created!, args, newTarget, ConstructCore),\n            ConstructorLength = ").Append(Naming.Invariant(c.Ctors.Count == 0 ? 0 : c.Ctors.Min(k => RequiredCount(k.Arguments)))).Append(",\n");
         }
         else if (c.All.OfType<IdlConstructor>().Any(k => k.HasExtAttr("HTMLConstructor")))
         {
@@ -647,7 +667,7 @@ internal sealed partial class SurfaceEmitter
             });
             fm.Append("    }\n");
             methods.Append(fm);
-            body.Append("        iface.LegacyFactoryFunction(").Append(CsString(factory.Value!)).Append(", ").Append(Naming.Invariant(RequiredCount(factory.Arguments))).Append(", (args, newTarget) => Factory(realm, iface, args, newTarget));\n");
+            body.Append("        iface.LegacyFactoryFunction(").Append(CsString(factory.Value!)).Append(", ").Append(Naming.Invariant(RequiredCount(factory.Arguments))).Append(", (args, newTarget) => Binder.Construct(realm, iface, args, newTarget, Factory));\n");
         }
 
         body.Append("        return iface;\n");
@@ -657,7 +677,7 @@ internal sealed partial class SurfaceEmitter
         string parentBrand = parentName is null ? "null" : QualifyJs(parentName) + ".Brand";
         string parentBinding = parentName is null ? "null" : QualifyJs(parentName) + ".Binding";
         sb.Append("    internal static readonly JsBrand Brand = new(").Append(CsString(iface.Name)).Append(", ").Append(parentBrand).Append(");\n\n");
-        sb.Append("    internal static readonly InterfaceBinding Binding = new(typeof(").Append(T).Append("), ").Append(CsString(iface.Name)).Append(", Brand, ").Append(parentBinding).Append(", ").Append(ExposureText(iface)).Append(", Install);\n\n");
+        sb.Append("    internal static readonly InterfaceBinding Binding = new(typeof(").Append(T).Append("), ").Append(CsString(iface.Name)).Append(", Brand, ").Append(parentBinding).Append(", ").Append(ExposureText(iface)).Append(", Install)").Append(s_firstInstance.TryGetValue(iface.Name, out string? first) ? " { OnFirstInstance = " + first + " }" : "").Append(";\n\n");
         sb.Append("    private static JsInterface Install(WebRealm realm, JsInterface? parent)\n    {\n").Append(body).Append("    }\n");
         sb.Append(methods);
         sb.Append("}\n");
@@ -788,7 +808,7 @@ internal sealed partial class SurfaceEmitter
         string T = c.Type;
         var ovs = c.Ctors.Select(k => new Ov(new IdlOperation(null, IdlType.Named("undefined"), k.Arguments, IdlSpecial.None, false, [], ""), T, k.Arguments, RequiredCount(k.Arguments), k.Arguments.Count > 0 && k.Arguments[^1].Variadic)).ToList();
         var m = new StringBuilder();
-        m.Append("\n    private static JsValue Construct(WebRealm realm, JsInterface iface, System.ReadOnlySpan<JsValue> args, JsObject newTarget)\n    {\n        // Web IDL 3.7.1: the object is created from the arguments, with the prototype of new.target.\n");
+        m.Append("\n    private static JsValue ConstructCore(WebRealm realm, JsInterface iface, System.ReadOnlySpan<JsValue> args, JsObject newTarget)\n    {\n        // Web IDL 3.7.1: the object is created from the arguments, with the prototype of new.target.\n");
         var inner = new StringBuilder();
         EmitDispatch(inner, "        ", ovs, T + " constructor", (ov, n) =>
         {
@@ -920,7 +940,11 @@ internal sealed partial class SurfaceEmitter
                 }
                 break;
             case IdlCollectionKind.Iterable:
-                body.Append("        iface.PairIterable((JsHostObject self, int index, out JsValue key, out JsValue value) =>\n        {\n            int i = 0;\n            foreach (var pair in (").Append(T).Append(")self.Target)\n            {\n                if (i++ == index)\n                {\n                    key = ").Append(OutExpr(col.KeyType!, "pair.Key", "realm")).Append(";\n                    value = ").Append(OutExpr(col.ValueType, "pair.Value", "realm")).Append(";\n                    return true;\n                }\n            }\n            key = default;\n            value = default;\n            return false;\n        });\n");
+                {
+                    string k = _types.Map(col.KeyType!);
+                    string v = _types.Map(col.ValueType);
+                    body.Append("        iface.PairIterable((JsHostObject self, int index, out JsValue key, out JsValue value) =>\n        {\n            if (PairCursor<").Append(k).Append(", ").Append(v).Append(">.At((").Append(T).Append(")self.Target, index, out var pair))\n            {\n                key = ").Append(OutExpr(col.KeyType!, "pair.Key", "realm")).Append(";\n                value = ").Append(OutExpr(col.ValueType, "pair.Value", "realm")).Append(";\n                return true;\n            }\n            key = default;\n            value = default;\n            return false;\n        });\n");
+                }
                 break;
             case IdlCollectionKind.AsyncIterable when col.KeyType is null:
                 {
@@ -943,11 +967,36 @@ internal sealed partial class SurfaceEmitter
                         body.Append("        Binder.Operation(realm, iface, \"delete\", 1, (self, args) => Out.Bool(").Append(target).Append(".Delete(").Append(conv.Replace(T + ".Has", T + ".Delete").Replace("Has(" + v, "Delete(" + v)).Append(")), JsExtendedAttributes.None);\n");
                         body.Append("        Binder.Operation(realm, iface, \"clear\", 0, (self, args) =>\n        {\n            ").Append(target).Append(".Clear();\n            return JsValue.Undefined;\n        }, JsExtendedAttributes.None);\n");
                     }
-                    body.Append("        Binder.Operation(realm, iface, \"values\", 0, (self, args) => Setlike.Iterate(realm, ").Append(array).Append("), JsExtendedAttributes.None);\n");
-                    body.Append("        Binder.Operation(realm, iface, \"keys\", 0, (self, args) => Setlike.Iterate(realm, ").Append(array).Append("), JsExtendedAttributes.None);\n");
-                    body.Append("        Binder.Operation(realm, iface, \"entries\", 0, (self, args) => Setlike.Iterate(realm, Out.Array(realm, ").Append(target).Append(".Values(), static (WebRealm r, ").Append(v).Append(" x) => Setlike.Pair(r, ").Append(OutExpr(col.ValueType, "x", "r")).Append("))), JsExtendedAttributes.None);\n");
+                    // Web IDL 3.7.12: entries, keys, values and forEach work over the values as of the call; keys, values and @@iterator are one function.
+                    body.Append("        Binder.Operation(realm, iface, \"values\", 0, (self, args) => Setlike.Values(realm, ").Append(array).Append("), JsExtendedAttributes.None);\n");
+                    body.Append("        Binder.Operation(realm, iface, \"entries\", 0, (self, args) => Setlike.Entries(realm, ").Append(array).Append("), JsExtendedAttributes.None);\n");
                     body.Append("        Binder.Operation(realm, iface, \"forEach\", 1, (self, args) => Setlike.ForEach(realm, self, ").Append(array).Append(", args), JsExtendedAttributes.None);\n");
-                    body.Append("        Setlike.DefineIterator(realm, iface);\n");
+                    body.Append("        Setlike.DefineAliases(realm, iface);\n");
+                }
+                break;
+            case IdlCollectionKind.Maplike:
+                {
+                    string k = _types.Map(col.KeyType!);
+                    string v = _types.Map(col.ValueType);
+                    string target = "((" + T + ")self.Target)";
+                    string KeyArg(string member) => C(col.KeyType!, "(args.Length > 0 ? args[0] : JsValue.Undefined)", "new Arg(realm, " + CsString(T + "." + member) + ", \"" + member + "(" + k + " key)\", \"key\")");
+                    string ValueArg(string member) => C(col.ValueType, "(args.Length > 1 ? args[1] : JsValue.Undefined)", "new Arg(realm, " + CsString(T + "." + member) + ", \"" + member + "(" + k + " key, " + v + " value)\", \"value\")");
+                    string flat = "Out.Pairs(realm, " + target + ".Entries(), static (WebRealm r, " + k + " x) => " + OutExpr(col.KeyType!, "x", "r") + ", static (WebRealm r, " + v + " x) => " + OutExpr(col.ValueType, "x", "r") + ")";
+                    body.Append("        Binder.Attribute(realm, iface, \"size\", self => Out.Number(").Append(target).Append(".Size), null, JsExtendedAttributes.None);\n");
+                    body.Append("        Binder.Operation(realm, iface, \"has\", 1, (self, args) => Out.Bool(").Append(target).Append(".Has(").Append(KeyArg("Has")).Append(")), JsExtendedAttributes.None);\n");
+                    body.Append("        Binder.Operation(realm, iface, \"get\", 1, (self, args) => ").Append(target).Append(".Get(").Append(KeyArg("Get")).Append(") is { } got ? ").Append(OutExpr(col.ValueType, "got", "realm")).Append(" : JsValue.Undefined, JsExtendedAttributes.None);\n");
+                    if (!col.IsReadonly)
+                    {
+                        body.Append("        Binder.Operation(realm, iface, \"set\", 2, (self, args) =>\n        {\n            ").Append(target).Append(".Set(").Append(KeyArg("Set")).Append(", ").Append(ValueArg("Set")).Append(");\n            return JsValue.FromObject(self);\n        }, JsExtendedAttributes.None);\n");
+                        body.Append("        Binder.Operation(realm, iface, \"delete\", 1, (self, args) => Out.Bool(").Append(target).Append(".Delete(").Append(KeyArg("Delete")).Append(")), JsExtendedAttributes.None);\n");
+                        body.Append("        Binder.Operation(realm, iface, \"clear\", 0, (self, args) =>\n        {\n            ").Append(target).Append(".Clear();\n            return JsValue.Undefined;\n        }, JsExtendedAttributes.None);\n");
+                    }
+                    // Web IDL 3.7.11: entries, keys, values and forEach work over the entries as of the call; @@iterator is entries.
+                    body.Append("        Binder.Operation(realm, iface, \"entries\", 0, (self, args) => Maplike.Entries(realm, ").Append(flat).Append("), JsExtendedAttributes.None);\n");
+                    body.Append("        Binder.Operation(realm, iface, \"keys\", 0, (self, args) => Maplike.Keys(realm, ").Append(flat).Append("), JsExtendedAttributes.None);\n");
+                    body.Append("        Binder.Operation(realm, iface, \"values\", 0, (self, args) => Maplike.Values(realm, ").Append(flat).Append("), JsExtendedAttributes.None);\n");
+                    body.Append("        Binder.Operation(realm, iface, \"forEach\", 1, (self, args) => Maplike.ForEach(realm, self, ").Append(flat).Append(", args), JsExtendedAttributes.None);\n");
+                    body.Append("        Maplike.DefineAliases(realm, iface);\n");
                 }
                 break;
             default:

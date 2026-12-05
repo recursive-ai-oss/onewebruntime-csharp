@@ -103,7 +103,7 @@ internal static class HistoryJs
             {
             var a0 = new Arg(realm, "History.PushState", "PushState(object? data, string unused, string? url)", "data");
             var a1 = new Arg(realm, "History.PushState", "PushState(object? data, string unused, string? url)", "unused");
-            target.PushState(Conv.Any(a0, args[0]), Conv.DomString(a1, args[1]));
+            target.PushState(Conv.AnyKeepUndefined(a0, args[0]), Conv.DomString(a1, args[1]));
             return JsValue.Undefined;
             }
             case 3:
@@ -111,7 +111,7 @@ internal static class HistoryJs
             var a0 = new Arg(realm, "History.PushState", "PushState(object? data, string unused, string? url)", "data");
             var a1 = new Arg(realm, "History.PushState", "PushState(object? data, string unused, string? url)", "unused");
             var a2 = new Arg(realm, "History.PushState", "PushState(object? data, string unused, string? url)", "url");
-            target.PushState(Conv.Any(a0, args[0]), Conv.DomString(a1, args[1]), (args[2].IsUndefined ? null : (args[2].IsNullish ? default(string?) : (string?)Conv.UsvString(a2, args[2]))));
+            target.PushState(Conv.AnyKeepUndefined(a0, args[0]), Conv.DomString(a1, args[1]), (args[2].IsUndefined ? null : (args[2].IsNullish ? default(string?) : (string?)Conv.UsvString(a2, args[2]))));
             return JsValue.Undefined;
             }
             default:
@@ -131,7 +131,7 @@ internal static class HistoryJs
             {
             var a0 = new Arg(realm, "History.ReplaceState", "ReplaceState(object? data, string unused, string? url)", "data");
             var a1 = new Arg(realm, "History.ReplaceState", "ReplaceState(object? data, string unused, string? url)", "unused");
-            target.ReplaceState(Conv.Any(a0, args[0]), Conv.DomString(a1, args[1]));
+            target.ReplaceState(Conv.AnyKeepUndefined(a0, args[0]), Conv.DomString(a1, args[1]));
             return JsValue.Undefined;
             }
             case 3:
@@ -139,7 +139,7 @@ internal static class HistoryJs
             var a0 = new Arg(realm, "History.ReplaceState", "ReplaceState(object? data, string unused, string? url)", "data");
             var a1 = new Arg(realm, "History.ReplaceState", "ReplaceState(object? data, string unused, string? url)", "unused");
             var a2 = new Arg(realm, "History.ReplaceState", "ReplaceState(object? data, string unused, string? url)", "url");
-            target.ReplaceState(Conv.Any(a0, args[0]), Conv.DomString(a1, args[1]), (args[2].IsUndefined ? null : (args[2].IsNullish ? default(string?) : (string?)Conv.UsvString(a2, args[2]))));
+            target.ReplaceState(Conv.AnyKeepUndefined(a0, args[0]), Conv.DomString(a1, args[1]), (args[2].IsUndefined ? null : (args[2].IsNullish ? default(string?) : (string?)Conv.UsvString(a2, args[2]))));
             return JsValue.Undefined;
             }
             default:

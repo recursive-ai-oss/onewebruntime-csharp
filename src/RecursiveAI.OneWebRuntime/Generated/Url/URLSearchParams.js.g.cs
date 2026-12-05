@@ -21,7 +21,7 @@ internal static class URLSearchParamsJs
         var iface = js.DefineInterface(new JsInterfaceDefinition("URLSearchParams", Brand)
         {
             Parent = parent,
-            Constructor = (args, newTarget) => Construct(realm, created!, args, newTarget),
+            Constructor = (args, newTarget) => Binder.Construct(realm, created!, args, newTarget, ConstructCore),
             ConstructorLength = 0,
         });
         created = iface;
@@ -36,15 +36,11 @@ internal static class URLSearchParamsJs
         Binder.Operation(realm, iface, "toString", 0, (self, args) => Out.Str(((URLSearchParams)self.Target).ToString()));
         iface.PairIterable((JsHostObject self, int index, out JsValue key, out JsValue value) =>
         {
-            int i = 0;
-            foreach (var pair in (URLSearchParams)self.Target)
+            if (PairCursor<string, string>.At((URLSearchParams)self.Target, index, out var pair))
             {
-                if (i++ == index)
-                {
-                    key = Out.Str(pair.Key);
-                    value = Out.Str(pair.Value);
-                    return true;
-                }
+                key = Out.Str(pair.Key);
+                value = Out.Str(pair.Value);
+                return true;
             }
             key = default;
             value = default;
@@ -53,7 +49,7 @@ internal static class URLSearchParamsJs
         return iface;
     }
 
-    private static JsValue Construct(WebRealm realm, JsInterface iface, System.ReadOnlySpan<JsValue> args, JsObject newTarget)
+    private static JsValue ConstructCore(WebRealm realm, JsInterface iface, System.ReadOnlySpan<JsValue> args, JsObject newTarget)
     {
         // Web IDL 3.7.1: the object is created from the arguments, with the prototype of new.target.
         int n = args.Length;

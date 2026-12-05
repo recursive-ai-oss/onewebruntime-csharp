@@ -293,13 +293,13 @@ internal static class WorkerGlobalScopeJs
             case 1:
             {
             var a0 = new Arg(realm, "WorkerGlobalScope.StructuredClone", "StructuredClone(object? value, StructuredSerializeOptions? options)", "value");
-            return Out.Any(realm, target.StructuredClone(Conv.Any(a0, args[0])));
+            return Out.Any(realm, target.StructuredClone(Conv.AnyKeepUndefined(a0, args[0])));
             }
             case 2:
             {
             var a0 = new Arg(realm, "WorkerGlobalScope.StructuredClone", "StructuredClone(object? value, StructuredSerializeOptions? options)", "value");
             var a1 = new Arg(realm, "WorkerGlobalScope.StructuredClone", "StructuredClone(object? value, StructuredSerializeOptions? options)", "options");
-            return Out.Any(realm, target.StructuredClone(Conv.Any(a0, args[0]), (args[1].IsUndefined ? default(StructuredSerializeOptions?) : StructuredSerializeOptionsJs.FromJs(a1, args[1]))));
+            return Out.Any(realm, target.StructuredClone(Conv.AnyKeepUndefined(a0, args[0]), (args[1].IsUndefined ? default(StructuredSerializeOptions?) : StructuredSerializeOptionsJs.FromJs(a1, args[1]))));
             }
             default:
                 throw Binder.TooFew("WorkerGlobalScope.StructuredClone", "StructuredClone(object? value, StructuredSerializeOptions? options)", 1, n);
