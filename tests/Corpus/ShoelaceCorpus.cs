@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Threading.Tasks;
 using RecursiveAI.OneWebRuntime.Corpus;
 using System;
 using System.Linq;

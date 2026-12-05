@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -68,4 +69,7 @@ public sealed class UtilitiesAppTests
         Assert.Equal(clock.UtcNow.ToUnixTimeMilliseconds(), Eval(app, "Date.now()"));
         Assert.Equal("2026-12-05 12:00", DateFns.Format(clock.UtcNow, "yyyy-MM-dd HH:mm"));
     }
+
+    private static double Eval(UtilitiesAppHost app, string script) =>
+        double.Parse(app.Web.Script.Engine.ToDisplayString(app.Web.Script.Engine.Evaluate(script)), System.Globalization.CultureInfo.InvariantCulture);
 }

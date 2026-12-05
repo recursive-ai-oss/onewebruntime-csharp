@@ -65,7 +65,7 @@ public static class Tour
         // d3-zoom: the wheel zooms about the pointer; dragging pans.
         Element zoom = El("#zoom-chart");
         (double zx, double zy) = Centre(zoom);
-        await app.WheelAsync(zx, zy, -192);
+        await app.WheelAsync(zx, zy, -192 / 48.0);
         await app.PumpAsync(() => app.Evaluate("String(window.__zoom.events().includes('end'))") == "true");
         await Note("zoomed by wheel");
         await app.DragAsync(zx, zy, zx - 50, zy);

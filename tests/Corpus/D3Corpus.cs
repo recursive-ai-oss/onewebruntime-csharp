@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using RecursiveAI.OneWebRuntime.Corpus;
 using System;
 using System.Collections.Generic;
@@ -52,7 +53,7 @@ public static class D3Corpus
     private static async Task The_wheel_zooms_about_the_pointer_and_dragging_pans(IAppDriver app)
     {
         (double x, double y) = D3App.Tour.Centre(app.Document.QuerySelector("#zoom-chart")!);
-        await app.WheelAsync(x, y, -192);
+        await app.WheelAsync(x, y, -192 / 48.0);
         await app.PumpAsync(() => app.Evaluate("String(window.__zoom.events().includes('end'))") == "true");
         var zoom = app.Facts()!["zoom"]!;
         Expect.Equal(1.3, (double)zoom["k"]!, 2);

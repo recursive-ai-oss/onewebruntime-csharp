@@ -7,6 +7,8 @@
     <NoWarn>$(NoWarn);CA1707;xUnit1051;CS1591</NoWarn>
   </PropertyGroup>
   <ItemGroup>
+    <!-- The tests every backend runs: the same source the browser test host compiles. -->
+    <Compile Include="../Corpus/*.cs" LinkBase="Corpus" />
     <PackageReference Include="xunit.v3" />
   </ItemGroup>
   <ItemGroup>
