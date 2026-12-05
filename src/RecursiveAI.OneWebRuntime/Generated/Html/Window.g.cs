@@ -871,7 +871,6 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
 
     /// <summary>The IDL attribute <c>crypto</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Crypto.Crypto Crypto { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Crypto.Crypto Crypto => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Crypto");
 
     /// <summary>The IDL attribute <c>sessionStorage</c> (read-only).</summary>
     public virtual partial Storage SessionStorage { get; }

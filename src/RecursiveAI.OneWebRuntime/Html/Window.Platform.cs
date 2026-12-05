@@ -13,6 +13,7 @@ public partial class Window
     private Location? _location;
     private History? _history;
     private Timing.Performance? _performance;
+    private Crypto.Crypto? _crypto;
 
     // The window object is the document's global event target: listeners added to it are the ones the loop and the document's event paths see.
     internal override HostEventTarget CreateHostTarget() => _scripting?.GlobalEventTarget ?? base.CreateHostTarget();
@@ -25,6 +26,9 @@ public partial class Window
 
     /// <summary><c>window.performance</c> (High Resolution Time §5): the clock and the user timing buffer.</summary>
     public virtual partial Timing.Performance Performance => _performance ??= new Timing.Performance(Scripting);
+
+    /// <summary><c>window.crypto</c> (Web Cryptography API §10): random values, UUIDs and <c>subtle</c>.</summary>
+    public virtual partial Crypto.Crypto Crypto => _crypto ??= new Crypto.Crypto(Scripting);
 
     /// <summary><c>window.origin</c>: the serialized origin of the document's URL, <c>null</c> when it is opaque.</summary>
     public virtual partial string Origin => Scripting.OriginString;

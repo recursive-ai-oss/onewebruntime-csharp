@@ -20,17 +20,13 @@ public partial class CryptoKey : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>type</c> (read-only).</summary>
     public virtual partial KeyType Type { get; }
-    public virtual partial KeyType Type => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CryptoKey.Type");
 
     /// <summary>The IDL attribute <c>extractable</c> (read-only).</summary>
     public virtual partial bool Extractable { get; }
-    public virtual partial bool Extractable => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CryptoKey.Extractable");
 
     /// <summary>The IDL attribute <c>algorithm</c> (read-only).</summary>
     public virtual partial object Algorithm { get; }
-    public virtual partial object Algorithm => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CryptoKey.Algorithm");
 
     /// <summary>The IDL attribute <c>usages</c> (read-only).</summary>
     public virtual partial object Usages { get; }
-    public virtual partial object Usages => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CryptoKey.Usages");
 }
