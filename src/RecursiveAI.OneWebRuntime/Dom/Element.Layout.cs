@@ -42,6 +42,12 @@ public partial class Element
     /// <summary>Implements <c>scrollHeight</c>.</summary>
     public virtual partial int ScrollHeight => Layout?.ScrollHeight(MNode) ?? 0;
 
+    /// <summary>
+    /// Implements <c>currentCSSZoom</c> (CSSOM View): the effective zoom of the element, the product of the <c>zoom</c> values of it and its ancestors. The
+    /// renderer does not lay out with the <c>zoom</c> property, so every element is at 1, which is also the answer for an element without a box.
+    /// </summary>
+    public virtual partial double CurrentCSSZoom => 1;
+
     /// <summary>Implements <c>clientTop</c>: the top border width, rounded.</summary>
     public virtual partial int ClientTop => Layout?.ClientTop(MNode) ?? 0;
 

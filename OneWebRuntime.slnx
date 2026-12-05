@@ -36,6 +36,8 @@
     <Project Path="samples/SolidApp/SolidApp.csproj" />
     <Project Path="samples/ShoelaceApp.Elements/ShoelaceApp.Elements.csproj" />
     <Project Path="samples/ShoelaceApp/ShoelaceApp.csproj" />
+    <Project Path="samples/SvelteApp.Elements/SvelteApp.Elements.csproj" />
+    <Project Path="samples/SvelteApp/SvelteApp.csproj" />
     <Project Path="samples/VueApp.Elements/VueApp.Elements.csproj" />
     <Project Path="samples/VueApp/VueApp.csproj" />
   </Folder>

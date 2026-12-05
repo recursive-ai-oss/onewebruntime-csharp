@@ -33,7 +33,7 @@ internal static class EventListenerJs
 
         public void HandleEvent(Event @event)
         {
-            realm.InvokeCallback(callback, JsValue.Undefined, Out.Platform(realm, @event));
+            realm.InvokeCallback(callback, realm.Wrap(@event.CurrentTarget), Out.Platform(realm, @event));
         }
     }
 }
