@@ -322,6 +322,46 @@
       "filesFullyPassing": 47,
       "subtestsPassed": 990
     },
+    "svg/coordinate-systems": {
+      "filesFullyPassing": 5,
+      "subtestsPassed": 32
+    },
+    "svg/geometry": {
+      "filesFullyPassing": 2,
+      "subtestsPassed": 24
+    },
+    "svg/interact": {
+      "filesFullyPassing": 8,
+      "subtestsPassed": 3707
+    },
+    "svg/path": {
+      "filesFullyPassing": 10,
+      "subtestsPassed": 116
+    },
+    "svg/scripted": {
+      "filesFullyPassing": 0,
+      "subtestsPassed": 0
+    },
+    "svg/shapes": {
+      "filesFullyPassing": 0,
+      "subtestsPassed": 0
+    },
+    "svg/struct": {
+      "filesFullyPassing": 6,
+      "subtestsPassed": 63
+    },
+    "svg/styling": {
+      "filesFullyPassing": 7,
+      "subtestsPassed": 106
+    },
+    "svg/text": {
+      "filesFullyPassing": 6,
+      "subtestsPassed": 33
+    },
+    "svg/types": {
+      "filesFullyPassing": 29,
+      "subtestsPassed": 524
+    },
     "touch-events": {
       "filesFullyPassing": 6,
       "subtestsPassed": 618

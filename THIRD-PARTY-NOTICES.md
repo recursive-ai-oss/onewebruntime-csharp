@@ -134,3 +134,17 @@ Fetched at build time from the npm registry at the versions and integrity values
 - **@jridgewell/gen-mapping**, **remapping**, **resolve-uri**, **sourcemap-codec** and **trace-mapping**: Justin Ridgewell.
 - **clsx** (2.1.1): Luke Edwards. **esm-env** (1.2.2): Ben McCann. **devalue**, **esrap**, **is-reference**, **locate-character**, **magic-string** and **zimmerframe**: Rich Harris and contributors.
 - **aria-query** (5.3.1) and **axobject-query** (4.1.0): Jesse Beach, under the Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0). The compiler reads their tables to check accessibility warnings.
+
+## npm packages the d3 sample runs (`samples/D3App.Elements/`)
+
+Fetched at build time from the npm registry at the versions and integrity values in `samples/D3App.Elements/onewebruntime.lock.json`, converted and embedded in the sample's assembly. They are inputs to the sample and are not part of the library's packages.
+
+- **d3** (7.9.2) and its `d3-*` modules (`d3-array`, `d3-axis`, `d3-brush`, `d3-chord`, `d3-color`, `d3-contour`, `d3-delaunay`, `d3-dispatch`, `d3-drag`, `d3-dsv`, `d3-ease`, `d3-fetch`, `d3-force`, `d3-format`, `d3-geo`, `d3-hierarchy`, `d3-interpolate`, `d3-path`, `d3-polygon`, `d3-quadtree`, `d3-random`, `d3-scale`, `d3-scale-chromatic`, `d3-selection`, `d3-shape`, `d3-time`, `d3-time-format`, `d3-timer`, `d3-transition`, `d3-zoom`) and **internmap**, **delaunator**: Copyright Mike Bostock (the d3 modules and internmap) and Vladimir Agafonkin (delaunator), under the ISC License:
+
+  > Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies.
+  >
+  > THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+- **d3-scale-chromatic** also carries colour scheme data from ColorBrewer (Cynthia Brewer, Apache License 2.0) and other schemes under their own notices, which the package's LICENSE lists.
+- **rw** (1.3.3): Copyright Mike Bostock, BSD-3-Clause. **robust-predicates** (3.0.3): Vladimir Agafonkin, the Unlicense (public domain). **commander** (7.2.0): TJ Holowaychuk, MIT. **iconv-lite** (0.6.3): Alexander Shtuchkin, MIT. **safer-buffer** (2.1.2): Nikita Skovoroda, MIT.
+- **@types/d3**, the `@types/d3-*` packages and **@types/geojson** (declarations only, read by the proxy generator): MIT License (the text above), Copyright Microsoft Corporation and DefinitelyTyped contributors.

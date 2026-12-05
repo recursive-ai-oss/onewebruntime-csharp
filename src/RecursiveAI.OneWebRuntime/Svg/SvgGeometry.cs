@@ -55,6 +55,7 @@ internal static class SvgGeometry
             ? element.Ctx.Styles.ResolvedValue(element, null, property, style, computedOnly: true)
             : null;
 
+    // Workaround: OneHtml applies SVG presentation attributes in its cascade.
     // SVG 2 §6.? presentation attributes: the properties below can be set by an attribute of the same name, which counts as an author rule of
     // specificity zero. The style engine does not apply these attributes yet, so they are applied here. A value the style rules declared on the
     // element wins (it differs from what the element would inherit, or from the initial value); otherwise the attribute does; otherwise the
