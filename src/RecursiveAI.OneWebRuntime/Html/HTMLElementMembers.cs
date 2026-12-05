@@ -386,6 +386,13 @@ public partial class HTMLElement
             var before = OneFocus.FocusedElement(Ctx.Document);
             input.Focus(MNode, preventScroll, focusVisible);
             var after = OneFocus.FocusedElement(Ctx.Document);
+            if (after.IsNull && MNode.IsShadowHost && MNode.ShadowRoot.DelegatesFocus
+                && OneFocus.FocusDelegate(MNode, trigger, Ctx.EventHooks) is { IsNull: false } delegated)
+            {
+                // HTML §6.6.3 "focus delegate": the renderer found nothing to focus on the host, so the focus algorithm's delegate is tried.
+                input.Focus(delegated, preventScroll, focusVisible);
+                after = OneFocus.FocusedElement(Ctx.Document);
+            }
             if (after.IsNull || (after == before && after != MNode))
             {
                 return false;

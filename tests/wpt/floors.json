@@ -18,6 +18,10 @@
       "filesFullyPassing": 14,
       "subtestsPassed": 504
     },
+    "css/css-shadow": {
+      "filesFullyPassing": 67,
+      "subtestsPassed": 321
+    },
     "css/css-typed-om": {
       "filesFullyPassing": 266,
       "subtestsPassed": 12054
@@ -119,8 +123,8 @@
       "subtestsPassed": 1207
     },
     "shadow-dom": {
-      "filesFullyPassing": 130,
-      "subtestsPassed": 14467
+      "filesFullyPassing": 145,
+      "subtestsPassed": 14532
     },
     "streams": {
       "filesFullyPassing": 3,

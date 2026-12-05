@@ -63,7 +63,7 @@ internal static class Naming
     // shortname. Each entry exists so related files share one namespace and so unused groups can trim away as a unit.
     private static readonly Dictionary<string, string> s_groupOverrides = new(StringComparer.Ordinal)
     {
-        ["dom"] = "Dom", ["dom-parsing"] = "Dom", ["DOM-Parsing"] = "Dom", ["selection-api"] = "Dom", ["html"] = "Html",
+        ["dom"] = "Dom", ["dom-parsing"] = "Dom", ["DOM-Parsing"] = "Dom", ["selection-api"] = "Dom", ["css-shadow"] = "Dom", ["html"] = "Html",
         ["cssom"] = "Cssom", ["cssom-view"] = "Cssom", ["css-typed-om"] = "Cssom", ["css-conditional"] = "Cssom", ["css-conditional-5"] = "Cssom", ["css-cascade"] = "Cssom", ["css-cascade-6"] = "Cssom",
         ["css-nesting"] = "Cssom", ["css-animations"] = "Cssom", ["css-animations-2"] = "Cssom", ["css-transitions-2"] = "Cssom", ["css-properties-values-api"] = "Cssom", ["css-fonts-5"] = "Cssom",
         ["css-fonts"] = "Cssom", ["css-counter-styles"] = "Cssom", ["mediaqueries-5"] = "Cssom",

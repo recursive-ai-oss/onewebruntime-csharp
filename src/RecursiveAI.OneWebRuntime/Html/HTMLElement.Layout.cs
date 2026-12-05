@@ -9,7 +9,7 @@ public partial class HTMLElement
     private ILayoutProvider? LayoutProvider => Ctx.Layout;
 
     /// <summary>Implements <c>offsetParent</c>: the nearest positioned ancestor, the body or a table part; null for an element with no box, the root, the body and fixed-position elements.</summary>
-    public virtual partial Element? OffsetParent => LayoutProvider is { } p ? Ctx.Wrap(p.OffsetParent(MNode)) as Element : null;
+    public virtual partial Element? OffsetParent => LayoutProvider is { } p ? PointQueries.Retarget(Ctx, p.OffsetParent(MNode), MNode) : null; // CSSOM View §6.1: the result is retargeted against the element
 
     /// <summary>Implements <c>offsetTop</c>: the border box's distance below the offset parent's padding edge, rounded.</summary>
     public virtual partial int OffsetTop => LayoutProvider?.OffsetTop(MNode) ?? 0;

@@ -20,4 +20,6 @@ public partial class ShadowRootInit
     public bool Clonable { get; init; } = false;
     /// <summary>The dictionary member <c>customElementRegistry</c>.</summary>
     public global::RecursiveAI.OneWebRuntime.Html.CustomElementRegistry? CustomElementRegistry { get; init; }
+    /// <summary>The dictionary member <c>referenceTarget</c>.</summary>
+    public string? ReferenceTarget { get; init; } = null;
 }
