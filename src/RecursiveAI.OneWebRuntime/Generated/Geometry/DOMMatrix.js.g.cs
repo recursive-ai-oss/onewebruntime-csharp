@@ -21,7 +21,7 @@ internal static class DOMMatrixJs
         var iface = js.DefineInterface(new JsInterfaceDefinition("DOMMatrix", Brand)
         {
             Parent = parent,
-            Constructor = (args, newTarget) => Construct(realm, created!, args, newTarget),
+            Constructor = (args, newTarget) => Binder.Construct(realm, created!, args, newTarget, ConstructCore),
             ConstructorLength = 0,
         });
         created = iface;
@@ -47,6 +47,9 @@ internal static class DOMMatrixJs
         Binder.Attribute(realm, iface, "m42", self => Out.Number(((DOMMatrix)self.Target).M42), (self, value) => ((DOMMatrix)self.Target).M42 = Conv.UnrestrictedDouble(new Arg(realm, "DOMMatrix.M42", "M42 { set; }", "m42"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "m43", self => Out.Number(((DOMMatrix)self.Target).M43), (self, value) => ((DOMMatrix)self.Target).M43 = Conv.UnrestrictedDouble(new Arg(realm, "DOMMatrix.M43", "M43 { set; }", "m43"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "m44", self => Out.Number(((DOMMatrix)self.Target).M44), (self, value) => ((DOMMatrix)self.Target).M44 = Conv.UnrestrictedDouble(new Arg(realm, "DOMMatrix.M44", "M44 { set; }", "m44"), value), JsExtendedAttributes.None);
+        Binder.StaticOperation(realm, iface, "fromMatrix", 0, (thisValue, args) => Op_static_fromMatrix(realm, thisValue, null, args));
+        Binder.StaticOperation(realm, iface, "fromFloat32Array", 1, (thisValue, args) => Op_static_fromFloat32Array(realm, thisValue, null, args));
+        Binder.StaticOperation(realm, iface, "fromFloat64Array", 1, (thisValue, args) => Op_static_fromFloat64Array(realm, thisValue, null, args));
         Binder.Operation(realm, iface, "multiplySelf", 0, (self, args) => Op_multiplySelf(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "preMultiplySelf", 0, (self, args) => Op_preMultiplySelf(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "translateSelf", 0, (self, args) => Op_translateSelf(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
@@ -62,7 +65,7 @@ internal static class DOMMatrixJs
         return iface;
     }
 
-    private static JsValue Construct(WebRealm realm, JsInterface iface, System.ReadOnlySpan<JsValue> args, JsObject newTarget)
+    private static JsValue ConstructCore(WebRealm realm, JsInterface iface, System.ReadOnlySpan<JsValue> args, JsObject newTarget)
     {
         // Web IDL 3.7.1: the object is created from the arguments, with the prototype of new.target.
         int n = args.Length;
@@ -80,6 +83,60 @@ internal static class DOMMatrixJs
             }
             default:
                 throw Binder.TooFew("DOMMatrix constructor", "DOMMatrix(RecursiveAI.OneWebRuntime.Union<string, System.Collections.Generic.IReadOnlyList<double>>? init)", 0, n);
+        }
+    }
+
+    private static JsValue Op_static_fromMatrix(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        switch (n)
+        {
+            case 0:
+            {
+            return Out.Platform(realm, DOMMatrix.FromMatrix());
+            }
+            case 1:
+            {
+            var a0 = new Arg(realm, "DOMMatrix.FromMatrix", "FromMatrix(DOMMatrixInit? other)", "other");
+            return Out.Platform(realm, DOMMatrix.FromMatrix((args[0].IsUndefined ? default(DOMMatrixInit?) : DOMMatrixInitJs.FromJs(a0, args[0]))));
+            }
+            default:
+                throw Binder.TooFew("DOMMatrix.FromMatrix", "FromMatrix(DOMMatrixInit? other)", 0, n);
+        }
+    }
+
+    private static JsValue Op_static_fromFloat32Array(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("DOMMatrix.FromFloat32Array", "FromFloat32Array(System.Memory<float> array32)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "DOMMatrix.FromFloat32Array", "FromFloat32Array(System.Memory<float> array32)", "array32");
+            return Out.Platform(realm, DOMMatrix.FromFloat32Array(Conv.Unsupported<System.Memory<float>>(a0, args[0], "Float32Array")));
+            }
+            default:
+                throw Binder.TooFew("DOMMatrix.FromFloat32Array", "FromFloat32Array(System.Memory<float> array32)", 1, n);
+        }
+    }
+
+    private static JsValue Op_static_fromFloat64Array(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("DOMMatrix.FromFloat64Array", "FromFloat64Array(System.Memory<double> array64)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "DOMMatrix.FromFloat64Array", "FromFloat64Array(System.Memory<double> array64)", "array64");
+            return Out.Platform(realm, DOMMatrix.FromFloat64Array(Conv.Unsupported<System.Memory<double>>(a0, args[0], "Float64Array")));
+            }
+            default:
+                throw Binder.TooFew("DOMMatrix.FromFloat64Array", "FromFloat64Array(System.Memory<double> array64)", 1, n);
         }
     }
 

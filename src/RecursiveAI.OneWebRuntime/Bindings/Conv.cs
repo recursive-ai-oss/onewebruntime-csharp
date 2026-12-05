@@ -231,6 +231,9 @@ internal static class Conv
         return v.AsObject is JsHostObject { Target: PlatformObject p } ? p : v;
     }
 
+    /// <summary>Any for operations that clone or store the value: like <see cref="Any"/>, but script <c>undefined</c> arrives as <see cref="Html.UndefinedValue"/>, not <c>null</c>.</summary>
+    public static object? AnyKeepUndefined(in Arg a, JsValue v) => v.IsUndefined ? Html.UndefinedValue.Instance : Any(a, v);
+
     /// <summary>object: a script object (its platform object when it is a wrapper).</summary>
     public static object Object(in Arg a, JsValue v)
     {

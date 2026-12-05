@@ -138,6 +138,14 @@ public partial class MessagePort
         }
     }
 
+    internal override void HandlerAttributeSet(string type)
+    {
+        if (type == "message")
+        {
+            Enable();
+        }
+    }
+
     private void Enable()
     {
         int pending;

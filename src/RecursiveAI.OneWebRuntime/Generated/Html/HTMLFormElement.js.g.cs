@@ -43,6 +43,7 @@ internal static class HTMLFormElementJs
         Binder.Operation(realm, iface, "reset", 0, (self, args) => Op_reset(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "checkValidity", 0, (self, args) => Op_checkValidity(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "reportValidity", 0, (self, args) => Op_reportValidity(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        ScriptValues.ArrayIterator(realm, iface.Prototype);
         return iface;
     }
 
@@ -54,8 +55,17 @@ internal static class HTMLFormElementJs
         public override uint IndexedLength(JsHostObject self) => ((HTMLFormElement)self.Target).Length;
         public override bool TryGetIndexed(JsHostObject self, uint index, out JsValue value)
         {
-            var item = ((HTMLFormElement)self.Target)[index];
-            value = Out.Platform(realm, item);
+            // A getter with a non-nullable result reports a missing index by throwing; script sees no property.
+            try
+            {
+                var item = ((HTMLFormElement)self.Target)[index];
+                value = Out.Platform(realm, item);
+            }
+            catch (System.ArgumentOutOfRangeException)
+            {
+                value = default;
+                return false;
+            }
             if (value.IsNull)
             {
                 value = default;
@@ -68,8 +78,17 @@ internal static class HTMLFormElementJs
         public override bool UnenumerableNamed => true;
         public override bool TryGetNamed(JsHostObject self, string name, out JsValue value)
         {
-            var item = ((HTMLFormElement)self.Target)[name];
-            value = JsUnions.O9(realm, item);
+            // A getter with a non-nullable result reports an unsupported name by throwing; script sees no property.
+            try
+            {
+                var item = ((HTMLFormElement)self.Target)[name];
+                value = JsUnions.O9(realm, item);
+            }
+            catch (System.Collections.Generic.KeyNotFoundException)
+            {
+                value = default;
+                return false;
+            }
             if (value.IsNull)
             {
                 value = default;

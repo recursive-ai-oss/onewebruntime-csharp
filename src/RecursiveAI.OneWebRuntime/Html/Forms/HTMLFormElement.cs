@@ -202,14 +202,22 @@ public partial class HTMLFormElement
     };
 
     /// <summary>
-    /// Called after an activation fired the <c>submit</c> event and nobody canceled it: the rest of the algorithm. A workaround stands in for
-    /// validation that should run before that event.
+    /// An activation is about to submit the form (HTML §4.10.21.3 submit, step 6.3): interactive constraint validation runs before the
+    /// <c>submit</c> event, unless the form or the submitter opts out. False stops the submission, so no <c>submit</c> event is fired.
     /// </summary>
-    internal void SubmitAfterSubmitEvent(HTMLElement? submitter)
+    internal bool ValidateBeforeSubmit(HTMLElement? submitter)
     {
-        // Workaround: OneHtml fires submit before the host hook, so validation cannot precede it; ask: a pre-submit hook returning false to abort.
-        SubmitCore(submitter, fromSubmitMethod: false, runValidation: true, fireSubmitEvent: false);
+        if (HasAttribute("novalidate") || (submitter is not null && submitter.HasAttribute("formnovalidate")))
+        {
+            return true;
+        }
+
+        return ReportValidity();
     }
+
+    /// <summary>Called after an activation fired the <c>submit</c> event and nobody canceled it: the rest of the algorithm.</summary>
+    internal void SubmitAfterSubmitEvent(HTMLElement? submitter) =>
+        SubmitCore(submitter, fromSubmitMethod: false, runValidation: false, fireSubmitEvent: false);
 
     private void SubmitCore(HTMLElement? submitter, bool fromSubmitMethod, bool runValidation, bool fireSubmitEvent)
     {
@@ -335,9 +343,28 @@ public partial class HTMLFormElement
                         break;
                     case HTMLElement face when face.FaceInternals is { } internals:
                         // HTML §4.13.7 "form-associated custom element" entries: the submission value under the name attribute.
-                        if (face.GetAttribute("name") is { Length: > 0 } faceName && internals.FormValue is string faceValue)
+                        switch (internals.FormValue)
                         {
-                            entries.AppendEntry(faceName, faceValue);
+                            case string text when face.GetAttribute("name") is { Length: > 0 } faceName:
+                                entries.AppendEntry(faceName, text);
+                                break;
+                            case Files.File file when face.GetAttribute("name") is { Length: > 0 } faceName:
+                                entries.AppendEntry(faceName, file);
+                                break;
+                            case Fetch.FormData data:
+                                // A FormData value contributes its own entries, under their own names.
+                                foreach (var entry in data)
+                                {
+                                    if (entry.Value.Is1)
+                                    {
+                                        entries.AppendEntry(entry.Key, entry.Value.As1());
+                                    }
+                                    else
+                                    {
+                                        entries.AppendEntry(entry.Key, entry.Value.As2());
+                                    }
+                                }
+                                break;
                         }
                         break;
                     case HTMLButtonElement b when ReferenceEquals(b, submitter) && b.GetAttribute("name") is { Length: > 0 } name:

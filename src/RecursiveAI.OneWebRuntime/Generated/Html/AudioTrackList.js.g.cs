@@ -29,6 +29,7 @@ internal static class AudioTrackListJs
         Binder.Attribute(realm, iface, "onaddtrack", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "addtrack"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "addtrack", value));
         Binder.Attribute(realm, iface, "onremovetrack", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "removetrack"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "removetrack", value));
         Binder.Operation(realm, iface, "getTrackById", 1, (self, args) => Op_getTrackById(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        ScriptValues.ArrayIterator(realm, iface.Prototype);
         return iface;
     }
 
@@ -40,8 +41,17 @@ internal static class AudioTrackListJs
         public override uint IndexedLength(JsHostObject self) => ((AudioTrackList)self.Target).Length;
         public override bool TryGetIndexed(JsHostObject self, uint index, out JsValue value)
         {
-            var item = ((AudioTrackList)self.Target)[index];
-            value = Out.Platform(realm, item);
+            // A getter with a non-nullable result reports a missing index by throwing; script sees no property.
+            try
+            {
+                var item = ((AudioTrackList)self.Target)[index];
+                value = Out.Platform(realm, item);
+            }
+            catch (System.ArgumentOutOfRangeException)
+            {
+                value = default;
+                return false;
+            }
             if (value.IsNull)
             {
                 value = default;

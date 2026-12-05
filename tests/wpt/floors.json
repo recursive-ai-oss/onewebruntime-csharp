@@ -2,33 +2,73 @@
   "format": "onewebruntime-wpt-floors/1",
   "revision": "ffc4686d117de150daf1287809302e3edea82dc6",
   "areas": {
-    "custom-elements/registries": {
-      "filesFullyPassing": 12,
-      "subtestsPassed": 264
+    "css/css-conditional": {
+      "filesFullyPassing": 13,
+      "subtestsPassed": 1861
+    },
+    "css/css-properties-values-api": {
+      "filesFullyPassing": 14,
+      "subtestsPassed": 504
+    },
+    "css/cssom": {
+      "filesFullyPassing": 135,
+      "subtestsPassed": 2518
+    },
+    "css/geometry": {
+      "filesFullyPassing": 19,
+      "subtestsPassed": 654
+    },
+    "custom-elements": {
+      "filesFullyPassing": 78,
+      "subtestsPassed": 3098
     },
     "dom/events": {
-      "filesFullyPassing": 68,
-      "subtestsPassed": 432
+      "filesFullyPassing": 62,
+      "subtestsPassed": 420
     },
     "dom/nodes": {
-      "filesFullyPassing": 190,
-      "subtestsPassed": 8178
+      "filesFullyPassing": 224,
+      "subtestsPassed": 4627
     },
     "dom/ranges": {
-      "filesFullyPassing": 36,
-      "subtestsPassed": 40276
+      "filesFullyPassing": 18,
+      "subtestsPassed": 160
     },
     "dom/traversal": {
       "filesFullyPassing": 10,
-      "subtestsPassed": 1531
+      "subtestsPassed": 51
     },
-    "html/semantics/scripting-1": {
-      "filesFullyPassing": 107,
-      "subtestsPassed": 788
+    "domparsing": {
+      "filesFullyPassing": 30,
+      "subtestsPassed": 428
+    },
+    "html/infrastructure/safe-passing-of-structured-data": {
+      "filesFullyPassing": 0,
+      "subtestsPassed": 15
+    },
+    "html/semantics/forms": {
+      "filesFullyPassing": 234,
+      "subtestsPassed": 3566
+    },
+    "html/semantics/scripting-1/the-template-element": {
+      "filesFullyPassing": 11,
+      "subtestsPassed": 300
     },
     "html/webappapis/dynamic-markup-insertion": {
-      "filesFullyPassing": 66,
-      "subtestsPassed": 68
+      "filesFullyPassing": 71,
+      "subtestsPassed": 84
+    },
+    "html/webappapis/scripting/events": {
+      "filesFullyPassing": 19,
+      "subtestsPassed": 71
+    },
+    "shadow-dom": {
+      "filesFullyPassing": 106,
+      "subtestsPassed": 14416
+    },
+    "webidl": {
+      "filesFullyPassing": 19,
+      "subtestsPassed": 222
     }
   },
   "known": {}

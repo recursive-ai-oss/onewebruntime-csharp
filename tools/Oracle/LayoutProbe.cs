@@ -6,9 +6,11 @@ using System.Linq;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
+using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneWebRuntime.Cssom;
 using RecursiveAI.OneWebRuntime.Dom;
 using RecursiveAI.OneWebRuntime.Geometry;
+using RecursiveAI.OneWebRuntime.Host;
 using RecursiveAI.OneWebRuntime.Html;
 
 namespace RecursiveAI.OneWebRuntime.Oracle;
@@ -31,12 +33,26 @@ internal static class LayoutProbe
         string ids = probe["ids"]!.ToJsonString();
         string steps = probe["steps"]!.ToJsonString();
         return """
-            (() => {
+            (async () => {
               const ids = __IDS__;
               const steps = __STEPS__;
               const r3 = v => Math.round(v * 1000) / 1000;
               const name = e => e ? (e.id || e.tagName.toLowerCase()) : null;
-              const snap = label => {
+              // The device-pixel content box Resize Observer reports for each element, in device pixels.
+              // Chrome reports the device-pixel box as 0 for content it has not painted yet, so a frame passes first.
+              const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+              const devicePx = async () => { await frame(); return await devicePxNow(); };
+              const devicePxNow = () => new Promise(resolve => {
+                const got = {};
+                const ro = new ResizeObserver(entries => {
+                  for (const en of entries) { const b = en.devicePixelContentBoxSize[0]; got[en.target.id] = [b.inlineSize, b.blockSize]; }
+                  ro.disconnect();
+                  resolve(got);
+                });
+                for (const id of ids) { ro.observe(document.getElementById(id), { box: 'device-pixel-content-box' }); }
+              });
+              const snap = async label => {
+                const px = await devicePx();
                 const elements = {};
                 for (const id of ids) {
                   const e = document.getElementById(id);
@@ -52,20 +68,22 @@ internal static class LayoutProbe
                     scroll: [r3(e.scrollLeft), r3(e.scrollTop), e.scrollWidth, e.scrollHeight],
                     hit: inside ? name(document.elementFromPoint(cx, cy)) : null,
                     hits: inside ? document.elementsFromPoint(cx, cy).map(name).join('>') : null,
+                    devicePx: px[id] || [0, 0],
                   };
                 }
                 const de = document.documentElement;
                 return { step: label, window: { scrollX: r3(scrollX), scrollY: r3(scrollY), innerWidth, innerHeight, devicePixelRatio, rootClient: [de.clientWidth, de.clientHeight], rootScroll: [de.scrollWidth, de.scrollHeight] }, elements };
               };
-              const out = [snap('initial')];
-              steps.forEach((s, i) => {
+              const out = [await snap('initial')];
+              for (let i = 0; i < steps.length; i++) {
+                const s = steps[i];
                 const t = s.target ? document.getElementById(s.target) : null;
                 if (s.op === 'scrollTo') { t.scrollLeft = s.left; t.scrollTop = s.top; }
                 else if (s.op === 'windowScrollTo') { scrollTo({ left: s.left, top: s.top, behavior: 'instant' }); }
                 else if (s.op === 'windowScrollBy') { scrollBy({ left: s.left, top: s.top, behavior: 'instant' }); }
                 else if (s.op === 'scrollIntoView') { t.scrollIntoView({ block: s.block, inline: s.inline, behavior: 'instant' }); }
-                out.push(snap((i + 1) + ' ' + s.op + (s.target ? ' ' + s.target : '')));
-              });
+                out.push(await snap((i + 1) + ' ' + s.op + (s.target ? ' ' + s.target : '')));
+              }
               return out;
             })()
             """.Replace("__IDS__", ids, StringComparison.Ordinal).Replace("__STEPS__", steps, StringComparison.Ordinal);
@@ -86,7 +104,7 @@ internal static class LayoutProbe
     private static string? Name(Element? e) => e is null ? null : (e.Id.Length > 0 ? e.Id : e.LocalName);
 
     // The same reads as Script, through the C# API of the page's document.
-    private static JsonObject Snapshot(Document document, Window window, IReadOnlyList<string> ids, string label)
+    private static JsonObject Snapshot(Document document, Window window, Func<string, JsonArray> devicePx, IReadOnlyList<string> ids, string label)
     {
         var elements = new JsonObject();
         foreach (string id in ids)
@@ -106,6 +124,8 @@ internal static class LayoutProbe
                 ["scroll"] = Nums(R3(e.ScrollLeft), R3(e.ScrollTop), e.ScrollWidth, e.ScrollHeight),
                 ["hit"] = inside ? Name(document.ElementFromPoint(cx, cy)) : null,
                 ["hits"] = inside ? string.Join('>', document.ElementsFromPoint(cx, cy).Select(Name)) : null,
+                // What the layout engine hands Resize Observer for the device-pixel content box (the observer class itself is covered by unit tests).
+                ["devicePx"] = devicePx(id),
             };
         }
         Element de = document.DocumentElement!;
@@ -126,6 +146,16 @@ internal static class LayoutProbe
         };
     }
 
+    private static JsonArray DevicePx(OwrEnginePage page, string id)
+    {
+        MutableNode node = page.Mutable!.Root.GetElementById(id);
+        if (!node.IsNull && page.Layout is { } layout && layout.TryGetResizeObservation(node, out LayoutResizeObservation o))
+        {
+            return Nums(o.DeviceContentWidth, o.DeviceContentHeight);
+        }
+        return Nums(0, 0);
+    }
+
     private static ScrollLogicalPosition Pos(string? s) => ScrollLogicalPositionExtensions.TryParse(s, out ScrollLogicalPosition p) ? p : ScrollLogicalPosition.Start;
 
     public static JsonArray Ours(OwrEnginePage page, JsonObject probe)
@@ -134,7 +164,7 @@ internal static class LayoutProbe
         JsonArray steps = probe["steps"]!.AsArray();
         Window window = page.Context.WindowObject;
         Document document = page.Document;
-        var output = new JsonArray { page.RunOnLoop(() => Snapshot(document, window, ids, "initial")) };
+        var output = new JsonArray { page.RunOnLoop(() => Snapshot(document, window, id => DevicePx(page, id), ids, "initial")) };
         int i = 0;
         foreach (JsonNode? node in steps)
         {
@@ -166,7 +196,7 @@ internal static class LayoutProbe
                         _ = target!.ScrollIntoView(new Union<bool, ScrollIntoViewOptions>(new ScrollIntoViewOptions { Block = Pos(s["block"]?.GetValue<string>()), Inline = Pos(s["inline"]?.GetValue<string>()) }));
                         break;
                 }
-                return Snapshot(document, window, ids, label);
+                return Snapshot(document, window, id => DevicePx(page, id), ids, label);
             }));
         }
         return output;
@@ -223,13 +253,13 @@ internal static class LayoutProbe
         }
     }
 
-    public static async Task<int> RunAsync(string probePath, string outDir, IEngineAdapter? chrome, double tolerance, CancellationToken ct)
+    public static async Task<int> RunAsync(string probePath, string outDir, IEngineAdapter? chrome, double tolerance, CancellationToken ct, double? dpr = null)
     {
         JsonObject probe = Load(probePath);
         string name = probe["name"]!.GetValue<string>();
         string root = Path.GetDirectoryName(Path.GetFullPath(probePath))!;
         JsonObject vp = probe["viewport"]!.AsObject();
-        var spec = new PageSpec(new DirectoryResolver(root), "/" + probe["page"]!.GetValue<string>(), vp["width"]!.GetValue<int>(), vp["height"]!.GetValue<int>(), vp["dpr"]?.GetValue<double>() ?? 1, []);
+        var spec = new PageSpec(new DirectoryResolver(root), "/" + probe["page"]!.GetValue<string>(), vp["width"]!.GetValue<int>(), vp["height"]!.GetValue<int>(), dpr ?? vp["dpr"]?.GetValue<double>() ?? 1, []);
         Directory.CreateDirectory(outDir);
         await using var ours = new OwrEngineAdapter { Scrollbars = OneRender.Layout.ScrollbarMode.Hidden };
         IEnginePage ourPage = await ours.OpenPageAsync(spec, ct).ConfigureAwait(false);

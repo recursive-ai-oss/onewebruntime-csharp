@@ -86,7 +86,9 @@ For every interface the generator also emits `<Name>Js` (in `Generated/<Group>/<
 - `[CEReactions]` members run between `ICustomElementReactions.Enter()` and `Leave()` of `WebRealm.Reactions`.
 - **Context for members that take no realm.** Statics and constructors such as `AbortSignal.timeout`, `AbortSignal.any`, `new AbortController()` and `new Event(...)` get their settings object from the host: when script calls them, `WebRealm.EnterCall` runs around the call and the host sets its ambient value there (the DOM behaviour reads `DomHost.Current`); from C# with no realm the same code reads the ambient value the host set itself.
 - Trusted Types unions (`(TrustedHTML or DOMString)` and the like) are the C# type `string`: Trusted Types enforcement is not part of the app tier.
-- Not generated yet (`BindingGaps`): maplike and setlike, async iterables, `[LegacyFactoryFunction]`, buffer source arguments, dictionary results, the `onerror`/`onbeforeunload` handler attributes, the `[Global]` window object itself.
+- Not generated (`BindingGaps`, see `Generated/binding-gaps.txt`): a value iterable without an indexed getter. Everything else the app-tier IDL declares has a script side.
+- **Constructors and factory functions** (`[Constructor]`, `[LegacyFactoryFunction]`) run through `Binder.Construct`, which opens the host's ambient scope and maps exceptions like every other member, so `new Text()`, `new Range()` and `new Option()` find the running document without a thread-wide fallback. C# callers outside a realm still use `ScriptingContext.MakeCurrent()` (`DomHost.ForConstructor`).
+- **Union members that are left out.** Trusted Types members and `MediaSource` are skipped in a union (`TypeMapper.IsSkippedUnionMember`), so `URL.createObjectURL(Blob)` is generated and takes the `Blob`.
 
 ## Custom element reactions on the C# surface
 
@@ -112,3 +114,23 @@ An event handler attribute (`onseeking`) becomes the C# event `Seeking`. When an
 ## Script results that are callbacks, callback interfaces and dictionaries
 
 A delegate handed back to script becomes the script function it was made from when it came from the same realm (`customElements.get(name) === Class`), else a function that converts the arguments, calls the delegate and converts the result. A dictionary result becomes a plain object with the members that have a value. A C# object implementing a callback interface cannot be handed to script yet.
+
+## Collections: iterable, maplike, setlike
+
+- **Pair iterables** use `iface.PairIterable` with a read at an index. `PairCursor<TKey, TValue>` keeps one enumerator per source where the last read stopped, so iterating n pairs costs n steps; a read at another index, or after the collection changed (its enumerator throws), starts again, so each step answers with the pair now at that index (Web IDL 3.7.9 reads the list live). A source whose enumerator is a snapshot must re-read when it changes: `Headers` does, by a version counter on its list (observed in Chrome: pairs appended while iterating are visited).
+- **Setlike and maplike** keep their state in the C# object. `size`, `has`, `get`, `set`, `add`, `delete` and `clear` call the C# members. `entries`, `keys`, `values` and `forEach` work over the entries as of the call: the realm builds a `Set` or `Map` from them and hands out the engine's own iterator, so the iterators are real `Set`/`Map` iterators, `keys`, `values` and `@@iterator` of a setlike are one function, and `@@iterator` of a maplike is `entries`.
+- **Sequence arguments** are not closed on a conversion error: Web IDL 3.2.21.1 converts the items without `IteratorClose`, and Chrome for Testing (156) does not call `return()` for `new Headers`, `new URLSearchParams`, `new Blob` or a transfer list.
+
+## `any` and `undefined`
+
+An `any` argument reads script `undefined` as C# `null`. The operations that clone or store the value keep it apart (`Conv.AnyKeepUndefined`): the table is `s_keepUndefinedMembers` in the generator (`structuredClone`, the `postMessage` family, `history.pushState`/`replaceState`, `IDBObjectStore.put`/`add`, `IDBCursor.update`). There the C# value is `UndefinedValue.Instance`, which clones and stores as `undefined` and converts back to `undefined`. Plain C# data converts to script the way a clone delivers it (`Out.Any`): lists to arrays, string-keyed dictionaries to objects, other dictionaries to `Map`, sets to `Set`, dates to `Date`, byte arrays to `ArrayBuffer`.
+
+## Members defined on first use
+
+`InterfaceBinding.OnFirstInstance` (set from the generator's `s_firstInstance` table) defines members that are not in the IDL and are numerous: the property attributes of `CSSStyleProperties` (`el.style.backgroundColor`, `webkitMask`, `background-color`; CSSOM 6.7.1), one accessor per entry of `CssPropertyNames.All`, defined when the realm first wraps a style declaration, for declarations and computed style alike.
+
+## Structured clone
+
+`structuredClone`, `postMessage` of every kind, `history.pushState` and IndexedDB records go through `ScriptCloneHost` (`Hosting/`), the realm's half of HTML 2.7: a script object graph is serialized by the engine (`ScriptEngine.Serialize`) with the host hook for platform objects (`IStructuredCloneHost`); a platform object that is the value itself is serialized by the C# serializer. Both use `PlatformCloneState` for the serializable platform types: `Blob`, `File`, `FileList`, `DOMRect`, `DOMRectReadOnly`, `DOMPoint`, `DOMPointReadOnly`, `DOMException`. A `MessagePort` in the transfer list moves with `Transfer`/`ReceiveTransfer`; an `ArrayBuffer` in it is detached by the engine. The engine's `DataCloneError` becomes the platform `DOMException`. `DOMMatrix`, `DOMQuad` and `ImageData` have no behaviour yet and so no clone state.
+
+IndexedDB stores the engine's `SerializedValue` bytes (`ScriptIdbValueModel`); a record of plain C# data keeps the compact plain encoding and reads back as C# values, and the two encodings read by their magic.

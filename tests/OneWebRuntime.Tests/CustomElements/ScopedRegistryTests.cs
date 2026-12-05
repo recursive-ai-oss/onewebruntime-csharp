@@ -118,6 +118,32 @@ public sealed class ScopedRegistryTests : System.IDisposable
     }
 
     [Fact]
+    public void Documents_made_without_a_browsing_context_have_a_null_registry()
+    {
+        var w = World("<div></div>");
+        Assert.Equal("true|true|true|true|true", w.Eval("""
+            const made = document.implementation.createHTMLDocument('t');
+            const parsed = new DOMParser().parseFromString('<x-a id=a></x-a>', 'text/html');
+            const xml = document.implementation.createDocument(null, 'r', null);
+            [document.customElementRegistry === customElements, made.customElementRegistry === null,
+             parsed.customElementRegistry === null, parsed.getElementById('a').customElementRegistry === null,
+             xml.customElementRegistry === null].join('|')
+            """));
+    }
+
+    [Fact]
+    public void Elements_of_a_document_without_a_registry_are_not_upgraded_by_the_global_one()
+    {
+        var w = World("<div></div>");
+        Assert.Equal("false", w.Eval("""
+            class N extends HTMLElement {}
+            customElements.define('x-n', N);
+            const parsed = new DOMParser().parseFromString('<x-n id=a></x-n>', 'text/html');
+            String(parsed.getElementById('a') instanceof N)
+            """));
+    }
+
+    [Fact]
     public void Adopting_a_custom_element_into_another_document_runs_adoptedCallback_with_both_documents()
     {
         var w = World("<div id=r></div>");

@@ -160,9 +160,85 @@ public partial class ShadowRoot : DocumentFragment
     public virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamPrependHTML(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options);
     public virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamPrependHTML(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ShadowRoot.StreamPrependHTML");
 
+    /// <summary>The IDL operation <c>setHTMLUnsafe</c>.</summary>
+    public void SetHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            SetHTMLUnsafeCore(html, options);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>SetHTMLUnsafe</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void SetHTMLUnsafeCore(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options);
+
+    /// <summary>The IDL operation <c>appendHTMLUnsafe</c>.</summary>
+    public void AppendHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            AppendHTMLUnsafeCore(html, options);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>AppendHTMLUnsafe</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void AppendHTMLUnsafeCore(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options);
+
+    /// <summary>The IDL operation <c>prependHTMLUnsafe</c>.</summary>
+    public void PrependHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            PrependHTMLUnsafeCore(html, options);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>PrependHTMLUnsafe</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void PrependHTMLUnsafeCore(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options);
+
+    /// <summary>The IDL operation <c>streamHTMLUnsafe</c>.</summary>
+    public global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            return StreamHTMLUnsafeCore(options);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>StreamHTMLUnsafe</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamHTMLUnsafeCore(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options);
+    protected virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamHTMLUnsafeCore(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ShadowRoot.StreamHTMLUnsafe");
+
+    /// <summary>The IDL operation <c>streamAppendHTMLUnsafe</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamAppendHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options);
+    public virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamAppendHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ShadowRoot.StreamAppendHTMLUnsafe");
+
+    /// <summary>The IDL operation <c>streamPrependHTMLUnsafe</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamPrependHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options);
+    public virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamPrependHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ShadowRoot.StreamPrependHTMLUnsafe");
+
     /// <summary>The IDL operation <c>getHTML</c>.</summary>
     public virtual partial string GetHTML(global::RecursiveAI.OneWebRuntime.Html.GetHTMLOptions? options);
-    public virtual partial string GetHTML(global::RecursiveAI.OneWebRuntime.Html.GetHTMLOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ShadowRoot.GetHTML");
 
     /// <summary>The IDL operation <c>getAnimations</c>.</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Animations.Animation> GetAnimations();
@@ -185,6 +261,24 @@ public partial class ShadowRoot : DocumentFragment
 
     /// <summary>Overload of <c>streamPrependHTML</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamPrependHTML() => StreamPrependHTML(default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions?));
+
+    /// <summary>Overload of <c>setHTMLUnsafe</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public void SetHTMLUnsafe(string html) => SetHTMLUnsafe(html, default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?));
+
+    /// <summary>Overload of <c>appendHTMLUnsafe</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public void AppendHTMLUnsafe(string html) => AppendHTMLUnsafe(html, default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?));
+
+    /// <summary>Overload of <c>prependHTMLUnsafe</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public void PrependHTMLUnsafe(string html) => PrependHTMLUnsafe(html, default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?));
+
+    /// <summary>Overload of <c>streamHTMLUnsafe</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamHTMLUnsafe() => StreamHTMLUnsafe(default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?));
+
+    /// <summary>Overload of <c>streamAppendHTMLUnsafe</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamAppendHTMLUnsafe() => StreamAppendHTMLUnsafe(default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?));
+
+    /// <summary>Overload of <c>streamPrependHTMLUnsafe</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamPrependHTMLUnsafe() => StreamPrependHTMLUnsafe(default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?));
 
     /// <summary>Overload of <c>getHTML</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public string GetHTML() => GetHTML(default(global::RecursiveAI.OneWebRuntime.Html.GetHTMLOptions?));

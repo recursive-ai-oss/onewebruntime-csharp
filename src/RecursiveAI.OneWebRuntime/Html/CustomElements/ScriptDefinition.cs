@@ -125,6 +125,8 @@ internal sealed class ScriptDefinition : Mut.CustomElementDefinition, IConstruct
 
         _connected = Callback(prototype, "connectedCallback");
         _disconnected = Callback(prototype, "disconnectedCallback");
+        // The move callback is read in its place (HTML 4.13.4 define, step 14.4); moveBefore() is not implemented yet, so it is never called.
+        _ = Callback(prototype, "connectedMoveCallback");
         _adopted = Callback(prototype, "adoptedCallback");
         _attributeChanged = Callback(prototype, "attributeChangedCallback");
         var observed = new List<string>();

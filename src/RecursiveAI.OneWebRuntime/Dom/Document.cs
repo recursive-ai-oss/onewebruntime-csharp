@@ -28,6 +28,9 @@ public partial class Document
     /// <summary>Implements <c>documentElement</c>.</summary>
     public virtual partial Element? DocumentElement => (Element?)Ctx.Wrap(Doc.DocumentElement);
 
+    /// <summary>Implements <c>rootElement</c> (SVG 2 §5.? Document interface): the document element when it is an <c>svg</c> element, else null.</summary>
+    public virtual partial Svg.SVGSVGElement? RootElement => DocumentElement as Svg.SVGSVGElement;
+
     private MutableNode HtmlChild(string name, bool frameset)
     {
         var root = Doc.DocumentElement;
@@ -350,18 +353,11 @@ public partial class ShadowRoot
     /// <summary><c>innerHTML</c> of a shadow root: the serialization of its children; setting parses in the host's context..</summary>
     protected virtual partial string InnerHTMLCore
     {
-        get => Doc.SerializeChildren(MNode);
+        get => Run(() => MarkupFragments.SerializeChildren(Doc, MNode));
         set
         {
             ArgumentNullException.ThrowIfNull(value);
-            Run(() => MNode.SetInnerHtml(value));
+            Run(() => MarkupFragments.SetInner(Doc, MNode, value));
         }
-    }
-
-    /// <summary><c>setHTMLUnsafe(html)</c>.</summary>
-    public void SetHTMLUnsafe(string html)
-    {
-        ArgumentNullException.ThrowIfNull(html);
-        Run(() => MNode.SetHtmlUnsafe(html));
     }
 }

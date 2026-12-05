@@ -82,6 +82,12 @@ public sealed class InterfaceBinding
 
     /// <summary>Builds the class in a realm.</summary>
     public InterfaceInstaller Install { get; }
+
+    /// <summary>
+    /// Defines members that are costly in bulk (the property attributes of <c>CSSStyleProperties</c>) the first time the realm wraps an object of
+    /// this interface, instead of when the interface installs. Null for nearly every interface.
+    /// </summary>
+    public Action<WebRealm>? OnFirstInstance { get; init; }
 }
 
 /// <summary>

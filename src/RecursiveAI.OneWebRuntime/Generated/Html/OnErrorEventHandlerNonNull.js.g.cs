@@ -42,7 +42,7 @@ internal static class OnErrorEventHandlerNonNullJs
 
         public object? Invoke(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Event, string> @event, string? source, uint? lineno, uint? colno, object? error)
         {
-            var result = callback.Invoke(JsValue.Undefined, JsUnions.O23(realm, @event), (source is { } x1 ? Out.Str(x1) : JsValue.Null), (lineno is { } x2 ? Out.Number(x2) : JsValue.Null), (colno is { } x3 ? Out.Number(x3) : JsValue.Null), Out.Any(realm, error));
+            var result = realm.InvokeCallback(callback, JsValue.Undefined, JsUnions.O23(realm, @event), (source is { } x1 ? Out.Str(x1) : JsValue.Null), (lineno is { } x2 ? Out.Number(x2) : JsValue.Null), (colno is { } x3 ? Out.Number(x3) : JsValue.Null), Out.Any(realm, error));
             return Conv.Any(new Arg(realm, "OnErrorEventHandlerNonNull", "", "return value"), result);
         }
     }

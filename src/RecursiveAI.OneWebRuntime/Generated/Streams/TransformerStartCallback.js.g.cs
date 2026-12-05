@@ -42,7 +42,7 @@ internal static class TransformerStartCallbackJs
 
         public object? Invoke(TransformStreamDefaultController controller)
         {
-            var result = callback.Invoke(JsValue.Undefined, Out.Platform(realm, controller));
+            var result = realm.InvokeCallback(callback, JsValue.Undefined, Out.Platform(realm, controller));
             return Conv.Any(new Arg(realm, "TransformerStartCallback", "", "return value"), result);
         }
     }

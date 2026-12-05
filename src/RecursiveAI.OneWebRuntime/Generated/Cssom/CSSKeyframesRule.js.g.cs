@@ -30,6 +30,7 @@ internal static class CSSKeyframesRuleJs
         Binder.Operation(realm, iface, "appendRule", 1, (self, args) => Op_appendRule(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "deleteRule", 1, (self, args) => Op_deleteRule(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "findRule", 1, (self, args) => Op_findRule(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        ScriptValues.ArrayIterator(realm, iface.Prototype);
         return iface;
     }
 
@@ -41,8 +42,17 @@ internal static class CSSKeyframesRuleJs
         public override uint IndexedLength(JsHostObject self) => ((CSSKeyframesRule)self.Target).Length;
         public override bool TryGetIndexed(JsHostObject self, uint index, out JsValue value)
         {
-            var item = ((CSSKeyframesRule)self.Target)[index];
-            value = Out.Platform(realm, item);
+            // A getter with a non-nullable result reports a missing index by throwing; script sees no property.
+            try
+            {
+                var item = ((CSSKeyframesRule)self.Target)[index];
+                value = Out.Platform(realm, item);
+            }
+            catch (System.ArgumentOutOfRangeException)
+            {
+                value = default;
+                return false;
+            }
             if (value.IsNull)
             {
                 value = default;

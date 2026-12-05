@@ -67,6 +67,21 @@ public sealed class AbortSignalSource : IAbortSignalSource, IDisposable
 }
 
 /// <summary>
+/// The state object of a <see cref="TaskCompletionSource{TResult}"/> whose task the bridge turns into a promise that settles in the task that
+/// completes it (not a loop task later) and is one promise however often the task is converted. For operations the specification defines as
+/// returning a promise it resolves or rejects itself, such as <c>customElements.whenDefined</c>.
+/// </summary>
+public sealed class ImmediatePromiseState
+{
+    private ImmediatePromiseState()
+    {
+    }
+
+    /// <summary>The marker; pass it as the state: <c>new TaskCompletionSource&lt;T&gt;(ImmediatePromiseState.Instance)</c>.</summary>
+    public static ImmediatePromiseState Instance { get; } = new();
+}
+
+/// <summary>
 /// The <see cref="IPromiseBridge"/> over an <see cref="HtmlEventLoop"/>. Settling always happens in a loop task, never inside the call
 /// that returned the promise, and C# continuations of a script promise resume as loop tasks (see <see cref="HtmlEventLoop.Context"/>).
 /// </summary>
@@ -99,11 +114,35 @@ public sealed class TaskPromiseBridge : IPromiseBridge
         return Start(realm, task, static _ => JsValue.Undefined, source, signal);
     }
 
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<Task, JsPromise> _shared = new();
+
     private JsValue Start(WebRealm realm, Task task, Func<Task, JsValue> result, TaskSource source, IAbortSignalSource? signal)
     {
+        bool immediate = task.AsyncState is ImmediatePromiseState;
+        if (immediate && _shared.TryGetValue(task, out JsPromise? existing))
+        {
+            return existing.Value;
+        }
         JsPromise promise = realm.Js.NewPromise();
         // Stack stitching across the await: the script stack at the call is entered again when the promise settles.
         AsyncStackContext stack = realm.Js.Engine.CaptureAsyncContext();
+        if (immediate)
+        {
+            // The operation settles its promise inside the call or the task that completes it (HTML 4.13.4 whenDefined): reactions
+            // then run in the next microtask checkpoint, not a loop task later. One promise stands for the task.
+            _shared.Add(task, promise);
+            _ = task.ContinueWith(
+                static (t, state) =>
+                {
+                    var (r, p, res, st, sig) = ((WebRealm, JsPromise, Func<Task, JsValue>, AsyncStackContext, IAbortSignalSource?))state!;
+                    Settle(r, p, t, res, st, sig);
+                },
+                (realm, promise, result, stack, signal),
+                CancellationToken.None,
+                TaskContinuationOptions.ExecuteSynchronously,
+                TaskScheduler.Default);
+            return promise.Value;
+        }
         _ = task.ContinueWith(
             (t, _) => _loop.QueueTask(source, () => Settle(realm, promise, t, result, stack, signal)),
             null,
@@ -126,13 +165,26 @@ public sealed class TaskPromiseBridge : IPromiseBridge
                 }
                 catch (Exception e) when (e is not OutOfMemoryException)
                 {
-                    promise.Reject(ToScriptError(realm.Js, e, signal));
+                    promise.Reject(RejectionValue(realm, e, signal));
                     return;
                 }
             }
             Exception failure = task.IsCanceled ? new OperationCanceledException() : task.Exception!;
-            promise.Reject(ToScriptError(realm.Js, failure, signal));
+            promise.Reject(RejectionValue(realm, failure, signal));
         }
+    }
+
+    // A DOMException thrown by an operation rejects with its DOMException object (Web IDL 3.3.7), as a synchronous throw would; the rest is the table below.
+    private static JsValue RejectionValue(WebRealm realm, Exception exception, IAbortSignalSource? signal)
+    {
+        Exception inner = exception;
+        while (inner is AggregateException { InnerExceptions.Count: 1 } agg)
+        {
+            inner = agg.InnerExceptions[0];
+        }
+        return inner is Dom.DomException && Bindings.ErrorMap.Map(realm, inner) is { } mapped
+            ? mapped.Value
+            : ToScriptError(realm.Js, exception, signal);
     }
 
     /// <summary>

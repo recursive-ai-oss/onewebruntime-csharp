@@ -503,7 +503,6 @@ public partial class HTMLImageElement : HTMLElement
 
     /// <summary>The legacy factory function <c>Image</c>: creates the object the way script's <c>Image(...)</c> does.</summary>
     public static partial HTMLImageElement NewImage(uint? width, uint? height);
-    public static partial HTMLImageElement NewImage(uint? width, uint? height) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLImageElement.NewImage");
 
     /// <summary>The legacy factory function, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public static HTMLImageElement NewImage() => NewImage(default(uint?), default(uint?));

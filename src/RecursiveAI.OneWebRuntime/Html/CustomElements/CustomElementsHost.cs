@@ -149,7 +149,7 @@ internal sealed partial class CustomElementsHost
 
         if (!_whenDefined.TryGetValue((registry, name), out var source))
         {
-            source = new TaskCompletionSource<Mut.CustomElementDefinition>(TaskCreationOptions.RunContinuationsAsynchronously);
+            source = new TaskCompletionSource<Mut.CustomElementDefinition>();
             _whenDefined[(registry, name)] = source;
         }
 

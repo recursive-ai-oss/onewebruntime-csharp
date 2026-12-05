@@ -28,6 +28,7 @@ internal static class DataTransferItemListJs
         Binder.Operation(realm, iface, "add", 1, (self, args) => Op_add(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "remove", 1, (self, args) => Op_remove(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "clear", 0, (self, args) => Op_clear(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        ScriptValues.ArrayIterator(realm, iface.Prototype);
         return iface;
     }
 
@@ -39,8 +40,17 @@ internal static class DataTransferItemListJs
         public override uint IndexedLength(JsHostObject self) => ((DataTransferItemList)self.Target).Length;
         public override bool TryGetIndexed(JsHostObject self, uint index, out JsValue value)
         {
-            var item = ((DataTransferItemList)self.Target)[index];
-            value = Out.Platform(realm, item);
+            // A getter with a non-nullable result reports a missing index by throwing; script sees no property.
+            try
+            {
+                var item = ((DataTransferItemList)self.Target)[index];
+                value = Out.Platform(realm, item);
+            }
+            catch (System.ArgumentOutOfRangeException)
+            {
+                value = default;
+                return false;
+            }
             if (value.IsNull)
             {
                 value = default;

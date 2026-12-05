@@ -21,7 +21,7 @@ internal static class DOMPointJs
         var iface = js.DefineInterface(new JsInterfaceDefinition("DOMPoint", Brand)
         {
             Parent = parent,
-            Constructor = (args, newTarget) => Construct(realm, created!, args, newTarget),
+            Constructor = (args, newTarget) => Binder.Construct(realm, created!, args, newTarget, ConstructCore),
             ConstructorLength = 0,
         });
         created = iface;
@@ -29,10 +29,11 @@ internal static class DOMPointJs
         Binder.Attribute(realm, iface, "y", self => Out.Number(((DOMPoint)self.Target).Y), (self, value) => ((DOMPoint)self.Target).Y = Conv.UnrestrictedDouble(new Arg(realm, "DOMPoint.Y", "Y { set; }", "y"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "z", self => Out.Number(((DOMPoint)self.Target).Z), (self, value) => ((DOMPoint)self.Target).Z = Conv.UnrestrictedDouble(new Arg(realm, "DOMPoint.Z", "Z { set; }", "z"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "w", self => Out.Number(((DOMPoint)self.Target).W), (self, value) => ((DOMPoint)self.Target).W = Conv.UnrestrictedDouble(new Arg(realm, "DOMPoint.W", "W { set; }", "w"), value), JsExtendedAttributes.None);
+        Binder.StaticOperation(realm, iface, "fromPoint", 0, (thisValue, args) => Op_static_fromPoint(realm, thisValue, null, args));
         return iface;
     }
 
-    private static JsValue Construct(WebRealm realm, JsInterface iface, System.ReadOnlySpan<JsValue> args, JsObject newTarget)
+    private static JsValue ConstructCore(WebRealm realm, JsInterface iface, System.ReadOnlySpan<JsValue> args, JsObject newTarget)
     {
         // Web IDL 3.7.1: the object is created from the arguments, with the prototype of new.target.
         int n = args.Length;
@@ -71,6 +72,26 @@ internal static class DOMPointJs
             }
             default:
                 throw Binder.TooFew("DOMPoint constructor", "DOMPoint(double x, double y, double z, double w)", 0, n);
+        }
+    }
+
+    private static JsValue Op_static_fromPoint(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        switch (n)
+        {
+            case 0:
+            {
+            return Out.Platform(realm, DOMPoint.FromPoint());
+            }
+            case 1:
+            {
+            var a0 = new Arg(realm, "DOMPoint.FromPoint", "FromPoint(DOMPointInit? other)", "other");
+            return Out.Platform(realm, DOMPoint.FromPoint((args[0].IsUndefined ? default(DOMPointInit?) : DOMPointInitJs.FromJs(a0, args[0]))));
+            }
+            default:
+                throw Binder.TooFew("DOMPoint.FromPoint", "FromPoint(DOMPointInit? other)", 0, n);
         }
     }
 }

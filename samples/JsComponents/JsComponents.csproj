@@ -1,0 +1,62 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A OneApp window that runs a Lit component and a vanilla custom element from npm, created from markup and driven from C# through
+       generated typed proxies. The npm packages are resolved at build time (no Node), their declarations become C# proxies, and the
+       same C# code walks and edits the DOM. See README.md. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>JsComponents</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PublishAot>true</PublishAot>
+    <IsAotCompatible>true</IsAotCompatible>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <OneUIMarkupGlob>false</OneUIMarkupGlob>
+    <!-- Writes the generated proxies under obj/ so they can be read. -->
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+    <!-- The proxies the generator writes carry the declarations' comments, not an XML doc for every member. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <OwrBuildTasksAssembly>$(ArtifactsPath)bin/RecursiveAI.OneWebRuntime.Build/$(Configuration.ToLowerInvariant())/RecursiveAI.OneWebRuntime.Build.dll</OwrBuildTasksAssembly>
+    <!-- Where a built copy of the page's files for Chrome is written: see tools/make-fixture.sh. -->
+  </PropertyGroup>
+
+  <Import Project="../../src/RecursiveAI.OneWebRuntime.Build/build/RecursiveAI.OneWebRuntime.Build.props" />
+  <Import Project="../../src/RecursiveAI.OneWebRuntime.Generators/build/RecursiveAI.OneWebRuntime.Generators.props" />
+
+  <ItemGroup>
+    <!-- From the npm registry, at build time. -->
+    <JsPackage Include="lit" Version="3.3.3" ProxyGenerate="false" />
+    <JsPackage Include="@github/tab-container-element" Version="4.9.0" ProxyNamespace="JsComponents.TabContainer" ProxyFacade="TabContainerExports" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- A package of our own that is not on npm: its declarations and manifest go to the proxy generator the same way a resolved package's do. -->
+    <JsPackageDeclaration Include="js/owr/types/**/*.d.ts" />
+    <JsPackageManifest Include="js/owr/types/**/custom-elements.json" />
+    <JsPackageIndex Include="js/owr/packages.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.Layout/RecursiveAI.OneWebRuntime.Layout.csproj" />
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.Build/RecursiveAI.OneWebRuntime.Build.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.Generators/RecursiveAI.OneWebRuntime.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <PackageReference Include="RecursiveAI.OneApp" />
+    <PackageReference Include="RecursiveAI.OneUI" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The window's component, and the files the page serves from the assembly. -->
+    <AdditionalFiles Include="Shell.html;Shell.css" />
+    <EmbeddedResource Include="js/main.js" LogicalName="app/main.js" />
+    <EmbeddedResource Include="js/counter-card.js" LogicalName="app/counter-card.js" />
+    <EmbeddedResource Include="js/facts.js" LogicalName="app/facts.js" />
+    <EmbeddedResource Include="web/stage.html" LogicalName="app/stage.html" />
+  </ItemGroup>
+
+  <Import Project="../../src/RecursiveAI.OneWebRuntime.Build/build/RecursiveAI.OneWebRuntime.Build.targets" />
+
+  <!-- The tab container's package names a custom-elements.json in its package.json but does not ship it. This one describes the element the way
+       its README does; it is put where the build step would have extracted the package's own, before the manifests are collected. -->
+  <Target Name="AddTabContainerManifest" AfterTargets="_OwrRunNpm" BeforeTargets="OwrResolveJsPackages">
+    <Copy SourceFiles="js/tab-container.custom-elements.json" DestinationFiles="$(OwrNpmOutputDirectory)types/@github/tab-container-element@4.9.0/custom-elements.json" />
+  </Target>
+  <Import Project="../../src/RecursiveAI.OneWebRuntime.Generators/build/RecursiveAI.OneWebRuntime.Generators.targets" />
+</Project>

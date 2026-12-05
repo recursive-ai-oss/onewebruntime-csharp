@@ -26,6 +26,7 @@ internal static class DOMRectListJs
         created = iface;
         Binder.Attribute(realm, iface, "length", self => Out.Number(((DOMRectList)self.Target).Length), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "item", 1, (self, args) => Op_item(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        ScriptValues.ArrayIterator(realm, iface.Prototype);
         return iface;
     }
 
@@ -37,8 +38,17 @@ internal static class DOMRectListJs
         public override uint IndexedLength(JsHostObject self) => ((DOMRectList)self.Target).Length;
         public override bool TryGetIndexed(JsHostObject self, uint index, out JsValue value)
         {
-            var item = ((DOMRectList)self.Target)[index];
-            value = (item is { } x1 ? Out.Platform(realm, x1) : JsValue.Null);
+            // A getter with a non-nullable result reports a missing index by throwing; script sees no property.
+            try
+            {
+                var item = ((DOMRectList)self.Target)[index];
+                value = (item is { } x1 ? Out.Platform(realm, x1) : JsValue.Null);
+            }
+            catch (System.ArgumentOutOfRangeException)
+            {
+                value = default;
+                return false;
+            }
             if (value.IsNull)
             {
                 value = default;

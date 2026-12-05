@@ -38,21 +38,3 @@ namespace RecursiveAI.OneWebRuntime.Html
             Scripting.Dom?.CustomElements?.Registry ?? throw new InvalidOperationException("This window has no document, so it has no custom element registry.");
     }
 }
-
-namespace RecursiveAI.OneWebRuntime.Dom
-{
-    public partial class Document
-    {
-        /// <summary>Implements <c>getSelection()</c> (Selection API §7): the document's selection; null for a document with no browsing context.</summary>
-        public virtual partial Selection? GetSelection() => Ctx.Loop is null ? null : Ctx.Selection;
-    }
-}
-
-namespace RecursiveAI.OneWebRuntime.Html
-{
-    public partial class Window
-    {
-        /// <summary>Implements <c>getSelection()</c> (Selection API §7): the selection of the window's document.</summary>
-        public virtual partial Dom.Selection? GetSelection() => Scripting.Dom?.Selection;
-    }
-}

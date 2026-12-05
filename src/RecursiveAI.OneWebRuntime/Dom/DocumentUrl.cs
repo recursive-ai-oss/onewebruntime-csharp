@@ -64,6 +64,7 @@ public partial class Element
 {
     internal Dictionary<string, DOMTokenList>? ReflectedLists;
     internal Dictionary<string, Element>? ExplicitReferences;
+    internal Dictionary<string, IReadOnlyList<Element>>? ExplicitReferenceLists;
 
     /// <summary>The element's node document.</summary>
     internal Document NodeDocument => (Document)Ctx.Wrap(Doc.Root)!;

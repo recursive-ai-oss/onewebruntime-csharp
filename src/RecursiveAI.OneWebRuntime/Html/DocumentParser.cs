@@ -63,6 +63,72 @@ public sealed class DocumentParser
         _context.DocumentObject!.BeginLoading();
     }
 
+    /// <summary>
+    /// Starts the navigation of a document that was parsed as a whole, as XML is (HTML §13.3 the XML parser does not wait for scripts here): in one
+    /// task the scripts of the tree are prepared in tree order as the XML parser would have inserted them, each parsing-blocking script finishing
+    /// before the next, and then the document ends as <see cref="Finished"/> or the default "the end" steps say.
+    /// </summary>
+    public void AttachParsed()
+    {
+        _context.DocumentObject!.BeginLoading();
+        _xmlScripts.Clear();
+        MutableDocument doc = _context.Document!;
+        for (MutableNode n = doc.Root; !n.IsNull; n = Dom.DomHost.NextInTree(n, doc.Root))
+        {
+            if (n.Kind == NodeKind.Element && n.LocalName == "script" && n.Namespace is ElementNamespace.Html or ElementNamespace.Svg)
+            {
+                _xmlScripts.Add(n);
+            }
+        }
+
+        _xmlNext = 0;
+        _context.Loop.QueueTask(TaskSource.Networking, StepXml);
+    }
+
+    private readonly System.Collections.Generic.List<MutableNode> _xmlScripts = [];
+    private int _xmlNext;
+    private bool _xmlWaiting;
+
+    private void StepXml()
+    {
+        _running++;
+        _scripts.ParserDepth++;
+        try
+        {
+            for (;;)
+            {
+                // A script fetched for an earlier element holds the parser until it has run (HTML "execute the pending parsing-blocking script").
+                while (!_scripts.PendingParsingBlockingScript.IsNull)
+                {
+                    if (!_scripts.IsPendingParsingBlockingScriptReady)
+                    {
+                        _xmlWaiting = true;
+                        return;
+                    }
+
+                    _scripts.ExecutePendingParsingBlockingScript();
+                }
+
+                if (_xmlNext >= _xmlScripts.Count)
+                {
+                    break;
+                }
+
+                MutableNode script = _xmlScripts[_xmlNext++];
+                _context.PerformParserCheckpoint();
+                _scripts.MarkParserInserted(script);
+                _scripts.Prepare(script);
+            }
+        }
+        finally
+        {
+            _scripts.ParserDepth--;
+            _running--;
+        }
+
+        Finish();
+    }
+
     /// <summary>Queues a task that gives the parser a chunk of the document's bytes.</summary>
     /// <param name="bytes">The bytes; they are copied.</param>
     public void Feed(ReadOnlyMemory<byte> bytes)
@@ -205,6 +271,13 @@ public sealed class DocumentParser
 
     private void OnBlockingScriptReady()
     {
+        if (_xmlWaiting)
+        {
+            _xmlWaiting = false;
+            StepXml();
+            return;
+        }
+
         if (!_waiting)
         {
             return;
@@ -309,7 +382,9 @@ public sealed class DocumentParser
     {
         public override bool IsXmlDocument(MutableDocument document) => document.IsXmlDocument;
 
-        public override void EraseEventListeners(MutableDocument document) => DomHost.EraseListeners();
+        public override void EraseEventListeners(MutableDocument document) =>
+            // HTML §8.4.2 document open, steps 9-10: the document's tree and, as the active document of a window, the window.
+            document.EraseAllEventListeners(includeWindow: true);
 
         public override void ParserAborted(MutableDocument document, IncrementalParser aborted)
         {

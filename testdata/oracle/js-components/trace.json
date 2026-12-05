@@ -1,0 +1,29 @@
+{
+  "name": "js-components",
+  "root": "fixture",
+  "page": "index.html",
+  "viewport": { "width": 720, "height": 640, "dpr": 1 },
+  "steps": [
+    { "op": "wait", "until": "window.__jsComponentsReady === true && document.getElementById('card').hasUpdated === true" },
+    { "op": "eval", "label": "mounted", "expr": "window.__facts()" },
+    { "op": "snapshot", "label": "mounted", "observe": { "dom": false, "events": true }, "pixels": true },
+    { "op": "eval", "label": "count set from outside", "expr": "(() => { const c = document.getElementById('card'); c.count = 5; return c.updateComplete.then(() => window.__facts()); })()" },
+    { "op": "click", "target": "#card >>> #inc" },
+    { "op": "eval", "label": "after clicking +step", "expr": "document.getElementById('card').updateComplete.then(() => window.__facts())" },
+    { "op": "snapshot", "label": "count events", "observe": { "dom": false, "events": true } },
+    { "op": "eval", "label": "increment() result", "expr": "(() => { const c = document.getElementById('card'); const r = c.increment(10); return c.updateComplete.then(() => ({ returned: r, facts: window.__facts() })); })()" },
+    { "op": "click", "target": "#tab-two" },
+    { "op": "eval", "label": "after clicking the second tab", "expr": "window.__facts()" },
+    { "op": "snapshot", "label": "tab events", "observe": { "dom": false, "events": true } },
+    { "op": "key", "key": "ArrowRight" },
+    { "op": "eval", "label": "after ArrowRight", "expr": "window.__facts()" },
+    { "op": "snapshot", "label": "arrow key events", "observe": { "dom": false, "events": true } },
+    { "op": "click", "target": "#name" },
+    { "op": "type", "text": "Ada" },
+    { "op": "eval", "label": "after typing", "expr": "document.getElementById('card').updateComplete.then(() => window.__facts())" },
+    { "op": "snapshot", "label": "typing events", "observe": { "dom": false, "events": true } },
+    { "op": "eval", "label": "title slot filled from outside", "expr": "(() => { const c = document.getElementById('card'); const s = document.createElement('span'); s.slot = 'title'; s.textContent = 'From C#'; c.appendChild(s); return c.updateComplete.then(() => window.__facts()); })()" },
+    { "op": "eval", "label": "light DOM edited from outside", "expr": "(() => { const t = document.getElementById('tabs'); const b = document.createElement('button'); b.type = 'button'; b.id = 'tab-four'; b.setAttribute('role', 'tab'); b.setAttribute('tabindex', '-1'); b.textContent = 'Extra'; const p = document.createElement('div'); p.setAttribute('role', 'tabpanel'); p.setAttribute('aria-labelledby', 'tab-four'); p.hidden = true; p.textContent = 'Fourth panel'; t.insertBefore(b, t.querySelector('[role=tabpanel]')); t.append(p); return new Promise((r) => setTimeout(r, 0)).then(() => { t.selectTab(3, { focus: false }); return window.__facts(); }); })()" },
+    { "op": "snapshot", "label": "final", "observe": { "dom": false, "events": true }, "pixels": true }
+  ]
+}

@@ -1,0 +1,20 @@
+<style>
+  #stage { display: flex; flex-direction: column; gap: 14px; }
+  owr-counter-card { width: 320px; }
+  tab-container { width: 420px; }
+  tab-container [role="tab"] { height: 30px; padding: 0 14px; border: 1px solid #d4d4d8; border-bottom: 0; border-radius: 6px 6px 0 0; background: #f4f4f5; color: #09090b; font-size: 13px; }
+  tab-container [role="tab"][aria-selected="true"] { background: #ffffff; font-weight: 700; }
+  tab-container [role="tabpanel"] { padding: 10px 14px; border: 1px solid #d4d4d8; background: #ffffff; }
+</style>
+<owr-counter-card id="card" heading="Clicks" step="2">
+  <p id="note">Body slot</p>
+</owr-counter-card>
+<tab-container id="tabs">
+  <button type="button" id="tab-one" role="tab" aria-selected="true">Overview</button>
+  <button type="button" id="tab-two" role="tab" tabindex="-1">Details</button>
+  <button type="button" id="tab-three" role="tab" tabindex="-1">Notes</button>
+  <div role="tabpanel" aria-labelledby="tab-one"><p>First panel</p></div>
+  <div role="tabpanel" aria-labelledby="tab-two" hidden><p>Second panel</p></div>
+  <div role="tabpanel" aria-labelledby="tab-three" hidden><ul id="notes"><li>alpha</li><li>beta</li></ul></div>
+</tab-container>
+<label id="name-row">Heading <input id="name" type="text" placeholder="Type a heading"></label>

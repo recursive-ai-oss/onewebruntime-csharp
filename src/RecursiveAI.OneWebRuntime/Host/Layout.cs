@@ -26,6 +26,57 @@ public readonly record struct LayoutRect(double X, double Y, double Width, doubl
 }
 
 /// <summary>
+/// What Resize Observer observes of an element (Resize Observer §3.4 "calculate the observed sizes"): the sizes of its first box in CSS
+/// pixels, and the device-pixel content size in device pixels, for a horizontal writing mode.
+/// </summary>
+/// <param name="HasBox">False for an element without a box or with a non-replaced inline box; every size is then 0.</param>
+/// <param name="ContentWidth">Width of the content box.</param>
+/// <param name="ContentHeight">Height of the content box.</param>
+/// <param name="BorderWidth">Width of the border box.</param>
+/// <param name="BorderHeight">Height of the border box.</param>
+/// <param name="DeviceContentWidth">Width of the content box in device pixels.</param>
+/// <param name="DeviceContentHeight">Height of the content box in device pixels.</param>
+/// <param name="ContentLeft">Left padding: the x of the <c>contentRect</c>.</param>
+/// <param name="ContentTop">Top padding: the y of the <c>contentRect</c>.</param>
+public readonly record struct LayoutResizeObservation(
+    bool HasBox,
+    double ContentWidth,
+    double ContentHeight,
+    double BorderWidth,
+    double BorderHeight,
+    double DeviceContentWidth,
+    double DeviceContentHeight,
+    double ContentLeft,
+    double ContentTop);
+
+/// <summary>One side of an Intersection Observer <c>rootMargin</c> or <c>scrollMargin</c>: a pixel length, or a percentage of the rectangle it grows.</summary>
+/// <param name="Value">The number.</param>
+/// <param name="IsPercent">True for <c>%</c>, false for <c>px</c>.</param>
+public readonly record struct LayoutMarginValue(double Value, bool IsPercent);
+
+/// <summary>A parsed margin: top, right, bottom, left.</summary>
+/// <param name="Top">Top.</param>
+/// <param name="Right">Right.</param>
+/// <param name="Bottom">Bottom.</param>
+/// <param name="Left">Left.</param>
+public readonly record struct LayoutMargins(LayoutMarginValue Top, LayoutMarginValue Right, LayoutMarginValue Bottom, LayoutMarginValue Left);
+
+/// <summary>The values of an <c>IntersectionObserverEntry</c> (Intersection Observer §3.2.10), in viewport coordinates and CSS pixels.</summary>
+/// <param name="TargetRect">The target's bounding box; zero for a target with no box.</param>
+/// <param name="RootBounds">The root intersection rectangle with the root margin applied; meaningful only when <paramref name="HasRootBounds"/>.</param>
+/// <param name="IntersectionRect">The target clipped by every clipping ancestor and the root; zero when nothing is left.</param>
+/// <param name="IsIntersecting">True when something of the target, possibly an edge, is left.</param>
+/// <param name="IntersectionRatio">Intersection area over target area, 0 to 1.</param>
+/// <param name="HasRootBounds">False when the root has no box (detached or not rendered), so <c>rootBounds</c> is null.</param>
+public readonly record struct LayoutIntersection(LayoutRect TargetRect, LayoutRect RootBounds, LayoutRect IntersectionRect, bool IsIntersecting, double IntersectionRatio, bool HasRootBounds);
+
+/// <summary>The options of <c>checkVisibility()</c> (CSSOM View §6).</summary>
+/// <param name="CheckOpacity"><c>checkOpacity</c> or <c>opacityProperty</c>: also false when the element or an ancestor has <c>opacity: 0</c>.</param>
+/// <param name="CheckVisibilityCss"><c>checkVisibilityCSS</c> or <c>visibilityProperty</c>: also false when <c>visibility</c> is not <c>visible</c>.</param>
+/// <param name="ContentVisibilityAuto"><c>contentVisibilityAuto</c>: also false when an ancestor with <c>content-visibility: auto</c> skips its contents.</param>
+public readonly record struct LayoutVisibilityOptions(bool CheckOpacity, bool CheckVisibilityCss, bool ContentVisibilityAuto);
+
+/// <summary>
 /// The sizes of an element's first CSS box that Resize Observer reports: its border box and the border and padding widths around the
 /// content box, in CSS pixels, for a horizontal writing mode.
 /// </summary>
@@ -197,15 +248,47 @@ public interface ILayoutProvider : IDisposable
     /// <returns>True when any position changed.</returns>
     bool ScrollIntoView(MutableNode element, ScrollAlignment block, ScrollAlignment inline);
 
-    /// <summary>The border box size and the border and padding widths of the element's first box, or false when it has no such box (not rendered, or an inline box that is not replaced).</summary>
+    /// <summary>The border box size and the border and padding widths of the element's first box, or false when it has no such box (not rendered, or an inline box that is not replaced). <c>getBoxQuads</c> uses it for the padding and content boxes.</summary>
     /// <param name="element">The element.</param>
     /// <param name="metrics">Receives the sizes.</param>
     bool TryGetBoxMetrics(MutableNode element, out BoxMetrics metrics);
 
-    /// <summary>The rectangle, in viewport coordinates, that the element clips its descendants to (its padding box), or false when it does not clip them.</summary>
+    /// <summary>The observed sizes of the element for Resize Observer.</summary>
     /// <param name="element">The element.</param>
-    /// <param name="clip">Receives the clip rectangle.</param>
-    bool TryGetClip(MutableNode element, out LayoutRect clip);
+    /// <param name="observation">Receives the sizes; all zero when there is no box.</param>
+    /// <returns>True when the element has a box with a size.</returns>
+    bool TryGetResizeObservation(MutableNode element, out LayoutResizeObservation observation);
+
+    /// <summary>Intersection Observer "compute the intersection" for one target: its box clipped by each clipping ancestor (grown by <paramref name="scrollMargin"/>), then by the root and <paramref name="rootMargin"/>.</summary>
+    /// <param name="target">The observed element.</param>
+    /// <param name="root">The root element, or the null node for the viewport.</param>
+    /// <param name="rootMargin">The observer's <c>rootMargin</c>.</param>
+    /// <param name="scrollMargin">The observer's <c>scrollMargin</c>.</param>
+    /// <param name="result">Receives the entry values.</param>
+    /// <returns><see cref="LayoutIntersection.IsIntersecting"/>.</returns>
+    bool ComputeIntersection(MutableNode target, MutableNode root, in LayoutMargins rootMargin, in LayoutMargins scrollMargin, out LayoutIntersection result);
+
+    /// <summary><c>checkVisibility()</c> (CSSOM View §6): false without a box or inside <c>content-visibility: hidden</c>, and as the options ask for opacity, <c>visibility</c> and skipped content.</summary>
+    /// <param name="element">The element.</param>
+    /// <param name="options">The options.</param>
+    bool CheckVisibility(MutableNode element, in LayoutVisibilityOptions options);
+
+    /// <summary>CSSOM §9 resolved value of a layout-dependent property (the used value), or null when layout has none and the computed value stands.</summary>
+    /// <param name="element">The element.</param>
+    /// <param name="pseudoElement">The pseudo-element selector as given to <c>getComputedStyle</c>, or null.</param>
+    /// <param name="property">The lower-case property name.</param>
+    string? GetResolvedValue(MutableNode element, string? pseudoElement, string property);
+
+    /// <summary>
+    /// Fires the <c>scroll</c> and <c>scrollend</c> events that scrolling queued, in the order they were queued, at the targets whose position changed
+    /// (CSSOM View §13, HTML "run the scroll steps"). Scrolling never fires events itself: whatever moved a position, a script call or the
+    /// host's wheel, waits here for the rendering update.
+    /// </summary>
+    /// <returns>How many events were fired.</returns>
+    int DispatchPendingScrollEvents();
+
+    /// <summary>How many scroll events wait for <see cref="DispatchPendingScrollEvents"/>.</summary>
+    int PendingScrollEventCount { get; }
 
     /// <summary><c>elementFromPoint</c>: the topmost element at a viewport point; the null node outside the viewport.</summary>
     /// <param name="x">Viewport x.</param>

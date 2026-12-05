@@ -55,6 +55,38 @@ internal sealed partial class DomHost : IDisposable
         }
     }
 
+    /// <summary>
+    /// Activates the event handler content attributes of every element already in the tree (HTML §8.1.8.1), for a document that was parsed
+    /// before it had a script environment. Later attributes arrive through the mutation hooks.
+    /// </summary>
+    internal void ActivateHandlerAttributes()
+    {
+        for (var n = Document.Root; !n.IsNull; n = NextInTree(n, Document.Root))
+        {
+            ActivateHandlerAttributes(n);
+        }
+    }
+
+    /// <summary>
+    /// Activates the event handler content attributes of one element that arrived without attribute changes (a node of a parsed fragment, a
+    /// clone): the handler its attribute describes, unless the element already has one. Does nothing for a document without a window.
+    /// </summary>
+    internal void ActivateHandlerAttributes(MutableNode n)
+    {
+        if (DefaultView is null || n.Kind != NodeKind.Element || n.Namespace is not (ElementNamespace.Html or ElementNamespace.Svg))
+        {
+            return;
+        }
+        foreach (MutableAttr a in n.Attributes)
+        {
+            if (a.Namespace == AttributeNamespace.None && a.LocalName.Length > 2 && a.LocalName.StartsWith("on", StringComparison.Ordinal)
+                && EventHandlerNames.IsContentAttribute(a.LocalName, n.LocalName) && Wrap(n) is Element element)
+            {
+                EventHandlerAdapter.ContentAttributeChanged(element, a.LocalName[2..], a.Value, keepExisting: true);
+            }
+        }
+    }
+
     /// <summary>The activation behaviour shared by every invoker button of the document.</summary>
     internal Html.InvokerActivation Invokers { get; }
 
@@ -68,15 +100,11 @@ internal sealed partial class DomHost : IDisposable
     internal Events.InputBridge? InputBridge { get; set; }
 
     private Cssom.StyleHost? _styles;
-    private Selection? _selection;
 
     /// <summary>The document's address: the base of relative style sheet URLs. Null until the host that owns the document sets it.</summary>
     internal Uri? DocumentUrl { get; set; }
 
     /// <summary>The style sheet and cascade behaviour of the document, created on first use.</summary>
-    /// <summary>The document's selection (Selection API §3), made on first use.</summary>
-    internal Selection Selection => _selection ??= new Selection(this);
-
     internal Cssom.StyleHost Styles => _styles ??= new Cssom.StyleHost(this);
 
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<MutableDocument, DomHost> s_hosts = new();
@@ -397,6 +425,9 @@ internal sealed partial class DomHost : IDisposable
         public override bool IsFocusable(MutableNode element) => Focus.IsFocusableByMarkup(element) && owner.DocumentObject.IsFocusableForHost(element);
 
         public override bool IsInert(MutableNode element) => owner.DocumentObject.IsInertNode(element);
+
+        public override bool BeforeSubmit(MutableNode form, MutableNode submitter) =>
+            (owner.Wrap(form) as Html.HTMLFormElement)?.ValidateBeforeSubmit(owner.Wrap(submitter) as Html.HTMLElement) ?? true;
 
         // The submit event already ran and was not canceled; the rest of the form submission algorithm (HTML §4.10.21.3) follows.
         public override void SubmitForm(MutableNode form, MutableNode submitter) =>

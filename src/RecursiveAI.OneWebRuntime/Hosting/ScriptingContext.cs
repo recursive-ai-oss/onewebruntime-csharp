@@ -96,6 +96,16 @@ public sealed partial class ScriptingContext
         _scriptHost.PrintSink = text => Console.Log(text);
         InstallGlobals();
         InstallWebPlatform();
+        // Generated typed proxies reach script through this; the most recently created environment is the one they use.
+        var proxyHost = new ScriptProxyHost(this);
+        Proxies.JsBridge.Host = proxyHost;
+        ProxyHostsByRealm.AddOrUpdate(Realm, proxyHost);
+        Proxies.JsBridge.HostResolver = HostOfTarget;
+        if (DocumentObject is { } documentObject)
+        {
+            ProxyHostsByDocument.AddOrUpdate(documentObject, proxyHost);
+            Proxies.JsBridge.HostResolver = HostOfTarget;
+        }
         if (document is not null)
         {
             Loop.AddCommitParticipant(new DocumentCommitParticipant(document));
@@ -106,6 +116,8 @@ public sealed partial class ScriptingContext
             Scripts = new ScriptElements(this, document);
             Dom!.CurrentScriptSource = () => Scripts.CurrentScript;
             Dom.ParserSource = () => Parser!;
+            // Event handler content attributes already in the tree (a document parsed before its script environment) are activated now (HTML §8.1.8.1).
+            Dom.ActivateHandlerAttributes();
         }
     }
 
@@ -258,6 +270,54 @@ public sealed partial class ScriptingContext
     }
 
     private int _scriptDepth;
+
+    // Typed proxies find the environment of the document their target belongs to, so several environments in a process do not take over each other.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Dom.Document, ScriptProxyHost> ProxyHostsByDocument = new();
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<WebRealm, ScriptProxyHost> ProxyHostsByRealm = new();
+
+    private static ScriptProxyHost? HostOfTarget(object target)
+    {
+        WebRealm? realm = target switch
+        {
+            Proxies.JsProxy p => p.Handle.Realm,
+            Proxies.JsHandle h => h.Realm,
+            _ => null,
+        };
+        if (realm is not null)
+        {
+            return ProxyHostsByRealm.TryGetValue(realm, out ScriptProxyHost? byRealm) ? byRealm : null;
+        }
+
+        Dom.Document? document = target switch
+        {
+            Dom.Document d => d,
+            Dom.Node n => n.OwnerDocument,
+            Html.Window w => w.Document,
+            _ => null,
+        };
+        return document is not null && ProxyHostsByDocument.TryGetValue(document, out ScriptProxyHost? host) ? host : null;
+    }
+    private ScriptEntryScope? _entryScope;
+
+    // A callback the platform calls into script (HTML "call a user object's operation"): counted like any other entry, so the checkpoint
+    // that "clean up after running script" asks for happens when the outermost one returns, not while script is running further up.
+    private IDisposable EnterCallbackScope()
+    {
+        _scriptDepth++;
+        return _entryScope ??= new ScriptEntryScope(this);
+    }
+
+    private sealed class ScriptEntryScope(ScriptingContext context) : IDisposable
+    {
+        public void Dispose()
+        {
+            if (--context._scriptDepth == 0)
+            {
+                context.Loop.Microtasks.PerformCheckpoint();
+            }
+        }
+    }
 
     /// <summary>
     /// Runs C# code that enters script and, when the outermost such entry returns, performs a microtask checkpoint (HTML "clean up after
@@ -414,6 +474,9 @@ public sealed partial class ScriptingContext
     private void InstallWebPlatform()
     {
         Realm.Promises = Bridge;
+        Realm.EnterScript = EnterCallbackScope;
+        ForeignCloneHost = new ScriptCloneHost(this);
+        Environment.IdbValueModel = new ScriptIdbValueModel(this);
         if (Dom is not { } dom)
         {
             return;

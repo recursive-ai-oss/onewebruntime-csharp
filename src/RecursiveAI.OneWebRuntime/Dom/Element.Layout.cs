@@ -74,11 +74,22 @@ public partial class Element
     public virtual partial DOMRect GetBoundingClientRect() => Layout is { } p ? DOMRect.From(p.GetBoundingClientRect(MNode)) : new DOMRect();
 
     /// <summary>
-    /// Implements <c>checkVisibility(options)</c> (CSSOM View §6.1): false when the element has no box. The options that read computed
-    /// style (<c>checkOpacity</c>, <c>checkVisibilityCSS</c> and their aliases) are accepted and not applied: the layout provider has no
-    /// computed-value query yet.
+    /// Implements <c>checkVisibility(options)</c> (CSSOM View §6.1): false when the element has no box or sits inside <c>content-visibility: hidden</c>;
+    /// with the options, also false for <c>opacity: 0</c> (<c>checkOpacity</c>, <c>opacityProperty</c>), a <c>visibility</c> other than
+    /// <c>visible</c> (<c>checkVisibilityCSS</c>, <c>visibilityProperty</c>) and skipped <c>content-visibility: auto</c> content. Without a layout provider: false.
     /// </summary>
-    public virtual partial bool CheckVisibility(CheckVisibilityOptions? options) => Layout is { } p && MNode.IsConnected && p.HasBox(MNode);
+    public virtual partial bool CheckVisibility(CheckVisibilityOptions? options)
+    {
+        if (Layout is not { } p || !MNode.IsConnected)
+        {
+            return false;
+        }
+        var o = new LayoutVisibilityOptions(
+            options is { } a && (a.CheckOpacity || a.OpacityProperty),
+            options is { } b && (b.CheckVisibilityCSS || b.VisibilityProperty),
+            options is { ContentVisibilityAuto: true });
+        return p.CheckVisibility(MNode, in o);
+    }
 
     /// <summary>Implements <c>scrollIntoView(arg)</c>: a boolean means block <c>start</c> (true) or <c>end</c> (false) with inline <c>nearest</c>. Scrolling is instant whatever <c>behavior</c> says, so the task is complete when it returns.</summary>
     public virtual partial Task<ScrollResult> ScrollIntoView(Union<bool, ScrollIntoViewOptions>? arg)

@@ -21,7 +21,7 @@ internal static class DOMRectJs
         var iface = js.DefineInterface(new JsInterfaceDefinition("DOMRect", Brand)
         {
             Parent = parent,
-            Constructor = (args, newTarget) => Construct(realm, created!, args, newTarget),
+            Constructor = (args, newTarget) => Binder.Construct(realm, created!, args, newTarget, ConstructCore),
             ConstructorLength = 0,
         });
         created = iface;
@@ -29,10 +29,11 @@ internal static class DOMRectJs
         Binder.Attribute(realm, iface, "y", self => Out.Number(((DOMRect)self.Target).Y), (self, value) => ((DOMRect)self.Target).Y = Conv.UnrestrictedDouble(new Arg(realm, "DOMRect.Y", "Y { set; }", "y"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "width", self => Out.Number(((DOMRect)self.Target).Width), (self, value) => ((DOMRect)self.Target).Width = Conv.UnrestrictedDouble(new Arg(realm, "DOMRect.Width", "Width { set; }", "width"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "height", self => Out.Number(((DOMRect)self.Target).Height), (self, value) => ((DOMRect)self.Target).Height = Conv.UnrestrictedDouble(new Arg(realm, "DOMRect.Height", "Height { set; }", "height"), value), JsExtendedAttributes.None);
+        Binder.StaticOperation(realm, iface, "fromRect", 0, (thisValue, args) => Op_static_fromRect(realm, thisValue, null, args));
         return iface;
     }
 
-    private static JsValue Construct(WebRealm realm, JsInterface iface, System.ReadOnlySpan<JsValue> args, JsObject newTarget)
+    private static JsValue ConstructCore(WebRealm realm, JsInterface iface, System.ReadOnlySpan<JsValue> args, JsObject newTarget)
     {
         // Web IDL 3.7.1: the object is created from the arguments, with the prototype of new.target.
         int n = args.Length;
@@ -71,6 +72,26 @@ internal static class DOMRectJs
             }
             default:
                 throw Binder.TooFew("DOMRect constructor", "DOMRect(double x, double y, double width, double height)", 0, n);
+        }
+    }
+
+    private static JsValue Op_static_fromRect(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        switch (n)
+        {
+            case 0:
+            {
+            return Out.Platform(realm, DOMRect.FromRect());
+            }
+            case 1:
+            {
+            var a0 = new Arg(realm, "DOMRect.FromRect", "FromRect(DOMRectInit? other)", "other");
+            return Out.Platform(realm, DOMRect.FromRect((args[0].IsUndefined ? default(DOMRectInit?) : DOMRectInitJs.FromJs(a0, args[0]))));
+            }
+            default:
+                throw Binder.TooFew("DOMRect.FromRect", "FromRect(DOMRectInit? other)", 0, n);
         }
     }
 }

@@ -13,7 +13,7 @@ public partial class Window
 
     /// <summary>The structured clone of the value (HTML §2.7 <c>structuredClone</c>); buffers in <c>options.Transfer</c> move rather than copy.</summary>
     public virtual partial object? StructuredClone(object? value, StructuredSerializeOptions? options) =>
-        Html.StructuredClone.Clone(value, options?.Transfer);
+        Scripting.Messaging.Clone(value, options?.Transfer);
 }
 
 public partial class WorkerGlobalScope

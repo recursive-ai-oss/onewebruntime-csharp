@@ -21,31 +21,24 @@ public partial class DOMPointReadOnly : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>x</c> (read-only).</summary>
     public virtual partial double X { get; }
-    public virtual partial double X => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMPointReadOnly.X");
 
     /// <summary>The IDL attribute <c>y</c> (read-only).</summary>
     public virtual partial double Y { get; }
-    public virtual partial double Y => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMPointReadOnly.Y");
 
     /// <summary>The IDL attribute <c>z</c> (read-only).</summary>
     public virtual partial double Z { get; }
-    public virtual partial double Z => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMPointReadOnly.Z");
 
     /// <summary>The IDL attribute <c>w</c> (read-only).</summary>
     public virtual partial double W { get; }
-    public virtual partial double W => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMPointReadOnly.W");
 
     /// <summary>The IDL operation <c>fromPoint</c> (static).</summary>
     public static partial DOMPointReadOnly FromPoint(DOMPointInit? other);
-    public static partial DOMPointReadOnly FromPoint(DOMPointInit? other) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMPointReadOnly.FromPoint");
 
     /// <summary>The IDL operation <c>matrixTransform</c>.</summary>
     public virtual partial DOMPoint MatrixTransform(DOMMatrixInit? matrix);
-    public virtual partial DOMPoint MatrixTransform(DOMMatrixInit? matrix) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMPointReadOnly.MatrixTransform");
 
     /// <summary>The IDL operation <c>toJSON</c>.</summary>
     public virtual partial object ToJSON();
-    public virtual partial object ToJSON() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMPointReadOnly.ToJSON");
 
     /// <summary>Overload of <c>fromPoint</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public static DOMPointReadOnly FromPoint() => FromPoint(default(DOMPointInit?));
@@ -60,10 +53,6 @@ public partial class DOMPointReadOnly : RecursiveAI.OneWebRuntime.PlatformObject
     }
 
     private partial void Construct(double x, double y, double z, double w);
-    private partial void Construct(double x, double y, double z, double w)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMPointReadOnly constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public DOMPointReadOnly() : this((double)0, (double)0, (double)0, (double)1)

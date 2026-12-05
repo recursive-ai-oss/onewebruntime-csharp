@@ -96,7 +96,9 @@ public partial class Element
     public virtual partial string? GetAttribute(string qualifiedName)
     {
         ArgumentNullException.ThrowIfNull(qualifiedName);
-        return MNode.GetAttribute(qualifiedName);
+        // DOM 4.9 "get an attribute by name": the first attribute with this qualified name, whatever its namespace. The plain lookup
+        // covers attributes without a namespace; the attribute node lookup is only needed when the element has others.
+        return MNode.GetAttribute(qualifiedName) ?? (MNode.AttributeCount > 0 && MNode.GetAttributeNode(qualifiedName) is { IsNull: false } node ? node.Value : null);
     }
 
     /// <summary>Implements <c>getAttributeNS(namespace, localName)</c>.</summary>
@@ -110,7 +112,7 @@ public partial class Element
     public virtual partial bool HasAttribute(string qualifiedName)
     {
         ArgumentNullException.ThrowIfNull(qualifiedName);
-        return MNode.HasAttribute(qualifiedName);
+        return MNode.HasAttribute(qualifiedName) || (MNode.AttributeCount > 0 && !MNode.GetAttributeNode(qualifiedName).IsNull);
     }
 
     /// <summary>Implements <c>hasAttributeNS(namespace, localName)</c>.</summary>
@@ -284,24 +286,24 @@ public partial class Element
         {
             throw new DomException("The element has no element parent to insert beside.", "NoModificationAllowedError");
         }
-        Run(() => MNode.InsertAdjacentHtml(p, @string));
+        Run(() => MarkupFragments.InsertAdjacent(Doc, MNode, p, @string));
     }
 
     /// <summary><c>innerHTML</c> (HTML §8.5): the serialization of the children (shadow roots are not written)..</summary>
     protected virtual partial string InnerHTMLCore
     {
-        get => Doc.SerializeChildren(MNode);
+        get => Run(() => MarkupFragments.SerializeChildren(Doc, MNode));
         set
         {
             ArgumentNullException.ThrowIfNull(value);
-            Run(() => MNode.SetInnerHtml(value));
+            Run(() => MarkupFragments.SetInner(Doc, MNode, value));
         }
     }
 
     /// <summary><c>outerHTML</c>.</summary>
     protected virtual partial string OuterHTMLCore
     {
-        get => Doc.SerializeNode(MNode);
+        get => Run(() => MarkupFragments.SerializeNode(Doc, MNode));
         set
         {
             ArgumentNullException.ThrowIfNull(value);
@@ -317,22 +319,21 @@ public partial class Element
             Run(() =>
             {
                 var context = parent.Kind == NodeKind.Element ? parent : Doc.CreateElement("body");
-                var fragment = Doc.ParseFragment(value, context);
+                var fragment = MarkupFragments.Parse(Doc, value, context);
                 parent.ReplaceChild(fragment, MNode);
             });
         }
     }
 
-    /// <summary><c>setHTMLUnsafe(html)</c>: parses with declarative shadow roots.</summary>
-    public void SetHTMLUnsafe(string html)
-    {
-        ArgumentNullException.ThrowIfNull(html);
-        Run(() => MNode.SetHtmlUnsafe(html));
-    }
-
     /// <summary>Implements <c>getHTML(options)</c>.</summary>
     public virtual partial string GetHTML(GetHTMLOptions? options)
     {
+        if (Doc.IsXmlDocument)
+        {
+            // HTML §13.3 fragment serializing algorithm: the XML syntax in an XML document; declarative shadow roots do not exist there.
+            return Run(() => MNode.SerializeChildrenToXml(true));
+        }
+
         List<MutableNode>? roots = null;
         if (options is { ShadowRoots.Count: > 0 })
         {

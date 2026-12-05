@@ -43,7 +43,7 @@ internal static class FunctionStringCallbackJs
 
         public void Invoke(string data)
         {
-            callback.Invoke(JsValue.Undefined, Out.Str(data));
+            realm.InvokeCallback(callback, JsValue.Undefined, Out.Str(data));
         }
     }
 }
