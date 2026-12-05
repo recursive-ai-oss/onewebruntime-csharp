@@ -318,6 +318,63 @@ public sealed class OneRenderLayoutProvider : ILayoutProvider, IInputLayout
     /// <inheritdoc/>
     public int PendingScrollEventCount => _page.PendingScrollEventCount;
 
+    private StyledNode StyledOf(MutableNode element)
+    {
+        Sync();
+        Node node = _page.NodeOf(element);
+        return node.IsNull ? default : _page.Page.Styled.FindBySource(node.Index);
+    }
+
+    private bool FirstFragment(MutableNode element, out Fragment fragment, out Box box)
+    {
+        fragment = default;
+        box = default;
+        StyledNode s = StyledOf(element);
+        if (s.IsNull)
+        {
+            return false;
+        }
+        box = _page.Page.Boxes.PrincipalBox(s);
+        if (box.IsNull)
+        {
+            return false;
+        }
+        fragment = _page.Page.Fragments.FragmentOf(box);
+        return !fragment.IsNull;
+    }
+
+    /// <inheritdoc/>
+    public bool TryGetBoxMetrics(MutableNode element, out BoxMetrics metrics)
+    {
+        metrics = default;
+        if (!FirstFragment(element, out Fragment f, out Box box) || box.Kind is BoxKind.Inline or BoxKind.Text or BoxKind.LineBreak)
+        {
+            return false;
+        }
+        Insets border = f.Border;
+        Insets padding = f.Padding;
+        double right = padding.Right;
+        double bottom = padding.Bottom;
+        // A classic scroll bar takes room from the padding box; the content box does not include it.
+        double paddingBoxWidth = f.BorderBox.Width - border.Left - border.Right;
+        double paddingBoxHeight = f.BorderBox.Height - border.Top - border.Bottom;
+        double clientWidth = ClientWidth(element);
+        double clientHeight = ClientHeight(element);
+        if (!IsRoot(element))
+        {
+            if (paddingBoxWidth - clientWidth >= 1)
+            {
+                right += paddingBoxWidth - clientWidth;
+            }
+            if (paddingBoxHeight - clientHeight >= 1)
+            {
+                bottom += paddingBoxHeight - clientHeight;
+            }
+        }
+        metrics = new BoxMetrics(f.BorderBox.Width, f.BorderBox.Height, border.Left, border.Top, border.Right, border.Bottom, padding.Left, padding.Top, right, bottom);
+        return true;
+    }
+
     // ---- observers, visibility and resolved style ----
 
     /// <inheritdoc/>

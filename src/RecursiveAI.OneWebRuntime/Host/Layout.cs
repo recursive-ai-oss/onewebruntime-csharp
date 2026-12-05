@@ -76,6 +76,39 @@ public readonly record struct LayoutIntersection(LayoutRect TargetRect, LayoutRe
 /// <param name="ContentVisibilityAuto"><c>contentVisibilityAuto</c>: also false when an ancestor with <c>content-visibility: auto</c> skips its contents.</param>
 public readonly record struct LayoutVisibilityOptions(bool CheckOpacity, bool CheckVisibilityCss, bool ContentVisibilityAuto);
 
+/// <summary>
+/// The sizes of an element's first CSS box that Resize Observer reports: its border box and the border and padding widths around the
+/// content box, in CSS pixels, for a horizontal writing mode.
+/// </summary>
+/// <param name="BorderWidth">Width of the border box.</param>
+/// <param name="BorderHeight">Height of the border box.</param>
+/// <param name="BorderLeft">Left border width.</param>
+/// <param name="BorderTop">Top border width.</param>
+/// <param name="BorderRight">Right border width.</param>
+/// <param name="BorderBottom">Bottom border width.</param>
+/// <param name="PaddingLeft">Left padding.</param>
+/// <param name="PaddingTop">Top padding.</param>
+/// <param name="PaddingRight">Right padding.</param>
+/// <param name="PaddingBottom">Bottom padding.</param>
+public readonly record struct BoxMetrics(
+    double BorderWidth,
+    double BorderHeight,
+    double BorderLeft,
+    double BorderTop,
+    double BorderRight,
+    double BorderBottom,
+    double PaddingLeft,
+    double PaddingTop,
+    double PaddingRight,
+    double PaddingBottom)
+{
+    /// <summary>Width of the content box: the border box less borders and padding, never negative.</summary>
+    public double ContentWidth => Math.Max(0, BorderWidth - BorderLeft - BorderRight - PaddingLeft - PaddingRight);
+
+    /// <summary>Height of the content box.</summary>
+    public double ContentHeight => Math.Max(0, BorderHeight - BorderTop - BorderBottom - PaddingTop - PaddingBottom);
+}
+
 /// <summary>Where <c>scrollIntoView</c> puts the element along one axis (CSSOM View <c>ScrollLogicalPosition</c>).</summary>
 public enum ScrollAlignment
 {
@@ -214,6 +247,11 @@ public interface ILayoutProvider : IDisposable
     /// <param name="inline">Alignment along the inline axis.</param>
     /// <returns>True when any position changed.</returns>
     bool ScrollIntoView(MutableNode element, ScrollAlignment block, ScrollAlignment inline);
+
+    /// <summary>The border box size and the border and padding widths of the element's first box, or false when it has no such box (not rendered, or an inline box that is not replaced). <c>getBoxQuads</c> uses it for the padding and content boxes.</summary>
+    /// <param name="element">The element.</param>
+    /// <param name="metrics">Receives the sizes.</param>
+    bool TryGetBoxMetrics(MutableNode element, out BoxMetrics metrics);
 
     /// <summary>The observed sizes of the element for Resize Observer.</summary>
     /// <param name="element">The element.</param>
