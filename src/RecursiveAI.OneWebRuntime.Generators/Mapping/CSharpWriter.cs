@@ -79,6 +79,8 @@ internal sealed class CSharpWriter
         foreach (var a in args) WalkConversions(a, calls);
         if (name == "global::System.Func" && args.Count <= 9) calls.Add(P + ".JsConversions.Func<" + string.Join(", ", args) + ">();");
         else if (name == "global::System.Action" && args.Count <= 8) calls.Add(P + ".JsConversions.Action<" + string.Join(", ", args) + ">();");
+        else if (name == "global::System.Collections.Generic.IReadOnlyList" && args.Count == 1 && MadeClass(args[0]) is { } item) calls.Add(P + ".JsConversions.List<" + item + ">();");
+        else if (name == "global::System.Collections.Generic.IReadOnlyDictionary" && args.Count == 2 && args[0] == "string") calls.Add(P + ".JsConversions.Dictionary<" + args[1] + ">();");
         else if (MadeClass(t) is { } made) calls.Add(P + ".JsConversions.Class<" + made + ">();");
     }
 
