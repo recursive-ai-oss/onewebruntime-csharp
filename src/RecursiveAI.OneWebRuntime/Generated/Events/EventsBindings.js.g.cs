@@ -15,13 +15,16 @@ public static class EventsBindings
 
     /// <summary>The group's bindings, created on first use; a group nothing refers to is removed by the trimmer.</summary>
     public static BindingGroup Group => s_group ??= new BindingGroup("Events",
-        [UIEventJs.Binding,
+        [TouchJs.Binding,
+         TouchListJs.Binding,
+         UIEventJs.Binding,
          CompositionEventJs.Binding,
          FocusEventJs.Binding,
          InputEventJs.Binding,
          KeyboardEventJs.Binding,
          MouseEventJs.Binding,
          TextEventJs.Binding,
+         TouchEventJs.Binding,
          PointerEventJs.Binding,
          WheelEventJs.Binding],
         [global::RecursiveAI.OneWebRuntime.Dom.DomBindings.Group],

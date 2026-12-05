@@ -20,7 +20,7 @@ internal static class UiEventFactory
         H.FocusEvent => FocusEvent.NewFocus(),
         H.InputEvent => InputEvent.NewInput(),
         H.CompositionEvent => CompositionEvent.NewComposition(),
-        H.TouchEvent => null,
+        H.TouchEvent => TouchEvent.NewTouch(),
         H.UiEvent => UIEvent.NewUi(),
         _ => null,
     };
@@ -137,6 +137,7 @@ internal static class UiEventFactory
         "mouseevent" or "mouseevents" => MouseEvent.NewMouse(new H.MouseEvent()),
         "keyboardevent" => KeyboardEvent.NewKeyboard(new H.KeyboardEvent()),
         "focusevent" => FocusEvent.NewFocus(new H.FocusEvent()),
+        "touchevent" => TouchEvent.NewTouch(new H.TouchEvent()),
         "compositionevent" => CompositionEvent.NewComposition(new H.CompositionEvent()),
         "customevent" => CustomEvent.NewCustom(),
         _ => null,
@@ -342,7 +343,7 @@ public partial class MouseEvent
 
     private bool IsMoveType => Payload.Type is "pointermove" or "mousemove" or "pointerrawupdate";
 
-    /// <summary>Implements <c>screenX</c>: the host has no screen of its own, so it is the viewport position.</summary>
+    /// <summary>Implements <c>screenX</c>: the viewport position plus the window's place on the screen the host gives (CSSOM View §4).</summary>
     public virtual partial int ScreenX => (int)Mouse.ScreenX;
 
     /// <summary>Implements <c>screenY</c>.</summary>
