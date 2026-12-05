@@ -44,8 +44,11 @@ internal static class MouseEventJs
         Binder.Attribute(realm, iface, "y", self => Out.Number(((MouseEvent)self.Target).Y), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "offsetX", self => Out.Number(((MouseEvent)self.Target).OffsetX), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "offsetY", self => Out.Number(((MouseEvent)self.Target).OffsetY), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "movementX", self => Out.Number(((MouseEvent)self.Target).MovementX), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "movementY", self => Out.Number(((MouseEvent)self.Target).MovementY), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getModifierState", 1, (self, args) => Op_getModifierState(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "initMouseEvent", 1, (self, args) => Op_initMouseEvent(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        global::RecursiveAI.OneWebRuntime.Dom.EventJs.InstallUnforgeable(realm, iface);
         return iface;
     }
 

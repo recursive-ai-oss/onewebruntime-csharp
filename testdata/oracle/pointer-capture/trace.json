@@ -1,0 +1,17 @@
+{
+  "name": "pointer-capture",
+  "page": "index.html",
+  "viewport": { "width": 400, "height": 260, "dpr": 1 },
+  "steps": [
+    { "op": "move", "x": 30, "y": 40 },
+    { "op": "snapshot", "label": "enter a", "observe": { "events": true } },
+    { "op": "down", "x": 30, "y": 40 },
+    { "op": "move", "x": 170, "y": 40 },
+    { "op": "move", "x": 180, "y": 45 },
+    { "op": "snapshot", "label": "drag", "observe": { "events": true } },
+    { "op": "up", "x": 180, "y": 45 },
+    { "op": "snapshot", "label": "release", "observe": { "events": true } },
+    { "op": "move", "x": 190, "y": 50 },
+    { "op": "snapshot", "label": "after", "observe": { "events": true } }
+  ]
+}

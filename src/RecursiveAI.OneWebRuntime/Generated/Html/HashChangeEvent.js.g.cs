@@ -27,6 +27,7 @@ internal static class HashChangeEventJs
         created = iface;
         Binder.Attribute(realm, iface, "oldURL", self => Out.Str(((HashChangeEvent)self.Target).OldURL), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "newURL", self => Out.Str(((HashChangeEvent)self.Target).NewURL), null, JsExtendedAttributes.None);
+        global::RecursiveAI.OneWebRuntime.Dom.EventJs.InstallUnforgeable(realm, iface);
         return iface;
     }
 

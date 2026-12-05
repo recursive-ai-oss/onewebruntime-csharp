@@ -32,55 +32,42 @@ public partial class KeyboardEvent : UIEvent
 
     /// <summary>The IDL attribute <c>key</c> (read-only).</summary>
     public virtual partial string Key { get; }
-    public virtual partial string Key => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("KeyboardEvent.Key");
 
     /// <summary>The IDL attribute <c>code</c> (read-only).</summary>
     public virtual partial string Code { get; }
-    public virtual partial string Code => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("KeyboardEvent.Code");
 
     /// <summary>The IDL attribute <c>location</c> (read-only).</summary>
     public virtual partial uint Location { get; }
-    public virtual partial uint Location => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("KeyboardEvent.Location");
 
     /// <summary>The IDL attribute <c>ctrlKey</c> (read-only).</summary>
     public virtual partial bool CtrlKey { get; }
-    public virtual partial bool CtrlKey => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("KeyboardEvent.CtrlKey");
 
     /// <summary>The IDL attribute <c>shiftKey</c> (read-only).</summary>
     public virtual partial bool ShiftKey { get; }
-    public virtual partial bool ShiftKey => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("KeyboardEvent.ShiftKey");
 
     /// <summary>The IDL attribute <c>altKey</c> (read-only).</summary>
     public virtual partial bool AltKey { get; }
-    public virtual partial bool AltKey => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("KeyboardEvent.AltKey");
 
     /// <summary>The IDL attribute <c>metaKey</c> (read-only).</summary>
     public virtual partial bool MetaKey { get; }
-    public virtual partial bool MetaKey => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("KeyboardEvent.MetaKey");
 
     /// <summary>The IDL attribute <c>repeat</c> (read-only).</summary>
     public virtual partial bool Repeat { get; }
-    public virtual partial bool Repeat => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("KeyboardEvent.Repeat");
 
     /// <summary>The IDL attribute <c>isComposing</c> (read-only).</summary>
     public virtual partial bool IsComposing { get; }
-    public virtual partial bool IsComposing => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("KeyboardEvent.IsComposing");
 
     /// <summary>The IDL attribute <c>charCode</c> (read-only).</summary>
     public virtual partial uint CharCode { get; }
-    public virtual partial uint CharCode => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("KeyboardEvent.CharCode");
 
     /// <summary>The IDL attribute <c>keyCode</c> (read-only).</summary>
     public virtual partial uint KeyCode { get; }
-    public virtual partial uint KeyCode => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("KeyboardEvent.KeyCode");
 
     /// <summary>The IDL operation <c>getModifierState</c>.</summary>
     public virtual partial bool GetModifierState(string keyArg);
-    public virtual partial bool GetModifierState(string keyArg) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("KeyboardEvent.GetModifierState");
 
     /// <summary>The IDL operation <c>initKeyboardEvent</c>.</summary>
     public virtual partial void InitKeyboardEvent(string typeArg, bool bubblesArg, bool cancelableArg, global::RecursiveAI.OneWebRuntime.Html.Window? viewArg, string keyArg, uint locationArg, bool ctrlKey, bool altKey, bool shiftKey, bool metaKey);
-    public virtual partial void InitKeyboardEvent(string typeArg, bool bubblesArg, bool cancelableArg, global::RecursiveAI.OneWebRuntime.Html.Window? viewArg, string keyArg, uint locationArg, bool ctrlKey, bool altKey, bool shiftKey, bool metaKey) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("KeyboardEvent.InitKeyboardEvent");
 
     /// <summary>Overload of <c>initKeyboardEvent</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void InitKeyboardEvent(string typeArg) => InitKeyboardEvent(typeArg, false, false, null, "", (uint)0, false, false, false, false);
@@ -116,10 +103,6 @@ public partial class KeyboardEvent : UIEvent
     }
 
     private partial void Construct(string type, KeyboardEventInit? eventInitDict);
-    private partial void Construct(string type, KeyboardEventInit? eventInitDict)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("KeyboardEvent constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public KeyboardEvent(string type) : this(type, default(KeyboardEventInit?))

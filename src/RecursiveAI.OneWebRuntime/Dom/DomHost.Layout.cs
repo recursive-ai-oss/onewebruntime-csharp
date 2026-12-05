@@ -18,6 +18,12 @@ internal sealed partial class DomHost
 
     /// <summary>The document's layout provider, or null when the host supplied none (the document then answers as one that is not rendered).</summary>
     internal ILayoutProvider? Layout => Services.Provider;
+
+    /// <summary>The layout provider as the owner of focus and text editing, made when needed; null when the host has none or it does not edit.</summary>
+    internal IInputLayout? InputLayout => Services.Provider as IInputLayout;
+
+    /// <summary>As <see cref="InputLayout"/>, but only when the provider exists already: a change script makes to a value does not start layout for it.</summary>
+    internal IInputLayout? CreatedInputLayout => _services?.CreatedProvider as IInputLayout;
 }
 
 /// <summary>
@@ -49,6 +55,9 @@ internal sealed partial class LayoutServices
 
     internal MutableDocument Doc => _host.Document;
 
+    /// <summary>The provider if it was made already; never makes it.</summary>
+    internal ILayoutProvider? CreatedProvider => _provider;
+
     /// <summary>The provider, made by the host's factory on first use; null when the host has none.</summary>
     internal ILayoutProvider? Provider
     {
@@ -64,6 +73,12 @@ internal sealed partial class LayoutServices
                     _lastWidth = _provider.ViewportWidth;
                     _lastHeight = _provider.ViewportHeight;
                     EnsureSteps();
+                    if (_provider is IInputLayout input)
+                    {
+                        // What script set on text controls before the renderer existed, and the listener that applies trusted input.
+                        Html.TextControlSync.PushAll(_host, input);
+                        _host.InputBridge = new Events.InputBridge(_host);
+                    }
                 }
                 else if (_host.Seams.Layout is not null)
                 {

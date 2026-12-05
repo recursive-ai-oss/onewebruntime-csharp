@@ -11,6 +11,20 @@ public partial class Document
 {
     internal static Document NewDocument() => new(default(InheritanceToken));
 
+    /// <summary>
+    /// Implements <c>createEvent(interface)</c> (DOM §4.5): an uninitialized event of the interface named case-insensitively, among those this
+    /// platform has (<c>Event</c>, <c>UIEvent</c>, <c>MouseEvent</c>, <c>KeyboardEvent</c>, <c>FocusEvent</c>, <c>CompositionEvent</c>, <c>CustomEvent</c>
+    /// and their legacy plural names). Initialize it with the matching <c>init…Event</c> method before dispatching.
+    /// </summary>
+    /// <exception cref="DomException"><c>NotSupportedError</c> for any other name.</exception>
+    public virtual partial Event CreateEvent(string @interface)
+    {
+        ArgumentNullException.ThrowIfNull(@interface);
+        Event e = Events.UiEventFactory.CreateByName(@interface) ?? throw new DomException("The provided event type ('" + @interface + "') is invalid.", "NotSupportedError");
+        e.BindHost(Ctx);
+        return e;
+    }
+
     /// <summary>Implements <c>contentType</c>.</summary>
     public virtual partial string ContentType => "text/html";
 

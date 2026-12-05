@@ -20,7 +20,6 @@ public partial class FocusEvent : UIEvent
 
     /// <summary>The IDL attribute <c>relatedTarget</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.EventTarget? RelatedTarget { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.EventTarget? RelatedTarget => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("FocusEvent.RelatedTarget");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public FocusEvent(string type, FocusEventInit? eventInitDict) : this()
@@ -29,10 +28,6 @@ public partial class FocusEvent : UIEvent
     }
 
     private partial void Construct(string type, FocusEventInit? eventInitDict);
-    private partial void Construct(string type, FocusEventInit? eventInitDict)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("FocusEvent constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public FocusEvent(string type) : this(type, default(FocusEventInit?))

@@ -1,0 +1,26 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>pointer capture</title>
+<style>
+  html, body { margin: 0; padding: 0; }
+  #a { position: absolute; left: 10px; top: 10px; width: 100px; height: 60px; background: #ccd; }
+  #b { position: absolute; left: 150px; top: 10px; width: 100px; height: 60px; background: #dcd; }
+</style>
+<div id="a"></div>
+<div id="b"></div>
+<script>
+  const b = (v) => v ? 1 : 0;
+  const name = (n) => n === null || n === undefined ? '-' : n === window ? 'window' : n === document ? '#document' : n.localName + (n.id ? '#' + n.id : '');
+  // The type and where it went; the capture methods' results go in the same log.
+  const types = ['pointerover', 'pointerenter', 'pointerdown', 'pointermove', 'pointerup', 'pointerout', 'pointerleave', 'gotpointercapture', 'lostpointercapture',
+    'mouseover', 'mouseenter', 'mousedown', 'mousemove', 'mouseup', 'mouseout', 'mouseleave', 'click'];
+  for (const t of types) {
+    document.addEventListener(t, (e) => owrLog('ev', t + ' target=' + name(e.target) + ' related=' + name(e.relatedTarget) + ' id=' + (e.pointerId === undefined ? '-' : e.pointerId) + ' c=' + e.clientX + ',' + e.clientY + ' btns=' + e.buttons + ' cls=' + e.constructor.name), true);
+  }
+  const a = document.getElementById('a');
+  a.addEventListener('pointerdown', (e) => {
+    a.setPointerCapture(e.pointerId);
+    owrLog('ev', 'has-after-set ' + a.hasPointerCapture(e.pointerId));
+  });
+  a.addEventListener('pointerup', (e) => owrLog('ev', 'has-in-pointerup ' + a.hasPointerCapture(e.pointerId)));
+</script>

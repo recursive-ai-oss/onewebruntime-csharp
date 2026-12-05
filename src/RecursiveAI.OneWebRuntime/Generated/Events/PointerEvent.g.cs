@@ -20,63 +20,48 @@ public partial class PointerEvent : MouseEvent
 
     /// <summary>The IDL attribute <c>pointerId</c> (read-only).</summary>
     public virtual partial int PointerId { get; }
-    public virtual partial int PointerId => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PointerEvent.PointerId");
 
     /// <summary>The IDL attribute <c>width</c> (read-only).</summary>
     public virtual partial double Width { get; }
-    public virtual partial double Width => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PointerEvent.Width");
 
     /// <summary>The IDL attribute <c>height</c> (read-only).</summary>
     public virtual partial double Height { get; }
-    public virtual partial double Height => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PointerEvent.Height");
 
     /// <summary>The IDL attribute <c>pressure</c> (read-only).</summary>
     public virtual partial float Pressure { get; }
-    public virtual partial float Pressure => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PointerEvent.Pressure");
 
     /// <summary>The IDL attribute <c>tangentialPressure</c> (read-only).</summary>
     public virtual partial float TangentialPressure { get; }
-    public virtual partial float TangentialPressure => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PointerEvent.TangentialPressure");
 
     /// <summary>The IDL attribute <c>tiltX</c> (read-only).</summary>
     public virtual partial int TiltX { get; }
-    public virtual partial int TiltX => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PointerEvent.TiltX");
 
     /// <summary>The IDL attribute <c>tiltY</c> (read-only).</summary>
     public virtual partial int TiltY { get; }
-    public virtual partial int TiltY => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PointerEvent.TiltY");
 
     /// <summary>The IDL attribute <c>twist</c> (read-only).</summary>
     public virtual partial int Twist { get; }
-    public virtual partial int Twist => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PointerEvent.Twist");
 
     /// <summary>The IDL attribute <c>altitudeAngle</c> (read-only).</summary>
     public virtual partial double AltitudeAngle { get; }
-    public virtual partial double AltitudeAngle => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PointerEvent.AltitudeAngle");
 
     /// <summary>The IDL attribute <c>azimuthAngle</c> (read-only).</summary>
     public virtual partial double AzimuthAngle { get; }
-    public virtual partial double AzimuthAngle => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PointerEvent.AzimuthAngle");
 
     /// <summary>The IDL attribute <c>pointerType</c> (read-only).</summary>
     public virtual partial string PointerType { get; }
-    public virtual partial string PointerType => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PointerEvent.PointerType");
 
     /// <summary>The IDL attribute <c>isPrimary</c> (read-only).</summary>
     public virtual partial bool IsPrimary { get; }
-    public virtual partial bool IsPrimary => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PointerEvent.IsPrimary");
 
     /// <summary>The IDL attribute <c>persistentDeviceId</c> (read-only).</summary>
     public virtual partial int PersistentDeviceId { get; }
-    public virtual partial int PersistentDeviceId => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PointerEvent.PersistentDeviceId");
 
     /// <summary>The IDL operation <c>getCoalescedEvents</c>.</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<PointerEvent> GetCoalescedEvents();
-    public virtual partial System.Collections.Generic.IReadOnlyList<PointerEvent> GetCoalescedEvents() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PointerEvent.GetCoalescedEvents");
 
     /// <summary>The IDL operation <c>getPredictedEvents</c>.</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<PointerEvent> GetPredictedEvents();
-    public virtual partial System.Collections.Generic.IReadOnlyList<PointerEvent> GetPredictedEvents() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PointerEvent.GetPredictedEvents");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public PointerEvent(string type, PointerEventInit? eventInitDict) : this()
@@ -85,10 +70,6 @@ public partial class PointerEvent : MouseEvent
     }
 
     private partial void Construct(string type, PointerEventInit? eventInitDict);
-    private partial void Construct(string type, PointerEventInit? eventInitDict)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PointerEvent constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public PointerEvent(string type) : this(type, default(PointerEventInit?))

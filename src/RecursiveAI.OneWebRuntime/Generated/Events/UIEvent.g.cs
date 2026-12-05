@@ -20,19 +20,15 @@ public partial class UIEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
 
     /// <summary>The IDL attribute <c>view</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.Window? View { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Html.Window? View => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("UIEvent.View");
 
     /// <summary>The IDL attribute <c>detail</c> (read-only).</summary>
     public virtual partial int Detail { get; }
-    public virtual partial int Detail => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("UIEvent.Detail");
 
     /// <summary>The IDL attribute <c>which</c> (read-only).</summary>
     public virtual partial uint Which { get; }
-    public virtual partial uint Which => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("UIEvent.Which");
 
     /// <summary>The IDL operation <c>initUIEvent</c>.</summary>
     public virtual partial void InitUIEvent(string typeArg, bool bubblesArg, bool cancelableArg, global::RecursiveAI.OneWebRuntime.Html.Window? viewArg, int detailArg);
-    public virtual partial void InitUIEvent(string typeArg, bool bubblesArg, bool cancelableArg, global::RecursiveAI.OneWebRuntime.Html.Window? viewArg, int detailArg) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("UIEvent.InitUIEvent");
 
     /// <summary>Overload of <c>initUIEvent</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void InitUIEvent(string typeArg) => InitUIEvent(typeArg, false, false, null, (int)0);
@@ -53,10 +49,6 @@ public partial class UIEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
     }
 
     private partial void Construct(string type, UIEventInit? eventInitDict);
-    private partial void Construct(string type, UIEventInit? eventInitDict)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("UIEvent constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public UIEvent(string type) : this(type, default(UIEventInit?))
