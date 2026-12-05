@@ -144,29 +144,60 @@ public partial class HTMLElement
     /// <summary>HTML "focus delegate": the first focusable descendant, looking into the shadow trees of hosts that delegate focus.</summary>
     internal MutableNode FirstFocusableDescendant(MutableNode root) => FindDelegate(root, autofocusOnly: false);
 
-    private MutableNode FindDelegate(MutableNode target, bool autofocusOnly)
+    private MutableNode FindDelegate(MutableNode target, bool autofocusOnly) =>
+        SearchFlatTree(target.ShadowRoot is { IsNull: false } sr && sr.DelegatesFocus ? sr : target, autofocusOnly, 0);
+
+    // HTML §6.6.4 "focus delegate": the first focusable area under the subject in tree order, as rendered: a slot stands for the nodes assigned to it
+    // (its own children when it has none), a shadow host for its shadow tree. Content a shadow tree does not slot is not looked at.
+    private MutableNode SearchFlatTree(MutableNode parent, bool autofocusOnly, int depth)
     {
-        var root = target.ShadowRoot is { IsNull: false } sr && sr.DelegatesFocus ? sr : target;
-        for (var n = DomHost.NextInTree(root, root); !n.IsNull; n = DomHost.NextInTree(n, root))
+        if (depth > 256)
+        {
+            return default;
+        }
+        for (var n = parent.FirstChild; !n.IsNull; n = n.NextSibling)
         {
             if (n.Kind != NodeKind.Element)
             {
                 continue;
             }
-            if (Ctx.EventHooks.IsFocusable(n) && !Ctx.EventHooks.IsInert(n) && (!autofocusOnly || n.HasAttribute("autofocus")))
+            var found = SearchElement(n, autofocusOnly, depth + 1);
+            if (!found.IsNull)
             {
-                return n;
-            }
-            if (n.ShadowRoot is { IsNull: false } inner && inner.DelegatesFocus && (!autofocusOnly || n.HasAttribute("autofocus") || true))
-            {
-                var found = FindDelegate(n, autofocusOnly);
-                if (!found.IsNull)
-                {
-                    return found;
-                }
+                return found;
             }
         }
         return default;
+    }
+
+    private MutableNode SearchElement(MutableNode n, bool autofocusOnly, int depth)
+    {
+        if (Ctx.EventHooks.IsFocusable(n) && !Ctx.EventHooks.IsInert(n) && (!autofocusOnly || n.HasAttribute("autofocus")))
+        {
+            return n;
+        }
+        if (n.ShadowRoot is { IsNull: false } shadow)
+        {
+            // A host that delegates focus is searched from its shadow root; any other host is searched through its shadow tree, whose slots reach its children.
+            return shadow.DelegatesFocus ? FindDelegate(n, autofocusOnly) : SearchFlatTree(shadow, autofocusOnly, depth + 1);
+        }
+        if (n.TagName.Equals("slot", StringComparison.OrdinalIgnoreCase))
+        {
+            var assigned = n.GetAssignedNodes(false);
+            if (assigned.Count == 0)
+            {
+                return SearchFlatTree(n, autofocusOnly, depth + 1);
+            }
+            foreach (var a in assigned)
+            {
+                if (a.Kind == NodeKind.Element && SearchElement(a, autofocusOnly, depth + 1) is { IsNull: false } hit)
+                {
+                    return hit;
+                }
+            }
+            return default;
+        }
+        return SearchFlatTree(n, autofocusOnly, depth + 1);
     }
 
     // HTML §6.12.2 "topmost popover ancestor": the nearest showing auto popover among the ancestors of this element and of its invoker.

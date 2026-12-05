@@ -17,6 +17,8 @@
 
   <ItemGroup>
     <JsPackage Include="@material/web" Version="2.5.0" ProxyNamespace="MaterialApp.Material" ProxyFacade="MaterialExports" />
+    <!-- The typeface the components ask for, from npm: its style sheet and the font files it names are embedded and served from the assembly. -->
+    <JsPackage Include="@fontsource/roboto" Version="5.3.0" ProxyGenerate="false" />
   </ItemGroup>
 
   <ItemGroup>

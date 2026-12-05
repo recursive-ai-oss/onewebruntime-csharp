@@ -125,4 +125,47 @@ const f = [...document.fonts][0];
 console.log(f.family, f.weight, f.stretch, f.width, f.ascentOverride, f.featureSettings, f.display);", 0);
         Assert.Equal("T bold condensed condensed 90% 'liga' 0 auto", log);
     }
+
+    [Fact]
+    public void An_animation_on_a_pseudo_element_finishes_on_the_clock()
+    {
+        // A component that runs several animations at once awaits all of their finished promises: one that never settles stalls it.
+        using HeadlessPage p = Pages.Open("<style>#a{position:relative;height:100px}#a::before{content:'';position:absolute;inset:0}</style><div id=a></div><script>" + @"
+const a = document.getElementById('a');
+const plain = a.animate({opacity: ['0', '1']}, {duration: 50});
+const pseudo = a.animate([{opacity: 0}, {opacity: 1}], {duration: 50, easing: 'linear', pseudoElement: '::before'});
+const grow = a.animate([{height: '35%'}, {height: '100%'}], {duration: 500, easing: 'cubic-bezier(.3,0,0,1)', pseudoElement: '::before'});
+plain.finished.then(() => console.log('plain finished'));
+pseudo.finished.then(() => console.log('pseudo finished', pseudo.playState));
+grow.finished.then(() => console.log('grow finished'));" + "</script>");
+        p.AdvanceTime(400);
+        p.RenderingUpdate();
+        p.RunUntilIdle(2000);
+        Assert.Equal("plain finished|pseudo finished finished|grow finished", string.Join("|", p.Console.Select(m => m.Text)));
+    }
+
+    [Fact]
+    public void Pseudo_element_animations_in_a_modal_dialog_of_a_shadow_tree_settle_their_finished_promises()
+    {
+        using HeadlessPage p = Pages.Open("<div id=h></div><script>" + @"
+const root = document.getElementById('h').attachShadow({mode: 'open'});
+root.innerHTML = '<style>dialog{display:none}dialog[open]{display:flex;flex-direction:column}.c{position:relative;display:flex;flex-grow:1;overflow:hidden}.c::before{content:"";position:absolute;inset:0;background:#ccc}</style><dialog><div class=c><p>x</p></div></dialog>';
+const d = root.querySelector('dialog'), c = root.querySelector('.c');
+d.showModal();
+const anims = [
+  c.animate([{opacity: 0}, {opacity: 1}], {duration: 50, easing: 'linear', pseudoElement: '::before'}),
+  c.animate([{height: '35%'}, {height: '100%'}], {duration: 500, easing: 'cubic-bezier(.3,0,0,1)', pseudoElement: '::before'}),
+  d.animate([{opacity: 0}, {opacity: 1}], {duration: 500, easing: 'linear'}),
+];
+Promise.all(anims.map(a => a.finished.catch(() => {}))).then(() => console.log('all finished', anims.map(a => a.playState).join()));" + "</script>");
+        // A window draws another frame only while the renderer says an animation is running (IsAnimating), 16 ms apart, then waits for input.
+        p.RenderingUpdate();
+        for (int i = 0; i < 200 && p.View.IsAnimating; i++)
+        {
+            p.AdvanceTime(16);
+            p.RenderingUpdate();
+        }
+        p.RunUntilIdle(0);
+        Assert.Equal("all finished finished,finished,finished", string.Join("|", p.Console.Select(m => m.Text)));
+    }
 }

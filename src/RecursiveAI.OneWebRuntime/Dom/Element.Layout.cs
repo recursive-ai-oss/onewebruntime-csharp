@@ -51,6 +51,12 @@ public partial class Element
     /// <summary>Implements <c>clientWidth</c>: the padding box width without scroll bars, rounded; the viewport's for the root element.</summary>
     public virtual partial int ClientWidth => Layout?.ClientWidth(MNode) ?? 0;
 
+    /// <summary>
+    /// Implements <c>currentCSSZoom</c> (CSSOM View §6.1): the effective zoom, 1 when nothing zooms the element. The engine does not apply the CSS
+    /// <c>zoom</c> property, so no element has an effective zoom other than 1.
+    /// </summary>
+    public virtual partial double CurrentCSSZoom => 1;
+
     /// <summary>Implements <c>clientHeight</c>.</summary>
     public virtual partial int ClientHeight => Layout?.ClientHeight(MNode) ?? 0;
 
