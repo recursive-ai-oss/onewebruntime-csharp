@@ -31,6 +31,8 @@ Behaviour code raises the platform's own exception types through `WebErrors`: a 
 
 ## Threading
 
+`StreamAdapters.ToStream` reads hop to the loop (`WebContext.SwitchToLoopAsync` and `LoopTask`) before they touch the reader, because `Stream.CopyToAsync` and a task completing under the loop's synchronization context resume on pool threads. A `WebContext` without an event loop posts its tasks to the synchronization context that was current when it was created, not to whichever thread queues them.
+
 Stream, reader and writer objects are event-loop-thread objects, like the DOM. Two readers over one stream (a `tee`) must continue on the same thread; a test that awaits two readers on the default scheduler would race (`tests/.../EventLoopThread.cs` runs such a test on one loop thread). `Blob`, `File` and the serialized records are immutable and can be shared across threads.
 
 ## Embedded data
