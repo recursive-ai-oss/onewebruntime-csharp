@@ -7,6 +7,12 @@ namespace RecursiveAI.OneWebRuntime.Headless;
 /// <summary>How a <see cref="HeadlessPage"/> is made. Everything has a deterministic default except <see cref="Resolver"/>.</summary>
 public sealed class HeadlessOptions
 {
+    /// <summary>The system clipboard behind <c>navigator.clipboard</c> and the clipboard events. Default none.</summary>
+    public RecursiveAI.OneWebRuntime.Host.IClipboardHost? Clipboard { get; init; }
+
+    /// <summary>How permissions such as <c>clipboard-read</c> are asked. Default: every request is denied.</summary>
+    public RecursiveAI.OneWebRuntime.Host.IPermissionPrompt? Permissions { get; init; }
+
     /// <summary>Where every request goes: the document itself, scripts, style sheets, <c>fetch()</c>. Required. Nothing else reaches the network or the disk.</summary>
     public required IResourceResolver Resolver { get; init; }
 

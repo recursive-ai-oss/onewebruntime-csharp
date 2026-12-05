@@ -20,7 +20,6 @@ public partial class DragEvent : global::RecursiveAI.OneWebRuntime.Events.MouseE
 
     /// <summary>The IDL attribute <c>dataTransfer</c> (read-only).</summary>
     public virtual partial DataTransfer? DataTransfer { get; }
-    public virtual partial DataTransfer? DataTransfer => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DragEvent.DataTransfer");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public DragEvent(string type, DragEventInit? eventInitDict) : this()
@@ -29,10 +28,6 @@ public partial class DragEvent : global::RecursiveAI.OneWebRuntime.Events.MouseE
     }
 
     private partial void Construct(string type, DragEventInit? eventInitDict);
-    private partial void Construct(string type, DragEventInit? eventInitDict)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DragEvent constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public DragEvent(string type) : this(type, default(DragEventInit?))

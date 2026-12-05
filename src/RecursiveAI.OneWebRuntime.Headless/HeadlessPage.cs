@@ -118,6 +118,8 @@ public sealed class HeadlessPage : IDisposable
             ScriptTimeout = options.ScriptTimeout,
             Media = media,
             Layout = _layout,
+            Clipboard = options.Clipboard,
+            Permissions = options.Permissions ?? RecursiveAI.OneWebRuntime.Host.DenyPermissions.Instance,
         };
         // The document is built by the incremental parser as the page loads, so scripts see it grow (HTML §13.2).
         _html = html;
