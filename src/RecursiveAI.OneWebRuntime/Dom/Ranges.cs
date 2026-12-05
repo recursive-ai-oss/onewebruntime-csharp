@@ -110,6 +110,7 @@ public partial class Range
     /// <summary>Stores both boundary points at once; the live range checks that each offset fits its node.</summary>
     private void Store(Node sn, int so, Node en, int eo)
     {
+        SelectionOwner?.RangeChanged();
         if (_live is { } l)
         {
             if (!ReferenceEquals(sn.Ctx, _ctx) || !ReferenceEquals(en.Ctx, _ctx))
@@ -225,6 +226,12 @@ public partial class Range
         }
         return -1;
     }
+
+    /// <summary>The position of boundary point (a, ao) relative to (b, bo): -1 before, 0 equal, 1 after (DOM §5.2).</summary>
+    internal static int ComparePoints(Node a, uint ao, Node b, uint bo) => Position(a.MNode, Off(ao), b.MNode, Off(bo));
+
+    /// <summary>The selection that holds this range, or null; it hears of every change to the boundary points made through the range.</summary>
+    internal Selection? SelectionOwner { get; set; }
 
     private static int Off(uint offset) => offset > int.MaxValue ? int.MaxValue : (int)offset;
 

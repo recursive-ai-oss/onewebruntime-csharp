@@ -30,7 +30,6 @@ public partial class Text : CharacterData
 
     /// <summary>The IDL operation <c>getBoxQuads</c>.</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Geometry.DOMQuad> GetBoxQuads(global::RecursiveAI.OneWebRuntime.Cssom.BoxQuadOptions? options);
-    public virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Geometry.DOMQuad> GetBoxQuads(global::RecursiveAI.OneWebRuntime.Cssom.BoxQuadOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Text.GetBoxQuads");
 
     /// <summary>Overload of <c>getBoxQuads</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Geometry.DOMQuad> GetBoxQuads() => GetBoxQuads(default(global::RecursiveAI.OneWebRuntime.Cssom.BoxQuadOptions?));

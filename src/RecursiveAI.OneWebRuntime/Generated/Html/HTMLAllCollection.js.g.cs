@@ -52,8 +52,17 @@ internal static class HTMLAllCollectionJs
         public override bool UnenumerableNamed => true;
         public override bool TryGetNamed(JsHostObject self, string name, out JsValue value)
         {
-            var item = ((HTMLAllCollection)self.Target)[name];
-            value = (item is { } x1 ? JsUnions.O6(realm, x1) : JsValue.Null);
+            // A getter whose result is not nullable signals a name that is not supported with KeyNotFoundException; script sees no property.
+            var target = (HTMLAllCollection)self.Target;
+            try
+            {
+                value = (target[name] is { } x1 ? JsUnions.O6(realm, x1) : JsValue.Null);
+            }
+            catch (System.Collections.Generic.KeyNotFoundException)
+            {
+                value = default;
+                return false;
+            }
             if (value.IsNull)
             {
                 value = default;

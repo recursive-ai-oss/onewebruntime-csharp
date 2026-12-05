@@ -235,8 +235,17 @@ internal static class DocumentJs
         public override bool SupportsNamed => true;
         public override bool TryGetNamed(JsHostObject self, string name, out JsValue value)
         {
-            var item = ((Document)self.Target)[name];
-            value = Out.Any(realm, item);
+            // A getter whose result is not nullable signals a name that is not supported with KeyNotFoundException; script sees no property.
+            var target = (Document)self.Target;
+            try
+            {
+                value = Out.Any(realm, target[name]);
+            }
+            catch (System.Collections.Generic.KeyNotFoundException)
+            {
+                value = default;
+                return false;
+            }
             if (value.IsNull)
             {
                 value = default;

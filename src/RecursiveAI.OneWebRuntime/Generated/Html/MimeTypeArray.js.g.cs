@@ -52,8 +52,17 @@ internal static class MimeTypeArrayJs
         public override bool UnenumerableNamed => true;
         public override bool TryGetNamed(JsHostObject self, string name, out JsValue value)
         {
-            var item = ((MimeTypeArray)self.Target)[name];
-            value = (item is { } x2 ? Out.Platform(realm, x2) : JsValue.Null);
+            // A getter whose result is not nullable signals a name that is not supported with KeyNotFoundException; script sees no property.
+            var target = (MimeTypeArray)self.Target;
+            try
+            {
+                value = (target[name] is { } x2 ? Out.Platform(realm, x2) : JsValue.Null);
+            }
+            catch (System.Collections.Generic.KeyNotFoundException)
+            {
+                value = default;
+                return false;
+            }
             if (value.IsNull)
             {
                 value = default;

@@ -69,8 +69,17 @@ internal static class HTMLFormElementJs
         public override bool UnenumerableNamed => true;
         public override bool TryGetNamed(JsHostObject self, string name, out JsValue value)
         {
-            var item = ((HTMLFormElement)self.Target)[name];
-            value = JsUnions.O9(realm, item);
+            // A getter whose result is not nullable signals a name that is not supported with KeyNotFoundException; script sees no property.
+            var target = (HTMLFormElement)self.Target;
+            try
+            {
+                value = JsUnions.O9(realm, target[name]);
+            }
+            catch (System.Collections.Generic.KeyNotFoundException)
+            {
+                value = default;
+                return false;
+            }
             if (value.IsNull)
             {
                 value = default;
