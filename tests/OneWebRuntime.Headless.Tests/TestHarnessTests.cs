@@ -73,7 +73,7 @@ public sealed class TestHarnessTests
     [Fact]
     public void A_promise_test_waits_on_the_virtual_clock()
     {
-        using TestHarnessRun run = Load(Serve("<script>promise_test(async () => { await new Promise(r => setTimeout(r, 2000)); assert_true(performance.now() >= 2000); }, 'slow');</script>"));
+        using TestHarnessRun run = Load(Serve("<script>promise_test(async () => { const t0 = performance.now(); await new Promise(r => setTimeout(r, 2000)); assert_true(performance.now() - t0 >= 2000); }, 'slow');</script>"));
         HarnessResult r = run.Run();
         Assert.True(r.Status == HarnessStatus.Ok, r.Status + ": " + r.Message);
         SubtestResult only = Assert.Single(r.Subtests);
@@ -107,7 +107,7 @@ public sealed class TestHarnessTests
     [Fact]
     public void An_explicit_timeout_file_ends_at_the_callers_limit()
     {
-        using TestHarnessRun run = Load(Serve("<script>setup({explicit_timeout: true}); async_test(t => {}, 'hangs');</script>"),
+        using TestHarnessRun run = Load(Serve("<script>setup({explicit_timeout: true}); async_test(t => {}, 'hangs'); setInterval(() => {}, 100);</script>"),
             new TestHarnessOptions { TimeoutMilliseconds = 1500 });
         HarnessResult r = run.Run();
         Assert.Equal(HarnessStatus.Timeout, r.Status);
@@ -208,7 +208,7 @@ public sealed class TestHarnessTests
     {
         var files = new MapResolver();
         files.Add("/r.html", "<!doctype html><html class='reftest-wait'><body style='margin:0'><div id=d style='width:50px;height:50px;background:#fff'></div>" +
-            "<script>setTimeout(() => { d.style.backgroundColor = 'rgb(255,0,0)'; document.documentElement.classList.remove('reftest-wait'); }, 700);</script>");
+            "<script>setTimeout(() => { d.style.setProperty('background-color', 'rgb(255,0,0)'); document.documentElement.classList.remove('reftest-wait'); }, 700);</script>");
         using HeadlessPage page = HeadlessPage.Load(new Uri(Pages.Root, "r.html"), new HeadlessOptions { Resolver = files, Width = 100, Height = 100 });
         Assert.True(page.ReftestWaiting);
         RunResult r = page.RunUntilReftestReady();

@@ -313,11 +313,22 @@ public class PageTestDriver : ITestDriver
         _page = page;
     }
 
+    // A test may ask for input while the document is still being parsed; the page's layout exists once the root element has been
+    // measured, as it would for a user acting on a partly parsed page.
+    private PageInput Input
+    {
+        get
+        {
+            _ = _page.DomDocument.DocumentElement?.GetBoundingClientRect();
+            return _page.Input;
+        }
+    }
+
     /// <inheritdoc/>
     public virtual Task ClickAsync(Element element, double x, double y)
     {
         ArgumentNullException.ThrowIfNull(element);
-        return OnUserTask(() => _page.Input.ClickAt(x, y));
+        return OnUserTask(() => Input.ClickAt(x, y));
     }
 
     /// <inheritdoc/>
@@ -347,20 +358,20 @@ public class PageTestDriver : ITestDriver
                     held ^= mod;
                     if ((held & mod) != 0)
                     {
-                        _page.Input.KeyDown(name, held);
+                        Input.KeyDown(name, held);
                         down.Add(name);
                     }
                     else
                     {
-                        _page.Input.KeyUp(name, held);
+                        Input.KeyUp(name, held);
                         down.Remove(name);
                     }
                     continue;
                 }
-                _page.Input.PressKey(name, held);
+                Input.PressKey(name, held);
             }
             ReleaseAll(down, ref held);
-        }).ConfigureAwait(false);
+        });
     }
 
     /// <inheritdoc/>
@@ -401,11 +412,11 @@ public class PageTestDriver : ITestDriver
                 {
                     Perform(source, action, state[source.Id], ref modifiers);
                 }
-            }).ConfigureAwait(false);
+            });
             held = modifiers;
             if (duration > 0)
             {
-                await Delay(duration).ConfigureAwait(false);
+                await Delay(duration);
             }
         }
         // Keys and buttons still down at the end are released by the end of the sequence (WebDriver "Release Actions"), in reverse order.
@@ -415,14 +426,14 @@ public class PageTestDriver : ITestDriver
             {
                 for (int i = s.Keys.Count - 1; i >= 0; i--)
                 {
-                    _page.Input.KeyUp(s.Keys[i], InputModifiers.None);
+                    Input.KeyUp(s.Keys[i], InputModifiers.None);
                 }
                 for (int i = s.Buttons.Count - 1; i >= 0; i--)
                 {
-                    _page.Input.ReleaseButton((PointerButton)s.Buttons[i]);
+                    Input.ReleaseButton((PointerButton)s.Buttons[i]);
                 }
             }
-        }).ConfigureAwait(false);
+        });
     }
 
     private sealed class SourceState
@@ -433,7 +444,7 @@ public class PageTestDriver : ITestDriver
 
     private void Perform(TestDriverActionSource source, TestDriverAction action, SourceState state, ref InputModifiers modifiers)
     {
-        PageInput input = _page.Input;
+        PageInput input = Input;
         switch (action.Type)
         {
             case "pause":
@@ -546,7 +557,7 @@ public class PageTestDriver : ITestDriver
         for (int i = down.Count - 1; i >= 0; i--)
         {
             held &= ~ModifierOf(down[i]);
-            _page.Input.KeyUp(down[i], held);
+            Input.KeyUp(down[i], held);
         }
         down.Clear();
         held = InputModifiers.None;
@@ -561,10 +572,12 @@ public class PageTestDriver : ITestDriver
         }
     }
 
+    // The completion sources run their continuations inline: completion happens on the page's thread, and a continuation handed to the
+    // pool could queue its next task after the run had already found the page idle.
     // One user-interaction task on the page's loop; the returned task completes after the task and its microtasks ran.
     private Task OnUserTask(Action steps)
     {
-        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var done = new TaskCompletionSource();
         _page.Script.Loop.QueueTask(TaskSource.UserInteraction, () =>
         {
             try
@@ -583,7 +596,7 @@ public class PageTestDriver : ITestDriver
     // Time passes on the page's manual clock, so a tick that lasts 100 ms lets 100 ms of timers run.
     private Task Delay(double milliseconds)
     {
-        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var done = new TaskCompletionSource();
         _page.Clock.Schedule(TimeSpan.FromMilliseconds(milliseconds), () => done.TrySetResult());
         return done.Task;
     }
