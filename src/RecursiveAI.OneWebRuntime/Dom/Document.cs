@@ -25,14 +25,8 @@ public partial class Document
         return e;
     }
 
-    /// <summary>Implements <c>contentType</c>.</summary>
-    public virtual partial string ContentType => "text/html";
-
     /// <summary>Implements <c>documentElement</c>.</summary>
     public virtual partial Element? DocumentElement => (Element?)Ctx.Wrap(Doc.DocumentElement);
-
-    /// <summary>Implements <c>doctype</c>: no document type nodes exist in the mutable layer yet.</summary>
-    public virtual partial DocumentType? Doctype => null;
 
     private MutableNode HtmlChild(string name, bool frameset)
     {
@@ -151,35 +145,6 @@ public partial class Document
         return default;
     }
 
-    /// <summary>Implements <c>createElement(localName, options)</c>: the name is lower-cased in an HTML document.</summary>
-    /// <exception cref="DomException"><c>InvalidCharacterError</c> for a name that is not a valid element local name.</exception>
-    protected virtual partial Element CreateElementCore(string localName, Union<string, ElementCreationOptions>? options)
-    {
-        ArgumentNullException.ThrowIfNull(localName);
-        string? isValue = options is { } u && u.Is2 ? u.As2().Is : null; // DOM createElement: "is" comes from a dictionary argument only
-        return Run(() => (Element)Ctx.Wrap(Doc.CreateElement(localName.ToLowerInvariantAscii(), ElementNamespace.Html, isValue))!);
-    }
-
-    /// <summary>Implements <c>createElementNS(namespace, qualifiedName, options)</c> for the HTML, SVG and MathML namespaces and unprefixed names.</summary>
-    /// <exception cref="DomException"><c>NotSupportedError</c> for another namespace or a prefixed name (the mutable layer has no prefixes yet).</exception>
-    protected virtual partial Element CreateElementNSCore(string? @namespace, string qualifiedName, Union<string, ElementCreationOptions>? options)
-    {
-        ArgumentNullException.ThrowIfNull(qualifiedName);
-        ElementNamespace? ns = @namespace switch
-        {
-            Element.HtmlNamespace => ElementNamespace.Html,
-            Element.SvgNamespace => ElementNamespace.Svg,
-            Element.MathMlNamespace => ElementNamespace.MathMl,
-            _ => null,
-        };
-        if (ns is null || qualifiedName.Contains(':', StringComparison.Ordinal))
-        {
-            throw new DomException("Only unprefixed names in the HTML, SVG and MathML namespaces can be created yet.", "NotSupportedError");
-        }
-        string? isValue = options is { } u && u.Is2 ? u.As2().Is : null;
-        return Run(() => (Element)Ctx.Wrap(Doc.CreateElement(qualifiedName, ns.Value, isValue))!);
-    }
-
     /// <summary>Implements <c>createTextNode(data)</c>.</summary>
     public virtual partial Text CreateTextNode(string data)
     {
@@ -196,45 +161,6 @@ public partial class Document
 
     /// <summary>Implements <c>createDocumentFragment()</c>.</summary>
     public virtual partial DocumentFragment CreateDocumentFragment() => (DocumentFragment)Ctx.Wrap(Doc.CreateDocumentFragment())!;
-
-    /// <summary>Implements <c>importNode(node, options)</c> for a node of this document (a copy); nodes of another document wait for adoption in the mutable layer.</summary>
-    protected virtual partial Node ImportNodeCore(Node node, Union<bool, ImportNodeOptions> options)
-    {
-        ArgumentNullException.ThrowIfNull(node);
-        bool deep = options.Is1 ? options.As1() : !options.As2().SelfOnly;
-        if (!ReferenceEquals(node.Ctx, Ctx))
-        {
-            throw new DomException("Importing from another document is not supported yet.", "NotSupportedError");
-        }
-        if (node.MNode.Kind is NodeKind.Document or NodeKind.ShadowRoot)
-        {
-            throw new DomException("A " + node.MNode.Kind + " node cannot be imported.", "NotSupportedError");
-        }
-        return node.CloneNode(deep);
-    }
-
-    /// <summary>Implements <c>adoptNode(node)</c> for a node of this document: removes it from its parent.</summary>
-    protected virtual partial Node AdoptNodeCore(Node node)
-    {
-        ArgumentNullException.ThrowIfNull(node);
-        if (!ReferenceEquals(node.Ctx, Ctx))
-        {
-            throw new DomException("Adopting from another document is not supported yet.", "NotSupportedError");
-        }
-        if (node.MNode.Kind == NodeKind.Document)
-        {
-            throw new DomException("A document cannot be adopted.", "NotSupportedError");
-        }
-        if (node.MNode.Kind == NodeKind.ShadowRoot)
-        {
-            throw new DomException("A shadow root cannot be adopted.", "HierarchyRequestError");
-        }
-        if (!node.MNode.Parent.IsNull)
-        {
-            node.RemoveImpl();
-        }
-        return node;
-    }
 
     // HTML 7.2.? "named properties of Document": the name of an embed, form, iframe, img or object element with a name attribute, and the id of
     // an object element or of an img element that also has a name. Only elements that are not nested browsing context hosts matter here.
@@ -325,7 +251,7 @@ public partial class Document
     }
 
     /// <summary>Implements <c>createRange()</c>: a range collapsed at the start of the document.</summary>
-    public virtual partial Range CreateRange() => new RangeImpl(this);
+    public virtual partial Range CreateRange() => new Range(this);
 
     /// <summary>Implements <c>createNodeIterator(root, whatToShow, filter)</c>.</summary>
     public virtual partial NodeIterator CreateNodeIterator(Node root, uint whatToShow, NodeFilter? filter) => new NodeIteratorImpl(root, whatToShow, filter);

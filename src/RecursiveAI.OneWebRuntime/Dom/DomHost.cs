@@ -41,6 +41,7 @@ internal sealed partial class DomHost : IDisposable
     {
         ArgumentNullException.ThrowIfNull(document);
         Document = document;
+        s_hosts.AddOrUpdate(document, this);
         Seams = host ?? new WebHost();
         _table = new NodeTable<Node>(document);
         _hookRegistration = document.AddMutationHooks(new TableHooks(this));
@@ -66,7 +67,6 @@ internal sealed partial class DomHost : IDisposable
     /// <summary>Listens for trusted input at the window once a renderer exists; null before.</summary>
     internal Events.InputBridge? InputBridge { get; set; }
 
-    private LiveTracker? _tracker;
     private Cssom.StyleHost? _styles;
 
     /// <summary>The document's address: the base of relative style sheet URLs. Null until the host that owns the document sets it.</summary>
@@ -75,8 +75,10 @@ internal sealed partial class DomHost : IDisposable
     /// <summary>The style sheet and cascade behaviour of the document, created on first use.</summary>
     internal Cssom.StyleHost Styles => _styles ??= new Cssom.StyleHost(this);
 
-    /// <summary>Follows insertions and removals for live ranges and node iterators; created on first use.</summary>
-    internal LiveTracker Tracker => _tracker ??= new LiveTracker(this);
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<MutableDocument, DomHost> s_hosts = new();
+
+    /// <summary>The behaviour of a mutable document, or null when the document has none (a document nothing here made).</summary>
+    internal static DomHost? For(MutableDocument document) => s_hosts.TryGetValue(document, out var host) ? host : null;
 
     [ThreadStatic]
     private static DomHost? s_current;
@@ -175,11 +177,11 @@ internal sealed partial class DomHost : IDisposable
     private static Node Create(MutableNode node) => node.Kind switch
     {
         NodeKind.Element => ElementFactory.Create(node),
-        NodeKind.Text => Text.NewText(),
+        NodeKind.Text => node.IsCDataSection ? CDATASection.NewCDATASection() : Text.NewText(),
         NodeKind.Comment => Comment.NewComment(),
         NodeKind.ProcessingInstruction => ProcessingInstruction.NewProcessingInstruction(),
         NodeKind.DocumentType => DocumentType.NewDocumentType(),
-        NodeKind.Document => RecursiveAI.OneWebRuntime.Dom.Document.NewDocument(),
+        NodeKind.Document => node.Document!.IsXmlDocument ? XMLDocument.NewXMLDocument() : RecursiveAI.OneWebRuntime.Dom.Document.NewDocument(),
         NodeKind.ShadowRoot => ShadowRoot.NewShadowRoot(),
         _ => DocumentFragment.NewDocumentFragment(),
     };
@@ -187,10 +189,13 @@ internal sealed partial class DomHost : IDisposable
     /// <summary>Runs the release sweep (see the class remarks). Returns the number of trees released.</summary>
     public int Sweep()
     {
+        SweepAttrs();
         if (_candidates.Count == 0)
         {
             return 0;
         }
+        // A range or iterator inside a detached tree keeps the tree: make sure the objects it names are alive before looking for dead trees.
+        SweepLive(keep: true);
         int released = 0;
         var pending = _candidates.ToArray();
         _candidates.Clear();
@@ -334,7 +339,46 @@ internal sealed partial class DomHost : IDisposable
             }
         }
 
-        public override void ChildrenChangedSteps(MutableNode parent) => owner._tracker?.Drain();
+        public override void ChildrenChangedSteps(MutableNode parent)
+        {
+        }
+
+        // DOM §4.5 "adopt": the mutable layer copies the subtree into this document, so the object of every node moves to the copy's
+        // handle (one object per node, now in this document's table). Nodes arrive in shadow-including tree order, parents first.
+        public override void NodeAdopted(MutableNode oldNode, MutableNode newNode)
+        {
+            if (oldNode.Document is not { } oldDocument || DomHost.For(oldDocument) is not { } oldHost || ReferenceEquals(oldHost, owner))
+            {
+                return;
+            }
+            if (!oldHost._table.TryGet(oldNode, out var obj) || obj is null)
+            {
+                return;
+            }
+            oldHost._table.Forget(oldNode);
+            Unlink(obj);
+            obj.KeptChildren = null;
+            obj.Attach(owner, newNode);
+            owner._table.Add(newNode, obj);
+            var parent = newNode.Parent;
+            if (!parent.IsNull && !newNode.IsConnected)
+            {
+                Link(owner.Wrap(parent)!, obj);
+            }
+            else if (!newNode.IsConnected)
+            {
+                owner.Candidate(newNode);
+            }
+        }
+
+        public override void AttributeAdopted(MutableAttrNode oldNode, MutableAttrNode newNode, MutableDocument oldDocument)
+        {
+            if (DomHost.For(oldDocument) is { } oldHost && !ReferenceEquals(oldHost, owner) && oldHost.TakeAttrObject(oldNode) is { } attr)
+            {
+                attr.Rebind(owner, newNode);
+                owner.PutAttrObject(newNode, attr);
+            }
+        }
 
         public override void RemovingSteps(MutableNode removed, MutableNode oldParent)
         {
