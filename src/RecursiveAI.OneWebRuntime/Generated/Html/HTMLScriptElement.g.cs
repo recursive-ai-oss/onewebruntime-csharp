@@ -59,7 +59,6 @@ public partial class HTMLScriptElement : HTMLElement
 
     /// <summary>The behaviour of <c>Src</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string SrcCore { get; set; }
-    protected virtual partial string SrcCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.Src"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.Src"); }
 
     /// <summary>The IDL attribute <c>noModule</c>.</summary>
     public bool NoModule

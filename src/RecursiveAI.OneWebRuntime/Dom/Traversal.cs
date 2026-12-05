@@ -321,29 +321,30 @@ internal sealed class TreeWalkerImpl : TreeWalker
 }
 
 /// <summary>
-/// <c>NodeIterator</c> (DOM §6.1). Its reference node follows removals: the mutable layer reports a removal after it happened, so
-/// the "pre-removing steps" run from the mutation record of the removal (which carries the previous and next sibling the hook
-/// does not), at the moment the removal is done, through the document's live tracker.
+/// <c>NodeIterator</c> (DOM §6.1). Its reference node is a live node iterator of the mutable layer, which runs the "pre-removing
+/// steps" inside every removal, so the iterator is right at any moment, also during a filter callback that edits the tree.
 /// </summary>
 /// <remarks>Threading: event-loop thread only.</remarks>
 internal sealed class NodeIteratorImpl : NodeIterator
 {
-    private MutableNode _reference;
-    private bool _pointerBefore = true;
+    private readonly LiveNodeIterator _live;
+    private Node? _referenceObject;
 
     private readonly TraversalCore _t;
 
     internal NodeIteratorImpl(Node root, uint whatToShow, NodeFilter? filter)
     {
         _t = new TraversalCore(root, whatToShow, filter);
-        _reference = root.MNode;
-        Ctx.Tracker.Track(root.MNode);
-        Ctx.Tracker.Add(this);
+        _live = root.Ctx.Document.LiveRanges.RegisterIterator(root.MNode, root.MNode, true);
+        _referenceObject = root;
+        root.Ctx.TrackIterator(this, _live);
     }
 
     private DomHost Ctx => _t.Ctx;
 
     private int FilterNode(MutableNode n) => _t.FilterNode(n);
+
+    private MutableNode Reference => _live.IsRegistered ? _live.Reference : _t.Root.MNode;
 
     /// <summary>Implements <c>root</c>.</summary>
     public override Node Root => _t.Root;
@@ -355,10 +356,21 @@ internal sealed class NodeIteratorImpl : NodeIterator
     public override NodeFilter? Filter => _t.Filter;
 
     /// <summary><c>referenceNode</c>.</summary>
-    public override Node ReferenceNode => Ctx.Wrap(_reference)!;
+    public override Node ReferenceNode
+    {
+        get
+        {
+            var n = Reference;
+            if (_referenceObject is null || _referenceObject.MNode != n)
+            {
+                _referenceObject = Ctx.Wrap(n)!;
+            }
+            return _referenceObject;
+        }
+    }
 
     /// <summary><c>pointerBeforeReferenceNode</c>.</summary>
-    public override bool PointerBeforeReferenceNode => _pointerBefore;
+    public override bool PointerBeforeReferenceNode => !_live.IsRegistered || _live.PointerBeforeReference;
 
     /// <summary><c>nextNode()</c>.</summary>
     public override Node? NextNode() => Traverse(next: true);
@@ -371,19 +383,37 @@ internal sealed class NodeIteratorImpl : NodeIterator
     {
     }
 
-    // DOM §6.1 "traverse".
+    /// <summary>Keeps the reference's object (and so its tree) reachable while the iterator is.</summary>
+    internal void KeepReference() => _ = ReferenceNode;
+
+    // DOM §6.1 "traverse". While a filter runs, the node under test is the iterator's candidate, so a removal in the callback adjusts it.
     private Node? Traverse(bool next)
     {
         var root = _t.Root.MNode;
-        var node = _reference;
-        bool before = _pointerBefore;
-        while (true)
+        var node = Reference;
+        bool before = PointerBeforeReference;
+        try
         {
-            if (next)
+            while (true)
             {
-                if (!before)
+                if (next)
                 {
-                    node = DomAlgorithms.Following(node, root);
+                    if (!before)
+                    {
+                        node = DomAlgorithms.Following(node, root);
+                        if (node.IsNull)
+                        {
+                            return null;
+                        }
+                    }
+                    else
+                    {
+                        before = false;
+                    }
+                }
+                else if (before)
+                {
+                    node = DomAlgorithms.Preceding(node, root);
                     if (node.IsNull)
                     {
                         return null;
@@ -391,64 +421,28 @@ internal sealed class NodeIteratorImpl : NodeIterator
                 }
                 else
                 {
-                    before = false;
+                    before = true;
                 }
-            }
-            else if (before)
-            {
-                node = DomAlgorithms.Preceding(node, root);
-                if (node.IsNull)
+                _live.SetCandidate(node, before);
+                int verdict = FilterNode(node);
+                if (_live.CandidateReference is { IsNull: false } adjusted)
                 {
-                    return null;
+                    node = adjusted;
+                    before = _live.CandidatePointerBeforeReference;
                 }
-            }
-            else
-            {
-                before = true;
-            }
-            if (FilterNode(node) == NodeFilterConstants.FilterAccept)
-            {
-                break;
+                if (verdict == NodeFilterConstants.FilterAccept)
+                {
+                    break;
+                }
             }
         }
-        _reference = node;
-        _pointerBefore = before;
+        finally
+        {
+            _live.ClearCandidate();
+        }
+        _live.Set(node, before);
         return Ctx.Wrap(node);
     }
 
-    /// <summary>DOM §6.1 "NodeIterator pre-removing steps" for one removed node.</summary>
-    /// <param name="removed">The node that was removed.</param>
-    /// <param name="parent">The parent it was removed from.</param>
-    /// <param name="next">The sibling that followed it when it was removed.</param>
-    /// <param name="previous">The sibling that preceded it.</param>
-    internal void PreRemove(MutableNode removed, MutableNode parent, MutableNode next, MutableNode previous)
-    {
-        var root = _t.Root.MNode;
-        if (removed == root || !DomAlgorithms.IsInclusiveAncestor(removed, _reference))
-        {
-            return;
-        }
-        if (_pointerBefore)
-        {
-            var following = next;
-            if (following.IsNull)
-            {
-                for (var p = parent; !p.IsNull && p != root; p = p.Parent)
-                {
-                    if (!p.NextSibling.IsNull)
-                    {
-                        following = p.NextSibling;
-                        break;
-                    }
-                }
-            }
-            if (!following.IsNull)
-            {
-                _reference = following;
-                return;
-            }
-            _pointerBefore = false;
-        }
-        _reference = previous.IsNull ? parent : DomAlgorithms.LastInclusiveDescendant(previous);
-    }
+    private bool PointerBeforeReference => PointerBeforeReferenceNode;
 }
