@@ -36,3 +36,50 @@ Nearly all are members the bindings call that have no behaviour yet: the generat
 | harness completion missing: `Document.currentScript` unimplemented (107 files), XHTML test files unparsed (14), allocation limit (7) | files |
 
 The DOM behaviour belongs to the DOM unit; the iframe and browsing-context members to the navigation work.
+
+## `custom-elements`, `shadow-dom` and the template element
+
+Run with `oracle wpt run --engine owr` on the headless host (virtual time), at the same revision. The checkout needs `html/resources` and
+`wai-aria/scripts` besides the directories (`fetch-wpt.sh` fetches both with the harness files). Numbers are in `tests/wpt/floors.json`.
+
+| Directory | files | harness OK | fully passing | subtests | passed | failed | other |
+|---|---|---|---|---|---|---|---|
+| custom-elements | 193 | 164 | 74 | 4038 | 1313 | 2611 | 114 |
+| shadow-dom | 313 | 267 | 106 | 15271 | 14415 | 814 | 42 |
+| html/semantics/scripting-1/the-template-element | 69 | 64 | 11 | 814 | 300 | 513 | 1 |
+
+### Why the rest fails
+
+`custom-elements` (counts are failing subtests):
+
+| Cause | Subtests |
+|---|---|
+| `custom-elements/registries`: scoped registries (`new CustomElementRegistry()`, `initialize`, `ShadowRoot.customElementRegistry`) | ~2100 |
+| child browsing contexts: `HTMLIFrameElement.contentDocument`, `contentWindow`, `srcdoc` (the adopted, connected, disconnected and reaction tests that move nodes between documents) | ~600 |
+| a customized built-in made with `new` has no `is` value, so its clone is a plain element (OneHtml sets it when constructing for script) | ~110 |
+| testdriver `get_computed_role` / `get_computed_label` (accessibility tree queries) | ~90 |
+| `ElementInternals.setFormValue` test needs form submission into a frame | ~55 |
+| style declaration writes do not enqueue `attributeChanged` (`reactions/CSSStyleDeclaration`) | ~24 |
+| `FrozenArray` results are not frozen (`ariaControlsElements` and the other element lists) | 7 |
+| `behaviors` (`HTMLSubmitButtonBehavior`, tentative) | ~25 |
+
+`shadow-dom`:
+
+| Cause | Subtests |
+|---|---|
+| `reference-target` (tentative; `shadowrootreferencetarget`) | ~450 |
+| `HTMLIFrameElement.contentWindow` in the `untriaged` tests | ~50 |
+| `elementFromPoint` / `elementsFromPoint` on a shadow root (the pinned IDL has them on `Document` only) | 41 |
+| `:focus` on shadow hosts and focus delegation (`delegatesFocus`) in the cascade and focus algorithm | ~45 |
+| `focus-navigation/reading-flow` (tentative) | ~60 |
+| `accesskey` (needs testdriver actions) | ~50 |
+| relatedTarget is not cleared after dispatch when it was retargeted into a shadow tree | ~12 |
+| `DOMParser` constructor, `Document.parseHTMLUnsafe` | ~15 |
+| `HTMLSelectElement.remove()` with no argument (the generator drops the `ChildNode` overload the select redeclares) | 388 (3 files) |
+
+`the-template-element`: the `template-for` directory (an experimental patching proposal, ~480 subtests) and iframe-based tests make up
+nearly all of the failures. Host-including ancestors of a template's content are not rejected by `appendChild` (OneHtml).
+
+The nested shadow tree trace (`testdata/oracle/shadow-nested`) matches Chrome for Testing 156 step for step (event order and paths,
+composedPath, slot assignment, slotchange, focus delegation, activation, manual assignment) with one difference: Chrome marks the
+`slotchange` event it fires as trusted and the mutable layer's is not.
