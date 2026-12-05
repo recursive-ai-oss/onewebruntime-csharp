@@ -70,7 +70,7 @@ internal sealed class TypeMapper
     /// takes a <c>Blob</c> until media sources are generated; the member reappears with the media group) and <c>CSSNumericValue</c> (Typed OM numeric values
     /// are not generated, so <c>CSSNumberish</c> and the animation durations are plain numbers in milliseconds).
     /// </summary>
-    public static bool IsSkippedUnionMember(string name) => name is "TrustedHTML" or "TrustedScript" or "TrustedScriptURL" or "MediaSource" or "CSSNumericValue";
+    public static bool IsSkippedUnionMember(string name) => name is "TrustedHTML" or "TrustedScript" or "TrustedScriptURL" or "MediaSource" or "TrustedHTMLParserOptions" or "CSSNumericValue";
 
     /// <summary>Whether <paramref name="name"/> is an IDL built-in type with a fixed C# mapping.</summary>
     public static bool IsBuiltin(string name) => s_primitives.ContainsKey(name);

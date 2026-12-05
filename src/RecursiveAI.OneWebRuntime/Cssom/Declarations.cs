@@ -130,7 +130,16 @@ internal sealed class InlineBacking(Element element) : BlockBacking
     {
         string text = _block.Serialize();
         _text = text;
-        Node.Run(() => element.MNode.SetAttribute("style", text));
+        // The style declaration setters are [CEReactions]: the attribute change reaches the element's attributeChangedCallback as they return.
+        var scope = element.ReactionHost?.EnterReactions();
+        try
+        {
+            Node.Run(() => element.MNode.SetAttribute("style", text));
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
     }
 }
 

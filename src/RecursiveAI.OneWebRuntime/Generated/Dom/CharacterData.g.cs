@@ -125,6 +125,86 @@ public partial class CharacterData : Node
     protected virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamReplaceWithHTMLCore(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options);
     protected virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamReplaceWithHTMLCore(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CharacterData.StreamReplaceWithHTML");
 
+    /// <summary>The IDL operation <c>beforeHTMLUnsafe</c>.</summary>
+    public void BeforeHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            BeforeHTMLUnsafeCore(html, options);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>BeforeHTMLUnsafe</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void BeforeHTMLUnsafeCore(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options);
+    protected virtual partial void BeforeHTMLUnsafeCore(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CharacterData.BeforeHTMLUnsafe");
+
+    /// <summary>The IDL operation <c>afterHTMLUnsafe</c>.</summary>
+    public void AfterHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            AfterHTMLUnsafeCore(html, options);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>AfterHTMLUnsafe</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void AfterHTMLUnsafeCore(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options);
+    protected virtual partial void AfterHTMLUnsafeCore(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CharacterData.AfterHTMLUnsafe");
+
+    /// <summary>The IDL operation <c>replaceWithHTMLUnsafe</c>.</summary>
+    public void ReplaceWithHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            ReplaceWithHTMLUnsafeCore(html, options);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>ReplaceWithHTMLUnsafe</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void ReplaceWithHTMLUnsafeCore(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options);
+    protected virtual partial void ReplaceWithHTMLUnsafeCore(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CharacterData.ReplaceWithHTMLUnsafe");
+
+    /// <summary>The IDL operation <c>streamBeforeHTMLUnsafe</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamBeforeHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options);
+    public virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamBeforeHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CharacterData.StreamBeforeHTMLUnsafe");
+
+    /// <summary>The IDL operation <c>streamAfterHTMLUnsafe</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamAfterHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options);
+    public virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamAfterHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CharacterData.StreamAfterHTMLUnsafe");
+
+    /// <summary>The IDL operation <c>streamReplaceWithHTMLUnsafe</c>.</summary>
+    public global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamReplaceWithHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            return StreamReplaceWithHTMLUnsafeCore(options);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>StreamReplaceWithHTMLUnsafe</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamReplaceWithHTMLUnsafeCore(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options);
+    protected virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamReplaceWithHTMLUnsafeCore(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CharacterData.StreamReplaceWithHTMLUnsafe");
+
     /// <summary>The IDL operation <c>before</c>.</summary>
     public void Before(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<Node, string>> nodes)
     {
@@ -210,6 +290,24 @@ public partial class CharacterData : Node
 
     /// <summary>Overload of <c>streamReplaceWithHTML</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamReplaceWithHTML() => StreamReplaceWithHTML(default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions?));
+
+    /// <summary>Overload of <c>beforeHTMLUnsafe</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public void BeforeHTMLUnsafe(string html) => BeforeHTMLUnsafe(html, default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?));
+
+    /// <summary>Overload of <c>afterHTMLUnsafe</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public void AfterHTMLUnsafe(string html) => AfterHTMLUnsafe(html, default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?));
+
+    /// <summary>Overload of <c>replaceWithHTMLUnsafe</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public void ReplaceWithHTMLUnsafe(string html) => ReplaceWithHTMLUnsafe(html, default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?));
+
+    /// <summary>Overload of <c>streamBeforeHTMLUnsafe</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamBeforeHTMLUnsafe() => StreamBeforeHTMLUnsafe(default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?));
+
+    /// <summary>Overload of <c>streamAfterHTMLUnsafe</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamAfterHTMLUnsafe() => StreamAfterHTMLUnsafe(default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?));
+
+    /// <summary>Overload of <c>streamReplaceWithHTMLUnsafe</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamReplaceWithHTMLUnsafe() => StreamReplaceWithHTMLUnsafe(default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?));
 
     /// <summary>Overload of <c>before</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void Before() => Before([]);

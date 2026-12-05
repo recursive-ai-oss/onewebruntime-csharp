@@ -45,8 +45,17 @@ internal static class SVGStringListJs
         public override uint IndexedLength(JsHostObject self) => ((SVGStringList)self.Target).Length;
         public override bool TryGetIndexed(JsHostObject self, uint index, out JsValue value)
         {
-            var item = ((SVGStringList)self.Target)[index];
-            value = Out.Str(item);
+            // A getter with a non-nullable result reports a missing index by throwing; script sees no property.
+            try
+            {
+                var item = ((SVGStringList)self.Target)[index];
+                value = Out.Str(item);
+            }
+            catch (System.ArgumentOutOfRangeException)
+            {
+                value = default;
+                return false;
+            }
             if (value.IsNull)
             {
                 value = default;

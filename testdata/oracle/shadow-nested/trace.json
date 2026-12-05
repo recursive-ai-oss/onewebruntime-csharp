@@ -1,0 +1,25 @@
+{
+  "name": "shadow-nested",
+  "page": "index.html",
+  "viewport": { "width": 480, "height": 320, "dpr": 1 },
+  "steps": [
+    { "op": "eval", "label": "initial assignment", "expr": "slots()" },
+    { "op": "snapshot", "label": "initial", "observe": { "dom": true, "events": true, "rects": ["#light-btn", "#outer >>> #inner", "#outer >>> #inner >>> #inner-btn", "#closed"] } },
+    { "op": "click", "target": "#light-btn" },
+    { "op": "click", "target": "#outer >>> #inner >>> #inner-btn" },
+    { "op": "click", "target": "#closed" },
+    { "op": "snapshot", "label": "after clicks", "observe": { "events": true } },
+    { "op": "eval", "label": "focus light-btn", "expr": "document.getElementById('light-btn').focus(), [desc(document.activeElement), desc(outer.shadowRoot.activeElement), desc(innerRoot.activeElement)]" },
+    { "op": "key", "key": "Enter" },
+    { "op": "key", "key": "Tab" },
+    { "op": "eval", "label": "after tab", "expr": "[desc(document.activeElement), desc(outer.shadowRoot.activeElement), desc(innerRoot.activeElement)]" },
+    { "op": "key", "key": "Tab" },
+    { "op": "eval", "label": "after second tab", "expr": "[desc(document.activeElement), desc(outer.shadowRoot.activeElement), desc(innerRoot.activeElement)]" },
+    { "op": "snapshot", "label": "after keys", "observe": { "events": true } },
+    { "op": "eval", "label": "mutate slot content", "expr": "(() => { const s = document.createElement('b'); s.slot = 'a'; s.id = 's2'; outer.appendChild(s); document.getElementById('s1').slot = 'zzz'; return slots(); })()" },
+    { "op": "snapshot", "label": "after slot mutation", "observe": { "events": true } },
+    { "op": "eval", "label": "manual assign", "expr": "(() => { manualSlot.assign(document.getElementById('m2')); return slots().manual; })()" },
+    { "op": "snapshot", "label": "after manual assign", "observe": { "events": true } },
+    { "op": "eval", "label": "retarget", "expr": "(() => { const e = new Event('ping', { bubbles: true, composed: false }); const got = []; document.addEventListener('ping', ev => got.push(['doc', desc(ev.target)])); innerBtn.addEventListener('ping', ev => got.push(['btn', desc(ev.target), ev.composedPath().map(desc)])); innerBtn.dispatchEvent(e); const c = new Event('pong', { bubbles: true, composed: true }); document.addEventListener('pong', ev => got.push(['doc-pong', desc(ev.target), ev.composedPath().map(desc)])); innerBtn.dispatchEvent(c); return got; })()" }
+  ]
+}

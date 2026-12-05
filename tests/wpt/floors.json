@@ -2,9 +2,21 @@
   "format": "onewebruntime-wpt-floors/1",
   "revision": "ffc4686d117de150daf1287809302e3edea82dc6",
   "areas": {
+    "css/css-conditional": {
+      "filesFullyPassing": 13,
+      "subtestsPassed": 1861
+    },
     "css/cssom": {
-      "filesFullyPassing": 127,
-      "subtestsPassed": 2458
+      "filesFullyPassing": 130,
+      "subtestsPassed": 2498
+    },
+    "css/geometry": {
+      "filesFullyPassing": 19,
+      "subtestsPassed": 654
+    },
+    "custom-elements": {
+      "filesFullyPassing": 76,
+      "subtestsPassed": 3093
     },
     "dom/events": {
       "filesFullyPassing": 62,
@@ -26,9 +38,21 @@
       "filesFullyPassing": 0,
       "subtestsPassed": 15
     },
+    "html/semantics/scripting-1/the-template-element": {
+      "filesFullyPassing": 11,
+      "subtestsPassed": 300
+    },
     "html/webappapis/dynamic-markup-insertion": {
       "filesFullyPassing": 64,
       "subtestsPassed": 66
+    },
+    "html/webappapis/scripting/events": {
+      "filesFullyPassing": 19,
+      "subtestsPassed": 71
+    },
+    "shadow-dom": {
+      "filesFullyPassing": 106,
+      "subtestsPassed": 14416
     },
     "webidl": {
       "filesFullyPassing": 19,

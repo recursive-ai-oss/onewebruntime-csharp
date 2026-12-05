@@ -106,6 +106,8 @@ public sealed partial class ScriptingContext
             Scripts = new ScriptElements(this, document);
             Dom!.CurrentScriptSource = () => Scripts.CurrentScript;
             Dom.ParserSource = () => Parser!;
+            // Event handler content attributes already in the tree (a document parsed before its script environment) are activated now (HTML §8.1.8.1).
+            Dom.ActivateHandlerAttributes();
         }
     }
 

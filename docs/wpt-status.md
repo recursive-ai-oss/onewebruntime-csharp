@@ -37,6 +37,53 @@ Nearly all are members the bindings call that have no behaviour yet: the generat
 
 The DOM behaviour belongs to the DOM unit; the iframe and browsing-context members to the navigation work.
 
+## `custom-elements`, `shadow-dom` and the template element
+
+Run with `oracle wpt run --engine owr` on the headless host (virtual time), at the same revision. The checkout needs `html/resources` and
+`wai-aria/scripts` besides the directories (`fetch-wpt.sh` fetches both with the harness files). Numbers are in `tests/wpt/floors.json`.
+
+| Directory | files | harness OK | fully passing | subtests | passed | failed | other |
+|---|---|---|---|---|---|---|---|
+| custom-elements | 193 | 164 | 74 | 4038 | 1313 | 2611 | 114 |
+| shadow-dom | 313 | 267 | 106 | 15271 | 14415 | 814 | 42 |
+| html/semantics/scripting-1/the-template-element | 69 | 64 | 11 | 814 | 300 | 513 | 1 |
+
+### Why the rest fails
+
+`custom-elements` (counts are failing subtests):
+
+| Cause | Subtests |
+|---|---|
+| `custom-elements/registries`: scoped registries (`new CustomElementRegistry()`, `initialize`, `ShadowRoot.customElementRegistry`) | ~2100 |
+| child browsing contexts: `HTMLIFrameElement.contentDocument`, `contentWindow`, `srcdoc` (the adopted, connected, disconnected and reaction tests that move nodes between documents) | ~600 |
+| a customized built-in made with `new` has no `is` value, so its clone is a plain element (OneHtml sets it when constructing for script) | ~110 |
+| testdriver `get_computed_role` / `get_computed_label` (accessibility tree queries) | ~90 |
+| `ElementInternals.setFormValue` test needs form submission into a frame | ~55 |
+| style declaration writes do not enqueue `attributeChanged` (`reactions/CSSStyleDeclaration`) | ~24 |
+| `FrozenArray` results are not frozen (`ariaControlsElements` and the other element lists) | 7 |
+| `behaviors` (`HTMLSubmitButtonBehavior`, tentative) | ~25 |
+
+`shadow-dom`:
+
+| Cause | Subtests |
+|---|---|
+| `reference-target` (tentative; `shadowrootreferencetarget`) | ~450 |
+| `HTMLIFrameElement.contentWindow` in the `untriaged` tests | ~50 |
+| `elementFromPoint` / `elementsFromPoint` on a shadow root (the pinned IDL has them on `Document` only) | 41 |
+| `:focus` on shadow hosts and focus delegation (`delegatesFocus`) in the cascade and focus algorithm | ~45 |
+| `focus-navigation/reading-flow` (tentative) | ~60 |
+| `accesskey` (needs testdriver actions) | ~50 |
+| relatedTarget is not cleared after dispatch when it was retargeted into a shadow tree | ~12 |
+| `DOMParser` constructor, `Document.parseHTMLUnsafe` | ~15 |
+| `HTMLSelectElement.remove()` with no argument (the generator drops the `ChildNode` overload the select redeclares) | 388 (3 files) |
+
+`the-template-element`: the `template-for` directory (an experimental patching proposal, ~480 subtests) and iframe-based tests make up
+nearly all of the failures. Host-including ancestors of a template's content are not rejected by `appendChild` (OneHtml).
+
+The nested shadow tree trace (`testdata/oracle/shadow-nested`) matches Chrome for Testing 156 step for step (event order and paths,
+composedPath, slot assignment, slotchange, focus delegation, activation, manual assignment) with one difference: Chrome marks the
+`slotchange` event it fires as trusted and the mutable layer's is not.
+
 ## Structured clone, CSSOM style accessors and WebIDL bindings
 
 Same revision. "Before" is the tree before structured clone through the engine, the style accessors and collection iteration (same package pins);
@@ -60,3 +107,20 @@ Why the rest fails:
   `SharedArrayBuffer` payloads. The `messagechannel` and blob-data files stop at harness errors for the same reasons.
 - **webidl.** Tests that need a child browsing context (`HTMLIFrameElement.contentWindow`, about 43), `Animation` constructor, and
   `SharedArrayBuffer` constructors; `Error.stack` is not a string on some host errors.
+
+## Handler attributes, CSS namespace, geometry
+
+| Directory | files | harness OK | fully passing | subtests | passed | failed | other |
+|---|---|---|---|---|---|---|---|
+| html/webappapis/scripting/events | 47 | 35 | 19 | 119 | 71 | 42 | 6 |
+| css/css-conditional | 232 | 191 | 13 | 2796 | 1861 | 927 | 8 |
+| css/geometry | 28 | 27 | 19 | 720 | 654 | 66 | 0 |
+| css/cssom | 266 | 248 | 130 | 3890 | 2498 | 1356 | 36 |
+
+Known reasons: the `event-handler-attributes-*` and `event-handler-all-global-events` files load `/resources/WebIDLParser.js`, which the WPT
+server builds from `resources/webidl2` and the pinned checkout does not contain, so they end in an unhandled rejection; files that need
+child browsing contexts (`compile-event-handler-settings-objects`, `onerroreventhandler`, the frameset files) wait on iframes; css-conditional
+container-query and `@supports` subtests mostly need layout-dependent or animation behaviour; CSS Typed OM factories are absent by design.
+Reftests that never clear `reftest-wait` on this host fall into four groups: animation APIs (`getAnimations`, `animate`), view transitions
+(`startViewTransition` is not supported), `canvas.getContext`, and `img` load events (the default image seam never loads an image); iframes
+make up the rest.

@@ -196,6 +196,1150 @@ public partial class Element : Node
     /// <summary>The IDL attribute <c>assignedSlot</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.HTMLSlotElement? AssignedSlot { get; }
 
+    /// <summary>The IDL attribute <c>role</c>.</summary>
+    public string? Role
+    {
+        get => RoleCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                RoleCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Role</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? RoleCore { get; set; }
+    protected virtual partial string? RoleCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "role"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "role", value); }
+
+    /// <summary>The IDL attribute <c>ariaActiveDescendantElement</c>.</summary>
+    public Element? AriaActiveDescendantElement
+    {
+        get => AriaActiveDescendantElementCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaActiveDescendantElementCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaActiveDescendantElement</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial Element? AriaActiveDescendantElementCore { get; set; }
+    protected virtual partial Element? AriaActiveDescendantElementCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetElement(this, "aria-activedescendant"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetElement(this, "aria-activedescendant", value); }
+
+    /// <summary>The IDL attribute <c>ariaAtomic</c>.</summary>
+    public string? AriaAtomic
+    {
+        get => AriaAtomicCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaAtomicCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaAtomic</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaAtomicCore { get; set; }
+    protected virtual partial string? AriaAtomicCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-atomic"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-atomic", value); }
+
+    /// <summary>The IDL attribute <c>ariaAutoComplete</c>.</summary>
+    public string? AriaAutoComplete
+    {
+        get => AriaAutoCompleteCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaAutoCompleteCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaAutoComplete</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaAutoCompleteCore { get; set; }
+    protected virtual partial string? AriaAutoCompleteCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-autocomplete"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-autocomplete", value); }
+
+    /// <summary>The IDL attribute <c>ariaBrailleLabel</c>.</summary>
+    public string? AriaBrailleLabel
+    {
+        get => AriaBrailleLabelCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaBrailleLabelCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaBrailleLabel</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaBrailleLabelCore { get; set; }
+    protected virtual partial string? AriaBrailleLabelCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-braillelabel"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-braillelabel", value); }
+
+    /// <summary>The IDL attribute <c>ariaBrailleRoleDescription</c>.</summary>
+    public string? AriaBrailleRoleDescription
+    {
+        get => AriaBrailleRoleDescriptionCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaBrailleRoleDescriptionCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaBrailleRoleDescription</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaBrailleRoleDescriptionCore { get; set; }
+    protected virtual partial string? AriaBrailleRoleDescriptionCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-brailleroledescription"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-brailleroledescription", value); }
+
+    /// <summary>The IDL attribute <c>ariaBusy</c>.</summary>
+    public string? AriaBusy
+    {
+        get => AriaBusyCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaBusyCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaBusy</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaBusyCore { get; set; }
+    protected virtual partial string? AriaBusyCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-busy"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-busy", value); }
+
+    /// <summary>The IDL attribute <c>ariaChecked</c>.</summary>
+    public string? AriaChecked
+    {
+        get => AriaCheckedCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaCheckedCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaChecked</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaCheckedCore { get; set; }
+    protected virtual partial string? AriaCheckedCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-checked"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-checked", value); }
+
+    /// <summary>The IDL attribute <c>ariaColCount</c>.</summary>
+    public string? AriaColCount
+    {
+        get => AriaColCountCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaColCountCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaColCount</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaColCountCore { get; set; }
+    protected virtual partial string? AriaColCountCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-colcount"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-colcount", value); }
+
+    /// <summary>The IDL attribute <c>ariaColIndex</c>.</summary>
+    public string? AriaColIndex
+    {
+        get => AriaColIndexCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaColIndexCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaColIndex</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaColIndexCore { get; set; }
+    protected virtual partial string? AriaColIndexCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-colindex"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-colindex", value); }
+
+    /// <summary>The IDL attribute <c>ariaColIndexText</c>.</summary>
+    public string? AriaColIndexText
+    {
+        get => AriaColIndexTextCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaColIndexTextCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaColIndexText</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaColIndexTextCore { get; set; }
+    protected virtual partial string? AriaColIndexTextCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-colindextext"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-colindextext", value); }
+
+    /// <summary>The IDL attribute <c>ariaColSpan</c>.</summary>
+    public string? AriaColSpan
+    {
+        get => AriaColSpanCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaColSpanCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaColSpan</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaColSpanCore { get; set; }
+    protected virtual partial string? AriaColSpanCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-colspan"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-colspan", value); }
+
+    /// <summary>The IDL attribute <c>ariaControlsElements</c>.</summary>
+    public System.Collections.Generic.IReadOnlyList<Element>? AriaControlsElements
+    {
+        get => AriaControlsElementsCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaControlsElementsCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaControlsElements</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial System.Collections.Generic.IReadOnlyList<Element>? AriaControlsElementsCore { get; set; }
+    protected virtual partial System.Collections.Generic.IReadOnlyList<Element>? AriaControlsElementsCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetElements(this, "aria-controls"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetElements(this, "aria-controls", value); }
+
+    /// <summary>The IDL attribute <c>ariaCurrent</c>.</summary>
+    public string? AriaCurrent
+    {
+        get => AriaCurrentCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaCurrentCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaCurrent</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaCurrentCore { get; set; }
+    protected virtual partial string? AriaCurrentCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-current"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-current", value); }
+
+    /// <summary>The IDL attribute <c>ariaDescribedByElements</c>.</summary>
+    public System.Collections.Generic.IReadOnlyList<Element>? AriaDescribedByElements
+    {
+        get => AriaDescribedByElementsCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaDescribedByElementsCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaDescribedByElements</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial System.Collections.Generic.IReadOnlyList<Element>? AriaDescribedByElementsCore { get; set; }
+    protected virtual partial System.Collections.Generic.IReadOnlyList<Element>? AriaDescribedByElementsCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetElements(this, "aria-describedby"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetElements(this, "aria-describedby", value); }
+
+    /// <summary>The IDL attribute <c>ariaDescription</c>.</summary>
+    public string? AriaDescription
+    {
+        get => AriaDescriptionCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaDescriptionCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaDescription</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaDescriptionCore { get; set; }
+    protected virtual partial string? AriaDescriptionCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-description"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-description", value); }
+
+    /// <summary>The IDL attribute <c>ariaDetailsElements</c>.</summary>
+    public System.Collections.Generic.IReadOnlyList<Element>? AriaDetailsElements
+    {
+        get => AriaDetailsElementsCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaDetailsElementsCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaDetailsElements</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial System.Collections.Generic.IReadOnlyList<Element>? AriaDetailsElementsCore { get; set; }
+    protected virtual partial System.Collections.Generic.IReadOnlyList<Element>? AriaDetailsElementsCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetElements(this, "aria-details"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetElements(this, "aria-details", value); }
+
+    /// <summary>The IDL attribute <c>ariaDisabled</c>.</summary>
+    public string? AriaDisabled
+    {
+        get => AriaDisabledCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaDisabledCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaDisabled</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaDisabledCore { get; set; }
+    protected virtual partial string? AriaDisabledCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-disabled"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-disabled", value); }
+
+    /// <summary>The IDL attribute <c>ariaErrorMessageElements</c>.</summary>
+    public System.Collections.Generic.IReadOnlyList<Element>? AriaErrorMessageElements
+    {
+        get => AriaErrorMessageElementsCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaErrorMessageElementsCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaErrorMessageElements</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial System.Collections.Generic.IReadOnlyList<Element>? AriaErrorMessageElementsCore { get; set; }
+    protected virtual partial System.Collections.Generic.IReadOnlyList<Element>? AriaErrorMessageElementsCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetElements(this, "aria-errormessage"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetElements(this, "aria-errormessage", value); }
+
+    /// <summary>The IDL attribute <c>ariaExpanded</c>.</summary>
+    public string? AriaExpanded
+    {
+        get => AriaExpandedCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaExpandedCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaExpanded</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaExpandedCore { get; set; }
+    protected virtual partial string? AriaExpandedCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-expanded"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-expanded", value); }
+
+    /// <summary>The IDL attribute <c>ariaFlowToElements</c>.</summary>
+    public System.Collections.Generic.IReadOnlyList<Element>? AriaFlowToElements
+    {
+        get => AriaFlowToElementsCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaFlowToElementsCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaFlowToElements</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial System.Collections.Generic.IReadOnlyList<Element>? AriaFlowToElementsCore { get; set; }
+    protected virtual partial System.Collections.Generic.IReadOnlyList<Element>? AriaFlowToElementsCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetElements(this, "aria-flowto"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetElements(this, "aria-flowto", value); }
+
+    /// <summary>The IDL attribute <c>ariaHasPopup</c>.</summary>
+    public string? AriaHasPopup
+    {
+        get => AriaHasPopupCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaHasPopupCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaHasPopup</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaHasPopupCore { get; set; }
+    protected virtual partial string? AriaHasPopupCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-haspopup"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-haspopup", value); }
+
+    /// <summary>The IDL attribute <c>ariaHidden</c>.</summary>
+    public string? AriaHidden
+    {
+        get => AriaHiddenCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaHiddenCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaHidden</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaHiddenCore { get; set; }
+    protected virtual partial string? AriaHiddenCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-hidden"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-hidden", value); }
+
+    /// <summary>The IDL attribute <c>ariaInvalid</c>.</summary>
+    public string? AriaInvalid
+    {
+        get => AriaInvalidCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaInvalidCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaInvalid</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaInvalidCore { get; set; }
+    protected virtual partial string? AriaInvalidCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-invalid"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-invalid", value); }
+
+    /// <summary>The IDL attribute <c>ariaKeyShortcuts</c>.</summary>
+    public string? AriaKeyShortcuts
+    {
+        get => AriaKeyShortcutsCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaKeyShortcutsCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaKeyShortcuts</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaKeyShortcutsCore { get; set; }
+    protected virtual partial string? AriaKeyShortcutsCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-keyshortcuts"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-keyshortcuts", value); }
+
+    /// <summary>The IDL attribute <c>ariaLabel</c>.</summary>
+    public string? AriaLabel
+    {
+        get => AriaLabelCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaLabelCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaLabel</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaLabelCore { get; set; }
+    protected virtual partial string? AriaLabelCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-label"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-label", value); }
+
+    /// <summary>The IDL attribute <c>ariaLabelledByElements</c>.</summary>
+    public System.Collections.Generic.IReadOnlyList<Element>? AriaLabelledByElements
+    {
+        get => AriaLabelledByElementsCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaLabelledByElementsCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaLabelledByElements</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial System.Collections.Generic.IReadOnlyList<Element>? AriaLabelledByElementsCore { get; set; }
+    protected virtual partial System.Collections.Generic.IReadOnlyList<Element>? AriaLabelledByElementsCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetElements(this, "aria-labelledby"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetElements(this, "aria-labelledby", value); }
+
+    /// <summary>The IDL attribute <c>ariaLevel</c>.</summary>
+    public string? AriaLevel
+    {
+        get => AriaLevelCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaLevelCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaLevel</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaLevelCore { get; set; }
+    protected virtual partial string? AriaLevelCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-level"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-level", value); }
+
+    /// <summary>The IDL attribute <c>ariaLive</c>.</summary>
+    public string? AriaLive
+    {
+        get => AriaLiveCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaLiveCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaLive</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaLiveCore { get; set; }
+    protected virtual partial string? AriaLiveCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-live"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-live", value); }
+
+    /// <summary>The IDL attribute <c>ariaModal</c>.</summary>
+    public string? AriaModal
+    {
+        get => AriaModalCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaModalCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaModal</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaModalCore { get; set; }
+    protected virtual partial string? AriaModalCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-modal"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-modal", value); }
+
+    /// <summary>The IDL attribute <c>ariaMultiLine</c>.</summary>
+    public string? AriaMultiLine
+    {
+        get => AriaMultiLineCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaMultiLineCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaMultiLine</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaMultiLineCore { get; set; }
+    protected virtual partial string? AriaMultiLineCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-multiline"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-multiline", value); }
+
+    /// <summary>The IDL attribute <c>ariaMultiSelectable</c>.</summary>
+    public string? AriaMultiSelectable
+    {
+        get => AriaMultiSelectableCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaMultiSelectableCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaMultiSelectable</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaMultiSelectableCore { get; set; }
+    protected virtual partial string? AriaMultiSelectableCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-multiselectable"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-multiselectable", value); }
+
+    /// <summary>The IDL attribute <c>ariaOrientation</c>.</summary>
+    public string? AriaOrientation
+    {
+        get => AriaOrientationCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaOrientationCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaOrientation</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaOrientationCore { get; set; }
+    protected virtual partial string? AriaOrientationCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-orientation"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-orientation", value); }
+
+    /// <summary>The IDL attribute <c>ariaOwnsElements</c>.</summary>
+    public System.Collections.Generic.IReadOnlyList<Element>? AriaOwnsElements
+    {
+        get => AriaOwnsElementsCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaOwnsElementsCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaOwnsElements</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial System.Collections.Generic.IReadOnlyList<Element>? AriaOwnsElementsCore { get; set; }
+    protected virtual partial System.Collections.Generic.IReadOnlyList<Element>? AriaOwnsElementsCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetElements(this, "aria-owns"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetElements(this, "aria-owns", value); }
+
+    /// <summary>The IDL attribute <c>ariaPlaceholder</c>.</summary>
+    public string? AriaPlaceholder
+    {
+        get => AriaPlaceholderCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaPlaceholderCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaPlaceholder</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaPlaceholderCore { get; set; }
+    protected virtual partial string? AriaPlaceholderCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-placeholder"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-placeholder", value); }
+
+    /// <summary>The IDL attribute <c>ariaPosInSet</c>.</summary>
+    public string? AriaPosInSet
+    {
+        get => AriaPosInSetCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaPosInSetCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaPosInSet</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaPosInSetCore { get; set; }
+    protected virtual partial string? AriaPosInSetCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-posinset"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-posinset", value); }
+
+    /// <summary>The IDL attribute <c>ariaPressed</c>.</summary>
+    public string? AriaPressed
+    {
+        get => AriaPressedCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaPressedCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaPressed</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaPressedCore { get; set; }
+    protected virtual partial string? AriaPressedCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-pressed"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-pressed", value); }
+
+    /// <summary>The IDL attribute <c>ariaReadOnly</c>.</summary>
+    public string? AriaReadOnly
+    {
+        get => AriaReadOnlyCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaReadOnlyCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaReadOnly</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaReadOnlyCore { get; set; }
+    protected virtual partial string? AriaReadOnlyCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-readonly"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-readonly", value); }
+
+    /// <summary>The IDL attribute <c>ariaRelevant</c>.</summary>
+    public string? AriaRelevant
+    {
+        get => AriaRelevantCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaRelevantCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaRelevant</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaRelevantCore { get; set; }
+    protected virtual partial string? AriaRelevantCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-relevant"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-relevant", value); }
+
+    /// <summary>The IDL attribute <c>ariaRequired</c>.</summary>
+    public string? AriaRequired
+    {
+        get => AriaRequiredCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaRequiredCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaRequired</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaRequiredCore { get; set; }
+    protected virtual partial string? AriaRequiredCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-required"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-required", value); }
+
+    /// <summary>The IDL attribute <c>ariaRoleDescription</c>.</summary>
+    public string? AriaRoleDescription
+    {
+        get => AriaRoleDescriptionCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaRoleDescriptionCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaRoleDescription</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaRoleDescriptionCore { get; set; }
+    protected virtual partial string? AriaRoleDescriptionCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-roledescription"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-roledescription", value); }
+
+    /// <summary>The IDL attribute <c>ariaRowCount</c>.</summary>
+    public string? AriaRowCount
+    {
+        get => AriaRowCountCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaRowCountCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaRowCount</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaRowCountCore { get; set; }
+    protected virtual partial string? AriaRowCountCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-rowcount"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-rowcount", value); }
+
+    /// <summary>The IDL attribute <c>ariaRowIndex</c>.</summary>
+    public string? AriaRowIndex
+    {
+        get => AriaRowIndexCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaRowIndexCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaRowIndex</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaRowIndexCore { get; set; }
+    protected virtual partial string? AriaRowIndexCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-rowindex"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-rowindex", value); }
+
+    /// <summary>The IDL attribute <c>ariaRowIndexText</c>.</summary>
+    public string? AriaRowIndexText
+    {
+        get => AriaRowIndexTextCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaRowIndexTextCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaRowIndexText</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaRowIndexTextCore { get; set; }
+    protected virtual partial string? AriaRowIndexTextCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-rowindextext"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-rowindextext", value); }
+
+    /// <summary>The IDL attribute <c>ariaRowSpan</c>.</summary>
+    public string? AriaRowSpan
+    {
+        get => AriaRowSpanCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaRowSpanCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaRowSpan</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaRowSpanCore { get; set; }
+    protected virtual partial string? AriaRowSpanCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-rowspan"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-rowspan", value); }
+
+    /// <summary>The IDL attribute <c>ariaSelected</c>.</summary>
+    public string? AriaSelected
+    {
+        get => AriaSelectedCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaSelectedCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaSelected</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaSelectedCore { get; set; }
+    protected virtual partial string? AriaSelectedCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-selected"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-selected", value); }
+
+    /// <summary>The IDL attribute <c>ariaSetSize</c>.</summary>
+    public string? AriaSetSize
+    {
+        get => AriaSetSizeCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaSetSizeCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaSetSize</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaSetSizeCore { get; set; }
+    protected virtual partial string? AriaSetSizeCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-setsize"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-setsize", value); }
+
+    /// <summary>The IDL attribute <c>ariaSort</c>.</summary>
+    public string? AriaSort
+    {
+        get => AriaSortCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaSortCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaSort</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaSortCore { get; set; }
+    protected virtual partial string? AriaSortCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-sort"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-sort", value); }
+
+    /// <summary>The IDL attribute <c>ariaValueMax</c>.</summary>
+    public string? AriaValueMax
+    {
+        get => AriaValueMaxCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaValueMaxCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaValueMax</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaValueMaxCore { get; set; }
+    protected virtual partial string? AriaValueMaxCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-valuemax"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-valuemax", value); }
+
+    /// <summary>The IDL attribute <c>ariaValueMin</c>.</summary>
+    public string? AriaValueMin
+    {
+        get => AriaValueMinCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaValueMinCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaValueMin</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaValueMinCore { get; set; }
+    protected virtual partial string? AriaValueMinCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-valuemin"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-valuemin", value); }
+
+    /// <summary>The IDL attribute <c>ariaValueNow</c>.</summary>
+    public string? AriaValueNow
+    {
+        get => AriaValueNowCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaValueNowCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaValueNow</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaValueNowCore { get; set; }
+    protected virtual partial string? AriaValueNowCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-valuenow"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-valuenow", value); }
+
+    /// <summary>The IDL attribute <c>ariaValueText</c>.</summary>
+    public string? AriaValueText
+    {
+        get => AriaValueTextCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaValueTextCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaValueText</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaValueTextCore { get; set; }
+    protected virtual partial string? AriaValueTextCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "aria-valuetext"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "aria-valuetext", value); }
+
     /// <summary>The IDL operation <c>hasAttributes</c>.</summary>
     public virtual partial bool HasAttributes();
 
@@ -511,6 +1655,83 @@ public partial class Element : Node
     public virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamPrependHTML(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options);
     public virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamPrependHTML(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.StreamPrependHTML");
 
+    /// <summary>The IDL operation <c>setHTMLUnsafe</c>.</summary>
+    public void SetHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            SetHTMLUnsafeCore(html, options);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>SetHTMLUnsafe</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void SetHTMLUnsafeCore(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options);
+
+    /// <summary>The IDL operation <c>appendHTMLUnsafe</c>.</summary>
+    public void AppendHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            AppendHTMLUnsafeCore(html, options);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>AppendHTMLUnsafe</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void AppendHTMLUnsafeCore(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options);
+
+    /// <summary>The IDL operation <c>prependHTMLUnsafe</c>.</summary>
+    public void PrependHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            PrependHTMLUnsafeCore(html, options);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>PrependHTMLUnsafe</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void PrependHTMLUnsafeCore(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options);
+
+    /// <summary>The IDL operation <c>streamHTMLUnsafe</c>.</summary>
+    public global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            return StreamHTMLUnsafeCore(options);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>StreamHTMLUnsafe</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamHTMLUnsafeCore(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options);
+    protected virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamHTMLUnsafeCore(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.StreamHTMLUnsafe");
+
+    /// <summary>The IDL operation <c>streamAppendHTMLUnsafe</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamAppendHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options);
+    public virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamAppendHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.StreamAppendHTMLUnsafe");
+
+    /// <summary>The IDL operation <c>streamPrependHTMLUnsafe</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamPrependHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options);
+    public virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamPrependHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.StreamPrependHTMLUnsafe");
+
     /// <summary>The IDL operation <c>getHTML</c>.</summary>
     public virtual partial string GetHTML(global::RecursiveAI.OneWebRuntime.Html.GetHTMLOptions? options);
 
@@ -546,7 +1767,6 @@ public partial class Element : Node
 
     /// <summary>The IDL operation <c>getBoxQuads</c>.</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Geometry.DOMQuad> GetBoxQuads(global::RecursiveAI.OneWebRuntime.Cssom.BoxQuadOptions? options);
-    public virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Geometry.DOMQuad> GetBoxQuads(global::RecursiveAI.OneWebRuntime.Cssom.BoxQuadOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.GetBoxQuads");
 
     /// <summary>The IDL operation <c>prepend</c>.</summary>
     public void Prepend(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<Node, string>> nodes)
@@ -703,6 +1923,83 @@ public partial class Element : Node
     protected virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamReplaceWithHTMLCore(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options);
     protected virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamReplaceWithHTMLCore(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.StreamReplaceWithHTML");
 
+    /// <summary>The IDL operation <c>beforeHTMLUnsafe</c>.</summary>
+    public void BeforeHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            BeforeHTMLUnsafeCore(html, options);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>BeforeHTMLUnsafe</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void BeforeHTMLUnsafeCore(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options);
+
+    /// <summary>The IDL operation <c>afterHTMLUnsafe</c>.</summary>
+    public void AfterHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            AfterHTMLUnsafeCore(html, options);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>AfterHTMLUnsafe</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void AfterHTMLUnsafeCore(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options);
+
+    /// <summary>The IDL operation <c>replaceWithHTMLUnsafe</c>.</summary>
+    public void ReplaceWithHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            ReplaceWithHTMLUnsafeCore(html, options);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>ReplaceWithHTMLUnsafe</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void ReplaceWithHTMLUnsafeCore(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options);
+
+    /// <summary>The IDL operation <c>streamBeforeHTMLUnsafe</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamBeforeHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options);
+    public virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamBeforeHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.StreamBeforeHTMLUnsafe");
+
+    /// <summary>The IDL operation <c>streamAfterHTMLUnsafe</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamAfterHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options);
+    public virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamAfterHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.StreamAfterHTMLUnsafe");
+
+    /// <summary>The IDL operation <c>streamReplaceWithHTMLUnsafe</c>.</summary>
+    public global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamReplaceWithHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            return StreamReplaceWithHTMLUnsafeCore(options);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>StreamReplaceWithHTMLUnsafe</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamReplaceWithHTMLUnsafeCore(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options);
+    protected virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamReplaceWithHTMLUnsafeCore(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.StreamReplaceWithHTMLUnsafe");
+
     /// <summary>The IDL operation <c>before</c>.</summary>
     public void Before(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<Node, string>> nodes)
     {
@@ -771,6 +2068,10 @@ public partial class Element : Node
     /// <summary>The behaviour of <c>Remove</c>, called inside the custom element reactions bracket.</summary>
     protected virtual partial void RemoveCore();
 
+    /// <summary>The IDL operation <c>ariaNotify</c>.</summary>
+    public virtual partial void AriaNotify(string announcement, global::RecursiveAI.OneWebRuntime.WaiAria.AriaNotificationOptions? options);
+    public virtual partial void AriaNotify(string announcement, global::RecursiveAI.OneWebRuntime.WaiAria.AriaNotificationOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.AriaNotify");
+
     /// <summary>The IDL operation <c>animate</c>.</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Animations.Animation Animate(object? keyframes, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Animations.KeyframeAnimationOptions>? options);
 
@@ -813,6 +2114,24 @@ public partial class Element : Node
     /// <summary>Overload of <c>streamPrependHTML</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamPrependHTML() => StreamPrependHTML(default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions?));
 
+    /// <summary>Overload of <c>setHTMLUnsafe</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public void SetHTMLUnsafe(string html) => SetHTMLUnsafe(html, default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?));
+
+    /// <summary>Overload of <c>appendHTMLUnsafe</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public void AppendHTMLUnsafe(string html) => AppendHTMLUnsafe(html, default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?));
+
+    /// <summary>Overload of <c>prependHTMLUnsafe</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public void PrependHTMLUnsafe(string html) => PrependHTMLUnsafe(html, default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?));
+
+    /// <summary>Overload of <c>streamHTMLUnsafe</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamHTMLUnsafe() => StreamHTMLUnsafe(default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?));
+
+    /// <summary>Overload of <c>streamAppendHTMLUnsafe</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamAppendHTMLUnsafe() => StreamAppendHTMLUnsafe(default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?));
+
+    /// <summary>Overload of <c>streamPrependHTMLUnsafe</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamPrependHTMLUnsafe() => StreamPrependHTMLUnsafe(default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?));
+
     /// <summary>Overload of <c>getHTML</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public string GetHTML() => GetHTML(default(global::RecursiveAI.OneWebRuntime.Html.GetHTMLOptions?));
 
@@ -849,6 +2168,24 @@ public partial class Element : Node
     /// <summary>Overload of <c>streamReplaceWithHTML</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamReplaceWithHTML() => StreamReplaceWithHTML(default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions?));
 
+    /// <summary>Overload of <c>beforeHTMLUnsafe</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public void BeforeHTMLUnsafe(string html) => BeforeHTMLUnsafe(html, default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?));
+
+    /// <summary>Overload of <c>afterHTMLUnsafe</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public void AfterHTMLUnsafe(string html) => AfterHTMLUnsafe(html, default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?));
+
+    /// <summary>Overload of <c>replaceWithHTMLUnsafe</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public void ReplaceWithHTMLUnsafe(string html) => ReplaceWithHTMLUnsafe(html, default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?));
+
+    /// <summary>Overload of <c>streamBeforeHTMLUnsafe</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamBeforeHTMLUnsafe() => StreamBeforeHTMLUnsafe(default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?));
+
+    /// <summary>Overload of <c>streamAfterHTMLUnsafe</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamAfterHTMLUnsafe() => StreamAfterHTMLUnsafe(default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?));
+
+    /// <summary>Overload of <c>streamReplaceWithHTMLUnsafe</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamReplaceWithHTMLUnsafe() => StreamReplaceWithHTMLUnsafe(default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?));
+
     /// <summary>Overload of <c>before</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void Before() => Before([]);
 
@@ -857,6 +2194,9 @@ public partial class Element : Node
 
     /// <summary>Overload of <c>replaceWith</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void ReplaceWith() => ReplaceWith([]);
+
+    /// <summary>Overload of <c>ariaNotify</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public void AriaNotify(string announcement) => AriaNotify(announcement, default(global::RecursiveAI.OneWebRuntime.WaiAria.AriaNotificationOptions?));
 
     /// <summary>Overload of <c>animate</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public global::RecursiveAI.OneWebRuntime.Animations.Animation Animate(object? keyframes) => Animate(keyframes, default(RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Animations.KeyframeAnimationOptions>?));

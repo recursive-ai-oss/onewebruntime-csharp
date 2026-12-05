@@ -414,6 +414,69 @@ internal static class Reflect
         e.SetAttribute(attr, string.Empty);
     }
 
+    private static readonly char[] AsciiWhitespace = [' ', '\t', '\n', '\f', '\r'];
+
+    /// <summary>
+    /// Reflects an element-list attribute (HTML 2.6.1, "attr-associated elements"): the explicitly set elements that are still visible from
+    /// <paramref name="e"/> when script set the property, else the elements the space-separated ids in the content attribute name; null when
+    /// the attribute is absent.
+    /// </summary>
+    public static IReadOnlyList<Element>? GetElements(Element e, string attr)
+    {
+        var value = e.MNode.GetAttribute(attr);
+        if (value is null)
+        {
+            return null;
+        }
+        var result = new List<Element>();
+        if (e.ExplicitReferenceLists is not null && e.ExplicitReferenceLists.TryGetValue(attr, out var explicitList))
+        {
+            foreach (var target in explicitList)
+            {
+                if (VisibleFrom(e, target))
+                {
+                    result.Add(target);
+                }
+            }
+            return result.AsReadOnly();
+        }
+        var root = e.GetRootNode(null);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var id in value.Split(AsciiWhitespace, StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (!seen.Add(id))
+            {
+                continue;
+            }
+            Element? found = root switch
+            {
+                Dom.Document d => d.GetElementById(id),
+                ShadowRoot s => s.GetElementById(id),
+                DocumentFragment f => f.GetElementById(id),
+                _ => null,
+            };
+            if (found is not null)
+            {
+                result.Add(found);
+            }
+        }
+        return result.AsReadOnly();
+    }
+
+    /// <summary>Sets the attribute to the empty string and remembers the elements; null removes the attribute and forgets them.</summary>
+    public static void SetElements(Element e, string attr, IReadOnlyList<Element>? value)
+    {
+        if (value is null)
+        {
+            e.ExplicitReferenceLists?.Remove(attr);
+            e.RemoveAttribute(attr);
+            return;
+        }
+        e.ExplicitReferenceLists ??= new Dictionary<string, IReadOnlyList<Element>>(StringComparer.Ordinal);
+        e.ExplicitReferenceLists[attr] = new List<Element>(value).AsReadOnly();
+        e.SetAttribute(attr, string.Empty);
+    }
+
     // HTML §2.6.1 "attr-associated element": the target must be in the element's tree, or in a tree whose root is a shadow-including ancestor of it.
     private static bool VisibleFrom(Element from, Element target)
     {
