@@ -55,8 +55,17 @@ internal static class HTMLFormElementJs
         public override uint IndexedLength(JsHostObject self) => ((HTMLFormElement)self.Target).Length;
         public override bool TryGetIndexed(JsHostObject self, uint index, out JsValue value)
         {
-            var item = ((HTMLFormElement)self.Target)[index];
-            value = Out.Platform(realm, item);
+            // A getter with a non-nullable result reports a missing index by throwing; script sees no property.
+            try
+            {
+                var item = ((HTMLFormElement)self.Target)[index];
+                value = Out.Platform(realm, item);
+            }
+            catch (System.ArgumentOutOfRangeException)
+            {
+                value = default;
+                return false;
+            }
             if (value.IsNull)
             {
                 value = default;
@@ -69,11 +78,11 @@ internal static class HTMLFormElementJs
         public override bool UnenumerableNamed => true;
         public override bool TryGetNamed(JsHostObject self, string name, out JsValue value)
         {
-            // A getter whose result is not nullable signals a name that is not supported with KeyNotFoundException; script sees no property.
-            var target = (HTMLFormElement)self.Target;
+            // A getter with a non-nullable result reports an unsupported name by throwing; script sees no property.
             try
             {
-                value = JsUnions.O9(realm, target[name]);
+                var item = ((HTMLFormElement)self.Target)[name];
+                value = JsUnions.O9(realm, item);
             }
             catch (System.Collections.Generic.KeyNotFoundException)
             {

@@ -140,6 +140,21 @@ internal static class Reflection
         bool positive = reflect.Name == "ReflectPositive";
         bool fallback = reflect.Name == "ReflectPositiveWithFallback";
         string name = a.Type.Name;
+        if (iface == "ElementInternals")
+        {
+            // ARIAMixin on ElementInternals holds the element's default ARIA values (HTML 4.13.7.1), not content attributes: the type keeps them.
+            if (a.Type.Is("DOMString"))
+            {
+                return " { get => GetDefaultAria(" + q + "); set => SetDefaultAria(" + q + ", value); }";
+            }
+            if (a.Type.Is("Element"))
+            {
+                return " { get => GetDefaultAriaElement(" + q + "); set => SetDefaultAriaElement(" + q + ", value); }";
+            }
+            return a.Type.Name == "FrozenArray" && a.Type.Arguments[0].Is("Element")
+                ? " { get => GetDefaultAriaElements(" + q + "); set => SetDefaultAriaElements(" + q + ", value); }"
+                : null;
+        }
         if (a.Type.Is("DOMTokenList"))
         {
             return " => " + R + "TokenList(this, " + q + ");";
@@ -163,6 +178,10 @@ internal static class Reflection
         if (a.Type.Is("Element"))
         {
             return " { get => " + R + "GetElement(this, " + q + "); set => " + R + "SetElement(this, " + q + ", value); }";
+        }
+        if (a.Type.Name == "FrozenArray" && a.Type.Arguments[0].Is("Element"))
+        {
+            return " { get => " + R + "GetElements(this, " + q + "); set => " + R + "SetElements(this, " + q + ", value); }";
         }
         if (a.Type.Is("long") || a.Type.Is("unsigned long"))
         {

@@ -42,11 +42,11 @@ internal static class StorageJs
         public override bool HasNamedDeleter => true;
         public override bool TryGetNamed(JsHostObject self, string name, out JsValue value)
         {
-            // A getter whose result is not nullable signals a name that is not supported with KeyNotFoundException; script sees no property.
-            var target = (Storage)self.Target;
+            // A getter with a non-nullable result reports an unsupported name by throwing; script sees no property.
             try
             {
-                value = (target[name] is { } x1 ? Out.Str(x1) : JsValue.Null);
+                var item = ((Storage)self.Target)[name];
+                value = (item is { } x1 ? Out.Str(x1) : JsValue.Null);
             }
             catch (System.Collections.Generic.KeyNotFoundException)
             {

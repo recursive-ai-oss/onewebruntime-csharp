@@ -59,3 +59,4 @@ uievents.idl
 pointerevents.idl
 input-events.idl
 pointerlock.idl
+wai-aria.idl

@@ -38,8 +38,17 @@ internal static class FileListJs
         public override uint IndexedLength(JsHostObject self) => ((FileList)self.Target).Length;
         public override bool TryGetIndexed(JsHostObject self, uint index, out JsValue value)
         {
-            var item = ((FileList)self.Target)[index];
-            value = (item is { } x1 ? Out.Platform(realm, x1) : JsValue.Null);
+            // A getter with a non-nullable result reports a missing index by throwing; script sees no property.
+            try
+            {
+                var item = ((FileList)self.Target)[index];
+                value = (item is { } x1 ? Out.Platform(realm, x1) : JsValue.Null);
+            }
+            catch (System.ArgumentOutOfRangeException)
+            {
+                value = default;
+                return false;
+            }
             if (value.IsNull)
             {
                 value = default;

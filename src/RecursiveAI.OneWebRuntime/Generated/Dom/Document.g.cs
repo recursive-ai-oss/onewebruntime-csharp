@@ -1136,6 +1136,10 @@ public partial class Document : Node
     /// <summary>The IDL operation <c>caretPositionFromPoint</c>.</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.CaretPosition? CaretPositionFromPoint(double x, double y, global::RecursiveAI.OneWebRuntime.Cssom.CaretPositionFromPointOptions? options);
 
+    /// <summary>The IDL operation <c>parseHTMLUnsafe</c> (static).</summary>
+    public static partial Document ParseHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.ParseHTMLUnsafeOptions? options);
+    public static partial Document ParseHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.ParseHTMLUnsafeOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.ParseHTMLUnsafe");
+
     /// <summary>The IDL operation <c>parseHTML</c> (static).</summary>
     public static partial Document ParseHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options);
     public static partial Document ParseHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.ParseHTML");
@@ -1372,6 +1376,10 @@ public partial class Document : Node
     public virtual partial XPathResult Evaluate(string expression, Node contextNode, XPathNSResolver? resolver, ushort type, XPathResult? result);
     public virtual partial XPathResult Evaluate(string expression, Node contextNode, XPathNSResolver? resolver, ushort type, XPathResult? result) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Evaluate");
 
+    /// <summary>The IDL operation <c>ariaNotify</c>.</summary>
+    public virtual partial void AriaNotify(string announcement, global::RecursiveAI.OneWebRuntime.WaiAria.AriaNotificationOptions? options);
+    public virtual partial void AriaNotify(string announcement, global::RecursiveAI.OneWebRuntime.WaiAria.AriaNotificationOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.AriaNotify");
+
     /// <summary>Overload of <c>createElement</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public Element CreateElement(string localName) => CreateElement(localName, default(RecursiveAI.OneWebRuntime.Union<string, ElementCreationOptions>?));
 
@@ -1395,6 +1403,9 @@ public partial class Document : Node
 
     /// <summary>Overload of <c>caretPositionFromPoint</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public global::RecursiveAI.OneWebRuntime.Cssom.CaretPosition? CaretPositionFromPoint(double x, double y) => CaretPositionFromPoint(x, y, default(global::RecursiveAI.OneWebRuntime.Cssom.CaretPositionFromPointOptions?));
+
+    /// <summary>Overload of <c>parseHTMLUnsafe</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public static Document ParseHTMLUnsafe(string html) => ParseHTMLUnsafe(html, default(global::RecursiveAI.OneWebRuntime.Html.ParseHTMLUnsafeOptions?));
 
     /// <summary>Overload of <c>parseHTML</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public static Document ParseHTML(string html) => ParseHTML(html, default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions?));
@@ -1440,6 +1451,9 @@ public partial class Document : Node
 
     /// <summary>Overload of <c>evaluate</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public XPathResult Evaluate(string expression, Node contextNode, XPathNSResolver? resolver, ushort type) => Evaluate(expression, contextNode, resolver, type, null);
+
+    /// <summary>Overload of <c>ariaNotify</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public void AriaNotify(string announcement) => AriaNotify(announcement, default(global::RecursiveAI.OneWebRuntime.WaiAria.AriaNotificationOptions?));
 
     /// <summary>The named property accessor.</summary>
     public virtual partial object this[string name] { get; }

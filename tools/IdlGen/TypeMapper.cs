@@ -69,7 +69,7 @@ internal sealed class TypeMapper
     /// is not part of this library's app tier and the string conversion of the bindings applies) and <c>MediaSource</c> (<c>URL.createObjectURL</c>
     /// takes a <c>Blob</c> until media sources are generated; the member reappears with the media group).
     /// </summary>
-    public static bool IsSkippedUnionMember(string name) => name is "TrustedHTML" or "TrustedScript" or "TrustedScriptURL" or "MediaSource";
+    public static bool IsSkippedUnionMember(string name) => name is "TrustedHTML" or "TrustedScript" or "TrustedScriptURL" or "MediaSource" or "TrustedHTMLParserOptions";
 
     /// <summary>Whether <paramref name="name"/> is an IDL built-in type with a fixed C# mapping.</summary>
     public static bool IsBuiltin(string name) => s_primitives.ContainsKey(name);

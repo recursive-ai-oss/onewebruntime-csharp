@@ -335,9 +335,28 @@ public partial class HTMLFormElement
                         break;
                     case HTMLElement face when face.FaceInternals is { } internals:
                         // HTML §4.13.7 "form-associated custom element" entries: the submission value under the name attribute.
-                        if (face.GetAttribute("name") is { Length: > 0 } faceName && internals.FormValue is string faceValue)
+                        switch (internals.FormValue)
                         {
-                            entries.AppendEntry(faceName, faceValue);
+                            case string text when face.GetAttribute("name") is { Length: > 0 } faceName:
+                                entries.AppendEntry(faceName, text);
+                                break;
+                            case Files.File file when face.GetAttribute("name") is { Length: > 0 } faceName:
+                                entries.AppendEntry(faceName, file);
+                                break;
+                            case Fetch.FormData data:
+                                // A FormData value contributes its own entries, under their own names.
+                                foreach (var entry in data)
+                                {
+                                    if (entry.Value.Is1)
+                                    {
+                                        entries.AppendEntry(entry.Key, entry.Value.As1());
+                                    }
+                                    else
+                                    {
+                                        entries.AppendEntry(entry.Key, entry.Value.As2());
+                                    }
+                                }
+                                break;
                         }
                         break;
                     case HTMLButtonElement b when ReferenceEquals(b, submitter) && b.GetAttribute("name") is { Length: > 0 } name:
