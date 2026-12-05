@@ -107,3 +107,20 @@ Why the rest fails:
   `SharedArrayBuffer` payloads. The `messagechannel` and blob-data files stop at harness errors for the same reasons.
 - **webidl.** Tests that need a child browsing context (`HTMLIFrameElement.contentWindow`, about 43), `Animation` constructor, and
   `SharedArrayBuffer` constructors; `Error.stack` is not a string on some host errors.
+
+## Handler attributes, CSS namespace, geometry
+
+| Directory | files | harness OK | fully passing | subtests | passed | failed | other |
+|---|---|---|---|---|---|---|---|
+| html/webappapis/scripting/events | 47 | 35 | 19 | 119 | 71 | 42 | 6 |
+| css/css-conditional | 232 | 191 | 13 | 2796 | 1861 | 927 | 8 |
+| css/geometry | 28 | 27 | 19 | 720 | 654 | 66 | 0 |
+| css/cssom | 266 | 248 | 130 | 3890 | 2498 | 1356 | 36 |
+
+Known reasons: the `event-handler-attributes-*` and `event-handler-all-global-events` files load `/resources/WebIDLParser.js`, which the WPT
+server builds from `resources/webidl2` and the pinned checkout does not contain, so they end in an unhandled rejection; files that need
+child browsing contexts (`compile-event-handler-settings-objects`, `onerroreventhandler`, the frameset files) wait on iframes; css-conditional
+container-query and `@supports` subtests mostly need layout-dependent or animation behaviour; CSS Typed OM factories are absent by design.
+Reftests that never clear `reftest-wait` on this host fall into four groups: animation APIs (`getAnimations`, `animate`), view transitions
+(`startViewTransition` is not supported), `canvas.getContext`, and `img` load events (the default image seam never loads an image); iframes
+make up the rest.
