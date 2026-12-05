@@ -27,8 +27,8 @@
       "subtestsPassed": 504
     },
     "css/css-shadow": {
-      "filesFullyPassing": 67,
-      "subtestsPassed": 321
+      "filesFullyPassing": 72,
+      "subtestsPassed": 335
     },
     "css/css-transitions": {
       "filesFullyPassing": 36,
@@ -71,24 +71,24 @@
       "subtestsPassed": 10953
     },
     "css/cssom": {
-      "filesFullyPassing": 147,
-      "subtestsPassed": 3296
+      "filesFullyPassing": 148,
+      "subtestsPassed": 3325
     },
     "css/geometry": {
       "filesFullyPassing": 19,
       "subtestsPassed": 654
     },
     "custom-elements": {
-      "filesFullyPassing": 91,
-      "subtestsPassed": 3274
+      "filesFullyPassing": 95,
+      "subtestsPassed": 3393
     },
     "dom/events": {
       "filesFullyPassing": 115,
       "subtestsPassed": 622
     },
     "dom/nodes": {
-      "filesFullyPassing": 227,
-      "subtestsPassed": 8306
+      "filesFullyPassing": 239,
+      "subtestsPassed": 8316
     },
     "dom/ranges": {
       "filesFullyPassing": 37,
@@ -123,8 +123,8 @@
       "subtestsPassed": 353
     },
     "html/semantics/forms": {
-      "filesFullyPassing": 236,
-      "subtestsPassed": 3569
+      "filesFullyPassing": 245,
+      "subtestsPassed": 3619
     },
     "html/semantics/interactive-elements": {
       "filesFullyPassing": 42,
@@ -135,8 +135,8 @@
       "subtestsPassed": 3761
     },
     "html/semantics/scripting-1/the-template-element": {
-      "filesFullyPassing": 11,
-      "subtestsPassed": 300
+      "filesFullyPassing": 13,
+      "subtestsPassed": 312
     },
     "html/user-activation": {
       "filesFullyPassing": 1,
@@ -159,7 +159,7 @@
       "subtestsPassed": 1207
     },
     "shadow-dom": {
-      "filesFullyPassing": 145,
+      "filesFullyPassing": 181,
       "subtestsPassed": 14532
     },
     "streams": {

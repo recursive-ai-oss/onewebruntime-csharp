@@ -214,19 +214,15 @@ Run with `oracle wpt run --engine owr --dir shadow-dom --dir css/css-shadow` on 
 
 | Root | files fully passing | subtests passed | before |
 |---|---|---|---|
-| shadow-dom | 145 of 313 | 14532 of 15332 | 130 / 14467 |
-| css/css-shadow | 67 of 91 | 321 of 366 | 62 / 306 |
+| shadow-dom | 181 of 313 | 14532 of 15332 or more (the count of `declarative/gethtml.html`, 6,2xx to 6,9xx, depends on load) | 145 / 14532 |
+| css/css-shadow | 72 of 91 | 335 of 366 | 67 / 321 |
 
 What the rest needs, by cause:
 
 | Cause | Where it sits |
 |---|---|
 | `iframe.contentWindow`, `srcdoc` (about 31 files) | browsing contexts, not in the app tier |
-| `shadowrootadoptedstylesheets`, CSS module scripts for adopted sheets, `modulepreload` (about 36 files) | needs the mutable layer's adopted-sheet resolver (OneHtml 1.8.0) |
-| a declarative `<template shadowrootmode>` whose host already has an imperative root keeps the page from finishing (`declarative-after-attachshadow`, `innerhtml-on-ordinary-template`) | the tree builder tries the attach and the mutable layer throws; the parser should leave an ordinary template |
-| custom elements in a parsed XML window document are never created or upgraded (`innerHTML-setter.xhtml`) | `MutableDocument.ParseXml` makes a document with a null custom element registry |
-| `slot.assign()` across documents (`imperative-slot-api`, 2 subtests) | the mutable layer rejects nodes of another document |
-| `::details-content`, `::backdrop` computed style | `PseudoElementKind.DetailsContent` arrives with OneHtml 1.8.0; there is no kind for `::backdrop` |
+| `shadowrootadoptedstylesheets` through an iframe (`async-fetch-disconnect-iframe`, `clonenode` importNode cases), `getComputedStyle().textDecoration` of a shorthand | browsing contexts; the computed shorthand is empty |
 | `elementFromPoint` on a text node assigned to a slot (11 subtests) | the layout host answers with the flat-tree parent; CSSOM View wants the text node's parent in the DOM tree |
 | `offsetTop`/`offsetLeft` across shadow boundaries, `offsetParent` of fixed boxes | layout |
 | `:hover` is set after `mouseover` is dispatched (`part/invalidation-part-pseudo`, `hover-invalidates-slotted-descendant`) | input in the renderer; the test driver itself works |

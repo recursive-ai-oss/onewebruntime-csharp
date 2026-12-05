@@ -6,10 +6,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- OneHtml 1.8.0: the form owner of built-in controls comes from the library (`form` attribute only while connected, reference targets), a declarative template on a host with a shadow root stays an ordinary template, parsed XML documents have the custom element registry, and `slot.assign()` accepts nodes of another document. Form controls compute with Chrome's user-agent style and `light-dark()` follows `color-scheme`.
+- A `data:` URL for a script, module or sheet is decoded in place (Fetch "scheme fetch") and never reaches the resolver.
 - `DOMStringMap` (`dataset`): the indexer throws `KeyNotFoundException` for a name that is not a supported property name, so script sees `undefined` and `in` is false; `ol.type` reflects as a plain string.
 
 ### Added
 
+- Declarative adopted style sheets: `shadowrootadoptedstylesheets` tokens resolve through the import map and the module map of the document. A CSS module already made (by `import()` or a `modulepreload` that fired `load`) and a `data:` URL are adopted at once; any other sheet is an empty stand-in that the arriving module replaces, and the sheet object is the one `import()` gives. `adoptedStyleSheets` reads what the cascade holds, so declarative and scripted adoption mix. `<link rel=modulepreload>` (`as=script` or `as=style`) fetches into the module map and fires `load` or `error`.
+- `getComputedStyle(el, "::details-content")` and `"::backdrop"`.
 - Sample `samples/SolidApp`: a Solid 2 application from npm in a OneApp window, written with the tagged-template runtime `@solidjs/html` (signals, memos, a store, keyed and non-keyed lists, `Show`, `Switch`, a portal, a `Loading` boundary over an async memo that calls `fetch`, an `Errored` boundary, context, controlled inputs, delegated events); C# renders Solid components through proxies generated from `solid-js` and `@solidjs/web`, owns a signal and receives callbacks as delegates. See `docs/solid.md`.
 - `.Generators`: a script function converts to a C# `Func`/`Action` and a script array to a value tuple (`JsConversions`, registered by the generated code before it converts a result of that type; no reflection); a constructor signature's type parameter is the class's own; a derived indexer hides the inherited one; an element type that holds an array of itself through an interface (the JSX `Element` shape) is a script value.
 - A script element that a running script creates and inserts while the parser waits for a script is no longer treated as parser-inserted, so its fetch, `load` and `error` happen; script fetches count as outstanding work for the headless host's idle check.

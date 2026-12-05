@@ -87,6 +87,8 @@ public sealed partial class ScriptingContext
         if (Dom is not null)
         {
             Modules.CssModuleFactory = MakeCssModule;
+            document!.AdoptedSheetSpecifierResolver = ResolveAdoptedSheet;
+            Dom!.ModulePreload = PreloadModule;
         }
         Loop.AttachEngine(Engine);
         Bridge = new TaskPromiseBridge(Loop);
@@ -177,12 +179,22 @@ public sealed partial class ScriptingContext
         }
     }
 
+    // One style sheet object per CSS module URL: import(), a modulepreload and a declarative adopted style sheet all share it (HTML module map).
+    private readonly Dictionary<string, Cssom.CSSStyleSheet> _cssModuleSheets = new(StringComparer.Ordinal);
+
     internal Cssom.CSSStyleSheet MakeCssModuleSheet(string text, Uri url)
     {
+        string id = WebModuleLoader.WithoutFragment(url).AbsoluteUri;
+        if (_cssModuleSheets.TryGetValue(id, out Cssom.CSSStyleSheet? known))
+        {
+            return known;
+        }
+
         using (Dom!.MakeCurrent())
         {
             var sheet = new Cssom.CSSStyleSheet(new Cssom.CSSStyleSheetInit { BaseURL = url.AbsoluteUri });
             sheet.ReplaceSync(text);
+            _cssModuleSheets[id] = sheet;
             return sheet;
         }
     }

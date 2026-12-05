@@ -33,6 +33,31 @@ public static class ScriptFetcher
     {
         ArgumentNullException.ThrowIfNull(resolver);
         ArgumentNullException.ThrowIfNull(request);
+        if (request.Url.Scheme == "data")
+        {
+            // Fetch "scheme fetch": a data: URL carries its own body and never reaches the network, so it never reaches the resolver either.
+            Url.UrlRecord? record = Url.URL.ParseRecord(request.Url.OriginalString);
+            Fetch.DataUrl.Result? data = record is null ? null : Fetch.DataUrl.Process(record);
+            if (data is null)
+            {
+                throw new ResourceResolverException("The data: URL is not valid: " + request.Url);
+            }
+            if (data.Body.Length > MaxBodyBytes)
+            {
+                throw new ResourceResolverException("The response for " + request.Url + " is larger than " + MaxBodyBytes + " bytes.");
+            }
+            if (request.Integrity.Length > 0 && !SubresourceIntegrity.Matches(request.Integrity, data.Body))
+            {
+                throw new ResourceResolverException("The response for " + request.Url + " does not match its integrity metadata.");
+            }
+            ReadOnlySpan<byte> body = data.Body;
+            if (body.Length >= 3 && body[0] == 0xEF && body[1] == 0xBB && body[2] == 0xBF)
+            {
+                body = body[3..];
+            }
+            int semi = data.MimeType.IndexOf(';', StringComparison.Ordinal);
+            return new FetchedText(request.Url, (semi < 0 ? data.MimeType : data.MimeType[..semi]).Trim().ToLowerInvariant(), new UTF8Encoding(false, false).GetString(body));
+        }
         using ResourceResponse response = await resolver.FetchAsync(request, cancellationToken).ConfigureAwait(false);
         if (response.Status is < 200 or > 299)
         {

@@ -126,6 +126,24 @@ internal sealed class StyleHost : MutationHooks, IDisposable
 
     // ---- sheets ----
 
+    private static bool HasRelToken(string? rel, string token)
+    {
+        if (rel is null)
+        {
+            return false;
+        }
+
+        foreach (string t in rel.Split([' ', '\t', '\n', '\r', '\f'], StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (t.Equals(token, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static bool IsStylesheetType(string? type) => string.IsNullOrEmpty(type) || type.Equals("text/css", StringComparison.OrdinalIgnoreCase);
 
     private static bool HasStylesheetRel(string? rel, out bool alternate)
@@ -468,6 +486,12 @@ internal sealed class StyleHost : MutationHooks, IDisposable
             return;
         }
 
+        if (HasRelToken(link.GetAttribute("rel"), "modulepreload"))
+        {
+            _host.ModulePreload?.Invoke(link);
+            return;
+        }
+
         if (!HasStylesheetRel(link.GetAttribute("rel"), out bool alternate) || alternate || !IsStylesheetType(link.GetAttribute("type")))
         {
             return;
@@ -788,6 +812,8 @@ internal sealed class StyleHost : MutationHooks, IDisposable
             "first-line" => PseudoElementKind.FirstLine,
             "first-letter" => PseudoElementKind.FirstLetter,
             "file-selector-button" => PseudoElementKind.FileSelectorButton,
+            "details-content" => PseudoElementKind.DetailsContent,
+            "backdrop" => PseudoElementKind.Backdrop,
             _ => null,
         };
     }
