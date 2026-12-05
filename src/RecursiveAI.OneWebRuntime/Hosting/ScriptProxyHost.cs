@@ -94,6 +94,8 @@ internal sealed class ScriptProxyHost(ScriptingContext context) : JsProxyHost
             }
             case ProxyCallback callback:
                 return JsValue.FromObject(Js.NewFunction("callback", callback.Length, (_, args) => ToJs(callback.Invoke(this, args.ToArray()), false)));
+            case Delegate d when DelegateCallbacks.TryWrap(d) is { } wrapped:
+                return ToJs(wrapped, forCall);
             case Delegate d:
                 throw new NotSupportedException("A C# delegate (" + d.GetType().Name + ") cannot be passed to script by a proxy unless the generated member wraps it (ProxyCallback); subscribe with the generated event instead.");
             case System.Collections.IDictionary map:

@@ -168,6 +168,16 @@ public interface ILayoutProvider : IDisposable
     /// <param name="into">Receives the rectangles; it is cleared first.</param>
     void GetClientRects(MutableNode element, List<LayoutRect> into);
 
+    /// <summary>
+    /// The rectangles of the characters <paramref name="start"/> to <paramref name="end"/> of a text node, one per line fragment they fall on (CSSOM View §10
+    /// <c>Range.getClientRects()</c>). A collapsed range gives one empty-width rectangle at its position. A provider that cannot measure text reports none.
+    /// </summary>
+    /// <param name="text">The text node.</param>
+    /// <param name="start">First UTF-16 offset of the node's data.</param>
+    /// <param name="end">Offset after the last character; equal to <paramref name="start"/> for a position.</param>
+    /// <param name="into">Receives the rectangles in the viewport; it is cleared first.</param>
+    void GetTextRects(MutableNode text, int start, int end, List<LayoutRect> into) => into.Clear();
+
     /// <summary><c>getBoundingClientRect()</c>: the union of the client rects, ignoring empty ones unless all are empty; all zero without a box.</summary>
     /// <param name="element">The element.</param>
     LayoutRect GetBoundingClientRect(MutableNode element);

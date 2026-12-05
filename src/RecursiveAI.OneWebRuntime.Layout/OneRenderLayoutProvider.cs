@@ -351,6 +351,160 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     }
 
     /// <inheritdoc/>
+    // Workaround: onerender: a text-range rectangle query on LayoutQueries would own this; it is built here from the public fragment tree (the line fragments
+    // of the text's box, found under its parent's fragments, and the x of each glyph cluster).
+    public void GetTextRects(MutableNode text, int start, int end, List<LayoutRect> into)
+    {
+        into.Clear();
+        LayoutQueries queries = Q;
+        Node node = _page.NodeOf(text);
+        if (node.IsNull)
+        {
+            return;
+        }
+        HtmlPage page = _page.Page;
+        StyledNode styled = page.Styled.FindBySource(node.Index);
+        StyledNode parent = styled.IsNull ? default : styled.Parent;
+        if (parent.IsNull)
+        {
+            return;
+        }
+        FragmentTree tree = page.Fragments;
+        Box textBox = page.Boxes.PrincipalBox(styled);
+        Fragment first = tree.FragmentOf(page.Boxes.PrincipalBox(parent));
+        if (textBox.IsNull || first.IsNull)
+        {
+            return;
+        }
+        // Viewport position of the parent's first fragment against its document position: the same shift applies to the text inside it.
+        var firstRect = new OrRect[1];
+        if (queries.GetClientRects(parent, firstRect) == 0)
+        {
+            return;
+        }
+        OrRect firstAbsolute = tree.AbsoluteBorderBox(first);
+        double dx = firstRect[0].X - firstAbsolute.X, dy = firstRect[0].Y - firstAbsolute.Y;
+
+        // The text the layout shows has collapsed white space; its offsets are the node data's offsets with the dropped characters taken out.
+        string data = text.Data ?? string.Empty;
+        ReadOnlySpan<char> shown = styled.Text;
+        int from = ShownOffset(data, shown, Math.Clamp(start, 0, data.Length));
+        int to = start == end ? from : ShownOffset(data, shown, Math.Clamp(end, 0, data.Length));
+        bool position = start == end;
+        for (Fragment piece = first; !piece.IsNull; piece = piece.NextOfBox)
+        {
+            foreach (Fragment f in Descendants(piece))
+            {
+                if (f.Kind != FragmentKind.Text || !f.Box.Equals(textBox))
+                {
+                    continue;
+                }
+                int fragmentStart = f.TextStart, fragmentEnd = fragmentStart + f.TextLength;
+                int a = Math.Max(from, fragmentStart), b = Math.Min(to, fragmentEnd);
+                if (position ? a > fragmentEnd || a < fragmentStart || into.Count > 0 : a >= b)
+                {
+                    continue;
+                }
+                double x0 = GlyphX(tree, f, position ? from : a), x1 = position ? x0 : GlyphX(tree, f, b);
+                OrRect r = tree.AbsoluteBorderBox(f);
+                into.Add(new LayoutRect(r.X + dx + Math.Min(x0, x1), r.Y + dy, Math.Abs(x1 - x0), r.Height));
+            }
+        }
+    }
+
+    // The fragments below one fragment, in tree order.
+    private static IEnumerable<Fragment> Descendants(Fragment root)
+    {
+        for (Fragment f = root.FirstChild; !f.IsNull;)
+        {
+            yield return f;
+            if (!f.FirstChild.IsNull)
+            {
+                f = f.FirstChild;
+                continue;
+            }
+            while (!f.IsNull && f.NextSibling.IsNull)
+            {
+                f = f.Parent;
+                if (f.Equals(root))
+                {
+                    yield break;
+                }
+            }
+            f = f.IsNull ? f : f.NextSibling;
+        }
+    }
+
+    // The offset in the text the layout shows for an offset in the node's data: characters the layout dropped (collapsed white space) do not count.
+    private static int ShownOffset(string data, ReadOnlySpan<char> shown, int offset)
+    {
+        if (data.Length == shown.Length)
+        {
+            return offset;
+        }
+        int p = 0;
+        for (int d = 0; d < offset && p < shown.Length; d++)
+        {
+            if (data[d] == shown[p] || (char.IsWhiteSpace(data[d]) && char.IsWhiteSpace(shown[p])))
+            {
+                p++;
+            }
+        }
+        return p;
+    }
+
+    // The x of the boundary before a text offset, from the left edge of the fragment (the cluster that starts at or before it).
+    private static double GlyphX(FragmentTree tree, Fragment f, int offset)
+    {
+        double width = f.BorderBox.Width;
+        GlyphRunId id = f.GlyphRun;
+        if (!id.IsValid)
+        {
+            return 0;
+        }
+        GlyphRun run = tree.GetGlyphRun(id);
+        ReadOnlySpan<double> xs = tree.GlyphX(in run);
+        ReadOnlySpan<int> clusters = tree.GlyphClusters(in run);
+        if (xs.Length == 0)
+        {
+            return 0;
+        }
+        int end = f.TextStart + f.TextLength;
+        if (run.RightToLeft)
+        {
+            if (offset <= f.TextStart)
+            {
+                return width;
+            }
+            if (offset >= end)
+            {
+                return 0;
+            }
+            for (int k = 0; k < xs.Length; k++)
+            {
+                if (clusters[k] == offset)
+                {
+                    return k + 1 < xs.Length ? xs[k + 1] : width;
+                }
+            }
+            return width;
+        }
+        if (offset >= end)
+        {
+            return width;
+        }
+        int best = -1;
+        for (int k = 0; k < xs.Length; k++)
+        {
+            if (clusters[k] <= offset && (best < 0 || clusters[k] >= clusters[best]))
+            {
+                best = k;
+            }
+        }
+        return best < 0 ? 0 : xs[best];
+    }
+
+    /// <inheritdoc/>
     public LayoutRect GetBoundingClientRect(MutableNode element) => Convert(Q.GetBoundingClientRect(element));
 
     /// <inheritdoc/>
@@ -448,7 +602,20 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     }
 
     /// <inheritdoc/>
-    public int DispatchPendingScrollEvents() => _page.DispatchPendingScrollEvents();
+    public int DispatchPendingScrollEvents()
+    {
+        try
+        {
+            return _page.DispatchPendingScrollEvents();
+        }
+        catch (ArgumentException)
+        {
+            // Workaround: onerender: a scroll queued for an element is held as a node of the page's numbering at the time, and edits that rebuilt the page before the
+            // rendering step make it a node of an older numbering ("The target belongs to another document"). The renderer drops the rest of the batch and the
+            // exception would end the whole rendering update, including the animation frame callbacks an editor measures in. The events of that batch are lost.
+            return 0;
+        }
+    }
 
     /// <inheritdoc/>
     public int PendingScrollEventCount => _page.PendingScrollEventCount;

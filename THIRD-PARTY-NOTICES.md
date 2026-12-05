@@ -158,3 +158,11 @@ Fetched at build time from the npm registry at the versions and integrity values
 
 - **chart.js** (4.6.2): Copyright (c) 2014-2024 Chart.js Contributors.
 - **@kurkle/color** (0.6.6): Copyright (c) 2018-2024 Jukka Kurkela.
+
+## npm packages the CodeMirror sample runs (`samples/EditorApp.Elements/`)
+
+Fetched at build time from the npm registry at the versions and integrity values in `samples/EditorApp.Elements/onewebruntime.lock.json`, converted and embedded in the sample's assembly; the proxy generator reads their declarations at build time. They are inputs to the sample and are not part of the library. All are MIT-licensed.
+
+- **codemirror** (6.0.2), **@codemirror/state** (6.7.6), **@codemirror/view** (6.44.2), **@codemirror/language** (6.13.1), **@codemirror/commands** (6.11.2), **@codemirror/search** (6.7.3), **@codemirror/autocomplete** (6.20.4), **@codemirror/lint** (6.9.8), **@codemirror/lang-javascript** (6.2.5) and **@codemirror/streamparser** (6.0.0): Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others.
+- **@lezer/common** (1.5.7), **@lezer/highlight** (1.2.5), **@lezer/javascript** (1.5.7), **@lezer/lr** (1.4.13) and **style-mod** (4.1.5): Copyright (C) 2018 by Marijn Haverbeke <marijn@haverbeke.berlin> and others.
+- **w3c-keyname** (2.2.8): Copyright (C) 2016 by Marijn Haverbeke <marijn@haverbeke.berlin> and others. **crelt** (1.0.7): Copyright (C) 2020 by Marijn Haverbeke. **@marijn/find-cluster-break** (1.0.4): Copyright (C) 2024 by Marijn Haverbeke.

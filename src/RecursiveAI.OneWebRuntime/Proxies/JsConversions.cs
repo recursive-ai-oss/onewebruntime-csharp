@@ -42,41 +42,113 @@ public static class JsConversions
         return map;
     };
     /// <summary>Registers <c>Func&lt;…&gt;</c> with 0 parameters as a conversion target of script functions.</summary>
-    public static void Func<TR>() => DelegateMaker<global::System.Func<TR>>.Create ??= static handle => () => JsBridge.Call<TR>(handle, global::System.Array.Empty<object?>());
+    public static void Func<TR>()
+    {
+        DelegateCallbacks.Register<global::System.Func<TR>>(static d => ProxyCallback.From(d));
+        DelegateMaker<global::System.Func<TR>>.Create ??= static handle => () => JsBridge.Call<TR>(handle, global::System.Array.Empty<object?>());
+    }
     /// <summary>Registers <c>Action&lt;…&gt;</c> with 0 parameters as a conversion target of script functions.</summary>
-    public static void Action() => DelegateMaker<global::System.Action>.Create ??= static handle => () => JsBridge.Call(handle, global::System.Array.Empty<object?>());
+    public static void Action()
+    {
+        DelegateCallbacks.Register<global::System.Action>(static d => ProxyCallback.From(d));
+        DelegateMaker<global::System.Action>.Create ??= static handle => () => JsBridge.Call(handle, global::System.Array.Empty<object?>());
+    }
     /// <summary>Registers <c>Func&lt;…&gt;</c> with 1 parameter as a conversion target of script functions.</summary>
-    public static void Func<T1, TR>() => DelegateMaker<global::System.Func<T1, TR>>.Create ??= static handle => (a1) => JsBridge.Call<TR>(handle, new object?[] { a1 });
+    public static void Func<T1, TR>()
+    {
+        DelegateCallbacks.Register<global::System.Func<T1, TR>>(static d => ProxyCallback.From(d));
+        DelegateMaker<global::System.Func<T1, TR>>.Create ??= static handle => (a1) => JsBridge.Call<TR>(handle, new object?[] { a1 });
+    }
     /// <summary>Registers <c>Action&lt;…&gt;</c> with 1 parameter as a conversion target of script functions.</summary>
-    public static void Action<T1>() => DelegateMaker<global::System.Action<T1>>.Create ??= static handle => (a1) => JsBridge.Call(handle, new object?[] { a1 });
+    public static void Action<T1>()
+    {
+        DelegateCallbacks.Register<global::System.Action<T1>>(static d => ProxyCallback.From(d));
+        DelegateMaker<global::System.Action<T1>>.Create ??= static handle => (a1) => JsBridge.Call(handle, new object?[] { a1 });
+    }
     /// <summary>Registers <c>Func&lt;…&gt;</c> with 2 parameters as a conversion target of script functions.</summary>
-    public static void Func<T1, T2, TR>() => DelegateMaker<global::System.Func<T1, T2, TR>>.Create ??= static handle => (a1, a2) => JsBridge.Call<TR>(handle, new object?[] { a1, a2 });
+    public static void Func<T1, T2, TR>()
+    {
+        DelegateCallbacks.Register<global::System.Func<T1, T2, TR>>(static d => ProxyCallback.From(d));
+        DelegateMaker<global::System.Func<T1, T2, TR>>.Create ??= static handle => (a1, a2) => JsBridge.Call<TR>(handle, new object?[] { a1, a2 });
+    }
     /// <summary>Registers <c>Action&lt;…&gt;</c> with 2 parameters as a conversion target of script functions.</summary>
-    public static void Action<T1, T2>() => DelegateMaker<global::System.Action<T1, T2>>.Create ??= static handle => (a1, a2) => JsBridge.Call(handle, new object?[] { a1, a2 });
+    public static void Action<T1, T2>()
+    {
+        DelegateCallbacks.Register<global::System.Action<T1, T2>>(static d => ProxyCallback.From(d));
+        DelegateMaker<global::System.Action<T1, T2>>.Create ??= static handle => (a1, a2) => JsBridge.Call(handle, new object?[] { a1, a2 });
+    }
     /// <summary>Registers <c>Func&lt;…&gt;</c> with 3 parameters as a conversion target of script functions.</summary>
-    public static void Func<T1, T2, T3, TR>() => DelegateMaker<global::System.Func<T1, T2, T3, TR>>.Create ??= static handle => (a1, a2, a3) => JsBridge.Call<TR>(handle, new object?[] { a1, a2, a3 });
+    public static void Func<T1, T2, T3, TR>()
+    {
+        DelegateCallbacks.Register<global::System.Func<T1, T2, T3, TR>>(static d => ProxyCallback.From(d));
+        DelegateMaker<global::System.Func<T1, T2, T3, TR>>.Create ??= static handle => (a1, a2, a3) => JsBridge.Call<TR>(handle, new object?[] { a1, a2, a3 });
+    }
     /// <summary>Registers <c>Action&lt;…&gt;</c> with 3 parameters as a conversion target of script functions.</summary>
-    public static void Action<T1, T2, T3>() => DelegateMaker<global::System.Action<T1, T2, T3>>.Create ??= static handle => (a1, a2, a3) => JsBridge.Call(handle, new object?[] { a1, a2, a3 });
+    public static void Action<T1, T2, T3>()
+    {
+        DelegateCallbacks.Register<global::System.Action<T1, T2, T3>>(static d => ProxyCallback.From(d));
+        DelegateMaker<global::System.Action<T1, T2, T3>>.Create ??= static handle => (a1, a2, a3) => JsBridge.Call(handle, new object?[] { a1, a2, a3 });
+    }
     /// <summary>Registers <c>Func&lt;…&gt;</c> with 4 parameters as a conversion target of script functions.</summary>
-    public static void Func<T1, T2, T3, T4, TR>() => DelegateMaker<global::System.Func<T1, T2, T3, T4, TR>>.Create ??= static handle => (a1, a2, a3, a4) => JsBridge.Call<TR>(handle, new object?[] { a1, a2, a3, a4 });
+    public static void Func<T1, T2, T3, T4, TR>()
+    {
+        DelegateCallbacks.Register<global::System.Func<T1, T2, T3, T4, TR>>(static d => ProxyCallback.From(d));
+        DelegateMaker<global::System.Func<T1, T2, T3, T4, TR>>.Create ??= static handle => (a1, a2, a3, a4) => JsBridge.Call<TR>(handle, new object?[] { a1, a2, a3, a4 });
+    }
     /// <summary>Registers <c>Action&lt;…&gt;</c> with 4 parameters as a conversion target of script functions.</summary>
-    public static void Action<T1, T2, T3, T4>() => DelegateMaker<global::System.Action<T1, T2, T3, T4>>.Create ??= static handle => (a1, a2, a3, a4) => JsBridge.Call(handle, new object?[] { a1, a2, a3, a4 });
+    public static void Action<T1, T2, T3, T4>()
+    {
+        DelegateCallbacks.Register<global::System.Action<T1, T2, T3, T4>>(static d => ProxyCallback.From(d));
+        DelegateMaker<global::System.Action<T1, T2, T3, T4>>.Create ??= static handle => (a1, a2, a3, a4) => JsBridge.Call(handle, new object?[] { a1, a2, a3, a4 });
+    }
     /// <summary>Registers <c>Func&lt;…&gt;</c> with 5 parameters as a conversion target of script functions.</summary>
-    public static void Func<T1, T2, T3, T4, T5, TR>() => DelegateMaker<global::System.Func<T1, T2, T3, T4, T5, TR>>.Create ??= static handle => (a1, a2, a3, a4, a5) => JsBridge.Call<TR>(handle, new object?[] { a1, a2, a3, a4, a5 });
+    public static void Func<T1, T2, T3, T4, T5, TR>()
+    {
+        DelegateCallbacks.Register<global::System.Func<T1, T2, T3, T4, T5, TR>>(static d => ProxyCallback.From(d));
+        DelegateMaker<global::System.Func<T1, T2, T3, T4, T5, TR>>.Create ??= static handle => (a1, a2, a3, a4, a5) => JsBridge.Call<TR>(handle, new object?[] { a1, a2, a3, a4, a5 });
+    }
     /// <summary>Registers <c>Action&lt;…&gt;</c> with 5 parameters as a conversion target of script functions.</summary>
-    public static void Action<T1, T2, T3, T4, T5>() => DelegateMaker<global::System.Action<T1, T2, T3, T4, T5>>.Create ??= static handle => (a1, a2, a3, a4, a5) => JsBridge.Call(handle, new object?[] { a1, a2, a3, a4, a5 });
+    public static void Action<T1, T2, T3, T4, T5>()
+    {
+        DelegateCallbacks.Register<global::System.Action<T1, T2, T3, T4, T5>>(static d => ProxyCallback.From(d));
+        DelegateMaker<global::System.Action<T1, T2, T3, T4, T5>>.Create ??= static handle => (a1, a2, a3, a4, a5) => JsBridge.Call(handle, new object?[] { a1, a2, a3, a4, a5 });
+    }
     /// <summary>Registers <c>Func&lt;…&gt;</c> with 6 parameters as a conversion target of script functions.</summary>
-    public static void Func<T1, T2, T3, T4, T5, T6, TR>() => DelegateMaker<global::System.Func<T1, T2, T3, T4, T5, T6, TR>>.Create ??= static handle => (a1, a2, a3, a4, a5, a6) => JsBridge.Call<TR>(handle, new object?[] { a1, a2, a3, a4, a5, a6 });
+    public static void Func<T1, T2, T3, T4, T5, T6, TR>()
+    {
+        DelegateCallbacks.Register<global::System.Func<T1, T2, T3, T4, T5, T6, TR>>(static d => ProxyCallback.From(d));
+        DelegateMaker<global::System.Func<T1, T2, T3, T4, T5, T6, TR>>.Create ??= static handle => (a1, a2, a3, a4, a5, a6) => JsBridge.Call<TR>(handle, new object?[] { a1, a2, a3, a4, a5, a6 });
+    }
     /// <summary>Registers <c>Action&lt;…&gt;</c> with 6 parameters as a conversion target of script functions.</summary>
-    public static void Action<T1, T2, T3, T4, T5, T6>() => DelegateMaker<global::System.Action<T1, T2, T3, T4, T5, T6>>.Create ??= static handle => (a1, a2, a3, a4, a5, a6) => JsBridge.Call(handle, new object?[] { a1, a2, a3, a4, a5, a6 });
+    public static void Action<T1, T2, T3, T4, T5, T6>()
+    {
+        DelegateCallbacks.Register<global::System.Action<T1, T2, T3, T4, T5, T6>>(static d => ProxyCallback.From(d));
+        DelegateMaker<global::System.Action<T1, T2, T3, T4, T5, T6>>.Create ??= static handle => (a1, a2, a3, a4, a5, a6) => JsBridge.Call(handle, new object?[] { a1, a2, a3, a4, a5, a6 });
+    }
     /// <summary>Registers <c>Func&lt;…&gt;</c> with 7 parameters as a conversion target of script functions.</summary>
-    public static void Func<T1, T2, T3, T4, T5, T6, T7, TR>() => DelegateMaker<global::System.Func<T1, T2, T3, T4, T5, T6, T7, TR>>.Create ??= static handle => (a1, a2, a3, a4, a5, a6, a7) => JsBridge.Call<TR>(handle, new object?[] { a1, a2, a3, a4, a5, a6, a7 });
+    public static void Func<T1, T2, T3, T4, T5, T6, T7, TR>()
+    {
+        DelegateCallbacks.Register<global::System.Func<T1, T2, T3, T4, T5, T6, T7, TR>>(static d => ProxyCallback.From(d));
+        DelegateMaker<global::System.Func<T1, T2, T3, T4, T5, T6, T7, TR>>.Create ??= static handle => (a1, a2, a3, a4, a5, a6, a7) => JsBridge.Call<TR>(handle, new object?[] { a1, a2, a3, a4, a5, a6, a7 });
+    }
     /// <summary>Registers <c>Action&lt;…&gt;</c> with 7 parameters as a conversion target of script functions.</summary>
-    public static void Action<T1, T2, T3, T4, T5, T6, T7>() => DelegateMaker<global::System.Action<T1, T2, T3, T4, T5, T6, T7>>.Create ??= static handle => (a1, a2, a3, a4, a5, a6, a7) => JsBridge.Call(handle, new object?[] { a1, a2, a3, a4, a5, a6, a7 });
+    public static void Action<T1, T2, T3, T4, T5, T6, T7>()
+    {
+        DelegateCallbacks.Register<global::System.Action<T1, T2, T3, T4, T5, T6, T7>>(static d => ProxyCallback.From(d));
+        DelegateMaker<global::System.Action<T1, T2, T3, T4, T5, T6, T7>>.Create ??= static handle => (a1, a2, a3, a4, a5, a6, a7) => JsBridge.Call(handle, new object?[] { a1, a2, a3, a4, a5, a6, a7 });
+    }
     /// <summary>Registers <c>Func&lt;…&gt;</c> with 8 parameters as a conversion target of script functions.</summary>
-    public static void Func<T1, T2, T3, T4, T5, T6, T7, T8, TR>() => DelegateMaker<global::System.Func<T1, T2, T3, T4, T5, T6, T7, T8, TR>>.Create ??= static handle => (a1, a2, a3, a4, a5, a6, a7, a8) => JsBridge.Call<TR>(handle, new object?[] { a1, a2, a3, a4, a5, a6, a7, a8 });
+    public static void Func<T1, T2, T3, T4, T5, T6, T7, T8, TR>()
+    {
+        DelegateCallbacks.Register<global::System.Func<T1, T2, T3, T4, T5, T6, T7, T8, TR>>(static d => ProxyCallback.From(d));
+        DelegateMaker<global::System.Func<T1, T2, T3, T4, T5, T6, T7, T8, TR>>.Create ??= static handle => (a1, a2, a3, a4, a5, a6, a7, a8) => JsBridge.Call<TR>(handle, new object?[] { a1, a2, a3, a4, a5, a6, a7, a8 });
+    }
     /// <summary>Registers <c>Action&lt;…&gt;</c> with 8 parameters as a conversion target of script functions.</summary>
-    public static void Action<T1, T2, T3, T4, T5, T6, T7, T8>() => DelegateMaker<global::System.Action<T1, T2, T3, T4, T5, T6, T7, T8>>.Create ??= static handle => (a1, a2, a3, a4, a5, a6, a7, a8) => JsBridge.Call(handle, new object?[] { a1, a2, a3, a4, a5, a6, a7, a8 });
+    public static void Action<T1, T2, T3, T4, T5, T6, T7, T8>()
+    {
+        DelegateCallbacks.Register<global::System.Action<T1, T2, T3, T4, T5, T6, T7, T8>>(static d => ProxyCallback.From(d));
+        DelegateMaker<global::System.Action<T1, T2, T3, T4, T5, T6, T7, T8>>.Create ??= static handle => (a1, a2, a3, a4, a5, a6, a7, a8) => JsBridge.Call(handle, new object?[] { a1, a2, a3, a4, a5, a6, a7, a8 });
+    }
     /// <summary>Registers the value tuple of 2 elements as a conversion target of script arrays.</summary>
     public static void Tuple<T1, T2>() => TupleMaker<(T1, T2)>.Create ??= static (host, items) => items.Count < 2 ? throw new InvalidCastException("A script array of " + items.Count + " elements cannot convert to a tuple of 2.") : (host.Convert<T1>(items[0]), host.Convert<T2>(items[1]));
     /// <summary>Registers the value tuple of 3 elements as a conversion target of script arrays.</summary>
@@ -99,6 +171,20 @@ internal static class DictionaryMaker<T>
 internal static class ListMaker<T>
 {
     public static Func<JsProxyHost, IReadOnlyList<JsValue>, T>? Create;
+}
+
+/// <summary>
+/// How a C# delegate of a closed type becomes a script function when it arrives as a value of a generic type parameter (<c>Facet&lt;Input, Output&gt;.of(value)</c>),
+/// where no generated member knows the delegate's type. A type is known here once a member that mentions it has registered its conversions; no reflection is involved.
+/// </summary>
+internal static class DelegateCallbacks
+{
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, Func<Delegate, ProxyCallback?>> s_wrappers = new();
+
+    public static void Register<TDelegate>(Func<TDelegate, ProxyCallback?> make) where TDelegate : Delegate =>
+        s_wrappers.TryAdd(typeof(TDelegate), d => make((TDelegate)d));
+
+    public static ProxyCallback? TryWrap(Delegate d) => s_wrappers.TryGetValue(d.GetType(), out var make) ? make(d) : null;
 }
 
 internal static class DelegateMaker<T>

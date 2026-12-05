@@ -66,6 +66,7 @@ internal sealed partial class InputBridge
         }
         window.AddEventListener("input", OnInput, options);
         window.AddEventListener("keydown", OnKeyDownDefaultAction, new H.ListenerOptions { Capture = false, Passive = true });
+        window.AddEventListener("keypress", OnKeyPressDefaultAction, new H.ListenerOptions { Capture = false });
     }
 
     // The renderer reuses one event object per kind of input. A listener that keeps an event must not see it change when the next input

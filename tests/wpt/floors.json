@@ -102,6 +102,10 @@
       "filesFullyPassing": 30,
       "subtestsPassed": 428
     },
+    "editing": {
+      "filesFullyPassing": 21,
+      "subtestsPassed": 6359
+    },
     "encoding": {
       "filesFullyPassing": 37,
       "subtestsPassed": 11492
@@ -310,9 +314,17 @@
       "filesFullyPassing": 19,
       "subtestsPassed": 71
     },
+    "input-events": {
+      "filesFullyPassing": 2,
+      "subtestsPassed": 115
+    },
     "pointerevents": {
       "filesFullyPassing": 119,
       "subtestsPassed": 1349
+    },
+    "selection": {
+      "filesFullyPassing": 58,
+      "subtestsPassed": 33403
     },
     "shadow-dom": {
       "filesFullyPassing": 181,

@@ -34,6 +34,8 @@
     <Project Path="samples/JsComponents/JsComponents.csproj" />
     <Project Path="samples/ChartApp.Elements/ChartApp.Elements.csproj" />
     <Project Path="samples/ChartApp/ChartApp.csproj" />
+    <Project Path="samples/EditorApp.Elements/EditorApp.Elements.csproj" />
+    <Project Path="samples/EditorApp/EditorApp.csproj" />
     <Project Path="samples/ReactApp.Elements/ReactApp.Elements.csproj" />
     <Project Path="samples/ReactApp/ReactApp.csproj" />
     <Project Path="samples/SolidApp.Elements/SolidApp.Elements.csproj" />
