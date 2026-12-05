@@ -7,12 +7,12 @@ Counts per spec group namespace. Members are the generated members (attributes, 
 | RecursiveAI.OneWebRuntime.Cssom | 38 | 13 | 4 | 0 | 1 | 202 | 23 |
 | RecursiveAI.OneWebRuntime.Dom | 40 | 11 | 2 | 3 | 0 | 740 | 233 |
 | RecursiveAI.OneWebRuntime.Encoding | 4 | 3 | 0 | 0 | 0 | 31 | 0 |
-| RecursiveAI.OneWebRuntime.Fetch | 5 | 1 | 1 | 0 | 0 | 59 | 22 |
+| RecursiveAI.OneWebRuntime.Fetch | 11 | 5 | 10 | 0 | 0 | 170 | 3 |
 | RecursiveAI.OneWebRuntime.Files | 5 | 2 | 1 | 0 | 0 | 48 | 5 |
-| RecursiveAI.OneWebRuntime.Html | 162 | 51 | 34 | 9 | 0 | 1804 | 642 |
+| RecursiveAI.OneWebRuntime.Html | 162 | 51 | 34 | 9 | 0 | 1812 | 633 |
 | RecursiveAI.OneWebRuntime.IndexedDb | 12 | 6 | 4 | 0 | 0 | 138 | 0 |
 | RecursiveAI.OneWebRuntime.Storage | 1 | 1 | 0 | 0 | 0 | 5 | 0 |
 | RecursiveAI.OneWebRuntime.Streams | 13 | 11 | 2 | 12 | 0 | 112 | 0 |
 | RecursiveAI.OneWebRuntime.Url | 2 | 0 | 0 | 0 | 0 | 38 | 0 |
 
-Default values the generator could not express (the parameter or member is nullable instead): 0.
+Default values the generator could not express (the parameter or member is nullable instead): 2.

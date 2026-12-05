@@ -971,6 +971,10 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
     /// <summary>The IDL operation <c>getComputedStyle</c>.</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleProperties GetComputedStyle(global::RecursiveAI.OneWebRuntime.Dom.Element elt, string? pseudoElt);
 
+    /// <summary>The IDL operation <c>fetchLater</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Fetch.FetchLaterResult FetchLater(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input, global::RecursiveAI.OneWebRuntime.Fetch.DeferredRequestInit? init);
+    public virtual partial global::RecursiveAI.OneWebRuntime.Fetch.FetchLaterResult FetchLater(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input, global::RecursiveAI.OneWebRuntime.Fetch.DeferredRequestInit? init) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.FetchLater");
+
     /// <summary>The IDL operation <c>captureEvents</c>.</summary>
     public virtual partial void CaptureEvents();
     public virtual partial void CaptureEvents() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.CaptureEvents");
@@ -999,6 +1003,9 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
 
     /// <summary>The IDL operation <c>structuredClone</c>.</summary>
     public virtual partial object? StructuredClone(object? value, StructuredSerializeOptions? options);
+
+    /// <summary>The IDL operation <c>fetch</c>.</summary>
+    public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Fetch.Response> Fetch(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input, global::RecursiveAI.OneWebRuntime.Fetch.RequestInit? init);
 
     /// <summary>The IDL operation <c>requestAnimationFrame</c>.</summary>
     public virtual partial uint RequestAnimationFrame(FrameRequestCallback callback);
@@ -1042,6 +1049,9 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
     /// <summary>Overload of <c>getComputedStyle</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleProperties GetComputedStyle(global::RecursiveAI.OneWebRuntime.Dom.Element elt) => GetComputedStyle(elt, default(string?));
 
+    /// <summary>Overload of <c>fetchLater</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public global::RecursiveAI.OneWebRuntime.Fetch.FetchLaterResult FetchLater(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input) => FetchLater(input, default(global::RecursiveAI.OneWebRuntime.Fetch.DeferredRequestInit?));
+
     /// <summary>Overload of <c>clearTimeout</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void ClearTimeout() => ClearTimeout((int)0);
 
@@ -1050,6 +1060,9 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
 
     /// <summary>Overload of <c>structuredClone</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public object? StructuredClone(object? value) => StructuredClone(value, default(StructuredSerializeOptions?));
+
+    /// <summary>Overload of <c>fetch</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Fetch.Response> Fetch(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input) => Fetch(input, default(global::RecursiveAI.OneWebRuntime.Fetch.RequestInit?));
 
     /// <summary>The named property accessor.</summary>
     public virtual partial object this[string name] { get; }
