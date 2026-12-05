@@ -102,14 +102,7 @@ internal sealed class DeclarationBlock
         }
 
         CssTree tree = CssTree.ParseDeclarationList(text);
-        foreach (CssNode n in tree.Root.Children)
-        {
-            if (n.Kind == CssNodeKind.Declaration)
-            {
-                block.SetParsed(n.Name, n.Value, n.IsImportant);
-            }
-        }
-
+        block.AddAll(tree.Root.Children);
         block.Version = 0;
         return block;
     }
@@ -119,16 +112,39 @@ internal sealed class DeclarationBlock
     public static DeclarationBlock From(IEnumerable<CssNode> declarations)
     {
         var block = new DeclarationBlock();
+        block.AddAll(declarations);
+        block.Version = 0;
+        return block;
+    }
+
+    // Observed in Chrome: a parsed block keeps its normal declarations in order and puts the !important ones after them.
+    private void AddAll(IEnumerable<CssNode> declarations)
+    {
+        List<CssNode>? important = null;
         foreach (CssNode n in declarations)
         {
-            if (n.Kind == CssNodeKind.Declaration)
+            if (n.Kind != CssNodeKind.Declaration)
             {
-                block.SetParsed(n.Name, n.Value, n.IsImportant);
+                continue;
+            }
+
+            if (n.IsImportant)
+            {
+                (important ??= []).Add(n);
+            }
+            else
+            {
+                SetParsed(n.Name, n.Value, false);
             }
         }
 
-        block.Version = 0;
-        return block;
+        if (important is not null)
+        {
+            foreach (CssNode n in important)
+            {
+                SetParsed(n.Name, n.Value, true);
+            }
+        }
     }
 
     /// <summary>Adds the declaration a parsed node stands for, as <c>setProperty</c> would; an invalid one is dropped.</summary>
@@ -252,6 +268,12 @@ internal sealed class DeclarationBlock
     // Puts a declaration at the end after removing every longhand it sets (a later declaration of a property wins and moves to the end).
     public void Put(Declaration decl)
     {
+        if (decl.Expanded is null && decl.PendingLonghands is null && TryReplaceInPlace(decl))
+        {
+            Version++;
+            return;
+        }
+
         var covered = new HashSet<string>(decl.LonghandNames(), StringComparer.Ordinal);
         covered.Add(decl.Name);
         for (int i = _items.Count - 1; i >= 0; i--)
@@ -288,6 +310,31 @@ internal sealed class DeclarationBlock
 
         _items.Add(decl);
         Version++;
+    }
+
+    // CSSOM "set a CSS declaration": a property already in the block keeps its place; a longhand held by a shorthand entry splits the entry first.
+    private bool TryReplaceInPlace(Declaration decl)
+    {
+        for (int i = 0; i < _items.Count; i++)
+        {
+            if (_items[i].Name == decl.Name)
+            {
+                _items[i] = decl;
+                return true;
+            }
+        }
+
+        for (int i = 0; i < _items.Count; i++)
+        {
+            Declaration d = _items[i];
+            if (d.Expanded is not null && Find(d.Expanded, decl.Name) is not null)
+            {
+                SplitAt(i, []);
+                return TryReplaceInPlace(decl);
+            }
+        }
+
+        return false;
     }
 
     // Replaces the shorthand at index with its longhands, minus the ones in `drop`.

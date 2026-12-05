@@ -606,6 +606,26 @@ internal sealed class StyleHost : MutationHooks, IDisposable
         }
 
         info = PropertyTable.ResolveAlias(info);
+        if (info.Name is "border" or "border-top" or "border-right" or "border-bottom" or "border-left")
+        {
+            // Width, style and colour of one side, or of all four when they agree; empty when the sides differ (CSSOM §6.7.2 shorthand serialization).
+            string[] sides = info.Name == "border" ? ["top", "right", "bottom", "left"] : [info.Name[7..]];
+            string? joined = null;
+            foreach (string side in sides)
+            {
+                string one = ResolvedValue(element, pseudo, "border-" + side + "-width", style) + " " + ResolvedValue(element, pseudo, "border-" + side + "-style", style)
+                    + " " + ResolvedValue(element, pseudo, "border-" + side + "-color", style);
+                if (joined is not null && joined != one)
+                {
+                    return string.Empty;
+                }
+
+                joined = one;
+            }
+
+            return joined ?? string.Empty;
+        }
+
         if (info.IsShorthand)
         {
             var block = new DeclarationBlock();
@@ -622,7 +642,38 @@ internal sealed class StyleHost : MutationHooks, IDisposable
             return used;
         }
 
-        return SystemColor(style.GetComputedValue(info.Name));
+        string computed = style.GetComputedValue(info.Name);
+        if (info.Name is "border-top-width" or "border-right-width" or "border-bottom-width" or "border-left-width")
+        {
+            // CSS Backgrounds 3 §4.1: a border with style none or hidden has a computed width of 0; keyword widths are thin 1px, medium 3px, thick 5px.
+            string side = info.Name[..^6] + "style";
+            string borderStyle = style.GetComputedValue(side).Trim();
+            if (borderStyle.Length == 0)
+            {
+                borderStyle = "none";
+            }
+
+            computed = borderStyle is "none" or "hidden" ? "0px" : computed switch { "thin" => "1px", "medium" => "3px", "thick" => "5px", _ => computed };
+        }
+        if (CssStrings.IsLengthProperty(info.Name))
+        {
+            double root = 16;
+            if (_snapshot is not null && !_snapshot.Document.DocumentElement.IsNull && _styles is not null)
+            {
+                root = _styles.GetStyle(_snapshot.Document.DocumentElement).FontSizePx;
+            }
+
+            MediaFeatures f = Features;
+            computed = CssStrings.Normalize(CssStrings.ResolveLengths(computed, style.FontSizePx, root, f.Width, f.Height), zeroToPx: true);
+        }
+
+        if (computed.Equals("currentcolor", StringComparison.OrdinalIgnoreCase) && info.Name != "color")
+        {
+            // CSS Color 4 §9.2: currentcolor computes to itself but resolves, for getComputedStyle, to the used colour.
+            return ResolvedValue(element, pseudo, "color", style);
+        }
+
+        return SystemColor(computed);
     }
 
     // Workaround: OneHtml computes the initial `color` as the keyword canvastext; browsers resolve system colours to rgb() (light scheme).

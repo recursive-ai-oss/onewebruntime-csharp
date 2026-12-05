@@ -489,7 +489,7 @@ internal static class RuleParser
 
     private static void FillStyleRule(CSSStyleRule rule, CssNode node, int depth)
     {
-        var block = new DeclarationBlock();
+        var leading = new List<CssNode>();
         List<CssNode>? pending = null;
         var ctx = new RuleContext(true, true, false);
         foreach (CssNode child in node.Children)
@@ -498,7 +498,7 @@ internal static class RuleParser
             {
                 if (rule.Children.Items.Count == 0)
                 {
-                    block.AddParsed(child);
+                    leading.Add(child);
                 }
                 else
                 {
@@ -525,7 +525,7 @@ internal static class RuleParser
             rule.Children.Add(CSSNestedDeclarations.Create(DeclarationBlock.From(pending)));
         }
 
-        rule.Block.ReplaceWith(block);
+        rule.Block.ReplaceWith(DeclarationBlock.From(leading));
     }
 
     private static void FillGroup(RuleList into, CssNode node, RuleContext ctx, int depth)

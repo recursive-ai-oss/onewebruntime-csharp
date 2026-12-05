@@ -143,6 +143,7 @@ internal sealed class ComputedBacking(StyleHost host, Element element, string? p
             }
         }
 
+        list.Sort((a, b) => a[0] == '-' != (b[0] == '-') ? (a[0] == '-' ? 1 : -1) : string.CompareOrdinal(a, b)); // Chrome lists the computed properties alphabetically, prefixed names after the rest.
         return [.. list];
     }
 

@@ -199,6 +199,90 @@ internal static class CssStrings
         return sb.ToString();
     }
 
+    /// <summary>Whether a property takes lengths and no plain numbers (its computed value is then in px).</summary>
+    /// <param name="property">A lower-case property name.</param>
+    public static bool IsLengthProperty(string property) => TakesLength(property);
+
+    /// <summary>
+    /// Turns the top-level lengths of a computed value into px (CSS Values 4 §6 "computed value": relative and absolute units become
+    /// absolute lengths): <c>em</c> against the element's font size, <c>rem</c> against the root's, viewport units against the viewport.
+    /// </summary>
+    /// <param name="text">The value text.</param>
+    /// <param name="emPx">The element's font size in px.</param>
+    /// <param name="remPx">The root element's font size in px.</param>
+    /// <param name="viewportWidth">Viewport width in px.</param>
+    /// <param name="viewportHeight">Viewport height in px.</param>
+    public static string ResolveLengths(string text, double emPx, double remPx, double viewportWidth, double viewportHeight)
+    {
+        var sb = new StringBuilder(text.Length + 8);
+        int depth = 0;
+        for (int i = 0; i < text.Length; i++)
+        {
+            char c = text[i];
+            if (c is '"' or '\'')
+            {
+                int end = text.IndexOf(c, i + 1);
+                end = end < 0 ? text.Length - 1 : end;
+                sb.Append(text, i, end - i + 1);
+                i = end;
+                continue;
+            }
+
+            if (c == '(')
+            {
+                depth++;
+            }
+            else if (c == ')')
+            {
+                depth--;
+            }
+            else if (depth == 0 && (char.IsAsciiDigit(c) || (c is '-' or '+' or '.' && i + 1 < text.Length && (char.IsAsciiDigit(text[i + 1]) || text[i + 1] == '.'))) && (i == 0 || text[i - 1] == ' '))
+            {
+                int j = i + 1;
+                while (j < text.Length && (char.IsAsciiDigit(text[j]) || text[j] == '.'))
+                {
+                    j++;
+                }
+
+                int u = j;
+                while (u < text.Length && char.IsAsciiLetter(text[u]))
+                {
+                    u++;
+                }
+
+                if (u > j && (u >= text.Length || text[u] == ' ') && double.TryParse(text.AsSpan(i, j - i), NumberStyles.Float, CultureInfo.InvariantCulture, out double v))
+                {
+                    double? factor = text.Substring(j, u - j).ToLowerInvariant() switch
+                    {
+                        "em" => emPx,
+                        "rem" => remPx,
+                        "pt" => 4.0 / 3,
+                        "pc" => 16,
+                        "in" => 96,
+                        "cm" => 96 / 2.54,
+                        "mm" => 96 / 25.4,
+                        "q" => 96 / 101.6,
+                        "vw" => viewportWidth / 100,
+                        "vh" => viewportHeight / 100,
+                        "vmin" => Math.Min(viewportWidth, viewportHeight) / 100,
+                        "vmax" => Math.Max(viewportWidth, viewportHeight) / 100,
+                        _ => null,
+                    };
+                    if (factor is { } f)
+                    {
+                        sb.Append(Math.Round(v * f, 4).ToString("0.####", CultureInfo.InvariantCulture)).Append("px");
+                        i = u - 1;
+                        continue;
+                    }
+                }
+            }
+
+            sb.Append(c);
+        }
+
+        return sb.ToString();
+    }
+
     private static bool IsNameChar(char c) => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' || c > 127;
 
     private static int HexDigit(ReadOnlySpan<char> hex, int at) => Convert.ToInt32(hex[at].ToString(), 16);

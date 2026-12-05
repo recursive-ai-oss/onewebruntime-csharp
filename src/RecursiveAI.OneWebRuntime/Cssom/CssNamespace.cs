@@ -28,6 +28,11 @@ public static partial class CSS
         ArgumentNullException.ThrowIfNull(property);
         ArgumentNullException.ThrowIfNull(value);
         string name = property.StartsWith("--", StringComparison.Ordinal) ? property : CssStrings.AsciiLower(property);
+        if (name.StartsWith("--", StringComparison.Ordinal) && value.Trim().Length == 0)
+        {
+            return false;
+        }
+
         CssTree tree = CssTree.ParseDeclaration(name + ":" + value);
         foreach (CssNode n in tree.Root.Children)
         {
