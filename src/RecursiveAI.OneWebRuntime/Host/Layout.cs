@@ -290,10 +290,14 @@ public interface ILayoutProvider : IDisposable
     /// <summary>How many scroll events wait for <see cref="DispatchPendingScrollEvents"/>.</summary>
     int PendingScrollEventCount { get; }
 
-    /// <summary><c>elementFromPoint</c>: the topmost element at a viewport point; the null node outside the viewport.</summary>
+    /// <summary>
+    /// <c>elementFromPoint</c> of a document or shadow root (CSSOM View §6.1): the topmost element at a viewport point, retargeted against the root
+    /// the query is made on; the null node outside the viewport.
+    /// </summary>
     /// <param name="x">Viewport x.</param>
     /// <param name="y">Viewport y.</param>
-    MutableNode ElementFromPoint(double x, double y);
+    /// <param name="root">The shadow root the query is made on; the null node means the document.</param>
+    MutableNode ElementFromPoint(double x, double y, MutableNode root);
 
     /// <summary><c>elementsFromPoint</c>: every element at a viewport point, topmost first.</summary>
     /// <param name="x">Viewport x.</param>

@@ -77,6 +77,7 @@ public partial class Touch
             _radiusX = (float)contact.RadiusX,
             _radiusY = (float)contact.RadiusY,
             _force = (float)contact.Force,
+            _rotationAngle = contact.RotationAngle,
         };
     }
 
@@ -145,8 +146,8 @@ public partial class Touch
     public virtual partial TouchType TouchType => _touchType;
 }
 
-/// <summary>The size and pressure of a touch contact as its pointer event reported them: half the width and height in CSS pixels, and the pressure.</summary>
-internal readonly record struct TouchContact(double RadiusX, double RadiusY, double Force);
+/// <summary>The size, pressure and twist of a touch contact as its pointer event reported them: half the width and height in CSS pixels, the pressure, and the rotation angle in degrees.</summary>
+internal readonly record struct TouchContact(double RadiusX, double RadiusY, double Force, float RotationAngle = 0);
 
 /// <summary>The behaviour of <c>TouchList</c> (Touch Events §6): a fixed list of touches.</summary>
 public partial class TouchList

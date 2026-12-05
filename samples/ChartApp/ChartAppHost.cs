@@ -191,7 +191,7 @@ public sealed class ChartAppHost : IDisposable
     }
 
     /// <summary>Draws the window with the rasterizer, canvases included.</summary>
-    public CapturedFrame Capture() => Runtime.PaintCanvases(_host.CaptureRasterized());
+    public CapturedFrame Capture() => _host.CaptureRasterized();
 
     /// <inheritdoc />
     public void Dispose()
