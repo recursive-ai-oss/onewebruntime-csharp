@@ -20,87 +20,72 @@ public partial class MouseEvent : UIEvent
 
     /// <summary>The IDL attribute <c>screenX</c> (read-only).</summary>
     public virtual partial int ScreenX { get; }
-    public virtual partial int ScreenX => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MouseEvent.ScreenX");
 
     /// <summary>The IDL attribute <c>screenY</c> (read-only).</summary>
     public virtual partial int ScreenY { get; }
-    public virtual partial int ScreenY => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MouseEvent.ScreenY");
 
     /// <summary>The IDL attribute <c>clientX</c> (read-only).</summary>
     public virtual partial int ClientX { get; }
-    public virtual partial int ClientX => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MouseEvent.ClientX");
 
     /// <summary>The IDL attribute <c>clientY</c> (read-only).</summary>
     public virtual partial int ClientY { get; }
-    public virtual partial int ClientY => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MouseEvent.ClientY");
 
     /// <summary>The IDL attribute <c>layerX</c> (read-only).</summary>
     public virtual partial int LayerX { get; }
-    public virtual partial int LayerX => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MouseEvent.LayerX");
 
     /// <summary>The IDL attribute <c>layerY</c> (read-only).</summary>
     public virtual partial int LayerY { get; }
-    public virtual partial int LayerY => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MouseEvent.LayerY");
 
     /// <summary>The IDL attribute <c>ctrlKey</c> (read-only).</summary>
     public virtual partial bool CtrlKey { get; }
-    public virtual partial bool CtrlKey => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MouseEvent.CtrlKey");
 
     /// <summary>The IDL attribute <c>shiftKey</c> (read-only).</summary>
     public virtual partial bool ShiftKey { get; }
-    public virtual partial bool ShiftKey => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MouseEvent.ShiftKey");
 
     /// <summary>The IDL attribute <c>altKey</c> (read-only).</summary>
     public virtual partial bool AltKey { get; }
-    public virtual partial bool AltKey => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MouseEvent.AltKey");
 
     /// <summary>The IDL attribute <c>metaKey</c> (read-only).</summary>
     public virtual partial bool MetaKey { get; }
-    public virtual partial bool MetaKey => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MouseEvent.MetaKey");
 
     /// <summary>The IDL attribute <c>button</c> (read-only).</summary>
     public virtual partial short Button { get; }
-    public virtual partial short Button => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MouseEvent.Button");
 
     /// <summary>The IDL attribute <c>buttons</c> (read-only).</summary>
     public virtual partial ushort Buttons { get; }
-    public virtual partial ushort Buttons => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MouseEvent.Buttons");
 
     /// <summary>The IDL attribute <c>relatedTarget</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.EventTarget? RelatedTarget { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.EventTarget? RelatedTarget => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MouseEvent.RelatedTarget");
 
     /// <summary>The IDL attribute <c>pageX</c> (read-only).</summary>
     public virtual partial double PageX { get; }
-    public virtual partial double PageX => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MouseEvent.PageX");
 
     /// <summary>The IDL attribute <c>pageY</c> (read-only).</summary>
     public virtual partial double PageY { get; }
-    public virtual partial double PageY => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MouseEvent.PageY");
 
     /// <summary>The IDL attribute <c>x</c> (read-only).</summary>
     public virtual partial double X { get; }
-    public virtual partial double X => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MouseEvent.X");
 
     /// <summary>The IDL attribute <c>y</c> (read-only).</summary>
     public virtual partial double Y { get; }
-    public virtual partial double Y => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MouseEvent.Y");
 
     /// <summary>The IDL attribute <c>offsetX</c> (read-only).</summary>
     public virtual partial double OffsetX { get; }
-    public virtual partial double OffsetX => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MouseEvent.OffsetX");
 
     /// <summary>The IDL attribute <c>offsetY</c> (read-only).</summary>
     public virtual partial double OffsetY { get; }
-    public virtual partial double OffsetY => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MouseEvent.OffsetY");
+
+    /// <summary>The IDL attribute <c>movementX</c> (read-only).</summary>
+    public virtual partial double MovementX { get; }
+
+    /// <summary>The IDL attribute <c>movementY</c> (read-only).</summary>
+    public virtual partial double MovementY { get; }
 
     /// <summary>The IDL operation <c>getModifierState</c>.</summary>
     public virtual partial bool GetModifierState(string keyArg);
-    public virtual partial bool GetModifierState(string keyArg) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MouseEvent.GetModifierState");
 
     /// <summary>The IDL operation <c>initMouseEvent</c>.</summary>
     public virtual partial void InitMouseEvent(string typeArg, bool bubblesArg, bool cancelableArg, global::RecursiveAI.OneWebRuntime.Html.Window? viewArg, int detailArg, int screenXArg, int screenYArg, int clientXArg, int clientYArg, bool ctrlKeyArg, bool altKeyArg, bool shiftKeyArg, bool metaKeyArg, short buttonArg, global::RecursiveAI.OneWebRuntime.Dom.EventTarget? relatedTargetArg);
-    public virtual partial void InitMouseEvent(string typeArg, bool bubblesArg, bool cancelableArg, global::RecursiveAI.OneWebRuntime.Html.Window? viewArg, int detailArg, int screenXArg, int screenYArg, int clientXArg, int clientYArg, bool ctrlKeyArg, bool altKeyArg, bool shiftKeyArg, bool metaKeyArg, short buttonArg, global::RecursiveAI.OneWebRuntime.Dom.EventTarget? relatedTargetArg) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MouseEvent.InitMouseEvent");
 
     /// <summary>Overload of <c>initMouseEvent</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void InitMouseEvent(string typeArg) => InitMouseEvent(typeArg, false, false, null, (int)0, (int)0, (int)0, (int)0, (int)0, false, false, false, false, (short)0, null);
@@ -151,10 +136,6 @@ public partial class MouseEvent : UIEvent
     }
 
     private partial void Construct(string type, MouseEventInit? eventInitDict);
-    private partial void Construct(string type, MouseEventInit? eventInitDict)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MouseEvent constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public MouseEvent(string type) : this(type, default(MouseEventInit?))

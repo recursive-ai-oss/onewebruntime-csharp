@@ -83,7 +83,7 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
 /// The layout of one document on OneRender's <see cref="InteractivePage"/>. Every query commits the document's pending edits and
 /// brings the page up to date first (CSSOM View §6 "update style and layout"); the page itself stays available for painting and input.
 /// </summary>
-public sealed class OneRenderLayoutProvider : ILayoutProvider
+public sealed class OneRenderLayoutProvider : ILayoutProvider, IInputLayout
 {
     private readonly InteractivePage _page;
     private readonly MediaEnvironment? _media;
@@ -404,6 +404,63 @@ public sealed class OneRenderLayoutProvider : ILayoutProvider
     {
         Sync();
         return _page.MutableCaretPositionFromPoint(x, y, out node, out offset);
+    }
+
+    // ---- focus and text editing: the page keeps the caret, selection and focus, so script goes through it ----
+
+    /// <inheritdoc/>
+    public void Focus(MutableNode element, bool preventScroll, bool? focusVisible)
+    {
+        Sync();
+        _page.Focus(element, preventScroll, focusVisible);
+        Touched();
+    }
+
+    /// <inheritdoc/>
+    public void Blur()
+    {
+        Sync();
+        _page.Blur();
+        Touched();
+    }
+
+    /// <inheritdoc/>
+    public string? GetTextValue(MutableNode control)
+    {
+        Sync();
+        Node n = _page.NodeOfEventNode(control);
+        return n.IsNull || !_page.GetSelection(n, out _, out _) ? null : _page.GetValue(n);
+    }
+
+    /// <inheritdoc/>
+    public void SetTextValue(MutableNode control, string value)
+    {
+        Sync();
+        Node n = _page.NodeOfEventNode(control);
+        if (!n.IsNull)
+        {
+            _page.SetValue(n, value);
+        }
+    }
+
+    /// <inheritdoc/>
+    public bool TryGetTextSelection(MutableNode control, out int start, out int end)
+    {
+        Sync();
+        Node n = _page.NodeOfEventNode(control);
+        start = end = 0;
+        return !n.IsNull && _page.GetSelection(n, out start, out end);
+    }
+
+    /// <inheritdoc/>
+    public void SetTextSelection(MutableNode control, int start, int end)
+    {
+        Sync();
+        Node n = _page.NodeOfEventNode(control);
+        if (!n.IsNull)
+        {
+            _page.SetSelection(n, start, end);
+        }
     }
 
     /// <inheritdoc/>

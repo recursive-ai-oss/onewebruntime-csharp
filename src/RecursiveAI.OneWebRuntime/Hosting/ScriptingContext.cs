@@ -63,7 +63,7 @@ public sealed partial class ScriptingContext
         Document = document;
         if (document is not null)
         {
-            Dom = new Dom.DomHost(document, host) { DocumentUrl = documentUrl };
+            Dom = new Dom.DomHost(document, host) { DocumentUrl = documentUrl, DefaultView = WindowObject };
             Dom.AttachLoop(Loop, () => _scriptDepth == 0);
         }
         Modules = new WebModuleLoader(host.Resolver, Loop, documentUrl);
@@ -361,6 +361,8 @@ public sealed partial class ScriptingContext
 
         Realm.Install(global::RecursiveAI.OneWebRuntime.Dom.DomBindings.Group);
         Realm.Install(HtmlBindings.Group);
+        // Layout queries (getBoundingClientRect, getClientRects, event offsets) hand script DOMRect objects.
+        Realm.Install(global::RecursiveAI.OneWebRuntime.Geometry.GeometryBindings.Group);
         Realm.EnterCall = _ => dom.MakeCurrent();
         Realm.HtmlConstructor = (realm, iface, newTarget) =>
             (dom.CustomElements ?? throw new InvalidOperationException("The document has no event loop."))

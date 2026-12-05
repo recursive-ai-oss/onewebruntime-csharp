@@ -334,6 +334,20 @@ public partial class Document : Node
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.HTMLAllCollection All { get; }
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.HTMLAllCollection All => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.All");
 
+    /// <summary>Raised for the <c>pointerlockchange</c> event (the IDL attribute <c>onpointerlockchange</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<Event>? Pointerlockchange
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "pointerlockchange", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "pointerlockchange", value);
+    }
+
+    /// <summary>Raised for the <c>pointerlockerror</c> event (the IDL attribute <c>onpointerlockerror</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<Event>? Pointerlockerror
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "pointerlockerror", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "pointerlockerror", value);
+    }
+
     /// <summary>The IDL attribute <c>timeline</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Animations.DocumentTimeline Timeline { get; }
     public virtual partial global::RecursiveAI.OneWebRuntime.Animations.DocumentTimeline Timeline => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Timeline");
@@ -350,6 +364,10 @@ public partial class Document : Node
 
     /// <summary>The IDL attribute <c>activeElement</c> (read-only).</summary>
     public virtual partial Element? ActiveElement { get; }
+
+    /// <summary>The IDL attribute <c>pointerLockElement</c> (read-only).</summary>
+    public virtual partial Element? PointerLockElement { get; }
+    public virtual partial Element? PointerLockElement => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.PointerLockElement");
 
     /// <summary>The IDL attribute <c>children</c> (read-only).</summary>
     public virtual partial HTMLCollection Children { get; }
@@ -1112,7 +1130,6 @@ public partial class Document : Node
 
     /// <summary>The IDL operation <c>createEvent</c>.</summary>
     public virtual partial Event CreateEvent(string @interface);
-    public virtual partial Event CreateEvent(string @interface) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.CreateEvent");
 
     /// <summary>The IDL operation <c>createRange</c>.</summary>
     public virtual partial Range CreateRange();
@@ -1267,6 +1284,10 @@ public partial class Document : Node
     /// <summary>The IDL operation <c>releaseEvents</c>.</summary>
     public virtual partial void ReleaseEvents();
     public virtual partial void ReleaseEvents() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.ReleaseEvents");
+
+    /// <summary>The IDL operation <c>exitPointerLock</c>.</summary>
+    public virtual partial void ExitPointerLock();
+    public virtual partial void ExitPointerLock() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.ExitPointerLock");
 
     /// <summary>The IDL operation <c>getSelection</c>.</summary>
     public virtual partial Selection? GetSelection();

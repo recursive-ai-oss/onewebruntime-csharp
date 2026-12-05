@@ -27,6 +27,7 @@ internal static class IDBVersionChangeEventJs
         created = iface;
         Binder.Attribute(realm, iface, "oldVersion", self => Out.Number(((IDBVersionChangeEvent)self.Target).OldVersion), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "newVersion", self => (((IDBVersionChangeEvent)self.Target).NewVersion is { } x1 ? Out.Number(x1) : JsValue.Null), null, JsExtendedAttributes.None);
+        global::RecursiveAI.OneWebRuntime.Dom.EventJs.InstallUnforgeable(realm, iface);
         return iface;
     }
 

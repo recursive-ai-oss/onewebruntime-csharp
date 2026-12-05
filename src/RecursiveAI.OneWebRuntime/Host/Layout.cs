@@ -280,3 +280,45 @@ public interface ILayoutProviderFactory
     /// <param name="documentUrl">The document's address, the base of its relative references.</param>
     ILayoutProvider Create(MutableDocument document, Uri documentUrl);
 }
+
+/// <summary>
+/// What a layout provider adds when the same renderer also owns the document's focus, caret and text editing: the document hands
+/// focus and the value of text controls to it, so keyboard and pointer input (which the renderer interprets) and script (which the DOM
+/// serves) see one state. A provider that does not implement it leaves focus and values to the DOM alone.
+/// </summary>
+/// <remarks>Threading: the event-loop thread only.</remarks>
+public interface IInputLayout
+{
+    /// <summary>
+    /// Moves focus as <c>element.focus(options)</c> does (HTML §6.6.4 focusing steps), firing <c>blur</c>, <c>focusout</c>, <c>focus</c> and
+    /// <c>focusin</c> in that order. Nothing happens for an element that is not focusable.
+    /// </summary>
+    /// <param name="element">The element.</param>
+    /// <param name="preventScroll">True to leave scroll positions alone.</param>
+    /// <param name="focusVisible">Forces <c>:focus-visible</c> on or off; null lets the heuristics decide.</param>
+    void Focus(MutableNode element, bool preventScroll, bool? focusVisible);
+
+    /// <summary>Takes focus away from the focused element (<c>blur()</c>).</summary>
+    void Blur();
+
+    /// <summary>The value of a text control as the editing state holds it now, or null when the element is not an editable text control.</summary>
+    /// <param name="control">An <c>input</c> or <c>textarea</c>.</param>
+    string? GetTextValue(MutableNode control);
+
+    /// <summary>Sets the value of a text control as a script does: no events, the caret goes to the end.</summary>
+    /// <param name="control">An <c>input</c> or <c>textarea</c>.</param>
+    /// <param name="value">The new value.</param>
+    void SetTextValue(MutableNode control, string value);
+
+    /// <summary>The selection of a text control in UTF-16 offsets; false when the element is not an editable text control.</summary>
+    /// <param name="control">An <c>input</c> or <c>textarea</c>.</param>
+    /// <param name="start">The smaller offset.</param>
+    /// <param name="end">The larger offset.</param>
+    bool TryGetTextSelection(MutableNode control, out int start, out int end);
+
+    /// <summary>Sets the selection of a text control (<c>setSelectionRange</c>).</summary>
+    /// <param name="control">An <c>input</c> or <c>textarea</c>.</param>
+    /// <param name="start">The smaller offset.</param>
+    /// <param name="end">The larger offset.</param>
+    void SetTextSelection(MutableNode control, int start, int end);
+}

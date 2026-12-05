@@ -29,23 +29,18 @@ public partial class WheelEvent : MouseEvent
 
     /// <summary>The IDL attribute <c>deltaX</c> (read-only).</summary>
     public virtual partial double DeltaX { get; }
-    public virtual partial double DeltaX => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WheelEvent.DeltaX");
 
     /// <summary>The IDL attribute <c>deltaY</c> (read-only).</summary>
     public virtual partial double DeltaY { get; }
-    public virtual partial double DeltaY => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WheelEvent.DeltaY");
 
     /// <summary>The IDL attribute <c>deltaZ</c> (read-only).</summary>
     public virtual partial double DeltaZ { get; }
-    public virtual partial double DeltaZ => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WheelEvent.DeltaZ");
 
     /// <summary>The IDL attribute <c>deltaMode</c> (read-only).</summary>
     public virtual partial uint DeltaMode { get; }
-    public virtual partial uint DeltaMode => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WheelEvent.DeltaMode");
 
     /// <summary>The IDL attribute <c>momentum</c> (read-only).</summary>
     public virtual partial bool Momentum { get; }
-    public virtual partial bool Momentum => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WheelEvent.Momentum");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public WheelEvent(string type, WheelEventInit? eventInitDict) : this()
@@ -54,10 +49,6 @@ public partial class WheelEvent : MouseEvent
     }
 
     private partial void Construct(string type, WheelEventInit? eventInitDict);
-    private partial void Construct(string type, WheelEventInit? eventInitDict)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WheelEvent constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public WheelEvent(string type) : this(type, default(WheelEventInit?))

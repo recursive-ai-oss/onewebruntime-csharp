@@ -28,6 +28,7 @@ internal static class ProgressEventJs
         Binder.Attribute(realm, iface, "lengthComputable", self => Out.Bool(((ProgressEvent)self.Target).LengthComputable), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "loaded", self => Out.Number(((ProgressEvent)self.Target).Loaded), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "total", self => Out.Number(((ProgressEvent)self.Target).Total), null, JsExtendedAttributes.None);
+        global::RecursiveAI.OneWebRuntime.Dom.EventJs.InstallUnforgeable(realm, iface);
         return iface;
     }
 

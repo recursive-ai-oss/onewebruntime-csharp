@@ -57,6 +57,15 @@ internal sealed partial class DomHost : IDisposable
     /// <summary>The activation behaviour shared by every invoker button of the document.</summary>
     internal Html.InvokerActivation Invokers { get; }
 
+    /// <summary>The window of the document, the <c>view</c> of the UI events the platform raises; null for a document without one.</summary>
+    internal Html.Window? DefaultView { get; set; }
+
+    /// <summary>Pointer capture targets of the document (Pointer Events §9).</summary>
+    internal Events.PointerCaptureState Captures { get; } = new();
+
+    /// <summary>Listens for trusted input at the window once a renderer exists; null before.</summary>
+    internal Events.InputBridge? InputBridge { get; set; }
+
     private LiveTracker? _tracker;
     private Cssom.StyleHost? _styles;
 

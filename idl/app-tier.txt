@@ -55,3 +55,7 @@ webcrypto-modern-algos.idl
 webcrypto-secure-curves.idl
 fetch.idl
 websockets.idl
+uievents.idl
+pointerevents.idl
+input-events.idl
+pointerlock.idl

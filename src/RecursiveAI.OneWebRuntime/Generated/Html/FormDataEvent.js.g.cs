@@ -26,6 +26,7 @@ internal static class FormDataEventJs
         });
         created = iface;
         Binder.Attribute(realm, iface, "formData", self => Out.Platform(realm, ((FormDataEvent)self.Target).FormData), null, JsExtendedAttributes.None);
+        global::RecursiveAI.OneWebRuntime.Dom.EventJs.InstallUnforgeable(realm, iface);
         return iface;
     }
 

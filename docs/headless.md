@@ -28,6 +28,7 @@ RgbaImage pixels = page.Capture();                              // OneRender.Ima
 | `RenderingUpdate()` | One "update the rendering" at the current time. |
 | `Resize(w, h)` | Changes the viewport; the next update fires `resize` and runs the observers. |
 | `RunOnLoop(...)` | Runs C# as a task on the page's loop (the way to touch the document or realm). |
+| `Input`, `Interact(steps)` | The `PageInput` driver (pointer, wheel, keys, text, composition) on the page clock, and a helper that runs it as a user-interaction task on the loop and then to quiet. See `input-events.md`. |
 | `Paint()`, `Capture()` | A display list, or pixels at the viewport and device pixel ratio. |
 | `Document`, `DomDocument`, `Script`, `Layout`, `View` | The mutable tree, the C# `Document`, the script environment (loop, realm, window), the layout provider and the live OneRender `InteractivePage` (input, hit testing). |
 | `Fonts`, `Console`, `UncaughtErrors`, `Clock` | `document.fonts` (see below), recorded console, errors that reached the global scope, the manual clock. |

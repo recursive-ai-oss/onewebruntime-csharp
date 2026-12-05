@@ -1,0 +1,21 @@
+{
+  "name": "input-events",
+  "page": "index.html",
+  "viewport": { "width": 400, "height": 260, "dpr": 1 },
+  "steps": [
+    { "op": "click", "target": "#btn" },
+    { "op": "snapshot", "label": "click on a button", "observe": { "events": true } },
+    { "op": "click", "target": "#box", "count": 2 },
+    { "op": "snapshot", "label": "double click", "observe": { "events": true } },
+    { "op": "click", "target": "#box", "button": "right" },
+    { "op": "snapshot", "label": "context menu", "observe": { "events": true } },
+    { "op": "wheel", "target": "#box", "dx": 0, "dy": 100 },
+    { "op": "snapshot", "label": "wheel", "observe": { "events": true } },
+    { "op": "click", "target": "#inp" },
+    { "op": "type", "text": "ab" },
+    { "op": "key", "key": "Backspace" },
+    { "op": "key", "key": "A", "modifiers": ["shift"] },
+    { "op": "key", "key": "Tab" },
+    { "op": "snapshot", "label": "typing", "observe": { "events": true } }
+  ]
+}

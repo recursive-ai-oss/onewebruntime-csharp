@@ -94,4 +94,18 @@ internal static class LocationJs
                 throw Binder.TooFew("Location.Reload", "Reload()", 0, n);
         }
     }
+
+    internal static void InstallUnforgeable(WebRealm realm, JsInterface iface)
+    {
+        Binder.Attribute(realm, iface, "href", self => Out.Str(((Location)self.Target).Href), (self, value) => ((Location)self.Target).Href = Conv.UsvString(new Arg(realm, "Location.Href", "Href { set; }", "href"), value), JsExtendedAttributes.Unforgeable);
+        Binder.Attribute(realm, iface, "origin", self => Out.Str(((Location)self.Target).Origin), null, JsExtendedAttributes.Unforgeable);
+        Binder.Attribute(realm, iface, "protocol", self => Out.Str(((Location)self.Target).Protocol), (self, value) => ((Location)self.Target).Protocol = Conv.UsvString(new Arg(realm, "Location.Protocol", "Protocol { set; }", "protocol"), value), JsExtendedAttributes.Unforgeable);
+        Binder.Attribute(realm, iface, "host", self => Out.Str(((Location)self.Target).Host), (self, value) => ((Location)self.Target).Host = Conv.UsvString(new Arg(realm, "Location.Host", "Host { set; }", "host"), value), JsExtendedAttributes.Unforgeable);
+        Binder.Attribute(realm, iface, "hostname", self => Out.Str(((Location)self.Target).Hostname), (self, value) => ((Location)self.Target).Hostname = Conv.UsvString(new Arg(realm, "Location.Hostname", "Hostname { set; }", "hostname"), value), JsExtendedAttributes.Unforgeable);
+        Binder.Attribute(realm, iface, "port", self => Out.Str(((Location)self.Target).Port), (self, value) => ((Location)self.Target).Port = Conv.UsvString(new Arg(realm, "Location.Port", "Port { set; }", "port"), value), JsExtendedAttributes.Unforgeable);
+        Binder.Attribute(realm, iface, "pathname", self => Out.Str(((Location)self.Target).Pathname), (self, value) => ((Location)self.Target).Pathname = Conv.UsvString(new Arg(realm, "Location.Pathname", "Pathname { set; }", "pathname"), value), JsExtendedAttributes.Unforgeable);
+        Binder.Attribute(realm, iface, "search", self => Out.Str(((Location)self.Target).Search), (self, value) => ((Location)self.Target).Search = Conv.UsvString(new Arg(realm, "Location.Search", "Search { set; }", "search"), value), JsExtendedAttributes.Unforgeable);
+        Binder.Attribute(realm, iface, "hash", self => Out.Str(((Location)self.Target).Hash), (self, value) => ((Location)self.Target).Hash = Conv.UsvString(new Arg(realm, "Location.Hash", "Hash { set; }", "hash"), value), JsExtendedAttributes.Unforgeable);
+        Binder.Attribute(realm, iface, "ancestorOrigins", self => Out.Platform(realm, ((Location)self.Target).AncestorOrigins), null, JsExtendedAttributes.Unforgeable);
+    }
 }
