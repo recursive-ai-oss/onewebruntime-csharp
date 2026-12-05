@@ -78,9 +78,9 @@ public sealed class JsComponentsTests
         app.Card.AppendChild(title);
         app.Await(JsComponentsApp.Updated(app.Card));
         Assert.Equal("From C#", ((RecursiveAI.OneWebRuntime.Html.HTMLSlotElement)app.Card.ShadowRoot!.QuerySelector("slot[name=title]")!).AssignedNodes()[0].TextContent);
-        Assert.Equal(2, app.Card.Children.Length);
+        Assert.Equal(2u, app.Card.Children.Length);
         app.Tabs.RemoveChild(app.Tabs.QuerySelector("#tab-three")!);
-        Assert.Equal(2, app.Tabs.QuerySelectorAll("[role=tab]").Length);
+        Assert.Equal(2u, app.Tabs.QuerySelectorAll("[role=tab]").Length);
     }
 
     [Fact]
