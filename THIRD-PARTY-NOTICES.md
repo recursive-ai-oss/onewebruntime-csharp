@@ -69,5 +69,5 @@ The sample's `lit` declarations and its `owr-sample-counter` package are written
 `tools/Oracle/fetch/` downloads these into a local cache for test runs. None is committed, packed or redistributed.
 
 - **Chrome for Testing and chromedriver**, pinned by version and SHA-256 in `fetch-chrome.sh`, run as black boxes (the Chrome licence terms and the third-party notices shipped with the download apply).
-- **web-platform-tests**, at the revision pinned in `fetch-wpt.sh`, under the 3-Clause BSD License (`LICENSE.md` in the checkout; Copyright web-platform-tests contributors). Test files run on the engine; none is copied into this repository.
+- **web-platform-tests**, at the revision pinned in `fetch-wpt.sh`, under the 3-Clause BSD License (`LICENSE.md` in the checkout; Copyright web-platform-tests contributors). Test files run on the engine; none is copied into this repository except the four unmodified harness files in `testdata/wpt-resources/` (testharness.js, testharnessreport.js, testdriver.js, testdriver-actions.js, with their `LICENSE.md`), which the headless host's tests run.
 - **Fonts** listed with URLs and SHA-256 in `fonts.tsv`: Liberation 2.1.5 (SIL Open Font License 1.1), Carlito and Caladea (SIL Open Font License 1.1), Noto Sans Symbols 2 (SIL Open Font License 1.1). Used only so Chrome lays text out with the same fonts as our renderer.

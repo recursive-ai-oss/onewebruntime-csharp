@@ -239,6 +239,10 @@ public sealed class HeadlessPage : IDisposable
                 Drain(() => ready);
                 OnLoop(scripts.ExecutePendingParsingBlockingScript);
             }
+            if (AfterScript is { } after)
+            {
+                OnLoop(after);
+            }
         }
         WebDocument doc = context.DocumentObject!;
         OnLoop(() => doc.UpdateReadiness(DocumentReadyState.Interactive));
@@ -255,6 +259,10 @@ public sealed class HeadlessPage : IDisposable
         _loaded = true;
         _frameOwed = true;
     }
+
+    // Called on the loop after each script element of the document has run, in tree order: where the test harness support learns that
+    // testharness.js has defined its API, before the next script (the test) starts.
+    internal Action? AfterScript { get; set; }
 
     private static void CollectScripts(MutableNode node, List<MutableNode> into)
     {
@@ -311,13 +319,15 @@ public sealed class HeadlessPage : IDisposable
     }
 
     /// <summary>
-    /// Runs until the root element has no <c>reftest-wait</c> class, then through one more rendering update, as the reftest convention
-    /// asks; the page is then ready to <see cref="Capture"/>. A page that never had the class gets the one rendering update only.
+    /// Runs until the root element has no <c>reftest-wait</c> class and <c>document.fonts.ready</c> has completed, then through one more
+    /// rendering update, as the reftest convention asks; the page is then ready to <see cref="Capture"/>. A page that never had the class
+    /// gets the font wait and the one rendering update only.
     /// </summary>
     /// <param name="maxVirtualMilliseconds">The most virtual time the run may pass; default 30 seconds.</param>
     public RunResult RunUntilReftestReady(double maxVirtualMilliseconds = 30_000)
     {
-        RunResult result = Run(() => !ReftestWaiting, maxVirtualMilliseconds);
+        // TODO: fonts.Status follows the first rendering update after load until per-face loading state is reported for this page.
+        RunResult result = Run(() => !ReftestWaiting && _fonts.Status == FontFaceSetStatus.Loaded, maxVirtualMilliseconds);
         if (result.Reason is StopReason.Condition or StopReason.Idle && !ReftestWaiting)
         {
             RenderingUpdate();
