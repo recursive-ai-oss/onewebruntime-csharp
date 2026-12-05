@@ -6,6 +6,8 @@
     <IsAotCompatible>false</IsAotCompatible>
     <IsTrimmable>false</IsTrimmable>
     <DevelopmentDependency>true</DevelopmentDependency>
+    <!-- The task loads OneEcma from its own folder, so the library is copied beside it. -->
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <!-- The dll ships under analyzers/ or tasks/, so there is no lib/ for a symbol package to describe. -->
     <IncludeSymbols>false</IncludeSymbols>
@@ -21,7 +23,14 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Ships next to the task: its parser reads the JavaScript the build converts. -->
+    <PackageReference Include="RecursiveAI.OneEcma" PrivateAssets="all" />
+    <InternalsVisibleTo Include="OneWebRuntime.Build.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Include="$(TargetPath)" Pack="true" PackagePath="tasks/net10.0" Visible="false" />
+    <None Include="$(TargetDir)RecursiveAI.OneEcma.dll" Pack="true" PackagePath="tasks/net10.0" Visible="false" />
     <None Include="build/**" Pack="true" PackagePath="build" />
   </ItemGroup>
 
