@@ -46,7 +46,7 @@ By subtests, from each run's first failure message.
 
 **html/webappapis/dynamic-markup-insertion:** iframes and `document.open` of other documents (the 142 "other" are timeouts), `setHTMLUnsafe`/`parseHTMLUnsafe` (not implemented), `Document.open` doctype and quirks tests.
 
-**html/semantics/scripting-1:** `template-for` (1 of 47 files pass: the feature is not implemented), `<template>` parsing tests that read `iframe` documents, and test files that need navigation.
+**html/semantics/scripting-1:** `template-for` (6 of 47 files pass: the feature is not implemented), `<template>` parsing tests that read `iframe` documents, and test files that need navigation.
 
 ## Run next
 
