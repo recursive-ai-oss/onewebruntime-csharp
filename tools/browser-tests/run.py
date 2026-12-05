@@ -58,15 +58,17 @@ def stage_site(app, assets, out):
     if os.path.isdir(site):
         shutil.rmtree(site)
     shutil.copytree(app, site)
-    safe_extract(assets, site)
-    with open(os.path.join(site, "_npm", "importmap.json"), encoding="utf-8") as f:
-        importmap = f.read()
-    index = os.path.join(site, "index.html")
-    with open(index, encoding="utf-8") as f:
-        html = f.read()
-    html = html.replace("<!--IMPORTMAP-->", '<script type="importmap">' + importmap + "</script>")
-    with open(index, "w", encoding="utf-8") as f:
-        f.write(html)
+    if assets and not os.path.exists(os.path.join(site, "_npm", "importmap.json")):
+        # An app that does not serve _npm/ itself: unpack the archive and put the import map into the page.
+        safe_extract(assets, site)
+        with open(os.path.join(site, "_npm", "importmap.json"), encoding="utf-8") as f:
+            importmap = f.read()
+        index = os.path.join(site, "index.html")
+        with open(index, encoding="utf-8") as f:
+            html = f.read()
+        html = html.replace("<!--IMPORTMAP-->", '<script type="importmap">' + importmap + "</script>")
+        with open(index, "w", encoding="utf-8") as f:
+            f.write(html)
     return site
 
 
@@ -101,7 +103,7 @@ class Driver:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--app", required=True)
-    ap.add_argument("--assets", required=True)
+    ap.add_argument("--assets", help="assets.zip of the npm step, for an app that does not serve its own _npm/ folder")
     ap.add_argument("--chrome")
     ap.add_argument("--driver")
     ap.add_argument("--fetched", help="the line tools/Oracle/fetch/fetch-chrome.sh prints: <chrome> <chromedriver>")

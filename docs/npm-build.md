@@ -228,3 +228,7 @@ dotnet build tests/NpmSample
 ```
 
 The tests with the registry (`CorpusTests`) run when `OWR_NPM_LIVE` is set.
+
+## Serving the modules from a web app
+
+In a `Microsoft.NET.Sdk.WebAssembly` app, mark the reference of the library that holds the `<JsPackage>` items: `<ProjectReference Include="../Elements/Elements.csproj" OwrNpmAssets="true" />`. The target `OwrWebAssets` unpacks that library's `assets.zip` (`ExtractWebAssets`: absolute paths, backslashes, `..` segments and more than 200,000 entries or 1 GiB are errors) under `obj/.../owr-web/` and defines every file as a static web asset at its archive path (`_npm/...`), plus `_npm/importmap.js`. Load it before the first module script: `<script src="./_npm/importmap.js"></script>`. One library per app.

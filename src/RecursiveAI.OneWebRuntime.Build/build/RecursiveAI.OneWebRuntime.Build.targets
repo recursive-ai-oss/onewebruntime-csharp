@@ -7,7 +7,7 @@
 
   <UsingTask TaskName="RecursiveAI.OneWebRuntime.Build.Tasks.CompileSvelte" AssemblyFile="$(OwrBuildTasksAssembly)" />
 
-  <UsingTask TaskName="RecursiveAI.OneWebRuntime.Build.Tasks.CompileSvelte" AssemblyFile="$(OwrBuildTasksAssembly)" />
+  <UsingTask TaskName="RecursiveAI.OneWebRuntime.Build.Tasks.ExtractWebAssets" AssemblyFile="$(OwrBuildTasksAssembly)" />
 
   <!-- IntermediateOutputPath is only known once the SDK targets have run. -->
   <Target Name="_OwrSetPaths">
@@ -78,5 +78,44 @@
       <JsPackageIndex Include="$(_OwrSvelteIndex)" Condition="'$(_OwrSvelteIndex)' != ''" />
       <JsPackageDeclaration Include="$(_OwrSvelteDeclaration)" Condition="'$(_OwrSvelteDeclaration)' != ''" />
     </ItemGroup>
+  </Target>
+
+  <!-- The npm archive of this project, for an app that serves it as static files (see OwrWebAssets). -->
+  <Target Name="OwrGetNpmArchive" DependsOnTargets="_OwrRunNpm" Returns="@(OwrNpmArchiveOutput)">
+    <ItemGroup>
+      <OwrNpmArchiveOutput Include="$(OwrNpmOutputDirectory)assets.zip" />
+    </ItemGroup>
+  </Target>
+
+  <!-- In a web app (Microsoft.NET.Sdk.WebAssembly): mark the ProjectReference of the library that holds the <JsPackage> items with OwrNpmAssets="true" and the
+       modules the npm step converted are served as static web assets under the base path (_npm/...), in dotnet run, dotnet watch and the published site, with
+       _npm/importmap.js, a classic script the page loads before its first module script to insert the import map. They are defined as assets with their own
+       content root, not as Content items in wwwroot, which the development server answers with empty bodies. -->
+  <Target Name="OwrWebAssets" AfterTargets="ResolveProjectStaticWebAssets" Condition="'@(ProjectReference->WithMetadataValue('OwrNpmAssets', 'true'))' != ''">
+    <MSBuild Projects="@(ProjectReference->WithMetadataValue('OwrNpmAssets', 'true'))" Targets="OwrGetNpmArchive">
+      <Output TaskParameter="TargetOutputs" ItemName="_OwrNpmArchive" />
+    </MSBuild>
+    <PropertyGroup>
+      <_OwrWebRoot>$([System.IO.Path]::GetFullPath('$(IntermediateOutputPath)owr-web/', '$(MSBuildProjectDirectory)'))</_OwrWebRoot>
+    </PropertyGroup>
+    <ExtractWebAssets ArchivePath="%(_OwrNpmArchive.FullPath)" OutputDirectory="$(_OwrWebRoot)">
+      <Output TaskParameter="Files" ItemName="_OwrWebCandidate" />
+    </ExtractWebAssets>
+    <ItemGroup>
+      <_OwrWebCandidate Update="@(_OwrWebCandidate)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+    <DefineStaticWebAssets CandidateAssets="@(_OwrWebCandidate)"
+                           FingerprintCandidates="false"
+                           RelativePathPattern="**"
+                           SourceType="Discovered"
+                           SourceId="$(MSBuildProjectName)"
+                           ContentRoot="$(_OwrWebRoot)"
+                           BasePath="$(StaticWebAssetBasePath)">
+      <Output TaskParameter="Assets" ItemName="StaticWebAsset" />
+      <Output TaskParameter="Assets" ItemName="_OwrWebAsset" />
+    </DefineStaticWebAssets>
+    <DefineStaticWebAssetEndpoints CandidateAssets="@(_OwrWebAsset)" ContentTypeMappings="@(StaticWebAssetContentTypeMapping)">
+      <Output TaskParameter="Endpoints" ItemName="StaticWebAssetEndpoint" />
+    </DefineStaticWebAssetEndpoints>
   </Target>
 </Project>

@@ -2,11 +2,16 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <link rel="icon" href="data:,">
   <title>OneWebRuntime browser tests</title>
-  <!--IMPORTMAP-->
-  <script type="module" src="./main.js"></script>
+  <!-- The npm modules' import map, written into the page before any module script runs. -->
+  <script src="./_npm/importmap.js"></script>
 </head>
 <body>
   <div id="root"></div>
+  <script type="module">
+    import { boot } from './oneui-browser.js';
+    await boot();
+  </script>
 </body>
 </html>

@@ -8,6 +8,8 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" />
+    <!-- Test only: the task under test needs the build engine types. -->
+    <PackageReference Include="Microsoft.Build.Utilities.Core" />
     <PackageReference Include="RecursiveAI.OneEcma" />
   </ItemGroup>
   <ItemGroup>
