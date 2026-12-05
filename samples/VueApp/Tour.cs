@@ -18,6 +18,13 @@ public static class Tour
             string line = step + ": " + app.Facts()!.ToJsonString();
             seen.Add(line);
             sink?.Invoke(line);
+            // The steps the Chrome trace takes pixel snapshots at.
+            string? file = step switch { "mounted" => "mounted", "submitted" => "form", "suspense resolved" => "suspense", "order" => "final", _ => null };
+            if (captureDirectory is not null && file is not null)
+            {
+                Directory.CreateDirectory(captureDirectory);
+                app.Capture().SavePng(Path.Combine(captureDirectory, file + ".png"));
+            }
         }
         Document doc = app.Web.Document;
         Element El(string selector) => doc.QuerySelector(selector) ?? throw new InvalidOperationException("No element matches " + selector);

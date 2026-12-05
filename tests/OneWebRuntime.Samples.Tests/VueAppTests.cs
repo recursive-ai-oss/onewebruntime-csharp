@@ -119,4 +119,14 @@ public sealed class VueAppTests
         Assert.DoesNotContain(prod.Log, l => l.Contains("Vue warn", StringComparison.Ordinal) || l.Contains("development build", StringComparison.Ordinal));
         Assert.Equal("Vue 3.5.47", prod.Facts()!["heading"]!.GetValue<string>());
     }
+
+    [Fact]
+    public void The_bundler_build_runs_with_its_environment_flags_folded_at_build_time()
+    {
+        // Vue's esm-bundler build reads process.env.NODE_ENV and feature flags the way an app built with a bundler would; the npm step folds them.
+        using var app = Start();
+        app.Web.RunScript("import('vue/dist/vue.runtime.esm-bundler.js').then(V => { const el = document.createElement('div'); el.id = 'bundled'; document.getElementById('csharp-root').appendChild(el); V.createApp({ render: () => V.h('p', { id: 'bundled-text' }, 'bundled ' + (V.version)) }).mount(el); window.__bundled = true; })", "bundled.js");
+        app.Pump(() => app.Web.Document.GetElementById("bundled-text") is not null);
+        Assert.Equal("bundled 3.5.47", app.Web.Document.GetElementById("bundled-text")!.TextContent);
+    }
 }

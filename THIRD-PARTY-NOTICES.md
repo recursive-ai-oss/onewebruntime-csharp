@@ -71,6 +71,12 @@ The sample (`samples/JsComponents`) names these in `<JsPackage>` items; the buil
 - [`lit`](https://lit.dev) 3.3.3 with `lit-html`, `@lit/reactive-element` and `@lit-labs/ssr-dom-shim`: BSD-3-Clause, Copyright (c) 2017 Google LLC.
 - [`@github/tab-container-element`](https://github.com/github/tab-container-element) 4.9.0: MIT, Copyright (c) 2018-2020 GitHub, Inc.
 
+## npm packages the VueApp sample resolves at build time (not vendored)
+
+The sample (`samples/VueApp`) names `vue` 3.5.47 in a `<JsPackage>` item; the build step downloads it and its dependencies (`@vue/runtime-dom`, `@vue/runtime-core`, `@vue/reactivity`, `@vue/shared`, `@vue/compiler-dom`, `@vue/compiler-core`, `@vue/compiler-sfc`, `@vue/server-renderer`) from the npm registry and embeds them in the sample app only. Not part of a shipped library package.
+
+- [`vue`](https://vuejs.org) and the `@vue/*` packages: MIT, Copyright (c) 2018-present, Yuxi (Evan) You and Vue contributors.
+
 ## Test tooling fetched at run time (not vendored)
 
 `tools/Oracle/fetch/` downloads these into a local cache for test runs. None is committed, packed or redistributed.

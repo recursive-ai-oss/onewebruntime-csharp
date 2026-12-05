@@ -4,23 +4,19 @@ using VueApp;
 //
 //   VueApp                          the window
 //   VueApp --headless --tour        no window system: mount Vue, drive the page and print what happened
-//   VueApp --headless --capture <dir>   the same, writing PNGs of the window before and after the tour
+//   VueApp --headless --capture <dir>   the same, writing PNGs of the window at the steps the Chrome trace snapshots
+//   --production                      Vue's production build instead of the development build
 bool headless = args.Contains("--headless");
 string? capture = args.SkipWhile(a => a != "--capture").Skip(1).FirstOrDefault();
 
-using var app = VueAppHost.Start(headless);
+using var app = VueAppHost.Start(headless, args.Contains("--production"));
 app.Mount();
 
 if (headless || capture is not null)
 {
-    if (capture is not null)
-    {
-        Directory.CreateDirectory(capture);
-        app.Capture().SavePng(Path.Combine(capture, "1-mounted.png"));
-    }
     try
     {
-        Tour.Run(app, Console.WriteLine);
+        Tour.Run(app, Console.WriteLine, capture);
     }
     finally
     {
@@ -28,10 +24,6 @@ if (headless || capture is not null)
         {
             Console.Error.WriteLine("page: " + entry);
         }
-    }
-    if (capture is not null)
-    {
-        app.Capture().SavePng(Path.Combine(capture, "2-after-tour.png"));
     }
     return 0;
 }

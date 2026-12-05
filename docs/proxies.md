@@ -75,6 +75,10 @@ For each element of the manifest with a tag name (and, for a package without a m
 
 A static partial class per package (named by `ProxyFacade`) holds one member per export: functions become static methods (overloads stay overloads), `const` values become static properties read on use, namespaces become nested static classes, `export default` keeps its name. A function and a namespace of one name merge, with the namespace renamed `<Name>Members` on a clash.
 
+A constant whose type is a function (`declare const createApp: CreateAppFunction<Element>` with `type CreateAppFunction<H> = (root: Component, props?: Data | null) => App<H>`, a function type literal, or an interface with only call signatures) is a function of the module: one static method of the facade per signature, named after the export, with the alias's type arguments bound. A script function cannot be read back as a delegate, so a delegate-typed property would fail on first use.
+
+`JsRecord.ToProperties()` returns the properties set in C# as the dictionary of script values a `Record<string, unknown>` parameter maps to, so a typed options class can be passed where a call takes a bag of properties.
+
 ### Runtime surface
 
 The generated code calls only these types, in `RecursiveAI.OneWebRuntime.Proxies` (package `RecursiveAI.OneWebRuntime`) plus `RecursiveAI.OneWebRuntime.Union<…>`, `RecursiveAI.OneEcma.JsValue`, and the generated platform types it names:

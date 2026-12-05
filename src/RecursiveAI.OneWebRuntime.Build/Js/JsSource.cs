@@ -131,14 +131,14 @@ internal static class EnvFolder
                 edits.Replace(i.Start, i.End, b ? src[i.Consequent.Start..i.Consequent.End] : i.Alternate is null ? ";" : src[i.Alternate.Start..i.Alternate.End]);
                 return false;
             case ConditionalExpression c when TryBool(c.Test, env) is bool b:
-                Node branch = b ? c.Consequent : c.Alternate;
-                edits.Replace(c.Start, c.End, "(" + src[branch.Start..branch.End] + ")");
+                Expression branch = b ? c.Consequent : c.Alternate;
+                edits.Replace(c.Start, EndOf(c, src), "(" + src[branch.Start..EndOf(branch, src)] + ")");
                 return false;
             case LogicalExpression { Operator: LogicalOp.And } l when TryBool(l.Left, env) is bool b:
-                edits.Replace(l.Start, l.End, b ? "(" + src[l.Right.Start..l.Right.End] + ")" : "false");
+                edits.Replace(l.Start, EndOf(l, src), b ? "(" + src[l.Right.Start..EndOf(l.Right, src)] + ")" : "false");
                 return false;
             case LogicalExpression { Operator: LogicalOp.Or } l when TryBool(l.Left, env) is bool b:
-                edits.Replace(l.Start, l.End, b ? "true" : "(" + src[l.Right.Start..l.Right.End] + ")");
+                edits.Replace(l.Start, EndOf(l, src), b ? "true" : "(" + src[l.Right.Start..EndOf(l.Right, src)] + ")");
                 return false;
             case MemberExpression m when IsEnvMember(m):
                 edits.Replace(m.Start, m.End, "\"" + env + "\"");
@@ -147,6 +147,54 @@ internal static class EnvFolder
                 return true;
         }
     }
+
+    /// <summary>
+    /// Where an expression really ends. The parser's range of a node stops before the parenthesis that closes a parenthesized operand at its right edge
+    /// (<c>a &amp;&amp; (b)</c> ends at <c>b</c>), so a rewrite that replaces or copies the range must take those parentheses too.
+    /// </summary>
+    private static int EndOf(Node n, string src)
+    {
+        int closing = 0;
+        Node? cur = n;
+        while (RightOperand(cur) is { } child)
+        {
+            if (child.IsParenthesized)
+            {
+                closing++;
+            }
+
+            cur = child;
+        }
+
+        int end = n.End;
+        while (closing > 0)
+        {
+            int at = end;
+            while (at < src.Length && char.IsWhiteSpace(src[at]))
+            {
+                at++;
+            }
+
+            if (at >= src.Length || src[at] != ')')
+            {
+                break;
+            }
+
+            end = at + 1;
+            closing--;
+        }
+
+        return end;
+    }
+
+    private static Expression? RightOperand(Node? n) => n switch
+    {
+        UnaryExpression u => u.Argument,
+        BinaryExpression b => b.Right,
+        LogicalExpression l => l.Right,
+        ConditionalExpression c => c.Alternate,
+        _ => null,
+    };
 
     internal static bool IsEnvMember(Node n) =>
         n is MemberExpression { Computed: false, Property: Identifier { Name: "NODE_ENV" }, Object: MemberExpression { Computed: false, Property: Identifier { Name: "env" }, Object: Identifier { Name: "process" } } };
