@@ -36,8 +36,6 @@
     <Project Path="samples/ChartApp/ChartApp.csproj" />
     <Project Path="samples/UtilitiesApp.Elements/UtilitiesApp.Elements.csproj" />
     <Project Path="samples/UtilitiesApp/UtilitiesApp.csproj" />
-    <Project Path="samples/UtilitiesApp.Elements/UtilitiesApp.Elements.csproj" />
-    <Project Path="samples/UtilitiesApp/UtilitiesApp.csproj" />
     <Project Path="samples/ReactApp.Elements/ReactApp.Elements.csproj" />
     <Project Path="samples/ReactApp/ReactApp.csproj" />
     <Project Path="samples/SolidApp.Elements/SolidApp.Elements.csproj" />
