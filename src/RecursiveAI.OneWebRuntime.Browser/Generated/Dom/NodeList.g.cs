@@ -32,7 +32,7 @@ public partial class NodeList : RecursiveAI.OneWebRuntime.PlatformObject, System
 
     /// <summary>Returns an enumerator over the values (the IDL value iterator).</summary>
     public virtual partial System.Collections.Generic.IEnumerator<Node> GetEnumerator();
-    public virtual partial System.Collections.Generic.IEnumerator<Node> GetEnumerator() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NodeList.GetEnumerator");
+    public virtual partial System.Collections.Generic.IEnumerator<Node> GetEnumerator() => global::RecursiveAI.OneWebRuntime.Js.EnumerateObjects<Node>(this);
 
     System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
 

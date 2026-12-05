@@ -71,7 +71,12 @@ internal static class Callbacks
         try
         {
             object? result = s_table[id](Interop.ToAnyArray(arguments));
-            return result is Task task ? Reject(task) : result;
+            return result switch
+            {
+                null => null,
+                Task task => Reject(task),
+                _ => Js.Arg(result),
+            };
         }
         catch (Exception e) when (e is not JSException)
         {

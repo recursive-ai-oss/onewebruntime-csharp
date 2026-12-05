@@ -133,6 +133,11 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, fmt, *args):
         pass
 
+    def end_headers(self):
+        # The same URL (/_npm/importmap.js, /app/main.js) is a different file for each corpus entry; the browser must not reuse one entry's.
+        self.send_header("Cache-Control", "no-store")
+        super().end_headers()
+
     def translate_path(self, path):
         clean = urllib.parse.urlsplit(path).path
         for prefix, directory in self.overrides.items():

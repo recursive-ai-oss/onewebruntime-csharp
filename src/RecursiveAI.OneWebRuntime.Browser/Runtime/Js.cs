@@ -369,6 +369,26 @@ internal static class Js
         }
     }
 
+    /// <summary>The values of the page object's iterator (Web IDL 3.7.10), read at the call.</summary>
+    internal static IEnumerator<string> EnumerateStrings(PlatformObject self) => ((IEnumerable<string>)Interop.IterateStrings(H(self))).GetEnumerator();
+
+    /// <summary>The platform objects of the page object's iterator, read at the call.</summary>
+    internal static IEnumerator<T> EnumerateObjects<T>(PlatformObject self)
+        where T : PlatformObject => ToList<T>(Interop.IterateObjects(H(self))).GetEnumerator();
+
+    /// <summary>The key and value pairs of a pair iterator over strings, read at the call.</summary>
+    internal static IEnumerator<KeyValuePair<string, string>> EnumerateStringPairs(PlatformObject self)
+    {
+        string[] flat = Interop.IteratePairs(H(self));
+        var pairs = new List<KeyValuePair<string, string>>(flat.Length / 2);
+        for (int i = 0; i + 1 < flat.Length; i += 2)
+        {
+            pairs.Add(new(flat[i], flat[i + 1]));
+        }
+
+        return pairs.GetEnumerator();
+    }
+
     internal static Task<object?> InvokeAsync(PlatformObject self, string name, object?[] args) => InvokeAsync(H(self), name, args);
 
     internal static async Task<object?> InvokeAsync(JSObject target, string name, object?[] args)

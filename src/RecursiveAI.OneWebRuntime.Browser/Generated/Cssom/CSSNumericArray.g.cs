@@ -28,7 +28,7 @@ public partial class CSSNumericArray : RecursiveAI.OneWebRuntime.PlatformObject,
 
     /// <summary>Returns an enumerator over the values (the IDL value iterator).</summary>
     public virtual partial System.Collections.Generic.IEnumerator<CSSNumericValue> GetEnumerator();
-    public virtual partial System.Collections.Generic.IEnumerator<CSSNumericValue> GetEnumerator() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSNumericArray.GetEnumerator");
+    public virtual partial System.Collections.Generic.IEnumerator<CSSNumericValue> GetEnumerator() => global::RecursiveAI.OneWebRuntime.Js.EnumerateObjects<CSSNumericValue>(this);
 
     System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
 

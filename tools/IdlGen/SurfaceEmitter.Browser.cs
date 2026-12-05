@@ -178,6 +178,24 @@ internal sealed partial class SurfaceEmitter
         }
     }
 
+    // The enumerator of a value iterator over strings or interfaces: the page's own iterator, read into a list (Web IDL 3.7.10: the iterable's values in order).
+    private string? BrowserValueIterator(IdlType valueType)
+    {
+        var t = Classify(valueType);
+        return t.Kind switch
+        {
+            BKind.String when !t.Nullable => JsClass + ".EnumerateStrings(this)",
+            BKind.Obj when !t.Nullable => JsClass + ".EnumerateObjects<" + t.Cs + ">(this)",
+            _ => null,
+        };
+    }
+
+    // A pair iterator over strings (Headers, URLSearchParams): the page's entries as key and value pairs.
+    private string? BrowserPairIterator(IdlCollection col) =>
+        col.KeyType is not null && Classify(col.KeyType) is { Kind: BKind.String, Nullable: false } && Classify(col.ValueType) is { Kind: BKind.String, Nullable: false }
+            ? JsClass + ".EnumerateStringPairs(this)"
+            : null;
+
     private string? ArgsArray(IReadOnlyList<IdlArgument> args)
     {
         if (args.Count == 0)

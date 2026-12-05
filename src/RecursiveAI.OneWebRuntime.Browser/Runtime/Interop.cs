@@ -93,6 +93,18 @@ internal static partial class Interop
     [JSImport("addScript", Module)]
     internal static partial Task AddScript(string source, bool isModule, bool isUrl);
 
+    [JSImport("iterateStrings", Module)]
+    [return: JSMarshalAs<JSType.Array<JSType.String>>]
+    internal static partial string[] IterateStrings(JSObject target);
+
+    [JSImport("iterateObjects", Module)]
+    [return: JSMarshalAs<JSType.Array<JSType.Object>>]
+    internal static partial JSObject[] IterateObjects(JSObject target);
+
+    [JSImport("iteratePairs", Module)]
+    [return: JSMarshalAs<JSType.Array<JSType.String>>]
+    internal static partial string[] IteratePairs(JSObject target);
+
     [JSImport("bytesOf", Module)]
     [return: JSMarshalAs<JSType.Array<JSType.Number>>]
     internal static partial byte[] BytesOf(JSObject view);

@@ -91,7 +91,7 @@ public partial class DOMTokenList : RecursiveAI.OneWebRuntime.PlatformObject, Sy
 
     /// <summary>Returns an enumerator over the values (the IDL value iterator).</summary>
     public virtual partial System.Collections.Generic.IEnumerator<string> GetEnumerator();
-    public virtual partial System.Collections.Generic.IEnumerator<string> GetEnumerator() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMTokenList.GetEnumerator");
+    public virtual partial System.Collections.Generic.IEnumerator<string> GetEnumerator() => global::RecursiveAI.OneWebRuntime.Js.EnumerateStrings(this);
 
     System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
 

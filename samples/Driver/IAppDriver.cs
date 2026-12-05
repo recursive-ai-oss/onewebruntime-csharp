@@ -101,14 +101,31 @@ public sealed class ExpectationException(string message) : Exception(message);
 /// </summary>
 public static class Expect
 {
-    /// <summary>Fails unless the values are equal.</summary>
+    /// <summary>Fails unless the values are equal; two sequences (other than strings) are equal when their items are, in order.</summary>
     public static void Equal<T>(T expected, T actual)
     {
+        if (expected is System.Collections.IEnumerable e && actual is System.Collections.IEnumerable a && expected is not string)
+        {
+            var left = e.Cast<object?>().ToArray();
+            var right = a.Cast<object?>().ToArray();
+            if (left.Length != right.Length || !left.Zip(right).All(p => ItemsEqual(p.First, p.Second)))
+            {
+                throw new ExpectationException("expected [" + string.Join(", ", left) + "] but was [" + string.Join(", ", right) + "]");
+            }
+
+            return;
+        }
+
         if (!EqualityComparer<T>.Default.Equals(expected, actual))
         {
             throw new ExpectationException("expected <" + expected + "> but was <" + actual + ">");
         }
     }
+
+    private static bool ItemsEqual(object? x, object? y) =>
+        x is System.Collections.IEnumerable ex && y is System.Collections.IEnumerable ey && x is not string
+            ? ex.Cast<object?>().SequenceEqual(ey.Cast<object?>())
+            : Equals(x, y);
 
     /// <summary>Fails unless the numbers are equal within the tolerance.</summary>
     public static void Equal(double expected, double actual, double tolerance)

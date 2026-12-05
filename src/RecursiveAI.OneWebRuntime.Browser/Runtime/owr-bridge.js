@@ -51,30 +51,43 @@ const guardAsync = (f) => async (...a) => { try { return await f(...a); } catch 
 function trim(a) {
   let n = a.length;
   while (n > 0 && (a[n - 1] === null || a[n - 1] === undefined)) n--;
-  return n === a.length ? a : a.slice(0, n);
+  return openAll(n === a.length ? a : a.slice(0, n));
 }
 
 export function global(name) { return globalThis[name]; }
-export function arrayOf(items) { return items; }
+export function arrayOf(items) { return items.map((v) => (v instanceof FnBox ? v.f : v)); }
 export function newObject() { return {}; }
-function _construct(name, a) { return new globalThis[name](...trim(a)); }
-function _get(o, n) { return o[n]; }
-function _getStrings(o, n) { return Array.from(o[n]); }
-function _getObjects(o, n) { return Array.from(o[n]); }
-function _set(o, n, v) { o[n] = v; }
-function _invoke(o, n, a) { return o[n](...trim(a)); }
-function _invokeVoid(o, n, a) { o[n](...trim(a)); }
-function _invokeStrings(o, n, a) { return Array.from(o[n](...trim(a))); }
-function _invokeObjects(o, n, a) { return Array.from(o[n](...trim(a))); }
-async function _invokeAsync(o, n, a) { return await o[n](...trim(a)); }
-async function _invokeVoidAsync(o, n, a) { await o[n](...trim(a)); }
-export function constructWith(c, a) { return new c(...trim(a)); }
-export function isArray(v) { return Array.isArray(v); }
-export function toAnyArray(v) { return Array.from(v); }
-export function keys(o) { return Object.keys(o); }
-export async function callAsync(f, a) { return await f(...a); }
-export async function asTask(p) { return await p; }
-export function call(f, a) { return f(...a); }
+// The runtime cannot hand a script function to managed code as an untyped value (it refuses a JSObject proxy for a function), so a function that
+// crosses as a result travels in a box, one per function so its identity holds, and every call that takes a target or an argument opens the box.
+class FnBox { constructor(f) { this.f = f; } }
+const boxes = new WeakMap();
+const box = (v) => {
+  if (typeof v !== 'function') return v;
+  let b = boxes.get(v);
+  if (!b) { b = new FnBox(v); boxes.set(v, b); }
+  return b;
+};
+const open = (v) => (v instanceof FnBox ? v.f : v);
+const openAll = (a) => a.map(open);
+
+function _construct(name, a) { return box(new globalThis[name](...trim(a))); }
+function _get(o, n) { return box(open(o)[n]); }
+function _getStrings(o, n) { return Array.from(open(o)[n]); }
+function _getObjects(o, n) { return Array.from(open(o)[n]); }
+function _set(o, n, v) { open(o)[n] = open(v); }
+function _invoke(o, n, a) { const t = open(o); return box(t[n](...trim(a))); }
+function _invokeVoid(o, n, a) { const t = open(o); t[n](...trim(a)); }
+function _invokeStrings(o, n, a) { const t = open(o); return Array.from(t[n](...trim(a))); }
+function _invokeObjects(o, n, a) { const t = open(o); return Array.from(t[n](...trim(a))); }
+async function _invokeAsync(o, n, a) { const t = open(o); return box(await t[n](...trim(a))); }
+async function _invokeVoidAsync(o, n, a) { const t = open(o); await t[n](...trim(a)); }
+export function constructWith(c, a) { return new (open(c))(...trim(a)); }
+export function isArray(v) { return Array.isArray(open(v)); }
+export function toAnyArray(v) { return Array.from(open(v), box); }
+export function keys(o) { return Object.keys(open(o)); }
+export async function callAsync(f, a) { return box(await open(f)(...openAll(a))); }
+export async function asTask(p) { return box(await open(p)); }
+export function call(f, a) { return box(open(f)(...openAll(a))); }
 
 // A page function that calls back into C# with the id the C# side gave it. All its arguments cross, as one array, and the C# result comes back
 // as the function's result (a promise when C# returned a task).
@@ -114,6 +127,11 @@ export function addScript(source, isModule, isUrl) {
     }
   });
 }
+
+// The values of an object's iterator, and the flattened key and value pairs of a pair iterator (a copy, read once).
+export function iterateStrings(o) { return Array.from(o, String); }
+export function iterateObjects(o) { return Array.from(o); }
+export function iteratePairs(o) { const out = []; for (const [k, v] of o) { out.push(String(k), String(v)); } return out; }
 
 // The bytes a typed array, DataView or ArrayBuffer covers, as a plain array of numbers (a copy).
 export function bytesOf(v) {
