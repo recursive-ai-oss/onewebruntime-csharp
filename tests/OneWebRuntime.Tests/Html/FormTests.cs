@@ -230,6 +230,27 @@ public sealed class FormTests
     }
 
     [Fact]
+    public void Option_checked_follows_selectedness_set_by_script()
+    {
+        var (d, _, _) = HtmlFixture.Make("<select id=s><option id=a value=a>A<option id=b value=b selected>B<option id=c value=c>C</select><select id=m multiple><option id=m1>1<option id=m2>2</select>");
+        var s = d.Get<HTMLSelectElement>("s");
+        string Ids(string sel) { var l = d.QuerySelectorAll(sel); return string.Join(",", Enumerable.Range(0, (int)l.Length).Select(i => ((Element)l.Item((uint)i)!).Id)); }
+        string Checked() => Ids("#s option:checked");
+        Assert.Equal("b", Checked());
+        s.Value = "c";
+        Assert.Equal("c", Checked());
+        s.SelectedIndex = 0;
+        Assert.Equal("a", Checked());
+        d.Get<HTMLOptionElement>("b").Selected = true;
+        Assert.Equal("b", Checked());
+        d.Get<HTMLOptionElement>("m1").Selected = true;
+        d.Get<HTMLOptionElement>("m2").Selected = true;
+        Assert.Equal("m1,m2", Ids("#m option:checked"));
+        d.Get<HTMLOptionElement>("m1").Selected = false;
+        Assert.Equal("m2", Ids("#m option:checked"));
+    }
+
+    [Fact]
     public void Drop_down_select_selects_the_first_enabled_option()
     {
         var (d, _, _) = HtmlFixture.Make("<select id=s><option disabled>x<option>y</select>");
