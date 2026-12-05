@@ -180,6 +180,60 @@ public sealed class EncodingAndFilesTests
     }
 
     [Fact]
+    public void StructuredClone_at_the_depth_limit_fits_a_one_megabyte_stack()
+    {
+        // The serializer and deserializer walk containers with a work stack, so a graph at the limit must clone on a thread with
+        // the smallest stack a supported OS gives the main or a pool thread (1 MB on Windows).
+        Exception? failure = null;
+        int depthSeen = 0;
+        string? overLimit = null;
+        var thread = new System.Threading.Thread(() =>
+        {
+            try
+            {
+                object? Chain(int levels)
+                {
+                    object? node = null;
+                    for (int i = 0; i < levels; i++)
+                    {
+                        node = (i % 3) switch
+                        {
+                            0 => new List<object?> { node },
+                            1 => new Dictionary<string, object?> { ["k"] = node },
+                            _ => new Dictionary<object, object?> { ["m"] = node },
+                        };
+                    }
+
+                    return node;
+                }
+
+                object? copy = StructuredClone.Clone(Chain(StructuredSerializer.MaxDepth));
+                for (object? n = copy; n is not null; depthSeen++)
+                {
+                    n = n switch
+                    {
+                        List<object?> l => l[0],
+                        Dictionary<string, object?> d => d["k"],
+                        Dictionary<object, object?> m => m["m"],
+                        _ => throw new InvalidOperationException("unexpected " + n.GetType()),
+                    };
+                }
+
+                overLimit = Assert.Throws<RecursiveAI.OneWebRuntime.Dom.DomException>(() => StructuredClone.Clone(Chain(StructuredSerializer.MaxDepth + 1))).Name;
+            }
+            catch (Exception e)
+            {
+                failure = e;
+            }
+        }, 1024 * 1024);
+        thread.Start();
+        thread.Join();
+        Assert.Null(failure);
+        Assert.Equal(StructuredSerializer.MaxDepth, depthSeen);
+        Assert.Equal("DataCloneError", overLimit);
+    }
+
+    [Fact]
     public void StructuredClone_transfers_buffers_and_clones_blobs()
     {
         byte[] buffer = [9, 9, 9];
