@@ -344,16 +344,16 @@ public partial class MouseEvent
     private bool IsMoveType => Payload.Type is "pointermove" or "mousemove" or "pointerrawupdate";
 
     /// <summary>Implements <c>screenX</c>: the viewport position plus the window's place on the screen the host gives (CSSOM View §4).</summary>
-    public virtual partial int ScreenX => (int)Mouse.ScreenX;
+    public virtual partial double ScreenX => Mouse.ScreenX;
 
     /// <summary>Implements <c>screenY</c>.</summary>
-    public virtual partial int ScreenY => (int)Mouse.ScreenY;
+    public virtual partial double ScreenY => Mouse.ScreenY;
 
-    /// <summary>Implements <c>clientX</c>: the position in the viewport, whole CSS pixels (the pinned IDL says <c>long</c>).</summary>
-    public virtual partial int ClientX => (int)Mouse.ClientX;
+    /// <summary>Implements <c>clientX</c>: the position in the viewport in CSS pixels, fractions kept (<c>double</c>, as current browsers and the drafts have it).</summary>
+    public virtual partial double ClientX => Mouse.ClientX;
 
     /// <summary>Implements <c>clientY</c>.</summary>
-    public virtual partial int ClientY => (int)Mouse.ClientY;
+    public virtual partial double ClientY => Mouse.ClientY;
 
     /// <summary>Implements <c>layerX</c> (legacy): the same as the page coordinate.</summary>
     public virtual partial int LayerX => (int)PageX;
@@ -573,9 +573,46 @@ public partial class PointerEvent
     /// <summary>Implements <c>persistentDeviceId</c>: 0, the pointer has no stable device identity.</summary>
     public virtual partial int PersistentDeviceId => _persistentDeviceId;
 
-    /// <summary>Implements <c>getCoalescedEvents()</c>: for a trusted <c>pointermove</c> the event itself, otherwise the list given at construction.</summary>
+    private IReadOnlyList<PointerEvent>? _selfList;
+
+    /// <summary>
+    /// Implements <c>getCoalescedEvents()</c> (Pointer Events §9): for a trusted <c>pointermove</c> or <c>pointerrawupdate</c> a list of one event
+    /// that carries the same data (the host does not coalesce, so the event stands for itself) but is not itself dispatched: it does not
+    /// bubble, is not cancelable and has no coalesced events of its own. Otherwise the list given at construction.
+    /// </summary>
     public virtual partial IReadOnlyList<PointerEvent> GetCoalescedEvents() =>
-        Payload.IsTrusted && Payload.Type is "pointermove" or "pointerrawupdate" ? [this] : _coalesced;
+        Payload.IsTrusted && Payload.Type is "pointermove" or "pointerrawupdate" ? _selfList ??= [new CoalescedEvent(this)] : _coalesced;
+
+    // The one entry of a trusted move's coalesced list: the container's data, none of its dispatch state.
+    private sealed class CoalescedEvent : PointerEvent
+    {
+        private readonly PointerEvent _owner;
+
+        internal CoalescedEvent(PointerEvent owner)
+        {
+            _owner = owner;
+            Inner = owner.Inner;
+            Snapshot = owner.Snapshot;
+            if (owner.Host is { } host)
+            {
+                BindHost(host);
+            }
+        }
+
+        public override EventTarget? Target => _owner.Target;
+
+        public override EventTarget? SrcElement => _owner.Target;
+
+        public override EventTarget? CurrentTarget => null;
+
+        public override ushort EventPhase => 0;
+
+        public override bool Bubbles => false;
+
+        public override bool Cancelable => false;
+
+        public override IReadOnlyList<PointerEvent> GetCoalescedEvents() => [];
+    }
 
     /// <summary>Implements <c>getPredictedEvents()</c>: the list given at construction; the host predicts nothing.</summary>
     public virtual partial IReadOnlyList<PointerEvent> GetPredictedEvents() => _predicted;
