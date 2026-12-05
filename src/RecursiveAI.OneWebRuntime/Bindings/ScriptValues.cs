@@ -25,6 +25,7 @@ internal static class ScriptValues
           const D = Date, getTime = D.prototype.getTime, isArray = Array.isArray, isView = ArrayBuffer.isView, AB = ArrayBuffer;
           const hasOwn = Object.prototype.hasOwnProperty;
           const setValues = Set.prototype.values, setEntries = Set.prototype.entries, mapKeys = Map.prototype.keys, mapValues = Map.prototype.values, mapEntries = Map.prototype.entries;
+          const arrayValues = Array.prototype.values;
           const M = Map, S = Set, mapSet = M.prototype.set, setAdd = S.prototype.add;
           const isDate = v => { try { getTime.call(v); return true; } catch (e) { return false; } };
           return [
@@ -51,6 +52,7 @@ internal static class ScriptValues
               Object.defineProperty(proto, Symbol.iterator, { value: f, writable: true, configurable: true });
               if (alias !== undefined) { Object.defineProperty(proto, alias, { value: f, writable: true, configurable: true, enumerable: true }); }
             },
+            proto => { Object.defineProperty(proto, Symbol.iterator, { value: arrayValues, writable: true, configurable: true }); },
           ];
         })()
         """;
@@ -63,7 +65,7 @@ internal static class ScriptValues
         }
 
         var list = realm.Js.Evaluate(HelperSource, "value helpers");
-        var helpers = new JsValue[11];
+        var helpers = new JsValue[12];
         for (int i = 0; i < helpers.Length; i++)
         {
             helpers[i] = realm.Js.Get(list.AsObject!, i.ToString(System.Globalization.CultureInfo.InvariantCulture));
@@ -105,6 +107,13 @@ internal static class ScriptValues
     /// <summary>A <c>Map</c> iterator (kind 0: keys, 1: values, 2: entries) over a snapshot of <paramref name="flat"/>, an array of alternating keys and values.</summary>
     public static JsValue MapIterator(WebRealm realm, JsValue flat, int kind) =>
         realm.Js.Call(HelpersOf(realm)[9], JsValue.Undefined, flat, JsValue.FromNumber(kind));
+
+    /// <summary>
+    /// Sets <c>@@iterator</c> on a prototype to <c>%Array.prototype.values%</c>, as Web IDL 3.7.6 requires of an interface with an indexed property
+    /// getter and an integer <c>length</c> attribute that declares no <c>iterable</c>.
+    /// </summary>
+    public static void ArrayIterator(WebRealm realm, JsObject prototype) =>
+        realm.Js.Call(HelpersOf(realm)[11], JsValue.Undefined, JsValue.FromObject(prototype));
 
     /// <summary>Makes <c>@@iterator</c> (and <paramref name="alias"/>, when given) on a prototype the very function <paramref name="source"/> is.</summary>
     public static void Alias(WebRealm realm, JsObject prototype, string source, string? alias) =>

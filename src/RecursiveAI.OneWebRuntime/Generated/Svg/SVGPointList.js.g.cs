@@ -26,6 +26,7 @@ internal static class SVGPointListJs
         Binder.Attribute(realm, iface, "length", self => Out.Number(((SVGPointList)self.Target).Length), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "numberOfItems", self => Out.Number(((SVGPointList)self.Target).NumberOfItems), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "clear", 0, (self, args) => Op_clear(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        ScriptValues.ArrayIterator(realm, iface.Prototype);
         return iface;
     }
 

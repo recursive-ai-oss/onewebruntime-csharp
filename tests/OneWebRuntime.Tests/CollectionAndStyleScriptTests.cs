@@ -293,3 +293,34 @@ public sealed class IndexedDbScriptTests
         Assert.True(model.ToKey(RecursiveAI.OneWebRuntime.Html.UndefinedValue.Instance).IsInvalid);
     }
 }
+
+/// <summary>Web IDL 3.7.6: an interface with an indexed property getter and an integer <c>length</c> and no <c>iterable</c> iterates as an array does.</summary>
+public sealed class IndexedCollectionIterationScriptTests
+{
+    [Fact]
+    public void Live_collections_iterate_with_for_of_and_share_the_array_values_function()
+    {
+        var w = new ScriptWorld("<style>a{}</style><style>b{}</style><div id=d><i></i><b></b></div><p class='x y'></p>");
+        Assert.Equal("I,B|2|x,y|true|true|true", w.Eval("""
+            const kids = [], sheets = [], tokens = [];
+            for (const c of document.getElementById('d').children) kids.push(c.tagName);
+            let n = 0;
+            for (const s of document.styleSheets) n++;
+            for (const t of document.querySelector('p').classList) tokens.push(t);
+            [kids.join(), n, tokens.join(),
+             HTMLCollection.prototype[Symbol.iterator] === Array.prototype.values,
+             StyleSheetList.prototype[Symbol.iterator] === Array.prototype.values,
+             DOMTokenList.prototype[Symbol.iterator] === Array.prototype.values].join('|')
+            """));
+    }
+
+    [Fact]
+    public void The_iterator_is_a_writable_configurable_non_enumerable_property()
+    {
+        var w = new ScriptWorld("<div></div>");
+        Assert.Equal("true|true|false", w.Eval("""
+            const d = Object.getOwnPropertyDescriptor(CSSRuleList.prototype, Symbol.iterator);
+            [d.writable, d.configurable, d.enumerable].join('|')
+            """));
+    }
+}
