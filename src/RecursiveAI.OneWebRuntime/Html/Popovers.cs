@@ -16,6 +16,9 @@ namespace RecursiveAI.OneWebRuntime.Html;
 public partial class HTMLElement
 {
     private bool _popoverShowing;
+
+    /// <summary>Where the popover stands among the open dialogs and showing popovers of its document.</summary>
+    internal long PopoverShowOrder { get; private set; }
     private Element? _popoverInvoker;
     private Element? _popoverPreviousFocus;
     private int _toggleGeneration;
@@ -99,6 +102,7 @@ public partial class HTMLElement
         _popoverInvoker = source;
         doc.TopLayer.Add(this);
         _popoverShowing = true;
+        PopoverShowOrder = doc.NextShowOrder();
         Doc.SetFormState(MNode, FormStateKind.PopoverOpen, true);
         if (state is "auto" or "hint")
         {
@@ -134,20 +138,39 @@ public partial class HTMLElement
         NodeDocument.MarkAutofocusProcessed();
     }
 
-    internal MutableNode FirstAutofocusDescendant(MutableNode root)
+    /// <summary>HTML "autofocus delegate": the first focusable descendant with an <c>autofocus</c> attribute, looking into the shadow trees of hosts that delegate focus.</summary>
+    internal MutableNode FirstAutofocusDescendant(MutableNode root) => FindDelegate(root, autofocusOnly: true);
+
+    /// <summary>HTML "focus delegate": the first focusable descendant, looking into the shadow trees of hosts that delegate focus.</summary>
+    internal MutableNode FirstFocusableDescendant(MutableNode root) => FindDelegate(root, autofocusOnly: false);
+
+    private MutableNode FindDelegate(MutableNode target, bool autofocusOnly)
     {
+        var root = target.ShadowRoot is { IsNull: false } sr && sr.DelegatesFocus ? sr : target;
         for (var n = DomHost.NextInTree(root, root); !n.IsNull; n = DomHost.NextInTree(n, root))
         {
-            if (n.Kind == NodeKind.Element && n.HasAttribute("autofocus") && Ctx.EventHooks.IsFocusable(n))
+            if (n.Kind != NodeKind.Element)
+            {
+                continue;
+            }
+            if (Ctx.EventHooks.IsFocusable(n) && !Ctx.EventHooks.IsInert(n) && (!autofocusOnly || n.HasAttribute("autofocus")))
             {
                 return n;
+            }
+            if (n.ShadowRoot is { IsNull: false } inner && inner.DelegatesFocus && (!autofocusOnly || n.HasAttribute("autofocus") || true))
+            {
+                var found = FindDelegate(n, autofocusOnly);
+                if (!found.IsNull)
+                {
+                    return found;
+                }
             }
         }
         return default;
     }
 
     // HTML §6.12.2 "topmost popover ancestor": the nearest showing auto popover among the ancestors of this element and of its invoker.
-    private HTMLElement? TopmostPopoverAncestor(Element? source)
+    internal HTMLElement? TopmostPopoverAncestor(Element? source)
     {
         var doc = NodeDocument;
         HTMLElement? best = null;

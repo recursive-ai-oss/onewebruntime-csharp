@@ -19,6 +19,45 @@ public partial class HTMLDialogElement
     private int _toggleGeneration;
     private string? _pendingToggleOld;
 
+    /// <summary>Where the dialog stands among the document's open dialogs and showing popovers: later is nearer the top.</summary>
+    internal long ShowOrder { get; set; }
+
+    /// <summary>
+    /// HTML §4.11.4 <c>closedBy</c>: the attribute's keyword <c>any</c>, <c>closerequest</c> or <c>none</c> (ASCII case-insensitive); anything else is the
+    /// auto state, which acts as <c>closerequest</c> for a modal dialog and <c>none</c> otherwise.
+    /// </summary>
+    protected virtual partial string ClosedByCore
+    {
+        get => Reflect.GetEnumerated(this, "closedby", ["any", "closerequest", "none"], null, null, null) ?? (IsModal ? "closerequest" : "none");
+        set => SetAttribute("closedby", value);
+    }
+
+    /// <summary>Called when the <c>open</c> attribute is added or removed: keeps the document's list of open dialogs.</summary>
+    internal void OpenChanged(bool open)
+    {
+        var list = NodeDocument.OpenDialogs;
+        if (open)
+        {
+            if (!list.Contains(this))
+            {
+                ShowOrder = NodeDocument.NextShowOrder();
+                list.Add(this);
+            }
+        }
+        else
+        {
+            list.Remove(this);
+        }
+    }
+
+    /// <summary>Whether the dialog answers close requests and light dismiss clicks, by its effective <c>closedBy</c>.</summary>
+    internal bool ClosesBy(bool lightDismiss) => ClosedBy switch
+    {
+        "any" => true,
+        "closerequest" => !lightDismiss,
+        _ => false,
+    };
+
     /// <summary>Whether the dialog is open and was opened with <c>showModal()</c> (the "is modal" flag).</summary>
     internal bool IsModal => _isModal && HasAttribute("open");
 
@@ -73,6 +112,8 @@ public partial class HTMLDialogElement
             throw new DomException("The dialog was opened during beforetoggle.", "InvalidStateError");
         }
         CheckCanShowModal();
+        // HTML §4.11.4 show a modal dialog: a modal dialog takes the top layer's attention, so the showing auto popovers that are not its ancestors close first.
+        HideAllPopoversUntil(NodeDocument, TopmostPopoverAncestor(null), onlyHints: false, focusPrevious: false, fireEvents: true);
         SetAttribute("open", string.Empty);
         _isModal = true;
         Doc.SetFormState(MNode, FormStateKind.Modal, true);
@@ -150,14 +191,7 @@ public partial class HTMLDialogElement
         var control = HasAttribute("autofocus") ? MNode : FirstAutofocusDescendant(MNode);
         if (control.IsNull)
         {
-            for (var n = DomHost.NextInTree(MNode, MNode); !n.IsNull; n = DomHost.NextInTree(n, MNode))
-            {
-                if (n.Kind == NodeKind.Element && Ctx.EventHooks.IsFocusable(n) && !Ctx.EventHooks.IsInert(n))
-                {
-                    control = n;
-                    break;
-                }
-            }
+            control = FirstFocusableDescendant(MNode);
         }
         if (control.IsNull)
         {
@@ -165,7 +199,16 @@ public partial class HTMLDialogElement
         }
         if (Ctx.Wrap(control) is HTMLElement el)
         {
-            el.FocusingSteps(preventScroll: false, focusVisible: null, autofocus: false);
+            // A dialog with nothing to focus inside takes focus itself, though it is not a focusable area otherwise.
+            Ctx.SelfFocusTarget = control == MNode ? MNode : default;
+            try
+            {
+                el.FocusingSteps(preventScroll: false, focusVisible: null, autofocus: false);
+            }
+            finally
+            {
+                Ctx.SelfFocusTarget = default;
+            }
         }
         NodeDocument.MarkAutofocusProcessed();
     }
@@ -251,6 +294,9 @@ internal sealed class HtmlHooks(DomHost owner) : MutationHooks
         }
         switch (localName)
         {
+            case "open" when element.LocalName == "dialog" && (oldValue is null) != (value is null) && owner.Wrap(element) is HTMLDialogElement dlg:
+                dlg.OpenChanged(value is not null);
+                break;
             case "open" when element.LocalName == "details" && (oldValue is null) != (value is null):
                 if (owner.Wrap(element) is HTMLDetailsElement d)
                 {
@@ -274,7 +320,7 @@ internal sealed class HtmlHooks(DomHost owner) : MutationHooks
                 // HTML §6.12.1 popover attribute change steps: a change of the popover state hides the showing popover, with its events.
                 if (HTMLElement.PopoverStateOf(oldValue) != HTMLElement.PopoverStateOf(value))
                 {
-                    p.HidePopoverCore(focusPrevious: false, fireEvents: true);
+                    p.HidePopoverCore(focusPrevious: true, fireEvents: true);
                 }
                 break;
         }

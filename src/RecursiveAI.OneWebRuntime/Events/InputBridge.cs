@@ -91,7 +91,7 @@ internal sealed partial class InputBridge
             // HTML §6.12.? "light dismiss open popovers": runs as the event reaches the window, before any listener of the page.
             H.EventTargetRef[] path = e.ComposedPath();
             Element? target = path.Length > 0 && path[0].IsNode ? _host.Wrap(path[0].Node) as Element : null;
-            _host.DocumentObject.LightDismissOnPointerEvent(type == "pointerdown", target);
+            _host.DocumentObject.LightDismissOnPointerEvent(type == "pointerdown", target, mouse.ClientX, mouse.ClientY);
         }
         if (type == "pointermove")
         {

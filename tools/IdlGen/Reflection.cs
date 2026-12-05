@@ -60,7 +60,6 @@ internal static class Reflection
         ["HTMLOListElement.type"] = new("type", ["1", "a", "A", "i", "I"], "", ""),
         ["HTMLTrackElement.kind"] = new("kind", ["subtitles", "captions", "descriptions", "chapters", "metadata"], "subtitles", "metadata"),
         ["HTMLMediaElement.preload"] = new("preload", ["none", "metadata", "auto"], "metadata", "metadata", [("", "auto")]),
-        ["HTMLDialogElement.closedBy"] = new("closedby", ["any", "closerequest", "none"], "auto", "auto"),
         ["HTMLButtonElement.popoverTargetAction"] = PopoverAction(),
         ["HTMLInputElement.popoverTargetAction"] = PopoverAction(),
         ["HTMLTableCellElement.scope"] = new("scope", ["row", "col", "rowgroup", "colgroup"], "", ""),

@@ -101,6 +101,9 @@ internal sealed partial class DomHost : IDisposable
     /// <summary>The document's address: the base of relative style sheet URLs. Null until the host that owns the document sets it.</summary>
     internal Uri? DocumentUrl { get; set; }
 
+    /// <summary>The dialog that is taking focus for itself because it has nothing focusable inside (HTML §4.11.4 "dialog focusing steps"): focusable for that one call.</summary>
+    internal MutableNode SelfFocusTarget { get; set; }
+
     /// <summary>The style sheet and cascade behaviour of the document, created on first use.</summary>
     internal Cssom.StyleHost Styles => _styles ??= new Cssom.StyleHost(this);
 
@@ -436,7 +439,7 @@ internal sealed partial class DomHost : IDisposable
     private sealed class DomEventHooks(DomHost owner) : EventHostHooks
     {
         // HTML §6.6.2 focusable areas also need rendering and the top layer's say; §6.6.3 inert subtrees stop focus.
-        public override bool IsFocusable(MutableNode element) => Focus.IsFocusableByMarkup(element) && owner.DocumentObject.IsFocusableForHost(element);
+        public override bool IsFocusable(MutableNode element) => (Focus.IsFocusableByMarkup(element) || element == owner.SelfFocusTarget) && owner.DocumentObject.IsFocusableForHost(element);
 
         public override bool IsInert(MutableNode element) => owner.DocumentObject.IsInertNode(element);
 

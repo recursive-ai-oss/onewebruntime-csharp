@@ -49,31 +49,58 @@ public partial class Document
     /// </summary>
     /// <param name="down">True for <c>pointerdown</c>, false for <c>pointerup</c>.</param>
     /// <param name="target">The element under the pointer.</param>
-    public void LightDismissOnPointerEvent(bool down, Element? target)
+    /// <param name="x">The pointer's viewport X, or NaN when unknown.</param>
+    /// <param name="y">The pointer's viewport Y, or NaN when unknown.</param>
+    public void LightDismissOnPointerEvent(bool down, Element? target, double x = double.NaN, double y = double.NaN)
     {
-        if (ShowingAutoPopovers.Count == 0)
+        if (ShowingAutoPopovers.Count == 0 && OpenDialogs.Count == 0)
         {
             _popoverPointerdownTarget = null;
             _popoverPointerdownSeen = false;
             _popoverPointerdownNode = null;
+            _pointerdownOutsideDialog = false;
             return;
         }
         var ancestor = TopmostClickedPopover(target);
+        bool outsideDialog = OutsideTopDialog(target, x, y);
         if (down)
         {
             _popoverPointerdownTarget = ancestor;
             _popoverPointerdownSeen = true;
             _popoverPointerdownNode = target;
+            _pointerdownOutsideDialog = outsideDialog;
             return;
         }
-        bool sameTarget = _popoverPointerdownSeen && ReferenceEquals(ancestor, _popoverPointerdownTarget) && (_popoverPointerdownNode?.IsConnected ?? true);
+        bool seen = _popoverPointerdownSeen && (_popoverPointerdownNode?.IsConnected ?? true);
+        bool sameTarget = seen && ReferenceEquals(ancestor, _popoverPointerdownTarget);
+        bool dialogOutside = seen && _pointerdownOutsideDialog && outsideDialog;
         _popoverPointerdownTarget = null;
         _popoverPointerdownSeen = false;
         _popoverPointerdownNode = null;
-        if (sameTarget)
+        _pointerdownOutsideDialog = false;
+        if (sameTarget && ShowingAutoPopovers.Count > 0)
         {
             HTMLElement.HideAllPopoversUntil(this, ancestor, onlyHints: false, focusPrevious: false, fireEvents: true);
         }
+        if (dialogOutside)
+        {
+            LightDismissDialogs(target, x, y);
+        }
+    }
+
+    private bool _pointerdownOutsideDialog;
+
+    private bool OutsideTopDialog(Element? target, double x, double y)
+    {
+        HTMLDialogElement? top = null;
+        foreach (var d in OpenDialogs)
+        {
+            if (d.IsConnected && (top is null || d.ShowOrder > top.ShowOrder))
+            {
+                top = d;
+            }
+        }
+        return top is not null && !IsInside(top, target, x, y);
     }
 
     /// <summary>
@@ -88,23 +115,88 @@ public partial class Document
     }
 
     /// <summary>
-    /// A close request (the Escape key, a back gesture): closes the topmost item of the top layer that handles it, the way HTML §6.12.? and
-    /// §4.11.4 say: a modal dialog gets a cancelable <c>cancel</c> event, then closes; a showing popover hides. Returns whether something was closed or asked to.
+    /// A close request (the Escape key, a back gesture), HTML §6.12.? and §4.11.4: goes to the item that opened last among the open dialogs that
+    /// answer close requests and the showing auto and hint popovers. A dialog gets a cancelable <c>cancel</c> event and then closes; a popover
+    /// hides. Returns whether something was closed or asked to.
     /// </summary>
     public bool ProcessCloseRequest()
     {
-        PruneTopLayer();
-        for (int i = TopLayer.Count - 1; i >= 0; i--)
+        HTMLDialogElement? dialog = null;
+        foreach (var d in OpenDialogs)
         {
-            switch (TopLayer[i])
+            // A dialog that does not answer close requests (closedby=none) still stands in the way of the dialogs beneath it.
+            if (d.IsConnected && (dialog is null || d.ShowOrder > dialog.ShowOrder))
             {
-                case HTMLDialogElement d when !string.Equals(d.ClosedBy, "none", StringComparison.Ordinal) || d.GetAttribute("closedby") is null:
-                    d.RequestClose(null);
-                    return true;
-                case HTMLElement { IsPopoverShowing: true } p when p.PopoverStateKeyword != "manual":
-                    p.HidePopover();
-                    return true;
+                dialog = d;
             }
+        }
+        HTMLElement? popover = null;
+        foreach (var p in ShowingAutoPopovers)
+        {
+            if (popover is null || p.PopoverShowOrder > popover.PopoverShowOrder)
+            {
+                popover = p;
+            }
+        }
+        if (dialog is not null && (popover is null || dialog.ShowOrder > popover.PopoverShowOrder))
+        {
+            if (!dialog.ClosesBy(lightDismiss: false))
+            {
+                return false;
+            }
+            dialog.RequestClose(null);
+            return true;
+        }
+        if (popover is not null)
+        {
+            popover.HidePopover();
+            return true;
+        }
+        return false;
+    }
+
+    // HTML §4.11.4 "dialog light dismiss": a click that starts and ends outside the open dialogs asks the topmost one with closedby=any to close,
+    // and goes on down while the dialog beneath is closedby=any too. A click on a modal dialog's backdrop targets the dialog itself, so a pointer
+    // outside the dialog's box counts as outside.
+    private void LightDismissDialogs(Element? target, double x, double y)
+    {
+        for (int guard = 0; guard < 64 && OpenDialogs.Count > 0; guard++)
+        {
+            HTMLDialogElement? top = null;
+            foreach (var d in OpenDialogs)
+            {
+                if (d.IsConnected && (top is null || d.ShowOrder > top.ShowOrder))
+                {
+                    top = d;
+                }
+            }
+            if (top is null || !top.ClosesBy(lightDismiss: true) || IsInside(top, target, x, y))
+            {
+                return;
+            }
+            int before = OpenDialogs.Count;
+            top.RequestClose(null);
+            if (OpenDialogs.Count >= before)
+            {
+                return;
+            }
+        }
+    }
+
+    private static bool IsInside(HTMLDialogElement dialog, Element? target, double x, double y)
+    {
+        for (Element? e = target; e is not null; e = (e.ParentNode as ShadowRoot)?.Host ?? e.ParentElement)
+        {
+            if (!ReferenceEquals(e, dialog))
+            {
+                continue;
+            }
+            if (!ReferenceEquals(target, dialog) || double.IsNaN(x))
+            {
+                return true;
+            }
+            var r = dialog.GetBoundingClientRect();
+            return x >= r.Left && x <= r.Right && y >= r.Top && y <= r.Bottom;
         }
         return false;
     }
