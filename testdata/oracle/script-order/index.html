@@ -14,7 +14,7 @@ document.addEventListener('readystatechange', () => L('readystatechange ' + docu
 document.addEventListener('DOMContentLoaded', () => L('DOMContentLoaded ' + document.readyState));
 window.addEventListener('load', () => {
   L('load ' + document.readyState);
-  setTimeout(() => { window.done = true; }, 100);
+  window.done = true;
 });
 </script>
 <link rel="stylesheet" href="s.css">

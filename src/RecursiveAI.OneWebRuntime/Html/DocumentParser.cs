@@ -195,6 +195,9 @@ public sealed class DocumentParser
                 _waiting = true;
                 return false;
             }
+            // HTML "execute the pending parsing-blocking script" step: the pending script is set to null before it runs, so a
+            // document.write inside it is tokenized at once.
+            parser.PendingParsingBlockingScript = false;
             _scripts.ExecutePendingParsingBlockingScript();
         }
         return true;
