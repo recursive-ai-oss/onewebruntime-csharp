@@ -78,7 +78,6 @@ public partial class CustomElementRegistry : RecursiveAI.OneWebRuntime.PlatformO
 
     /// <summary>The behaviour of <c>Initialize</c>, called inside the custom element reactions bracket.</summary>
     protected virtual partial void InitializeCore(global::RecursiveAI.OneWebRuntime.Dom.Node root);
-    protected virtual partial void InitializeCore(global::RecursiveAI.OneWebRuntime.Dom.Node root) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CustomElementRegistry.Initialize");
 
     /// <summary>Overload of <c>define</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void Define(string name, CustomElementConstructor constructor) => Define(name, constructor, default(ElementDefinitionOptions?));
@@ -90,8 +89,4 @@ public partial class CustomElementRegistry : RecursiveAI.OneWebRuntime.PlatformO
     }
 
     private partial void Construct();
-    private partial void Construct()
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CustomElementRegistry constructor");
-    }
 }

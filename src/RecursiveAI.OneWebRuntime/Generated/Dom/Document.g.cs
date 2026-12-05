@@ -347,7 +347,6 @@ public partial class Document : Node
 
     /// <summary>The IDL attribute <c>customElementRegistry</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.CustomElementRegistry? CustomElementRegistry { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Html.CustomElementRegistry? CustomElementRegistry => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.CustomElementRegistry");
 
     /// <summary>The IDL attribute <c>styleSheets</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.StyleSheetList StyleSheets { get; }

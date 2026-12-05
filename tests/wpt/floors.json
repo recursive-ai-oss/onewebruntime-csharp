@@ -59,24 +59,24 @@
       "subtestsPassed": 654
     },
     "custom-elements": {
-      "filesFullyPassing": 78,
-      "subtestsPassed": 3098
+      "filesFullyPassing": 91,
+      "subtestsPassed": 3274
     },
     "dom/events": {
-      "filesFullyPassing": 62,
-      "subtestsPassed": 420
+      "filesFullyPassing": 115,
+      "subtestsPassed": 622
     },
     "dom/nodes": {
-      "filesFullyPassing": 224,
-      "subtestsPassed": 4627
+      "filesFullyPassing": 226,
+      "subtestsPassed": 8298
     },
     "dom/ranges": {
-      "filesFullyPassing": 18,
-      "subtestsPassed": 160
+      "filesFullyPassing": 37,
+      "subtestsPassed": 40286
     },
     "dom/traversal": {
-      "filesFullyPassing": 10,
-      "subtestsPassed": 51
+      "filesFullyPassing": 13,
+      "subtestsPassed": 1596
     },
     "domparsing": {
       "filesFullyPassing": 30,
@@ -99,8 +99,8 @@
       "subtestsPassed": 4
     },
     "html/webappapis/dynamic-markup-insertion": {
-      "filesFullyPassing": 71,
-      "subtestsPassed": 84
+      "filesFullyPassing": 73,
+      "subtestsPassed": 86
     },
     "html/webappapis/scripting/events": {
       "filesFullyPassing": 19,
@@ -111,8 +111,8 @@
       "subtestsPassed": 1207
     },
     "shadow-dom": {
-      "filesFullyPassing": 106,
-      "subtestsPassed": 14416
+      "filesFullyPassing": 130,
+      "subtestsPassed": 14467
     },
     "touch-events": {
       "filesFullyPassing": 6,

@@ -121,7 +121,7 @@ internal static class XSLTProcessorJs
             var a0 = new Arg(realm, "XSLTProcessor.SetParameter", "SetParameter(string namespaceURI, string localName, object? value)", "namespaceURI");
             var a1 = new Arg(realm, "XSLTProcessor.SetParameter", "SetParameter(string namespaceURI, string localName, object? value)", "localName");
             var a2 = new Arg(realm, "XSLTProcessor.SetParameter", "SetParameter(string namespaceURI, string localName, object? value)", "value");
-            target.SetParameter(Conv.DomString(a0, args[0]), Conv.DomString(a1, args[1]), Conv.Any(a2, args[2]));
+            target.SetParameter(Conv.NullToEmptyString(a0, args[0]), Conv.DomString(a1, args[1]), Conv.Any(a2, args[2]));
             return JsValue.Undefined;
             }
             default:
@@ -141,7 +141,7 @@ internal static class XSLTProcessorJs
             {
             var a0 = new Arg(realm, "XSLTProcessor.GetParameter", "GetParameter(string namespaceURI, string localName)", "namespaceURI");
             var a1 = new Arg(realm, "XSLTProcessor.GetParameter", "GetParameter(string namespaceURI, string localName)", "localName");
-            return Out.Any(realm, target.GetParameter(Conv.DomString(a0, args[0]), Conv.DomString(a1, args[1])));
+            return Out.Any(realm, target.GetParameter(Conv.NullToEmptyString(a0, args[0]), Conv.DomString(a1, args[1])));
             }
             default:
                 throw Binder.TooFew("XSLTProcessor.GetParameter", "GetParameter(string namespaceURI, string localName)", 2, n);
@@ -160,7 +160,7 @@ internal static class XSLTProcessorJs
             {
             var a0 = new Arg(realm, "XSLTProcessor.RemoveParameter", "RemoveParameter(string namespaceURI, string localName)", "namespaceURI");
             var a1 = new Arg(realm, "XSLTProcessor.RemoveParameter", "RemoveParameter(string namespaceURI, string localName)", "localName");
-            target.RemoveParameter(Conv.DomString(a0, args[0]), Conv.DomString(a1, args[1]));
+            target.RemoveParameter(Conv.NullToEmptyString(a0, args[0]), Conv.DomString(a1, args[1]));
             return JsValue.Undefined;
             }
             default:

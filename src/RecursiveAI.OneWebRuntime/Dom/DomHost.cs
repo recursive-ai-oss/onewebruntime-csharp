@@ -383,24 +383,7 @@ internal sealed partial class DomHost : IDisposable
             {
                 return;
             }
-            if (!oldHost._table.TryGet(oldNode, out var obj) || obj is null)
-            {
-                return;
-            }
-            oldHost._table.Forget(oldNode);
-            Unlink(obj);
-            obj.KeptChildren = null;
-            obj.Attach(owner, newNode);
-            owner._table.Add(newNode, obj);
-            var parent = newNode.Parent;
-            if (!parent.IsNull && !newNode.IsConnected)
-            {
-                Link(owner.Wrap(parent)!, obj);
-            }
-            else if (!newNode.IsConnected)
-            {
-                owner.Candidate(newNode);
-            }
+            owner.MoveObjectFrom(oldHost, oldNode, newNode);
         }
 
         public override void AttributeAdopted(MutableAttrNode oldNode, MutableAttrNode newNode, MutableDocument oldDocument)

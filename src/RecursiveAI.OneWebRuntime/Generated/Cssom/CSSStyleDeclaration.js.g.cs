@@ -130,7 +130,7 @@ internal static class CSSStyleDeclarationJs
             {
             var a0 = new Arg(realm, "CSSStyleDeclaration.SetProperty", "SetProperty(string property, string value, string priority)", "property");
             var a1 = new Arg(realm, "CSSStyleDeclaration.SetProperty", "SetProperty(string property, string value, string priority)", "value");
-            target.SetProperty(Conv.DomString(a0, args[0]), Conv.DomString(a1, args[1]));
+            target.SetProperty(Conv.DomString(a0, args[0]), Conv.NullToEmptyString(a1, args[1]));
             return JsValue.Undefined;
             }
             case 3:
@@ -138,7 +138,7 @@ internal static class CSSStyleDeclarationJs
             var a0 = new Arg(realm, "CSSStyleDeclaration.SetProperty", "SetProperty(string property, string value, string priority)", "property");
             var a1 = new Arg(realm, "CSSStyleDeclaration.SetProperty", "SetProperty(string property, string value, string priority)", "value");
             var a2 = new Arg(realm, "CSSStyleDeclaration.SetProperty", "SetProperty(string property, string value, string priority)", "priority");
-            target.SetProperty(Conv.DomString(a0, args[0]), Conv.DomString(a1, args[1]), (args[2].IsUndefined ? "" : Conv.NullToEmptyString(a2, args[2])));
+            target.SetProperty(Conv.DomString(a0, args[0]), Conv.NullToEmptyString(a1, args[1]), (args[2].IsUndefined ? "" : Conv.NullToEmptyString(a2, args[2])));
             return JsValue.Undefined;
             }
             default:
