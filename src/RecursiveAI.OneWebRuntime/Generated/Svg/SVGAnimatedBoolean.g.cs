@@ -20,9 +20,7 @@ public partial class SVGAnimatedBoolean : RecursiveAI.OneWebRuntime.PlatformObje
 
     /// <summary>The IDL attribute <c>baseVal</c>.</summary>
     public virtual partial bool BaseVal { get; set; }
-    public virtual partial bool BaseVal { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGAnimatedBoolean.BaseVal"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGAnimatedBoolean.BaseVal"); }
 
     /// <summary>The IDL attribute <c>animVal</c> (read-only).</summary>
     public virtual partial bool AnimVal { get; }
-    public virtual partial bool AnimVal => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGAnimatedBoolean.AnimVal");
 }

@@ -27,6 +27,7 @@ internal static class SVGGeometryElementJs
         Binder.Operation(realm, iface, "isPointInFill", 0, (self, args) => Op_isPointInFill(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "isPointInStroke", 0, (self, args) => Op_isPointInStroke(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getTotalLength", 0, (self, args) => Op_getTotalLength(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "getPointAtLength", 1, (self, args) => Op_getPointAtLength(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
     }
 
@@ -85,6 +86,24 @@ internal static class SVGGeometryElementJs
             }
             default:
                 throw Binder.TooFew("SVGGeometryElement.GetTotalLength", "GetTotalLength()", 0, n);
+        }
+    }
+
+    private static JsValue Op_getPointAtLength(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (SVGGeometryElement)self!.Target;
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("SVGGeometryElement.GetPointAtLength", "GetPointAtLength(float distance)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "SVGGeometryElement.GetPointAtLength", "GetPointAtLength(float distance)", "distance");
+            return Out.Platform(realm, target.GetPointAtLength(Conv.Float(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("SVGGeometryElement.GetPointAtLength", "GetPointAtLength(float distance)", 1, n);
         }
     }
 }

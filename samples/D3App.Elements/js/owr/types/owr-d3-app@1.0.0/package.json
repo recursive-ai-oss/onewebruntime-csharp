@@ -1,0 +1,8 @@
+{
+  "name": "owr-d3-app",
+  "version": "1.0.0",
+  "description": "The charts the D3App sample hands to C#.",
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "types": "index.d.ts"
+}

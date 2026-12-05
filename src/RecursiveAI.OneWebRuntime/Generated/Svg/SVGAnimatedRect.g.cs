@@ -17,4 +17,10 @@ public partial class SVGAnimatedRect : RecursiveAI.OneWebRuntime.PlatformObject
     protected SVGAnimatedRect()
     {
     }
+
+    /// <summary>The IDL attribute <c>baseVal</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMRect BaseVal { get; }
+
+    /// <summary>The IDL attribute <c>animVal</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMRect AnimVal { get; }
 }

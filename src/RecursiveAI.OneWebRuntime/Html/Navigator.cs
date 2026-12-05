@@ -41,6 +41,9 @@ public partial class Navigator
     /// <summary><c>navigator.platform</c>: from <see cref="NavigatorInfo.Platform"/>.</summary>
     public virtual partial string Platform => Info.EffectivePlatform;
 
+    /// <summary>Implements <c>maxTouchPoints</c> (Pointer Events §10): the host has no touch screen to report, so 0 (a desktop browser without one answers the same).</summary>
+    public virtual partial int MaxTouchPoints => 0;
+
     /// <summary><c>navigator.product</c>: always <c>Gecko</c>.</summary>
     public virtual partial string Product => "Gecko";
 

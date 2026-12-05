@@ -20,7 +20,6 @@ public partial class SVGAElement : SVGGraphicsElement
 
     /// <summary>The IDL attribute <c>target</c> (read-only).</summary>
     public virtual partial SVGAnimatedString Target { get; }
-    public virtual partial SVGAnimatedString Target => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGAElement.Target");
 
     /// <summary>The IDL attribute <c>download</c>.</summary>
     public virtual partial string Download { get; set; }
@@ -44,7 +43,6 @@ public partial class SVGAElement : SVGGraphicsElement
 
     /// <summary>The IDL attribute <c>href</c> (read-only).</summary>
     public virtual partial SVGAnimatedString Href { get; }
-    public virtual partial SVGAnimatedString Href => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGAElement.Href");
 
     /// <summary>The IDL attribute <c>origin</c> (read-only).</summary>
     public virtual partial string Origin { get; }

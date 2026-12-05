@@ -20,21 +20,16 @@ public partial class SVGStyleElement : SVGElement
 
     /// <summary>The IDL attribute <c>type</c>.</summary>
     public virtual partial string Type { get; set; }
-    public virtual partial string Type { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "type"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "type", value); }
 
     /// <summary>The IDL attribute <c>media</c>.</summary>
     public virtual partial string Media { get; set; }
-    public virtual partial string Media { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "media"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "media", value); }
 
     /// <summary>The IDL attribute <c>title</c>.</summary>
     public virtual partial string Title { get; set; }
-    public virtual partial string Title { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "title"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "title", value); }
 
     /// <summary>The IDL attribute <c>disabled</c>.</summary>
     public virtual partial bool Disabled { get; set; }
-    public virtual partial bool Disabled { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGStyleElement.Disabled"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGStyleElement.Disabled"); }
 
     /// <summary>The IDL attribute <c>sheet</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheet? Sheet { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheet? Sheet => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGStyleElement.Sheet");
 }

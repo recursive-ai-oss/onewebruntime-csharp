@@ -20,33 +20,25 @@ public partial class SVGImageElement : SVGGraphicsElement
 
     /// <summary>The IDL attribute <c>x</c> (read-only).</summary>
     public virtual partial SVGAnimatedLength X { get; }
-    public virtual partial SVGAnimatedLength X => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGImageElement.X");
 
     /// <summary>The IDL attribute <c>y</c> (read-only).</summary>
     public virtual partial SVGAnimatedLength Y { get; }
-    public virtual partial SVGAnimatedLength Y => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGImageElement.Y");
 
     /// <summary>The IDL attribute <c>width</c> (read-only).</summary>
     public virtual partial SVGAnimatedLength Width { get; }
-    public virtual partial SVGAnimatedLength Width => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGImageElement.Width");
 
     /// <summary>The IDL attribute <c>height</c> (read-only).</summary>
     public virtual partial SVGAnimatedLength Height { get; }
-    public virtual partial SVGAnimatedLength Height => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGImageElement.Height");
 
     /// <summary>The IDL attribute <c>preserveAspectRatio</c> (read-only).</summary>
     public virtual partial SVGAnimatedPreserveAspectRatio PreserveAspectRatio { get; }
-    public virtual partial SVGAnimatedPreserveAspectRatio PreserveAspectRatio => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGImageElement.PreserveAspectRatio");
 
     /// <summary>The IDL attribute <c>crossOrigin</c>.</summary>
     public virtual partial string? CrossOrigin { get; set; }
-    public virtual partial string? CrossOrigin { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGImageElement.CrossOrigin"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGImageElement.CrossOrigin"); }
 
     /// <summary>The IDL attribute <c>referrerPolicy</c>.</summary>
     public virtual partial string ReferrerPolicy { get; set; }
-    public virtual partial string ReferrerPolicy { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGImageElement.ReferrerPolicy"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGImageElement.ReferrerPolicy"); }
 
     /// <summary>The IDL attribute <c>href</c> (read-only).</summary>
     public virtual partial SVGAnimatedString Href { get; }
-    public virtual partial SVGAnimatedString Href => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGImageElement.Href");
 }

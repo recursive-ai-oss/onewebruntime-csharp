@@ -20,41 +20,31 @@ public partial class SVGPatternElement : SVGElement
 
     /// <summary>The IDL attribute <c>patternUnits</c> (read-only).</summary>
     public virtual partial SVGAnimatedEnumeration PatternUnits { get; }
-    public virtual partial SVGAnimatedEnumeration PatternUnits => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGPatternElement.PatternUnits");
 
     /// <summary>The IDL attribute <c>patternContentUnits</c> (read-only).</summary>
     public virtual partial SVGAnimatedEnumeration PatternContentUnits { get; }
-    public virtual partial SVGAnimatedEnumeration PatternContentUnits => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGPatternElement.PatternContentUnits");
 
     /// <summary>The IDL attribute <c>patternTransform</c> (read-only).</summary>
     public virtual partial SVGAnimatedTransformList PatternTransform { get; }
-    public virtual partial SVGAnimatedTransformList PatternTransform => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGPatternElement.PatternTransform");
 
     /// <summary>The IDL attribute <c>x</c> (read-only).</summary>
     public virtual partial SVGAnimatedLength X { get; }
-    public virtual partial SVGAnimatedLength X => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGPatternElement.X");
 
     /// <summary>The IDL attribute <c>y</c> (read-only).</summary>
     public virtual partial SVGAnimatedLength Y { get; }
-    public virtual partial SVGAnimatedLength Y => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGPatternElement.Y");
 
     /// <summary>The IDL attribute <c>width</c> (read-only).</summary>
     public virtual partial SVGAnimatedLength Width { get; }
-    public virtual partial SVGAnimatedLength Width => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGPatternElement.Width");
 
     /// <summary>The IDL attribute <c>height</c> (read-only).</summary>
     public virtual partial SVGAnimatedLength Height { get; }
-    public virtual partial SVGAnimatedLength Height => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGPatternElement.Height");
 
     /// <summary>The IDL attribute <c>viewBox</c> (read-only).</summary>
     public virtual partial SVGAnimatedRect ViewBox { get; }
-    public virtual partial SVGAnimatedRect ViewBox => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGPatternElement.ViewBox");
 
     /// <summary>The IDL attribute <c>preserveAspectRatio</c> (read-only).</summary>
     public virtual partial SVGAnimatedPreserveAspectRatio PreserveAspectRatio { get; }
-    public virtual partial SVGAnimatedPreserveAspectRatio PreserveAspectRatio => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGPatternElement.PreserveAspectRatio");
 
     /// <summary>The IDL attribute <c>href</c> (read-only).</summary>
     public virtual partial SVGAnimatedString Href { get; }
-    public virtual partial SVGAnimatedString Href => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGPatternElement.Href");
 }

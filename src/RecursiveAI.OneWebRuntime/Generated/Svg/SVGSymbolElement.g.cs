@@ -20,9 +20,7 @@ public partial class SVGSymbolElement : SVGGraphicsElement
 
     /// <summary>The IDL attribute <c>viewBox</c> (read-only).</summary>
     public virtual partial SVGAnimatedRect ViewBox { get; }
-    public virtual partial SVGAnimatedRect ViewBox => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGSymbolElement.ViewBox");
 
     /// <summary>The IDL attribute <c>preserveAspectRatio</c> (read-only).</summary>
     public virtual partial SVGAnimatedPreserveAspectRatio PreserveAspectRatio { get; }
-    public virtual partial SVGAnimatedPreserveAspectRatio PreserveAspectRatio => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGSymbolElement.PreserveAspectRatio");
 }

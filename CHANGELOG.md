@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- The SVG DOM (`OneWebRuntime.Svg`): `createElementNS` and the parser give each SVG element its interface; reflected animated attributes (`SVGAnimatedLength`, `Rect`, `TransformList`, enumerations, strings, numbers), `SVGLength` with unit conversion, `SVGTransformList` with `consolidate()`, point, number, length and string lists; `getBBox`, `getCTM`, `getScreenCTM`, `getTotalLength`, `getPointAtLength`, `isPointInFill`, `isPointInStroke`, the `createSVG*` methods, `getComputedTextLength` and the character position methods; `getBoundingClientRect` and `getClientRects` for elements inside an `svg`. `SVGPathElement` (path data API), `SVGClipPathElement` and `SVGMaskElement`. See docs/svg.md.
+- `samples/D3App`: a OneApp window with a page of d3 charts from npm (CSV, joins, transitions, scales, `d3-zoom`) and a C# chart drawn through the proxies generated from d3's declarations; its Chrome trace and comparison script are in `testdata/oracle/d3`. See docs/d3.md.
+- Proxy generator: a type parameter constrained to `string` is a string, a type parameter that defaults to `never` is dropped, a callback parameter named `event` is a platform `Event`, an array-like callback argument is a list, and a parameter that is a union with a delegate also gets an overload that takes the delegate alone.
+- Proxies convert a script value into a union type (the first member type that accepts it), so a callback can take a parameter typed as a union.
+- `Navigator.maxTouchPoints` (0).
+
 ### Changed
 
 - OneRender 1.7.0-preview.8: touch events are the renderer's (the platform makes the `TouchEvent` objects of the ones it fires; touch identifiers are pointer ids and the compatibility mouse events of a tap follow `touchend`), canvas bitmaps are painted by the page through `CanvasBitmaps` (`OneRenderLayoutFactory.Canvases`; the headless capture no longer composites them), `select` with `multiple` pushes each option's selectedness (`ILayoutProvider.SetOptionSelected`), and the input bridge's own listeners are passive. The field value is not read during an IME composition (`IInputLayout.IsComposing`).

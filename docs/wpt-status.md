@@ -353,6 +353,10 @@ failure reason is listed in `canvas.md`.
 | drawing-images-to-the-canvas | 32/37 | 26/28 |
 | filters, layers | 1/12, 4/20 | 1/12, 4/20 |
 
+## svg (SVG DOM, headless runner, revision ffc4686d)
+
+Per-directory counts before and after the SVG DOM, and the reasons for what fails, are in [svg.md](svg.md). Floors: `tests/wpt/floors.json` (`svg/*`).
+
 ## Workers and web messaging
 
 Run with `--workers` (WPT `ffc4686d`, our headless engine). Before the worker implementation `workers/` ran 99 files (worker globals were
