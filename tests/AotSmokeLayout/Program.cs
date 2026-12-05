@@ -5,6 +5,7 @@ using RecursiveAI.OneWebRuntime.Host;
 using RecursiveAI.OneWebRuntime.Hosting;
 using RecursiveAI.OneWebRuntime.Layout;
 using RecursiveAI.OneWebRuntime.Observers;
+using RecursiveAI.OneWebRuntime.Html;
 
 namespace RecursiveAI.OneWebRuntime.AotSmokeLayout;
 
@@ -18,12 +19,13 @@ internal static class Program
     {
         var clock = new ManualClock(DateTimeOffset.UnixEpoch);
         var context = new ManualSynchronizationContext();
+        var factory = new OneRenderLayoutFactory { ViewportWidth = 300, ViewportHeight = 200 };
         var host = new WebHost
         {
             Clock = clock,
             Scheduler = clock,
             SynchronizationContext = context,
-            Layout = new OneRenderLayoutFactory { ViewportWidth = 300, ViewportHeight = 200 },
+            Layout = factory,
         };
         var tree = MutableDocument.Parse("<body style='margin:0'><div id=a style='width:100px;height:400px;overflow:auto'><div style='height:900px'></div></div></body>");
         var page = new ScriptingContext(host, new Uri("https://smoke.test/"), tree);
@@ -49,6 +51,17 @@ internal static class Program
         if (reported != 85)
         {
             Console.Error.WriteLine("the resize observer reported " + reported);
+            return 1;
+        }
+        // Input: a click through the renderer reaches a typed PointerEvent listener, and typing reaches an InputEvent.
+        var input = new PageInput(factory.Current!, clock);
+        string seen = string.Empty;
+        ((HTMLElement)a).ClickEvent += e => seen += e.GetType().Name + (e.IsTrusted ? ":trusted" : ":untrusted");
+        page.Loop.QueueTask(TaskSource.UserInteraction, () => input.ClickAt(10, 10));
+        context.RunUntilEmpty();
+        if (seen != "PointerEvent:trusted")
+        {
+            Console.Error.WriteLine("the click reached the listener as " + seen);
             return 1;
         }
         Console.WriteLine("ok");

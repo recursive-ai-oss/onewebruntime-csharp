@@ -1040,4 +1040,12 @@ internal static class WindowJs
                 throw Binder.TooFew("Window.CancelAnimationFrame", "CancelAnimationFrame(uint handle)", 1, n);
         }
     }
+
+    internal static void InstallUnforgeable(WebRealm realm, JsInterface iface)
+    {
+        Binder.Attribute(realm, iface, "window", self => Out.Platform(realm, ((Window)self.Target).Window_), null, JsExtendedAttributes.Unforgeable);
+        Binder.Attribute(realm, iface, "document", self => Out.Platform(realm, ((Window)self.Target).Document), null, JsExtendedAttributes.Unforgeable);
+        Binder.Attribute(realm, iface, "location", self => Out.Platform(realm, ((Window)self.Target).Location), (self, value) => { var target = Out.Platform(realm, ((Window)self.Target).Location); if (target.AsObject is { } forwardTo) { realm.Js.Set(forwardTo, "href", value); } }, JsExtendedAttributes.Unforgeable);
+        Binder.Attribute(realm, iface, "top", self => (((Window)self.Target).Top is { } x14 ? Out.Platform(realm, x14) : JsValue.Null), null, JsExtendedAttributes.Unforgeable);
+    }
 }

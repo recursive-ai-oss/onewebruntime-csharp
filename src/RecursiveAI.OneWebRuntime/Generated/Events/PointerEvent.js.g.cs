@@ -40,6 +40,7 @@ internal static class PointerEventJs
         Binder.Attribute(realm, iface, "persistentDeviceId", self => Out.Number(((PointerEvent)self.Target).PersistentDeviceId), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getCoalescedEvents", 0, (self, args) => Op_getCoalescedEvents(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getPredictedEvents", 0, (self, args) => Op_getPredictedEvents(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        global::RecursiveAI.OneWebRuntime.Dom.EventJs.InstallUnforgeable(realm, iface);
         return iface;
     }
 

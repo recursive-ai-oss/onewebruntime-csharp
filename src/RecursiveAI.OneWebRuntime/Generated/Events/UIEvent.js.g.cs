@@ -29,6 +29,7 @@ internal static class UIEventJs
         Binder.Attribute(realm, iface, "detail", self => Out.Number(((UIEvent)self.Target).Detail), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "which", self => Out.Number(((UIEvent)self.Target).Which), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "initUIEvent", 1, (self, args) => Op_initUIEvent(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        global::RecursiveAI.OneWebRuntime.Dom.EventJs.InstallUnforgeable(realm, iface);
         return iface;
     }
 

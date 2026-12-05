@@ -28,6 +28,7 @@ internal static class ToggleEventJs
         Binder.Attribute(realm, iface, "oldState", self => Out.Str(((ToggleEvent)self.Target).OldState), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "newState", self => Out.Str(((ToggleEvent)self.Target).NewState), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "source", self => (((ToggleEvent)self.Target).Source is { } x1 ? Out.Platform(realm, x1) : JsValue.Null), null, JsExtendedAttributes.None);
+        global::RecursiveAI.OneWebRuntime.Dom.EventJs.InstallUnforgeable(realm, iface);
         return iface;
     }
 

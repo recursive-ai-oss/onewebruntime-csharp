@@ -23,12 +23,19 @@ public sealed class HeadlessPageTests
     public void Interact_drives_input_as_a_user_task_on_the_loop()
     {
         const string html = "<button id=b style='position:absolute;left:10px;top:10px;width:80px;height:30px'>x</button>" +
-            "<script>document.getElementById('b').addEventListener('click', e => console.log('click:' + e.isTrusted)); addEventListener('keydown', e => console.log('key:' + e.key));</script>";
+            "<script>document.getElementById('b').addEventListener('click', e => console.log('click:' + e.isTrusted + ',' + e.constructor.name + ',' + (e instanceof MouseEvent) + ',' + e.clientX)); document.addEventListener('keydown', e => console.log('key:' + e.key));</script>";
         using HeadlessPage page = Pages.Open(html);
         page.Interact(i => i.ClickAt(20, 20));
         page.Interact(i => i.PressKey("a"));
-        Assert.Equal("click:true,key:a", Log(page));
+        Assert.Equal("click:true,PointerEvent,true,20,key:a", Log(page));
         Assert.Same(page.Input, page.Input);
+    }
+
+    [Fact]
+    public void Unforgeable_members_of_a_base_interface_are_own_properties_of_derived_instances()
+    {
+        using HeadlessPage page = Pages.Open("<script>const m = new MouseEvent('y'); console.log([m.isTrusted, Object.getOwnPropertyNames(m).join('|')].join(' ; '))</script>");
+        Assert.Equal("false ; isTrusted", Log(page));
     }
 
     [Fact]

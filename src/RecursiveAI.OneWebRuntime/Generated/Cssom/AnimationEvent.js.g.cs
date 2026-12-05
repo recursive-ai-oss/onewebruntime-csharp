@@ -28,6 +28,7 @@ internal static class AnimationEventJs
         Binder.Attribute(realm, iface, "animationName", self => Out.Str(((AnimationEvent)self.Target).AnimationName), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "elapsedTime", self => Out.Number(((AnimationEvent)self.Target).ElapsedTime), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "pseudoElement", self => Out.Str(((AnimationEvent)self.Target).PseudoElement), null, JsExtendedAttributes.None);
+        global::RecursiveAI.OneWebRuntime.Dom.EventJs.InstallUnforgeable(realm, iface);
         return iface;
     }
 

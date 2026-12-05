@@ -31,6 +31,7 @@ internal static class StorageEventJs
         Binder.Attribute(realm, iface, "url", self => Out.Str(((StorageEvent)self.Target).Url), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "storageArea", self => (((StorageEvent)self.Target).StorageArea is { } x4 ? Out.Platform(realm, x4) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "initStorageEvent", 1, (self, args) => Op_initStorageEvent(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        global::RecursiveAI.OneWebRuntime.Dom.EventJs.InstallUnforgeable(realm, iface);
         return iface;
     }
 

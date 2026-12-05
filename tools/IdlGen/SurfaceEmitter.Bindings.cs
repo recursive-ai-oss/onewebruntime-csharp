@@ -15,6 +15,10 @@ internal sealed partial class SurfaceEmitter
     private readonly Dictionary<string, List<string>> _groupGlobals = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Dictionary<string, (int Id, IdlType Type)>> _unions = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _handlerOf = new(StringComparer.Ordinal);
+
+    // Per interface, the interfaces (itself first, then ancestors) that have [LegacyUnforgeable] attributes. Web IDL 3.7.3 puts an interface's
+    // unforgeable members on every instance, including instances of interfaces that inherit it, so a derived interface installs its ancestors'.
+    private readonly Dictionary<string, List<string>> _unforgeableChain = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _groupSource = new(StringComparer.Ordinal);
 
     /// <summary>What the bindings cannot do yet, as <c>Type.member: reason</c>; each entry throws a TypeError from script.</summary>
@@ -592,6 +596,33 @@ internal sealed partial class SurfaceEmitter
         {
             BuildOperation(c, group.Key.Name!, group.Key.IsStatic, group.ToList(), body, methods);
         }
+
+        var chain = new List<string>();
+        var unforgeableAttrs = attrs.Where(a => !a.IsStatic && a.HasExtAttr("LegacyUnforgeable") && !Naming.IsEventHandlerAttribute(a)).ToList();
+        var inherited = new StringBuilder();
+        if (unforgeableAttrs.Count > 0)
+        {
+            chain.Add(iface.Name);
+            var ubody = new StringBuilder();
+            foreach (var a in unforgeableAttrs)
+            {
+                BuildAttribute(c, a, c.Names[a], ubody, methods);
+            }
+            inherited.Append("\n    internal static void InstallUnforgeable(WebRealm realm, JsInterface iface)\n    {\n").Append(ubody).Append("    }\n");
+        }
+        if (parentName is not null && _unforgeableChain.TryGetValue(parentName, out var parentChain))
+        {
+            chain.AddRange(parentChain);
+            foreach (string ancestor in parentChain)
+            {
+                body.Append("        ").Append(QualifyJs(ancestor)).Append(".InstallUnforgeable(realm, iface);\n");
+            }
+        }
+        if (chain.Count > 0)
+        {
+            _unforgeableChain[iface.Name] = chain;
+        }
+        methods.Append(inherited);
 
         // Stringifier: toString() over the generated ToString().
         if (c.All.OfType<IdlAttribute>().Any(a => a.IsStringifier && c.Names.ContainsKey(a)) || c.All.OfType<IdlOperation>().Any(o => (o.Special & IdlSpecial.Stringifier) != 0 && o.Name is null && c.Names.ContainsKey(o)))

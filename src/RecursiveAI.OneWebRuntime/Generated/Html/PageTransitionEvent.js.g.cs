@@ -26,6 +26,7 @@ internal static class PageTransitionEventJs
         });
         created = iface;
         Binder.Attribute(realm, iface, "persisted", self => Out.Bool(((PageTransitionEvent)self.Target).Persisted), null, JsExtendedAttributes.None);
+        global::RecursiveAI.OneWebRuntime.Dom.EventJs.InstallUnforgeable(realm, iface);
         return iface;
     }
 
