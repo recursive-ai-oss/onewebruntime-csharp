@@ -3,3 +3,14 @@
 This library has no runtime dependency beyond the .NET base class library and other Recursive AI libraries.
 
 Third-party material that is vendored into this repository is listed here with its licence.
+
+## Web IDL snapshot (`idl/`)
+
+The `.idl` files in `idl/` are the contents of the npm package [`@webref/idl`](https://www.npmjs.com/package/@webref/idl) at the version recorded in `idl/manifest.json`, with the registry's integrity value for the tarball and a SHA-256 for every file. `tools/fetch-idl.sh` re-fetches them. The package is built by the [webref](https://github.com/w3c/webref) project from the specifications' published Web IDL.
+
+- The package and its tooling are licensed under the MIT License, Copyright (c) 2020 World Wide Web Consortium. The licence text is `idl/LICENSE-webref`.
+- Each `.idl` file is an extract from a specification, and the specification's own licence applies to the extract. Every file names its source specification in its header. In summary:
+  - WHATWG Standards (DOM, HTML, Fetch, URL, Encoding, Streams, Storage, XHR, WebSockets, Console, Notifications, Fullscreen and others) are licensed under the Creative Commons Attribution 4.0 International License; their code snippets, including the IDL, are also available under the BSD 3-Clause License. See https://whatwg.org/licensing.
+  - W3C specifications (CSSOM, CSSOM View, UI Events, Pointer Events, IndexedDB, Web Crypto, Web Animations, SVG, Service Workers and others) are published under the W3C Software and Document License or the W3C Document License. See https://www.w3.org/copyright/software-license/ and https://www.w3.org/copyright/document-license/. Code in the specifications, including the IDL, may be used under the W3C Software and Document License.
+  - Other extracts (WebGL, WebGPU, WebXR and further Community Group or Working Group drafts) carry the licence stated by their publisher.
+- The files are used as data by the generator tool and are not modified.
