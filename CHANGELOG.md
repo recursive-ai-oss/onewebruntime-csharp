@@ -10,6 +10,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- Material Web sample (`samples/MaterialApp`): @material/web 2.5.0 from npm in a OneApp window, typed proxies, a tour and a Chrome trace; the proxy generator takes a package's elements from its manifest when it has no root declaration and reads mixin-typed bases.
+
 - Sample `samples/SolidApp`: a Solid 2 application from npm in a OneApp window, written with the tagged-template runtime `@solidjs/html` (signals, memos, a store, keyed and non-keyed lists, `Show`, `Switch`, a portal, a `Loading` boundary over an async memo that calls `fetch`, an `Errored` boundary, context, controlled inputs, delegated events); C# renders Solid components through proxies generated from `solid-js` and `@solidjs/web`, owns a signal and receives callbacks as delegates. See `docs/solid.md`.
 - `.Generators`: a script function converts to a C# `Func`/`Action` and a script array to a value tuple (`JsConversions`, registered by the generated code before it converts a result of that type; no reflection); a constructor signature's type parameter is the class's own; a derived indexer hides the inherited one; an element type that holds an array of itself through an interface (the JSX `Element` shape) is a script value.
 - A script element that a running script creates and inserts while the parser waits for a script is no longer treated as parser-inserted, so its fetch, `load` and `error` happen; script fetches count as outstanding work for the headless host's idle check.

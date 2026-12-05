@@ -123,3 +123,11 @@ Fetched at build time from the npm registry at the versions and integrity values
 - **@solidjs/signals** (2.0.4): Copyright (c) 2023-2025 Ryan Carniato.
 - **seroval** (1.8.5) and **seroval-plugins** (1.8.1): Copyright (c) 2025 Alexis Munsayac.
 - **csstype** (3.2.4): Copyright (c) 2017-2018 Fredrik Nicol; the proxy generator reads its declarations at build time.
+
+## npm packages the Material Web sample runs (`samples/MaterialApp.Elements/`)
+
+Fetched at build time from the npm registry at the versions and integrity values in `samples/MaterialApp.Elements/onewebruntime.lock.json`, converted and embedded in the sample's assembly. They are inputs the sample runs, not part of the library.
+
+- **@material/web** (2.5.0): Copyright 2023 Google LLC, Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0). Its dependencies **lit**, **@lit/context** and **@lit/reactive-element** are BSD-3-Clause (Copyright Google LLC) and **tslib** is 0BSD (Copyright Microsoft Corporation).
+- **@fontsource/roboto** (5.3.0): the Roboto font files, Copyright 2011 The Roboto Project Authors, SIL Open Font License 1.1 (https://openfontlicense.org); the package's own files are MIT.
+- The icons in the sample are inline SVG paths written for it.

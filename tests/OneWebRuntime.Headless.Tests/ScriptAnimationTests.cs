@@ -168,4 +168,23 @@ Promise.all(anims.map(a => a.finished.catch(() => {}))).then(() => console.log('
         p.RunUntilIdle(0);
         Assert.Equal("all finished finished,finished,finished", string.Join("|", p.Console.Select(m => m.Text)));
     }
+
+    [Fact(Skip = "Repro for the renderer: an animation on a ::before box loses its target and never finishes once the document changes after it started (OneRender animation keys).")]
+    public void A_pseudo_element_animation_survives_document_changes_and_settles()
+    {
+        using HeadlessPage p = Pages.Open("<style>#a{position:relative}#a::before{content:'';position:absolute;inset:0}</style><div id=a>x</div><script>" + @"
+const a = document.getElementById('a');
+const endless = a.animate([{opacity: 0.5}, {opacity: 1}], {duration: 700, iterations: Infinity});
+const pseudo = a.animate([{opacity: 0}, {opacity: 1}], {duration: 300, pseudoElement: '::before'});
+pseudo.finished.then(() => console.log('pseudo finished'));
+setTimeout(() => { for (let i = 0; i < 8; i++) { const d = document.createElement('div'); document.body.append(d); d.animate([{opacity: 0}, {opacity: 1}], {duration: 100}); } }, 20);
+setTimeout(() => console.log('state', pseudo.playState, pseudo.effect.target === a, pseudo.effect.pseudoElement), 100);" + "</script>");
+        for (int i = 0; i < 60; i++)
+        {
+            p.AdvanceTime(16);
+            p.RenderingUpdate();
+            p.RunUntilIdle(0);
+        }
+        Assert.Equal("state running true ::before|pseudo finished", string.Join("|", p.Console.Select(m => m.Text)));
+    }
 }
