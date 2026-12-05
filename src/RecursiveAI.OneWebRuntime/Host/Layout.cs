@@ -319,6 +319,22 @@ public interface ILayoutProviderFactory
     ILayoutProvider Create(MutableDocument document, Uri documentUrl);
 }
 
+/// <summary>What a pointer-capture request did (Pointer Events §10.1 <c>setPointerCapture</c>, §10.2 <c>releasePointerCapture</c>).</summary>
+public enum PointerCaptureOutcome : byte
+{
+    /// <summary>The call took effect.</summary>
+    Applied,
+
+    /// <summary>Nothing happened and nothing is wrong: no button is down for the pointer, or the element did not hold the capture.</summary>
+    NoEffect,
+
+    /// <summary>The pointer id names no active pointer: script gets a <c>NotFoundError</c>.</summary>
+    InvalidPointerId,
+
+    /// <summary>The element is not connected: script gets an <c>InvalidStateError</c>.</summary>
+    NotConnected,
+}
+
 /// <summary>
 /// What a layout provider adds when the same renderer also owns the document's focus, caret and text editing: the document hands
 /// focus and the value of text controls to it, so keyboard and pointer input (which the renderer interprets) and script (which the DOM
@@ -359,4 +375,25 @@ public interface IInputLayout
     /// <param name="start">The smaller offset.</param>
     /// <param name="end">The larger offset.</param>
     void SetTextSelection(MutableNode control, int start, int end);
+
+    /// <summary>Asks for a pointer to be captured by an element (Pointer Events §10.1). Capture takes effect before the pointer's next event. A provider with no pointer model reports no effect.</summary>
+    /// <param name="pointerId">The pointer's id; 1 is the mouse.</param>
+    /// <param name="element">The element that will capture.</param>
+    PointerCaptureOutcome SetPointerCapture(int pointerId, MutableNode element) => PointerCaptureOutcome.InvalidPointerId;
+
+    /// <summary>Releases a capture the element asked for (Pointer Events §10.2).</summary>
+    /// <param name="pointerId">The pointer's id.</param>
+    /// <param name="element">The element that holds the capture.</param>
+    PointerCaptureOutcome ReleasePointerCapture(int pointerId, MutableNode element) => PointerCaptureOutcome.InvalidPointerId;
+
+    /// <summary>Whether the element has, or is about to receive, the pointer's capture (true from <see cref="SetPointerCapture"/> on).</summary>
+    /// <param name="pointerId">The pointer's id.</param>
+    /// <param name="element">The element.</param>
+    bool HasPointerCapture(int pointerId, MutableNode element) => false;
+
+    /// <summary>The window's distance from the screen's origin in CSS pixels, which <c>screenX</c> and <c>screenY</c> add to the viewport position (CSSOM View §4). Default 0; a host sets it from its window's place.</summary>
+    double ScreenOffsetX { get => 0; set { } }
+
+    /// <inheritdoc cref="ScreenOffsetX"/>
+    double ScreenOffsetY { get => 0; set { } }
 }

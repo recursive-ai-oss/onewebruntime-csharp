@@ -173,6 +173,43 @@ public sealed class TestHarnessTests
     }
 
     [Fact]
+    public void The_default_driver_performs_pen_and_touch_sequences_and_pointer_capture_works_from_script()
+    {
+        const string body = "<div id=d style='position:absolute;left:10px;top:10px;width:100px;height:60px'></div><div id=e style='position:absolute;left:150px;top:10px;width:100px;height:60px'></div>" +
+            "<script src=/resources/testdriver.js></script><script src=/resources/testdriver-actions.js></script><script src=/resources/testdriver-vendor.js></script>" +
+            "<script>promise_test(async t => { const log = [];" +
+            " for (const n of ['pointerdown','touchstart','pointerup','touchend','gotpointercapture','lostpointercapture','touchmove']) d.addEventListener(n, e => log.push(e.type + ':' + (e.pointerType || e.changedTouches.length)));" +
+            " await new test_driver.Actions().addPointer('f', 'touch').pointerMove(30, 30, {origin: 'viewport'}).pointerDown({width: 10, height: 12}).pointerMove(200, 30).pointerUp().send();" +
+            " assert_array_equals(log, ['pointerdown:touch', 'touchstart:1', 'gotpointercapture:touch', 'touchmove:1', 'pointerup:touch', 'touchend:1', 'lostpointercapture:touch']);" +
+            " assert_true(TouchEvent.length >= 0 && 'ontouchstart' in window); }, 'touch');" +
+            "promise_test(async t => { let pe = null; d.addEventListener('pointerdown', e => { pe = e; d.setPointerCapture(e.pointerId); assert_true(d.hasPointerCapture(e.pointerId)); });" +
+            " await new test_driver.Actions().addPointer('p', 'pen').pointerMove(30, 30).pointerDown({pressure: 0.5, tiltX: 12, tiltY: -3, twist: 40}).pointerUp().send();" +
+            " assert_equals(pe.pointerType, 'pen'); assert_equals(pe.tiltX, 12); assert_equals(pe.tiltY, -3); assert_equals(pe.twist, 40);" +
+            " assert_throws_dom('NotFoundError', () => d.setPointerCapture(9999)); }, 'pen');</script>";
+        using TestHarnessRun run = Load(Serve(body));
+        HarnessResult r = run.Run();
+        Assert.True(r.Subtests.Count == 2, r.Status + " " + r.Message + " " + r.Subtests.Count);
+        foreach (SubtestResult s in r.Subtests)
+        {
+            Assert.True(s.Status == SubtestStatus.Pass, s.Name + ": " + s.Message + " / " + r.Message);
+        }
+    }
+
+    [Fact]
+    public void Action_sequences_that_land_between_clock_ticks_still_complete_and_repeat()
+    {
+        const string body = "<div id=t style='width:100px;height:50px;border:1px solid red'></div><div id=done>done</div>" +
+            "<script src=/resources/testdriver.js></script><script src=/resources/testdriver-actions.js></script><script src=/resources/testdriver-vendor.js></script>" +
+            "<script>const done = document.getElementById('done'); for (let i = 0; i < 4; i++) promise_test(async t => {" +
+            " const clicked = new Promise(r => done.addEventListener('click', r, {once: true}));" +
+            " await new test_driver.Actions().addPointer('p', 'mouse').pointerMove(0, 0, {origin: document.getElementById('t')}).pointerDown().pointerUp().pointerMove(0, 0, {origin: done}).pointerDown().pointerUp().send();" +
+            " await clicked; }, 'round ' + i);</script>";
+        using TestHarnessRun run = Load(Serve(body));
+        HarnessResult r = run.Run();
+        Assert.True(r.Subtests.Count == 4, r.Status + " " + r.Message + " " + r.Subtests.Count);
+    }
+
+    [Fact]
     public void A_custom_driver_answers_instead_of_the_default()
     {
         var driver = new RecordingDriver();

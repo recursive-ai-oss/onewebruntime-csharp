@@ -298,7 +298,31 @@ internal sealed class IdlModel
             }
         }
 
+        ApplyTypeOverrides(interfaces, dictionaries);
         return new IdlModel(interfaces, mixins, dictionaries, enums, typedefs, callbacks, namespaces, includes, byTarget, diagnostics);
+    }
+
+    // Where the published IDL snapshot lags what browsers ship, the one table of type overrides. The pointer and mouse coordinates are
+    // `double` in current UI Events, CSSOM View and Pointer Events drafts and in Chrome (an untrusted event keeps its fractions: WPT
+    // pointerevents/pointerevent_fractional_coordinates_untrusted.html), while the snapshot still says `long`.
+    private static readonly string[] s_doubleCoordinates = ["screenX", "screenY", "clientX", "clientY"];
+
+    private static void ApplyTypeOverrides(Dictionary<string, IdlInterface> interfaces, Dictionary<string, IdlDictionary> dictionaries)
+    {
+        if (interfaces.TryGetValue("MouseEvent", out var mouse))
+        {
+            interfaces["MouseEvent"] = mouse with
+            {
+                Members = [.. mouse.Members.Select(m => m is IdlAttribute a && s_doubleCoordinates.Contains(a.Name) ? (IdlMember)(a with { Type = IdlType.Named("double") }) : m)],
+            };
+        }
+        if (dictionaries.TryGetValue("MouseEventInit", out var init))
+        {
+            dictionaries["MouseEventInit"] = init with
+            {
+                Members = [.. init.Members.Select(m => s_doubleCoordinates.Contains(m.Name) ? m with { Type = IdlType.Named("double") } : m)],
+            };
+        }
     }
 
     // Web IDL §2.2: extended attributes written on a partial definition apply to each of its members; only the ones that

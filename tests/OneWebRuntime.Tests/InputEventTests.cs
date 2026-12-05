@@ -16,9 +16,9 @@ namespace RecursiveAI.OneWebRuntime.Tests;
 /// <summary>A laid-out page with input given through <see cref="PageInput"/>, every call run as a user-interaction task of the real loop.</summary>
 internal sealed class InputEnv
 {
-    public InputEnv(string html, double width = 400, double height = 260)
+    public InputEnv(string html, double width = 400, double height = 260, double screenX = 0, double screenY = 0)
     {
-        Env = new LayoutEnv(html, width, height);
+        Env = new LayoutEnv(html, width, height, screenX: screenX, screenY: screenY);
         // The layout provider is made by the first thing that needs it; input needs it before any query.
         _ = Env.Document.DocumentElement!.GetBoundingClientRect();
         Input = new PageInput(Env.Factory.Current!, Env.Clock);
@@ -168,7 +168,8 @@ public sealed class InputEventTests
     /// <summary>The scripted trace of testdata/oracle/input-events, run through the page's input; one list of lines per snapshot.</summary>
     internal static List<(string Label, List<string> Lines)> RunFixtureTrace()
     {
-        var env = new InputEnv(FixtureHtml());
+        // The Chrome capture was taken with the page 10 px right of and 210 px below the screen origin.
+        var env = new InputEnv(FixtureHtml(), screenX: 10, screenY: 210);
         var log = UiEventLog.On(env.Document);
         var result = new List<(string, List<string>)>();
         void Snapshot(string label)
@@ -354,12 +355,13 @@ public sealed class InputEventTests
         env.Do(i => i.MoveTo(180, 45));
         env.Do(i => i.ReleaseButton());
         Assert.False(a.HasPointerCapture(1));
-        // gotpointercapture comes before the next event of the pointer, lostpointercapture right after pointerup, and the compatibility
-        // events and the click of that release stay with the captor. The boundary events the capture held back follow the release.
+        // gotpointercapture comes before the next event of the pointer; the release is implicit after pointerup and its compatibility
+        // mouseup, so lostpointercapture follows them, then the boundary events to what is really under the pointer, then the click, which
+        // stays with the captor (Pointer Events §10.5).
         Assert.Equal(
             [
                 "a:pointerdown", "a:gotpointercapture", "a:pointermove", "a:mousemove", "a:pointermove", "a:mousemove",
-                "a:pointerup", "a:lostpointercapture", "a:pointerout", "b:pointerover", "a:mouseup", "a:click",
+                "a:pointerup", "a:mouseup", "a:lostpointercapture", "a:pointerout", "b:pointerover", "a:click",
             ],
             log);
         // Capture is over: the next move is seen where the pointer is.

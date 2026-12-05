@@ -9,13 +9,13 @@ namespace RecursiveAI.OneWebRuntime.Events;
 public partial class MouseEventInit : EventModifierInit
 {
     /// <summary>The dictionary member <c>screenX</c>.</summary>
-    public int ScreenX { get; init; } = (int)0;
+    public double ScreenX { get; init; } = (double)0;
     /// <summary>The dictionary member <c>screenY</c>.</summary>
-    public int ScreenY { get; init; } = (int)0;
+    public double ScreenY { get; init; } = (double)0;
     /// <summary>The dictionary member <c>clientX</c>.</summary>
-    public int ClientX { get; init; } = (int)0;
+    public double ClientX { get; init; } = (double)0;
     /// <summary>The dictionary member <c>clientY</c>.</summary>
-    public int ClientY { get; init; } = (int)0;
+    public double ClientY { get; init; } = (double)0;
     /// <summary>The dictionary member <c>button</c>.</summary>
     public short Button { get; init; } = (short)0;
     /// <summary>The dictionary member <c>buttons</c>.</summary>
