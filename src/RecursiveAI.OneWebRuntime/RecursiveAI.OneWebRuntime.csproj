@@ -12,6 +12,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Data/*.bin" LogicalName="RecursiveAI.OneWebRuntime.Data.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="OneWebRuntime.Tests" />
     <InternalsVisibleTo Include="RecursiveAI.OneWebRuntime.Browser" />
   </ItemGroup>
