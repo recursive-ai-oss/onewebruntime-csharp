@@ -33,4 +33,7 @@ public partial class HTMLStyleElement : HTMLElement
     /// <summary>The IDL attribute <c>type</c>.</summary>
     public virtual partial string Type { get; set; }
     public virtual partial string Type { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "type"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "type", value); }
+
+    /// <summary>The IDL attribute <c>sheet</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheet? Sheet { get; }
 }

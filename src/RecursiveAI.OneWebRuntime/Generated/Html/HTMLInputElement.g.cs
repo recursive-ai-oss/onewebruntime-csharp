@@ -54,6 +54,10 @@ public partial class HTMLInputElement : HTMLElement
     /// <summary>The IDL attribute <c>form</c> (read-only).</summary>
     public virtual partial HTMLFormElement? Form { get; }
 
+    /// <summary>The IDL attribute <c>files</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Files.FileList? Files { get; set; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.Files.FileList? Files { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLInputElement.Files"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLInputElement.Files"); }
+
     /// <summary>The IDL attribute <c>formAction</c>.</summary>
     public virtual partial string FormAction { get; set; }
 

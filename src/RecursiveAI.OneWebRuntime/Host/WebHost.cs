@@ -29,6 +29,12 @@ public sealed class WebHost
     /// <summary>How permissions are asked. Default <see cref="DenyPermissions"/>.</summary>
     public IPermissionPrompt Permissions { get; init; } = DenyPermissions.Instance;
 
+    /// <summary>The display and preference values media queries are evaluated against. Default: a new <see cref="MediaEnvironment"/> with the default values; the host changes its <see cref="MediaEnvironment.Features"/> when the window or the user's settings change.</summary>
+    public MediaEnvironment Media { get; init; } = new MediaEnvironment();
+
+    /// <summary>Answers the layout-dependent half of <c>getComputedStyle</c>. Default: none, so computed values are returned for them.</summary>
+    public IResolvedStyleProvider? ResolvedStyles { get; init; }
+
     /// <summary>
     /// The context the HTML event loop runs on: tasks, microtask checkpoints and rendering steps are posted to it, so C# continuations and
     /// script interleave on one thread. Default: the current context when the host is used, or null for a loop the caller pumps itself.

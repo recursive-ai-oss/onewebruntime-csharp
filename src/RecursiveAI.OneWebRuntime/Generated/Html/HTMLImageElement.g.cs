@@ -84,6 +84,14 @@ public partial class HTMLImageElement : HTMLElement
     public virtual partial string FetchPriority { get; set; }
     public virtual partial string FetchPriority { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetEnumerated(this, "fetchpriority", ["high", "low", "auto"], null, "auto", "auto")!; set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "fetchpriority", value); }
 
+    /// <summary>The IDL attribute <c>x</c> (read-only).</summary>
+    public virtual partial int X { get; }
+    public virtual partial int X => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLImageElement.X");
+
+    /// <summary>The IDL attribute <c>y</c> (read-only).</summary>
+    public virtual partial int Y { get; }
+    public virtual partial int Y => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLImageElement.Y");
+
     /// <summary>The IDL attribute <c>name</c>.</summary>
     public virtual partial string Name { get; set; }
     public virtual partial string Name { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "name"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "name", value); }

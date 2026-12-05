@@ -218,17 +218,17 @@ public partial class HTMLTextAreaElement
         _selDir = "none";
     }
 
-    internal void AppendEntries(List<Host.FormEntry> entries)
+    internal void AppendEntries(Fetch.FormData entries)
     {
         var name = GetAttribute("name") ?? string.Empty;
         if (name.Length == 0)
         {
             return;
         }
-        entries.Add(new Host.FormEntry(name, Value));
+        entries.AppendEntry(name, Value);
         if (GetAttribute("dirname") is { Length: > 0 } dir)
         {
-            entries.Add(new Host.FormEntry(dir, "ltr"));
+            entries.AppendEntry(dir, "ltr");
         }
     }
 }

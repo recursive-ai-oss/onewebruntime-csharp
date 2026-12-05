@@ -8,4 +8,6 @@ namespace RecursiveAI.OneWebRuntime.Html;
 /// <summary>The Web IDL dictionary <c>FormDataEventInit</c>. Members are set when the object is created.</summary>
 public partial class FormDataEventInit : global::RecursiveAI.OneWebRuntime.Dom.EventInit
 {
+    /// <summary>The dictionary member <c>formData</c> (required).</summary>
+    public required global::RecursiveAI.OneWebRuntime.Fetch.FormData FormData { get; init; }
 }

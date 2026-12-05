@@ -83,7 +83,7 @@ internal sealed class PlainValueModel : IIdbValueModel
     public byte[] Serialize(object? value)
     {
         using var ms = new System.IO.MemoryStream();
-        using var w = new System.IO.BinaryWriter(ms, Encoding.UTF8);
+        using var w = new System.IO.BinaryWriter(ms, System.Text.Encoding.UTF8);
         Write(w, value, 0);
         w.Flush();
         return ms.ToArray();
@@ -93,7 +93,7 @@ internal sealed class PlainValueModel : IIdbValueModel
     public object? Deserialize(byte[] data)
     {
         using var ms = new System.IO.MemoryStream(data);
-        using var r = new System.IO.BinaryReader(ms, Encoding.UTF8);
+        using var r = new System.IO.BinaryReader(ms, System.Text.Encoding.UTF8);
         return Read(r);
     }
 

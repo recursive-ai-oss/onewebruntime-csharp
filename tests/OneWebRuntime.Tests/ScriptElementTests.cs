@@ -216,7 +216,7 @@ public sealed class ScriptElementTests
     {
         var p = new Page();
         string code = "log('sri')";
-        string good = "sha384-" + Convert.ToBase64String(SHA384.HashData(Encoding.UTF8.GetBytes(code)));
+        string good = "sha384-" + Convert.ToBase64String(SHA384.HashData(System.Text.Encoding.UTF8.GetBytes(code)));
         p.Env.Resolver.Add(Root + "sri.js", code);
         MutableNode ok = p.Make(src: "/sri.js");
         ok.SetAttribute("integrity", good + " sha256-nonsense");

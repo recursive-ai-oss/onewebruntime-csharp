@@ -54,6 +54,10 @@ public partial class Document : Node
     /// <summary>The IDL attribute <c>documentElement</c> (read-only).</summary>
     public virtual partial Element? DocumentElement { get; }
 
+    /// <summary>The IDL attribute <c>scrollingElement</c> (read-only).</summary>
+    public virtual partial Element? ScrollingElement { get; }
+    public virtual partial Element? ScrollingElement => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.ScrollingElement");
+
     /// <summary>The IDL attribute <c>location</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.Location? Location { get; }
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.Location? Location => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Location");
@@ -164,6 +168,12 @@ public partial class Document : Node
     /// <summary>The IDL attribute <c>customElementRegistry</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.CustomElementRegistry? CustomElementRegistry { get; }
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.CustomElementRegistry? CustomElementRegistry => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.CustomElementRegistry");
+
+    /// <summary>The IDL attribute <c>styleSheets</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.StyleSheetList StyleSheets { get; }
+
+    /// <summary>The IDL attribute <c>adoptedStyleSheets</c>.</summary>
+    public virtual partial System.Collections.Generic.IList<global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheet> AdoptedStyleSheets { get; set; }
 
     /// <summary>The IDL attribute <c>activeElement</c> (read-only).</summary>
     public virtual partial Element? ActiveElement { get; }
@@ -705,6 +715,34 @@ public partial class Document : Node
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "wheel", value);
     }
 
+    /// <summary>Raised for the <c>animationstart</c> event (the IDL attribute <c>onanimationstart</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<Event>? AnimationStart
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "animationstart", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "animationstart", value);
+    }
+
+    /// <summary>Raised for the <c>animationiteration</c> event (the IDL attribute <c>onanimationiteration</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<Event>? AnimationIteration
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "animationiteration", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "animationiteration", value);
+    }
+
+    /// <summary>Raised for the <c>animationend</c> event (the IDL attribute <c>onanimationend</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<Event>? AnimationEnd
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "animationend", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "animationend", value);
+    }
+
+    /// <summary>Raised for the <c>animationcancel</c> event (the IDL attribute <c>onanimationcancel</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<Event>? AnimationCancel
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "animationcancel", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "animationcancel", value);
+    }
+
     /// <summary>The IDL operation <c>getElementsByTagName</c>.</summary>
     public virtual partial HTMLCollection GetElementsByTagName(string qualifiedName);
 
@@ -764,6 +802,18 @@ public partial class Document : Node
 
     /// <summary>The IDL operation <c>createTreeWalker</c>.</summary>
     public virtual partial TreeWalker CreateTreeWalker(Node root, uint whatToShow, NodeFilter? filter);
+
+    /// <summary>The IDL operation <c>elementFromPoint</c>.</summary>
+    public virtual partial Element? ElementFromPoint(double x, double y);
+    public virtual partial Element? ElementFromPoint(double x, double y) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.ElementFromPoint");
+
+    /// <summary>The IDL operation <c>elementsFromPoint</c>.</summary>
+    public virtual partial System.Collections.Generic.IReadOnlyList<Element> ElementsFromPoint(double x, double y);
+    public virtual partial System.Collections.Generic.IReadOnlyList<Element> ElementsFromPoint(double x, double y) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.ElementsFromPoint");
+
+    /// <summary>The IDL operation <c>caretPositionFromPoint</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.CaretPosition? CaretPositionFromPoint(double x, double y, global::RecursiveAI.OneWebRuntime.Cssom.CaretPositionFromPointOptions? options);
+    public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.CaretPosition? CaretPositionFromPoint(double x, double y, global::RecursiveAI.OneWebRuntime.Cssom.CaretPositionFromPointOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.CaretPositionFromPoint");
 
     /// <summary>The IDL operation <c>parseHTML</c> (static).</summary>
     public static partial Document ParseHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options);
@@ -877,6 +927,9 @@ public partial class Document : Node
 
     /// <summary>Overload of <c>createTreeWalker</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public TreeWalker CreateTreeWalker(Node root, uint whatToShow) => CreateTreeWalker(root, whatToShow, null);
+
+    /// <summary>Overload of <c>caretPositionFromPoint</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public global::RecursiveAI.OneWebRuntime.Cssom.CaretPosition? CaretPositionFromPoint(double x, double y) => CaretPositionFromPoint(x, y, default(global::RecursiveAI.OneWebRuntime.Cssom.CaretPositionFromPointOptions?));
 
     /// <summary>Overload of <c>parseHTML</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public static Document ParseHTML(string html) => ParseHTML(html, default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions?));

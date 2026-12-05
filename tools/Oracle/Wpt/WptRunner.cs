@@ -231,7 +231,7 @@ public sealed class WptResolver : IResourceResolver
     public WptResolver(string checkout, IEnumerable<WptTest> tests)
     {
         ArgumentNullException.ThrowIfNull(tests);
-        _files = new DirectoryResolver(checkout).With("/resources/testharnessreport.js", "text/javascript; charset=utf-8", Encoding.UTF8.GetBytes(ReportScript));
+        _files = new DirectoryResolver(checkout).With("/resources/testharnessreport.js", "text/javascript; charset=utf-8", System.Text.Encoding.UTF8.GetBytes(ReportScript));
         foreach (WptTest t in tests.Where(t => t.Kind == WptKind.ScriptInWindow))
         {
             int q = t.Url.IndexOf('?', StringComparison.Ordinal);
@@ -245,7 +245,7 @@ public sealed class WptResolver : IResourceResolver
         ArgumentNullException.ThrowIfNull(pathAndQuery);
         int q = pathAndQuery.IndexOf('?', StringComparison.Ordinal);
         string path = q >= 0 ? pathAndQuery[..q] : pathAndQuery;
-        if (_wrapped.TryGetValue(path, out WptTest? t)) { return ValueTask.FromResult<ResourceResponse?>(new ResourceResponse(200, "text/html; charset=utf-8", Encoding.UTF8.GetBytes(Wrapper(t)))); }
+        if (_wrapped.TryGetValue(path, out WptTest? t)) { return ValueTask.FromResult<ResourceResponse?>(new ResourceResponse(200, "text/html; charset=utf-8", System.Text.Encoding.UTF8.GetBytes(Wrapper(t)))); }
         return _files.ResolveAsync(pathAndQuery, cancellationToken);
     }
 

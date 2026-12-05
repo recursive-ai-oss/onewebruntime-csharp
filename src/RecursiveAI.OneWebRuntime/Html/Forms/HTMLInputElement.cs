@@ -747,7 +747,7 @@ public partial class HTMLInputElement
     }
 
     /// <summary>The entry list contribution of an <c>input</c> (HTML §4.10.21.4).</summary>
-    internal void AppendEntries(List<Host.FormEntry> entries, HTMLElement? submitter)
+    internal void AppendEntries(Fetch.FormData entries, HTMLElement? submitter)
     {
         var t = TypeKeyword;
         var name = GetAttribute("name") ?? string.Empty;
@@ -761,8 +761,8 @@ public partial class HTMLInputElement
         if (t == "image")
         {
             string prefix = name.Length == 0 ? string.Empty : name + ".";
-            entries.Add(new Host.FormEntry(prefix + "x", "0"));
-            entries.Add(new Host.FormEntry(prefix + "y", "0"));
+            entries.AppendEntry(prefix + "x", "0");
+            entries.AppendEntry(prefix + "y", "0");
             return;
         }
         if (name.Length == 0)
@@ -775,13 +775,21 @@ public partial class HTMLInputElement
         }
         if (t == "hidden" && name == "_charset_")
         {
-            entries.Add(new Host.FormEntry(name, "UTF-8"));
+            entries.AppendEntry(name, "UTF-8");
             return;
         }
-        entries.Add(new Host.FormEntry(name, t == "file" ? string.Empty : Value));
+        if (t == "file")
+        {
+            // No file selection exists yet: the spec's entry for an empty selection is one empty file (HTML §4.10.21.4, file state).
+            entries.AppendEntry(name, RecursiveAI.OneWebRuntime.Files.File.CreateEmpty());
+        }
+        else
+        {
+            entries.AppendEntry(name, Value);
+        }
         if (GetAttribute("dirname") is { Length: > 0 } dir && t is "text" or "search" or "tel" or "url" or "email" or "password" && !string.IsNullOrEmpty(dir))
         {
-            entries.Add(new Host.FormEntry(dir, "ltr"));
+            entries.AppendEntry(dir, "ltr");
         }
     }
 }

@@ -86,6 +86,33 @@ public partial class HTMLElement : global::RecursiveAI.OneWebRuntime.Dom.Element
     public virtual partial bool HeadingReset { get; set; }
     public virtual partial bool HeadingReset { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "headingreset"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "headingreset", value); }
 
+    /// <summary>The IDL attribute <c>scrollParent</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Element? ScrollParent { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Element? ScrollParent => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLElement.ScrollParent");
+
+    /// <summary>The IDL attribute <c>offsetParent</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Element? OffsetParent { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Element? OffsetParent => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLElement.OffsetParent");
+
+    /// <summary>The IDL attribute <c>offsetTop</c> (read-only).</summary>
+    public virtual partial int OffsetTop { get; }
+    public virtual partial int OffsetTop => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLElement.OffsetTop");
+
+    /// <summary>The IDL attribute <c>offsetLeft</c> (read-only).</summary>
+    public virtual partial int OffsetLeft { get; }
+    public virtual partial int OffsetLeft => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLElement.OffsetLeft");
+
+    /// <summary>The IDL attribute <c>offsetWidth</c> (read-only).</summary>
+    public virtual partial int OffsetWidth { get; }
+    public virtual partial int OffsetWidth => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLElement.OffsetWidth");
+
+    /// <summary>The IDL attribute <c>offsetHeight</c> (read-only).</summary>
+    public virtual partial int OffsetHeight { get; }
+    public virtual partial int OffsetHeight => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLElement.OffsetHeight");
+
+    /// <summary>The IDL attribute <c>style</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleProperties Style { get; }
+
     /// <summary>Raised for the <c>abort</c> event (the IDL attribute <c>onabort</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Abort
     {
@@ -479,7 +506,7 @@ public partial class HTMLElement : global::RecursiveAI.OneWebRuntime.Dom.Element
     }
 
     /// <summary>Raised for the <c>scroll</c> event (the IDL attribute <c>onscroll</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Scroll
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? ScrollEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "scroll", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "scroll", value);
@@ -609,6 +636,34 @@ public partial class HTMLElement : global::RecursiveAI.OneWebRuntime.Dom.Element
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "wheel", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "wheel", value);
+    }
+
+    /// <summary>Raised for the <c>animationstart</c> event (the IDL attribute <c>onanimationstart</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? AnimationStart
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "animationstart", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "animationstart", value);
+    }
+
+    /// <summary>Raised for the <c>animationiteration</c> event (the IDL attribute <c>onanimationiteration</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? AnimationIteration
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "animationiteration", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "animationiteration", value);
+    }
+
+    /// <summary>Raised for the <c>animationend</c> event (the IDL attribute <c>onanimationend</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? AnimationEnd
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "animationend", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "animationend", value);
+    }
+
+    /// <summary>Raised for the <c>animationcancel</c> event (the IDL attribute <c>onanimationcancel</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? AnimationCancel
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "animationcancel", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "animationcancel", value);
     }
 
     /// <summary>The IDL attribute <c>contentEditable</c>.</summary>

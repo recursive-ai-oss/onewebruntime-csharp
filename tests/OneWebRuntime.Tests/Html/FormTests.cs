@@ -300,7 +300,7 @@ public sealed class FormTests
         Assert.Equal("post", s.Method);
         Assert.Equal("http://example.test/go", s.Action);
         Assert.Equal("application/x-www-form-urlencoded", s.Enctype);
-        Assert.Equal([("a", "1"), ("d", "v"), ("s", "y"), ("t", "l1\r\nl2"), ("btn", "B")], s.Entries.Select(e => (e.Name, e.Value)).ToArray());
+        Assert.Equal([("a", "1"), ("d", "v"), ("s", "y"), ("t", "l1\r\nl2"), ("btn", "B")], s.Entries.Select(e => (e.Key, e.Value.As2())).ToArray());
         Assert.Same(d.GetElementById("go"), s.Submitter);
     }
 
@@ -371,5 +371,44 @@ public sealed class FormTests
         Assert.Equal(2.0, d.Get<HTMLProgressElement>("p").Value);
         Assert.Equal(1.0, d.Get<HTMLProgressElement>("p").Position);
         Assert.Equal(-1.0, d.Get<HTMLProgressElement>("p2").Position);
+    }
+
+    [Fact]
+    public void Formdata_listeners_edit_the_entry_list_that_is_submitted()
+    {
+        var (d, _, forms) = HtmlFixture.Make("<form id=f action=/go><input name=a value=1><input name=drop value=x><input type=file name=up><button id=go name=btn value=B></button></form>");
+        var f = d.Get<HTMLFormElement>("f");
+        f.AddEventListener("formdata", DomFixture.L(e =>
+        {
+            var data = ((FormDataEvent)e).FormData;
+            data.Append("extra", "2");
+            data.Delete("drop");
+            data.Append("note", "l1\nl2");
+        }));
+        f.RequestSubmit(d.Get<HTMLButtonElement>("go"));
+        var s = Assert.Single(forms.Submissions);
+        Assert.Equal(["a", "up", "btn", "extra", "note"], s.Entries.Select(e => e.Key).ToArray());
+        Assert.True(s.Entries[1].Value.Is1);
+        Assert.Equal("", s.Entries[1].Value.As1().Name);
+        Assert.Equal("l1\r\nl2", s.Entries[4].Value.As2());
+    }
+
+    [Fact]
+    public void New_FormData_from_a_form_uses_its_entry_list_and_validates_the_submitter()
+    {
+        var (d, _, _) = HtmlFixture.Make("<form id=f><input name=a value=1><button id=go name=btn value=B></button><button id=plain type=button name=pl></button></form><form id=g><button id=other></button></form>");
+        var f = d.Get<HTMLFormElement>("f");
+        var plain = new Fetch.FormData(f);
+        Assert.Equal(["1"], plain.GetAll("a").Select(v => v.As2()).ToArray());
+        Assert.False(plain.Has("btn"));
+        var withSubmitter = new Fetch.FormData(f, d.Get<HTMLButtonElement>("go"));
+        Assert.Equal("B", withSubmitter.Get("btn")!.Value.As2());
+        Assert.Throws<ArgumentException>(() => new Fetch.FormData(f, d.Get<HTMLButtonElement>("plain")));
+        Assert.Equal("NotFoundError", Assert.Throws<WebDomException>(() => new Fetch.FormData(f, d.Get<HTMLButtonElement>("other"))).Name);
+        // Constructing a FormData from the form inside its own formdata listener is an InvalidStateError.
+        string? inner = null;
+        f.AddEventListener("formdata", DomFixture.L(_ => inner = Assert.Throws<WebDomException>(() => new Fetch.FormData(f)).Name));
+        _ = new Fetch.FormData(f);
+        Assert.Equal("InvalidStateError", inner);
     }
 }

@@ -93,4 +93,7 @@ public partial class HTMLLinkElement : HTMLElement
     /// <summary>The IDL attribute <c>target</c>.</summary>
     public virtual partial string Target { get; set; }
     public virtual partial string Target { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "target"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "target", value); }
+
+    /// <summary>The IDL attribute <c>sheet</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheet? Sheet { get; }
 }

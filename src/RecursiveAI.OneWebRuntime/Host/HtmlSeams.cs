@@ -7,11 +7,6 @@ using RecursiveAI.OneWebRuntime.Html;
 
 namespace RecursiveAI.OneWebRuntime.Host;
 
-/// <summary>One name and value of a form's entry list (HTML §4.10.21.4 "constructing the entry list"); file entries arrive with the File API.</summary>
-/// <param name="Name">The entry name.</param>
-/// <param name="Value">The entry value with newlines normalized as the specification says.</param>
-public sealed record FormEntry(string Name, string Value);
-
 /// <summary>A form submission the host is asked to carry out: navigation and the network are the host's, so the library stops here.</summary>
 /// <param name="Form">The form.</param>
 /// <param name="Submitter">The submit button that caused it, or null.</param>
@@ -19,8 +14,8 @@ public sealed record FormEntry(string Name, string Value);
 /// <param name="Action">The form's action resolved against the document base URL.</param>
 /// <param name="Enctype">One of the three form encoding types.</param>
 /// <param name="Target">The target browsing context name.</param>
-/// <param name="Entries">The entry list, in tree order.</param>
-public sealed record FormSubmission(HTMLFormElement Form, HTMLElement? Submitter, string Method, string Action, string Enctype, string Target, IReadOnlyList<FormEntry> Entries);
+/// <param name="Entries">The entry list (HTML §4.10.21.4) after the <c>formdata</c> listeners ran: string and file entries in tree order, newlines normalized.</param>
+public sealed record FormSubmission(HTMLFormElement Form, HTMLElement? Submitter, string Method, string Action, string Enctype, string Target, IReadOnlyList<KeyValuePair<string, Union<Files.File, string>>> Entries);
 
 /// <summary>The host's side of form submission. Called on the event-loop thread after the <c>submit</c> and <c>formdata</c> events ran and neither was canceled.</summary>
 public interface IFormSubmissionHandler

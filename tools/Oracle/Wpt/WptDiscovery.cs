@@ -101,7 +101,7 @@ public static partial class WptDiscovery
         if (name.Contains("-ref.", StringComparison.Ordinal) || name.Contains("-notref.", StringComparison.Ordinal)) { return; }
         // Files that need the WPT server's template or handler substitutions cannot be served from a static resolver.
         if (name.Contains(".sub.", StringComparison.Ordinal)) { Skip(result, "needs-server"); return; }
-        string text = File.ReadAllText(Path.Combine(checkout, rel), Encoding.UTF8);
+        string text = File.ReadAllText(Path.Combine(checkout, rel), System.Text.Encoding.UTF8);
         if (script)
         {
             List<(string Key, string Value)> metas = [.. MetaLine().Matches(text).Select(m => (m.Groups[1].Value, m.Groups[2].Value.Trim()))];

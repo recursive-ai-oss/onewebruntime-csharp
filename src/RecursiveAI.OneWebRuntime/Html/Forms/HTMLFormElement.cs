@@ -246,6 +246,10 @@ public partial class HTMLFormElement
             return;
         }
         var entries = ConstructEntryList(submitter);
+        if (entries is null)
+        {
+            return;
+        }
         string method = Pick(submitter, "formmethod", "method", ["get", "post", "dialog"], "get");
         if (method == "dialog")
         {
@@ -255,7 +259,7 @@ public partial class HTMLFormElement
         string enctype = Pick(submitter, "formenctype", "enctype", ["application/x-www-form-urlencoded", "multipart/form-data", "text/plain"], "application/x-www-form-urlencoded");
         string action = submitter?.GetAttribute("formaction") is { Length: > 0 } fa ? Reflect.GetUrl(submitter, "formaction") : Action;
         string target = submitter?.GetAttribute("formtarget") ?? GetAttribute("target") ?? NodeDocument.BaseTarget;
-        Ctx.Seams.FormSubmission.Submit(new FormSubmission(this, submitter, method, action, enctype, target, entries));
+        Ctx.Seams.FormSubmission.Submit(new FormSubmission(this, submitter, method, action, enctype, target, entries.Snapshot()));
 
     }
 
@@ -295,44 +299,59 @@ public partial class HTMLFormElement
         }
     }
 
-    /// <summary>HTML §4.10.21.4 "constructing the entry list": fires <c>formdata</c>, then returns the entries with line breaks normalized to CRLF.</summary>
-    internal List<FormEntry> ConstructEntryList(HTMLElement? submitter)
+    private bool _constructingEntryList;
+
+    /// <summary>
+    /// HTML §4.10.21.4 "constructing the entry list": appends each submittable control's entries in tree order, fires <c>formdata</c> with a
+    /// <c>FormData</c> over the same list so listeners can edit it, then normalizes newlines. Returns null when the list is already being
+    /// constructed (step 1).
+    /// </summary>
+    internal Fetch.FormData? ConstructEntryList(HTMLElement? submitter)
     {
-        var entries = new List<FormEntry>();
-        foreach (var c in OwnedControls(includeImageButtons: true))
+        if (_constructingEntryList)
         {
-            if (!Forms.IsSubmittable(c) || Forms.HasDatalistAncestor(c.MNode) || c.IsDisabledFormControl)
-            {
-                continue;
-            }
-            switch (c)
-            {
-                case HTMLInputElement i:
-                    i.AppendEntries(entries, submitter);
-                    break;
-                case HTMLSelectElement s:
-                    s.AppendEntries(entries);
-                    break;
-                case HTMLTextAreaElement t:
-                    t.AppendEntries(entries);
-                    break;
-                case HTMLElement face when face.FaceInternals is { } internals:
-                    // HTML §4.13.7 "form-associated custom element" entries: the submission value under the name attribute.
-                    if (face.GetAttribute("name") is { Length: > 0 } faceName && internals.FormValue is string faceValue)
-                    {
-                        entries.Add(new FormEntry(faceName, faceValue));
-                    }
-                    break;
-                case HTMLButtonElement b when ReferenceEquals(b, submitter) && b.GetAttribute("name") is { Length: > 0 } name:
-                    entries.Add(new FormEntry(name, b.Value));
-                    break;
-            }
+            return null;
         }
-        Fire.Dispatch(this, new FormDataEvent("formdata", new FormDataEventInit { Bubbles = true }));
-        for (int i = 0; i < entries.Count; i++)
+        _constructingEntryList = true;
+        var entries = new Fetch.FormData();
+        try
         {
-            entries[i] = new FormEntry(Crlf(entries[i].Name), Crlf(entries[i].Value));
+            foreach (var c in OwnedControls(includeImageButtons: true))
+            {
+                if (!Forms.IsSubmittable(c) || Forms.HasDatalistAncestor(c.MNode) || c.IsDisabledFormControl)
+                {
+                    continue;
+                }
+                switch (c)
+                {
+                    case HTMLInputElement i:
+                        i.AppendEntries(entries, submitter);
+                        break;
+                    case HTMLSelectElement s:
+                        s.AppendEntries(entries);
+                        break;
+                    case HTMLTextAreaElement t:
+                        t.AppendEntries(entries);
+                        break;
+                    case HTMLElement face when face.FaceInternals is { } internals:
+                        // HTML §4.13.7 "form-associated custom element" entries: the submission value under the name attribute.
+                        if (face.GetAttribute("name") is { Length: > 0 } faceName && internals.FormValue is string faceValue)
+                        {
+                            entries.AppendEntry(faceName, faceValue);
+                        }
+                        break;
+                    case HTMLButtonElement b when ReferenceEquals(b, submitter) && b.GetAttribute("name") is { Length: > 0 } name:
+                        entries.AppendEntry(name, b.Value);
+                        break;
+                }
+            }
+            Fire.Dispatch(this, new FormDataEvent("formdata", new FormDataEventInit { Bubbles = true, FormData = entries }));
         }
+        finally
+        {
+            _constructingEntryList = false;
+        }
+        entries.MapStrings(Crlf);
         return entries;
     }
 

@@ -64,7 +64,9 @@ internal static class Naming
     private static readonly Dictionary<string, string> s_groupOverrides = new(StringComparer.Ordinal)
     {
         ["dom"] = "Dom", ["dom-parsing"] = "Dom", ["DOM-Parsing"] = "Dom", ["selection-api"] = "Dom", ["html"] = "Html",
-        ["cssom"] = "Cssom", ["cssom-view"] = "Cssom", ["css-typed-om"] = "Cssom", ["css-conditional"] = "Cssom",
+        ["cssom"] = "Cssom", ["cssom-view"] = "Cssom", ["css-typed-om"] = "Cssom", ["css-conditional"] = "Cssom", ["css-conditional-5"] = "Cssom", ["css-cascade"] = "Cssom", ["css-cascade-6"] = "Cssom",
+        ["css-nesting"] = "Cssom", ["css-animations"] = "Cssom", ["css-transitions-2"] = "Cssom", ["css-properties-values-api"] = "Cssom", ["css-fonts-5"] = "Cssom",
+        ["css-fonts"] = "Cssom", ["css-counter-styles"] = "Cssom", ["mediaqueries-5"] = "Cssom",
         ["uievents"] = "Events", ["pointerevents"] = "Events", ["touch-events"] = "Events", ["input-events"] = "Events",
         ["fetch"] = "Fetch", ["xhr"] = "Fetch", ["websockets"] = "Fetch", ["eventsource"] = "Fetch",
         ["url"] = "Url", ["encoding"] = "Encoding", ["streams"] = "Streams", ["compression"] = "Streams",

@@ -68,7 +68,13 @@ public partial class FormDataEvent
         ArgumentNullException.ThrowIfNull(type);
         Inner = new RecursiveAI.OneHtml.Events.DomEvent(type, eventInitDict.Bubbles, eventInitDict.Cancelable, eventInitDict.Composed);
         Inner.HostData = this;
+        _formData = eventInitDict.FormData;
     }
+
+    private Fetch.FormData _formData = null!;
+
+    /// <summary>Implements <c>formData</c>: the live entry list; edits made by a listener change what is submitted.</summary>
+    public virtual partial Fetch.FormData FormData => _formData;
 }
 
 public partial class CommandEvent

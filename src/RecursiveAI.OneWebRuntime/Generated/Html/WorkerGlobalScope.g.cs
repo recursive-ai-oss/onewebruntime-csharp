@@ -87,11 +87,9 @@ public partial class WorkerGlobalScope : global::RecursiveAI.OneWebRuntime.Dom.E
 
     /// <summary>The IDL operation <c>btoa</c>.</summary>
     public virtual partial string Btoa(string data);
-    public virtual partial string Btoa(string data) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.Btoa");
 
     /// <summary>The IDL operation <c>atob</c>.</summary>
     public virtual partial string Atob(string data);
-    public virtual partial string Atob(string data) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.Atob");
 
     /// <summary>The IDL operation <c>clearTimeout</c>.</summary>
     public virtual partial void ClearTimeout(int id);
@@ -107,7 +105,6 @@ public partial class WorkerGlobalScope : global::RecursiveAI.OneWebRuntime.Dom.E
 
     /// <summary>The IDL operation <c>structuredClone</c>.</summary>
     public virtual partial object? StructuredClone(object? value, StructuredSerializeOptions? options);
-    public virtual partial object? StructuredClone(object? value, StructuredSerializeOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.StructuredClone");
 
     /// <summary>Overload of <c>clearTimeout</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void ClearTimeout() => ClearTimeout((int)0);

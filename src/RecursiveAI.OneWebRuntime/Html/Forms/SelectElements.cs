@@ -363,7 +363,7 @@ public partial class HTMLSelectElement
         NormalizeSelectedness();
     }
 
-    internal void AppendEntries(List<Host.FormEntry> entries)
+    internal void AppendEntries(Fetch.FormData entries)
     {
         var name = GetAttribute("name") ?? string.Empty;
         if (name.Length == 0)
@@ -375,7 +375,7 @@ public partial class HTMLSelectElement
         {
             if (o.RawSelected && !o.IsOptionDisabled)
             {
-                entries.Add(new Host.FormEntry(name, o.Value));
+                entries.AppendEntry(name, o.Value);
             }
         }
     }

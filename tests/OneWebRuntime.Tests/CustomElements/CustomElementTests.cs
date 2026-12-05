@@ -352,7 +352,7 @@ public sealed class CustomElementTests
         a.Internals.SetFormValue("va");
         b.Internals.SetFormValue("vb");
         var entries = form.ConstructEntryList(null);
-        Assert.Equal(["n=va"], entries.Select(e => e.Name + "=" + e.Value));
+        Assert.Equal(["n=va"], entries!.Snapshot().Select(e => e.Key + "=" + e.Value.As2()));
 
         Assert.True(form.CheckValidity());
         a.Internals.SetValidity(new ValidityStateFlags { ValueMissing = true }, "needed");

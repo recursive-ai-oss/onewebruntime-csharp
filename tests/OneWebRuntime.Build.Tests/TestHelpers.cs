@@ -29,12 +29,12 @@ internal sealed class Archive
 
     public bool Has(string name) => _files.ContainsKey(name);
 
-    public string Text(string name) => Encoding.UTF8.GetString(_files[name]);
+    public string Text(string name) => System.Text.Encoding.UTF8.GetString(_files[name]);
 
     public bool TryText(string name, out string text)
     {
         bool ok = _files.TryGetValue(name, out byte[]? b);
-        text = ok ? Encoding.UTF8.GetString(b!) : "";
+        text = ok ? System.Text.Encoding.UTF8.GetString(b!) : "";
         return ok;
     }
 }
