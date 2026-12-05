@@ -25,6 +25,7 @@ internal static class SequenceEffectJs
             ConstructorLength = 1,
         });
         created = iface;
+        Binder.Operation(realm, iface, "clone", 0, (self, args) => Op_clone(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
     }
 
@@ -49,6 +50,22 @@ internal static class SequenceEffectJs
             }
             default:
                 throw Binder.TooFew("SequenceEffect constructor", "SequenceEffect(System.Collections.Generic.IReadOnlyList<AnimationEffect>? children, RecursiveAI.OneWebRuntime.Union<double, EffectTiming>? timing)", 1, n);
+        }
+    }
+
+    private static JsValue Op_clone(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (SequenceEffect)self!.Target;
+        int n = args.Length;
+        if (n > 0) { n = 0; }
+        switch (n)
+        {
+            case 0:
+            {
+            return Out.Platform(realm, target.Clone());
+            }
+            default:
+                throw Binder.TooFew("SequenceEffect.Clone", "Clone()", 0, n);
         }
     }
 }

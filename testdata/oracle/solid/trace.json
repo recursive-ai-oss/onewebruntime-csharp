@@ -1,0 +1,259 @@
+{
+  "name": "solid",
+  "root": "fixture",
+  "page": "index.html",
+  "viewport": {
+    "width": 720,
+    "height": 1500,
+    "dpr": 1
+  },
+  "steps": [
+    {
+      "op": "wait",
+      "until": "window.__solidReady === true && !!document.querySelector('#remote-list li')"
+    },
+    {
+      "op": "eval",
+      "label": "mounted",
+      "expr": "window.__factsSoon()"
+    },
+    {
+      "op": "snapshot",
+      "label": "mounted",
+      "observe": {
+        "dom": false,
+        "events": false
+      },
+      "pixels": true
+    },
+    {
+      "op": "click",
+      "target": "#todo-text"
+    },
+    {
+      "op": "type",
+      "text": "Ship it"
+    },
+    {
+      "op": "eval",
+      "label": "typed a todo",
+      "expr": "window.__factsSoon()"
+    },
+    {
+      "op": "key",
+      "key": "Enter"
+    },
+    {
+      "op": "eval",
+      "label": "Enter adds it",
+      "expr": "window.__factsSoon()"
+    },
+    {
+      "op": "click",
+      "target": "#todo-list li:nth-child(2) input"
+    },
+    {
+      "op": "eval",
+      "label": "toggled the second",
+      "expr": "window.__factsSoon()"
+    },
+    {
+      "op": "click",
+      "target": "#filter-open"
+    },
+    {
+      "op": "eval",
+      "label": "filtered to open",
+      "expr": "window.__factsSoon()"
+    },
+    {
+      "op": "click",
+      "target": "#filter-all"
+    },
+    {
+      "op": "click",
+      "target": "#todo-list li:nth-child(1) .down"
+    },
+    {
+      "op": "eval",
+      "label": "moved the first down",
+      "expr": "window.__factsSoon()"
+    },
+    {
+      "op": "click",
+      "target": "#f-name"
+    },
+    {
+      "op": "type",
+      "text": "A"
+    },
+    {
+      "op": "click",
+      "target": "#signup-submit"
+    },
+    {
+      "op": "eval",
+      "label": "submitted invalid",
+      "expr": "window.__factsSoon()"
+    },
+    {
+      "op": "click",
+      "target": "#f-name"
+    },
+    {
+      "op": "type",
+      "text": "da"
+    },
+    {
+      "op": "click",
+      "target": "#f-agree"
+    },
+    {
+      "op": "eval",
+      "label": "filled the form",
+      "expr": "new Promise((resolve) => setTimeout(() => { const s = document.getElementById('f-role'); s.value = 'writer'; s.dispatchEvent(new Event('change', { bubbles: true })); resolve(); }, 0)).then(() => window.__factsSoon())"
+    },
+    {
+      "op": "snapshot",
+      "label": "filled the form",
+      "observe": {
+        "dom": false,
+        "events": false
+      },
+      "pixels": true
+    },
+    {
+      "op": "click",
+      "target": "#signup-submit"
+    },
+    {
+      "op": "eval",
+      "label": "submitted",
+      "expr": "window.__factsSoon()"
+    },
+    {
+      "op": "click",
+      "target": "#signup-reset"
+    },
+    {
+      "op": "eval",
+      "label": "reset",
+      "expr": "window.__factsSoon()"
+    },
+    {
+      "op": "click",
+      "target": "#portal-toggle"
+    },
+    {
+      "op": "eval",
+      "label": "portal shown",
+      "expr": "window.__factsSoon()"
+    },
+    {
+      "op": "snapshot",
+      "label": "portal shown",
+      "observe": {
+        "dom": false,
+        "events": false
+      },
+      "pixels": true
+    },
+    {
+      "op": "click",
+      "target": "#modal-close"
+    },
+    {
+      "op": "eval",
+      "label": "portal closed",
+      "expr": "window.__factsSoon()"
+    },
+    {
+      "op": "click",
+      "target": "#f-bio"
+    },
+    {
+      "op": "type",
+      "text": "Hi"
+    },
+    {
+      "op": "eval",
+      "label": "typed a bio",
+      "expr": "window.__factsSoon()"
+    },
+    {
+      "op": "click",
+      "target": "#tab-b"
+    },
+    {
+      "op": "eval",
+      "label": "second view",
+      "expr": "window.__factsSoon()"
+    },
+    {
+      "op": "click",
+      "target": "#tags-reverse"
+    },
+    {
+      "op": "click",
+      "target": "#tags-add"
+    },
+    {
+      "op": "eval",
+      "label": "tags changed",
+      "expr": "window.__factsSoon()"
+    },
+    {
+      "op": "click",
+      "target": "#remote-next"
+    },
+    {
+      "op": "wait",
+      "until": "document.querySelector('#remote-list li') && document.querySelector('#remote-list li').textContent === 'Stores'"
+    },
+    {
+      "op": "eval",
+      "label": "remote page 2",
+      "expr": "window.__factsSoon()"
+    },
+    {
+      "op": "click",
+      "target": "#arm"
+    },
+    {
+      "op": "eval",
+      "label": "boundary caught",
+      "expr": "window.__factsSoon()"
+    },
+    {
+      "op": "click",
+      "target": "#boundary-reset"
+    },
+    {
+      "op": "eval",
+      "label": "boundary reset",
+      "expr": "window.__factsSoon()"
+    },
+    {
+      "op": "click",
+      "target": "#pad"
+    },
+    {
+      "op": "click",
+      "target": "#theme-toggle"
+    },
+    {
+      "op": "eval",
+      "label": "pointer and theme",
+      "expr": "window.__factsSoon()"
+    },
+    {
+      "op": "snapshot",
+      "label": "final",
+      "observe": {
+        "dom": false,
+        "events": false
+      },
+      "pixels": true
+    }
+  ]
+}

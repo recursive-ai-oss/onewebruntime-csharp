@@ -224,6 +224,11 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
             _version++;
             _page.Flush();
         }
+        else if ((_page.Flush() & InputOutcome.Relaid) != 0)
+        {
+            // Host-fed state (a popover opening, a dialog becoming modal) restyled the page without an edit to the tree.
+            _version++;
+        }
     }
 
     /// <inheritdoc/>

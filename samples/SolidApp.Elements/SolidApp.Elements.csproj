@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The JavaScript the app uses, as a library: the npm packages (resolved at build time, no Node), the app's own modules, and the C# proxies generated
+       from their declarations. The proxies live in a library because OneUI's markup compiler reads typed elements from referenced assemblies, not from
+       code another generator writes into the same project. -->
+  <PropertyGroup>
+    <RootNamespace>SolidApp</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsAotCompatible>true</IsAotCompatible>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <!-- Writes the generated proxies under obj/ so they can be read. -->
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+    <!-- The proxies the generator writes carry the declarations' comments, not an XML doc for every member. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <OwrBuildTasksAssembly>$(ArtifactsPath)bin/RecursiveAI.OneWebRuntime.Build/$(Configuration.ToLowerInvariant())/RecursiveAI.OneWebRuntime.Build.dll</OwrBuildTasksAssembly>
+  </PropertyGroup>
+
+  <Import Project="../../src/RecursiveAI.OneWebRuntime.Build/build/RecursiveAI.OneWebRuntime.Build.props" />
+  <Import Project="../../src/RecursiveAI.OneWebRuntime.Generators/build/RecursiveAI.OneWebRuntime.Generators.props" />
+
+  <ItemGroup>
+    <!-- From the npm registry, at build time. -->
+    <JsPackage Include="solid-js" Version="2.0.4" ProxyNamespace="SolidApp.Solid" ProxyFacade="SolidExports" />
+    <JsPackage Include="@solidjs/web" Version="2.0.4" ProxyNamespace="SolidApp.Solid" ProxyFacade="SolidWebExports" />
+    <JsPackage Include="@solidjs/html" Version="2.0.2" ProxyGenerate="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The app's own module is not on npm: its declarations go to the proxy generator the same way a resolved package's do. -->
+    <JsPackageDeclaration Include="js/owr/types/**/*.d.ts" />
+    <JsPackageIndex Include="js/owr/packages.json" />
+    <JsPackageOptions Include="owr-solid-app" ProxyNamespace="SolidApp.Solid" ProxyFacade="AppModule" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime/RecursiveAI.OneWebRuntime.csproj" />
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.Build/RecursiveAI.OneWebRuntime.Build.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.Generators/RecursiveAI.OneWebRuntime.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The files the page serves from the assembly. -->
+    <EmbeddedResource Include="js/app/*.js;js/app/*.json;js/app/*.css" LogicalName="app/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <Import Project="../../src/RecursiveAI.OneWebRuntime.Build/build/RecursiveAI.OneWebRuntime.Build.targets" />
+
+  <Import Project="../../src/RecursiveAI.OneWebRuntime.Generators/build/RecursiveAI.OneWebRuntime.Generators.targets" />
+</Project>

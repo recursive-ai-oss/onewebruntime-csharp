@@ -114,3 +114,12 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## npm packages the Solid sample runs (`samples/SolidApp.Elements/`)
+
+Fetched at build time from the npm registry at the versions and integrity values in `samples/SolidApp.Elements/onewebruntime.lock.json`, converted and embedded in the sample's assembly. They are inputs to the sample and are not part of the library's packages. Each is under the MIT License (the text above), with these notices:
+
+- **solid-js** (2.0.4), **@solidjs/web** (2.0.4) and **@solidjs/html** (2.0.2): Copyright (c) 2016-2025 Ryan Carniato.
+- **@solidjs/signals** (2.0.4): Copyright (c) 2023-2025 Ryan Carniato.
+- **seroval** (1.8.5) and **seroval-plugins** (1.8.1): Copyright (c) 2025 Alexis Munsayac.
+- **csstype** (3.2.4): Copyright (c) 2017-2018 Fredrik Nicol; the proxy generator reads its declarations at build time.

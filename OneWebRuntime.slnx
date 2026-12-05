@@ -32,6 +32,8 @@
     <Project Path="samples/JsComponents/JsComponents.csproj" />
     <Project Path="samples/ReactApp.Elements/ReactApp.Elements.csproj" />
     <Project Path="samples/ReactApp/ReactApp.csproj" />
+    <Project Path="samples/SolidApp.Elements/SolidApp.Elements.csproj" />
+    <Project Path="samples/SolidApp/SolidApp.csproj" />
     <Project Path="samples/VueApp.Elements/VueApp.Elements.csproj" />
     <Project Path="samples/VueApp/VueApp.csproj" />
   </Folder>

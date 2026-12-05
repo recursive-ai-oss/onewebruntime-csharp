@@ -371,4 +371,32 @@ public sealed class MappingTests
         Assert.DoesNotContain("class Shared", second);
         Assert.Contains("Shared Make()", second);
     }
+
+    [Fact]
+    public void A_constructor_signature_type_parameter_stands_for_the_class_parameter_and_a_derived_indexer_hides_the_inherited_one()
+    {
+        Map("export interface Envelope<T = unknown> { value: T; } export declare const Envelope: { new <T>(label: string, value: T): Envelope<T>; };", out string s);
+        Assert.Contains("public Envelope(string label, T value)", s);
+        Map("export interface Base { [key: string]: string; } export interface Derived extends Base { [key: string]: string; extra: string; }", out s);
+        Assert.Contains("public new string? this[string key]", s);
+    }
+
+    [Fact]
+    public void An_element_type_that_holds_an_array_of_itself_through_an_interface_is_a_script_value()
+    {
+        // The shape JSX element types have: the alias is a union with an interface that extends Array of the alias.
+        var r = Map("export type Element = Leaf | ArrayElement | string | number | null | undefined; export interface ArrayElement extends Array<Element> {} export interface Leaf { n: number; } export declare function mount(code: () => Element): () => void;", out string s);
+        Assert.Contains("Mount(global::System.Func<global::RecursiveAI.OneEcma.JsValue> code)", s);
+    }
+
+    [Fact]
+    public void Results_that_are_delegates_or_tuples_register_their_conversions_before_the_proxy_host_converts_them()
+    {
+        Map("export interface Setter<T> { (value: T): T; } export declare function createSignal<T>(value: T): [get: () => T, set: Setter<T>]; export declare function stopper(): () => void; export declare function maker(): () => number;", out string s);
+        Assert.Contains("JsConversions.Func<T>();", s);
+        Assert.Contains("JsConversions.Class<Setter<T>>();", s);
+        Assert.Contains("JsConversions.Tuple<global::System.Func<T>, Setter<T>>();", s);
+        Assert.Contains("JsConversions.Action();", s);
+        Assert.Contains("JsConversions.Func<double>();", s);
+    }
 }
