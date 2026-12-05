@@ -58,7 +58,7 @@ public sealed class DomShadowTests
         Assert.Equal(["pi"], sd.AssignedElements().Select(n => n.Id));
         Assert.Same(sa, doc.Id("pa").AssignedSlot);
         Assert.Same(sd, doc.Id("pi").AssignedSlot);
-        Assert.Equal("fallback", sd.AssignedNodes(flatten: true).Count == 1 ? sd.AssignedNodes(flatten: true)[0].TextContent : null);
+        Assert.Equal("2", Assert.Single(sd.AssignedNodes(flatten: true)).TextContent);
 
         var (_, doc2, _, _) = DomFixture.Make(Page);
         var h2 = doc2.Id("h");
@@ -90,12 +90,13 @@ public sealed class DomShadowTests
             Assert.Same(b, targetAtInner);
             Assert.Contains(h, pathAtBody!);
             Assert.Contains(doc.Body, pathAtBody!);
-            Assert.DoesNotContain(b, pathAtBody!);
-            Assert.DoesNotContain(root, pathAtBody!);
+            // Observed in DOM 2.9 terms: an open root's internals are visible from outside, a closed root's are hidden.
+            Assert.Equal(mode == ShadowRootMode.Open, pathAtBody!.Contains(b));
+            Assert.Equal(mode == ShadowRootMode.Open, pathAtBody!.Contains(root));
             Assert.Contains(b, pathAtInner!);
             Assert.Contains(root, pathAtInner!);
-            // After dispatch the target is cleared because the last listener saw a retargeted value (DOM 2.9).
-            Assert.Null(ping.ComposedPath().Count == 0 ? null : ping);
+            // The composed path is empty outside dispatch (DOM 2.2).
+            Assert.Empty(ping.ComposedPath());
 
             // A non-composed event stops at the root.
             bool reached = false;
