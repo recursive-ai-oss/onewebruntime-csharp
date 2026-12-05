@@ -526,9 +526,18 @@ internal sealed partial class ProxyMapper
         if (typeParams.Count > 0)
         {
             local = ctx.Clone();
+            int tpIndex = 0;
             foreach (var tp in typeParams)
             {
                 string g = GenericName(tp.Name);
+                if (source != null && source.Kind == MemberKind.Constructor)
+                {
+                    // A C# constructor has no type parameters: the ones a `new <T>(...)` signature declares stand for the class's own, by name or else by position.
+                    string own = owner.TypeParams.Contains(g) ? g : tpIndex < owner.TypeParams.Count ? owner.TypeParams[tpIndex] : JsValueText;
+                    local.Env[tp.Name] = CsT.Of(own);
+                    tpIndex++;
+                    continue;
+                }
                 // A method type parameter must not shadow a type parameter of the owner.
                 if (owner.TypeParams.Contains(g)) g += "M";
                 tpNames.Add(g);
@@ -668,7 +677,16 @@ internal sealed partial class ProxyMapper
             if (d.Kind == CsKind.Enum || d.Kind == CsKind.Facade) continue;
             foreach (var m in d.Members)
             {
-                if (m.Kind == CsMemberKind.Constructor || m.Kind == CsMemberKind.Indexer) continue;
+                if (m.Kind == CsMemberKind.Constructor) continue;
+                if (m.Kind == CsMemberKind.Indexer)
+                {
+                    // An indexer over the same key type as an inherited one hides it (CS0108).
+                    for (var bi = d.Base; bi != null; bi = bi.Base)
+                    {
+                        if (bi.Members.Any(x => x.Kind == CsMemberKind.Indexer && x.Params.Count == m.Params.Count && x.Params[0].Type.Text == m.Params[0].Type.Text)) { m.HidesInherited = true; break; }
+                    }
+                    continue;
+                }
                 if (!m.Static && Names.HidesObjectMember(m.Name) && m.Params.Count == 0) { m.HidesInherited = true; continue; }
                 if (!m.Static && d.Kind == CsKind.Element && ElementMembers.Contains(m.Name)) { m.HidesInherited = true; continue; }
                 var b = d.Base;

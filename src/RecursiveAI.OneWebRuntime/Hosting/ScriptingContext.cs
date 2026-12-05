@@ -320,9 +320,17 @@ public sealed partial class ScriptingContext
     // that "clean up after running script" asks for happens when the outermost one returns, not while script is running further up.
     private IDisposable EnterCallbackScope()
     {
-        _scriptDepth++;
+        // The outermost entry also makes this environment's settings current, so what script does in the callback and in the microtasks that
+        // follow it (relative URLs in fetch, new MessageChannel) resolves against this document even when the platform called in from outside the loop.
+        if (_scriptDepth++ == 0)
+        {
+            _callbackSettings = WebContext.Enter(Environment);
+        }
+
         return _entryScope ??= new ScriptEntryScope(this);
     }
+
+    private IDisposable? _callbackSettings;
 
     private sealed class ScriptEntryScope(ScriptingContext context) : IDisposable
     {
@@ -330,7 +338,15 @@ public sealed partial class ScriptingContext
         {
             if (--context._scriptDepth == 0)
             {
-                context.Loop.Microtasks.PerformCheckpoint();
+                try
+                {
+                    context.Loop.Microtasks.PerformCheckpoint();
+                }
+                finally
+                {
+                    context._callbackSettings?.Dispose();
+                    context._callbackSettings = null;
+                }
             }
         }
     }

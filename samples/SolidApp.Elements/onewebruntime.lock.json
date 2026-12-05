@@ -1,0 +1,64 @@
+{
+  "lockfileVersion": 1,
+  "roots": {
+    "@solidjs/html": {
+      "range": "2.0.2",
+      "version": "2.0.2"
+    },
+    "@solidjs/web": {
+      "range": "2.0.4",
+      "version": "2.0.4"
+    },
+    "solid-js": {
+      "range": "2.0.4",
+      "version": "2.0.4"
+    }
+  },
+  "packages": {
+    "@solidjs/html@2.0.2": {
+      "resolved": "https://registry.npmjs.org/@solidjs/html/-/html-2.0.2.tgz",
+      "integrity": "sha512-+qzm0s74ZB4AtWYkofMRjVNAOJ8oRQOQ5y560E6S3nQvg/gJKKQgungR3RtC2LjdETqp/M1ARWldZos7ZgvoHw==",
+      "dependencies": {
+        "@solidjs/web": "2.0.4"
+      }
+    },
+    "@solidjs/signals@2.0.4": {
+      "resolved": "https://registry.npmjs.org/@solidjs/signals/-/signals-2.0.4.tgz",
+      "integrity": "sha512-U/Z0DOsoJO18Wsw/5piSrJhtj85nMOOD/ldn8ZP+CCA5RVcu4GDheNTOECOZwxCS+l7BVIzIakToJC91Q6lMXQ=="
+    },
+    "@solidjs/web@2.0.4": {
+      "resolved": "https://registry.npmjs.org/@solidjs/web/-/web-2.0.4.tgz",
+      "integrity": "sha512-E7bEnI/+z5Lj8fthibMbud8zXbdn5fc0/QJpC4kruxmVIwj/FyrkgiMVqfBmILjaYtKXD3QNEZCKyTV3agbH5A==",
+      "dependencies": {
+        "csstype": "3.2.4",
+        "seroval": "1.8.5",
+        "seroval-plugins": "1.8.1",
+        "solid-js": "2.0.4"
+      }
+    },
+    "csstype@3.2.4": {
+      "resolved": "https://registry.npmjs.org/csstype/-/csstype-3.2.4.tgz",
+      "integrity": "sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ=="
+    },
+    "seroval-plugins@1.8.1": {
+      "resolved": "https://registry.npmjs.org/seroval-plugins/-/seroval-plugins-1.8.1.tgz",
+      "integrity": "sha512-4sKSORDRE0pGQdOzaJidLHCHfAR1vQy4LgUe88Q3osb5pF/vbrrTnkSh6cJtjsoAFB6du+OeGzuiFiAz0hgGjg==",
+      "dependencies": {
+        "seroval": "1.8.5"
+      }
+    },
+    "seroval@1.8.5": {
+      "resolved": "https://registry.npmjs.org/seroval/-/seroval-1.8.5.tgz",
+      "integrity": "sha512-irQd4C+TzC1r9C1I7+O8mPwCW3FJPDqqRBCz/XamXfDu4M2cheeonpVjZeOD9T0hi7WeQez6J3g0TB1eo5SJjA=="
+    },
+    "solid-js@2.0.4": {
+      "resolved": "https://registry.npmjs.org/solid-js/-/solid-js-2.0.4.tgz",
+      "integrity": "sha512-RaBVDtzYGgQEAcMa9QgyT8UdzOayFgXJ1w1/f8vz7aoeF5tQDZwrHLfM1PDTIuprb8RdMWFGZwwyKCXtXEUX0w==",
+      "dependencies": {
+        "@solidjs/signals": "2.0.4",
+        "seroval": "1.8.5",
+        "seroval-plugins": "1.8.1"
+      }
+    }
+  }
+}
