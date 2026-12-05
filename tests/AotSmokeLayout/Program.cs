@@ -26,6 +26,7 @@ internal static class Program
             Scheduler = clock,
             SynchronizationContext = context,
             Layout = factory,
+            Canvas = new OneImageCanvasHost(),
         };
         var tree = MutableDocument.Parse("<body style='margin:0'><div id=a style='width:100px;height:400px;overflow:auto'><div style='height:900px'></div></div></body>");
         var page = new ScriptingContext(host, new Uri("https://smoke.test/"), tree);
@@ -64,6 +65,25 @@ internal static class Program
             Console.Error.WriteLine("the click reached the listener as " + seen);
             return 1;
         }
+        // Canvas 2D on OneImage: a fill, text through the font engine and a pixel read-back.
+        var canvas = (HTMLCanvasElement)document.CreateElement("canvas");
+        CanvasRenderingContext2D? ctx = canvas.GetContext("2d")?.As1();
+        if (ctx is null)
+        {
+            Console.Error.WriteLine("the canvas gave no 2d context");
+            return 1;
+        }
+
+        ctx.FillStyle = "#336699";
+        ctx.FillRect(0, 0, 20, 20);
+        ctx.FillText("A", 30, 30);
+        ReadOnlySpan<byte> pixel = ctx.GetImageData(5, 5, 1, 1).Data.As1().Span;
+        if (pixel[0] != 0x33 || pixel[1] != 0x66 || pixel[2] != 0x99 || pixel[3] != 255 || ctx.MeasureText("A").Width <= 0)
+        {
+            Console.Error.WriteLine("the canvas drew the wrong pixels");
+            return 1;
+        }
+
         Console.WriteLine("ok");
         return 0;
     }
