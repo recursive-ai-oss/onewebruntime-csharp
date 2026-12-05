@@ -106,7 +106,7 @@ public static class EventHandlerAdapter
             if (kind == EventHandlerKind.Error && @event is Html.ErrorEvent error && @event.CurrentTarget is Html.Window)
             {
                 // Step 3: at a global object an ErrorEvent calls the handler with five arguments, and a true result cancels the event.
-                JsValue[] args = [JsValue.FromString(error.Message), JsValue.FromString(error.Filename), JsValue.FromNumber(error.Lineno), JsValue.FromNumber(error.Colno), error.ErrorValue];
+                JsValue[] args = [JsValue.FromString(error.Message), JsValue.FromString(error.Filename), JsValue.FromNumber(error.Lineno), JsValue.FromNumber(error.Colno), error.ErrorValueIn(realm)];
                 if (callback.TryInvoke(thisValue, args, out var errorResult, out _) && errorResult.IsBoolean && errorResult.AsBoolean)
                 {
                     @event.PreventDefault();

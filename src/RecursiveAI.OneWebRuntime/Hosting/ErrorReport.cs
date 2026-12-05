@@ -60,6 +60,15 @@ public sealed class ErrorReport
             string? stack = js.Report?.Headline;
             return new ErrorReport(js.Message) { Source = source, Line = line, Column = column, Value = js.Value, Exception = js, Stack = stack };
         }
+        if (exception is RecursiveAI.OneHtml.Mutation.DomException mutable && mutable.Kind != RecursiveAI.OneHtml.Mutation.DomExceptionKind.TypeError)
+        {
+            exception = Dom.DomException.Translate(mutable);
+        }
+        if (exception is Dom.DomException dom)
+        {
+            // The error event's error is the DOMException object itself (HTML §8.1.4.6 step 6), so script can read its name.
+            return new ErrorReport(dom.Name + ": " + dom.Message) { Exception = exception };
+        }
         return new ErrorReport(exception.GetType().Name + ": " + exception.Message) { Exception = exception };
     }
 

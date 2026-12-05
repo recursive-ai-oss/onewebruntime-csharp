@@ -33,6 +33,7 @@ internal static class SVGLengthListJs
         Binder.Operation(realm, iface, "replaceItem", 2, (self, args) => Op_replaceItem(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "removeItem", 1, (self, args) => Op_removeItem(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "appendItem", 1, (self, args) => Op_appendItem(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Setlike.DefineArrayIterator(realm, iface);
         return iface;
     }
 
@@ -44,8 +45,17 @@ internal static class SVGLengthListJs
         public override uint IndexedLength(JsHostObject self) => ((SVGLengthList)self.Target).Length;
         public override bool TryGetIndexed(JsHostObject self, uint index, out JsValue value)
         {
-            var item = ((SVGLengthList)self.Target)[index];
-            value = Out.Platform(realm, item);
+            // A getter with a non-nullable result reports a missing index by throwing; script sees no property.
+            try
+            {
+                var item = ((SVGLengthList)self.Target)[index];
+                value = Out.Platform(realm, item);
+            }
+            catch (System.ArgumentOutOfRangeException)
+            {
+                value = default;
+                return false;
+            }
             if (value.IsNull)
             {
                 value = default;

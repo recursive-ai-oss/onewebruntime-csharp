@@ -18,8 +18,16 @@ patterns=('*/LICENSE.md' '*/resources' '*/common' '*/interfaces')
 while read -r d; do patterns+=("*/$d"); done <<< "$all"
 part="$dest.partial"
 rm -rf -- "$part"; mkdir -p "$part"
-curl -fsSL --retry 3 "https://codeload.github.com/web-platform-tests/wpt/tar.gz/$REVISION" |
-  tar -xz --strip-components=1 -C "$part" --wildcards --no-wildcards-match-slash "${patterns[@]}"
+if tar --version 2>/dev/null | grep -qi bsdtar; then
+  # bsdtar (macOS): --include patterns, matched against the full member name
+  inc=(--include "wpt-$REVISION/LICENSE.md" --include "wpt-$REVISION/resources/*" --include "wpt-$REVISION/common/*" --include "wpt-$REVISION/interfaces/*")
+  while read -r d; do inc+=(--include "wpt-$REVISION/$d/*"); done <<< "$all"
+  curl -fsSL --retry 3 "https://codeload.github.com/web-platform-tests/wpt/tar.gz/$REVISION" |
+    tar -xz --strip-components=1 -C "$part" "${inc[@]}"
+else
+  curl -fsSL --retry 3 "https://codeload.github.com/web-platform-tests/wpt/tar.gz/$REVISION" |
+    tar -xz --strip-components=1 -C "$part" --wildcards --no-wildcards-match-slash "${patterns[@]}"
+fi
 rm -rf -- "$dest"; mv "$part" "$dest"
 printf '%s\n' "$all" > "$dest/.complete"
 echo "$dest"

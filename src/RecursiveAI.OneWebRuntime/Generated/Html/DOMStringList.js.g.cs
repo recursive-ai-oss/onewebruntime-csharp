@@ -27,6 +27,7 @@ internal static class DOMStringListJs
         Binder.Attribute(realm, iface, "length", self => Out.Number(((DOMStringList)self.Target).Length), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "item", 1, (self, args) => Op_item(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "contains", 1, (self, args) => Op_contains(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Setlike.DefineArrayIterator(realm, iface);
         return iface;
     }
 
@@ -38,8 +39,17 @@ internal static class DOMStringListJs
         public override uint IndexedLength(JsHostObject self) => ((DOMStringList)self.Target).Length;
         public override bool TryGetIndexed(JsHostObject self, uint index, out JsValue value)
         {
-            var item = ((DOMStringList)self.Target)[index];
-            value = (item is { } x1 ? Out.Str(x1) : JsValue.Null);
+            // A getter with a non-nullable result reports a missing index by throwing; script sees no property.
+            try
+            {
+                var item = ((DOMStringList)self.Target)[index];
+                value = (item is { } x1 ? Out.Str(x1) : JsValue.Null);
+            }
+            catch (System.ArgumentOutOfRangeException)
+            {
+                value = default;
+                return false;
+            }
             if (value.IsNull)
             {
                 value = default;

@@ -631,6 +631,11 @@ internal sealed partial class SurfaceEmitter
         }
 
         BuildCollection(c, body);
+        // Web IDL 3.7.6: an interface with an indexed property getter and no iterable or maplike declaration iterates like an array.
+        if (c.Collection is null && c.All.OfType<IdlOperation>().Any(o => (o.Special & IdlSpecial.Getter) != 0 && c.Names.ContainsKey(o) && IndexKind(o) == "uint"))
+        {
+            body.Append("        Setlike.DefineArrayIterator(realm, iface);\n");
+        }
 
         if (iface.GetExtAttr("LegacyFactoryFunction") is { } factory && factory.Form == ExtAttrForm.NamedArgList && AvailableAll(factory.Arguments.Select(a => a.Type), out _))
         {
@@ -852,7 +857,7 @@ internal sealed partial class SurfaceEmitter
             {
                 sb.Append("        public override bool IsSupportedIndex(JsHostObject self, uint index) => ((").Append(T).Append(")self.Target)[index] is not null;\n");
             }
-            sb.Append("        public override bool TryGetIndexed(JsHostObject self, uint index, out JsValue value)\n        {\n            var item = ((").Append(T).Append(")self.Target)[index];\n            value = ").Append(OutExpr(ig.ReturnType, "item", "realm")).Append(";\n            if (value.IsNull)\n            {\n                value = default;\n                return false;\n            }\n            return true;\n        }\n");
+            sb.Append("        public override bool TryGetIndexed(JsHostObject self, uint index, out JsValue value)\n        {\n            // A getter with a non-nullable result reports a missing index by throwing; script sees no property.\n            try\n            {\n                var item = ((").Append(T).Append(")self.Target)[index];\n                value = ").Append(OutExpr(ig.ReturnType, "item", "realm")).Append(";\n            }\n            catch (System.ArgumentOutOfRangeException)\n            {\n                value = default;\n                return false;\n            }\n            if (value.IsNull)\n            {\n                value = default;\n                return false;\n            }\n            return true;\n        }\n");
             if (iset is not null)
             {
                 string conv = C(iset.Arguments[1].Type, "value", "new Arg(realm, " + CsString(T + ".this") + ", " + CsString("this[uint index]") + ", " + CsString(iset.Arguments[1].Name) + ")");
@@ -878,7 +883,7 @@ internal sealed partial class SurfaceEmitter
             {
                 sb.Append("        public override bool UnenumerableNamed => true;\n");
             }
-            sb.Append("        public override bool TryGetNamed(JsHostObject self, string name, out JsValue value)\n        {\n            var item = ((").Append(T).Append(")self.Target)[name];\n            value = ").Append(OutExpr(ng.ReturnType, "item", "realm")).Append(";\n            if (value.IsNull)\n            {\n                value = default;\n                return false;\n            }\n            return true;\n        }\n");
+            sb.Append("        public override bool TryGetNamed(JsHostObject self, string name, out JsValue value)\n        {\n            // A getter with a non-nullable result reports an unsupported name by throwing; script sees no property.\n            try\n            {\n                var item = ((").Append(T).Append(")self.Target)[name];\n                value = ").Append(OutExpr(ng.ReturnType, "item", "realm")).Append(";\n            }\n            catch (System.Collections.Generic.KeyNotFoundException)\n            {\n                value = default;\n                return false;\n            }\n            if (value.IsNull)\n            {\n                value = default;\n                return false;\n            }\n            return true;\n        }\n");
             sb.Append("        public override void GetSupportedNames(JsHostObject self, System.Collections.Generic.List<string> names) => names.AddRange(((").Append(T).Append(")self.Target).SupportedPropertyNames);\n");
             if (nset is not null)
             {

@@ -32,6 +32,7 @@ internal static class NamedNodeMapJs
         Binder.Operation(realm, iface, "setNamedItemNS", 1, (self, args) => Op_setNamedItemNS(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "removeNamedItem", 1, (self, args) => Op_removeNamedItem(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "removeNamedItemNS", 2, (self, args) => Op_removeNamedItemNS(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Setlike.DefineArrayIterator(realm, iface);
         return iface;
     }
 
@@ -43,8 +44,17 @@ internal static class NamedNodeMapJs
         public override uint IndexedLength(JsHostObject self) => ((NamedNodeMap)self.Target).Length;
         public override bool TryGetIndexed(JsHostObject self, uint index, out JsValue value)
         {
-            var item = ((NamedNodeMap)self.Target)[index];
-            value = (item is { } x1 ? Out.Platform(realm, x1) : JsValue.Null);
+            // A getter with a non-nullable result reports a missing index by throwing; script sees no property.
+            try
+            {
+                var item = ((NamedNodeMap)self.Target)[index];
+                value = (item is { } x1 ? Out.Platform(realm, x1) : JsValue.Null);
+            }
+            catch (System.ArgumentOutOfRangeException)
+            {
+                value = default;
+                return false;
+            }
             if (value.IsNull)
             {
                 value = default;
@@ -56,8 +66,17 @@ internal static class NamedNodeMapJs
         public override bool UnenumerableNamed => true;
         public override bool TryGetNamed(JsHostObject self, string name, out JsValue value)
         {
-            var item = ((NamedNodeMap)self.Target)[name];
-            value = (item is { } x2 ? Out.Platform(realm, x2) : JsValue.Null);
+            // A getter with a non-nullable result reports an unsupported name by throwing; script sees no property.
+            try
+            {
+                var item = ((NamedNodeMap)self.Target)[name];
+                value = (item is { } x2 ? Out.Platform(realm, x2) : JsValue.Null);
+            }
+            catch (System.Collections.Generic.KeyNotFoundException)
+            {
+                value = default;
+                return false;
+            }
             if (value.IsNull)
             {
                 value = default;

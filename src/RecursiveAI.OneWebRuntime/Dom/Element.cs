@@ -323,13 +323,6 @@ public partial class Element
         }
     }
 
-    /// <summary><c>setHTMLUnsafe(html)</c>: parses with declarative shadow roots.</summary>
-    public void SetHTMLUnsafe(string html)
-    {
-        ArgumentNullException.ThrowIfNull(html);
-        Run(() => MNode.SetHtmlUnsafe(html));
-    }
-
     /// <summary>Implements <c>getHTML(options)</c>.</summary>
     public virtual partial string GetHTML(GetHTMLOptions? options)
     {

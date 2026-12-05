@@ -32,6 +32,7 @@ internal static class CSSStyleDeclarationJs
         Binder.Operation(realm, iface, "getPropertyPriority", 1, (self, args) => Op_getPropertyPriority(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "setProperty", 2, (self, args) => Op_setProperty(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "removeProperty", 1, (self, args) => Op_removeProperty(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Setlike.DefineArrayIterator(realm, iface);
         return iface;
     }
 
@@ -43,8 +44,17 @@ internal static class CSSStyleDeclarationJs
         public override uint IndexedLength(JsHostObject self) => ((CSSStyleDeclaration)self.Target).Length;
         public override bool TryGetIndexed(JsHostObject self, uint index, out JsValue value)
         {
-            var item = ((CSSStyleDeclaration)self.Target)[index];
-            value = Out.Str(item);
+            // A getter with a non-nullable result reports a missing index by throwing; script sees no property.
+            try
+            {
+                var item = ((CSSStyleDeclaration)self.Target)[index];
+                value = Out.Str(item);
+            }
+            catch (System.ArgumentOutOfRangeException)
+            {
+                value = default;
+                return false;
+            }
             if (value.IsNull)
             {
                 value = default;

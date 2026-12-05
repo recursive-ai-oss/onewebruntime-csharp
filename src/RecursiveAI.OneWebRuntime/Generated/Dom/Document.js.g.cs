@@ -195,6 +195,7 @@ internal static class DocumentJs
         Binder.Operation(realm, iface, "elementFromPoint", 2, (self, args) => Op_elementFromPoint(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "elementsFromPoint", 2, (self, args) => Op_elementsFromPoint(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "caretPositionFromPoint", 2, (self, args) => Op_caretPositionFromPoint(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.StaticOperation(realm, iface, "parseHTMLUnsafe", 1, (thisValue, args) => Op_static_parseHTMLUnsafe(realm, thisValue, null, args));
         Binder.StaticOperation(realm, iface, "parseHTML", 1, (thisValue, args) => Op_static_parseHTML(realm, thisValue, null, args));
         Binder.Operation(realm, iface, "getElementsByName", 1, (self, args) => Op_getElementsByName(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "open", 0, (self, args) => Op_open(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
@@ -225,6 +226,7 @@ internal static class DocumentJs
         Binder.Operation(realm, iface, "createExpression", 1, (self, args) => Op_createExpression(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "createNSResolver", 1, (self, args) => Op_createNSResolver(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "evaluate", 2, (self, args) => Op_evaluate(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "ariaNotify", 1, (self, args) => Op_ariaNotify(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
     }
 
@@ -235,8 +237,17 @@ internal static class DocumentJs
         public override bool SupportsNamed => true;
         public override bool TryGetNamed(JsHostObject self, string name, out JsValue value)
         {
-            var item = ((Document)self.Target)[name];
-            value = Out.Any(realm, item);
+            // A getter with a non-nullable result reports an unsupported name by throwing; script sees no property.
+            try
+            {
+                var item = ((Document)self.Target)[name];
+                value = Out.Any(realm, item);
+            }
+            catch (System.Collections.Generic.KeyNotFoundException)
+            {
+                value = default;
+                return false;
+            }
             if (value.IsNull)
             {
                 value = default;
@@ -693,6 +704,29 @@ internal static class DocumentJs
             }
             default:
                 throw Binder.TooFew("Document.CaretPositionFromPoint", "CaretPositionFromPoint(double x, double y, global::RecursiveAI.OneWebRuntime.Cssom.CaretPositionFromPointOptions? options)", 2, n);
+        }
+    }
+
+    private static JsValue Op_static_parseHTMLUnsafe(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        int n = args.Length;
+        if (n > 2) { n = 2; }
+        if (n < 1) { throw Binder.TooFew("Document.ParseHTMLUnsafe", "ParseHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.ParseHTMLUnsafeOptions? options)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "Document.ParseHTMLUnsafe", "ParseHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.ParseHTMLUnsafeOptions? options)", "html");
+            return Out.Platform(realm, Document.ParseHTMLUnsafe(Conv.DomString(a0, args[0])));
+            }
+            case 2:
+            {
+            var a0 = new Arg(realm, "Document.ParseHTMLUnsafe", "ParseHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.ParseHTMLUnsafeOptions? options)", "html");
+            var a1 = new Arg(realm, "Document.ParseHTMLUnsafe", "ParseHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.ParseHTMLUnsafeOptions? options)", "options");
+            return Out.Platform(realm, Document.ParseHTMLUnsafe(Conv.DomString(a0, args[0]), (args[1].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Html.ParseHTMLUnsafeOptions?) : global::RecursiveAI.OneWebRuntime.Html.ParseHTMLUnsafeOptionsJs.FromJs(a1, args[1]))));
+            }
+            default:
+                throw Binder.TooFew("Document.ParseHTMLUnsafe", "ParseHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.ParseHTMLUnsafeOptions? options)", 1, n);
         }
     }
 
@@ -1357,6 +1391,32 @@ internal static class DocumentJs
             }
             default:
                 throw Binder.TooFew("Document.Evaluate", "Evaluate(string expression, Node contextNode, XPathNSResolver? resolver, ushort type, XPathResult? result)", 2, n);
+        }
+    }
+
+    private static JsValue Op_ariaNotify(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (Document)self!.Target;
+        int n = args.Length;
+        if (n > 2) { n = 2; }
+        if (n < 1) { throw Binder.TooFew("Document.AriaNotify", "AriaNotify(string announcement, global::RecursiveAI.OneWebRuntime.WaiAria.AriaNotificationOptions? options)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "Document.AriaNotify", "AriaNotify(string announcement, global::RecursiveAI.OneWebRuntime.WaiAria.AriaNotificationOptions? options)", "announcement");
+            target.AriaNotify(Conv.DomString(a0, args[0]));
+            return JsValue.Undefined;
+            }
+            case 2:
+            {
+            var a0 = new Arg(realm, "Document.AriaNotify", "AriaNotify(string announcement, global::RecursiveAI.OneWebRuntime.WaiAria.AriaNotificationOptions? options)", "announcement");
+            var a1 = new Arg(realm, "Document.AriaNotify", "AriaNotify(string announcement, global::RecursiveAI.OneWebRuntime.WaiAria.AriaNotificationOptions? options)", "options");
+            target.AriaNotify(Conv.DomString(a0, args[0]), (args[1].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.WaiAria.AriaNotificationOptions?) : global::RecursiveAI.OneWebRuntime.WaiAria.AriaNotificationOptionsJs.FromJs(a1, args[1])));
+            return JsValue.Undefined;
+            }
+            default:
+                throw Binder.TooFew("Document.AriaNotify", "AriaNotify(string announcement, global::RecursiveAI.OneWebRuntime.WaiAria.AriaNotificationOptions? options)", 1, n);
         }
     }
 

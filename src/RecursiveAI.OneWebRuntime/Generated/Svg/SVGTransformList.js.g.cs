@@ -35,6 +35,7 @@ internal static class SVGTransformListJs
         Binder.Operation(realm, iface, "appendItem", 1, (self, args) => Op_appendItem(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "createSVGTransformFromMatrix", 0, (self, args) => Op_createSVGTransformFromMatrix(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "consolidate", 0, (self, args) => Op_consolidate(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Setlike.DefineArrayIterator(realm, iface);
         return iface;
     }
 
@@ -46,8 +47,17 @@ internal static class SVGTransformListJs
         public override uint IndexedLength(JsHostObject self) => ((SVGTransformList)self.Target).Length;
         public override bool TryGetIndexed(JsHostObject self, uint index, out JsValue value)
         {
-            var item = ((SVGTransformList)self.Target)[index];
-            value = Out.Platform(realm, item);
+            // A getter with a non-nullable result reports a missing index by throwing; script sees no property.
+            try
+            {
+                var item = ((SVGTransformList)self.Target)[index];
+                value = Out.Platform(realm, item);
+            }
+            catch (System.ArgumentOutOfRangeException)
+            {
+                value = default;
+                return false;
+            }
             if (value.IsNull)
             {
                 value = default;
