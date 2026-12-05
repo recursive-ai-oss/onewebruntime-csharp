@@ -2,3 +2,14 @@
 dom.idl
 html.idl
 webidl.idl
+cssom.idl
+css-conditional.idl
+css-conditional-5.idl
+css-cascade.idl
+css-cascade-6.idl
+css-nesting.idl
+css-transitions-2.idl
+css-animations.idl
+css-properties-values-api.idl
+css-fonts-5.idl
+cssom-view.idl

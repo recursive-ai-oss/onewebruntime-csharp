@@ -47,6 +47,12 @@ public partial class ShadowRoot : DocumentFragment
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.CustomElementRegistry? CustomElementRegistry { get; }
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.CustomElementRegistry? CustomElementRegistry => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ShadowRoot.CustomElementRegistry");
 
+    /// <summary>The IDL attribute <c>styleSheets</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.StyleSheetList StyleSheets { get; }
+
+    /// <summary>The IDL attribute <c>adoptedStyleSheets</c>.</summary>
+    public virtual partial System.Collections.Generic.IList<global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheet> AdoptedStyleSheets { get; set; }
+
     /// <summary>The IDL attribute <c>activeElement</c> (read-only).</summary>
     public virtual partial Element? ActiveElement { get; }
     public virtual partial Element? ActiveElement => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ShadowRoot.ActiveElement");

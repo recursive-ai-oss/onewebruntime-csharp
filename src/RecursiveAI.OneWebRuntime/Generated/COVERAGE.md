@@ -4,7 +4,8 @@ Counts per spec group namespace. Members are the generated members (attributes, 
 
 | Namespace | Interfaces | Dictionaries | Enums | Callbacks | Namespaces | Members | Stubs |
 |---|---|---|---|---|---|---|---|
-| RecursiveAI.OneWebRuntime.Dom | 40 | 11 | 2 | 3 | 0 | 679 | 219 |
-| RecursiveAI.OneWebRuntime.Html | 162 | 51 | 34 | 8 | 0 | 1734 | 1188 |
+| RecursiveAI.OneWebRuntime.Cssom | 38 | 13 | 4 | 0 | 1 | 202 | 53 |
+| RecursiveAI.OneWebRuntime.Dom | 40 | 11 | 2 | 3 | 0 | 716 | 242 |
+| RecursiveAI.OneWebRuntime.Html | 162 | 51 | 34 | 8 | 0 | 1784 | 1221 |
 
 Default values the generator could not express (the parameter or member is nullable instead): 0.

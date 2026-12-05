@@ -50,7 +50,7 @@ public sealed class ScriptingContext
         Document = document;
         if (document is not null)
         {
-            Dom = new Dom.DomHost(document, host);
+            Dom = new Dom.DomHost(document, host) { DocumentUrl = documentUrl };
             Dom.AttachLoop(Loop, () => _scriptDepth == 0);
         }
         Modules = new WebModuleLoader(host.Resolver, Loop, documentUrl);
@@ -58,6 +58,10 @@ public sealed class ScriptingContext
         Engine = new ScriptEngine(new ScriptEngineOptions { Host = _scriptHost, ThrowOnUnhandledRejection = false });
         Modules.Engine = Engine;
         Realm = new WebRealm(Engine.MainRealm, Exposure.Window, host, this);
+        if (Dom is not null)
+        {
+            Modules.CssModuleFactory = MakeCssModule;
+        }
         Loop.AttachEngine(Engine);
         Bridge = new TaskPromiseBridge(Loop);
         Timers = new TimerService(Loop, scheduler);
@@ -75,6 +79,19 @@ public sealed class ScriptingContext
             document.MutationObserverMicrotaskRequested = () => Loop.QueueMicrotask(document.NotifyMutationObservers);
             document.MutationObserverExceptionReporter = e => Loop.ReportException(ErrorReport.FromException(e));
             Scripts = new ScriptElements(this, document);
+        }
+    }
+
+    // HTML "fetch a single module script" for type css: the module's default export is one constructed style sheet made from the text.
+    private JsValue MakeCssModule(JsRealm realm, string text, Uri url) => Realm.Wrap(MakeCssModuleSheet(text, url));
+
+    internal Cssom.CSSStyleSheet MakeCssModuleSheet(string text, Uri url)
+    {
+        using (Dom!.MakeCurrent())
+        {
+            var sheet = new Cssom.CSSStyleSheet(new Cssom.CSSStyleSheetInit { BaseURL = url.AbsoluteUri });
+            sheet.ReplaceSync(text);
+            return sheet;
         }
     }
 
