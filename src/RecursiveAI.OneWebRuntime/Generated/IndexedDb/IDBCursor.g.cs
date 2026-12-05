@@ -20,43 +20,33 @@ public partial class IDBCursor : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>source</c> (read-only).</summary>
     public virtual partial RecursiveAI.OneWebRuntime.Union<IDBObjectStore, IDBIndex> Source { get; }
-    public virtual partial RecursiveAI.OneWebRuntime.Union<IDBObjectStore, IDBIndex> Source => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBCursor.Source");
 
     /// <summary>The IDL attribute <c>direction</c> (read-only).</summary>
     public virtual partial IDBCursorDirection Direction { get; }
-    public virtual partial IDBCursorDirection Direction => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBCursor.Direction");
 
     /// <summary>The IDL attribute <c>key</c> (read-only).</summary>
     public virtual partial object? Key { get; }
-    public virtual partial object? Key => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBCursor.Key");
 
     /// <summary>The IDL attribute <c>primaryKey</c> (read-only).</summary>
     public virtual partial object? PrimaryKey { get; }
-    public virtual partial object? PrimaryKey => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBCursor.PrimaryKey");
 
     /// <summary>The IDL attribute <c>request</c> (read-only).</summary>
     public virtual partial IDBRequest Request { get; }
-    public virtual partial IDBRequest Request => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBCursor.Request");
 
     /// <summary>The IDL operation <c>advance</c>.</summary>
     public virtual partial void Advance(uint count);
-    public virtual partial void Advance(uint count) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBCursor.Advance");
 
     /// <summary>The IDL operation <c>continue</c>.</summary>
     public virtual partial void Continue(object? key);
-    public virtual partial void Continue(object? key) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBCursor.Continue");
 
     /// <summary>The IDL operation <c>continuePrimaryKey</c>.</summary>
     public virtual partial void ContinuePrimaryKey(object? key, object? primaryKey);
-    public virtual partial void ContinuePrimaryKey(object? key, object? primaryKey) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBCursor.ContinuePrimaryKey");
 
     /// <summary>The IDL operation <c>update</c>.</summary>
     public virtual partial IDBRequest Update(object? value);
-    public virtual partial IDBRequest Update(object? value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBCursor.Update");
 
     /// <summary>The IDL operation <c>delete</c>.</summary>
     public virtual partial IDBRequest Delete();
-    public virtual partial IDBRequest Delete() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBCursor.Delete");
 
     /// <summary>Overload of <c>continue</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void Continue() => Continue(default(object?));

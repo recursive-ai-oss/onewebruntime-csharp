@@ -95,6 +95,23 @@ internal sealed class IdbBackend : IDisposable
         _loaded = true;
     }
 
+    /// <summary>The bytes of record values the backend holds in memory, for storage estimates. Databases that are not loaded yet count as zero.</summary>
+    public long EstimateBytes()
+    {
+        long total = 0;
+        foreach (var db in _databases.Values)
+        {
+            foreach (var store in db.Stores)
+            {
+                for (int i = 0; i < store.Records.Count; i++)
+                {
+                    total = checked(total + (store.Records[i].Value?.Length ?? 0) + 16);
+                }
+            }
+        }
+        return total;
+    }
+
     /// <summary>Writes a transaction's changes; called at commit.</summary>
     internal void Persist(IReadOnlyList<PersistOp> ops)
     {

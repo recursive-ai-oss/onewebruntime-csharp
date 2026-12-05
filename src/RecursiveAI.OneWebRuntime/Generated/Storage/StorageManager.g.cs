@@ -20,13 +20,10 @@ public partial class StorageManager : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL operation <c>persisted</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<bool> Persisted();
-    public virtual partial System.Threading.Tasks.Task<bool> Persisted() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("StorageManager.Persisted");
 
     /// <summary>The IDL operation <c>persist</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<bool> Persist();
-    public virtual partial System.Threading.Tasks.Task<bool> Persist() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("StorageManager.Persist");
 
     /// <summary>The IDL operation <c>estimate</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<StorageEstimate> Estimate();
-    public virtual partial System.Threading.Tasks.Task<StorageEstimate> Estimate() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("StorageManager.Estimate");
 }

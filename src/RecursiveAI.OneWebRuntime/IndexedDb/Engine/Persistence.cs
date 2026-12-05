@@ -348,6 +348,7 @@ internal sealed class OneLitePersistence : IIdbPersistence, IDisposable
         else
         {
             st.Reset();
+            // Workaround: OneLite Statement.ClearBindings() throws "column index out of range" on a statement without parameters.
             if (st.ParameterCount > 0)
             {
                 st.ClearBindings();

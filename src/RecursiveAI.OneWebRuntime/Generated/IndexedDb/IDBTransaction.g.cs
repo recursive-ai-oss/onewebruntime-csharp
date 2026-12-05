@@ -20,23 +20,18 @@ public partial class IDBTransaction : global::RecursiveAI.OneWebRuntime.Dom.Even
 
     /// <summary>The IDL attribute <c>objectStoreNames</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.DOMStringList ObjectStoreNames { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Html.DOMStringList ObjectStoreNames => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBTransaction.ObjectStoreNames");
 
     /// <summary>The IDL attribute <c>mode</c> (read-only).</summary>
     public virtual partial IDBTransactionMode Mode { get; }
-    public virtual partial IDBTransactionMode Mode => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBTransaction.Mode");
 
     /// <summary>The IDL attribute <c>durability</c> (read-only).</summary>
     public virtual partial IDBTransactionDurability Durability { get; }
-    public virtual partial IDBTransactionDurability Durability => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBTransaction.Durability");
 
     /// <summary>The IDL attribute <c>db</c> (read-only).</summary>
     public virtual partial IDBDatabase Db { get; }
-    public virtual partial IDBDatabase Db => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBTransaction.Db");
 
     /// <summary>The IDL attribute <c>error</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.DOMException? Error { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.DOMException? Error => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBTransaction.Error");
 
     /// <summary>Raised for the <c>abort</c> event (the IDL attribute <c>onabort</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Abort
@@ -52,15 +47,19 @@ public partial class IDBTransaction : global::RecursiveAI.OneWebRuntime.Dom.Even
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "complete", value);
     }
 
+    /// <summary>Raised for the <c>error</c> event (the IDL attribute <c>onerror</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? ErrorEvent
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "error", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "error", value);
+    }
+
     /// <summary>The IDL operation <c>objectStore</c>.</summary>
     public virtual partial IDBObjectStore ObjectStore(string name);
-    public virtual partial IDBObjectStore ObjectStore(string name) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBTransaction.ObjectStore");
 
     /// <summary>The IDL operation <c>commit</c>.</summary>
     public virtual partial void Commit();
-    public virtual partial void Commit() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBTransaction.Commit");
 
     /// <summary>The IDL operation <c>abort</c>.</summary>
     public virtual partial void Abort_();
-    public virtual partial void Abort_() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBTransaction.Abort_");
 }

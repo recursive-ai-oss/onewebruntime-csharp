@@ -20,55 +20,42 @@ public partial class IDBIndex : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>name</c>.</summary>
     public virtual partial string Name { get; set; }
-    public virtual partial string Name { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBIndex.Name"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBIndex.Name"); }
 
     /// <summary>The IDL attribute <c>objectStore</c> (read-only).</summary>
     public virtual partial IDBObjectStore ObjectStore { get; }
-    public virtual partial IDBObjectStore ObjectStore => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBIndex.ObjectStore");
 
     /// <summary>The IDL attribute <c>keyPath</c> (read-only).</summary>
     public virtual partial object? KeyPath { get; }
-    public virtual partial object? KeyPath => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBIndex.KeyPath");
 
     /// <summary>The IDL attribute <c>multiEntry</c> (read-only).</summary>
     public virtual partial bool MultiEntry { get; }
-    public virtual partial bool MultiEntry => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBIndex.MultiEntry");
 
     /// <summary>The IDL attribute <c>unique</c> (read-only).</summary>
     public virtual partial bool Unique { get; }
-    public virtual partial bool Unique => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBIndex.Unique");
 
     /// <summary>The IDL operation <c>get</c>.</summary>
     public virtual partial IDBRequest Get(object? query);
-    public virtual partial IDBRequest Get(object? query) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBIndex.Get");
 
     /// <summary>The IDL operation <c>getKey</c>.</summary>
     public virtual partial IDBRequest GetKey(object? query);
-    public virtual partial IDBRequest GetKey(object? query) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBIndex.GetKey");
 
     /// <summary>The IDL operation <c>getAll</c>.</summary>
     public virtual partial IDBRequest GetAll(object? queryOrOptions, uint? count);
-    public virtual partial IDBRequest GetAll(object? queryOrOptions, uint? count) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBIndex.GetAll");
 
     /// <summary>The IDL operation <c>getAllKeys</c>.</summary>
     public virtual partial IDBRequest GetAllKeys(object? queryOrOptions, uint? count);
-    public virtual partial IDBRequest GetAllKeys(object? queryOrOptions, uint? count) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBIndex.GetAllKeys");
 
     /// <summary>The IDL operation <c>getAllRecords</c>.</summary>
     public virtual partial IDBRequest GetAllRecords(IDBGetAllOptions? options);
-    public virtual partial IDBRequest GetAllRecords(IDBGetAllOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBIndex.GetAllRecords");
 
     /// <summary>The IDL operation <c>count</c>.</summary>
     public virtual partial IDBRequest Count(object? query);
-    public virtual partial IDBRequest Count(object? query) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBIndex.Count");
 
     /// <summary>The IDL operation <c>openCursor</c>.</summary>
     public virtual partial IDBRequest OpenCursor(object? query, IDBCursorDirection direction);
-    public virtual partial IDBRequest OpenCursor(object? query, IDBCursorDirection direction) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBIndex.OpenCursor");
 
     /// <summary>The IDL operation <c>openKeyCursor</c>.</summary>
     public virtual partial IDBRequest OpenKeyCursor(object? query, IDBCursorDirection direction);
-    public virtual partial IDBRequest OpenKeyCursor(object? query, IDBCursorDirection direction) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBIndex.OpenKeyCursor");
 
     /// <summary>Overload of <c>getAll</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public IDBRequest GetAll() => GetAll(default(object?), default(uint?));

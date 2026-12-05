@@ -20,13 +20,10 @@ public partial class IDBRecord : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>key</c> (read-only).</summary>
     public virtual partial object? Key { get; }
-    public virtual partial object? Key => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBRecord.Key");
 
     /// <summary>The IDL attribute <c>primaryKey</c> (read-only).</summary>
     public virtual partial object? PrimaryKey { get; }
-    public virtual partial object? PrimaryKey => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBRecord.PrimaryKey");
 
     /// <summary>The IDL attribute <c>value</c> (read-only).</summary>
     public virtual partial object? Value { get; }
-    public virtual partial object? Value => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IDBRecord.Value");
 }

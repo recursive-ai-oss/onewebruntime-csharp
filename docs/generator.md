@@ -66,7 +66,7 @@ Members are `virtual`: a subclass overrides one normally (`public override strin
 ## Rules the generator applies
 
 - A member whose C# name equals an inherited member of another kind gets a `_` suffix; one that repeats an inherited member exactly is skipped; a member named like its type gets `_`.
-- An event that would collide with a method of the same name (`onselect` and `select()`) gets `Event` appended: `SelectEvent`.
+- An event that would collide with a method or an attribute of the same name (`onselect` and `select()`, `onerror` and `error`) gets `Event` appended: `SelectEvent`, `ErrorEvent`. (Known gap: an event handler emitted before an attribute of the same name still hides that attribute.)
 - A union with more than eight members is `object`; a union with `undefined` is nullable.
 - A callback whose types are outside the generated files is not emitted (and members that use it are dropped).
 - `DOMException` is a platform object like any other (`PlatformObject`), not a .NET `Exception`; the bindings turn OneHtml's DOM exceptions into it when they cross into script.
