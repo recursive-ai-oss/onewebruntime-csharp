@@ -129,6 +129,9 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
 
     private readonly IFontProvider _fonts;
 
+    /// <summary>The fonts this document is laid out with, <c>@font-face</c> faces included.</summary>
+    public IFontProvider Fonts => _fonts;
+
     internal OneRenderLayoutProvider(InteractivePage page, MediaEnvironment? media, IFontProvider fonts)
     {
         _page = page;
@@ -631,6 +634,14 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
         Sync();
         Node n = _page.NodeOfEventNode(control);
         return n.IsNull || !_page.GetSelection(n, out _, out _) ? null : _page.GetValue(n);
+    }
+
+    /// <inheritdoc/>
+    public string? GetRangeValue(MutableNode control)
+    {
+        Sync();
+        Node n = _page.NodeOfEventNode(control);
+        return n.IsNull ? null : _page.GetRangeValue(n).ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
 
     /// <inheritdoc/>

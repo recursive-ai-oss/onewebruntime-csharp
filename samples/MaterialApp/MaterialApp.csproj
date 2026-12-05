@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A OneApp window whose OneUI markup uses Material Web components from npm through typed proxies and drives them from C#. See docs/material.md. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>MaterialApp</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PublishAot>true</PublishAot>
+    <IsAotCompatible>true</IsAotCompatible>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <OneUIMarkupGlob>false</OneUIMarkupGlob>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../MaterialApp.Elements/MaterialApp.Elements.csproj" />
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.OneApp/RecursiveAI.OneWebRuntime.OneApp.csproj" />
+    <PackageReference Include="RecursiveAI.OneApp" />
+    <PackageReference Include="RecursiveAI.OneUI" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AdditionalFiles Include="Shell.html;Shell.css" />
+  </ItemGroup>
+</Project>

@@ -32,6 +32,28 @@ public sealed class HeadlessPageTests
     }
 
     [Fact]
+    public void ArrowRight_steps_a_focused_range_input_plain_and_in_a_shadow_root()
+    {
+        const string html = "<input id=r type=range min=0 max=100 step=1 value=30 style='position:absolute;left:10px;top:10px;width:200px'>" +
+            "<div id=h style='position:absolute;left:10px;top:60px;width:220px;height:30px'></div><script>" +
+            "const log = e => console.log(e.type + ':' + e.target.value);" +
+            "const r = document.getElementById('r'); r.addEventListener('input', log); r.addEventListener('change', log);" +
+            "const root = document.getElementById('h').attachShadow({mode: 'open'});" +
+            "root.innerHTML = '<input id=s type=range min=0 max=100 step=1 value=30 style=\\'width:200px\\'>';" +
+            "const s = root.getElementById('s'); s.addEventListener('input', log); s.addEventListener('change', log);" +
+            "r.focus(); console.log('focus:' + (document.activeElement === r));</script>";
+        using HeadlessPage page = Pages.Open(html);
+        page.Interact(i => i.PressKey("ArrowRight"));
+        Assert.Equal("focus:true,input:31,change:31", Log(page));
+        page.Interact(i => i.PressKey("ArrowRight"));
+        page.Interact(i => { });
+        Assert.Contains("input:32", Log(page));
+        page.Interact(i => i.PressKey("Tab"));
+        page.Interact(i => i.PressKey("ArrowRight"));
+        Assert.EndsWith("input:31,change:31", Log(page));
+    }
+
+    [Fact]
     public void Unforgeable_members_of_a_base_interface_are_own_properties_of_derived_instances()
     {
         using HeadlessPage page = Pages.Open("<script>const m = new MouseEvent('y'); console.log([m.isTrusted, Object.getOwnPropertyNames(m).join('|')].join(' ; '))</script>");

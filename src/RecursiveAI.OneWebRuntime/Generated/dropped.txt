@@ -25,10 +25,6 @@ CSSPageDescriptors.margin-left: dashed alias of the camel-cased attribute; reach
 CSSPageDescriptors.margin-right: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
 CSSPageDescriptors.margin-top: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
 CSSPageDescriptors.page-orientation: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
-CanvasRenderingContext2D.createPattern: type VideoFrame is outside the generated groups
-CanvasRenderingContext2D.drawImage: type VideoFrame is outside the generated groups
-CanvasRenderingContext2D.drawImage: type VideoFrame is outside the generated groups
-CanvasRenderingContext2D.drawImage: type VideoFrame is outside the generated groups
 Document.convertPointFromNode: type CSSPseudoElement is outside the generated groups
 Document.convertQuadFromNode: type CSSPseudoElement is outside the generated groups
 Document.convertRectFromNode: type CSSPseudoElement is outside the generated groups
@@ -36,17 +32,11 @@ EffectCallback: callback not emitted, type CSSPseudoElement is outside the gener
 Element.convertPointFromNode: type CSSPseudoElement is outside the generated groups
 Element.convertQuadFromNode: type CSSPseudoElement is outside the generated groups
 Element.convertRectFromNode: type CSSPseudoElement is outside the generated groups
-HTMLCanvasElement.getContext: type WebGLRenderingContext is outside the generated groups
 HTMLMediaElement.srcObject: type MediaStream is outside the generated groups
 KeyframeAnimationOptions.trigger: type AnimationTrigger is outside the generated groups
 MessageEvent.initMessageEvent: type ServiceWorker is outside the generated groups
 MessageEvent.source: type ServiceWorker is outside the generated groups
 MessageEventInit.source: type ServiceWorker is outside the generated groups
-OffscreenCanvas.getContext: type WebGLRenderingContext is outside the generated groups
-OffscreenCanvasRenderingContext2D.createPattern: type VideoFrame is outside the generated groups
-OffscreenCanvasRenderingContext2D.drawImage: type VideoFrame is outside the generated groups
-OffscreenCanvasRenderingContext2D.drawImage: type VideoFrame is outside the generated groups
-OffscreenCanvasRenderingContext2D.drawImage: type VideoFrame is outside the generated groups
 PageRevealEvent.viewTransition: type ViewTransition is outside the generated groups
 PageRevealEventInit.viewTransition: type ViewTransition is outside the generated groups
 PageSwapEvent.viewTransition: type ViewTransition is outside the generated groups
@@ -86,7 +76,3 @@ Text.convertPointFromNode: type CSSPseudoElement is outside the generated groups
 Text.convertQuadFromNode: type CSSPseudoElement is outside the generated groups
 Text.convertRectFromNode: type CSSPseudoElement is outside the generated groups
 UIEventInit.sourceCapabilities: type InputDeviceCapabilities is outside the generated groups
-Window.createImageBitmap: type VideoFrame is outside the generated groups
-Window.createImageBitmap: type VideoFrame is outside the generated groups
-WorkerGlobalScope.createImageBitmap: type VideoFrame is outside the generated groups
-WorkerGlobalScope.createImageBitmap: type VideoFrame is outside the generated groups

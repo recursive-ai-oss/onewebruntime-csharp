@@ -1,0 +1,11 @@
+.page { box-sizing: border-box; padding: 20px 24px; font-family: Roboto, sans-serif; font-size: 14px; color: #1d1b20; background: #fef7ff; min-height: 100vh; --md-sys-color-primary: #6750a4; --md-sys-color-on-primary: #ffffff; }
+.title { margin: 0 0 4px; font-size: 22px; font-weight: 500; }
+.sub { margin: 0 0 16px; color: #49454f; }
+.row { display: flex; flex-direction: row; gap: 12px; align-items: center; margin-bottom: 14px; }
+.col { display: flex; flex-direction: column; gap: 12px; width: 360px; margin-bottom: 14px; }
+.inline { display: flex; flex-direction: row; gap: 8px; align-items: center; }
+.anchor { position: relative; }
+.status { margin: 16px 0 0; color: #49454f; }
+md-tabs { display: block; width: 420px; }
+md-list { display: block; width: 320px; }
+md-slider { width: 300px; }

@@ -1083,6 +1083,12 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
     /// <summary>The IDL operation <c>queueMicrotask</c>.</summary>
     public virtual partial void QueueMicrotask(global::RecursiveAI.OneWebRuntime.Dom.VoidFunction callback);
 
+    /// <summary>The IDL operation <c>createImageBitmap</c>.</summary>
+    public virtual partial System.Threading.Tasks.Task<ImageBitmap> CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, ImageBitmapOptions? options);
+
+    /// <summary>The IDL operation <c>createImageBitmap</c>.</summary>
+    public virtual partial System.Threading.Tasks.Task<ImageBitmap> CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, int sx, int sy, int sw, int sh, ImageBitmapOptions? options);
+
     /// <summary>The IDL operation <c>structuredClone</c>.</summary>
     public virtual partial object? StructuredClone(object? value, StructuredSerializeOptions? options);
 
@@ -1154,6 +1160,12 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
 
     /// <summary>Overload of <c>clearInterval</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void ClearInterval() => ClearInterval((int)0);
+
+    /// <summary>Overload of <c>createImageBitmap</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public System.Threading.Tasks.Task<ImageBitmap> CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image) => CreateImageBitmap(image, default(ImageBitmapOptions?));
+
+    /// <summary>Overload of <c>createImageBitmap</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public System.Threading.Tasks.Task<ImageBitmap> CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, int sx, int sy, int sw, int sh) => CreateImageBitmap(image, sx, sy, sw, sh, default(ImageBitmapOptions?));
 
     /// <summary>Overload of <c>structuredClone</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public object? StructuredClone(object? value) => StructuredClone(value, default(StructuredSerializeOptions?));
