@@ -57,3 +57,21 @@ The engine reports each rejection without a handler (`TracksRejections`). Reject
 ## Host seams used
 
 Clock and scheduler (`ManualClock` in tests, `SystemScheduler` by default), console sink, resolver, and `ManualSynchronizationContext` for a headless host.
+
+## The rule for engine async code: resume on the loop
+
+Platform-object state, stream state, `WebContext.Current` and the stream microtask queue belong to the loop thread. A task that completes
+while a loop task is running (any `async` engine method, a `TaskCompletionSource`, a read from a host stream) does **not** run its
+awaiters inline: because the loop task has a `SynchronizationContext`, the awaiters go to the thread pool, and `ConfigureAwait(false)`
+does not change that. Code after such an `await` then runs off the loop and races the loop (lost stream pulls, state seen before its
+event, concurrent list mutation).
+
+One rule: **every `await` in engine code that is followed by code touching platform objects, streams or events goes through
+`WebContext.OnLoop(task)` (or `ReadOnLoop(reader)` for a stream read, or `SwitchToLoopAsync()` after a host operation).** They resume
+the continuation inside a queued networking task, with the context entered. The alternative, equally correct, is to not await at all and
+queue a task from a `ContinueWith` (as the script, style and module fetchers, the task-promise bridge and `Blob` reads do: the callback
+only calls `QueueTask` and the work happens in the queued task). A synchronous wait that deliberately blocks the loop thread (sync XHR,
+the headless synchronous resolver) clears the synchronization context first; `OnLoop` then awaits plainly.
+
+Tests follow the same rule: pump the loop until the observable event has happened (a log entry, a settled task) and never wait on the
+wall clock or on a state that is set before its event is dispatched.
