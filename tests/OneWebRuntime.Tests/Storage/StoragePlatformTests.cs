@@ -259,12 +259,14 @@ public sealed class StoragePlatformTests
         var open = p.Window.IndexedDB.Open("listed", 3);
         p.Run();
         ((IDBDatabase)open.Result!).Close();
-        IReadOnlyList<IDBDatabaseInfo>? infos = null;
-        p.Context.Loop.QueueTask(TaskSource.Miscellaneous, () => p.Window.IndexedDB.Databases().ContinueWith(t => infos = t.Result, TaskScheduler.Default));
+        Task<IReadOnlyList<IDBDatabaseInfo>>? listing = null;
+        p.Context.Loop.QueueTask(TaskSource.Miscellaneous, () => listing = p.Window.IndexedDB.Databases());
         p.Run();
-        await Task.Delay(50);
-        Assert.Equal("listed", Assert.Single(infos!).Name);
-        Assert.Equal(3UL, infos![0].Version);
+        // The list is produced inside a loop task, so the task is complete once the loop has run; no wall-clock wait.
+        Assert.True(listing!.IsCompleted);
+        IReadOnlyList<IDBDatabaseInfo> infos = await listing;
+        Assert.Equal("listed", Assert.Single(infos).Name);
+        Assert.Equal(3UL, infos[0].Version);
 
         var del = p.Window.IndexedDB.DeleteDatabase("listed");
         bool ok = false;
