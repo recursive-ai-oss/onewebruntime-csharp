@@ -10,6 +10,7 @@ public partial class MessageEvent
     private string _origin = "";
     private string _lastEventId = "";
     private IReadOnlyList<MessagePort> _ports = [];
+    private Union<Window, MessagePort>? _source;
 
     private partial void Construct(string type, MessageEventInit? eventInitDict)
     {
@@ -20,6 +21,7 @@ public partial class MessageEvent
         _origin = eventInitDict?.Origin ?? "";
         _lastEventId = eventInitDict?.LastEventId ?? "";
         _ports = eventInitDict is null ? [] : [.. eventInitDict.Ports];
+        _source = eventInitDict?.Source;
     }
 
     /// <summary>The message (<c>data</c>): a string, a <c>Blob</c>, an ArrayBuffer or a structured clone of what was posted.</summary>
@@ -33,4 +35,26 @@ public partial class MessageEvent
 
     /// <summary>The ports sent with the message (<c>ports</c>).</summary>
     public virtual partial IReadOnlyList<MessagePort> Ports => _ports;
+
+    /// <summary>The sender (<c>source</c>): the window or port the message came from; null when unknown. A shared worker's <c>connect</c> event carries the new port.</summary>
+    public virtual partial Union<Window, MessagePort>? Source => _source;
+
+    /// <summary>Implements <c>initMessageEvent</c> (HTML §9.3.3): does nothing while the event is dispatching.</summary>
+    public virtual partial void InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, Union<Window, MessagePort>? source, IReadOnlyList<MessagePort> ports)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        ArgumentNullException.ThrowIfNull(origin);
+        ArgumentNullException.ThrowIfNull(lastEventId);
+        ArgumentNullException.ThrowIfNull(ports);
+        if (Inner.IsDispatching)
+        {
+            return;
+        }
+        InitEvent(type, bubbles, cancelable);
+        _data = data;
+        _origin = origin;
+        _lastEventId = lastEventId;
+        _source = source;
+        _ports = [.. ports];
+    }
 }

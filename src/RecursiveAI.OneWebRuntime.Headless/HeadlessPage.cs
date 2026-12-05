@@ -113,6 +113,8 @@ public sealed class HeadlessPage : IDisposable
             Resolver = _resolver,
             Clock = Clock,
             Scheduler = Clock,
+            // Workers wait on the page's own virtual clock too, so a worker's timer and the page's timeout pass in one order whatever the machine's load.
+            WorkerScheduler = Clock,
             SynchronizationContext = _sync,
             Console = options.Console ?? _recording!,
             ScriptTimeout = options.ScriptTimeout,
@@ -473,6 +475,9 @@ public sealed class HeadlessPage : IDisposable
         }
     }
 
+    // Real milliseconds one wait gives busy workers before the page counts itself idle: a thread start, the script's fetch and a cold engine fit well inside.
+    private const long WorkerWaitMilliseconds = 20_000;
+
     // The clock moves on whenever nothing is queued, but work that has already finished elsewhere may be on its way to the queue: a continuation
     // that hopped to the thread pool, or an operation the loop counts as in flight (HtmlEventLoop.ExternalOperations, which includes the tasks
     // handed to script). Without a wait every timer overtakes it and the run depends on machine load, so the page waits in real time, boundedly
@@ -487,13 +492,18 @@ public sealed class HeadlessPage : IDisposable
         HtmlEventLoop loop = _context.Loop;
         long began = Stopwatch.GetTimestamp();
         long deadline = began + Stopwatch.Frequency / 1000 * Math.Max(graceMs, 0);
+        // A worker is computing on a thread of its own: wait for it for a longer, separate bound that does not use up the grace of the other kinds of work.
+        long workerDeadline = began + Stopwatch.Frequency / 1000 * WorkerWaitMilliseconds;
         int quiet = 0;
+        bool workedOnWorkers = false;
         bool result = false;
         while (quiet < 2)
         {
             ThreadPool.GetMaxThreads(out int maxWorkers, out _);
             ThreadPool.GetAvailableThreads(out int availableWorkers, out _);
-            bool busy = loop.ExternalOperations > 0 || ThreadPool.PendingWorkItemCount > 0 || maxWorkers - availableWorkers > 0;
+            bool workersBusy = loop.WorkerOperations > 0;
+            workedOnWorkers |= workersBusy;
+            bool busy = workersBusy || loop.ExternalOperations > 0 || ThreadPool.PendingWorkItemCount > 0 || maxWorkers - availableWorkers > 0;
             if (_sync.Pending > 0)
             {
                 result = true;
@@ -507,7 +517,7 @@ public sealed class HeadlessPage : IDisposable
             else
             {
                 quiet = 0;
-                if (Stopwatch.GetTimestamp() > deadline)
+                if (Stopwatch.GetTimestamp() > (workersBusy ? workerDeadline : deadline))
                 {
                     break;
                 }
@@ -516,7 +526,10 @@ public sealed class HeadlessPage : IDisposable
             Thread.Sleep(0);
         }
 
-        graceMs -= (int)((Stopwatch.GetTimestamp() - began) * 1000 / Stopwatch.Frequency);
+        if (!workedOnWorkers)
+        {
+            graceMs -= (int)((Stopwatch.GetTimestamp() - began) * 1000 / Stopwatch.Frequency);
+        }
         return result || _sync.Pending > 0;
     }
 
@@ -636,7 +649,12 @@ public sealed class HeadlessPage : IDisposable
     }
 
     /// <summary>Releases the page.</summary>
-    public void Dispose() => _context.Loop.ExceptionObserver = null;
+    public void Dispose()
+    {
+        _context.Loop.ExceptionObserver = null;
+        // The document is going away: so do the workers it started (HTML §10.2.6).
+        _context.TerminateWorkers();
+    }
 
     private sealed class Step(RenderingStepKind kind, Action<double> run) : IRenderingStep
     {
