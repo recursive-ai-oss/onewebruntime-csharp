@@ -46,9 +46,18 @@ animation the model already holds; scroll and view timelines; `GroupEffect`/`Seq
   the renderer cannot unregister a face, so `delete()` does not remove it from text already using it.
 - Data URLs inside `@font-face` are not listed by the renderer at the moment; serve fonts through the resolver.
 
-## WPT to run (once per area, on a node)
+## WPT
 
-`web-animations/interfaces`, `web-animations/timing-model`, `css/css-font-loading`. See `wpt-runner.md` for the runner and floors.
+Floors (files fully passing / subtests passed, in `tests/wpt/floors.json`): `web-animations/interfaces` 14 / 607 of 45 files and 878
+subtests, `web-animations/timing-model` 6 / 295 of 28 files and 394, `css/css-font-loading` 11 / 32 of 23 files and 75. See `wpt-runner.md`.
+
+Known failures and why:
+
+- Pseudo-element targets (`pseudoElement`, `::before` animations) and `commitStyles()`: the renderer's animation model does not offer them yet.
+- Replacing the effect or timeline of a running animation: the renderer's animation handle has no replace.
+- Animated values in `getComputedStyle`: computed style does not include running animations yet.
+- Descriptor text of faces that come from CSS (`weight` as a keyword, the metric overrides) comes normalized from the renderer.
+- Scroll and view timelines, `TimelineTrigger`, `GroupEffect`/`SequenceEffect`: not implemented (scroll-driven animations and the group effect level are outside the app tier).
 
 ## Chrome comparison
 
