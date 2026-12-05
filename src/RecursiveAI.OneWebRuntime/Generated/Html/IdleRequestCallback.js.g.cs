@@ -33,11 +33,12 @@ internal static class IdleRequestCallbackJs
             return JsValue.FromObject(adapter.ScriptObject);
         }
 
-        return JsValue.FromObject(realm.Js.NewFunction("IdleRequestCallback", 1, (thisValue, args) =>
+        // One script function per delegate and realm, so `strategy.size === strategy.size` and two strategies share it.
+        return realm.NativeCallback(value, () => JsValue.FromObject(realm.Js.NewFunction("IdleRequestCallback", 1, (thisValue, args) =>
         {
             value(Conv.Interface<IdleDeadline>(new Arg(realm, "IdleRequestCallback", "", "deadline"), (args.Length > 0 ? args[0] : JsValue.Undefined), IdleDeadlineJs.Brand));
             return JsValue.Undefined;
-        }));
+        })));
     }
 
     private sealed class Adapter(WebRealm realm, JsCallback callback, JsValue thisValue) : IScriptCallable

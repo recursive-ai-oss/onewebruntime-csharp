@@ -33,11 +33,12 @@ internal static class IntersectionObserverCallbackJs
             return JsValue.FromObject(adapter.ScriptObject);
         }
 
-        return JsValue.FromObject(realm.Js.NewFunction("IntersectionObserverCallback", 2, (thisValue, args) =>
+        // One script function per delegate and realm, so `strategy.size === strategy.size` and two strategies share it.
+        return realm.NativeCallback(value, () => JsValue.FromObject(realm.Js.NewFunction("IntersectionObserverCallback", 2, (thisValue, args) =>
         {
             value(Conv.Sequence(new Arg(realm, "IntersectionObserverCallback", "", "entries"), (args.Length > 0 ? args[0] : JsValue.Undefined), static (Arg ea, JsValue ev) => Conv.Interface<IntersectionObserverEntry>(ea, ev, IntersectionObserverEntryJs.Brand)), Conv.Interface<IntersectionObserver>(new Arg(realm, "IntersectionObserverCallback", "", "observer"), (args.Length > 1 ? args[1] : JsValue.Undefined), IntersectionObserverJs.Brand));
             return JsValue.Undefined;
-        }));
+        })));
     }
 
     private sealed class Adapter(WebRealm realm, JsCallback callback, JsValue thisValue) : IScriptCallable

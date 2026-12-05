@@ -33,10 +33,11 @@ internal static class CustomElementConstructorJs
             return JsValue.FromObject(adapter.ScriptObject);
         }
 
-        return JsValue.FromObject(realm.Js.NewFunction("CustomElementConstructor", 0, (thisValue, args) =>
+        // One script function per delegate and realm, so `strategy.size === strategy.size` and two strategies share it.
+        return realm.NativeCallback(value, () => JsValue.FromObject(realm.Js.NewFunction("CustomElementConstructor", 0, (thisValue, args) =>
         {
             return Out.Platform(realm, value());
-        }));
+        })));
     }
 
     private sealed class Adapter(WebRealm realm, JsCallback callback, JsValue thisValue) : IScriptCallable

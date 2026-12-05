@@ -201,6 +201,27 @@ internal static class StreamOps
         return size is null ? static _ => 1 : chunk => size(chunk);
     }
 
+    /// <summary>
+    /// A promise resolved with a callback's result (ECMA-262 PromiseResolve): a promise or task is followed, a script promise or thenable is
+    /// awaited through the realm's bridge, any other value fulfils at once.
+    /// </summary>
+    internal static StreamPromise PromiseResolve(object? value)
+    {
+        switch (value)
+        {
+            case null:
+                return StreamPromise.Resolved();
+            case StreamPromise promise:
+                return promise;
+            case Task task:
+                return StreamPromise.FromTask(task);
+            case RecursiveAI.OneEcma.JsValue script when Hosting.ScriptingContext.Current is { } context && script.IsObject:
+                return StreamPromise.FromTask(context.Bridge.ToTask(context.Realm, script));
+            default:
+                return StreamPromise.Resolved(value);
+        }
+    }
+
     /// <summary>Starts a user callback result as a promise; a thrown exception becomes a rejected promise.</summary>
     internal static StreamPromise PromiseCall(Func<object?> call)
     {

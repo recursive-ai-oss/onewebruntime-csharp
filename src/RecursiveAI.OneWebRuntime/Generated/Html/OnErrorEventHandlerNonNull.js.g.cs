@@ -33,10 +33,11 @@ internal static class OnErrorEventHandlerNonNullJs
             return JsValue.FromObject(adapter.ScriptObject);
         }
 
-        return JsValue.FromObject(realm.Js.NewFunction("OnErrorEventHandlerNonNull", 1, (thisValue, args) =>
+        // One script function per delegate and realm, so `strategy.size === strategy.size` and two strategies share it.
+        return realm.NativeCallback(value, () => JsValue.FromObject(realm.Js.NewFunction("OnErrorEventHandlerNonNull", 1, (thisValue, args) =>
         {
             return Out.Any(realm, value(JsUnions.U23(new Arg(realm, "OnErrorEventHandlerNonNull", "", "event"), (args.Length > 0 ? args[0] : JsValue.Undefined)), Conv.DomString(new Arg(realm, "OnErrorEventHandlerNonNull", "", "source"), (args.Length > 1 ? args[1] : JsValue.Undefined)), Conv.ULong(new Arg(realm, "OnErrorEventHandlerNonNull", "", "lineno"), (args.Length > 2 ? args[2] : JsValue.Undefined)), Conv.ULong(new Arg(realm, "OnErrorEventHandlerNonNull", "", "colno"), (args.Length > 3 ? args[3] : JsValue.Undefined)), Conv.Any(new Arg(realm, "OnErrorEventHandlerNonNull", "", "error"), (args.Length > 4 ? args[4] : JsValue.Undefined))));
-        }));
+        })));
     }
 
     private sealed class Adapter(WebRealm realm, JsCallback callback, JsValue thisValue) : IScriptCallable

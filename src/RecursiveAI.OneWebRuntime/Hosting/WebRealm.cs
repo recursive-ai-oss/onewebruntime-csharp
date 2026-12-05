@@ -186,6 +186,21 @@ public sealed class WebRealm
     /// <summary>Script views the running member may write into, with the bytes to write back when it returns (see <see cref="Bindings.Buffers.ToWritableBytes"/>).</summary>
     internal List<(JsValue Target, Memory<byte> Bytes)>? WriteBacks { get; set; }
 
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<Delegate, JsValue[]> _nativeCallbacks = new();
+
+    /// <summary>The script function that stands for a C# callback delegate in this realm: made once, so handing the same delegate to script twice gives the same function.</summary>
+    internal JsValue NativeCallback(Delegate callback, Func<JsValue> create)
+    {
+        if (_nativeCallbacks.TryGetValue(callback, out JsValue[]? existing))
+        {
+            return existing[0];
+        }
+
+        JsValue made = create();
+        _nativeCallbacks.Add(callback, [made]);
+        return made;
+    }
+
     /// <summary>The helper functions of <see cref="Bindings.Buffers"/>, made on first use.</summary>
     internal JsValue[]? BufferHelpers { get; set; }
 

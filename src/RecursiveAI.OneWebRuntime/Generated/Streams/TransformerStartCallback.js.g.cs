@@ -33,10 +33,11 @@ internal static class TransformerStartCallbackJs
             return JsValue.FromObject(adapter.ScriptObject);
         }
 
-        return JsValue.FromObject(realm.Js.NewFunction("TransformerStartCallback", 1, (thisValue, args) =>
+        // One script function per delegate and realm, so `strategy.size === strategy.size` and two strategies share it.
+        return realm.NativeCallback(value, () => JsValue.FromObject(realm.Js.NewFunction("TransformerStartCallback", 1, (thisValue, args) =>
         {
             return Out.Any(realm, value(Conv.Interface<TransformStreamDefaultController>(new Arg(realm, "TransformerStartCallback", "", "controller"), (args.Length > 0 ? args[0] : JsValue.Undefined), TransformStreamDefaultControllerJs.Brand)));
-        }));
+        })));
     }
 
     private sealed class Adapter(WebRealm realm, JsCallback callback, JsValue thisValue) : IScriptCallable

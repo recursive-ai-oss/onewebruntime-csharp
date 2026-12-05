@@ -255,15 +255,22 @@ internal sealed class StreamPromise
     /// <summary>The promise a task from <see cref="ToTask()"/> stands for, so the script bridge can follow the promise itself.</summary>
     internal static bool TryGetOrigin(Task task, out StreamPromise? origin) => s_origins.TryGetValue(task, out origin);
 
-    /// <summary>A task that completes when the promise settles. Completion continuations are never run inline.</summary>
+    private Task<object?>? _task;
+
+    /// <summary>A task that completes when the promise settles. Completion continuations are never run inline. One task stands for the promise, so a script sees one promise for it.</summary>
     internal Task<object?> ToTask()
     {
+        if (_task is { } existing)
+        {
+            return existing;
+        }
+
         TaskCompletionSource<object?> tcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
         React(
             v => tcs.TrySetResult(v),
             e => tcs.TrySetException(e as Exception ?? new StreamRejectedException(e)));
         s_origins.Add(tcs.Task, this);
-        return tcs.Task;
+        return _task = tcs.Task;
     }
 
     /// <summary>A non-generic task that completes when the promise settles.</summary>

@@ -217,17 +217,11 @@ internal static class Out
     {
         if (realm.Promises is { } bridge)
         {
-            return bridge.ToPromise<object?>(realm, Wait(task), static (_, _) => JsValue.Undefined, TaskSource.DomManipulation);
+            return bridge.ToPromise(realm, task, TaskSource.DomManipulation);
         }
         var promise = realm.Js.NewPromise();
         Settle(realm, task, () => promise.Resolve(JsValue.Undefined), promise);
         return promise.Value;
-    }
-
-    private static async Task<object?> Wait(Task task)
-    {
-        await task.ConfigureAwait(false);
-        return null;
     }
 
     // Settles on the host's synchronization context when the task completes later; at once when it already has.

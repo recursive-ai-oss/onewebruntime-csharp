@@ -36,7 +36,7 @@ public partial class TransformStream
         controller.SetUp(this, dict);
         if (dict?.Start is not null)
         {
-            startPromise.Resolve(dict.Start(controller));
+            startPromise.Resolve(StreamOps.PromiseResolve(dict.Start(controller)));
         }
         else
         {

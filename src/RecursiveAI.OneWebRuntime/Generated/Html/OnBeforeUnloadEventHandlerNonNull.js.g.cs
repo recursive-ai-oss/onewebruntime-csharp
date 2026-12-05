@@ -33,10 +33,11 @@ internal static class OnBeforeUnloadEventHandlerNonNullJs
             return JsValue.FromObject(adapter.ScriptObject);
         }
 
-        return JsValue.FromObject(realm.Js.NewFunction("OnBeforeUnloadEventHandlerNonNull", 1, (thisValue, args) =>
+        // One script function per delegate and realm, so `strategy.size === strategy.size` and two strategies share it.
+        return realm.NativeCallback(value, () => JsValue.FromObject(realm.Js.NewFunction("OnBeforeUnloadEventHandlerNonNull", 1, (thisValue, args) =>
         {
             return (value(Conv.Interface<global::RecursiveAI.OneWebRuntime.Dom.Event>(new Arg(realm, "OnBeforeUnloadEventHandlerNonNull", "", "event"), (args.Length > 0 ? args[0] : JsValue.Undefined), global::RecursiveAI.OneWebRuntime.Dom.EventJs.Brand)) is { } x1 ? Out.Str(x1) : JsValue.Null);
-        }));
+        })));
     }
 
     private sealed class Adapter(WebRealm realm, JsCallback callback, JsValue thisValue) : IScriptCallable

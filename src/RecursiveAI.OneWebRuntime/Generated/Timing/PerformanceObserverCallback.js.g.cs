@@ -33,11 +33,12 @@ internal static class PerformanceObserverCallbackJs
             return JsValue.FromObject(adapter.ScriptObject);
         }
 
-        return JsValue.FromObject(realm.Js.NewFunction("PerformanceObserverCallback", 2, (thisValue, args) =>
+        // One script function per delegate and realm, so `strategy.size === strategy.size` and two strategies share it.
+        return realm.NativeCallback(value, () => JsValue.FromObject(realm.Js.NewFunction("PerformanceObserverCallback", 2, (thisValue, args) =>
         {
             value(Conv.Interface<PerformanceObserverEntryList>(new Arg(realm, "PerformanceObserverCallback", "", "entries"), (args.Length > 0 ? args[0] : JsValue.Undefined), PerformanceObserverEntryListJs.Brand), Conv.Interface<PerformanceObserver>(new Arg(realm, "PerformanceObserverCallback", "", "observer"), (args.Length > 1 ? args[1] : JsValue.Undefined), PerformanceObserverJs.Brand), PerformanceObserverCallbackOptionsJs.FromJs(new Arg(realm, "PerformanceObserverCallback", "", "options"), (args.Length > 2 ? args[2] : JsValue.Undefined)));
             return JsValue.Undefined;
-        }));
+        })));
     }
 
     private sealed class Adapter(WebRealm realm, JsCallback callback, JsValue thisValue) : IScriptCallable

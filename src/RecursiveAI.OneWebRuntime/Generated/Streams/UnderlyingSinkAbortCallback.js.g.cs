@@ -33,10 +33,11 @@ internal static class UnderlyingSinkAbortCallbackJs
             return JsValue.FromObject(adapter.ScriptObject);
         }
 
-        return JsValue.FromObject(realm.Js.NewFunction("UnderlyingSinkAbortCallback", 0, (thisValue, args) =>
+        // One script function per delegate and realm, so `strategy.size === strategy.size` and two strategies share it.
+        return realm.NativeCallback(value, () => JsValue.FromObject(realm.Js.NewFunction("UnderlyingSinkAbortCallback", 0, (thisValue, args) =>
         {
             return Out.Promise(realm, value(Conv.Any(new Arg(realm, "UnderlyingSinkAbortCallback", "", "reason"), (args.Length > 0 ? args[0] : JsValue.Undefined))));
-        }));
+        })));
     }
 
     private sealed class Adapter(WebRealm realm, JsCallback callback, JsValue thisValue) : IScriptCallable

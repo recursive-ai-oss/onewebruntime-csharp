@@ -33,11 +33,12 @@ internal static class BlobCallbackJs
             return JsValue.FromObject(adapter.ScriptObject);
         }
 
-        return JsValue.FromObject(realm.Js.NewFunction("BlobCallback", 1, (thisValue, args) =>
+        // One script function per delegate and realm, so `strategy.size === strategy.size` and two strategies share it.
+        return realm.NativeCallback(value, () => JsValue.FromObject(realm.Js.NewFunction("BlobCallback", 1, (thisValue, args) =>
         {
             value(((args.Length > 0 ? args[0] : JsValue.Undefined).IsNullish ? default(global::RecursiveAI.OneWebRuntime.Files.Blob?) : (global::RecursiveAI.OneWebRuntime.Files.Blob?)Conv.Interface<global::RecursiveAI.OneWebRuntime.Files.Blob>(new Arg(realm, "BlobCallback", "", "blob"), (args.Length > 0 ? args[0] : JsValue.Undefined), global::RecursiveAI.OneWebRuntime.Files.BlobJs.Brand)));
             return JsValue.Undefined;
-        }));
+        })));
     }
 
     private sealed class Adapter(WebRealm realm, JsCallback callback, JsValue thisValue) : IScriptCallable

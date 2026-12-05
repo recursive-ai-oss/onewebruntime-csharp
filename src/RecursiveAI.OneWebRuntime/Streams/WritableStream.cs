@@ -752,15 +752,8 @@ public partial class WritableStreamDefaultController
         controller._close = close;
         controller._abort = abort;
         WritableStream.UpdateBackpressure(stream, GetBackpressure(controller));
-        StreamPromise startPromise;
-        try
-        {
-            startPromise = StreamPromise.FromTask(start() as Task ?? Task.CompletedTask);
-        }
-        catch (Exception e)
-        {
-            startPromise = StreamPromise.Rejected(e);
-        }
+        // The start algorithm's exception is not caught: the constructor throws it (Streams §4.5 SetUpReadableStreamDefaultController step 12).
+        StreamPromise startPromise = StreamOps.PromiseResolve(start());
 
         startPromise.UponFulfillment(_ =>
         {

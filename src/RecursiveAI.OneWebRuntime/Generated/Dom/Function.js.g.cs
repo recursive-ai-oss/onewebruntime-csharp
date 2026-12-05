@@ -33,10 +33,11 @@ internal static class FunctionJs
             return JsValue.FromObject(adapter.ScriptObject);
         }
 
-        return JsValue.FromObject(realm.Js.NewFunction("Function", 1, (thisValue, args) =>
+        // One script function per delegate and realm, so `strategy.size === strategy.size` and two strategies share it.
+        return realm.NativeCallback(value, () => JsValue.FromObject(realm.Js.NewFunction("Function", 1, (thisValue, args) =>
         {
             return Out.Any(realm, value(Conv.Variadic(args, 0, rest => Conv.Any(new Arg(realm, "Function", "", "arguments"), rest))));
-        }));
+        })));
     }
 
     private sealed class Adapter(WebRealm realm, JsCallback callback, JsValue thisValue) : IScriptCallable

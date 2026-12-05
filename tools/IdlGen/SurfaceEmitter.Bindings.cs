@@ -51,6 +51,11 @@ internal sealed partial class SurfaceEmitter
         "Window.StructuredClone", "WorkerGlobalScope.StructuredClone", "Window.PostMessage", "MessagePort.PostMessage", "BroadcastChannel.PostMessage",
         "DedicatedWorkerGlobalScope.PostMessage", "Worker.PostMessage", "History.PushState", "History.ReplaceState",
         "IDBObjectStore.Put", "IDBObjectStore.Add", "IDBCursor.Update",
+        // Streams: an error, reason or chunk of undefined is a value of its own (Streams §4).
+        "ReadableStream.Cancel", "ReadableStreamDefaultReader.Cancel", "ReadableStreamBYOBReader.Cancel", "ReadableStreamDefaultController.Enqueue",
+        "ReadableStreamDefaultController.Error", "ReadableByteStreamController.Error", "WritableStream.Abort", "WritableStreamDefaultWriter.Abort",
+        "WritableStreamDefaultWriter.Write", "WritableStreamDefaultController.Error", "TransformStreamDefaultController.Enqueue",
+        "TransformStreamDefaultController.Error",
     };
 
     // Operations where script's null differs from an absent argument: abort(null) aborts with the reason null, abort() with an AbortError.
@@ -482,13 +487,25 @@ internal sealed partial class SurfaceEmitter
                 list.Add("rest");
                 continue;
             }
+            bool optionalAny = _keepUndefined && a.Optional && _model.ResolveTypedefs(a.Type) is { Kind: IdlTypeKind.Named, Name: "any" };
             if (i >= n)
             {
+                if (optionalAny)
+                {
+                    // An omitted `any` is undefined, which these members tell apart from null.
+                    list.Add("RecursiveAI.OneWebRuntime.Html.UndefinedValue.Instance");
+                    continue;
+                }
+
                 break;
             }
             pre.Append(indent).Append(ArgVar(memberText, sig, a, i)).Append('\n');
             string conv = C(a.Type, "args[" + Naming.Invariant(i) + "]", "a" + Naming.Invariant(i));
-            if (a.Optional)
+            if (optionalAny)
+            {
+                list.Add("(args[" + Naming.Invariant(i) + "].IsUndefined ? RecursiveAI.OneWebRuntime.Html.UndefinedValue.Instance : " + conv + ")");
+            }
+            else if (a.Optional)
             {
                 ParamDecl(a, false, out string? fwd);
                 list.Add("args[" + Naming.Invariant(i) + "].IsUndefined ? " + (fwd ?? "default") + " : " + conv);
@@ -748,6 +765,11 @@ internal sealed partial class SurfaceEmitter
             return;
         }
         string get = OutExpr(a.Type, recv + "." + csName, "realm");
+        if (member == "AbortSignal.Reason")
+        {
+            // DOM §3.2: the reason is undefined until the signal aborts.
+            get = "(" + recv + ".Aborted ? " + get + " : JsValue.Undefined)";
+        }
         bool promise = _model.ResolveTypedefs(a.Type).Name == "Promise";
         string setter = "null";
         if (!a.IsReadonly)
@@ -1154,7 +1176,7 @@ internal sealed partial class SurfaceEmitter
             sb.Append("        throw new System.NotSupportedException(\"A C# ").Append(name).Append(" cannot be handed to script yet.\");\n    }\n\n");
             return sb.ToString();
         }
-        sb.Append("        return JsValue.FromObject(realm.Js.NewFunction(").Append(CsString(name)).Append(", ").Append(Naming.Invariant(ps.Count(p => !p.Optional))).Append(", (thisValue, args) =>\n        {\n");
+        sb.Append("        // One script function per delegate and realm, so `strategy.size === strategy.size` and two strategies share it.\n        return realm.NativeCallback(value, () => JsValue.FromObject(realm.Js.NewFunction(").Append(CsString(name)).Append(", ").Append(Naming.Invariant(ps.Count(p => !p.Optional))).Append(", (thisValue, args) =>\n        {\n");
         var callArgs = new List<string>();
         int i = 0;
         foreach (var p in ps)
@@ -1179,7 +1201,7 @@ internal sealed partial class SurfaceEmitter
         {
             sb.Append("            return ").Append(OutExpr(cb.ReturnType, call, "realm")).Append(";\n");
         }
-        sb.Append("        }));\n    }\n\n");
+        sb.Append("        })));\n    }\n\n");
         return sb.ToString();
     }
 
@@ -1235,6 +1257,15 @@ internal sealed partial class SurfaceEmitter
         }
         sb.Append("        };\n    }\n\n");
         sb.Append("    internal static JsValue ToJs(WebRealm realm, ").Append(d.Name).Append(" value)\n    {\n        var obj = realm.Js.NewObject();\n");
+        if (d.Name == "ReadableStreamReadResult")
+        {
+            // Streams §4.2: a read result always has both properties, value first; the value of a finished read is undefined.
+            sb.Append("        realm.Js.DefineData(obj, \"value\", value.Value is { } v ? Out.Any(realm, v) : value.Done == true ? JsValue.Undefined : JsValue.Null);\n");
+            sb.Append("        realm.Js.DefineData(obj, \"done\", Out.Bool(value.Done ?? false));\n");
+            sb.Append("        return JsValue.FromObject(obj);\n    }\n}\n");
+            return sb.ToString();
+        }
+
         int k = 0;
         foreach (var dict in chain)
         {

@@ -33,11 +33,12 @@ internal static class FrameRequestCallbackJs
             return JsValue.FromObject(adapter.ScriptObject);
         }
 
-        return JsValue.FromObject(realm.Js.NewFunction("FrameRequestCallback", 1, (thisValue, args) =>
+        // One script function per delegate and realm, so `strategy.size === strategy.size` and two strategies share it.
+        return realm.NativeCallback(value, () => JsValue.FromObject(realm.Js.NewFunction("FrameRequestCallback", 1, (thisValue, args) =>
         {
             value(Conv.Double(new Arg(realm, "FrameRequestCallback", "", "time"), (args.Length > 0 ? args[0] : JsValue.Undefined)));
             return JsValue.Undefined;
-        }));
+        })));
     }
 
     private sealed class Adapter(WebRealm realm, JsCallback callback, JsValue thisValue) : IScriptCallable

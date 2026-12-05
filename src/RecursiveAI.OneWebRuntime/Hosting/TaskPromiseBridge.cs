@@ -123,11 +123,19 @@ public sealed class TaskPromiseBridge : IPromiseBridge
         {
             return existing.Value;
         }
+        bool fromStream = Streams.StreamPromise.TryGetOrigin(task, out Streams.StreamPromise? origin);
+        if (fromStream && _shared.TryGetValue(task, out JsPromise? sameStreamPromise))
+        {
+            // The same stream promise (a reader's closed) is the same script promise each time it is read.
+            return sameStreamPromise.Value;
+        }
+
         JsPromise promise = realm.Js.NewPromise();
         // Stack stitching across the await: the script stack at the call is entered again when the promise settles.
         AsyncStackContext stack = realm.Js.Engine.CaptureAsyncContext();
-        if (Streams.StreamPromise.TryGetOrigin(task, out Streams.StreamPromise? origin))
+        if (fromStream)
         {
+            _shared.Add(task, promise);
             // The task stands for a Streams Standard promise: the script promise settles in the reaction job that settles it, in the
             // standard's order, instead of a loop task later (which would let timers and other tasks run in between).
             origin!.React(
