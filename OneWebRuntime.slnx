@@ -10,6 +10,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/OneWebRuntime.Tests/OneWebRuntime.Tests.csproj" />
     <Project Path="tests/OneWebRuntime.Headless.Tests/OneWebRuntime.Headless.Tests.csproj" />
+    <Project Path="tests/OneWebRuntime.Samples.Tests/OneWebRuntime.Samples.Tests.csproj" />
     <Project Path="tests/OneWebRuntime.Generators.Tests/OneWebRuntime.Generators.Tests.csproj" />
     <Project Path="tests/OneWebRuntime.Generators.Sample/OneWebRuntime.Generators.Sample.csproj" />
     <Project Path="tests/OneWebRuntime.Build.Tests/OneWebRuntime.Build.Tests.csproj" />

@@ -22,6 +22,7 @@
     { "op": "type", "text": "Ada" },
     { "op": "eval", "label": "after typing", "expr": "document.getElementById('card').updateComplete.then(() => window.__facts())" },
     { "op": "snapshot", "label": "typing events", "observe": { "dom": false, "events": true } },
+    { "op": "eval", "label": "title slot filled from outside", "expr": "(() => { const c = document.getElementById('card'); const s = document.createElement('span'); s.slot = 'title'; s.textContent = 'From C#'; c.appendChild(s); return c.updateComplete.then(() => window.__facts()); })()" },
     { "op": "eval", "label": "light DOM edited from outside", "expr": "(() => { const t = document.getElementById('tabs'); const b = document.createElement('button'); b.type = 'button'; b.id = 'tab-four'; b.setAttribute('role', 'tab'); b.setAttribute('tabindex', '-1'); b.textContent = 'Extra'; const p = document.createElement('div'); p.setAttribute('role', 'tabpanel'); p.setAttribute('aria-labelledby', 'tab-four'); p.hidden = true; p.textContent = 'Fourth panel'; t.insertBefore(b, t.querySelector('[role=tabpanel]')); t.append(p); return new Promise((r) => setTimeout(r, 0)).then(() => { t.selectTab(3, { focus: false }); return window.__facts(); }); })()" },
     { "op": "snapshot", "label": "final", "observe": { "dom": false, "events": true }, "pixels": true }
   ]

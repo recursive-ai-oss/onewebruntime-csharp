@@ -139,3 +139,7 @@ Each diagnostic says what was skipped or changed and why. The generator never fa
 - `typesVersions` is not read.
 - The mapper does no type evaluation: a type that depends on the type arguments at the call (`z.infer<typeof schema>`, `T["_zod"]["output"]`) is `JsValue`.
 - Members that differ only in the nullability of a reference-type parameter are one C# signature; the generator treats them as such when it decides whether a member hides an inherited one.
+
+## Registration and metadata at run time
+
+The generator also writes, per package, a module initializer that registers its element classes by tag (`JsElementRegistry`), its record classes and its event argument types, so an element created from markup, `createElement` or `innerHTML` is already the typed class. `JsName`, `JsSlot` and `IJsTextProperties` are described in `embedding.md`. The initializer uses `#pragma warning disable CA2255` (module initializers in a library are what the rule warns about; here the registration must run before the first element is created).

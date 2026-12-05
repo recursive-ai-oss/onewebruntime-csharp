@@ -34,24 +34,4 @@ public sealed class ManualSlotPatternTests
             """;
         Assert.Equal("2|1|pa|true", w.Eval(setup));
     }
-
-    [Fact]
-    public void Diagnose_clear_kept_after_throw()
-    {
-        var w = Make();
-        var report = new System.Text.StringBuilder();
-        var fn = w.Engine.Evaluate("(function(){ throw new RangeError('x'); })");
-        foreach (var how in new[] { "engine.Call", "realm.Js.Call" })
-        {
-            try
-            {
-                if (how == "engine.Call") w.Engine.Call(fn, RecursiveAI.OneEcma.JsValue.Undefined);
-                else w.Context.Realm.Js.Call(fn, RecursiveAI.OneEcma.JsValue.Undefined);
-            }
-            catch (System.Exception e) { report.Append(how + " threw " + e.GetType().Name + "; "); }
-            try { w.Engine.ClearKeptObjects(); report.Append("clear ok; "); }
-            catch (System.Exception e) { report.Append("clear threw " + e.GetType().Name + "; "); }
-        }
-        System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "diag-clear-kept.txt"), report.ToString());
-    }
 }

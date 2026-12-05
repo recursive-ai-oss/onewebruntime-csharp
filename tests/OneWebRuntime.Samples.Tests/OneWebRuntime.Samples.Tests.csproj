@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Drives the JsComponents sample (a OneApp window with a Lit component and a vanilla custom element) headless, from C# through the generated proxies. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsTestProject>true</IsTestProject>
+    <RootNamespace>RecursiveAI.OneWebRuntime.Samples.Tests</RootNamespace>
+    <NoWarn>$(NoWarn);CA1707;xUnit1051;CS1591</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../samples/JsComponents/JsComponents.csproj" />
+  </ItemGroup>
+</Project>
