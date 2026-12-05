@@ -78,7 +78,43 @@ internal static class JsUnions
         return JsValue.Undefined;
     }
 
-    internal static RecursiveAI.OneWebRuntime.Union<double, string> U5(in Arg a, JsValue v)
+    internal static RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue, string> U5(in Arg a, JsValue v)
+    {
+        switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Numeric, null, false), new TypeTest(TypeKind.Interface, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValueJs.Brand, false), new TypeTest(TypeKind.String, null, false)))
+        {
+            case 0: return new RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue, string>((double)Conv.UnrestrictedDouble(a, v));
+            case 1: return new RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue, string>((global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue)Conv.Interface<global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>(a, v, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValueJs.Brand));
+            case 2: return new RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue, string>((string)Conv.DomString(a, v));
+            default: throw a.Fail("one of: unrestricted double, CSSNumericValue, DOMString", v);
+        }
+    }
+
+    internal static JsValue O5(WebRealm realm, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue, string> u)
+    {
+        if (u.Is1) { return Out.Number(u.As1()); }
+        if (u.Is2) { return Out.Platform(realm, u.As2()); }
+        if (u.Is3) { return Out.Str(u.As3()); }
+        return JsValue.Undefined;
+    }
+
+    internal static RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue> U6(in Arg a, JsValue v)
+    {
+        switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Numeric, null, false), new TypeTest(TypeKind.Interface, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValueJs.Brand, false)))
+        {
+            case 0: return new RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>((double)Conv.Double(a, v));
+            case 1: return new RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>((global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue)Conv.Interface<global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue>(a, v, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValueJs.Brand));
+            default: throw a.Fail("one of: double, CSSNumericValue", v);
+        }
+    }
+
+    internal static JsValue O6(WebRealm realm, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue> u)
+    {
+        if (u.Is1) { return Out.Number(u.As1()); }
+        if (u.Is2) { return Out.Platform(realm, u.As2()); }
+        return JsValue.Undefined;
+    }
+
+    internal static RecursiveAI.OneWebRuntime.Union<double, string> U7(in Arg a, JsValue v)
     {
         switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Numeric, null, false), new TypeTest(TypeKind.String, null, false)))
         {
@@ -88,7 +124,7 @@ internal static class JsUnions
         }
     }
 
-    internal static JsValue O5(WebRealm realm, RecursiveAI.OneWebRuntime.Union<double, string> u)
+    internal static JsValue O7(WebRealm realm, RecursiveAI.OneWebRuntime.Union<double, string> u)
     {
         if (u.Is1) { return Out.Number(u.As1()); }
         if (u.Is2) { return Out.Str(u.As2()); }

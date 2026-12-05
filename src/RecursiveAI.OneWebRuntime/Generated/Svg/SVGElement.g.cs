@@ -726,6 +726,9 @@ public partial class SVGElement : global::RecursiveAI.OneWebRuntime.Dom.Element
     public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleProperties Style { get; }
     public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleProperties Style => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGElement.Style");
 
+    /// <summary>The IDL attribute <c>attributeStyleMap</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.StylePropertyMap AttributeStyleMap { get; }
+
     /// <summary>The IDL operation <c>focus</c>.</summary>
     public virtual partial void Focus(global::RecursiveAI.OneWebRuntime.Html.FocusOptions? options);
     public virtual partial void Focus(global::RecursiveAI.OneWebRuntime.Html.FocusOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGElement.Focus");

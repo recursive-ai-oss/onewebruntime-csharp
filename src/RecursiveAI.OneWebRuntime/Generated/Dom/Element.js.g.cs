@@ -130,6 +130,7 @@ internal static class ElementJs
         Binder.Operation(realm, iface, "insertAdjacentElement", 2, (self, args) => Op_insertAdjacentElement(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "insertAdjacentText", 2, (self, args) => Op_insertAdjacentText(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "matchContainer", 1, (self, args) => Op_matchContainer(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "computedStyleMap", 0, (self, args) => Op_computedStyleMap(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getClientRects", 0, (self, args) => Op_getClientRects(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getBoundingClientRect", 0, (self, args) => Op_getBoundingClientRect(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "checkVisibility", 0, (self, args) => Op_checkVisibility(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
@@ -666,6 +667,22 @@ internal static class ElementJs
             }
             default:
                 throw Binder.TooFew("Element.MatchContainer", "MatchContainer(string query)", 1, n);
+        }
+    }
+
+    private static JsValue Op_computedStyleMap(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (Element)self!.Target;
+        int n = args.Length;
+        if (n > 0) { n = 0; }
+        switch (n)
+        {
+            case 0:
+            {
+            return Out.Platform(realm, target.ComputedStyleMap());
+            }
+            default:
+                throw Binder.TooFew("Element.ComputedStyleMap", "ComputedStyleMap()", 0, n);
         }
     }
 

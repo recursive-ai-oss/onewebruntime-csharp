@@ -432,6 +432,9 @@ public partial class HTMLElement : global::RecursiveAI.OneWebRuntime.Dom.Element
     /// <summary>The IDL attribute <c>style</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleProperties Style { get; }
 
+    /// <summary>The IDL attribute <c>attributeStyleMap</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.StylePropertyMap AttributeStyleMap { get; }
+
     /// <summary>Raised for the <c>abort</c> event (the IDL attribute <c>onabort</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Abort
     {

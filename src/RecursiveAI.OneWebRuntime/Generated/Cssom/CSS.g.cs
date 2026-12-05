@@ -20,4 +20,193 @@ public static partial class CSS
     /// <summary>The IDL operation <c>registerProperty</c> (static).</summary>
     public static partial void RegisterProperty(PropertyDefinition definition);
 
+    /// <summary>The IDL operation <c>number</c> (static).</summary>
+    public static partial CSSUnitValue Number(double value);
+
+    /// <summary>The IDL operation <c>percent</c> (static).</summary>
+    public static partial CSSUnitValue Percent(double value);
+
+    /// <summary>The IDL operation <c>cap</c> (static).</summary>
+    public static partial CSSUnitValue Cap(double value);
+
+    /// <summary>The IDL operation <c>ch</c> (static).</summary>
+    public static partial CSSUnitValue Ch(double value);
+
+    /// <summary>The IDL operation <c>em</c> (static).</summary>
+    public static partial CSSUnitValue Em(double value);
+
+    /// <summary>The IDL operation <c>ex</c> (static).</summary>
+    public static partial CSSUnitValue Ex(double value);
+
+    /// <summary>The IDL operation <c>ic</c> (static).</summary>
+    public static partial CSSUnitValue Ic(double value);
+
+    /// <summary>The IDL operation <c>lh</c> (static).</summary>
+    public static partial CSSUnitValue Lh(double value);
+
+    /// <summary>The IDL operation <c>rcap</c> (static).</summary>
+    public static partial CSSUnitValue Rcap(double value);
+
+    /// <summary>The IDL operation <c>rch</c> (static).</summary>
+    public static partial CSSUnitValue Rch(double value);
+
+    /// <summary>The IDL operation <c>rem</c> (static).</summary>
+    public static partial CSSUnitValue Rem(double value);
+
+    /// <summary>The IDL operation <c>rex</c> (static).</summary>
+    public static partial CSSUnitValue Rex(double value);
+
+    /// <summary>The IDL operation <c>ric</c> (static).</summary>
+    public static partial CSSUnitValue Ric(double value);
+
+    /// <summary>The IDL operation <c>rlh</c> (static).</summary>
+    public static partial CSSUnitValue Rlh(double value);
+
+    /// <summary>The IDL operation <c>vw</c> (static).</summary>
+    public static partial CSSUnitValue Vw(double value);
+
+    /// <summary>The IDL operation <c>vh</c> (static).</summary>
+    public static partial CSSUnitValue Vh(double value);
+
+    /// <summary>The IDL operation <c>vi</c> (static).</summary>
+    public static partial CSSUnitValue Vi(double value);
+
+    /// <summary>The IDL operation <c>vb</c> (static).</summary>
+    public static partial CSSUnitValue Vb(double value);
+
+    /// <summary>The IDL operation <c>vmin</c> (static).</summary>
+    public static partial CSSUnitValue Vmin(double value);
+
+    /// <summary>The IDL operation <c>vmax</c> (static).</summary>
+    public static partial CSSUnitValue Vmax(double value);
+
+    /// <summary>The IDL operation <c>svw</c> (static).</summary>
+    public static partial CSSUnitValue Svw(double value);
+
+    /// <summary>The IDL operation <c>svh</c> (static).</summary>
+    public static partial CSSUnitValue Svh(double value);
+
+    /// <summary>The IDL operation <c>svi</c> (static).</summary>
+    public static partial CSSUnitValue Svi(double value);
+
+    /// <summary>The IDL operation <c>svb</c> (static).</summary>
+    public static partial CSSUnitValue Svb(double value);
+
+    /// <summary>The IDL operation <c>svmin</c> (static).</summary>
+    public static partial CSSUnitValue Svmin(double value);
+
+    /// <summary>The IDL operation <c>svmax</c> (static).</summary>
+    public static partial CSSUnitValue Svmax(double value);
+
+    /// <summary>The IDL operation <c>lvw</c> (static).</summary>
+    public static partial CSSUnitValue Lvw(double value);
+
+    /// <summary>The IDL operation <c>lvh</c> (static).</summary>
+    public static partial CSSUnitValue Lvh(double value);
+
+    /// <summary>The IDL operation <c>lvi</c> (static).</summary>
+    public static partial CSSUnitValue Lvi(double value);
+
+    /// <summary>The IDL operation <c>lvb</c> (static).</summary>
+    public static partial CSSUnitValue Lvb(double value);
+
+    /// <summary>The IDL operation <c>lvmin</c> (static).</summary>
+    public static partial CSSUnitValue Lvmin(double value);
+
+    /// <summary>The IDL operation <c>lvmax</c> (static).</summary>
+    public static partial CSSUnitValue Lvmax(double value);
+
+    /// <summary>The IDL operation <c>dvw</c> (static).</summary>
+    public static partial CSSUnitValue Dvw(double value);
+
+    /// <summary>The IDL operation <c>dvh</c> (static).</summary>
+    public static partial CSSUnitValue Dvh(double value);
+
+    /// <summary>The IDL operation <c>dvi</c> (static).</summary>
+    public static partial CSSUnitValue Dvi(double value);
+
+    /// <summary>The IDL operation <c>dvb</c> (static).</summary>
+    public static partial CSSUnitValue Dvb(double value);
+
+    /// <summary>The IDL operation <c>dvmin</c> (static).</summary>
+    public static partial CSSUnitValue Dvmin(double value);
+
+    /// <summary>The IDL operation <c>dvmax</c> (static).</summary>
+    public static partial CSSUnitValue Dvmax(double value);
+
+    /// <summary>The IDL operation <c>cqw</c> (static).</summary>
+    public static partial CSSUnitValue Cqw(double value);
+
+    /// <summary>The IDL operation <c>cqh</c> (static).</summary>
+    public static partial CSSUnitValue Cqh(double value);
+
+    /// <summary>The IDL operation <c>cqi</c> (static).</summary>
+    public static partial CSSUnitValue Cqi(double value);
+
+    /// <summary>The IDL operation <c>cqb</c> (static).</summary>
+    public static partial CSSUnitValue Cqb(double value);
+
+    /// <summary>The IDL operation <c>cqmin</c> (static).</summary>
+    public static partial CSSUnitValue Cqmin(double value);
+
+    /// <summary>The IDL operation <c>cqmax</c> (static).</summary>
+    public static partial CSSUnitValue Cqmax(double value);
+
+    /// <summary>The IDL operation <c>cm</c> (static).</summary>
+    public static partial CSSUnitValue Cm(double value);
+
+    /// <summary>The IDL operation <c>mm</c> (static).</summary>
+    public static partial CSSUnitValue Mm(double value);
+
+    /// <summary>The IDL operation <c>Q</c> (static).</summary>
+    public static partial CSSUnitValue Q(double value);
+
+    /// <summary>The IDL operation <c>in</c> (static).</summary>
+    public static partial CSSUnitValue In(double value);
+
+    /// <summary>The IDL operation <c>pt</c> (static).</summary>
+    public static partial CSSUnitValue Pt(double value);
+
+    /// <summary>The IDL operation <c>pc</c> (static).</summary>
+    public static partial CSSUnitValue Pc(double value);
+
+    /// <summary>The IDL operation <c>px</c> (static).</summary>
+    public static partial CSSUnitValue Px(double value);
+
+    /// <summary>The IDL operation <c>deg</c> (static).</summary>
+    public static partial CSSUnitValue Deg(double value);
+
+    /// <summary>The IDL operation <c>grad</c> (static).</summary>
+    public static partial CSSUnitValue Grad(double value);
+
+    /// <summary>The IDL operation <c>rad</c> (static).</summary>
+    public static partial CSSUnitValue Rad(double value);
+
+    /// <summary>The IDL operation <c>turn</c> (static).</summary>
+    public static partial CSSUnitValue Turn(double value);
+
+    /// <summary>The IDL operation <c>s</c> (static).</summary>
+    public static partial CSSUnitValue S(double value);
+
+    /// <summary>The IDL operation <c>ms</c> (static).</summary>
+    public static partial CSSUnitValue Ms(double value);
+
+    /// <summary>The IDL operation <c>Hz</c> (static).</summary>
+    public static partial CSSUnitValue Hz(double value);
+
+    /// <summary>The IDL operation <c>kHz</c> (static).</summary>
+    public static partial CSSUnitValue KHz(double value);
+
+    /// <summary>The IDL operation <c>dpi</c> (static).</summary>
+    public static partial CSSUnitValue Dpi(double value);
+
+    /// <summary>The IDL operation <c>dpcm</c> (static).</summary>
+    public static partial CSSUnitValue Dpcm(double value);
+
+    /// <summary>The IDL operation <c>dppx</c> (static).</summary>
+    public static partial CSSUnitValue Dppx(double value);
+
+    /// <summary>The IDL operation <c>fr</c> (static).</summary>
+    public static partial CSSUnitValue Fr(double value);
+
 }

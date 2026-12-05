@@ -60,3 +60,4 @@ pointerevents.idl
 input-events.idl
 pointerlock.idl
 wai-aria.idl
+css-typed-om.idl
