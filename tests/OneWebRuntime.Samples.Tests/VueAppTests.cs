@@ -93,6 +93,7 @@ public sealed class VueAppTests
         Assert.Equal("teleported", Step(lines, "portal shown")["toggles"]!["inPortal"]!.GetValue<string>());
         Assert.Null(Step(lines, "fade left")["toggles"]!["fader"]);
         Assert.Equal("A 2", Step(lines, "back to tab A")["toggles"]!["tab"]!.GetValue<string>());
+        Assert.Equal("Loading…", Step(lines, "suspense pending")["toggles"]!["suspense"]!["fallback"]!.GetValue<string>());
         Assert.Equal("Remote: 3 items", Step(lines, "suspense resolved")["toggles"]!["suspense"]!["remote"]!.GetValue<string>());
         Assert.Equal("badge:dark", Step(lines, "theme flipped")["context"]!["badge"]!.GetValue<string>());
         Assert.Equal("Caught: boom", Step(lines, "boundary caught")["context"]!["boundary"]!["error"]!.GetValue<string>());

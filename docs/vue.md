@@ -30,8 +30,11 @@ app.Unmount();
 - `tests/OneWebRuntime.Samples.Tests/VueAppTests.cs` asserts the tour, the proxy test, the development warnings (through the console sink) and the production build.
 - `testdata/oracle/vue/run.sh <work dir>` runs the same steps (`trace.json`) on Chrome for Testing, compares the facts step by step (`compare-facts.py`) and the pixels at four steps.
 
+The async component waits for `window.__remoteGate` when a page sets one. The tour and the Chrome trace hold it while they look at the fallback and open it afterwards: without the gate the fetch completes in a few milliseconds in Chrome, so whether the first look sees the fallback or the content is a race (it was, on the first Chrome run).
+
 ## Known differences
 
+- A `select multiple` whose options script selects keeps painting (and matching `:checked` as the cascade sees it) the options the markup selected; the DOM and `selectedOptions` are right. A single select is repainted through `SetSelectedIndex`.
 - The window paints a control's state from its attributes: a checkbox or radio set by `checked`, or a `select` set by `value`, shows its old state although the DOM reports the new one (facts are right, pixels are not).
 - `TransitionEvent` and `AnimationEvent` reach script as plain events (no `propertyName`, `elapsedTime`, `pseudoElement`). Vue's `Transition` does not read them.
 - Resolved style during a running transition reports the end value at once (`getComputedStyle(el).opacity` is the target value); Chrome reports the animated value.

@@ -282,6 +282,11 @@
    "expr": "window.__facts()"
   },
   {
+   "op": "eval",
+   "label": "__gate",
+   "expr": "(() => { window.__remoteGate = new Promise((resolve) => { window.__openRemoteGate = resolve; }); })()"
+  },
+  {
    "op": "click",
    "target": "#toggle-suspense"
   },
@@ -289,6 +294,11 @@
    "op": "eval",
    "label": "suspense pending",
    "expr": "window.__facts()"
+  },
+  {
+   "op": "eval",
+   "label": "__open",
+   "expr": "(() => { window.__openRemoteGate(); })()"
   },
   {
    "op": "wait",

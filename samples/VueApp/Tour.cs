@@ -101,8 +101,11 @@ public static class Tour
         Note("back to tab A");
 
         // Suspense: the fallback shows while the async setup fetches, then the content.
+        // The async component waits for a gate the tour holds, so the fallback can be observed without a race against the fetch.
+        Script("window.__remoteGate = new Promise((resolve) => { window.__openRemoteGate = resolve; });");
         app.Click(El("#toggle-suspense"));
         Note("suspense pending");
+        Script("window.__openRemoteGate();");
         app.Pump(() => doc.GetElementById("remote") is not null);
         app.Settle();
         Note("suspense resolved");

@@ -60,6 +60,8 @@ export function mountApp(Vue, events) {
   // An async setup under <Suspense>: it fetches a file the page serves and the boundary shows the fallback meanwhile.
   const Remote = {
     async setup() {
+      // A page (or a trace) can hold the component back with a promise of its own: the pending state is then observable without a race against the fetch.
+      await window.__remoteGate;
       const response = await fetch("/app/items.json");
       const data = await response.json();
       return { title: data.title, count: data.items.length };
