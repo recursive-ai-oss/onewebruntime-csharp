@@ -806,8 +806,12 @@ public partial class SVGTransform
     /// <summary>Implements <c>type</c>.</summary>
     public virtual partial ushort Type => Kind;
 
-    /// <summary>Implements <c>matrix</c>: the transform as a matrix. Each read gives a matrix of the current value.</summary>
-    public virtual partial DOMMatrix Matrix => M.ToDomMatrix();
+    /// <summary>
+    /// Implements <c>matrix</c>: the transform as a matrix. Each read gives a matrix of the current value. The six numbers are single-precision
+    /// values, as observed in Chrome (a <c>translate(110.923076..)</c> list item reads back as 110.92308044433594), which is what a library that
+    /// rebuilds a <c>transform</c> attribute from <c>consolidate().matrix</c> then writes.
+    /// </summary>
+    public virtual partial DOMMatrix Matrix => new SvgMatrix((float)M.A, (float)M.B, (float)M.C, (float)M.D, (float)M.E, (float)M.F).ToDomMatrix();
 
     /// <summary>Implements <c>angle</c>: the angle of a rotate or skew transform, 0 for the others.</summary>
     public virtual partial float Angle => Kind is SvgTransformRotate or SvgTransformSkewx or SvgTransformSkewy ? (float)AngleDegrees : 0;

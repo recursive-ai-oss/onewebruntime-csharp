@@ -32,3 +32,8 @@ Revision `ffc4686d`, files fully passing / subtests passed, our engine in the he
 | svg/interact | 6 / 3627 | 8 / 3707 | hit testing inside inline SVG (`pointer-events` on fill and stroke), the layout engine's |
 
 svg/geometry passes three fewer subtests than before: some passed only because the elements were plain `Element`s. Reftests are not run by our runner.
+
+## Known differences from Chrome
+
+- **Single-precision transform numbers.** `SVGTransform.matrix` (and so `transform.baseVal.consolidate().matrix`) returns single-precision values, as observed in Chrome 156: `translate(110.92307692307693, 0)` reads back as `110.92308044433594`. A library that rebuilds a `transform` attribute from that matrix (d3's transitions) then writes the same text as Chrome. Other matrix readers (`getCTM`, `getScreenCTM`, `createSVGMatrix`) keep double precision; no Chrome trace has shown them rounding.
+- **Inline SVG text is not drawn.** The layout engine draws no `<text>` inside inline SVG yet (no axis labels or captions in a capture), so d3 pixel comparisons differ from Chrome by the text only (6,500 to 7,400 of 604,800 pixels in the three d3 captures). Text metrics (`getBBox`, `getComputedTextLength`) are computed and agree with Chrome.

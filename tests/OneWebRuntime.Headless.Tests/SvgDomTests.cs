@@ -275,4 +275,14 @@ public sealed class SvgDomTests
             console.log(m.x.baseVal.valueAsString); console.log(m.width.baseVal.valueAsString);
             """, "<svg><path id=p d='M0 0 H10 V10' /></svg>"));
     }
+    [Fact]
+    public void A_transform_list_items_matrix_has_single_precision_numbers()
+    {
+        Assert.Equal("110.92308044433594|110.92308044433594|10", Run("""
+            const g = document.getElementById('g');
+            console.log(g.transform.baseVal.consolidate().matrix.e);
+            console.log(g.transform.baseVal.getItem(0).matrix.e);
+            console.log(g.transform.baseVal.numberOfItems === 1 ? 10 : 0);
+            """, "<svg><g id=g transform='translate(110.92307692307693, 0)' /></svg>"));
+    }
 }
