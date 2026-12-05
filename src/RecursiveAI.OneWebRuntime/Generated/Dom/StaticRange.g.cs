@@ -25,8 +25,4 @@ public partial class StaticRange : NodeRange
     }
 
     private partial void Construct(StaticRangeInit init);
-    private partial void Construct(StaticRangeInit init)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("StaticRange constructor");
-    }
 }

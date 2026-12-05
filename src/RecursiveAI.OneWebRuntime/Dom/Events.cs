@@ -1,0 +1,494 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using RecursiveAI.OneHtml;
+using RecursiveAI.OneHtml.Events;
+using RecursiveAI.OneHtml.Mutation;
+using RecursiveAI.OneWebRuntime.Host;
+using OneHtmlDomException = RecursiveAI.OneHtml.Mutation.DomException;
+
+namespace RecursiveAI.OneWebRuntime.Dom;
+
+/// <summary>
+/// The behaviour of <c>EventTarget</c> (DOM §2.7). Listener lists live in the mutable layer: a node's listeners on its
+/// <see cref="MutableNode"/>, any other target's on a <see cref="HostEventTarget"/>, so one dispatcher serves both and a C# handler
+/// and a script listener share one list and one order.
+/// </summary>
+public partial class EventTarget
+{
+    private HostEventTarget? _hostTarget;
+
+    /// <summary>The target as the mutable layer's dispatcher sees it, for targets that are not nodes (created on first use).</summary>
+    internal HostEventTarget HostTarget
+    {
+        get
+        {
+            if (_hostTarget is null)
+            {
+                _hostTarget = new HostEventTarget { HostData = this };
+            }
+            return _hostTarget;
+        }
+    }
+
+    /// <summary>The document behaviour used to resolve node targets and to report listener exceptions; null for a free-standing target.</summary>
+    internal virtual DomHost? Context => null;
+
+    internal virtual ListenerToken AddCore(string type, EventCallback callback, ListenerOptions options, object key) =>
+        HostTarget.AddEventListener(type, callback, options, key);
+
+    internal virtual bool RemoveCore(string type, object key, bool capture) => HostTarget.RemoveEventListener(type, key, capture);
+
+    internal virtual bool DispatchCore(DomEvent e, EventHostHooks? hooks) => HostTarget.DispatchEvent(e, hooks);
+
+    internal virtual void SetHandlerCore(string type, EventCallback? handler) => HostTarget.SetEventHandler(type, handler);
+
+    private partial void Construct() => _ = HostTarget;
+
+    /// <summary>Implements <c>addEventListener(type, callback, options)</c>. A null callback adds nothing; the callback object is the listener's identity.</summary>
+    public virtual partial void AddEventListener(string type, EventListener? callback, Union<AddEventListenerOptions, bool>? options)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        if (callback is null)
+        {
+            return;
+        }
+        var ctx = Context;
+        AddCore(type, de => callback.HandleEvent(Event.For(de, ctx)), ToOptions(options), callback);
+    }
+
+    /// <summary>Implements <c>removeEventListener(type, callback, options)</c>.</summary>
+    public virtual partial void RemoveEventListener(string type, EventListener? callback, Union<EventListenerOptions, bool>? options)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        if (callback is null)
+        {
+            return;
+        }
+        bool capture = options is { } o && (o.Is1 ? o.As1().Capture : o.As2());
+        RemoveCore(type, callback, capture);
+    }
+
+    /// <summary>Implements <c>dispatchEvent(event)</c>.</summary>
+    /// <exception cref="WebDomException"><c>InvalidStateError</c> when the event is being dispatched or was never initialized.</exception>
+    public virtual partial bool DispatchEvent(Event @event)
+    {
+        ArgumentNullException.ThrowIfNull(@event);
+        var ctx = Context;
+        if (ctx is not null)
+        {
+            @event.BindHost(ctx);
+        }
+        try
+        {
+            return DispatchCore(@event.Inner, ctx?.EventHooks);
+        }
+        catch (OneHtmlDomException ex)
+        {
+            throw WebDomException.Translate(ex);
+        }
+    }
+
+    /// <summary>
+    /// Sets an event handler IDL attribute such as <c>onclick</c> (HTML §8.1.8.1): the first non-null value registers a listener at
+    /// the end of the list, later values replace the callback where it stands, null removes it.
+    /// </summary>
+    public void SetEventHandler(string type, EventListener? handler)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        var ctx = Context;
+        SetHandlerCore(type, handler is null ? null : de => handler.HandleEvent(Event.For(de, ctx)));
+    }
+
+    private static ListenerOptions ToOptions(Union<AddEventListenerOptions, bool>? options)
+    {
+        if (options is not { } u)
+        {
+            return default;
+        }
+        if (u.Is2)
+        {
+            return new ListenerOptions { Capture = u.As2() };
+        }
+        var o = u.As1();
+        return new ListenerOptions { Capture = o.Capture, Once = o.Once, Passive = o.Passive, Signal = o.Signal?.Token ?? default };
+    }
+}
+
+public partial class Node
+{
+    internal override DomHost? Context => Ctx;
+
+    internal override ListenerToken AddCore(string type, EventCallback callback, ListenerOptions options, object key) =>
+        MNode.AddEventListener(type, callback, options, key);
+
+    internal override bool RemoveCore(string type, object key, bool capture) => MNode.RemoveEventListener(type, key, capture);
+
+    internal override bool DispatchCore(DomEvent e, EventHostHooks? hooks) => MNode.DispatchEvent(e, hooks);
+
+    internal override void SetHandlerCore(string type, EventCallback? handler) => MNode.SetEventHandler(type, handler);
+}
+
+/// <summary>The behaviour of <c>Event</c> (DOM §2.2): the wrapper of one <see cref="DomEvent"/> of the mutable layer.</summary>
+/// <remarks>
+/// Events made here carry the wrapper in <see cref="DomEvent.HostData"/>, and events the mutable layer makes (<c>slotchange</c>, UI
+/// events) get one the first time a listener receives them, so a listener always sees the same object for the whole dispatch.
+/// </remarks>
+public partial class Event
+{
+    private DomHost? _host;
+
+    internal DomEvent Inner { get; set; } = null!;
+
+    internal static Event For(DomEvent e, DomHost? host)
+    {
+        if (e.HostData is not Event wrapper)
+        {
+            wrapper = new Event();
+            wrapper.Inner = e;
+            e.HostData = wrapper;
+        }
+        wrapper._host ??= host;
+        return wrapper;
+    }
+
+    internal void BindHost(DomHost host) => _host ??= host;
+
+    private partial void Construct(string type, EventInit? eventInitDict)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        Inner = new DomEvent(type, eventInitDict?.Bubbles ?? false, eventInitDict?.Cancelable ?? false, eventInitDict?.Composed ?? false);
+        Inner.HostData = this;
+    }
+
+    /// <summary>Implements <c>type</c>.</summary>
+    public virtual partial string Type => Inner.Type;
+
+    /// <summary>Implements <c>target</c>: null before dispatch and after it when the last listener saw a hidden shadow-tree target.</summary>
+    public virtual partial EventTarget? Target => Resolve(Inner.Target);
+
+    /// <summary>Implements <c>srcElement</c>.</summary>
+    public virtual partial EventTarget? SrcElement => Resolve(Inner.Target);
+
+    /// <summary>Implements <c>currentTarget</c>.</summary>
+    public virtual partial EventTarget? CurrentTarget => Resolve(Inner.CurrentTarget);
+
+    /// <summary>Implements <c>eventPhase</c>.</summary>
+    public virtual partial ushort EventPhase => (ushort)Inner.EventPhase;
+
+    /// <summary>Implements <c>cancelBubble</c>: reads the stop propagation flag; setting it to true stops propagation.</summary>
+    public virtual partial bool CancelBubble
+    {
+        get => Inner.CancelBubble;
+        set => Inner.CancelBubble = value;
+    }
+
+    /// <summary>Implements <c>bubbles</c>.</summary>
+    public virtual partial bool Bubbles => Inner.Bubbles;
+
+    /// <summary>Implements <c>cancelable</c>.</summary>
+    public virtual partial bool Cancelable => Inner.Cancelable;
+
+    /// <summary>Implements <c>returnValue</c>: the inverse of the canceled flag; setting it to false cancels.</summary>
+    public virtual partial bool ReturnValue
+    {
+        get => Inner.ReturnValue;
+        set => Inner.ReturnValue = value;
+    }
+
+    /// <summary>Implements <c>defaultPrevented</c>.</summary>
+    public virtual partial bool DefaultPrevented => Inner.DefaultPrevented;
+
+    /// <summary>Implements <c>composed</c>.</summary>
+    public virtual partial bool Composed => Inner.Composed;
+
+    /// <summary>Implements <c>isTrusted</c>: false for events made here.</summary>
+    public virtual partial bool IsTrusted => Inner.IsTrusted;
+
+    /// <summary>Implements <c>timeStamp</c>: the time the host stamped the event with, 0 for an event made without a host clock.</summary>
+    public virtual partial double TimeStamp => Inner.TimeStamp;
+
+    /// <summary>Implements <c>composedPath()</c>: the targets that are visible to the current listener (closed shadow trees stay hidden).</summary>
+    public virtual partial IReadOnlyList<EventTarget> ComposedPath()
+    {
+        var path = Inner.ComposedPath();
+        var list = new List<EventTarget>(path.Length);
+        foreach (var r in path)
+        {
+            if (Resolve(r) is { } o)
+            {
+                list.Add(o);
+            }
+        }
+        return list;
+    }
+
+    /// <summary>Implements <c>stopPropagation()</c>.</summary>
+    public virtual partial void StopPropagation() => Inner.StopPropagation();
+
+    /// <summary>Implements <c>stopImmediatePropagation()</c>.</summary>
+    public virtual partial void StopImmediatePropagation() => Inner.StopImmediatePropagation();
+
+    /// <summary>Implements <c>preventDefault()</c>.</summary>
+    public virtual partial void PreventDefault() => Inner.PreventDefault();
+
+    /// <summary>Implements <c>initEvent(type, bubbles, cancelable)</c>: does nothing while the event is dispatching.</summary>
+    public virtual partial void InitEvent(string type, bool bubbles, bool cancelable)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        Inner.InitEvent(type, bubbles, cancelable);
+    }
+
+    private EventTarget? Resolve(EventTargetRef r)
+    {
+        if (r.IsHost)
+        {
+            return r.Host!.HostData as EventTarget;
+        }
+        if (r.IsNode)
+        {
+            return (_host ?? throw new InvalidOperationException("The event has not been dispatched through a document yet.")).Wrap(r.Node);
+        }
+        return null;
+    }
+}
+
+/// <summary>The behaviour of <c>CustomEvent</c> (DOM §2.3).</summary>
+public partial class CustomEvent
+{
+    private object? _detail;
+
+    private partial void Construct(string type, CustomEventInit? eventInitDict)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        Inner = new DomEvent(type, eventInitDict?.Bubbles ?? false, eventInitDict?.Cancelable ?? false, eventInitDict?.Composed ?? false);
+        Inner.HostData = this;
+        _detail = eventInitDict?.Detail;
+    }
+
+    /// <summary>Implements <c>detail</c>: null unless given.</summary>
+    public virtual partial object? Detail => _detail;
+
+    /// <summary>Implements <c>initCustomEvent(...)</c>: does nothing while the event is dispatching.</summary>
+    public virtual partial void InitCustomEvent(string type, bool bubbles, bool cancelable, object? detail)
+    {
+        if (Inner.IsDispatching)
+        {
+            return;
+        }
+        InitEvent(type, bubbles, cancelable);
+        _detail = detail;
+    }
+}
+
+/// <summary>
+/// The behaviour of <c>AbortSignal</c> (DOM §3.2). It is an event target; <see cref="Token"/> is the same state as a
+/// <see cref="CancellationToken"/>, canceled at the moment the signal aborts and before the <c>abort</c> event fires.
+/// </summary>
+/// <remarks>Threading: event-loop thread only.</remarks>
+public partial class AbortSignal : IDisposable
+{
+    private readonly List<Action> _algorithms = [];
+    private List<WeakReference<AbortSignal>>? _dependents;
+    private List<AbortSignal>? _sources;
+    private CancellationTokenSource? _cts;
+    private bool _aborted;
+    private object? _reason;
+    private DomHost? _context;
+    private bool _dependent;
+
+    internal override DomHost? Context => _context;
+
+    internal static AbortSignal New(DomHost? context = null) => new() { _context = context };
+
+    /// <summary>Implements <c>aborted</c>.</summary>
+    public virtual partial bool Aborted => _aborted;
+
+    /// <summary>Implements <c>reason</c>: undefined (null here) until aborted.</summary>
+    public virtual partial object? Reason => _reason;
+
+    /// <summary>The token that cancels when the signal aborts. Created on first use; canceled already for an aborted signal.</summary>
+    public CancellationToken Token
+    {
+        get
+        {
+            if (_cts is null)
+            {
+                _cts = new CancellationTokenSource();
+                if (_aborted)
+                {
+                    _cts.Cancel();
+                }
+            }
+            return _cts.Token;
+        }
+    }
+
+    /// <summary>Releases the cancellation source behind <see cref="Token"/>; tokens already handed out stay valid.</summary>
+    public void Dispose()
+    {
+        _cts?.Dispose();
+        GC.SuppressFinalize(this);
+    }
+
+    /// <summary>Implements <c>throwIfAborted()</c>: throws the reason (<see cref="AbortReasonException"/> for a reason that is not an exception).</summary>
+    public virtual partial void ThrowIfAborted()
+    {
+        if (_aborted)
+        {
+            throw _reason as Exception ?? new AbortReasonException(_reason);
+        }
+    }
+
+    /// <summary>Adds an abort algorithm (DOM §3.2): runs when the signal aborts, before the event fires. Callers check <see cref="Aborted"/> first, as the spec does.</summary>
+    internal void AddAlgorithm(Action algorithm) => _algorithms.Add(algorithm);
+
+    /// <summary>Implements <c>AbortSignal.abort(reason)</c>: a signal that is already aborted, with the reason as given.</summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "The name comes from the IDL naming rules: abort() would collide with the Abort event.")]
+    public static partial AbortSignal Abort_(object? reason) => AbortedWith(reason ?? new WebDomException("signal is aborted without reason", "AbortError"), DomHost.Current);
+
+    /// <summary>The already aborted signal with the default <c>AbortError</c> reason.</summary>
+    internal static AbortSignal AbortedByDefault(DomHost? context = null) =>
+        AbortedWith(new WebDomException("signal is aborted without reason", "AbortError"), context);
+
+    private static AbortSignal AbortedWith(object? reason, DomHost? context) =>
+        new() { _aborted = true, _reason = reason, _context = context };
+
+    /// <summary>Implements <c>AbortSignal.timeout(milliseconds)</c> on the ambient host (see <see cref="DomHost.MakeCurrent"/>).</summary>
+    /// <exception cref="InvalidOperationException">No ambient host, or the host has no scheduler.</exception>
+    public static partial AbortSignal Timeout(ulong milliseconds)
+    {
+        var host = DomHost.Current ?? throw new InvalidOperationException("AbortSignal.timeout needs a document context.");
+        return TimeoutOn(host.Seams, milliseconds, host);
+    }
+
+    /// <summary>
+    /// Aborts with a <c>TimeoutError</c> after the host scheduler's delay, as a task of the host's synchronization context. The
+    /// scheduler keeps the signal alive until then.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The host has no scheduler.</exception>
+    internal static AbortSignal TimeoutOn(WebHost seams, ulong milliseconds, DomHost? context = null)
+    {
+        ArgumentNullException.ThrowIfNull(seams);
+        var scheduler = seams.Scheduler ?? throw new InvalidOperationException("The host has no scheduler; AbortSignal.timeout needs one.");
+        var signal = New(context);
+        scheduler.Schedule(TimeSpan.FromMilliseconds(milliseconds), () => signal.SignalAbort(new WebDomException("signal timed out", "TimeoutError")));
+        return signal;
+    }
+
+    /// <summary>
+    /// Implements <c>AbortSignal.any(signals)</c> (DOM §3.2): a signal that aborts when any of the given signals does, with that
+    /// signal's reason. One that is already aborted aborts the result at once. Sources hold their dependents weakly.
+    /// </summary>
+    public static partial AbortSignal Any(IReadOnlyList<AbortSignal> signals)
+    {
+        ArgumentNullException.ThrowIfNull(signals);
+        var result = New(DomHost.Current);
+        result._dependent = true;
+        foreach (var s in signals)
+        {
+            if (s._aborted)
+            {
+                result._aborted = true;
+                result._reason = s._reason;
+                return result;
+            }
+        }
+        result._sources = [];
+        foreach (var s in signals)
+        {
+            if (!s._dependent)
+            {
+                result.AddSource(s);
+            }
+            else
+            {
+                foreach (var inner in s._sources!)
+                {
+                    result.AddSource(inner);
+                }
+            }
+        }
+        return result;
+    }
+
+    private void AddSource(AbortSignal source)
+    {
+        if (_sources!.Contains(source))
+        {
+            return;
+        }
+        _sources.Add(source);
+        (source._dependents ??= []).Add(new WeakReference<AbortSignal>(this));
+    }
+
+    /// <summary>"Signal abort" (DOM §3.2): the algorithms run, then <c>abort</c> fires at the signal and then at each dependent, in order.</summary>
+    internal void SignalAbort(object? reason)
+    {
+        if (_aborted)
+        {
+            return;
+        }
+        _aborted = true;
+        _reason = reason;
+        List<AbortSignal>? dependents = null;
+        if (_dependents is not null)
+        {
+            foreach (var w in _dependents)
+            {
+                if (w.TryGetTarget(out var d) && !d._aborted)
+                {
+                    d._aborted = true;
+                    d._reason = reason;
+                    (dependents ??= []).Add(d);
+                }
+            }
+        }
+        RunAbortSteps();
+        if (dependents is not null)
+        {
+            foreach (var d in dependents)
+            {
+                d.RunAbortSteps();
+            }
+        }
+    }
+
+    private void RunAbortSteps()
+    {
+        foreach (var algorithm in _algorithms.ToArray())
+        {
+            algorithm();
+        }
+        _algorithms.Clear();
+        _cts?.Cancel();
+        DispatchEvent(new Event("abort"));
+    }
+}
+
+/// <summary>Thrown by <see cref="AbortSignal.ThrowIfAborted"/> when the abort reason is not itself an exception.</summary>
+public sealed class AbortReasonException : OperationCanceledException
+{
+    internal AbortReasonException(object? reason)
+        : base("The operation was aborted.")
+    {
+        Reason = reason;
+    }
+
+    /// <summary>The abort reason.</summary>
+    public object? Reason { get; }
+}
+
+/// <summary>The behaviour of <c>AbortController</c> (DOM §3.1).</summary>
+public partial class AbortController
+{
+    private AbortSignal _signal = null!;
+
+    private partial void Construct() => _signal = AbortSignal.New(DomHost.Current);
+
+    /// <summary>Implements <c>signal</c>.</summary>
+    public virtual partial AbortSignal Signal => _signal;
+
+    /// <summary>Implements <c>abort(reason)</c>; without a reason, or with null, the reason is an <c>AbortError</c>. (A script binding passes a JS undefined as null.)</summary>
+    public virtual partial void Abort(object? reason) => _signal.SignalAbort(reason ?? new WebDomException("signal is aborted without reason", "AbortError"));
+}

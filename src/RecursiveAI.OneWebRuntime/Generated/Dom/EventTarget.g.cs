@@ -21,15 +21,12 @@ public partial class EventTarget : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL operation <c>addEventListener</c>.</summary>
     public virtual partial void AddEventListener(string type, EventListener? callback, RecursiveAI.OneWebRuntime.Union<AddEventListenerOptions, bool>? options);
-    public virtual partial void AddEventListener(string type, EventListener? callback, RecursiveAI.OneWebRuntime.Union<AddEventListenerOptions, bool>? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("EventTarget.AddEventListener");
 
     /// <summary>The IDL operation <c>removeEventListener</c>.</summary>
     public virtual partial void RemoveEventListener(string type, EventListener? callback, RecursiveAI.OneWebRuntime.Union<EventListenerOptions, bool>? options);
-    public virtual partial void RemoveEventListener(string type, EventListener? callback, RecursiveAI.OneWebRuntime.Union<EventListenerOptions, bool>? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("EventTarget.RemoveEventListener");
 
     /// <summary>The IDL operation <c>dispatchEvent</c>.</summary>
     public virtual partial bool DispatchEvent(Event @event);
-    public virtual partial bool DispatchEvent(Event @event) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("EventTarget.DispatchEvent");
 
     /// <summary>Overload of <c>addEventListener</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void AddEventListener(string type, EventListener? callback) => AddEventListener(type, callback, default(RecursiveAI.OneWebRuntime.Union<AddEventListenerOptions, bool>?));
@@ -44,8 +41,4 @@ public partial class EventTarget : RecursiveAI.OneWebRuntime.PlatformObject
     }
 
     private partial void Construct();
-    private partial void Construct()
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("EventTarget constructor");
-    }
 }

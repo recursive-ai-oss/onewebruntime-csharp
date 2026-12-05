@@ -21,15 +21,12 @@ public partial class Text : CharacterData
 
     /// <summary>The IDL attribute <c>wholeText</c> (read-only).</summary>
     public virtual partial string WholeText { get; }
-    public virtual partial string WholeText => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Text.WholeText");
 
     /// <summary>The IDL attribute <c>assignedSlot</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.HTMLSlotElement? AssignedSlot { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Html.HTMLSlotElement? AssignedSlot => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Text.AssignedSlot");
 
     /// <summary>The IDL operation <c>splitText</c>.</summary>
     public virtual partial Text SplitText(uint offset);
-    public virtual partial Text SplitText(uint offset) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Text.SplitText");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public Text(string data) : this(default(RecursiveAI.OneWebRuntime.InheritanceToken))

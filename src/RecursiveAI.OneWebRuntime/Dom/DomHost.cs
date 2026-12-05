@@ -1,0 +1,335 @@
+using System;
+using System.Collections.Generic;
+using RecursiveAI.OneHtml;
+using RecursiveAI.OneHtml.Dom;
+using RecursiveAI.OneHtml.Events;
+using RecursiveAI.OneHtml.Mutation;
+using RecursiveAI.OneWebRuntime.Host;
+using OneHtmlDomException = RecursiveAI.OneHtml.Mutation.DomException;
+
+namespace RecursiveAI.OneWebRuntime.Dom;
+
+/// <summary>
+/// The DOM behaviour of one document: the mutable tree, the table that gives every node its one platform object, the hooks that keep
+/// that table's strong and weak entries in step with the tree, and the sweep that returns unreachable detached trees to the tree.
+/// </summary>
+/// <remarks>
+/// <para><b>Identity.</b> <see cref="Wrap(MutableNode)"/> returns the same <see cref="Node"/> for a node for as long as the object
+/// is reachable. A connected node's object is held by the table; a detached node's object is held only by whoever references it.</para>
+/// <para><b>Detached trees as a unit.</b> Objects of one detached tree reference each other (each its tree parent and the children
+/// that have objects), so holding any one of them keeps every object of the tree, and with them their script-side expandos. The links
+/// are made by the removing and insertion steps and removed when a node leaves the tree; they are cycles, so an unreferenced tree is
+/// still collectable as a whole.</para>
+/// <para><b>Release.</b> Nodes made by the parser or by <c>innerHTML</c> have no object. <see cref="Sweep"/> frees the slots of every
+/// detached tree in which no object is alive any more (<c>MutableDocument.Release</c>), so a page that churns nodes does not grow the
+/// tree. Call it from the event loop after a task or microtask checkpoint; it does nothing when no tree was detached since the last call.</para>
+/// <para>Threading: event-loop thread only.</para>
+/// </remarks>
+internal sealed class DomHost : IDisposable
+{
+    private readonly NodeTable<Node> _table;
+    private readonly IDisposable _hookRegistration;
+    private readonly List<MutableNode> _candidates = [];
+    private readonly HashSet<ulong> _candidateKeys = [];
+    private readonly DomEventHooks _eventHooks;
+
+    /// <summary>Creates the behaviour for <paramref name="document"/>, installing its mutation hooks and event hooks.</summary>
+    /// <param name="document">The mutable document; the caller owns it and the behaviour must be the only user of its hooks slot for events.</param>
+    /// <param name="host">The host seams (clock, scheduler, console); null uses the defaults and no scheduler, so <c>AbortSignal.timeout</c> throws.</param>
+    public DomHost(MutableDocument document, WebHost? host = null)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        Document = document;
+        Seams = host ?? new WebHost();
+        _table = new NodeTable<Node>(document);
+        _hookRegistration = document.AddMutationHooks(new TableHooks(this));
+        _eventHooks = new DomEventHooks(this);
+        document.EventHooks = _eventHooks;
+    }
+
+    private LiveTracker? _tracker;
+
+    /// <summary>Follows insertions and removals for live ranges and node iterators; created on first use.</summary>
+    internal LiveTracker Tracker => _tracker ??= new LiveTracker(this);
+
+    [ThreadStatic]
+    private static DomHost? s_current;
+
+    /// <summary>The document context ambient on this thread, set by whoever runs script or a task for the document; null outside.</summary>
+    internal static DomHost? Current => s_current;
+
+    /// <summary>Makes this document the ambient context on the current thread until the result is disposed.</summary>
+    internal IDisposable MakeCurrent()
+    {
+        var previous = s_current;
+        s_current = this;
+        return new Restore(previous);
+    }
+
+    private sealed class Restore(DomHost? previous) : IDisposable
+    {
+        public void Dispose() => s_current = previous;
+    }
+
+    /// <summary>The mutable document.</summary>
+    public MutableDocument Document { get; }
+
+    /// <summary>The host seams.</summary>
+    public WebHost Seams { get; }
+
+    /// <summary>The event hooks passed to every dispatch: listener exceptions go to the host console.</summary>
+    public EventHostHooks EventHooks => _eventHooks;
+
+    /// <summary>Number of node objects currently reachable through the table (connected ones and live detached ones).</summary>
+    public int LiveObjectCount
+    {
+        get
+        {
+            int count = 0;
+            for (var n = Document.Root; !n.IsNull; n = NextInTree(n, Document.Root))
+            {
+                if (_table.TryGet(n, out _))
+                {
+                    count++;
+                }
+            }
+            return count;
+        }
+    }
+
+    /// <summary>The object of a node, created on first use; null for the null node.</summary>
+    public Node? Wrap(MutableNode node)
+    {
+        if (node.IsNull)
+        {
+            return null;
+        }
+        if (_table.TryGet(node, out var existing))
+        {
+            return existing;
+        }
+        var created = Create(node);
+        created.Attach(this, node);
+        _table.Add(node, created);
+        if (!node.IsConnected)
+        {
+            // A detached node's object must keep its tree's other objects alive and be kept by them (see the class remarks).
+            var parent = node.Parent;
+            if (!parent.IsNull)
+            {
+                Link(Wrap(parent)!, created);
+            }
+            else
+            {
+                Candidate(node);
+            }
+        }
+        return created;
+    }
+
+    /// <summary>
+    /// The latest committed snapshot, committing pending edits first. Selector matching needs it today because the mutable layer has
+    /// no matcher of its own; the commit is an early end of the current transaction, which the event loop would otherwise make later.
+    /// </summary>
+    public WorkingSnapshot Snapshot()
+    {
+        if (Document.HasPendingChanges)
+        {
+            Document.Commit();
+        }
+        return Document.Snapshot();
+    }
+
+    private static Node Create(MutableNode node) => node.Kind switch
+    {
+        NodeKind.Element => ElementFactory.Create(node),
+        NodeKind.Text => Text.NewText(),
+        NodeKind.Comment => Comment.NewComment(),
+        NodeKind.ProcessingInstruction => ProcessingInstruction.NewProcessingInstruction(),
+        NodeKind.DocumentType => DocumentType.NewDocumentType(),
+        NodeKind.Document => RecursiveAI.OneWebRuntime.Dom.Document.NewDocument(),
+        NodeKind.ShadowRoot => ShadowRoot.NewShadowRoot(),
+        _ => DocumentFragment.NewDocumentFragment(),
+    };
+
+    /// <summary>Runs the release sweep (see the class remarks). Returns the number of trees released.</summary>
+    public int Sweep()
+    {
+        if (_candidates.Count == 0)
+        {
+            return 0;
+        }
+        int released = 0;
+        var pending = _candidates.ToArray();
+        _candidates.Clear();
+        _candidateKeys.Clear();
+        foreach (var root in pending)
+        {
+            if (root.IsStale || !root.Parent.IsNull || root.IsConnected || root == Document.Root)
+            {
+                continue;
+            }
+            if (AnyLiveObject(root))
+            {
+                Candidate(root);
+                continue;
+            }
+            try
+            {
+                _table.Release(root);
+                released++;
+            }
+            catch (OneHtmlDomException)
+            {
+                // A tree with an owner (template content) is released with its owner; nothing to do for it here.
+            }
+        }
+        return released;
+    }
+
+    /// <summary>Stops the hooks. The document stays usable and its objects stay valid.</summary>
+    public void Dispose() => _hookRegistration.Dispose();
+
+    internal void Candidate(MutableNode detachedRoot)
+    {
+        if (_candidateKeys.Add(detachedRoot.Key))
+        {
+            _candidates.Add(detachedRoot);
+        }
+    }
+
+    internal bool TryGetObject(MutableNode node, out Node? value) => _table.TryGet(node, out value);
+
+    private static void Link(Node parent, Node child)
+    {
+        if (ReferenceEquals(child.KeptParent, parent))
+        {
+            return;
+        }
+        Unlink(child);
+        child.KeptParent = parent;
+        (parent.KeptChildren ??= []).Add(child);
+    }
+
+    private static void Unlink(Node child)
+    {
+        var parent = child.KeptParent;
+        if (parent is null)
+        {
+            return;
+        }
+        parent.KeptChildren?.Remove(child);
+        child.KeptParent = null;
+    }
+
+    private bool AnyLiveObject(MutableNode root)
+    {
+        // Walks the whole detached tree, including shadow trees of its elements, because an object anywhere in it keeps the tree.
+        var stack = new Stack<MutableNode>();
+        stack.Push(root);
+        while (stack.Count > 0)
+        {
+            var n = stack.Pop();
+            if (_table.TryGet(n, out _))
+            {
+                return true;
+            }
+            for (var c = n.FirstChild; !c.IsNull; c = c.NextSibling)
+            {
+                stack.Push(c);
+            }
+            if (n.Kind == NodeKind.Element)
+            {
+                var shadow = n.ShadowRoot;
+                if (!shadow.IsNull)
+                {
+                    stack.Push(shadow);
+                }
+                var content = n.TemplateContent;
+                if (!content.IsNull)
+                {
+                    stack.Push(content);
+                }
+            }
+        }
+        return false;
+    }
+
+    internal static MutableNode NextInTree(MutableNode n, MutableNode scope)
+    {
+        if (!n.FirstChild.IsNull)
+        {
+            return n.FirstChild;
+        }
+        while (!n.IsNull && n != scope)
+        {
+            if (!n.NextSibling.IsNull)
+            {
+                return n.NextSibling;
+            }
+            n = n.Parent;
+        }
+        return default;
+    }
+
+    private sealed class TableHooks(DomHost owner) : MutationHooks
+    {
+        public override void InsertionSteps(MutableNode inserted)
+        {
+            if (!owner._table.TryGet(inserted, out var obj) || obj is null)
+            {
+                return;
+            }
+            if (inserted.IsConnected)
+            {
+                owner._table.NodeConnected(inserted);
+                // Connected objects are held by the table; the detached-tree links are no longer needed.
+                Unlink(obj);
+                return;
+            }
+            var parent = inserted.Parent;
+            if (!parent.IsNull)
+            {
+                Link(owner.Wrap(parent)!, obj);
+            }
+        }
+
+        public override void ChildrenChangedSteps(MutableNode parent) => owner._tracker?.Drain();
+
+        public override void RemovingSteps(MutableNode removed, MutableNode oldParent)
+        {
+            if (!owner._table.TryGet(removed, out var obj) || obj is null)
+            {
+                if (!oldParent.IsNull)
+                {
+                    owner.Candidate(removed);
+                }
+                return;
+            }
+            owner._table.NodeDisconnected(removed);
+            if (!oldParent.IsNull)
+            {
+                Unlink(obj);
+                owner.Candidate(removed);
+            }
+            else if (!removed.Parent.IsNull)
+            {
+                // A descendant with an object: make sure the chain up to the removed root has objects so the tree is held as a unit.
+                Link(owner.Wrap(removed.Parent)!, obj);
+            }
+        }
+    }
+
+    private sealed class DomEventHooks(DomHost owner) : EventHostHooks
+    {
+        public override void ReportException(Exception exception, DomEvent e, EventTargetRef currentTarget)
+        {
+            // HTML "report the exception": the host console is the sink; a script runtime adds the script location.
+            owner.Seams.Console.Write(new ConsoleMessage(
+                ConsoleLevel.Error,
+                "Uncaught " + exception.GetType().Name + ": " + exception.Message + " (in a listener for '" + e.Type + "')",
+                [exception],
+                Stack: exception.StackTrace));
+        }
+    }
+}
