@@ -27,6 +27,7 @@ internal static class CompositionEventJs
         created = iface;
         Binder.Attribute(realm, iface, "data", self => Out.Str(((CompositionEvent)self.Target).Data), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "initCompositionEvent", 1, (self, args) => Op_initCompositionEvent(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        global::RecursiveAI.OneWebRuntime.Dom.EventJs.InstallUnforgeable(realm, iface);
         return iface;
     }
 

@@ -20,13 +20,10 @@ public partial class Crypto : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>subtle</c> (read-only).</summary>
     public virtual partial SubtleCrypto Subtle { get; }
-    public virtual partial SubtleCrypto Subtle => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Crypto.Subtle");
 
     /// <summary>The IDL operation <c>getRandomValues</c>.</summary>
     public virtual partial object GetRandomValues(object array);
-    public virtual partial object GetRandomValues(object array) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Crypto.GetRandomValues");
 
     /// <summary>The IDL operation <c>randomUUID</c>.</summary>
     public virtual partial string RandomUUID();
-    public virtual partial string RandomUUID() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Crypto.RandomUUID");
 }

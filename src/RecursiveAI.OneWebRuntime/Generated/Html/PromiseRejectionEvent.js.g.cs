@@ -27,6 +27,7 @@ internal static class PromiseRejectionEventJs
         created = iface;
         Binder.Attribute(realm, iface, "promise", self => Out.Any(realm, ((PromiseRejectionEvent)self.Target).Promise), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "reason", self => Out.Any(realm, ((PromiseRejectionEvent)self.Target).Reason), null, JsExtendedAttributes.None);
+        global::RecursiveAI.OneWebRuntime.Dom.EventJs.InstallUnforgeable(realm, iface);
         return iface;
     }
 

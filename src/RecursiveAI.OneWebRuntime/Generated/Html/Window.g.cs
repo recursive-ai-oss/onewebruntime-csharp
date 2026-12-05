@@ -32,11 +32,9 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
 
     /// <summary>The IDL attribute <c>location</c> (read-only).</summary>
     public virtual partial Location Location { get; }
-    public virtual partial Location Location => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Location");
 
     /// <summary>The IDL attribute <c>history</c> (read-only).</summary>
     public virtual partial History History { get; }
-    public virtual partial History History => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.History");
 
     /// <summary>The IDL attribute <c>navigation</c> (read-only).</summary>
     public virtual partial Navigation Navigation { get; }
@@ -931,12 +929,10 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
     public virtual partial global::RecursiveAI.OneWebRuntime.IndexedDb.IDBFactory IndexedDB { get; }
 
     /// <summary>The IDL attribute <c>performance</c> (read-only).</summary>
-    public virtual partial global::RecursiveAI.OneWebRuntime.Performance.Performance Performance { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Performance.Performance Performance => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Performance");
+    public virtual partial global::RecursiveAI.OneWebRuntime.Timing.Performance Performance { get; }
 
     /// <summary>The IDL attribute <c>crypto</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Crypto.Crypto Crypto { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Crypto.Crypto Crypto => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Crypto");
 
     /// <summary>The IDL attribute <c>sessionStorage</c> (read-only).</summary>
     public virtual partial Storage SessionStorage { get; }
@@ -976,11 +972,9 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
 
     /// <summary>The IDL operation <c>postMessage</c>.</summary>
     public virtual partial void PostMessage(object? message, string targetOrigin, System.Collections.Generic.IReadOnlyList<object> transfer);
-    public virtual partial void PostMessage(object? message, string targetOrigin, System.Collections.Generic.IReadOnlyList<object> transfer) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.PostMessage");
 
     /// <summary>The IDL operation <c>postMessage</c>.</summary>
     public virtual partial void PostMessage(object? message, WindowPostMessageOptions? options);
-    public virtual partial void PostMessage(object? message, WindowPostMessageOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.PostMessage");
 
     /// <summary>The IDL operation <c>matchMedia</c>.</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.MediaQueryList MatchMedia(string query);
@@ -1027,6 +1021,12 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
 
     /// <summary>The IDL operation <c>releaseEvents</c>.</summary>
     public virtual partial void ReleaseEvents();
+
+    /// <summary>The IDL operation <c>requestIdleCallback</c>.</summary>
+    public virtual partial uint RequestIdleCallback(IdleRequestCallback callback, IdleRequestOptions? options);
+
+    /// <summary>The IDL operation <c>cancelIdleCallback</c>.</summary>
+    public virtual partial void CancelIdleCallback(uint handle);
 
     /// <summary>The IDL operation <c>getSelection</c>.</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Selection? GetSelection();
@@ -1106,6 +1106,9 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
 
     /// <summary>Overload of <c>fetchLater</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public global::RecursiveAI.OneWebRuntime.Fetch.FetchLaterResult FetchLater(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input) => FetchLater(input, default(global::RecursiveAI.OneWebRuntime.Fetch.DeferredRequestInit?));
+
+    /// <summary>Overload of <c>requestIdleCallback</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public uint RequestIdleCallback(IdleRequestCallback callback) => RequestIdleCallback(callback, default(IdleRequestOptions?));
 
     /// <summary>Overload of <c>setTimeout</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public int SetTimeout(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler) => SetTimeout(handler, (int)0, []);

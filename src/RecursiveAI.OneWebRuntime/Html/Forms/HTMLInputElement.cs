@@ -139,7 +139,11 @@ public partial class HTMLInputElement
             _selEnd = Math.Min(_selEnd, _value.Length);
             _selStart = Math.Min(_selStart, _selEnd);
         }
+        TextControlSync.PushValue(this, _value);
     }
+
+    /// <summary>The value of a control whose value was set (by script or the user), else null: what a renderer made later must be told.</summary>
+    internal string? DirtyTextValue => _dirtyValue && InputTypes.ModeOf(TypeKeyword) == ValueMode.Value ? _value : null;
 
     /// <summary>
     /// Sets the value as the input layer does for typing or pasting: the dirty value flag is set and the value counts as edited by a user, so
@@ -486,6 +490,7 @@ public partial class HTMLInputElement
         _selStart = (int)start;
         _selEnd = (int)end;
         _selDir = direction is "forward" or "backward" ? direction : "none";
+        TextControlSync.PushSelection(this, _selStart, _selEnd);
     }
 
     /// <summary>Implements <c>setSelectionRange(start, end, direction)</c>.</summary>
@@ -544,6 +549,7 @@ public partial class HTMLInputElement
         }
         _selStart = Math.Min(_selStart, updated.Length);
         _selEnd = Math.Min(_selEnd, updated.Length);
+        TextControlSync.PushSelection(this, _selStart, _selEnd);
     }
 
     /// <summary>Implements <c>select()</c>: selects all the text and queues a <c>select</c> event.</summary>
@@ -744,6 +750,7 @@ public partial class HTMLInputElement
         _dirtyChecked = false;
         _selStart = _selEnd = -1;
         _selDir = "none";
+        TextControlSync.PushValue(this, GetAttribute("value") ?? string.Empty);
     }
 
     /// <summary>The entry list contribution of an <c>input</c> (HTML §4.10.21.4).</summary>

@@ -27,6 +27,7 @@ internal static class PopStateEventJs
         created = iface;
         Binder.Attribute(realm, iface, "state", self => Out.Any(realm, ((PopStateEvent)self.Target).State), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "hasUAVisualTransition", self => Out.Bool(((PopStateEvent)self.Target).HasUAVisualTransition), null, JsExtendedAttributes.None);
+        global::RecursiveAI.OneWebRuntime.Dom.EventJs.InstallUnforgeable(realm, iface);
         return iface;
     }
 

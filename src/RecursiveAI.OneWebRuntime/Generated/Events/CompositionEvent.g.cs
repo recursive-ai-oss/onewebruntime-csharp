@@ -20,11 +20,9 @@ public partial class CompositionEvent : UIEvent
 
     /// <summary>The IDL attribute <c>data</c> (read-only).</summary>
     public virtual partial string Data { get; }
-    public virtual partial string Data => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CompositionEvent.Data");
 
     /// <summary>The IDL operation <c>initCompositionEvent</c>.</summary>
     public virtual partial void InitCompositionEvent(string typeArg, bool bubblesArg, bool cancelableArg, global::RecursiveAI.OneWebRuntime.Html.Window? viewArg, string dataArg);
-    public virtual partial void InitCompositionEvent(string typeArg, bool bubblesArg, bool cancelableArg, global::RecursiveAI.OneWebRuntime.Html.Window? viewArg, string dataArg) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CompositionEvent.InitCompositionEvent");
 
     /// <summary>Overload of <c>initCompositionEvent</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void InitCompositionEvent(string typeArg) => InitCompositionEvent(typeArg, false, false, null, "");
@@ -45,10 +43,6 @@ public partial class CompositionEvent : UIEvent
     }
 
     private partial void Construct(string type, CompositionEventInit? eventInitDict);
-    private partial void Construct(string type, CompositionEventInit? eventInitDict)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CompositionEvent constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public CompositionEvent(string type) : this(type, default(CompositionEventInit?))

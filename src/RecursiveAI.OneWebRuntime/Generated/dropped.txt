@@ -114,12 +114,6 @@ ShadowRoot.streamAppendHTMLUnsafe: type TrustedHTMLParserOptions is outside the 
 ShadowRoot.streamHTMLUnsafe: type TrustedHTMLParserOptions is outside the generated groups
 ShadowRoot.streamPrependHTMLUnsafe: type TrustedHTMLParserOptions is outside the generated groups
 SharedWorkerOptions.sameSiteCookies: type SameSiteCookiesType is outside the generated groups
-SubtleCrypto.deriveKey: type KeyUsage is outside the generated groups
-SubtleCrypto.exportKey: type KeyFormat is outside the generated groups
-SubtleCrypto.generateKey: type KeyUsage is outside the generated groups
-SubtleCrypto.importKey: type KeyFormat is outside the generated groups
-SubtleCrypto.unwrapKey: type KeyFormat is outside the generated groups
-SubtleCrypto.wrapKey: type KeyFormat is outside the generated groups
 Text.convertPointFromNode: type CSSPseudoElement is outside the generated groups
 Text.convertQuadFromNode: type CSSPseudoElement is outside the generated groups
 Text.convertRectFromNode: type CSSPseudoElement is outside the generated groups

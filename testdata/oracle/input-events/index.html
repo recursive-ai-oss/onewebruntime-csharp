@@ -1,0 +1,41 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>input events</title>
+<style>
+  body { margin: 0; font: 16px sans-serif; background: #fff; }
+  #box { position: absolute; left: 20px; top: 20px; width: 200px; height: 80px; background: #dde; }
+  #inp { position: absolute; left: 20px; top: 120px; width: 160px; height: 24px; }
+  #btn { position: absolute; left: 20px; top: 170px; width: 100px; height: 30px; }
+</style>
+<div id="box" tabindex="-1"></div>
+<input id="inp">
+<button id="btn">go</button>
+<script>
+  // One line per event with every UI Events field, so two engines can be compared line by line.
+  const name = (n) => n === null || n === undefined ? '-' : n === window ? 'window' : n === document ? '#document' : n.localName + (n.id ? '#' + n.id : '');
+  const b = (v) => v ? 1 : 0;
+  function line(e) {
+    const f = [e.type, 'target=' + name(e.target), 'phase=' + e.eventPhase, 'trusted=' + b(e.isTrusted), 'bubbles=' + b(e.bubbles),
+      'cancelable=' + b(e.cancelable), 'composed=' + b(e.composed), 'cls=' + Object.getPrototypeOf(e).constructor.name];
+    if (e instanceof UIEvent) f.push('detail=' + e.detail, 'view=' + (e.view === window ? 'window' : String(e.view)), 'which=' + e.which);
+    if (e instanceof MouseEvent) f.push('c=' + e.clientX + ',' + e.clientY, 's=' + e.screenX + ',' + e.screenY, 'p=' + e.pageX + ',' + e.pageY,
+      'o=' + e.offsetX + ',' + e.offsetY, 'm=' + e.movementX + ',' + e.movementY, 'btn=' + e.button, 'btns=' + e.buttons,
+      'mods=' + b(e.ctrlKey) + b(e.shiftKey) + b(e.altKey) + b(e.metaKey), 'related=' + name(e.relatedTarget));
+    if (e instanceof PointerEvent) f.push('id=' + e.pointerId, 'size=' + e.width + 'x' + e.height, 'pressure=' + e.pressure, 'tilt=' + e.tiltX + ',' + e.tiltY,
+      'ptype=' + e.pointerType, 'primary=' + b(e.isPrimary));
+    if (e instanceof WheelEvent) f.push('delta=' + e.deltaX + ',' + e.deltaY + ',' + e.deltaZ, 'mode=' + e.deltaMode);
+    if (e instanceof KeyboardEvent) f.push('key=' + JSON.stringify(e.key), 'code=' + e.code, 'loc=' + e.location, 'repeat=' + b(e.repeat), 'composing=' + b(e.isComposing),
+      'kc=' + e.keyCode, 'cc=' + e.charCode, 'mods=' + b(e.ctrlKey) + b(e.shiftKey) + b(e.altKey) + b(e.metaKey));
+    if (e instanceof InputEvent) f.push('data=' + JSON.stringify(e.data), 'inputType=' + e.inputType, 'composing=' + b(e.isComposing));
+    if (e instanceof CompositionEvent) f.push('data=' + JSON.stringify(e.data));
+    if (e instanceof FocusEvent) f.push('related=' + name(e.relatedTarget));
+    if (e.type === 'input' || e.type === 'beforeinput' || e.type === 'change') f.push('value=' + JSON.stringify(e.target.value));
+    owrLog('ev', f.join(' '));
+  }
+  const types = ['pointerover', 'pointerenter', 'pointerdown', 'pointermove', 'pointerup', 'pointerout', 'pointerleave',
+    'mouseover', 'mouseenter', 'mousedown', 'mousemove', 'mouseup', 'mouseout', 'mouseleave', 'click', 'dblclick', 'auxclick', 'contextmenu', 'wheel',
+    'keydown', 'keypress', 'keyup', 'beforeinput', 'input', 'change', 'focus', 'blur', 'focusin', 'focusout', 'select',
+    'compositionstart', 'compositionupdate', 'compositionend'];
+  for (const t of types) document.addEventListener(t, line, { capture: true, passive: true });
+  window.addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
+</script>

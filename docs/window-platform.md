@@ -1,0 +1,36 @@
+# Window-level platform APIs
+
+History and Location (same document), messaging, Web Crypto, timing and Navigator. All run on the event-loop thread of a `ScriptingContext`; platform constructors (`new MessageChannel()`, `new BroadcastChannel(name)`, `new PerformanceObserver(cb)`, `new PerformanceMark(name)`) need an active environment: call them inside a loop task or under `ScriptingContext.MakeCurrent()`.
+
+## History and Location (HTML §7.2, §7.4)
+
+- `SessionHistory` holds this document's entries only; `history.length` counts them.
+- Fragment navigation (`location.hash`, `location.assign("#x")`): new entry, `popstate` fired synchronously, `hashchange` queued as a DOM-manipulation task. `pushState`/`replaceState` fire nothing. `go/back/forward` queue a history-traversal task that fires `popstate`, then queues `hashchange` when the fragment differs.
+- Anything else (other path/query, other document, `reload()`, `go(0)`, traversal past the ends) goes to `WebHost.Navigation` (`INavigationHost`); the default ignores it. `RecordingNavigation` is for tests.
+- `pushState` URL rules follow "can have its URL rewritten"; `history.state` is a structured clone, the same object until the entry changes.
+- Not done: `:target` (waits for OneHtml's host-fed target), the Navigation API.
+- Deviation, observed in Chrome 156: a `setTimeout(0)` set right after `history.back()` can run before the traversal; here the traversal task is queued first and runs first.
+
+## Messaging (HTML §9)
+
+`MessagePort` state (`PortState`) is separate from the port object so a transferred port keeps receiving while in transit. The queue starts disabled: `Start()` or setting the `message` handler (`SetEventHandler`) enables it; `addEventListener` and the C# `Message` event do not. `window.postMessage` checks `targetOrigin` and queues a posted-message task on the target window's loop. `BroadcastChannel` reaches other environments of the same origin that share the host's `Storage` resolver, in DOM-manipulation tasks. Script values go through `ScriptingContext.ForeignCloneHost` (set by the bindings). `MessageEvent.source` is not generated (the IDL union names `ServiceWorker`).
+
+## Web Crypto
+
+SHA-1/256/384/512; HMAC; AES-CTR/CBC/GCM/KW; RSASSA-PKCS1-v1_5, RSA-PSS, RSA-OAEP; ECDSA and ECDH on P-256/384/521; PBKDF2; HKDF; generate/import/export (raw, spki, pkcs8, jwk), derive, wrap/unwrap. Operations run on the loop thread and settle in a later loop task. BCL limits: AES-GCM 12-byte iv and 96–128-bit tag; RSA exponent 65537 only; RSA-OAEP no label; RSA-PSS salt equal to the hash length. Ed25519, X25519, SHA-3 and post-quantum algorithms report `NotSupportedError`. On `browser-wasm` the BCL supports only hashing and HMAC; the browser backend uses the browser's own SubtleCrypto. SHA-1 is kept because the specification registers it.
+
+## Timing and idle
+
+`performance.now/timeOrigin` read the host clock; marks, measures and `PerformanceObserver` (mark, measure) follow User Timing and Performance Timeline. `requestIdleCallback` is in `IdleCallbackService`.
+
+## Navigator
+
+Values come from `WebHost.Navigator` (`NavigatorInfo`, defaults documented on each member). `ScriptingContext.SetOnLine` fires `online`/`offline`.
+
+## Tests and Chrome comparison
+
+`WindowPlatformTests`, `PerformanceTests`, `CryptoTests` (vectors: FIPS 180, RFC 2202/4231/3394/6070/5869/6979, NIST SP 800-38A, GCM test case 2), `OracleOrderTests` against `testdata/oracle/window-order/chrome.expected.json` (Chrome for Testing 156.0.8078.47).
+
+## WPT files for later (need the bindings)
+
+`html/browsers/history/` (same-document parts), `webmessaging/`, `WebCryptoAPI/`, `hr-time/`, `user-timing/`, `performance-timeline/`, `requestidlecallback/`.

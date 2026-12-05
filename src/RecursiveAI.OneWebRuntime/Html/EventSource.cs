@@ -112,7 +112,7 @@ public partial class EventSource
 
             controller = new FetchController();
             _abortFetch = controller.Abort;
-            FetchResponseData response = await FetchEngine.FetchAsync(_context, request, controller).ConfigureAwait(false);
+            FetchResponseData response = await _context.OnLoop(FetchEngine.FetchAsync(_context, request, controller)).ConfigureAwait(false);
             if (epoch != _epoch)
             {
                 return;
@@ -144,7 +144,7 @@ public partial class EventSource
                 return;
             }
 
-            await ReadStreamAsync(epoch, response, controller).ConfigureAwait(false);
+            await _context.OnLoop(ReadStreamAsync(epoch, response, controller)).ConfigureAwait(false);
         }
         catch (Exception e) when (epoch == _epoch && e is ArgumentException or StreamRejectedException or OperationCanceledException or DomException)
         {

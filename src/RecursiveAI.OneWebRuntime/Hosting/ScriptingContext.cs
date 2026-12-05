@@ -24,11 +24,11 @@ namespace RecursiveAI.OneWebRuntime.Hosting;
 /// <c>cancelIdleCallback</c>, <c>reportError</c> and <c>console</c>. They are written by hand until the generated bindings for the
 /// <c>Window</c> and <c>console</c> interfaces replace them; the C# objects behind them are the permanent implementation.</para>
 /// </remarks>
-public sealed class ScriptingContext
+public sealed partial class ScriptingContext
 {
     private readonly WebHost _host;
     private readonly WebScriptHost _scriptHost;
-    private readonly Uri _documentUrl;
+    private Uri _documentUrl;
     private DocumentStorage? _documentStorage;
 
     /// <summary>Creates the script environment of a document.</summary>
@@ -46,7 +46,7 @@ public sealed class ScriptingContext
             ?? SynchronizationContext.Current
             ?? throw new InvalidOperationException("A document with script needs a SynchronizationContext: set WebHost.SynchronizationContext or create the environment on a thread that has one.");
         IScheduler scheduler = host.Scheduler ?? new SystemScheduler(host.Clock);
-        Loop = new HtmlEventLoop(context, host.Console);
+        Loop = new HtmlEventLoop(context, host.Console) { Owner = this };
         Environment = new WebContext(Loop, WebContext.OriginOf(documentUrl))
         {
             BaseUrl = documentUrl,
@@ -64,7 +64,7 @@ public sealed class ScriptingContext
         Document = document;
         if (document is not null)
         {
-            Dom = new Dom.DomHost(document, host) { DocumentUrl = documentUrl };
+            Dom = new Dom.DomHost(document, host) { DocumentUrl = documentUrl, DefaultView = WindowObject };
             Dom.AttachLoop(Loop, () => _scriptDepth == 0);
         }
         Modules = new WebModuleLoader(host.Resolver, Loop, documentUrl);
@@ -74,8 +74,10 @@ public sealed class ScriptingContext
         WebRealm? created = null;
         Engine = new ScriptEngine(new ScriptEngineOptions { Host = _scriptHost, ThrowOnUnhandledRejection = false, CreateGlobal = r => CreateWindowGlobal(r, host, out created) });
         Realm = created!;
-        Realm.Install(global::RecursiveAI.OneWebRuntime.Dom.DomBindings.Group);
-        Realm.Install(HtmlBindings.Group);
+        foreach (BindingGroup group in WindowGroups())
+        {
+            Realm.Install(group);
+        }
         Modules.Engine = Engine;
         JsObject proxy = Engine.MainRealm.NewWindowProxy(Engine.MainRealm.Global);
         Engine.MainRealm.SetGlobalThisValue(proxy);
@@ -105,7 +107,29 @@ public sealed class ScriptingContext
         }
     }
 
-    internal Uri DocumentUrl => _documentUrl;
+    // Every app-tier group exposed to a Window ([Exposed=Window]); each interface installs only where its own exposure says so.
+    private static BindingGroup[] WindowGroups() =>
+    [
+        global::RecursiveAI.OneWebRuntime.Dom.DomBindings.Group,
+        global::RecursiveAI.OneWebRuntime.Events.EventsBindings.Group,
+        global::RecursiveAI.OneWebRuntime.Html.HtmlBindings.Group,
+        global::RecursiveAI.OneWebRuntime.Timing.TimingBindings.Group,
+        global::RecursiveAI.OneWebRuntime.Geometry.GeometryBindings.Group,
+        global::RecursiveAI.OneWebRuntime.Animations.AnimationsBindings.Group,
+        global::RecursiveAI.OneWebRuntime.Cssom.CssomBindings.Group,
+        global::RecursiveAI.OneWebRuntime.Observers.ObserversBindings.Group,
+        global::RecursiveAI.OneWebRuntime.Svg.SvgBindings.Group,
+        global::RecursiveAI.OneWebRuntime.Clipboard.ClipboardBindings.Group,
+        global::RecursiveAI.OneWebRuntime.Permissions.PermissionsBindings.Group,
+        global::RecursiveAI.OneWebRuntime.Url.UrlBindings.Group,
+        global::RecursiveAI.OneWebRuntime.Encoding.EncodingBindings.Group,
+        global::RecursiveAI.OneWebRuntime.Streams.StreamsBindings.Group,
+        global::RecursiveAI.OneWebRuntime.Files.FilesBindings.Group,
+        global::RecursiveAI.OneWebRuntime.Fetch.FetchBindings.Group,
+        global::RecursiveAI.OneWebRuntime.Storage.StorageBindings.Group,
+        global::RecursiveAI.OneWebRuntime.IndexedDb.IndexedDbBindings.Group,
+        global::RecursiveAI.OneWebRuntime.Crypto.CryptoBindings.Group,
+    ];
 
     // The engine's global factory (ECMA-262 9.6 InitializeHostDefinedRealm): installs the DOM and HTML interfaces and returns the Window made for them.
     // Only the three prototypes exist while it runs, so it makes the interfaces and the one object and nothing else.

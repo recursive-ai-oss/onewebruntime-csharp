@@ -28,6 +28,9 @@ internal static class InputEventJs
         Binder.Attribute(realm, iface, "data", self => (((InputEvent)self.Target).Data is { } x1 ? Out.Str(x1) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "isComposing", self => Out.Bool(((InputEvent)self.Target).IsComposing), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "inputType", self => Out.Str(((InputEvent)self.Target).InputType), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "dataTransfer", self => (((InputEvent)self.Target).DataTransfer is { } x2 ? Out.Platform(realm, x2) : JsValue.Null), null, JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "getTargetRanges", 0, (self, args) => Op_getTargetRanges(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        global::RecursiveAI.OneWebRuntime.Dom.EventJs.InstallUnforgeable(realm, iface);
         return iface;
     }
 
@@ -52,6 +55,22 @@ internal static class InputEventJs
             }
             default:
                 throw Binder.TooFew("InputEvent constructor", "InputEvent(string type, InputEventInit? eventInitDict)", 1, n);
+        }
+    }
+
+    private static JsValue Op_getTargetRanges(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (InputEvent)self!.Target;
+        int n = args.Length;
+        if (n > 0) { n = 0; }
+        switch (n)
+        {
+            case 0:
+            {
+            return Out.Array(realm, target.GetTargetRanges(), static (WebRealm r, global::RecursiveAI.OneWebRuntime.Dom.StaticRange x) => Out.Platform(r, x));
+            }
+            default:
+                throw Binder.TooFew("InputEvent.GetTargetRanges", "GetTargetRanges()", 0, n);
         }
     }
 }

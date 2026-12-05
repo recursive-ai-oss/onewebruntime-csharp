@@ -476,6 +476,31 @@ public sealed class HeadlessPage : IDisposable
         }
     }
 
+    // ---- input ----
+
+    private PageInput? _input;
+
+    /// <summary>
+    /// The user-input driver of this page (pointer, wheel, keyboard, text and composition), made on first use over the page's layout and
+    /// <see cref="Clock"/>, so double-click intervals and event time stamps follow the manual clock. Its methods must run on the event
+    /// loop; <see cref="Interact"/> does that.
+    /// </summary>
+    public PageInput Input => _input ??= new PageInput(Layout, Clock);
+
+    /// <summary>
+    /// Runs <paramref name="steps"/> as a user-interaction task on the page's event loop, then everything that task queued without moving
+    /// the clock (microtasks, and tasks already waiting).
+    /// </summary>
+    /// <param name="steps">Receives <see cref="Input"/>; an exception it throws is reported to the page like any task's.</param>
+    public void Interact(Action<PageInput> steps)
+    {
+        ArgumentNullException.ThrowIfNull(steps);
+        _context.Loop.QueueTask(TaskSource.UserInteraction, () => steps(Input));
+        while (_sync.RunNext())
+        {
+        }
+    }
+
     // ---- capture ----
 
     /// <summary>Brings the page's layout up to date and paints it into a display list, for any rasterizer.</summary>

@@ -26,6 +26,7 @@ internal static class FocusEventJs
         });
         created = iface;
         Binder.Attribute(realm, iface, "relatedTarget", self => (((FocusEvent)self.Target).RelatedTarget is { } x1 ? Out.Platform(realm, x1) : JsValue.Null), null, JsExtendedAttributes.None);
+        global::RecursiveAI.OneWebRuntime.Dom.EventJs.InstallUnforgeable(realm, iface);
         return iface;
     }
 

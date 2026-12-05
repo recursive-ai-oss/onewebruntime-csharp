@@ -538,15 +538,16 @@ public partial class Element : Node
 
     /// <summary>The IDL operation <c>setPointerCapture</c>.</summary>
     public virtual partial void SetPointerCapture(int pointerId);
-    public virtual partial void SetPointerCapture(int pointerId) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.SetPointerCapture");
 
     /// <summary>The IDL operation <c>releasePointerCapture</c>.</summary>
     public virtual partial void ReleasePointerCapture(int pointerId);
-    public virtual partial void ReleasePointerCapture(int pointerId) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.ReleasePointerCapture");
 
     /// <summary>The IDL operation <c>hasPointerCapture</c>.</summary>
     public virtual partial bool HasPointerCapture(int pointerId);
-    public virtual partial bool HasPointerCapture(int pointerId) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.HasPointerCapture");
+
+    /// <summary>The IDL operation <c>requestPointerLock</c>.</summary>
+    public virtual partial System.Threading.Tasks.Task RequestPointerLock(global::RecursiveAI.OneWebRuntime.Pointerlock.PointerLockOptions? options);
+    public virtual partial System.Threading.Tasks.Task RequestPointerLock(global::RecursiveAI.OneWebRuntime.Pointerlock.PointerLockOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.RequestPointerLock");
 
     /// <summary>The IDL operation <c>getBoxQuads</c>.</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Geometry.DOMQuad> GetBoxQuads(global::RecursiveAI.OneWebRuntime.Cssom.BoxQuadOptions? options);
@@ -821,6 +822,9 @@ public partial class Element : Node
 
     /// <summary>Overload of <c>getHTML</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public string GetHTML() => GetHTML(default(global::RecursiveAI.OneWebRuntime.Html.GetHTMLOptions?));
+
+    /// <summary>Overload of <c>requestPointerLock</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public System.Threading.Tasks.Task RequestPointerLock() => RequestPointerLock(default(global::RecursiveAI.OneWebRuntime.Pointerlock.PointerLockOptions?));
 
     /// <summary>Overload of <c>getBoxQuads</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Geometry.DOMQuad> GetBoxQuads() => GetBoxQuads(default(global::RecursiveAI.OneWebRuntime.Cssom.BoxQuadOptions?));

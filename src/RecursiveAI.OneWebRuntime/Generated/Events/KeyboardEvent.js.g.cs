@@ -42,6 +42,7 @@ internal static class KeyboardEventJs
         Binder.Attribute(realm, iface, "keyCode", self => Out.Number(((KeyboardEvent)self.Target).KeyCode), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getModifierState", 1, (self, args) => Op_getModifierState(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "initKeyboardEvent", 1, (self, args) => Op_initKeyboardEvent(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        global::RecursiveAI.OneWebRuntime.Dom.EventJs.InstallUnforgeable(realm, iface);
         return iface;
     }
 

@@ -69,15 +69,6 @@ public partial class Window
     /// <summary>Implements <c>event</c> (the current event, DOM §2.2 legacy): not tracked yet, so undefined as outside a dispatch.</summary>
     public virtual partial Event? Event => null;
 
-    /// <summary>Implements <c>origin</c>.</summary>
-    public virtual partial string Origin => Scripting.Environment.Origin;
-
-    /// <summary>Implements <c>isSecureContext</c> (Secure Contexts §3.1 for a top-level document: https, or a local host).</summary>
-    public virtual partial bool IsSecureContext => Scripting.DocumentUrl is { } u && (u.Scheme == Uri.UriSchemeHttps || u.IsLoopback || u.Scheme == Uri.UriSchemeFile);
-
-    /// <summary>Implements <c>crossOriginIsolated</c>: false until COOP and COEP are enforced.</summary>
-    public virtual partial bool CrossOriginIsolated => false;
-
     /// <summary>Implements <c>originAgentCluster</c>.</summary>
     public virtual partial bool OriginAgentCluster => false;
 

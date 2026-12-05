@@ -20,15 +20,18 @@ public partial class InputEvent : UIEvent
 
     /// <summary>The IDL attribute <c>data</c> (read-only).</summary>
     public virtual partial string? Data { get; }
-    public virtual partial string? Data => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("InputEvent.Data");
 
     /// <summary>The IDL attribute <c>isComposing</c> (read-only).</summary>
     public virtual partial bool IsComposing { get; }
-    public virtual partial bool IsComposing => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("InputEvent.IsComposing");
 
     /// <summary>The IDL attribute <c>inputType</c> (read-only).</summary>
     public virtual partial string InputType { get; }
-    public virtual partial string InputType => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("InputEvent.InputType");
+
+    /// <summary>The IDL attribute <c>dataTransfer</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Html.DataTransfer? DataTransfer { get; }
+
+    /// <summary>The IDL operation <c>getTargetRanges</c>.</summary>
+    public virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Dom.StaticRange> GetTargetRanges();
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public InputEvent(string type, InputEventInit? eventInitDict) : this()
@@ -37,10 +40,6 @@ public partial class InputEvent : UIEvent
     }
 
     private partial void Construct(string type, InputEventInit? eventInitDict);
-    private partial void Construct(string type, InputEventInit? eventInitDict)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("InputEvent constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public InputEvent(string type) : this(type, default(InputEventInit?))

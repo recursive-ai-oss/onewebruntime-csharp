@@ -358,7 +358,15 @@ public partial class HTMLElement
     public virtual partial void Blur()
     {
         var before = OneFocus.FocusedElement(Ctx.Document);
-        OneFocus.Unfocus(MNode, Ctx.Seams.Clock.MonotonicMilliseconds, Ctx.EventHooks);
+        if (before == MNode && Ctx.InputLayout is { } input)
+        {
+            // The renderer keeps the editing state of the focused control, so it takes focus away.
+            input.Blur();
+        }
+        else
+        {
+            OneFocus.Unfocus(MNode, Ctx.Seams.Clock.MonotonicMilliseconds, Ctx.EventHooks);
+        }
         if (!before.IsNull && OneFocus.FocusedElement(Ctx.Document).IsNull)
         {
             Ctx.Seams.Page.FocusChanged(null, true, false);
@@ -372,7 +380,18 @@ public partial class HTMLElement
     internal bool FocusingSteps(bool preventScroll, bool? focusVisible, bool autofocus)
     {
         var trigger = FocusTrigger.Other;
-        if (!OneFocus.FocusElement(MNode, trigger, Ctx.Seams.Clock.MonotonicMilliseconds, Ctx.EventHooks))
+        if (Ctx.InputLayout is { } input)
+        {
+            // The renderer owns focus and the caret of the text control that takes it, so focus moves through it; it fires the same events.
+            var before = OneFocus.FocusedElement(Ctx.Document);
+            input.Focus(MNode, preventScroll, focusVisible);
+            var after = OneFocus.FocusedElement(Ctx.Document);
+            if (after.IsNull || (after == before && after != MNode))
+            {
+                return false;
+            }
+        }
+        else if (!OneFocus.FocusElement(MNode, trigger, Ctx.Seams.Clock.MonotonicMilliseconds, Ctx.EventHooks))
         {
             return false;
         }

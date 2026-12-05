@@ -20,35 +20,27 @@ public partial class History : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>length</c> (read-only).</summary>
     public virtual partial uint Length { get; }
-    public virtual partial uint Length => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("History.Length");
 
     /// <summary>The IDL attribute <c>scrollRestoration</c>.</summary>
     public virtual partial ScrollRestoration ScrollRestoration { get; set; }
-    public virtual partial ScrollRestoration ScrollRestoration { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("History.ScrollRestoration"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("History.ScrollRestoration"); }
 
     /// <summary>The IDL attribute <c>state</c> (read-only).</summary>
     public virtual partial object? State { get; }
-    public virtual partial object? State => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("History.State");
 
     /// <summary>The IDL operation <c>go</c>.</summary>
     public virtual partial void Go(int delta);
-    public virtual partial void Go(int delta) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("History.Go");
 
     /// <summary>The IDL operation <c>back</c>.</summary>
     public virtual partial void Back();
-    public virtual partial void Back() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("History.Back");
 
     /// <summary>The IDL operation <c>forward</c>.</summary>
     public virtual partial void Forward();
-    public virtual partial void Forward() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("History.Forward");
 
     /// <summary>The IDL operation <c>pushState</c>.</summary>
     public virtual partial void PushState(object? data, string unused, string? url);
-    public virtual partial void PushState(object? data, string unused, string? url) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("History.PushState");
 
     /// <summary>The IDL operation <c>replaceState</c>.</summary>
     public virtual partial void ReplaceState(object? data, string unused, string? url);
-    public virtual partial void ReplaceState(object? data, string unused, string? url) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("History.ReplaceState");
 
     /// <summary>Overload of <c>go</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void Go() => Go((int)0);

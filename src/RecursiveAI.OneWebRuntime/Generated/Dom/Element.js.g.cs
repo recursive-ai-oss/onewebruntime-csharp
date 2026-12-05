@@ -96,6 +96,7 @@ internal static class ElementJs
         Binder.Operation(realm, iface, "setPointerCapture", 1, (self, args) => Op_setPointerCapture(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "releasePointerCapture", 1, (self, args) => Op_releasePointerCapture(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "hasPointerCapture", 1, (self, args) => Op_hasPointerCapture(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "requestPointerLock", 0, (self, args) => Op_requestPointerLock(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, promise: true);
         Binder.Operation(realm, iface, "getBoxQuads", 0, (self, args) => Op_getBoxQuads(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "prepend", 0, (self, args) => Op_prepend(realm, JsValue.Undefined, self, args), JsExtendedAttributes.Unscopable);
         Binder.Operation(realm, iface, "append", 0, (self, args) => Op_append(realm, JsValue.Undefined, self, args), JsExtendedAttributes.Unscopable);
@@ -993,6 +994,27 @@ internal static class ElementJs
             }
             default:
                 throw Binder.TooFew("Element.HasPointerCapture", "HasPointerCapture(int pointerId)", 1, n);
+        }
+    }
+
+    private static JsValue Op_requestPointerLock(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (Element)self!.Target;
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        switch (n)
+        {
+            case 0:
+            {
+            return Out.Promise(realm, target.RequestPointerLock());
+            }
+            case 1:
+            {
+            var a0 = new Arg(realm, "Element.RequestPointerLock", "RequestPointerLock(global::RecursiveAI.OneWebRuntime.Pointerlock.PointerLockOptions? options)", "options");
+            return Out.Promise(realm, target.RequestPointerLock((args[0].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Pointerlock.PointerLockOptions?) : global::RecursiveAI.OneWebRuntime.Pointerlock.PointerLockOptionsJs.FromJs(a0, args[0]))));
+            }
+            default:
+                throw Binder.TooFew("Element.RequestPointerLock", "RequestPointerLock(global::RecursiveAI.OneWebRuntime.Pointerlock.PointerLockOptions? options)", 0, n);
         }
     }
 

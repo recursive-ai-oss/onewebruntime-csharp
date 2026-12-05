@@ -34,19 +34,15 @@ public partial class MessagePort : global::RecursiveAI.OneWebRuntime.Dom.EventTa
 
     /// <summary>The IDL operation <c>postMessage</c>.</summary>
     public virtual partial void PostMessage(object? message, System.Collections.Generic.IReadOnlyList<object> transfer);
-    public virtual partial void PostMessage(object? message, System.Collections.Generic.IReadOnlyList<object> transfer) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MessagePort.PostMessage");
 
     /// <summary>The IDL operation <c>postMessage</c>.</summary>
     public virtual partial void PostMessage(object? message, StructuredSerializeOptions? options);
-    public virtual partial void PostMessage(object? message, StructuredSerializeOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MessagePort.PostMessage");
 
     /// <summary>The IDL operation <c>start</c>.</summary>
     public virtual partial void Start();
-    public virtual partial void Start() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MessagePort.Start");
 
     /// <summary>The IDL operation <c>close</c>.</summary>
     public virtual partial void Close();
-    public virtual partial void Close() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MessagePort.Close");
 
     /// <summary>Overload of <c>postMessage</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void PostMessage(object? message) => PostMessage(message, default(StructuredSerializeOptions?));

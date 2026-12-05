@@ -208,6 +208,8 @@ internal static class WindowJs
         Binder.Operation(realm, iface, "fetchLater", 1, (self, args) => Op_fetchLater(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "captureEvents", 0, (self, args) => Op_captureEvents(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "releaseEvents", 0, (self, args) => Op_releaseEvents(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "requestIdleCallback", 1, (self, args) => Op_requestIdleCallback(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "cancelIdleCallback", 1, (self, args) => Op_cancelIdleCallback(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getSelection", 0, (self, args) => Op_getSelection(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "reportError", 1, (self, args) => Op_reportError(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "btoa", 1, (self, args) => Op_btoa(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
@@ -744,6 +746,49 @@ internal static class WindowJs
         }
     }
 
+    private static JsValue Op_requestIdleCallback(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (Window)self!.Target;
+        int n = args.Length;
+        if (n > 2) { n = 2; }
+        if (n < 1) { throw Binder.TooFew("Window.RequestIdleCallback", "RequestIdleCallback(IdleRequestCallback callback, IdleRequestOptions? options)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "Window.RequestIdleCallback", "RequestIdleCallback(IdleRequestCallback callback, IdleRequestOptions? options)", "callback");
+            return Out.Number(target.RequestIdleCallback(IdleRequestCallbackJs.FromJs(a0, args[0], false)!));
+            }
+            case 2:
+            {
+            var a0 = new Arg(realm, "Window.RequestIdleCallback", "RequestIdleCallback(IdleRequestCallback callback, IdleRequestOptions? options)", "callback");
+            var a1 = new Arg(realm, "Window.RequestIdleCallback", "RequestIdleCallback(IdleRequestCallback callback, IdleRequestOptions? options)", "options");
+            return Out.Number(target.RequestIdleCallback(IdleRequestCallbackJs.FromJs(a0, args[0], false)!, (args[1].IsUndefined ? default(IdleRequestOptions?) : IdleRequestOptionsJs.FromJs(a1, args[1]))));
+            }
+            default:
+                throw Binder.TooFew("Window.RequestIdleCallback", "RequestIdleCallback(IdleRequestCallback callback, IdleRequestOptions? options)", 1, n);
+        }
+    }
+
+    private static JsValue Op_cancelIdleCallback(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (Window)self!.Target;
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("Window.CancelIdleCallback", "CancelIdleCallback(uint handle)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "Window.CancelIdleCallback", "CancelIdleCallback(uint handle)", "handle");
+            target.CancelIdleCallback(Conv.ULong(a0, args[0]));
+            return JsValue.Undefined;
+            }
+            default:
+                throw Binder.TooFew("Window.CancelIdleCallback", "CancelIdleCallback(uint handle)", 1, n);
+        }
+    }
+
     private static JsValue Op_getSelection(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
     {
         var target = (Window)self!.Target;
@@ -1041,5 +1086,13 @@ internal static class WindowJs
             default:
                 throw Binder.TooFew("Window.CancelAnimationFrame", "CancelAnimationFrame(uint handle)", 1, n);
         }
+    }
+
+    internal static void InstallUnforgeable(WebRealm realm, JsInterface iface)
+    {
+        Binder.Attribute(realm, iface, "window", self => Out.Platform(realm, ((Window)self.Target).WindowProxy), null, JsExtendedAttributes.Unforgeable);
+        Binder.Attribute(realm, iface, "document", self => Out.Platform(realm, ((Window)self.Target).Document), null, JsExtendedAttributes.Unforgeable);
+        Binder.Attribute(realm, iface, "location", self => Out.Platform(realm, ((Window)self.Target).Location), (self, value) => { var target = Out.Platform(realm, ((Window)self.Target).Location); if (target.AsObject is { } forwardTo) { realm.Js.Set(forwardTo, "href", value); } }, JsExtendedAttributes.Unforgeable);
+        Binder.Attribute(realm, iface, "top", self => (((Window)self.Target).Top is { } x14 ? Out.Platform(realm, x14) : JsValue.Null), null, JsExtendedAttributes.Unforgeable);
     }
 }

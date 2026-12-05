@@ -21,11 +21,9 @@ public partial class MessageChannel : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>port1</c> (read-only).</summary>
     public virtual partial MessagePort Port1 { get; }
-    public virtual partial MessagePort Port1 => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MessageChannel.Port1");
 
     /// <summary>The IDL attribute <c>port2</c> (read-only).</summary>
     public virtual partial MessagePort Port2 { get; }
-    public virtual partial MessagePort Port2 => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MessageChannel.Port2");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public MessageChannel() : this(default(RecursiveAI.OneWebRuntime.InheritanceToken))
@@ -34,8 +32,4 @@ public partial class MessageChannel : RecursiveAI.OneWebRuntime.PlatformObject
     }
 
     private partial void Construct();
-    private partial void Construct()
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MessageChannel constructor");
-    }
 }

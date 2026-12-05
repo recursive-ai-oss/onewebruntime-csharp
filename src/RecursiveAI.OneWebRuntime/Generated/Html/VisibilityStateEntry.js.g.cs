@@ -10,9 +10,9 @@ namespace RecursiveAI.OneWebRuntime.Html;
 
 internal static class VisibilityStateEntryJs
 {
-    internal static readonly JsBrand Brand = new("VisibilityStateEntry", global::RecursiveAI.OneWebRuntime.Performance.PerformanceEntryJs.Brand);
+    internal static readonly JsBrand Brand = new("VisibilityStateEntry", global::RecursiveAI.OneWebRuntime.Timing.PerformanceEntryJs.Brand);
 
-    internal static readonly InterfaceBinding Binding = new(typeof(VisibilityStateEntry), "VisibilityStateEntry", Brand, global::RecursiveAI.OneWebRuntime.Performance.PerformanceEntryJs.Binding, Exposure.Window, Install);
+    internal static readonly InterfaceBinding Binding = new(typeof(VisibilityStateEntry), "VisibilityStateEntry", Brand, global::RecursiveAI.OneWebRuntime.Timing.PerformanceEntryJs.Binding, Exposure.Window, Install);
 
     private static JsInterface Install(WebRealm realm, JsInterface? parent)
     {

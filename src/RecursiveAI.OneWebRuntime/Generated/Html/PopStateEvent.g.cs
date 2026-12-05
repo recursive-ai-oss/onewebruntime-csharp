@@ -20,11 +20,9 @@ public partial class PopStateEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
 
     /// <summary>The IDL attribute <c>state</c> (read-only).</summary>
     public virtual partial object? State { get; }
-    public virtual partial object? State => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PopStateEvent.State");
 
     /// <summary>The IDL attribute <c>hasUAVisualTransition</c> (read-only).</summary>
     public virtual partial bool HasUAVisualTransition { get; }
-    public virtual partial bool HasUAVisualTransition => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PopStateEvent.HasUAVisualTransition");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public PopStateEvent(string type, PopStateEventInit? eventInitDict) : this()
@@ -33,10 +31,6 @@ public partial class PopStateEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
     }
 
     private partial void Construct(string type, PopStateEventInit? eventInitDict);
-    private partial void Construct(string type, PopStateEventInit? eventInitDict)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PopStateEvent constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public PopStateEvent(string type) : this(type, default(PopStateEventInit?))
