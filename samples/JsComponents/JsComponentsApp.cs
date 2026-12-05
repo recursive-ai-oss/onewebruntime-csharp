@@ -131,13 +131,7 @@ public sealed class JsComponentsApp : IDisposable
         // The window makes its page on its first turn; Setup hands it over.
         app._host.Step(0);
         app._page = made ?? throw new InvalidOperationException("The window did not make its page.");
-        app.Web = WebPage.Attach(app._page, new WebPageOptions
-        {
-            Url = BaseUrl,
-            Resolver = resources,
-            Changed = app._host.Invalidate,
-            Console = new LogConsole(app.Log),
-        });
+        app.Web = OneAppWebGlue.Attach(app._page, BaseUrl, resources, app._host.Invalidate, new LogConsole(app.Log));
         return app;
     }
 
