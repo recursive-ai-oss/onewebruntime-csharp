@@ -40,6 +40,17 @@ public sealed class BufferSourceTests
     }
 
     [Fact]
+    public void DOMMatrix_reads_and_writes_Float32Array_and_Float64Array()
+    {
+        var w = World();
+        Assert.Equal("16|true|5|7|true", w.Eval("""
+            const m = DOMMatrix.fromFloat32Array(new Float32Array([1, 0, 0, 1, 5, 7]));
+            const out = m.toFloat32Array();
+            [out.length, out instanceof Float32Array, m.e, m.f, m.toFloat64Array() instanceof Float64Array].join('|')
+            """));
+    }
+
+    [Fact]
     public void GetRandomValues_fills_the_callers_view_in_place_and_returns_it()
     {
         var w = World();

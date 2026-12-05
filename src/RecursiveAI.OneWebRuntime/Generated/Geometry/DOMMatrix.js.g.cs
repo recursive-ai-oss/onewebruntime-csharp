@@ -116,7 +116,7 @@ internal static class DOMMatrixJs
             case 1:
             {
             var a0 = new Arg(realm, "DOMMatrix.FromFloat32Array", "FromFloat32Array(System.Memory<float> array32)", "array32");
-            return Out.Platform(realm, DOMMatrix.FromFloat32Array(Conv.Unsupported<System.Memory<float>>(a0, args[0], "Float32Array")));
+            return Out.Platform(realm, DOMMatrix.FromFloat32Array(Buffers.ToTyped<float>(a0, args[0], JsTypedArrayKind.Float32Array)));
             }
             default:
                 throw Binder.TooFew("DOMMatrix.FromFloat32Array", "FromFloat32Array(System.Memory<float> array32)", 1, n);
@@ -133,7 +133,7 @@ internal static class DOMMatrixJs
             case 1:
             {
             var a0 = new Arg(realm, "DOMMatrix.FromFloat64Array", "FromFloat64Array(System.Memory<double> array64)", "array64");
-            return Out.Platform(realm, DOMMatrix.FromFloat64Array(Conv.Unsupported<System.Memory<double>>(a0, args[0], "Float64Array")));
+            return Out.Platform(realm, DOMMatrix.FromFloat64Array(Buffers.ToTyped<double>(a0, args[0], JsTypedArrayKind.Float64Array)));
             }
             default:
                 throw Binder.TooFew("DOMMatrix.FromFloat64Array", "FromFloat64Array(System.Memory<double> array64)", 1, n);
