@@ -99,6 +99,8 @@ public sealed partial class ScriptingContext
         // Generated typed proxies reach script through this; the most recently created environment is the one they use.
         var proxyHost = new ScriptProxyHost(this);
         Proxies.JsBridge.Host = proxyHost;
+        ProxyHostsByRealm.AddOrUpdate(Realm, proxyHost);
+        Proxies.JsBridge.HostResolver = HostOfTarget;
         if (DocumentObject is { } documentObject)
         {
             ProxyHostsByDocument.AddOrUpdate(documentObject, proxyHost);
@@ -114,6 +116,8 @@ public sealed partial class ScriptingContext
             Scripts = new ScriptElements(this, document);
             Dom!.CurrentScriptSource = () => Scripts.CurrentScript;
             Dom.ParserSource = () => Parser!;
+            // Event handler content attributes already in the tree (a document parsed before its script environment) are activated now (HTML §8.1.8.1).
+            Dom.ActivateHandlerAttributes();
         }
     }
 
@@ -270,8 +274,21 @@ public sealed partial class ScriptingContext
     // Typed proxies find the environment of the document their target belongs to, so several environments in a process do not take over each other.
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Dom.Document, ScriptProxyHost> ProxyHostsByDocument = new();
 
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<WebRealm, ScriptProxyHost> ProxyHostsByRealm = new();
+
     private static ScriptProxyHost? HostOfTarget(object target)
     {
+        WebRealm? realm = target switch
+        {
+            Proxies.JsProxy p => p.Handle.Realm,
+            Proxies.JsHandle h => h.Realm,
+            _ => null,
+        };
+        if (realm is not null)
+        {
+            return ProxyHostsByRealm.TryGetValue(realm, out ScriptProxyHost? byRealm) ? byRealm : null;
+        }
+
         Dom.Document? document = target switch
         {
             Dom.Document d => d,

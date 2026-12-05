@@ -7,13 +7,17 @@ using RecursiveAI.OneWebRuntime.Hosting;
 namespace RecursiveAI.OneWebRuntime.Dom;
 
 /// <summary>
-/// Backs the generated C# events (<c>element.Click += ...</c>) and the script event handler attributes (<c>element.onclick = ...</c>): both are
-/// listeners on the target's one listener list, so C# handlers and script listeners share one dispatch order (DOM "inner invoke").
+/// Backs the generated C# events (<c>element.Click += ...</c>) and the script event handlers (<c>element.onclick = ...</c> and the
+/// <c>onclick="..."</c> content attribute): all are listeners on the target's one listener list, so C# handlers and script listeners
+/// share one dispatch order (DOM "inner invoke").
 /// </summary>
 /// <remarks>
-/// The same C# delegate always maps to the same listener object, so adding it twice registers it once and removing it finds it. An event handler
-/// attribute registers its listener the first time it is set to a function and keeps its place in the list when it is set again (HTML 8.1.8.1
-/// "event handlers"); setting it to something that is not a function clears the handler but leaves the registration.
+/// <para>The same C# delegate always maps to the same listener object, so adding it twice registers it once and removing it finds it.</para>
+/// <para>An event handler follows HTML §8.1.8.1: setting it to a function (or a content attribute) <i>activates</i> it, which appends one
+/// listener to the target's list unless it already has one; setting it to <c>null</c> (or removing the attribute) <i>deactivates</i> it,
+/// which removes that listener, so the next activation goes to the end of the list. A content attribute is kept as source text and compiled
+/// the first time the handler runs or is read; a compile error is reported to the document and leaves the handler <c>null</c>.
+/// On <c>body</c> and <c>frameset</c> the handlers of the Window-reflecting set belong to the Window.</para>
 /// </remarks>
 public static class EventHandlerAdapter
 {
@@ -46,7 +50,7 @@ public static class EventHandlerAdapter
         }
     }
 
-    /// <summary>The value of the event handler attribute for <paramref name="type"/>: the script function, or <c>null</c>.</summary>
+    /// <summary>The value of the event handler attribute for <paramref name="type"/>: the script function, or <c>null</c>. A content attribute is compiled now if it was not yet.</summary>
     /// <param name="realm">The realm of the call.</param>
     /// <param name="target">The event target.</param>
     /// <param name="type">The event type.</param>
@@ -55,38 +59,119 @@ public static class EventHandlerAdapter
     {
         ArgumentNullException.ThrowIfNull(realm);
         ArgumentNullException.ThrowIfNull(target);
-        return s_attributes.TryGetValue(target, out var map) && map.TryGetValue(type, out var l) && l.Callback is { } cb ? cb.Value : JsValue.Null;
+        EventTarget? effective = DetermineTarget(target, type);
+        return effective is not null && s_attributes.TryGetValue(effective, out var map) && map.TryGetValue(type, out var l) && l.Resolve() is { } cb
+            ? cb.Value
+            : JsValue.Null;
     }
 
     /// <summary>Sets the event handler attribute for <paramref name="type"/> (<c>onclick = fn</c>).</summary>
     /// <param name="realm">The realm of the call.</param>
     /// <param name="target">The event target.</param>
     /// <param name="type">The event type.</param>
-    /// <param name="value">The script value; anything that is not a function clears the handler.</param>
+    /// <param name="value">The script value; anything that is not a function deactivates the handler.</param>
     /// <param name="kind">Which handler processing the attribute has; it is fixed by the first set.</param>
     public static void SetAttribute(WebRealm realm, EventTarget target, string type, JsValue value, EventHandlerKind kind = EventHandlerKind.Plain)
     {
         ArgumentNullException.ThrowIfNull(realm);
         ArgumentNullException.ThrowIfNull(target);
         var callback = JsCallbacks.ToFunction(realm.Js, value, "EventTarget.on" + type, string.Empty, "value", JsCallbackConversion.TreatNonObjectAsNull);
+        EventTarget? effective = DetermineTarget(target, type);
+        if (effective is null)
+        {
+            return;
+        }
+        if (callback is null)
+        {
+            Deactivate(effective, type);
+            return;
+        }
+        var listener = GetOrCreate(effective, type, realm, null, kind);
+        listener.Callback = callback;
+        listener.Raw = null;
+        Activate(effective, type, listener);
+        effective.HandlerAttributeSet(type);
+    }
+
+    /// <summary>
+    /// The attribute change steps of an event handler content attribute (HTML §8.1.8.1): <paramref name="value"/> of <c>null</c> removes the
+    /// handler, anything else becomes its uncompiled source.
+    /// </summary>
+    /// <param name="element">The element with the attribute.</param>
+    /// <param name="type">The event type: the attribute's name without <c>on</c>.</param>
+    /// <param name="value">The attribute's new value, or null when it was removed.</param>
+    /// <param name="keepExisting">True to leave an element that already has a handler state for the type alone (it arrives with the handler it had).</param>
+    internal static void ContentAttributeChanged(Element element, string type, string? value, bool keepExisting = false)
+    {
+        EventTarget? effective = DetermineTarget(element, type);
+        if (effective is null)
+        {
+            return;
+        }
+        if (keepExisting && s_attributes.TryGetValue(effective, out var existing) && existing.ContainsKey(type))
+        {
+            return;
+        }
+        if (value is null)
+        {
+            Deactivate(effective, type);
+            return;
+        }
+        // The handler is compiled in the realm of the document the element belongs to; a document with no window has none, and the handler stays dormant.
+        if (element.Ctx.DefaultView is not { } window)
+        {
+            return;
+        }
+        var listener = GetOrCreate(effective, type, null, window, type switch
+        {
+            "error" => EventHandlerKind.Error,
+            "beforeunload" => EventHandlerKind.BeforeUnload,
+            _ => EventHandlerKind.Plain,
+        });
+        listener.Callback = null;
+        listener.Raw = new RawHandler(value, element, type, effective);
+        Activate(effective, type, listener);
+    }
+
+    // HTML §8.1.8.1 "determining the target of an event handler": a body or frameset element reflects the window-reflecting handlers to its Window.
+    private static EventTarget? DetermineTarget(EventTarget target, string type) =>
+        target is Html.HTMLBodyElement or Html.HTMLFrameSetElement && EventHandlerNames.IsWindowReflecting(type)
+            ? ((Element)target).Ctx.DefaultView
+            : target;
+
+    private static HandlerListener GetOrCreate(EventTarget target, string type, WebRealm? realm, Html.Window? window, EventHandlerKind kind)
+    {
         var map = s_attributes.GetOrCreateValue(target);
         if (!map.TryGetValue(type, out var listener))
         {
-            if (callback is null)
-            {
-                return;
-            }
-            listener = new HandlerListener(realm, kind);
+            listener = new HandlerListener(realm, window, kind);
             map[type] = listener;
-            listener.Callback = callback;
-            target.AddEventListener(type, listener);
-            target.HandlerAttributeSet(type);
-            return;
         }
-        listener.Callback = callback;
-        if (callback is not null)
+        return listener;
+    }
+
+    // "Activate an event handler": one listener, appended when the handler becomes non-null.
+    private static void Activate(EventTarget target, string type, HandlerListener listener)
+    {
+        if (!listener.Active)
         {
-            target.HandlerAttributeSet(type);
+            listener.Active = true;
+            target.AddEventListener(type, listener);
+        }
+    }
+
+    // "Deactivate an event handler": the value becomes null and the listener leaves the list.
+    private static void Deactivate(EventTarget target, string type)
+    {
+        if (s_attributes.TryGetValue(target, out var map) && map.TryGetValue(type, out var listener))
+        {
+            listener.Callback = null;
+            listener.Raw = null;
+            if (listener.Active)
+            {
+                listener.Active = false;
+                target.RemoveEventListener(type, listener);
+            }
         }
     }
 
@@ -95,33 +180,73 @@ public static class EventHandlerAdapter
         public void HandleEvent(Event @event) => handler(@event);
     }
 
-    private sealed class HandlerListener(WebRealm realm, EventHandlerKind kind) : EventListener
+    private sealed record RawHandler(string Source, Element Element, string Type, EventTarget Target);
+
+    private sealed class HandlerListener(WebRealm? firstRealm, Html.Window? window, EventHandlerKind kind) : EventListener
     {
+        private WebRealm? _realm = firstRealm;
+
+        // A handler made from a content attribute learns its realm when it first runs: the script environment may still be starting when the attribute is seen.
+        private WebRealm Realm => _realm ??= window!.Scripting.Realm;
+
         public JsCallback? Callback { get; set; }
+
+        /// <summary>The source of a content attribute that has not been compiled yet (an "internal raw uncompiled handler").</summary>
+        public RawHandler? Raw { get; set; }
+
+        public bool Active { get; set; }
+
+        /// <summary>The handler's function; a content attribute is compiled first (HTML §8.1.8.1 "get the current value of the event handler").</summary>
+        public JsCallback? Resolve()
+        {
+            if (Raw is not { } raw)
+            {
+                return Callback;
+            }
+            // Cleared first: the value becomes null when compilation fails, and compiling must not run twice.
+            Raw = null;
+            var owner = raw.Element.Ctx.DefaultView;
+            if (owner is null)
+            {
+                return null;
+            }
+            var scripting = owner.Scripting;
+            try
+            {
+                JsValue function = EventHandlerCompiler.Compile(
+                    scripting.Realm, scripting.Modules.DocumentUrl.AbsoluteUri, raw.Type, kind == EventHandlerKind.Error && ReferenceEquals(raw.Target, owner), raw.Source, raw.Element);
+                Callback = JsCallbacks.ToFunction(scripting.Realm.Js, function, "EventTarget.on" + raw.Type, string.Empty, "value", JsCallbackConversion.TreatNonObjectAsNull);
+            }
+            catch (JsException e)
+            {
+                // Step 4.3: report the exception; the handler stays null.
+                scripting.Loop.ReportException(ErrorReport.FromException(e));
+                Callback = null;
+            }
+            return Callback;
+        }
 
         public void HandleEvent(Event @event)
         {
-            var callback = Callback;
+            var callback = Resolve();
             if (callback is null)
             {
                 return;
             }
-            // HTML 8.1.8.1 "the event handler processing algorithm": a thrown error is reported, not propagated.
-            var thisValue = realm.Wrap(@event.CurrentTarget);
+            // HTML 8.1.8.1 "the event handler processing algorithm": an error thrown by the handler propagates to the dispatch, which reports it.
+            var thisValue = Realm.Wrap(@event.CurrentTarget);
             if (kind == EventHandlerKind.Error && @event is Html.ErrorEvent error && @event.CurrentTarget is Html.Window)
             {
                 // Step 3: at a global object an ErrorEvent calls the handler with five arguments, and a true result cancels the event.
-                JsValue[] args = [JsValue.FromString(error.Message), JsValue.FromString(error.Filename), JsValue.FromNumber(error.Lineno), JsValue.FromNumber(error.Colno), error.ErrorValueIn(realm)];
-                if (realm.TryInvokeCallback(callback, thisValue, args, out var errorResult) && errorResult.IsBoolean && errorResult.AsBoolean)
+                JsValue[] args = [JsValue.FromString(error.Message), JsValue.FromString(error.Filename), JsValue.FromNumber(error.Lineno), JsValue.FromNumber(error.Colno), error.ErrorValueIn(Realm)];
+                var errorResult = Realm.InvokeCallback(callback, thisValue, args);
+                if (errorResult.IsBoolean && errorResult.AsBoolean)
                 {
                     @event.PreventDefault();
                 }
                 return;
             }
-            if (!realm.TryInvokeCallback(callback, thisValue, [realm.Wrap(@event)], out var result))
-            {
-                return;
-            }
+            var result = Realm.InvokeCallback(callback, thisValue, [Realm.Wrap(@event)]);
             if (kind == EventHandlerKind.BeforeUnload)
             {
                 // Step 5: a non-null result cancels the event (and becomes returnValue of a BeforeUnloadEvent).

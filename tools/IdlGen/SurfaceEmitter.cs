@@ -672,18 +672,25 @@ internal sealed partial class SurfaceEmitter
             occ[o] = ["object"];
         }
         var ctx = new Ctx { Type = n.Name, Iface = iface, Occupied = occ, Body = new StringBuilder() };
-        var members = n.Members.Where(m => InTier(m.Source)).ToList();
+        // Namespace members are static. The copies made here are the keys of ctx.Names, so ctx.All holds the same instances for the script bindings.
+        var members = n.Members.Where(m => InTier(m.Source)).Select(m => m switch
+        {
+            IdlAttribute a => (IdlMember)(a with { IsStatic = true }),
+            IdlOperation o => o with { IsStatic = true },
+            _ => m,
+        }).ToList();
+        ctx.All = members;
         foreach (var m in members.OfType<IdlConst>())
         {
             EmitConst(ctx, m);
         }
         foreach (var m in members.OfType<IdlAttribute>())
         {
-            EmitAttribute(ctx, m with { IsStatic = true });
+            EmitAttribute(ctx, m);
         }
         foreach (var m in members.OfType<IdlOperation>())
         {
-            EmitOperation(ctx, m with { IsStatic = true });
+            EmitOperation(ctx, m);
         }
         var sb = new StringBuilder();
         Doc(sb, "", "The Web IDL namespace <c>" + n.Name + "</c>.");
@@ -1018,6 +1025,12 @@ internal sealed partial class SurfaceEmitter
         string? claimed = Claim(c, name, true, norm, "operation");
         if (claimed is null)
         {
+            // A static factory the derived interface redeclares with its own type as the result (DOMPoint.fromPoint): the base's C# method
+            // stays, a hand-written `new` method on the derived class returns the derived type, and the script binding calls that one.
+            if (op.IsStatic && _model.ResolveTypedefs(op.ReturnType).Name == c.Type)
+            {
+                c.Names[op] = name;
+            }
             return;
         }
         name = claimed;

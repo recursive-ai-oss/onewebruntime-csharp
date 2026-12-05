@@ -27,6 +27,37 @@ SHA-1/256/384/512; HMAC; AES-CTR/CBC/GCM/KW; RSASSA-PKCS1-v1_5, RSA-PSS, RSA-OAE
 
 Values come from `WebHost.Navigator` (`NavigatorInfo`, defaults documented on each member). `ScriptingContext.SetOnLine` fires `online`/`offline`.
 
+## Event handler content attributes (HTML §8.1.8.1, §8.1.8.2)
+
+`onclick="..."` and the other handler attributes compile lazily, on the first dispatch or the first read of the IDL property. The function is
+built by `Hosting/EventHandlerCompiler` with the document, the form owner and the element in its scope chain (in that order, innermost last) and
+`event` as its parameter (`onerror` on a Window gets the five arguments). A source that does not parse is reported as an error event and
+the handler stays `null`; it is never thrown into the setter. Setting the IDL property to `null` deactivates the handler (its place in the
+listener list is lost) and setting it back activates it at the end. `<body>` and `<frameset>` forward the window-reflecting handlers
+(`onload`, `onerror`, `onhashchange`, ...) to the Window. Nodes that arrive without attribute changes (fragment parsing, cloning, a document
+parsed before its scripting context existed) activate their attributes on insertion, cloning or when the context is created. Source positions
+are the document URL and the line within the attribute value. No script realm is created for a document without handler attributes.
+
+## The `CSS` namespace
+
+`CSS.escape`, `CSS.supports` (both forms) and `CSS.registerProperty` are bound. The CSS Typed OM numeric factories (`CSS.px`, `CSS.deg`, ...) are
+not implemented, so they are `undefined` and feature-detectable; Typed OM is a separate piece of work.
+
+## Selection, DOMParser, geometry
+
+- `Selection` (`getSelection()`, `document.getSelection()`): one per document over the live ranges; `selectionchange` is queued once per change on
+  the user-interaction task source.
+- `DOMParser.parseFromString` for the HTML types; the XML types throw `NotSupportedError` until an XML parser is adopted.
+- `DOMMatrix`, `DOMMatrixReadOnly` (including the CSS transform-list parser and `DOMPointReadOnly.matrixTransform`), `DOMQuad`, and
+  `getBoxQuads` on elements, text nodes and the document. `margin` boxes report the border box (the layout seam has no margins), and
+  `Range.getClientRects` covers ranges that select whole elements only (no text geometry yet). `fromFloat32Array` and `toFloat32Array` work from
+  C# only.
+- `HTMLCanvasElement.width`/`height` reflect their attributes (default 300x150). `getContext` is absent: a canvas has no drawing surface yet, so
+  script that feature-detects it sees what a browser without canvas sees.
+- Not supported on purpose, feature-detectable: `document.startViewTransition`, `Highlight` and `CSS.highlights`.
+- `HTMLImageElement` has no loading pipeline by default (`IImageSource` reports nothing loaded), so `load`/`error` do not fire for `img`;
+  reftests that wait on `img.onload` never finish until a host supplies one.
+
 ## Tests and Chrome comparison
 
 `WindowPlatformTests`, `PerformanceTests`, `CryptoTests` (vectors: FIPS 180, RFC 2202/4231/3394/6070/5869/6979, NIST SP 800-38A, GCM test case 2), `OracleOrderTests` against `testdata/oracle/window-order/chrome.expected.json` (Chrome for Testing 156.0.8078.47).
