@@ -134,3 +134,10 @@ Fetched at build time from the npm registry at the versions and integrity values
 - **@jridgewell/gen-mapping**, **remapping**, **resolve-uri**, **sourcemap-codec** and **trace-mapping**: Justin Ridgewell.
 - **clsx** (2.1.1): Luke Edwards. **esm-env** (1.2.2): Ben McCann. **devalue**, **esrap**, **is-reference**, **locate-character**, **magic-string** and **zimmerframe**: Rich Harris and contributors.
 - **aria-query** (5.3.1) and **axobject-query** (4.1.0): Jesse Beach, under the Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0). The compiler reads their tables to check accessibility warnings.
+
+## npm packages the Chart.js sample runs (`samples/ChartApp.Elements/`)
+
+Fetched at build time from the npm registry at the versions and integrity values in `samples/ChartApp.Elements/onewebruntime.lock.json`, converted and embedded in the sample's assembly; the proxy generator reads their declarations at build time. They are inputs to the sample and are not part of the library's packages. Each is under the MIT License (the text above), with these notices:
+
+- **chart.js** (4.6.2): Copyright (c) 2014-2024 Chart.js Contributors.
+- **@kurkle/color** (0.6.6): Copyright (c) 2018-2024 Jukka Kurkela.

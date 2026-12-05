@@ -19,6 +19,28 @@ public static class JsConversions
     /// <summary>Registers a generated proxy or record class so a result of that type converts (see <see cref="IJsRegistered{TSelf}"/>).</summary>
     /// <typeparam name="T">The class.</typeparam>
     public static void Class<T>() where T : class, IJsRegistered<T> => T.RegisterSelf();
+    /// <summary>
+    /// Registers <c>IReadOnlyList&lt;T&gt;</c> as a conversion target of script arrays, each item converted to <typeparamref name="T"/>: a list of a generated
+    /// record or proxy class, of a union, of a tuple or of another list.
+    /// </summary>
+    /// <typeparam name="T">The item type.</typeparam>
+    public static void List<T>() => ListMaker<global::System.Collections.Generic.IReadOnlyList<T>>.Create ??= static (host, items) =>
+    {
+        var list = new global::System.Collections.Generic.List<T>(items.Count);
+        foreach (var item in items) list.Add(host.Convert<T>(item));
+        return list;
+    };
+    /// <summary>
+    /// Registers <c>IReadOnlyDictionary&lt;string, T&gt;</c> as a conversion target of script objects (a record type): each own enumerable property is
+    /// converted to <typeparamref name="T"/>.
+    /// </summary>
+    /// <typeparam name="T">The value type.</typeparam>
+    public static void Dictionary<T>() => DictionaryMaker<global::System.Collections.Generic.IReadOnlyDictionary<string, T>>.Create ??= static (host, entries) =>
+    {
+        var dictionary = new global::System.Collections.Generic.Dictionary<string, T>(entries.Count, global::System.StringComparer.Ordinal);
+        foreach (var entry in entries) dictionary[entry.Key] = host.Convert<T>(entry.Value);
+        return dictionary;
+    };
     /// <summary>Registers <c>Func&lt;…&gt;</c> with 0 parameters as a conversion target of script functions.</summary>
     public static void Func<TR>() => DelegateMaker<global::System.Func<TR>>.Create ??= static handle => () => JsBridge.Call<TR>(handle, global::System.Array.Empty<object?>());
     /// <summary>Registers <c>Action&lt;…&gt;</c> with 0 parameters as a conversion target of script functions.</summary>
@@ -72,6 +94,16 @@ public static class JsConversions
 internal static class DelegateMaker<T>
 {
     public static Func<JsHandle, T>? Create;
+}
+
+internal static class DictionaryMaker<T>
+{
+    public static Func<JsProxyHost, IReadOnlyList<KeyValuePair<string, JsValue>>, T>? Create;
+}
+
+internal static class ListMaker<T>
+{
+    public static Func<JsProxyHost, IReadOnlyList<JsValue>, T>? Create;
 }
 
 internal static class TupleMaker<T>

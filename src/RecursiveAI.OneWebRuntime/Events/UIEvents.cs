@@ -407,14 +407,35 @@ public partial class MouseEvent
     /// <summary>Implements <c>y</c>: the same as <c>clientY</c>.</summary>
     public virtual partial double Y => ClientY;
 
-    /// <summary>
-    /// Implements <c>offsetX</c> (CSSOM View §9): while the event is dispatching, the position relative to the padding edge of the
-    /// target element; otherwise (and for a target that is not an element) the page position.
-    /// </summary>
-    public virtual partial double OffsetX => Inner.IsDispatching && Target is Element el && Host?.Services.Provider is not null ? Coord(ClientX - (el.GetBoundingClientRect().Left + el.ClientLeft)) : PageX;
+    private double? _offsetX, _offsetY;
 
-    /// <summary>Implements <c>offsetY</c>.</summary>
-    public virtual partial double OffsetY => Inner.IsDispatching && Target is Element el && Host?.Services.Provider is not null ? Coord(ClientY - (el.GetBoundingClientRect().Top + el.ClientTop)) : PageY;
+    /// <summary>
+    /// Implements <c>offsetX</c> (CSSOM View §9): the position relative to the padding edge of the target element. A script that keeps the event and
+    /// reads it after dispatch (a library that handles pointer events on the next animation frame) still gets the position relative to the target,
+    /// as Chrome gives it, computed at the first read and kept; the specification's text would give the page position then. A target that is not an
+    /// element has the page position.
+    /// </summary>
+    public virtual partial double OffsetX => (_offsetX = OffsetFromTarget(horizontal: true, _offsetX)).Value;
+
+    /// <summary>Implements <c>offsetY</c>; see <see cref="OffsetX"/>.</summary>
+    public virtual partial double OffsetY => (_offsetY = OffsetFromTarget(horizontal: false, _offsetY)).Value;
+
+    private double OffsetFromTarget(bool horizontal, double? kept)
+    {
+        // While the event is dispatching the target's box can still move between listeners, so it is measured again; afterwards the first value stands.
+        if (kept is { } known && !Inner.IsDispatching)
+        {
+            return known;
+        }
+
+        if (Target is not Element el || Host?.Services.Provider is null)
+        {
+            return horizontal ? PageX : PageY;
+        }
+
+        var box = el.GetBoundingClientRect();
+        return horizontal ? Coord(ClientX - (box.Left + el.ClientLeft)) : Coord(ClientY - (box.Top + el.ClientTop));
+    }
 
     /// <summary>Implements <c>movementX</c>: for a <c>pointermove</c> or <c>mousemove</c> the distance from the previous one; 0 for other types.</summary>
     public virtual partial double MovementX => IsMoveType || !Payload.IsTrusted ? _movementX : 0;

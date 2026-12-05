@@ -1,0 +1,13 @@
+{
+  "name": "mouse-offset",
+  "page": "index.html",
+  "viewport": { "width": 240, "height": 160, "dpr": 1 },
+  "steps": [
+    { "op": "click", "x": 70, "y": 80 },
+    { "op": "eval", "label": "read during dispatch", "expr": "window.during" },
+    { "op": "eval", "label": "read after dispatch, event read during it", "expr": "[window.firstKept.offsetX, window.firstKept.offsetY, window.firstKept.pageX, window.firstKept.pageY]" },
+    { "op": "eval", "label": "first read after dispatch", "expr": "[window.readLater.offsetX, window.readLater.offsetY, window.readLater.pageX, window.readLater.pageY]" },
+    { "op": "eval", "label": "box moved", "expr": "window.moveBox()" },
+    { "op": "eval", "label": "read again after the box moved", "expr": "[window.readLater.offsetX, window.readLater.offsetY, window.firstKept.offsetX, window.firstKept.offsetY]" }
+  ]
+}

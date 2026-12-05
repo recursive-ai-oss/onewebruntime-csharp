@@ -96,6 +96,16 @@ internal sealed class ScriptProxyHost(ScriptingContext context) : JsProxyHost
                 return JsValue.FromObject(Js.NewFunction("callback", callback.Length, (_, args) => ToJs(callback.Invoke(this, args.ToArray()), false)));
             case Delegate d:
                 throw new NotSupportedException("A C# delegate (" + d.GetType().Name + ") cannot be passed to script by a proxy unless the generated member wraps it (ProxyCallback); subscribe with the generated event instead.");
+            case System.Collections.IDictionary map:
+            {
+                // A Dictionary<string, T> becomes a plain object, each value converted as an argument is.
+                var o = Js.NewObject();
+                foreach (System.Collections.DictionaryEntry entry in map)
+                {
+                    Js.Set(o, (string)entry.Key, ToJs(entry.Value, false));
+                }
+                return JsValue.FromObject(o);
+            }
             case IEnumerable sequence:
             {
                 var items = new List<JsValue>();
@@ -483,6 +493,14 @@ internal sealed class ScriptProxyHost(ScriptingContext context) : JsProxyHost
         {
             return v.IsNullish ? default! : makeTuple(this, ListOf<JsValue>(v, t));
         }
+        if (DictionaryMaker<T>.Create is { } makeDictionary)
+        {
+            return v.IsNullish ? default! : makeDictionary(this, EntriesOf(v, t));
+        }
+        if (ListMaker<T>.Create is { } makeList)
+        {
+            return v.IsNullish ? default! : makeList(this, ListOf<JsValue>(v, t));
+        }
         if (typeof(JsProxy).IsAssignableFrom(t))
         {
             if (v.IsNullish)
@@ -622,6 +640,22 @@ internal sealed class ScriptProxyHost(ScriptingContext context) : JsProxyHost
             list.Add(Convert<TItem>(Js.Get(array, JsValue.FromString(i.ToString(CultureInfo.InvariantCulture)))));
         }
         return list;
+    }
+
+    /// <summary>The own enumerable properties of a script object, in property order (a record type's entries).</summary>
+    private List<KeyValuePair<string, JsValue>> EntriesOf(JsValue v, Type t)
+    {
+        if (v.AsObject is not { } obj || Js.IsArray(v))
+        {
+            throw Cannot(v, t);
+        }
+        var entries = new List<KeyValuePair<string, JsValue>>();
+        foreach (JsValue key in Js.OwnKeys(obj, true))
+        {
+            string name = key.AsString;
+            entries.Add(new KeyValuePair<string, JsValue>(name, Js.Get(obj, name)));
+        }
+        return entries;
     }
 
     private async Task AwaitVoid(JsValue v) => _ = await context.Bridge.ToTask(Realm, v).ConfigureAwait(true);
