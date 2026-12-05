@@ -16,6 +16,7 @@
     <ProjectReference Include="../../samples/MaterialApp/MaterialApp.csproj" />
     <ProjectReference Include="../../samples/ReactApp/ReactApp.csproj" />
     <ProjectReference Include="../../samples/SolidApp/SolidApp.csproj" />
+    <ProjectReference Include="../../samples/ShoelaceApp/ShoelaceApp.csproj" />
     <ProjectReference Include="../../samples/SvelteApp/SvelteApp.csproj" />
     <ProjectReference Include="../../samples/VueApp/VueApp.csproj" />
     <ProjectReference Include="../../samples/UtilitiesApp/UtilitiesApp.csproj" />

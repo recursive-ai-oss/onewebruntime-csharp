@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using OneApp;
+using OneRender.Image;
 using OneRender.Interaction;
+using IImageSource = OneRender.Painting.IImageSource;
 using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneWebRuntime.Dom;
 using RecursiveAI.OneWebRuntime.Host;
@@ -46,7 +48,7 @@ public sealed class OneAppWebRuntimeOptions
 
     /// <summary>
     /// Draws canvas bitmaps for <c>getContext('2d')</c> and <c>OffscreenCanvas</c>. Default: a <see cref="OneImageCanvasHost"/>, so canvas scripts (charts)
-    /// run; <see cref="OneAppWebRuntime.PaintCanvases"/> puts the bitmaps into a captured frame.
+    /// run; the window draws their bitmaps through <see cref="OneAppWebRuntime.ImageSource"/>.
     /// </summary>
     public ICanvasHost? Canvas { get; init; }
 }
@@ -75,7 +77,7 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
     private IElementEvents? _events;
     private IResourceResolver? _resolver;
     private ICanvasHost? _canvasHost;
-    private readonly Dictionary<HTMLCanvasElement, ICanvasSurface> _canvases = [];
+    private CanvasBitmaps? _bitmaps;
     private bool _disposed;
 
     /// <summary>Creates the runtime for one window. Nothing is attached yet.</summary>
@@ -108,6 +110,55 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
     /// <summary>The resolver every request of the document goes through.</summary>
     public IResourceResolver Resolver => _resolver ?? CreateResolver();
 
+    /// <summary>
+    /// The address the window's pages are deemed to have: <see cref="OneAppWebRuntimeOptions.Url"/>. A relative <c>href</c> of a linked style sheet
+    /// resolves against it. <c>UseWebRuntime</c> gives it to the window as <c>BaseUrl</c> unless the options already name one.
+    /// </summary>
+    public string BaseUrl => _options.Url.AbsoluteUri;
+
+    /// <summary>
+    /// Reads a linked or imported style sheet (HTML section 4.2.4) for an absolute address through <see cref="Resolver"/>: UTF-8 bytes, or null when the
+    /// request fails or answers with an error status. Called by the renderer on the UI thread while it builds the page, so the resolver has to answer
+    /// without needing that thread (an embedded or in-memory resolver does). <c>UseWebRuntime</c> gives it to the window as <c>StylesheetBytes</c>.
+    /// </summary>
+    /// <param name="address">The absolute address.</param>
+    /// <returns>The sheet's bytes, or null.</returns>
+    public byte[]? StylesheetBytes(string address) => Load(address, ResourceKind.Style);
+
+    /// <summary>
+    /// The images and <c>canvas</c> bitmaps the window's own images do not have: pictures the document names, read through <see cref="Resolver"/>, and the
+    /// bitmap of every <c>canvas</c> script draws into (HTML section 4.12.5). It also resolves their pixels. <c>UseWebRuntime</c> gives it to the window as
+    /// <c>ImageSource</c>; the window repaints a canvas when script draws into it.
+    /// </summary>
+    public IImageSource ImageSource => Bitmaps;
+
+    private CanvasBitmaps Bitmaps => _bitmaps ??= new CanvasBitmaps(new ImageStore(address => Load(address, ResourceKind.Image), BaseUrl));
+
+    private byte[]? Load(string address, ResourceKind kind)
+    {
+        if (!Uri.TryCreate(address, UriKind.Absolute, out Uri? uri))
+        {
+            return null;
+        }
+
+        try
+        {
+            using ResourceResponse response = Resolver.FetchAsync(new ResourceRequest(uri, kind), System.Threading.CancellationToken.None).AsTask().GetAwaiter().GetResult();
+            if (response.Status >= 400)
+            {
+                return null;
+            }
+
+            using var body = new System.IO.MemoryStream();
+            response.Body.CopyTo(body);
+            return body.ToArray();
+        }
+        catch (ResourceResolverException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>Called when a diagnostic is worth surfacing: a component change that could not be applied. Default: the document's console.</summary>
     public Action<string>? DiagnosticSink { get; set; }
 
@@ -133,6 +184,7 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
     {
         ArgumentNullException.ThrowIfNull(page);
         _page = page;
+        Bitmaps.Attach(page);
         if (_web is { HasPage: false } web)
         {
             web.AttachPage(page);
@@ -157,6 +209,8 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
         _window = window;
         // HTML §8.1.7.3 "update the rendering": once per frame the window draws, before it paints. Does nothing until script exists.
         window.BeforeFrame += OnBeforeFrame;
+        // A canvas script drew into keeps its place in the page: the window draws the new pixels without laying the page out again.
+        Bitmaps.Invalidated += window.InvalidateImage;
     }
 
     private void OnBeforeFrame() => _web?.RenderingOpportunity();
@@ -202,76 +256,11 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
         ICanvasHost host = _options.Canvas ?? new OneImageCanvasHost();
         if (host is OneImageCanvasHost oneImage)
         {
-            // Workaround: OneApp. The window's own image source does not answer IImageSource.TryGetCanvas, so the page paints no canvas content;
-            // the latest bitmap of each canvas is kept for PaintCanvases. Delete both when it does (then CanvasBitmaps serves the window).
-            oneImage.CanvasChanged += (canvas, surface) => _canvases[canvas] = surface;
+            oneImage.CanvasChanged += Bitmaps.Changed;
+            oneImage.CanvasCleared += Bitmaps.Cleared;
         }
 
         return _canvasHost = host;
-    }
-
-    /// <summary>
-    /// Draws the latest bitmap of every connected canvas into its content box in a frame captured from the window, until the renderer paints canvas
-    /// content itself. Ignores the stacking order, clips and transforms of a canvas's ancestors. Event-loop thread only.
-    /// </summary>
-    /// <param name="frame">A frame of the window (<c>CaptureRasterized</c>).</param>
-    /// <param name="scale">The device pixel ratio the frame was captured at. Default 1.</param>
-    /// <returns>A new frame; <paramref name="frame"/> itself when no canvas has been drawn.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="frame"/> is null.</exception>
-    public CapturedFrame PaintCanvases(CapturedFrame frame, double scale = 1) // Workaround: OneApp (see the canvas host above)
-    {
-        ArgumentNullException.ThrowIfNull(frame);
-        if (_canvases.Count == 0)
-        {
-            return frame;
-        }
-
-        byte[] pixels = frame.Rgba.ToArray();
-        int width = frame.Width, height = frame.Height;
-        foreach ((HTMLCanvasElement canvas, ICanvasSurface surface) in _canvases)
-        {
-            if (!canvas.IsConnected || surface.Width == 0 || surface.Height == 0)
-            {
-                continue;
-            }
-
-            var r = canvas.GetBoundingClientRect();
-            double left = (r.Left + canvas.ClientLeft) * scale, top = (r.Top + canvas.ClientTop) * scale;
-            double boxWidth = canvas.ClientWidth * scale, boxHeight = canvas.ClientHeight * scale;
-            if (!(boxWidth > 0) || !(boxHeight > 0))
-            {
-                continue;
-            }
-
-            int x0 = Math.Max(0, (int)Math.Round(left)), y0 = Math.Max(0, (int)Math.Round(top));
-            int x1 = Math.Min(width, (int)Math.Round(left + boxWidth)), y1 = Math.Min(height, (int)Math.Round(top + boxHeight));
-            // The bitmap is read once; its size is the canvas's own, bounded by the host that made it.
-            byte[] src = new byte[checked(surface.Width * surface.Height * 4)];
-            surface.GetPixels(0, 0, surface.Width, surface.Height, src);
-            for (int y = y0; y < y1; y++)
-            {
-                int sy = Math.Clamp((int)((y + 0.5 - top) / boxHeight * surface.Height), 0, surface.Height - 1);
-                for (int x = x0; x < x1; x++)
-                {
-                    int sx = Math.Clamp((int)((x + 0.5 - left) / boxWidth * surface.Width), 0, surface.Width - 1);
-                    int s = ((sy * surface.Width) + sx) * 4, d = ((y * width) + x) * 4;
-                    int a = src[s + 3];
-                    if (a == 0)
-                    {
-                        continue;
-                    }
-
-                    for (int k = 0; k < 3; k++)
-                    {
-                        pixels[d + k] = (byte)(((src[s + k] * a) + (pixels[d + k] * (255 - a)) + 127) / 255);
-                    }
-
-                    pixels[d + 3] = (byte)(a + ((pixels[d + 3] * (255 - a)) + 127) / 255);
-                }
-            }
-        }
-
-        return new CapturedFrame(width, height, pixels, frame.Source + "+canvas");
     }
 
     /// <summary>
@@ -411,6 +400,10 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
         if (_window is { } window)
         {
             window.BeforeFrame -= OnBeforeFrame;
+            if (_bitmaps is { } bitmaps)
+            {
+                bitmaps.Invalidated -= window.InvalidateImage;
+            }
         }
 
         foreach (IDisposable subscription in _listening.Values)
@@ -428,7 +421,7 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
 public static class AppHostExtensions
 {
     /// <summary>
-    /// Returns a copy of the options that gives the runtime to the window as its element hook and its setup callback; a <c>Setup</c> the options
+    /// Returns a copy of the options that gives the runtime to the window as its element hook and its setup callback, and (where the options name none) its <c>BaseUrl</c>, <c>StylesheetBytes</c> and <c>ImageSource</c>; a <c>Setup</c> the options
     /// already had still runs, first. The runtime still has to be joined to the window once it exists: use <see cref="CreateHost"/>, or
     /// call <see cref="UseWebRuntime(AppHost, OneAppWebRuntime)"/> on the host.
     /// </summary>
@@ -455,6 +448,9 @@ public static class AppHostExtensions
                 existing(page);
                 runtime.Setup(page);
             },
+            BaseUrl = options.BaseUrl ?? runtime.BaseUrl,
+            StylesheetBytes = options.StylesheetBytes ?? runtime.StylesheetBytes,
+            ImageSource = options.ImageSource ?? runtime.ImageSource,
         };
     }
 
@@ -489,6 +485,9 @@ public static class AppHostExtensions
                 existing(page);
                 runtime.Setup(page);
             },
+            BaseUrl = options.BaseUrl ?? runtime.BaseUrl,
+            StylesheetBytes = options.StylesheetBytes ?? runtime.StylesheetBytes,
+            ImageSource = options.ImageSource ?? runtime.ImageSource,
         };
     }
 

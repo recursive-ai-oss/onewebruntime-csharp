@@ -1,0 +1,84 @@
+<main class="page">
+  <h1 class="title">Shoelace and Web Awesome</h1>
+  <section id="shoelace">
+    <form id="sl-form">
+      <sl-input ref="{Name}" id="sl-name" name="name" label="Name" required on:sl-change="OnChange"></sl-input>
+      <sl-select id="sl-size" name="size" label="Size" on:sl-change="OnChange">
+        <sl-option value="s">Small</sl-option>
+        <sl-option value="m">Medium</sl-option>
+        <sl-option value="l">Large</sl-option>
+      </sl-select>
+      <sl-checkbox id="sl-agree" name="agree" value="yes" on:sl-change="OnChange">Agree</sl-checkbox>
+      <sl-switch id="sl-notify" name="notify" on:sl-change="OnChange">Notify</sl-switch>
+      <sl-radio-group id="sl-plan" name="plan" label="Plan" on:sl-change="OnChange">
+        <sl-radio value="free">Free</sl-radio>
+        <sl-radio value="pro">Pro</sl-radio>
+      </sl-radio-group>
+      <sl-textarea id="sl-notes" name="notes" label="Notes" rows="2" on:sl-change="OnChange"></sl-textarea>
+      <sl-range id="sl-volume" name="volume" label="Volume" min="0" max="10" value="3" on:sl-change="OnChange"></sl-range>
+      <sl-button id="sl-submit" type="{SlSubmit}" variant="{SlPrimary}">Save</sl-button>
+      <sl-button id="sl-open-dialog" type="{SlPlain}" on:click="OpenDialog">Dialog</sl-button>
+      <sl-button id="sl-open-drawer" type="{SlPlain}" on:click="OpenDrawer">Drawer</sl-button>
+    </form>
+    <sl-dialog ref="{Dialog}" id="sl-dialog" label="Confirm" on:sl-after-show="OnAfterShow" on:sl-after-hide="OnAfterHide">
+      Save these settings?
+      <sl-button id="sl-dialog-ok" on:click="CloseDialog" slot="footer" variant="{SlPrimary}">OK</sl-button>
+    </sl-dialog>
+    <sl-drawer ref="{Drawer}" id="sl-drawer" label="Details" on:sl-after-show="OnAfterShow" on:sl-after-hide="OnAfterHide">
+      Drawer body
+      <sl-button id="sl-drawer-close" on:click="CloseDrawer" slot="footer">Close</sl-button>
+    </sl-drawer>
+    <sl-dropdown id="sl-dropdown">
+      <sl-button id="sl-menu-trigger" slot="trigger" caret>Menu</sl-button>
+      <sl-menu id="sl-menu">
+        <sl-menu-item value="cut">Cut</sl-menu-item>
+        <sl-menu-item value="copy">Copy</sl-menu-item>
+        <sl-menu-item value="paste" disabled>Paste</sl-menu-item>
+      </sl-menu>
+    </sl-dropdown>
+    <sl-tab-group ref="{Tabs}" id="sl-tabs" on:sl-tab-show="OnTabShow">
+      <sl-tab slot="nav" panel="one">One</sl-tab>
+      <sl-tab slot="nav" panel="two">Two</sl-tab>
+      <sl-tab-panel name="one">First panel</sl-tab-panel>
+      <sl-tab-panel name="two">Second panel</sl-tab-panel>
+    </sl-tab-group>
+    <sl-tooltip id="sl-tooltip" content="Helpful text"><sl-button id="sl-tip-target">Hover me</sl-button></sl-tooltip>
+    <sl-tree id="sl-tree">
+      <sl-tree-item id="sl-tree-a">Fruit
+        <sl-tree-item>Apple</sl-tree-item>
+        <sl-tree-item>Pear</sl-tree-item>
+      </sl-tree-item>
+      <sl-tree-item>Vegetables</sl-tree-item>
+    </sl-tree>
+    <sl-details id="sl-details" summary="More">Hidden text</sl-details>
+    <sl-icon id="sl-icon" name="gear" label="Settings"></sl-icon>
+    <sl-alert id="sl-alert" variant="{SlSuccess}" open closable>Saved</sl-alert>
+  </section>
+  <section id="webawesome">
+    <form id="wa-form">
+      <wa-input id="wa-name" name="name" label="Name" required></wa-input>
+      <wa-select id="wa-size" name="size" label="Size">
+        <wa-option value="s">Small</wa-option>
+        <wa-option value="m">Medium</wa-option>
+      </wa-select>
+      <wa-checkbox id="wa-agree" name="agree" value="yes">Agree</wa-checkbox>
+      <wa-switch id="wa-notify" name="notify">Notify</wa-switch>
+      <wa-radio-group id="wa-plan" name="plan" label="Plan">
+        <wa-radio value="free">Free</wa-radio>
+        <wa-radio value="pro">Pro</wa-radio>
+      </wa-radio-group>
+      <wa-textarea id="wa-notes" name="notes" label="Notes" rows="2"></wa-textarea>
+      <wa-slider id="wa-volume" name="volume" label="Volume" min="0" max="10" value="3"></wa-slider>
+      <wa-button id="wa-submit" type="{WaSubmit}" variant="{WaBrand}">Save</wa-button>
+    </form>
+    <wa-tab-group id="wa-tabs">
+      <wa-tab panel="one">One</wa-tab>
+      <wa-tab panel="two">Two</wa-tab>
+      <wa-tab-panel name="one">First panel</wa-tab-panel>
+      <wa-tab-panel name="two">Second panel</wa-tab-panel>
+    </wa-tab-group>
+    <wa-details id="wa-details" summary="More">Hidden text</wa-details>
+    <wa-callout id="wa-callout" variant="{WaSuccess}">Saved</wa-callout>
+  </section>
+  <p class="status" id="status">{Status}</p>
+</main>

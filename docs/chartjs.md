@@ -43,7 +43,7 @@ ChartApp --headless --capture <dir>       the same, with PNGs at mounted, hover 
 ChartApp --headless --geometry            where each canvas, legend item and data point is (where a trace points)
 ```
 
-A window does not draw canvas bitmaps itself yet, so a capture is composited by `OneAppWebRuntime.PaintCanvases` (`docs/canvas.md`).
+The window draws canvas bitmaps through the runtime's image source (`docs/canvas.md`), so a capture shows them.
 
 ## What Chart.js needed from the platform
 

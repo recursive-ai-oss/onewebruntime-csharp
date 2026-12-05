@@ -63,4 +63,25 @@ public sealed class AdoptedSheetTests
             """);
         Assert.Equal("load|1 rgb(0, 128, 0)", log);
     }
+
+    [Fact]
+    public void A_shorthand_with_var_survives_a_later_longhand_of_the_same_rule_in_an_adopted_sheet()
+    {
+        string log = Run(new MapResolver(), """
+            <!doctype html><style>:root { --w: 2px; --c: rgb(1, 2, 3); }</style>
+            <div id=h></div>
+            <script>
+            const r = document.getElementById('h').attachShadow({mode: 'open'});
+            const sheet = new CSSStyleSheet();
+            sheet.replaceSync('.x { border: solid var(--w) var(--c); border-top-width: calc(var(--w) * 3); }');
+            r.adoptedStyleSheets = [sheet];
+            r.innerHTML = '<div class=x id=x>x</div>';
+            const el = r.getElementById('x');
+            const s = getComputedStyle(el);
+            console.log(sheet.cssRules[0].cssText);
+            console.log(s.borderTopStyle, s.borderTopWidth, s.borderLeftWidth, s.borderTopColor);
+            </script>
+            """);
+        Assert.Equal(".x { border: solid var(--w) var(--c); border-top-width: calc(var(--w) * 3); }|solid 6px 2px rgb(1, 2, 3)", log);
+    }
 }

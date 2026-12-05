@@ -249,7 +249,7 @@ public sealed class InputFidelityTests
                 }
             });
         }
-        var finger = new PointerDevice("touch", 2) { Width = 20, Height = 30 };
+        var finger = new PointerDevice("touch", 2) { Width = 20, Height = 30, Twist = 100 };
         env.Do(i => i.MoveTo(finger, 30, 40));
         env.Do(i => i.Press(finger));
         env.Do(i => i.MoveTo(finger, 60, 50));
@@ -260,7 +260,9 @@ public sealed class InputFidelityTests
         Assert.True(start.IsTrusted && start.Bubbles && start.Cancelable && start.Composed);
         Assert.Equal(1u, start.Touches.Length);
         Touch t0 = start.ChangedTouches[0]!;
-        Assert.Equal((2 /* pointer id; Chrome: 0 */, 30d, 40d, 10f, 15f), (t0.Identifier, t0.ClientX, t0.ClientY, t0.RadiusX, t0.RadiusY));
+        Assert.Equal((0, 30d, 40d, 10f, 15f), (t0.Identifier, t0.ClientX, t0.ClientY, t0.RadiusX, t0.RadiusY));
+        // The contact ellipse turns by the twist modulo 90 (Touch Events section 5).
+        Assert.Equal(10f, t0.RotationAngle);
         Assert.Same(env.Id("a"), t0.Target);
         Assert.Equal(1u, start.TargetTouches.Length);
         TouchEvent move = touches[1];
@@ -291,8 +293,8 @@ public sealed class InputFidelityTests
         Assert.Equal(3, touches.Count);
         Assert.Equal((2u, 1u, 1u), (touches[1].Touches.Length, touches[1].TargetTouches.Length, touches[1].ChangedTouches.Length));
         Assert.Equal((3u, 2u, 1u), (touches[2].Touches.Length, touches[2].TargetTouches.Length, touches[2].ChangedTouches.Length));
-        // Follows the renderer: the identifier of a touch is the id of its pointer. Chrome numbers touches from 0 (known difference, docs/input-events.md).
-        Assert.Equal([2, 3, 4], touches[2].Touches.Items().Select(t => t.Identifier).ToArray());
+        // Touches are numbered from 0 within a sequence, not by pointer id, as in Chrome.
+        Assert.Equal([0, 1, 2], touches[2].Touches.Items().Select(t => t.Identifier).ToArray());
         env.Do(i => i.Cancel(f1));
         env.Do(i => i.Cancel(f2));
         env.Do(i => i.Cancel(f3));

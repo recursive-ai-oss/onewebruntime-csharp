@@ -152,6 +152,15 @@ Fetched at build time from the npm registry at the versions and integrity values
 - **clsx** (2.1.1): Luke Edwards. **esm-env** (1.2.2): Ben McCann. **devalue**, **esrap**, **is-reference**, **locate-character**, **magic-string** and **zimmerframe**: Rich Harris and contributors.
 - **aria-query** (5.3.1) and **axobject-query** (4.1.0): Jesse Beach, under the Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0). The compiler reads their tables to check accessibility warnings.
 
+## npm packages the Shoelace and Web Awesome sample runs (`samples/ShoelaceApp.Elements/`)
+
+Fetched at build time from the npm registry at the versions and integrity values in `samples/ShoelaceApp.Elements/onewebruntime.lock.json`, converted and embedded in the sample's assembly. They are inputs to the sample and are not part of the library's packages. Each is under the MIT License (the text is the one in `LICENSE-MIT`, with its own copyright line).
+
+- **@shoelace-style/shoelace** (2.20.1): Copyright (c) 2020 A Beautiful Site, LLC.
+- **@awesome.me/webawesome** (3.15.0): Copyright (c) 2025 Fonticons, Inc.
+- **Bootstrap Icons**, the icon set Shoelace ships under `dist/assets/icons` (the sample embeds `gear`, `house`, `info-circle` and `check2`, with the set's own `LICENSE`): Copyright (c) 2019-2024 The Bootstrap Authors, MIT License.
+- **lit** and its dependencies (see the JsComponents entry above), which both libraries are built on.
+
 ## npm packages the d3 sample runs (`samples/D3App.Elements/`)
 
 Fetched at build time from the npm registry at the versions and integrity values in `samples/D3App.Elements/onewebruntime.lock.json`, converted and embedded in the sample's assembly. They are inputs to the sample and are not part of the library's packages.

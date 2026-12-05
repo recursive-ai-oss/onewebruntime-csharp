@@ -138,6 +138,13 @@ public partial class Document
                 popover = p;
             }
         }
+        // One stack: page close watchers, dialogs and popovers are ordered by when each was created or shown, and the newest is asked.
+        CloseWatcher? watcher = NewestCloseWatcher;
+        if (watcher is not null && (dialog is null || watcher.Order > dialog.ShowOrder) && (popover is null || watcher.Order > popover.PopoverShowOrder))
+        {
+            watcher.RequestClose();
+            return true;
+        }
         if (dialog is not null && (popover is null || dialog.ShowOrder > popover.PopoverShowOrder))
         {
             if (!dialog.ClosesBy(lightDismiss: false))
