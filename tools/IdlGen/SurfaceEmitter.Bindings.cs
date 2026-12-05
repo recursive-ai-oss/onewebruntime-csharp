@@ -577,7 +577,7 @@ internal sealed partial class SurfaceEmitter
         body.Append("        var iface = js.DefineInterface(new JsInterfaceDefinition(").Append(CsString(iface.Name)).Append(", Brand)\n        {\n            Parent = parent,\n");
         if (ctorText.Length > 0)
         {
-            body.Append("            Constructor = (args, newTarget) => Construct(realm, created!, args, newTarget),\n            ConstructorLength = ").Append(Naming.Invariant(c.Ctors.Count == 0 ? 0 : c.Ctors.Min(k => RequiredCount(k.Arguments)))).Append(",\n");
+            body.Append("            Constructor = (args, newTarget) => Binder.Construct(realm, created!, args, newTarget, ConstructCore),\n            ConstructorLength = ").Append(Naming.Invariant(c.Ctors.Count == 0 ? 0 : c.Ctors.Min(k => RequiredCount(k.Arguments)))).Append(",\n");
         }
         else if (c.All.OfType<IdlConstructor>().Any(k => k.HasExtAttr("HTMLConstructor")))
         {
@@ -667,7 +667,7 @@ internal sealed partial class SurfaceEmitter
             });
             fm.Append("    }\n");
             methods.Append(fm);
-            body.Append("        iface.LegacyFactoryFunction(").Append(CsString(factory.Value!)).Append(", ").Append(Naming.Invariant(RequiredCount(factory.Arguments))).Append(", (args, newTarget) => Factory(realm, iface, args, newTarget));\n");
+            body.Append("        iface.LegacyFactoryFunction(").Append(CsString(factory.Value!)).Append(", ").Append(Naming.Invariant(RequiredCount(factory.Arguments))).Append(", (args, newTarget) => Binder.Construct(realm, iface, args, newTarget, Factory));\n");
         }
 
         body.Append("        return iface;\n");
@@ -808,7 +808,7 @@ internal sealed partial class SurfaceEmitter
         string T = c.Type;
         var ovs = c.Ctors.Select(k => new Ov(new IdlOperation(null, IdlType.Named("undefined"), k.Arguments, IdlSpecial.None, false, [], ""), T, k.Arguments, RequiredCount(k.Arguments), k.Arguments.Count > 0 && k.Arguments[^1].Variadic)).ToList();
         var m = new StringBuilder();
-        m.Append("\n    private static JsValue Construct(WebRealm realm, JsInterface iface, System.ReadOnlySpan<JsValue> args, JsObject newTarget)\n    {\n        // Web IDL 3.7.1: the object is created from the arguments, with the prototype of new.target.\n");
+        m.Append("\n    private static JsValue ConstructCore(WebRealm realm, JsInterface iface, System.ReadOnlySpan<JsValue> args, JsObject newTarget)\n    {\n        // Web IDL 3.7.1: the object is created from the arguments, with the prototype of new.target.\n");
         var inner = new StringBuilder();
         EmitDispatch(inner, "        ", ovs, T + " constructor", (ov, n) =>
         {

@@ -186,7 +186,28 @@ public partial class Headers
     }
 
     /// <summary>Enumerates the pairs sorted by lower-cased name with the values of one name combined; <c>Set-Cookie</c> values stay separate (Fetch "iterate" a Headers object).</summary>
-    public virtual partial IEnumerator<KeyValuePair<string, string>> GetEnumerator() => _list.SortAndCombine().GetEnumerator();
+    public virtual partial IEnumerator<KeyValuePair<string, string>> GetEnumerator()
+    {
+        // Fetch "iterate": the pair at each index of the sorted view as it is now, so pairs added while iterating are visited (observed in Chrome).
+        HeaderList list = _list;
+        int version = list.Version;
+        List<KeyValuePair<string, string>> view = list.SortAndCombine();
+        for (int i = 0; ; i++)
+        {
+            if (list.Version != version)
+            {
+                version = list.Version;
+                view = list.SortAndCombine();
+            }
+
+            if (i >= view.Count)
+            {
+                yield break;
+            }
+
+            yield return view[i];
+        }
+    }
 
     // The steps shared by append and set: validate name and value, apply the guard. Returns false when the change is to be ignored.
     private bool PrepareChange(string name, string value)
