@@ -6,13 +6,17 @@
       "filesFullyPassing": 29,
       "subtestsPassed": 457
     },
+    "css/css-animations": {
+      "filesFullyPassing": 21,
+      "subtestsPassed": 93
+    },
     "css/css-conditional": {
       "filesFullyPassing": 13,
       "subtestsPassed": 1861
     },
     "css/css-font-loading": {
       "filesFullyPassing": 11,
-      "subtestsPassed": 32
+      "subtestsPassed": 39
     },
     "css/css-properties-values-api": {
       "filesFullyPassing": 14,
@@ -22,9 +26,13 @@
       "filesFullyPassing": 67,
       "subtestsPassed": 321
     },
+    "css/css-transitions": {
+      "filesFullyPassing": 36,
+      "subtestsPassed": 996
+    },
     "css/css-typed-om": {
-      "filesFullyPassing": 266,
-      "subtestsPassed": 12054
+      "filesFullyPassing": 272,
+      "subtestsPassed": 12080
     },
     "css/css-typed-om/stylevalue-normalization": {
       "filesFullyPassing": 3,
@@ -59,8 +67,8 @@
       "subtestsPassed": 10953
     },
     "css/cssom": {
-      "filesFullyPassing": 135,
-      "subtestsPassed": 2518
+      "filesFullyPassing": 147,
+      "subtestsPassed": 3296
     },
     "css/geometry": {
       "filesFullyPassing": 19,
@@ -140,11 +148,11 @@
     },
     "web-animations/interfaces": {
       "filesFullyPassing": 14,
-      "subtestsPassed": 607
+      "subtestsPassed": 626
     },
     "web-animations/timing-model": {
-      "filesFullyPassing": 6,
-      "subtestsPassed": 295
+      "filesFullyPassing": 7,
+      "subtestsPassed": 323
     },
     "webidl": {
       "filesFullyPassing": 20,
