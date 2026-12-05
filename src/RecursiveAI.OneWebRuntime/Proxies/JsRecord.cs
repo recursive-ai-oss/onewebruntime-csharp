@@ -22,9 +22,31 @@ public abstract class JsRecord : IJsRecord
     /// <summary>The script object this record stands for; empty for a record made in C#.</summary>
     internal JsHandle Source => _source;
 
+    /// <summary>
+    /// The record as a script value, for a member typed as a script value (<c>ReactNode</c>, <c>any</c>): the object it stands for, or a plain
+    /// object made from what was set, in the realm the proxies are installed for.
+    /// </summary>
+    /// <param name="record">The record.</param>
+    /// <returns>A script object.</returns>
+    /// <exception cref="InvalidOperationException">No script realm is installed (<see cref="JsBridge.Host"/>).</exception>
+    public static implicit operator RecursiveAI.OneEcma.JsValue(JsRecord record)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+        return JsBridge.ToValue(record);
+    }
+
     /// <summary>Reads a property: from the script object the record stands for, else what was set; <c>default</c> when it was never set.</summary>
     protected T Get<T>(string name) =>
-        !_source.IsEmpty ? JsBridge.Get<T>(_source, name) : _values.TryGetValue(name, out object? v) && v is T t ? t : default!;
+        !_source.IsEmpty ? JsBridge.Get<T>(_source, name)
+        : _values.TryGetValue(name, out object? v) ? v is T t ? t : v is ProxyCallback { Original: T d } ? d : default! : default!;
+
+    /// <summary>Reads a property whose type is a generated class, registering that class first.</summary>
+    protected T GetR<T>(string name)
+        where T : class, IJsRegistered<T>
+    {
+        T.RegisterSelf();
+        return Get<T>(name);
+    }
 
     /// <summary>Sets a property (on the script object the record stands for, when it has one).</summary>
     protected void Set<T>(string name, T value)

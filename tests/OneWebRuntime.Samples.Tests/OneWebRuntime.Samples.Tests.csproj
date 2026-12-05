@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Drives the JsComponents sample (a OneApp window with a Lit component and a vanilla custom element) headless, from C# through the generated proxies. -->
+  <!-- Drives the samples headless, from C# through the generated proxies: JsComponents (a Lit component and a vanilla custom element) and ReactApp (a React application, and React components rendered from C#). -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsTestProject>true</IsTestProject>
@@ -11,5 +11,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../samples/JsComponents/JsComponents.csproj" />
+    <ProjectReference Include="../../samples/ReactApp/ReactApp.csproj" />
   </ItemGroup>
 </Project>

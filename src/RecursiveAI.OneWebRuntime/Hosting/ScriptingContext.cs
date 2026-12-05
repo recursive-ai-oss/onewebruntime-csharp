@@ -377,6 +377,9 @@ public sealed partial class ScriptingContext
         return Bridge.ToTask(Realm, promise);
     }
 
+    /// <summary>True while C# code is inside a call into script (<see cref="Enter{T}"/>), where the loop must not be spun.</summary>
+    internal bool InScriptEntry => _scriptDepth > 0;
+
     /// <summary>Starts an inline or fetched entry module by id and returns the engine's promise for its namespace.</summary>
     internal JsValue StartModule(string id) => Enter(() => Engine.ImportModule(id));
 

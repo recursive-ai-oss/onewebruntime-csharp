@@ -24,6 +24,8 @@
     </PropertyGroup>
     <ItemGroup>
       <_OwrOptionLine Include="@(JsPackage->'%(Identity)%09%(ProxyNamespace)%09%(ProxyFacade)%09%(ProxyEntries)%09%(ProxyGenerate)')" />
+      <!-- Packages that are not resolved from npm (declared with JsPackageDeclaration and JsPackageIndex) take the same metadata on JsPackageOptions items. -->
+      <_OwrOptionLine Include="@(JsPackageOptions->'%(Identity)%09%(ProxyNamespace)%09%(ProxyFacade)%09%(ProxyEntries)%09%(ProxyGenerate)')" />
       <_OwrPackageJson Include="$(OwrNpmOutputDirectory)types/**/package.json" />
     </ItemGroup>
     <WriteLinesToFile File="$(OwrNpmOutputDirectory)proxy-options.tsv" Lines="@(_OwrOptionLine)" Overwrite="true" WriteOnlyWhenDifferent="true" />
