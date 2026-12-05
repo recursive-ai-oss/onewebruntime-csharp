@@ -1,0 +1,407 @@
+{
+ "name": "vue",
+ "root": "fixture",
+ "page": "index.html",
+ "viewport": {
+  "width": 720,
+  "height": 1700,
+  "dpr": 1
+ },
+ "steps": [
+  {
+   "op": "wait",
+   "until": "window.__vueReady === true && document.querySelector(\"#fetched\").textContent.includes(\"one\")",
+   "timeoutMs": 5000
+  },
+  {
+   "op": "eval",
+   "label": "mounted",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "snapshot",
+   "label": "mounted",
+   "observe": {
+    "dom": false,
+    "events": false
+   },
+   "pixels": true
+  },
+  {
+   "op": "click",
+   "target": "#name"
+  },
+  {
+   "op": "type",
+   "text": "  Ada "
+  },
+  {
+   "op": "eval",
+   "label": "typed a name",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "key",
+   "key": "Enter"
+  },
+  {
+   "op": "eval",
+   "label": "Enter",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "click",
+   "target": "#agree"
+  },
+  {
+   "op": "eval",
+   "label": "checked agree",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "eval",
+   "label": "__choose",
+   "expr": "(() => { const s = document.querySelector('#color'); for (const o of s.options) { o.selected = ['blue'].includes(o.value); } s.dispatchEvent(new Event('change', { bubbles: true })); })()"
+  },
+  {
+   "op": "eval",
+   "label": "chose blue",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "eval",
+   "label": "__choose",
+   "expr": "(() => { const s = document.querySelector('#tags'); for (const o of s.options) { o.selected = ['a','c'].includes(o.value); } s.dispatchEvent(new Event('change', { bubbles: true })); })()"
+  },
+  {
+   "op": "eval",
+   "label": "chose two tags",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "click",
+   "target": "#size-s"
+  },
+  {
+   "op": "eval",
+   "label": "chose size s",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "click",
+   "target": "#notes"
+  },
+  {
+   "op": "type",
+   "text": "two words"
+  },
+  {
+   "op": "eval",
+   "label": "typed notes",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "click",
+   "target": "#age"
+  },
+  {
+   "op": "type",
+   "text": "42"
+  },
+  {
+   "op": "eval",
+   "label": "typed age (lazy)",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "click",
+   "target": "#send"
+  },
+  {
+   "op": "eval",
+   "label": "submitted",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "snapshot",
+   "label": "form",
+   "observe": {
+    "dom": false,
+    "events": false
+   },
+   "pixels": true
+  },
+  {
+   "op": "click",
+   "target": "#filter"
+  },
+  {
+   "op": "type",
+   "text": "ha"
+  },
+  {
+   "op": "eval",
+   "label": "filtered",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "key",
+   "key": "Backspace"
+  },
+  {
+   "op": "key",
+   "key": "Backspace"
+  },
+  {
+   "op": "click",
+   "target": "#reverse"
+  },
+  {
+   "op": "eval",
+   "label": "reversed",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "click",
+   "target": "#rotate"
+  },
+  {
+   "op": "eval",
+   "label": "rotated",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "click",
+   "target": "#items li:nth-child(2)"
+  },
+  {
+   "op": "eval",
+   "label": "toggled the second row",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "click",
+   "target": "#new-label"
+  },
+  {
+   "op": "type",
+   "text": "Echo"
+  },
+  {
+   "op": "key",
+   "key": "Enter"
+  },
+  {
+   "op": "eval",
+   "label": "added Echo",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "click",
+   "target": "#toggle-shown"
+  },
+  {
+   "op": "eval",
+   "label": "hid",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "click",
+   "target": "#toggle-shown"
+  },
+  {
+   "op": "eval",
+   "label": "showed",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "click",
+   "target": "#toggle-portal"
+  },
+  {
+   "op": "eval",
+   "label": "portal shown",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "click",
+   "target": "#toggle-fade"
+  },
+  {
+   "op": "wait",
+   "until": "document.getElementById(\"fader\") && document.getElementById(\"fader\").className.length === 0",
+   "timeoutMs": 5000
+  },
+  {
+   "op": "eval",
+   "label": "fade entered",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "click",
+   "target": "#toggle-fade"
+  },
+  {
+   "op": "wait",
+   "until": "document.getElementById(\"fader\") === null",
+   "timeoutMs": 5000
+  },
+  {
+   "op": "eval",
+   "label": "fade left",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "click",
+   "target": ".tab-inc"
+  },
+  {
+   "op": "click",
+   "target": ".tab-inc"
+  },
+  {
+   "op": "click",
+   "target": "#tab-b"
+  },
+  {
+   "op": "click",
+   "target": ".tab-inc"
+  },
+  {
+   "op": "eval",
+   "label": "tab B counted",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "click",
+   "target": "#tab-a"
+  },
+  {
+   "op": "eval",
+   "label": "back to tab A",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "eval",
+   "label": "__gate",
+   "expr": "(() => { window.__remoteGate = new Promise((resolve) => { window.__openRemoteGate = resolve; }); })()"
+  },
+  {
+   "op": "click",
+   "target": "#toggle-suspense"
+  },
+  {
+   "op": "eval",
+   "label": "suspense pending",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "eval",
+   "label": "__open",
+   "expr": "(() => { window.__openRemoteGate(); })()"
+  },
+  {
+   "op": "wait",
+   "until": "document.getElementById(\"remote\") !== null",
+   "timeoutMs": 5000
+  },
+  {
+   "op": "eval",
+   "label": "suspense resolved",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "snapshot",
+   "label": "suspense",
+   "observe": {
+    "dom": false,
+    "events": false
+   },
+   "pixels": true
+  },
+  {
+   "op": "click",
+   "target": "#flip"
+  },
+  {
+   "op": "eval",
+   "label": "theme flipped",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "click",
+   "target": "#stepper-up"
+  },
+  {
+   "op": "eval",
+   "label": "stepper bumped",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "click",
+   "target": "#arm"
+  },
+  {
+   "op": "eval",
+   "label": "boundary caught",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "click",
+   "target": "#disarm"
+  },
+  {
+   "op": "eval",
+   "label": "boundary cleared",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "click",
+   "target": "#inner"
+  },
+  {
+   "op": "click",
+   "target": "#outer-only"
+  },
+  {
+   "op": "click",
+   "target": "#once"
+  },
+  {
+   "op": "click",
+   "target": "#once"
+  },
+  {
+   "op": "click",
+   "target": "#link"
+  },
+  {
+   "op": "eval",
+   "label": "modifiers",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "click",
+   "target": "#order"
+  },
+  {
+   "op": "wait",
+   "until": "document.getElementById(\"order-log\").textContent.length > 0",
+   "timeoutMs": 5000
+  },
+  {
+   "op": "eval",
+   "label": "order",
+   "expr": "window.__facts()"
+  },
+  {
+   "op": "snapshot",
+   "label": "final",
+   "observe": {
+    "dom": false,
+    "events": false
+   },
+   "pixels": true
+  }
+ ]
+}
