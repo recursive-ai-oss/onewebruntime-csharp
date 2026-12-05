@@ -65,6 +65,7 @@ public static class Tour
 
         // A transition (Web Animations) with snippets and context; the element leaves when its outro has run.
         app.Click(El("#panel-toggle"));
+        app.Pump(() => doc.GetAnimations().Count == 0);   // the fade-in has run, as the Chrome trace waits for it
         Note("panel shown");
         app.Click(El("#panel-toggle"));
         app.Pump(() => doc.QuerySelector("#fade-panel") is null);

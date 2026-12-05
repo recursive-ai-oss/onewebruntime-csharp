@@ -44,4 +44,17 @@
   .app { padding: 4px; }
   .dark { background: #27272a; color: #fafafa; }
   ol { margin: 8px 0 0; padding-left: 20px; }
+  /* the page rules: the host markup is styled by OneUI, so rules for elements Svelte creates live here */
+  :global(#root h1) { margin: 0 0 6px; font-size: 20px; }
+  :global(#root h2) { margin: 12px 0 6px; font-size: 15px; }
+  :global(#root header) { display: flex; gap: 12px; align-items: center; }
+  :global(#root ul) { margin: 0; padding: 0; list-style: none; }
+  :global(#root li) { display: flex; gap: 6px; align-items: center; height: 24px; }
+  :global(#root li.done .text) { color: #71717a; text-decoration: line-through; }
+  :global(#root button) { height: 24px; padding: 0 8px; border: 1px solid #d4d4d8; border-radius: 4px; background: #f4f4f5; font-size: 12px; }
+  :global(#root button[aria-pressed="true"]) { background: #e4e4e7; font-weight: 700; }
+  :global(#root input[type="text"]), :global(#root select), :global(#root textarea) { box-sizing: border-box; width: 220px; border: 1px solid #d4d4d8; font-size: 13px; }
+  :global(#root label) { display: block; margin-top: 6px; }
+  :global(#root .error) { display: block; color: #b91c1c; font-size: 12px; }
+  :global(#root #app.dark) { background: #27272a; color: #fafafa; }
 </style>

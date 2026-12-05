@@ -163,7 +163,7 @@
     {
       "op": "eval",
       "label": "panel shown",
-      "expr": "window.__factsSoon()"
+      "expr": "Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))).then(() => window.__factsSoon())"
     },
     {
       "op": "snapshot",
