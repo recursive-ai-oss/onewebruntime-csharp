@@ -48,6 +48,13 @@ internal sealed partial class DomHost : IDisposable
     }
 
     private LiveTracker? _tracker;
+    private Cssom.StyleHost? _styles;
+
+    /// <summary>The document's address: the base of relative style sheet URLs. Null until the host that owns the document sets it.</summary>
+    internal Uri? DocumentUrl { get; set; }
+
+    /// <summary>The style sheet and cascade behaviour of the document, created on first use.</summary>
+    internal Cssom.StyleHost Styles => _styles ??= new Cssom.StyleHost(this);
 
     /// <summary>Follows insertions and removals for live ranges and node iterators; created on first use.</summary>
     internal LiveTracker Tracker => _tracker ??= new LiveTracker(this);
@@ -194,7 +201,11 @@ internal sealed partial class DomHost : IDisposable
     }
 
     /// <summary>Stops the hooks. The document stays usable and its objects stay valid.</summary>
-    public void Dispose() => _hookRegistration.Dispose();
+    public void Dispose()
+    {
+        _styles?.Dispose();
+        _hookRegistration.Dispose();
+    }
 
     internal void Candidate(MutableNode detachedRoot)
     {

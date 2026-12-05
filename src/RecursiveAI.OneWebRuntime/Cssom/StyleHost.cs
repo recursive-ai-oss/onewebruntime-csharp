@@ -1,0 +1,745 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using RecursiveAI.OneHtml.Css;
+using RecursiveAI.OneHtml.Events;
+using RecursiveAI.OneHtml.Mutation;
+using RecursiveAI.OneWebRuntime.Dom;
+using RecursiveAI.OneWebRuntime.Host;
+using RecursiveAI.OneWebRuntime.Hosting;
+using RecursiveAI.OneWebRuntime.Html;
+using OneHtmlNode = RecursiveAI.OneHtml.Node;
+using Element = RecursiveAI.OneWebRuntime.Dom.Element;
+using Node = RecursiveAI.OneWebRuntime.Dom.Node;
+using RecursiveAI.OneHtml;
+
+namespace RecursiveAI.OneWebRuntime.Cssom;
+
+/// <summary>
+/// The style behaviour of one document: the CSSOM sheets of its <c>style</c> and <c>link</c> elements, the adopted sheets of its roots,
+/// the cascade (OneHtml's <see cref="DocumentStyles"/> over the latest committed snapshot), <c>getComputedStyle</c> and the media
+/// environment <c>matchMedia</c> reads.
+/// </summary>
+/// <remarks>
+/// <para><b>Sheets follow the tree lazily.</b> Mutation hooks only note that style or link elements changed; the next read of
+/// <c>styleSheets</c> (or a sheet's <c>ownerNode</c>, a computed style) walks the tree once and keeps a sheet object for as long as its
+/// element and its text stay the same. A <c>link</c> element starts its fetch from the insertion hook.</para>
+/// <para><b>CSSOM edits reach the cascade through the same commit model.</b> A constructed sheet is handed to OneHtml as a
+/// <see cref="ConstructedStyleSheet"/> value each time it changes; a <c>style</c> element's sheet writes its serialization back as the
+/// element's text (Workaround: OneHtml has no per-element sheet override, so the edit is visible in <c>textContent</c>); a <c>link</c>
+/// sheet's text is what the cascade's resolver serves for that URL. The commit that follows restyles.</para>
+/// <para>Threading: event-loop thread only.</para>
+/// </remarks>
+internal sealed class StyleHost : MutationHooks, IDisposable
+{
+    private sealed class Entry(MutableNode node)
+    {
+        public MutableNode Node { get; } = node;
+
+        public bool IsLink { get; set; }
+
+        public string? Text { get; set; }
+
+        public string Media { get; set; } = string.Empty;
+
+        public string? Url { get; set; }
+
+        public bool Failed { get; set; }
+
+        public bool Loading { get; set; }
+
+        public CSSStyleSheet? Sheet { get; set; }
+    }
+
+    private readonly DomHost _host;
+    private readonly List<IDisposable> _registrations = [];
+    private readonly Dictionary<ulong, Entry> _entries = [];
+    private readonly Dictionary<string, string> _linkText = new(StringComparer.Ordinal);
+    private readonly Dictionary<ulong, AdoptedList> _adopted = [];
+    private readonly Dictionary<ulong, List<CSSStyleSheet>> _byRoot = [];
+    private readonly List<WeakReference<MediaQueryList>> _lists = [];
+    private bool _dirty = true;
+    private long _resources;
+    private long _stylesResources = -1;
+    private WorkingSnapshot? _snapshot;
+    private DocumentStyles? _styles;
+    private MediaFeatures _stylesMedia = MediaFeatures.Default;
+    private bool _mediaStepRegistered;
+
+    public StyleHost(DomHost host)
+    {
+        _host = host;
+        _registrations.Add(host.Document.AddMutationHooks(this, "style"));
+        _registrations.Add(host.Document.AddMutationHooks(this, "link"));
+        host.Seams.Media.Changed += OnMediaChanged;
+    }
+
+    /// <summary>The media values queries are evaluated against now.</summary>
+    public MediaFeatures Features => _host.Seams.Media.Features;
+
+    public void Dispose()
+    {
+        foreach (IDisposable d in _registrations)
+        {
+            d.Dispose();
+        }
+
+        _host.Seams.Media.Changed -= OnMediaChanged;
+    }
+
+    // ---- hooks ----
+
+    public override void InsertionSteps(MutableNode inserted)
+    {
+        _dirty = true;
+        if (inserted.IsConnected && inserted.LocalName == "link")
+        {
+            // HTML "link types" / stylesheet: fetching starts when the element becomes connected.
+            _host.Loop?.QueueMicrotask(() => StartLinkLoad(inserted));
+        }
+    }
+
+    public override void RemovingSteps(MutableNode removed, MutableNode oldParent) => _dirty = true;
+
+    public override void ChildrenChangedSteps(MutableNode parent) => _dirty = true;
+
+    public override void AttributeChangeSteps(MutableNode element, string localName, AttributeNamespace ns, string? oldValue, string? value)
+    {
+        _dirty = true;
+        if (element.LocalName == "link" && element.IsConnected && localName is "href" or "rel")
+        {
+            _host.Loop?.QueueMicrotask(() => StartLinkLoad(element));
+        }
+    }
+
+    // ---- sheets ----
+
+    private static bool IsStylesheetType(string? type) => string.IsNullOrEmpty(type) || type.Equals("text/css", StringComparison.OrdinalIgnoreCase);
+
+    private static bool HasStylesheetRel(string? rel, out bool alternate)
+    {
+        alternate = false;
+        bool found = false;
+        if (rel is null)
+        {
+            return false;
+        }
+
+        foreach (string token in rel.Split([' ', '\t', '\n', '\r', '\f'], StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (token.Equals("stylesheet", StringComparison.OrdinalIgnoreCase))
+            {
+                found = true;
+            }
+            else if (token.Equals("alternate", StringComparison.OrdinalIgnoreCase))
+            {
+                alternate = true;
+            }
+        }
+
+        return found;
+    }
+
+    private string? ResolveUrl(string href)
+    {
+        if (href.Length == 0)
+        {
+            return null;
+        }
+
+        try
+        {
+            Uri uri = _host.DocumentUrl is { } b ? new Uri(b, href) : new Uri(href, UriKind.Absolute);
+            return uri.GetLeftPart(UriPartial.Query);
+        }
+        catch (UriFormatException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Brings the sheet objects in line with the tree.</summary>
+    private void Sync()
+    {
+        if (!_dirty)
+        {
+            return;
+        }
+
+        _dirty = false;
+        var seen = new HashSet<ulong>();
+        _byRoot.Clear();
+        Collect(_host.Document.Root, seen);
+        List<ulong>? gone = null;
+        foreach (KeyValuePair<ulong, Entry> kv in _entries)
+        {
+            if (!seen.Contains(kv.Key))
+            {
+                (gone ??= []).Add(kv.Key);
+            }
+        }
+
+        if (gone is not null)
+        {
+            foreach (ulong k in gone)
+            {
+                Release(_entries[k]);
+                _entries.Remove(k);
+            }
+        }
+    }
+
+    private static void Release(Entry e)
+    {
+        if (e.Sheet is not null)
+        {
+            e.Sheet.OwnerElementCore = null;
+            e.Sheet.Host = null;
+            e.Sheet = null;
+        }
+    }
+
+    private void Collect(MutableNode start, HashSet<ulong> seen)
+    {
+        // Each root (the document, then every shadow root) gets its own list, in tree order.
+        var stack = new Stack<MutableNode>();
+        stack.Push(start);
+        while (stack.Count > 0)
+        {
+            MutableNode root = stack.Pop();
+            var list = new List<CSSStyleSheet>();
+            _byRoot[root.Key] = list;
+            for (MutableNode n = root; !n.IsNull; n = DomHost.NextInTree(n, root))
+            {
+                if (n.Kind != NodeKind.Element)
+                {
+                    continue;
+                }
+
+                if (!n.ShadowRoot.IsNull)
+                {
+                    stack.Push(n.ShadowRoot);
+                }
+
+                if (n.Namespace == ElementNamespace.Html && n.LocalName is "style" or "link")
+                {
+                    UpdateEntry(n, list, seen);
+                }
+            }
+        }
+    }
+
+    private void UpdateEntry(MutableNode n, List<CSSStyleSheet> list, HashSet<ulong> seen)
+    {
+        ulong key = n.Key;
+        if (!_entries.TryGetValue(key, out Entry? e))
+        {
+            e = new Entry(n) { IsLink = n.LocalName == "link" };
+            _entries[key] = e;
+        }
+
+        seen.Add(key);
+        string media = n.GetAttribute("media") ?? string.Empty;
+        bool disabled = n.HasAttribute("disabled");
+        Element? owner = _host.Wrap(n) as Element;
+        if (owner is null)
+        {
+            return;
+        }
+
+        if (e.IsLink)
+        {
+            if (!HasStylesheetRel(n.GetAttribute("rel"), out bool alternate) || alternate || !IsStylesheetType(n.GetAttribute("type")))
+            {
+                Release(e);
+                return;
+            }
+
+            string? url = ResolveUrl(n.GetAttribute("href") ?? string.Empty);
+            if (!string.Equals(url, e.Url, StringComparison.Ordinal))
+            {
+                Release(e);
+                e.Url = url;
+                e.Failed = false;
+            }
+
+            if (url is not null && _linkText.TryGetValue(url, out string? text))
+            {
+                if (e.Sheet is null || e.Text != text || e.Media != media)
+                {
+                    Release(e);
+                    e.Text = text;
+                    e.Media = media;
+                    e.Sheet = CSSStyleSheet.CreateOwned(this, owner, text, media, url, n.GetAttribute("title"));
+                }
+            }
+            else
+            {
+                Release(e);
+            }
+        }
+        else
+        {
+            if (!IsStylesheetType(n.GetAttribute("type")))
+            {
+                Release(e);
+                return;
+            }
+
+            string text = n.TextContent;
+            if (e.Sheet is null || e.Text != text || e.Media != media)
+            {
+                Release(e);
+                e.Text = text;
+                e.Media = media;
+                e.Sheet = CSSStyleSheet.CreateOwned(this, owner, text, media, null, n.GetAttribute("title"));
+            }
+        }
+
+        if (e.Sheet is not null)
+        {
+            e.Sheet.DisabledCore = disabled;
+            list.Add(e.Sheet);
+        }
+    }
+
+    /// <summary>The sheet of a <c>style</c> or <c>link</c> element, or null (<c>sheet</c> of <c>LinkStyle</c>).</summary>
+    public CSSStyleSheet? SheetOf(MutableNode element)
+    {
+        Sync();
+        return _entries.TryGetValue(element.Key, out Entry? e) ? e.Sheet : null;
+    }
+
+    /// <summary>The sheets of a root (the document or a shadow root) from its <c>style</c> and <c>link</c> elements, in tree order.</summary>
+    public IReadOnlyList<CSSStyleSheet> SheetsOf(MutableNode root)
+    {
+        Sync();
+        return _byRoot.TryGetValue(root.Key, out List<CSSStyleSheet>? l) ? l : [];
+    }
+
+    // ---- publishing CSSOM edits ----
+
+    /// <summary>A sheet's rules, media or disabled flag changed: send the new state to the cascade.</summary>
+    public void SheetChanged(CSSStyleSheet sheet)
+    {
+        if (sheet.OwnerElementCore is { } owner)
+        {
+            Entry? e = _entries.GetValueOrDefault(owner.MNode.Key);
+            if (e is null)
+            {
+                return;
+            }
+
+            MutableNode node = owner.MNode;
+            bool disabledNow = node.HasAttribute("disabled");
+            if (disabledNow != sheet.DisabledCore)
+            {
+                // Workaround: OneHtml has no sheet-level disabled flag for tree sheets; the content attribute carries it.
+                Node.Run(() =>
+                {
+                    if (sheet.DisabledCore)
+                    {
+                        node.SetAttribute("disabled", string.Empty);
+                    }
+                    else
+                    {
+                        node.RemoveAttribute("disabled");
+                    }
+                });
+            }
+
+            string text = sheet.Serialize();
+            if (e.IsLink)
+            {
+                if (e.Url is not null)
+                {
+                    e.Text = text;
+                    _linkText[e.Url] = text;
+                    _resources++;
+                    _host.Loop?.NoteWork();
+                }
+            }
+            else if (!string.Equals(e.Text, text, StringComparison.Ordinal))
+            {
+                e.Text = text;
+                Node.Run(() => node.SetTextContent(text));
+            }
+
+            return;
+        }
+
+        foreach (AdoptedList list in _adopted.Values)
+        {
+            if (list.Contains(sheet))
+            {
+                list.Push();
+            }
+        }
+    }
+
+    // ---- adopted style sheets ----
+
+    /// <summary>The <c>adoptedStyleSheets</c> list of a document or shadow root, created on first use.</summary>
+    public AdoptedList AdoptedOf(MutableNode root)
+    {
+        if (!_adopted.TryGetValue(root.Key, out AdoptedList? list))
+        {
+            list = new AdoptedList(this, root);
+            _adopted[root.Key] = list;
+        }
+
+        return list;
+    }
+
+    public DomHost DomHost => _host;
+
+    /// <summary>Names registered with <c>CSS.registerProperty</c>.</summary>
+    public HashSet<string> RegisteredProperties { get; } = new(StringComparer.Ordinal);
+
+    // ---- links ----
+
+    private void StartLinkLoad(MutableNode link)
+    {
+        if (link.IsStale || !link.IsConnected || _host.Loop is not { } loop)
+        {
+            return;
+        }
+
+        if (!HasStylesheetRel(link.GetAttribute("rel"), out bool alternate) || alternate || !IsStylesheetType(link.GetAttribute("type")))
+        {
+            return;
+        }
+
+        string? url = ResolveUrl(link.GetAttribute("href") ?? string.Empty);
+        if (url is null)
+        {
+            return;
+        }
+
+        if (_linkText.ContainsKey(url))
+        {
+            _dirty = true;
+            return;
+        }
+
+        ulong key = link.Key;
+        if (!_entries.TryGetValue(key, out Entry? e))
+        {
+            e = new Entry(link) { IsLink = true };
+            _entries[key] = e;
+        }
+
+        if (e.Loading && e.Url == url)
+        {
+            return;
+        }
+
+        e.Loading = true;
+        e.Url = url;
+        string integrity = link.GetAttribute("integrity") ?? string.Empty;
+        var request = new ResourceRequest(new Uri(url), ResourceKind.Style) { Integrity = integrity };
+        Task<FetchedText> fetch = ScriptFetcher.FetchTextAsync(_host.Seams.Resolver, request, CancellationToken.None).AsTask();
+        fetch.ContinueWith(
+            (task, _) => loop.QueueTask(TaskSource.Networking, () => LinkFetched(link, url, task)),
+            null,
+            CancellationToken.None,
+            TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
+    }
+
+    private void LinkFetched(MutableNode link, string url, Task<FetchedText> task)
+    {
+        if (_entries.TryGetValue(link.Key, out Entry? e) && e.Url == url)
+        {
+            e.Loading = false;
+        }
+
+        if (link.IsStale)
+        {
+            return;
+        }
+
+        if (task.IsCompletedSuccessfully)
+        {
+            _linkText[url] = task.Result.Text;
+            _resources++;
+            _dirty = true;
+            _host.Loop?.NoteWork();
+            Fire(link, "load");
+        }
+        else
+        {
+            if (e is not null)
+            {
+                e.Failed = true;
+            }
+
+            Fire(link, "error");
+        }
+    }
+
+    private void Fire(MutableNode node, string type)
+    {
+        if (!node.IsStale)
+        {
+            EventDispatcher.Dispatch(new EventTargetRef(node), new DomEvent(type), _host.Document.EventHooks);
+        }
+    }
+
+    // ---- the cascade ----
+
+    private DocumentStyles CurrentStyles(out WorkingSnapshot snapshot)
+    {
+        Sync();
+        snapshot = _host.Snapshot();
+        MediaFeatures media = Features;
+        if (_styles is not null && _snapshot is not null && _snapshot.Version == snapshot.Version && _stylesResources == _resources)
+        {
+            if (!ReferenceEquals(_stylesMedia, media) && !_stylesMedia.Equals(media))
+            {
+                _styles = _styles.WithContext(_styles.Context.WithMedia(media));
+                _stylesMedia = media;
+            }
+
+            return _styles;
+        }
+
+        StyleContext context = StyleContext.Default.WithMedia(media);
+        if (_styles is not null && _snapshot is not null && _stylesResources == _resources && _stylesMedia.Equals(media))
+        {
+            try
+            {
+                DocumentChanges changes = _host.Document.ChangesSince(_snapshot);
+                _styles = _styles.Restyle(changes, _snapshot, snapshot).Styles;
+                _snapshot = snapshot;
+                return _styles;
+            }
+            catch (ArgumentException)
+            {
+                // The change set did not lead from the cached snapshot (journal trimmed): style from scratch below.
+            }
+        }
+
+        StyleSourceOptions options = _host.Document.CreateStyleSourceOptions(snapshot, new StyleSourceOptions
+        {
+            BaseUrl = _host.DocumentUrl?.AbsoluteUri,
+            Resolver = url => _linkText.TryGetValue(url, out string? t) ? new StylesheetResource(t) : null,
+        });
+        _styles = DocumentStyles.Create(snapshot.Document, context, options);
+        _snapshot = snapshot;
+        _stylesResources = _resources;
+        _stylesMedia = media;
+        return _styles;
+    }
+
+    private static PseudoElementKind? ParsePseudo(string pseudo)
+    {
+        string p = CssStrings.AsciiLower(pseudo);
+        if (p.StartsWith("::", StringComparison.Ordinal))
+        {
+            p = p[2..];
+        }
+        else if (p.StartsWith(':'))
+        {
+            p = p[1..];
+            if (p is not ("before" or "after" or "first-line" or "first-letter"))
+            {
+                return null;
+            }
+        }
+
+        return p switch
+        {
+            "before" => PseudoElementKind.Before,
+            "after" => PseudoElementKind.After,
+            "marker" => PseudoElementKind.Marker,
+            "selection" => PseudoElementKind.Selection,
+            "placeholder" => PseudoElementKind.Placeholder,
+            _ => null,
+        };
+    }
+
+    /// <summary>The computed style of an element (or its pseudo-element) in the latest committed state, or null when it is not in the document or has no such pseudo-element.</summary>
+    public ComputedStyle? GetComputedStyle(Element element, string? pseudo)
+    {
+        MutableNode m = element.MNode;
+        if (m.IsStale || !m.IsConnected)
+        {
+            return null;
+        }
+
+        DocumentStyles styles = CurrentStyles(out WorkingSnapshot snap);
+        if (!snap.Contains(m))
+        {
+            return null;
+        }
+
+        OneHtmlNode node = snap.ToNode(m);
+        if (string.IsNullOrEmpty(pseudo))
+        {
+            return styles.GetStyle(node);
+        }
+
+        return ParsePseudo(pseudo) is { } kind ? styles.GetPseudoStyle(node, kind) : null;
+    }
+
+    private static readonly HashSet<string> s_layoutDependent = new(StringComparer.Ordinal)
+    {
+        "width", "height", "margin-top", "margin-right", "margin-bottom", "margin-left", "padding-top", "padding-right", "padding-bottom",
+        "padding-left", "top", "right", "bottom", "left", "block-size", "inline-size", "inset-block-start", "inset-block-end",
+        "inset-inline-start", "inset-inline-end", "margin-block-start", "margin-block-end", "margin-inline-start", "margin-inline-end",
+        "padding-block-start", "padding-block-end", "padding-inline-start", "padding-inline-end", "transform-origin", "perspective-origin",
+    };
+
+    /// <summary>The resolved value of a property (CSSOM §9): from the layout seam for layout-dependent properties, else the computed value; shorthands are rebuilt from their longhands.</summary>
+    public string ResolvedValue(Element element, string? pseudo, string name, ComputedStyle style)
+    {
+        if (name.StartsWith("--", StringComparison.Ordinal))
+        {
+            return style.TryGetCustomProperty(name, out string v) ? v : string.Empty;
+        }
+
+        if (!PropertyTable.TryGet(name, out PropertyInfo? info))
+        {
+            return string.Empty;
+        }
+
+        info = PropertyTable.ResolveAlias(info);
+        if (info.Name is "border" or "border-top" or "border-right" or "border-bottom" or "border-left")
+        {
+            // Width, style and colour of one side, or of all four when they agree; empty when the sides differ (CSSOM §6.7.2 shorthand serialization).
+            string[] sides = info.Name == "border" ? ["top", "right", "bottom", "left"] : [info.Name[7..]];
+            string? joined = null;
+            foreach (string side in sides)
+            {
+                string one = ResolvedValue(element, pseudo, "border-" + side + "-width", style) + " " + ResolvedValue(element, pseudo, "border-" + side + "-style", style)
+                    + " " + ResolvedValue(element, pseudo, "border-" + side + "-color", style);
+                if (joined is not null && joined != one)
+                {
+                    return string.Empty;
+                }
+
+                joined = one;
+            }
+
+            return joined ?? string.Empty;
+        }
+
+        if (info.IsShorthand)
+        {
+            var block = new DeclarationBlock();
+            foreach (string longhand in info.Longhands)
+            {
+                block.Put(new Declaration(longhand, ResolvedValue(element, pseudo, longhand, style), false));
+            }
+
+            return block.GetValue(info.Name);
+        }
+
+        if (s_layoutDependent.Contains(info.Name) && _host.Seams.ResolvedStyles?.GetResolvedValue(element, pseudo, info.Name) is { } used)
+        {
+            return used;
+        }
+
+        string computed = style.GetComputedValue(info.Name);
+        if (info.Name is "border-top-width" or "border-right-width" or "border-bottom-width" or "border-left-width")
+        {
+            // CSS Backgrounds 3 §4.1: a border with style none or hidden has a computed width of 0; keyword widths are thin 1px, medium 3px, thick 5px.
+            string side = info.Name[..^6] + "style";
+            string borderStyle = style.GetComputedValue(side).Trim();
+            if (borderStyle.Length == 0)
+            {
+                borderStyle = "none";
+            }
+
+            computed = borderStyle is "none" or "hidden" ? "0px" : computed switch { "thin" => "1px", "medium" => "3px", "thick" => "5px", _ => computed };
+        }
+        if (CssStrings.IsLengthProperty(info.Name))
+        {
+            double root = 16;
+            if (_snapshot is not null && !_snapshot.Document.DocumentElement.IsNull && _styles is not null)
+            {
+                root = _styles.GetStyle(_snapshot.Document.DocumentElement).FontSizePx;
+            }
+
+            MediaFeatures f = Features;
+            computed = CssStrings.Normalize(CssStrings.ResolveLengths(computed, style.FontSizePx, root, f.Width, f.Height), zeroToPx: true);
+        }
+
+        if (computed.Equals("currentcolor", StringComparison.OrdinalIgnoreCase) && info.Name != "color")
+        {
+            // CSS Color 4 §9.2: currentcolor computes to itself but resolves, for getComputedStyle, to the used colour.
+            return ResolvedValue(element, pseudo, "color", style);
+        }
+
+        return SystemColor(computed);
+    }
+
+    // Workaround: OneHtml computes the initial `color` as the keyword canvastext; browsers resolve system colours to rgb() (light scheme).
+    private static string SystemColor(string value) => value switch
+    {
+        "canvastext" or "buttontext" or "fieldtext" => "rgb(0, 0, 0)",
+        "canvas" or "field" => "rgb(255, 255, 255)",
+        "linktext" => "rgb(0, 0, 238)",
+        "visitedtext" => "rgb(85, 26, 139)",
+        "activetext" => "rgb(255, 0, 0)",
+        "buttonface" => "rgb(239, 239, 239)",
+        _ => value,
+    };
+
+    // ---- media queries ----
+
+    private void OnMediaChanged()
+    {
+        // The next rendering update evaluates the lists; computed styles pick the new features up on their next read.
+        _host.Loop?.NoteWork();
+    }
+
+    /// <summary><c>matchMedia</c> (CSSOM View §4.2): a list whose state is tracked until the document goes away.</summary>
+    public MediaQueryList MatchMedia(string query)
+    {
+        var list = MediaQueryList.Create(this, query);
+        _lists.Add(new WeakReference<MediaQueryList>(list));
+        if (!_mediaStepRegistered && _host.Loop is { } loop)
+        {
+            _mediaStepRegistered = true;
+            loop.AddRenderingStep(new MediaStep(this));
+        }
+
+        return list;
+    }
+
+    /// <summary>HTML "evaluate media queries and report changes": fires <c>change</c> at each list whose result differs from the last one reported.</summary>
+    public void EvaluateMediaQueries()
+    {
+        var changed = new List<MediaQueryList>();
+        for (int i = _lists.Count - 1; i >= 0; i--)
+        {
+            if (!_lists[i].TryGetTarget(out MediaQueryList? l))
+            {
+                _lists.RemoveAt(i);
+            }
+        }
+
+        foreach (WeakReference<MediaQueryList> w in _lists)
+        {
+            if (w.TryGetTarget(out MediaQueryList? l) && l.Update())
+            {
+                changed.Add(l);
+            }
+        }
+
+        foreach (MediaQueryList l in changed)
+        {
+            l.FireChange();
+        }
+    }
+
+    private sealed class MediaStep(StyleHost owner) : IRenderingStep
+    {
+        public RenderingStepKind Kind => RenderingStepKind.MediaQueries;
+
+        public void Run(double timestamp) => owner.EvaluateMediaQueries();
+    }
+}

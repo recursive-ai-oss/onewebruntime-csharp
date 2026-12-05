@@ -29,6 +29,12 @@ public sealed class WebHost
     /// <summary>How permissions are asked. Default <see cref="DenyPermissions"/>.</summary>
     public IPermissionPrompt Permissions { get; init; } = DenyPermissions.Instance;
 
+    /// <summary>The display and preference values media queries are evaluated against. Default: a new <see cref="MediaEnvironment"/> with the default values; the host changes its <see cref="MediaEnvironment.Features"/> when the window or the user's settings change.</summary>
+    public MediaEnvironment Media { get; init; } = new MediaEnvironment();
+
+    /// <summary>Answers the layout-dependent half of <c>getComputedStyle</c>. Default: none, so computed values are returned for them.</summary>
+    public IResolvedStyleProvider? ResolvedStyles { get; init; }
+
     /// <summary>
     /// Makes the layout provider of each document, which answers the layout queries (<c>getBoundingClientRect</c>, <c>offsetWidth</c>, <c>elementFromPoint</c>, scrolling) and
     /// feeds the resize and intersection observers. Default none: documents answer as documents that are not rendered (everything zero).
