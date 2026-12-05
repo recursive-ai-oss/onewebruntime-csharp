@@ -17,16 +17,16 @@
       <sl-textarea id="sl-notes" name="notes" label="Notes" rows="2" on:sl-change="OnChange"></sl-textarea>
       <sl-range id="sl-volume" name="volume" label="Volume" min="0" max="10" value="3" on:sl-change="OnChange"></sl-range>
       <sl-button id="sl-submit" type="{SlSubmit}" variant="{SlPrimary}">Save</sl-button>
-      <sl-button id="sl-open-dialog" type="{SlPlain}">Dialog</sl-button>
-      <sl-button id="sl-open-drawer" type="{SlPlain}">Drawer</sl-button>
+      <sl-button id="sl-open-dialog" type="{SlPlain}" on:click="OpenDialog">Dialog</sl-button>
+      <sl-button id="sl-open-drawer" type="{SlPlain}" on:click="OpenDrawer">Drawer</sl-button>
     </form>
     <sl-dialog ref="{Dialog}" id="sl-dialog" label="Confirm" on:sl-after-show="OnAfterShow" on:sl-after-hide="OnAfterHide">
       Save these settings?
-      <sl-button id="sl-dialog-ok" slot="footer" variant="{SlPrimary}">OK</sl-button>
+      <sl-button id="sl-dialog-ok" on:click="CloseDialog" slot="footer" variant="{SlPrimary}">OK</sl-button>
     </sl-dialog>
     <sl-drawer ref="{Drawer}" id="sl-drawer" label="Details" on:sl-after-hide="OnAfterHide">
       Drawer body
-      <sl-button id="sl-drawer-close" slot="footer">Close</sl-button>
+      <sl-button id="sl-drawer-close" on:click="CloseDrawer" slot="footer">Close</sl-button>
     </sl-drawer>
     <sl-dropdown id="sl-dropdown">
       <sl-button id="sl-menu-trigger" slot="trigger" caret>Menu</sl-button>

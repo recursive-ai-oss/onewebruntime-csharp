@@ -121,6 +121,11 @@ public partial class Document
     /// </summary>
     public bool ProcessCloseRequest()
     {
+        // A page's close watchers are asked before the built-in dialogs and popovers: a watcher is created when the page opens its own surface.
+        if (ProcessCloseWatchers())
+        {
+            return true;
+        }
         HTMLDialogElement? dialog = null;
         foreach (var d in OpenDialogs)
         {

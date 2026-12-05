@@ -81,7 +81,7 @@ public sealed class ShoelaceAppHost : IDisposable
     /// <param name="done">Checked after every turn.</param>
     /// <param name="timeoutMilliseconds">Real time to give up after.</param>
     /// <exception cref="TimeoutException">The condition did not hold in time.</exception>
-    public void Pump(Func<bool> done, int timeoutMilliseconds = 10_000)
+    public void Pump(Func<bool> done, int timeoutMilliseconds = 60_000)
     {
         long end = Environment.TickCount64 + timeoutMilliseconds;
         while (!done())

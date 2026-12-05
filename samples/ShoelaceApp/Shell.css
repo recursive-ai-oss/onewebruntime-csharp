@@ -3,3 +3,6 @@
 section { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
 form { display: flex; flex-direction: column; gap: 8px; width: 360px; }
 .status { margin-top: 10px; color: #52525b; }
+/* Controls that are a label and a box take their own width, so a click at the middle of the element lands on the control. */
+sl-checkbox, sl-switch, sl-button, wa-checkbox, wa-switch, wa-button { align-self: flex-start; }
+sl-tab-group, wa-tab-group, sl-details, wa-details, sl-alert, wa-callout { width: 420px; }

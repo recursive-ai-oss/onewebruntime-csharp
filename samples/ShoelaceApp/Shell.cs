@@ -60,6 +60,14 @@ public partial class Shell
     /// <summary>What C# handlers saw, in order: one line per event.</summary>
     public List<string> Log { get; } = [];
 
+    private void OpenDialog() => _ = Dialog.Proxy.Show();
+
+    private void CloseDialog() => _ = Dialog.Proxy.Hide();
+
+    private void OpenDrawer() => _ = Drawer.Proxy.Show();
+
+    private void CloseDrawer() => _ = Drawer.Proxy.Hide();
+
     private void OnChange(CustomEvent e) => Log.Add("sl-change " + ((Element)e.Target!).Id);
 
     private void OnAfterShow(CustomEvent e) => Log.Add("sl-after-show " + ((Element)e.Target!).Id);
