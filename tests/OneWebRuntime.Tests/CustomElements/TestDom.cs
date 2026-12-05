@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Runtime.CompilerServices;
 using RecursiveAI.OneHtml;
 using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneWebRuntime.Dom;
@@ -10,156 +9,60 @@ using RecursiveAI.OneWebRuntime.Html;
 
 namespace RecursiveAI.OneWebRuntime.Tests;
 
-/// <summary>An element object of a node nothing customized.</summary>
-internal sealed class PlainElement : HTMLElement
-{
-    public PlainElement()
-    {
-    }
-}
-
-/// <summary>A <c>form</c> element object.</summary>
-internal sealed class TestForm : HTMLFormElement
-{
-    public TestForm()
-    {
-    }
-}
-
-/// <summary>A shadow root object.</summary>
-internal sealed class TestShadowRoot : ShadowRoot
-{
-    public TestShadowRoot()
-    {
-    }
-}
-
-/// <summary>A static node list.</summary>
-internal sealed class TestNodeList : NodeList
-{
-    public TestNodeList(IReadOnlyList<MutableNode> nodes) => Nodes = nodes;
-
-    public IReadOnlyList<MutableNode> Nodes { get; }
-}
-
-/// <summary>A microtask queue that runs on demand.</summary>
-internal sealed class TestMicrotasks : IMicrotasks
-{
-    private readonly Queue<Action> _queue = new();
-
-    public bool IsEmpty => _queue.Count == 0;
-
-    public bool IsPerformingCheckpoint { get; private set; }
-
-    public int Count => _queue.Count;
-
-    public void Enqueue(Action steps) => _queue.Enqueue(steps);
-
-    public void PerformCheckpoint()
-    {
-        if (IsPerformingCheckpoint)
-        {
-            return;
-        }
-
-        IsPerformingCheckpoint = true;
-        try
-        {
-            while (_queue.Count > 0)
-            {
-                _queue.Dequeue()();
-            }
-        }
-        finally
-        {
-            IsPerformingCheckpoint = false;
-        }
-    }
-}
-
 /// <summary>
-/// The DOM behaviour custom elements need, reduced to what the tests exercise: one object per element node, a shared event log, and
-/// nothing else of the DOM.
+/// A real document for custom element tests: the DOM behaviour over a mutable tree, joined to the real event loop on a manual host
+/// context. Nothing is stubbed; <see cref="Run"/> lets the loop take its turns.
 /// </summary>
-internal sealed class TestDom : IDomBridge
+internal sealed class TestDom : IDisposable
 {
-    private readonly Dictionary<ulong, HTMLElement> _objects = [];
-    private readonly ConditionalWeakTable<HTMLElement, object> _nodes = new();
+    private readonly DomHost _dom;
 
     public TestDom(string html)
     {
         Document = MutableDocument.Parse(html);
-        Microtasks = new TestMicrotasks();
+        Console = new RecordingConsole();
+        HostContext = new ManualSynchronizationContext();
+        Loop = new HtmlEventLoop(HostContext, Console);
         Reported = [];
-        Host = new CustomElementsHost(Document, this, Microtasks, new WebHost { Console = Console });
-        Host.ExceptionReporter = Reported.Add;
+        Loop.ExceptionObserver = r => Reported.Add(r.Exception ?? new InvalidOperationException(r.Message));
+        _dom = new DomHost(Document, new WebHost { Console = Console, SynchronizationContext = HostContext });
+        _dom.AttachLoop(Loop);
+        _dom.MakeCurrent();
+        Host = _dom.CustomElements!;
     }
 
     public MutableDocument Document { get; }
 
-    public TestMicrotasks Microtasks { get; }
+    public RecordingConsole Console { get; }
+
+    public ManualSynchronizationContext HostContext { get; }
+
+    public HtmlEventLoop Loop { get; }
 
     public CustomElementsHost Host { get; }
 
-    public RecordingConsole Console { get; } = new();
-
     public List<Exception> Reported { get; }
-
-    public List<string> Fired { get; } = [];
-
-    public bool CancelEvents { get; set; }
 
     public RecursiveAI.OneWebRuntime.Html.CustomElementRegistry Registry => Host.Registry;
 
+    /// <summary>The page's document object.</summary>
+    public RecursiveAI.OneWebRuntime.Dom.Document DocumentObject => (RecursiveAI.OneWebRuntime.Dom.Document)_dom.Wrap(Document.Root)!;
+
+    /// <summary>True while a microtask checkpoint request is waiting for the loop.</summary>
+    public bool HasPendingMicrotasks => !Loop.Microtasks.IsEmpty;
+
+    /// <summary>Lets the loop run until nothing is waiting: queued microtask checkpoints and tasks.</summary>
+    public void Run() => HostContext.RunUntilEmpty();
+
     public MutableNode Find(string id) => Document.Root.GetElementById(id);
 
-    public HTMLElement? TryGetElement(MutableNode node) => _objects.GetValueOrDefault(node.Key);
+    public HTMLElement? TryGetElement(MutableNode node) => ((IDomBridge)_dom).TryGetElement(node);
 
-    public HTMLElement GetElement(MutableNode node)
-    {
-        if (_objects.TryGetValue(node.Key, out var existing))
-        {
-            return existing;
-        }
+    public HTMLElement GetElement(MutableNode node) => ((IDomBridge)_dom).GetElement(node);
 
-        HTMLElement created = node.LocalName == "form" ? new TestForm() : new PlainElement();
-        created.CustomElementsHost = Host;
-        Bind(created, node);
-        return created;
-    }
+    public static MutableNode NodeOf(RecursiveAI.OneWebRuntime.Dom.Node node) => node.MNode;
 
-    public void Bind(HTMLElement element, MutableNode node)
-    {
-        _objects[node.Key] = element;
-        _nodes.AddOrUpdate(element, node);
-    }
-
-    public MutableNode NodeOf(RecursiveAI.OneWebRuntime.Dom.Node node) =>
-        node is HTMLElement e && _nodes.TryGetValue(e, out var n) ? (MutableNode)n : throw new InvalidOperationException("No node for " + node);
-
-    public RecursiveAI.OneWebRuntime.Dom.Node? Wrap(MutableNode node)
-    {
-        if (node.IsNull)
-        {
-            return null;
-        }
-
-        if (node.Kind == NodeKind.ShadowRoot)
-        {
-            var shadow = new TestShadowRoot();
-            return shadow;
-        }
-
-        return GetElement(node);
-    }
-
-    public NodeList CreateNodeList(IReadOnlyList<MutableNode> nodes) => new TestNodeList(nodes);
-
-    public bool FireEvent(RecursiveAI.OneWebRuntime.Dom.Node target, string type, bool bubbles, bool cancelable)
-    {
-        Fired.Add(type + "@" + NodeOf(target).GetAttribute("id"));
-        return !(CancelEvents && cancelable);
-    }
+    public void Dispose() => _dom.Dispose();
 
     /// <summary>Runs <paramref name="action"/> in the <c>[CEReactions]</c> bracket, as a generated binding would.</summary>
     public void Reactions(Action action)

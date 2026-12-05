@@ -89,7 +89,7 @@ internal static class CustomElementRegistryJs
             case 1:
             {
             var a0 = new Arg(realm, "CustomElementRegistry.Get", "Get(string name)", "name");
-            return CustomElementConstructorJs.ToJs(realm, target.Get(Conv.DomString(a0, args[0])));
+            return (target.Get(Conv.DomString(a0, args[0])) is { } x1 ? CustomElementConstructorJs.ToJs(realm, x1) : JsValue.Undefined);
             }
             default:
                 throw Binder.TooFew("CustomElementRegistry.Get", "Get(string name)", 1, n);
@@ -107,7 +107,7 @@ internal static class CustomElementRegistryJs
             case 1:
             {
             var a0 = new Arg(realm, "CustomElementRegistry.GetName", "GetName(CustomElementConstructor constructor)", "constructor");
-            return (target.GetName(CustomElementConstructorJs.FromJs(a0, args[0], false)!) is { } x1 ? Out.Str(x1) : JsValue.Null);
+            return (target.GetName(CustomElementConstructorJs.FromJs(a0, args[0], false)!) is { } x2 ? Out.Str(x2) : JsValue.Null);
             }
             default:
                 throw Binder.TooFew("CustomElementRegistry.GetName", "GetName(CustomElementConstructor constructor)", 1, n);

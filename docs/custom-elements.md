@@ -49,7 +49,7 @@ The generated bindings wire three things:
 
 ## The DOM bridge
 
-`IDomBridge` is what custom elements need from the document's DOM behaviour: the object of a node (`TryGetElement`, `GetElement`), binding a freshly constructed C# object to its node (`Bind`), `NodeOf`, `Wrap`, a static `NodeList`, and firing an event. The DOM host implements it. When a C# class is constructed the registry makes the `HTMLElement` base class constructor offer its object to the pending construction (`ElementConstruction`), so the object is bound before the class's own constructor body runs.
+`IDomBridge` is what custom elements need from the document's DOM behaviour: the object of a node (`TryGetElement`, `GetElement`), binding a freshly constructed C# object to its node (`Bind`), `NodeOf`, `Wrap`, a static `NodeList`, and firing an event. `DomHost` implements it. A script environment creates its `DomHost` and joins it to its event loop (`AttachLoop`); the host's `CustomElements` (null for a document with no loop, which has no registry) is then created on first use, drains the backup element queue through the loop's microtask queue and reports exceptions through the loop. `Window.CustomElements` and `Element.CustomElementRegistry` return its registry. When a C# class is constructed the registry makes the `HTMLElement` base class constructor offer its object to the pending construction (`ElementConstruction`), so the object is bound before the class's own constructor body runs.
 
 ## ElementInternals
 

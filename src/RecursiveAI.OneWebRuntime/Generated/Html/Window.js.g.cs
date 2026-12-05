@@ -50,7 +50,7 @@ internal static class WindowJs
         Binder.Attribute(realm, iface, "navigator", self => Out.Platform(realm, ((Window)self.Target).Navigator), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "clientInformation", self => Out.Platform(realm, ((Window)self.Target).ClientInformation), null, JsExtendedAttributes.Replaceable);
         Binder.Attribute(realm, iface, "originAgentCluster", self => Out.Bool(((Window)self.Target).OriginAgentCluster), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "event", self => Out.Platform(realm, ((Window)self.Target).Event), null, JsExtendedAttributes.Replaceable);
+        Binder.Attribute(realm, iface, "event", self => (((Window)self.Target).Event is { } x4 ? Out.Platform(realm, x4) : JsValue.Undefined), null, JsExtendedAttributes.Replaceable);
         Binder.Attribute(realm, iface, "external", self => Out.Platform(realm, ((Window)self.Target).External), null, JsExtendedAttributes.Replaceable);
         Binder.Attribute(realm, iface, "onabort", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "abort"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "abort", value));
         Binder.Attribute(realm, iface, "onauxclick", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "auxclick"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "auxclick", value));
@@ -272,25 +272,25 @@ internal static class WindowJs
         {
             case 0:
             {
-            return (target.Open() is { } x4 ? Out.Platform(realm, x4) : JsValue.Null);
+            return (target.Open() is { } x5 ? Out.Platform(realm, x5) : JsValue.Null);
             }
             case 1:
             {
             var a0 = new Arg(realm, "Window.Open", "Open(string url, string target, string features)", "url");
-            return (target.Open((args[0].IsUndefined ? "" : Conv.UsvString(a0, args[0]))) is { } x5 ? Out.Platform(realm, x5) : JsValue.Null);
+            return (target.Open((args[0].IsUndefined ? "" : Conv.UsvString(a0, args[0]))) is { } x6 ? Out.Platform(realm, x6) : JsValue.Null);
             }
             case 2:
             {
             var a0 = new Arg(realm, "Window.Open", "Open(string url, string target, string features)", "url");
             var a1 = new Arg(realm, "Window.Open", "Open(string url, string target, string features)", "target");
-            return (target.Open((args[0].IsUndefined ? "" : Conv.UsvString(a0, args[0])), (args[1].IsUndefined ? "_blank" : Conv.DomString(a1, args[1]))) is { } x6 ? Out.Platform(realm, x6) : JsValue.Null);
+            return (target.Open((args[0].IsUndefined ? "" : Conv.UsvString(a0, args[0])), (args[1].IsUndefined ? "_blank" : Conv.DomString(a1, args[1]))) is { } x7 ? Out.Platform(realm, x7) : JsValue.Null);
             }
             case 3:
             {
             var a0 = new Arg(realm, "Window.Open", "Open(string url, string target, string features)", "url");
             var a1 = new Arg(realm, "Window.Open", "Open(string url, string target, string features)", "target");
             var a2 = new Arg(realm, "Window.Open", "Open(string url, string target, string features)", "features");
-            return (target.Open((args[0].IsUndefined ? "" : Conv.UsvString(a0, args[0])), (args[1].IsUndefined ? "_blank" : Conv.DomString(a1, args[1])), (args[2].IsUndefined ? "" : Conv.NullToEmptyString(a2, args[2]))) is { } x7 ? Out.Platform(realm, x7) : JsValue.Null);
+            return (target.Open((args[0].IsUndefined ? "" : Conv.UsvString(a0, args[0])), (args[1].IsUndefined ? "_blank" : Conv.DomString(a1, args[1])), (args[2].IsUndefined ? "" : Conv.NullToEmptyString(a2, args[2]))) is { } x8 ? Out.Platform(realm, x8) : JsValue.Null);
             }
             default:
                 throw Binder.TooFew("Window.Open", "Open(string url, string target, string features)", 0, n);
@@ -350,18 +350,18 @@ internal static class WindowJs
         {
             case 0:
             {
-            return (target.Prompt() is { } x8 ? Out.Str(x8) : JsValue.Null);
+            return (target.Prompt() is { } x9 ? Out.Str(x9) : JsValue.Null);
             }
             case 1:
             {
             var a0 = new Arg(realm, "Window.Prompt", "Prompt(string message, string @default)", "message");
-            return (target.Prompt((args[0].IsUndefined ? "" : Conv.DomString(a0, args[0]))) is { } x9 ? Out.Str(x9) : JsValue.Null);
+            return (target.Prompt((args[0].IsUndefined ? "" : Conv.DomString(a0, args[0]))) is { } x10 ? Out.Str(x10) : JsValue.Null);
             }
             case 2:
             {
             var a0 = new Arg(realm, "Window.Prompt", "Prompt(string message, string @default)", "message");
             var a1 = new Arg(realm, "Window.Prompt", "Prompt(string message, string @default)", "default");
-            return (target.Prompt((args[0].IsUndefined ? "" : Conv.DomString(a0, args[0])), (args[1].IsUndefined ? "" : Conv.DomString(a1, args[1]))) is { } x10 ? Out.Str(x10) : JsValue.Null);
+            return (target.Prompt((args[0].IsUndefined ? "" : Conv.DomString(a0, args[0])), (args[1].IsUndefined ? "" : Conv.DomString(a1, args[1]))) is { } x11 ? Out.Str(x11) : JsValue.Null);
             }
             default:
                 throw Binder.TooFew("Window.Prompt", "Prompt(string message, string @default)", 0, n);

@@ -623,6 +623,28 @@ internal sealed class RangeImpl : Range
 
     /// <summary><c>insertNode(node)</c>.</summary>
     /// <exception cref="WebDomException"><c>HierarchyRequestError</c> when the start container cannot take children.</exception>
+    private static void EnsureInsertable(MutableNode parent, Node node)
+    {
+        var parentKind = parent.Kind;
+        if (parentKind is not (NodeKind.Document or NodeKind.DocumentFragment or NodeKind.ShadowRoot or NodeKind.Element))
+        {
+            throw new WebDomException("The insertion point cannot have children.", "HierarchyRequestError");
+        }
+        for (var p = parent; !p.IsNull; p = p.Parent)
+        {
+            if (p == node.MNode)
+            {
+                throw new WebDomException("The node contains the insertion point.", "HierarchyRequestError");
+            }
+        }
+        var kind = node.MKind;
+        if (kind is NodeKind.Document or NodeKind.ShadowRoot
+            || (kind == NodeKind.Text && parentKind == NodeKind.Document))
+        {
+            throw new WebDomException("The node cannot be inserted here.", "HierarchyRequestError");
+        }
+    }
+
     public override void InsertNode(Node node)
     {
         ArgumentNullException.ThrowIfNull(node);
@@ -647,6 +669,9 @@ internal sealed class RangeImpl : Range
             }
         }
         var parent = reference.IsNull ? sn.MNode : reference.Parent;
+        // DOM §5.5 insertNode step 4: the insertion is validated before the start text node is split, so a failure leaves the tree alone.
+        // The checks here are the ones a split could make observable; the full pre-insert rules still run when the node goes in.
+        EnsureInsertable(parent, node);
         if (sn.MKind == NodeKind.Text)
         {
             reference = sn.SplitTextCore(_startOffset).MNode;

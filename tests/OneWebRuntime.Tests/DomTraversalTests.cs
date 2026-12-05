@@ -175,6 +175,17 @@ public sealed class DomRangeTests
     }
 
     [Fact]
+    public void A_failed_insert_node_leaves_the_start_text_unsplit()
+    {
+        var (_, a, t0, _, _, r) = Setup();
+        r.SetStart(t0, 3);
+        r.Collapse(true);
+        Assert.Equal("HierarchyRequestError", new Action(() => r.InsertNode(a)).Name());
+        Assert.Equal(3u, a.ChildNodes.Length);
+        Assert.Equal("Hello ", ((Text)a.FirstChild!).Data);
+    }
+
+    [Fact]
     public void Insert_and_surround()
     {
         var (doc, a, t0, _, _, r) = Setup();

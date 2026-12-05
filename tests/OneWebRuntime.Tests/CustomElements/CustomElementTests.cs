@@ -24,7 +24,7 @@ internal sealed class Probe : CustomElement
     public Probe()
     {
         _name = "p" + (++s_next);
-        var node = Dom!.NodeOf(this);
+        var node = TestDom.NodeOf(this);
         Log!.Add($"{_name}:ctor attrs={node.Attributes.Count} children={(node.FirstChild.IsNull ? 0 : 1)}");
     }
 
@@ -172,13 +172,13 @@ public sealed class CustomElementTests
         Probe.Take();
         dom.Find("r").AppendChild(e);
         Assert.Empty(Probe.Take());
-        Assert.Equal(1, dom.Microtasks.Count);
-        dom.Microtasks.PerformCheckpoint();
+        Assert.True(dom.HasPendingMicrotasks);
+        dom.Run();
         Assert.Equal(["p1:connected"], Probe.Take());
         // The flag is lowered again: a later change asks for a new microtask.
         e.Remove();
-        Assert.Equal(1, dom.Microtasks.Count);
-        dom.Microtasks.PerformCheckpoint();
+        Assert.True(dom.HasPendingMicrotasks);
+        dom.Run();
         Assert.Equal(["p1:disconnected"], Probe.Take());
     }
 
@@ -202,7 +202,7 @@ public sealed class CustomElementTests
         dom.Reactions(() => dom.Registry.Define("x-p", () => new Probe()));
         Assert.Equal(CustomElementState.Failed, dom.Document.CustomElements.GetState(dom.Find("a")));
         Assert.Contains("already has an object", Assert.Single(dom.Reported).Message, StringComparison.Ordinal);
-        Assert.IsType<PlainElement>(plain);
+        Assert.Equal(typeof(HTMLElement), plain.GetType());
     }
 
     [Fact]
@@ -269,6 +269,8 @@ public sealed class CustomElementTests
         Assert.Equal(["field:ctor", "field:form=form"], Probe.Take());
         var field = Assert.IsType<Field>(dom.TryGetElement(dom.Find("a")));
         var internals = field.Internals;
+        var fired = new List<string>();
+        dom.DocumentObject.On("invalid", e => fired.Add(e.Type + "@" + ((RecursiveAI.OneWebRuntime.Dom.Element)e.Target!).Id), new AddEventListenerOptions { Capture = true });
 
         Assert.True(internals.WillValidate);
         Assert.True(internals.Validity.Valid);
@@ -284,7 +286,7 @@ public sealed class CustomElementTests
         Assert.False(internals.Validity.Valid);
         Assert.Equal("required", internals.ValidationMessage);
         Assert.False(internals.CheckValidity());
-        Assert.Equal(["invalid@a"], dom.Fired);
+        Assert.Equal(["invalid@a"], fired);
         internals.SetValidity(null, null, null);
         Assert.True(internals.CheckValidity());
         // A flag with an empty message is a TypeError, which the platform boundary maps to ArgumentException.
@@ -342,8 +344,9 @@ public sealed class CustomElementTests
         var dom = NewDom("<label id=l1 for=a>one</label><label id=l2><x-f id=a></x-f></label><label id=l3 for=other></label><x-f id=other></x-f>");
         dom.Reactions(() => dom.Registry.Define("x-f", () => new Field(), new CustomElementOptions { FormAssociated = true }));
         var field = Assert.IsType<Field>(dom.TryGetElement(dom.Find("a")));
-        var list = Assert.IsType<TestNodeList>(field.Internals.Labels);
-        Assert.Equal(["l1", "l2"], list.Nodes.Select(n => n.GetAttribute("id")));
+        var list = field.Internals.Labels;
+        Assert.Equal(2u, list.Length);
+        Assert.Equal(["l1", "l2"], Enumerable.Range(0, (int)list.Length).Select(i => ((RecursiveAI.OneWebRuntime.Dom.Element)list[(uint)i]!).Id));
     }
 
     [Fact]
