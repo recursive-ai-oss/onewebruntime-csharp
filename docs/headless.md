@@ -88,17 +88,61 @@ adds animations and the font-set step. One commit to the document happens per ta
 `Ready` completes after the first rendering update that follows `load` and `Check` is false before that and true after. This is a
 stand-in until the renderer's per-page font status exists. Exposing it to script as `document.fonts` waits on the script bindings.
 
-## Completion and the testharness hook
+## Completion, testharness.js and reftests
 
-- **Idle / reftest-wait:** `RunUntilIdle`, `RunUntilReftestReady`.
-- **testharness.js:** the runner (`oracle wpt run --engine owr`) serves `testharness.js` unmodified from the checkout and, in place of
-  `testharnessreport.js`, a short script that registers `add_completion_callback` and stores the harness status and every subtest
-  (name, status, message) in `globalThis.__owrWpt`. The page runs on virtual time until that global is set (`IVirtualTimePage.RunUntilGlobal`):
-  the harness's own timeout (10 s, 60 s for `timeout=long`, scaled by `timeout_multiplier`) is a timer on the manual clock, so a test that
-  hangs times out in no real time. A page that goes idle without reporting is `TIMEOUT` with the reason.
-- **testdriver.js:** the host supplies the action implementation. `BeforeScripts`/`InitScripts` is where an adapter defines
-  `test_driver`'s transport; the default mapping for click, pointer and key actions is `HeadlessPage.View` (`HandlePointer`, `HandleKey`).
-  Not wired yet.
+- **Idle / reftest-wait:** `RunUntilIdle`; `RunUntilReftestReady` runs until the root element has no `reftest-wait` class and
+  `document.fonts.ready` has completed, then one more rendering update, after which `Capture()` is what a reftest compares. A page
+  without the class gets the font wait and the one update.
+- **testharness.js:** `TestHarnessRun` (below). **testdriver.js:** `ITestDriver` (below).
+
+### `TestHarnessRun`
+
+Runs an unmodified testharness.js file on the page's virtual clock and reports it through testharness.js's own callbacks.
+
+```csharp
+using TestHarnessRun run = TestHarnessRun.Load(
+    new Uri("https://test.example/dom/events/Event-dispatch.html"),
+    new HeadlessOptions { Resolver = files },                      // serves /resources/testharness.js etc. unmodified
+    new TestHarnessOptions { OnSubtestResult = s => Console.WriteLine($"{s.Status} {s.Name} {s.Message}") });
+HarnessResult result = run.Run();                                    // Ok | Error | Timeout | PreconditionFailed, plus every subtest
+```
+
+| Member | What |
+|---|---|
+| `TestHarnessRun.Load(url, headlessOptions, harnessOptions, ct)` | Makes the page with the harness wired in, runs it to `load`. |
+| `Run()` | Runs until the file completes or the virtual limit passes; returns `HarnessResult(Status, Message, Stack, Subtests)`. |
+| `Page`, `DefaultTimeoutMilliseconds`, `Dispose()` | The `HeadlessPage` (capture it, read its console), the limit used when none is set, release. |
+| `TestHarnessOptions.OnSubtestResult` | Called for each subtest as testharness.js completes it (`add_result_callback`), on the page's thread. |
+| `TestHarnessOptions.TimeoutMilliseconds` / `TimeoutMultiplier` | The virtual-time limit (default: the file's timeout, 10 s or 60 s for `<meta name=timeout content=long>`, times the multiplier, plus 5 s so the harness's own timeout fires first and reports its subtests). A file with `explicit_timeout` ends at this limit alone. |
+| `TestHarnessOptions.Driver` | The `ITestDriver`; default `PageTestDriver`. |
+| `TestHarnessOptions.RenderOutput` | Let testharness.js render its result table (default off: results go to the callbacks and the page needs no layout for them). |
+
+How it hooks in without touching the files: before any script runs, the global gets accessors for `add_result_callback`,
+`add_completion_callback` and `setup`; the first assignment of each (testharness.js exposing its API) registers the run's callbacks and,
+unless `RenderOutput`, calls `setup({output: false})` as a wptrunner report script does. `testharnessreport.js` is served as it is.
+The completion callback also reports subtests the harness never delivered through the result callback (not run, timed out), just
+before the file completes. A file that never reports ends as `Timeout` with the reason (idle, virtual limit or step budget) and what the
+page logged to the console and threw; subtests completed so far are listed. A callback of yours that throws is rethrown from `Run`.
+
+### `ITestDriver` (testdriver.js)
+
+Serve `/resources/testdriver-vendor.js` with the text of `TestDriverScript.Source`; testdriver.js and testdriver-actions.js stay
+unmodified. The vendor script marks `test_driver_internal.in_automation` and routes `click`, `send_keys`, `action_sequence`,
+`set_permission` and `test_driver.bless` to the run's driver; a call from another browsing context rejects.
+
+| Member | testdriver call |
+|---|---|
+| `ClickAsync(element, x, y)` | `test_driver.click` (viewport point after the page scrolled the element into view) |
+| `SendKeysAsync(element, keys)` | `test_driver.send_keys` |
+| `ActionSequenceAsync(sources)` | `test_driver.action_sequence` and `new test_driver.Actions()...send()`: sources of `none`, `key`, `pointer`, `wheel`, one action per tick |
+| `SetPermissionAsync(name, state)` | `test_driver.set_permission` |
+| `BlessAsync(intent)` | `test_driver.bless` (default: completes at once; there is no user-activation model to set) |
+
+Every member has a default that throws `NotSupportedException`, which the page sees as a rejected promise, so a driver implements
+what it supports. `PageTestDriver` implements click, keys and action sequences over `HeadlessPage.Input`: each tick's actions run as one
+user-interaction task, a tick with a duration waits that long on the manual clock, a pointer move jumps (no intermediate moves),
+buttons and keys still down are released at the end, and `pen`/`touch` pointer sources reject. Arguments from the page are parsed
+with limits (64 sources, 20 000 actions, JSON depth 32).
 
 ## Result format and runner
 
@@ -112,6 +156,20 @@ waits for `reftest-wait`) or through Chrome for Testing; `oracle pixeldiff` comp
 
 ## Wiring a runner from another repository
 
-Implement `IResourceResolver` over your checkout, load with `HeadlessPage.Load`, run `RunUntilReftestReady()` (reftests) or run until
-your completion global is set with `RunUntil`, and read results with `RunOnLoop` over `Script.Realm.Js`. Pass `Fonts`, `Width`,
-`Height` and `DevicePixelRatio` per test; use a fresh page per test.
+Implement `IResourceResolver` over your checkout, serving the WPT `resources/` files as they are and `TestDriverScript.Source` at
+`/resources/testdriver-vendor.js`. For a testharness.js file call `TestHarnessRun.Load(...).Run()` on a fresh page; for a reftest
+load a `HeadlessPage`, call `RunUntilReftestReady()` and `Capture()`. Pass `Width`, `Height` and `DevicePixelRatio` per test. A minimal runner:
+
+```csharp
+sealed class Checkout(string root) : IResourceResolver { /* map request.Url.AbsolutePath under root; 404 otherwise */ }
+
+foreach (string test in tests)                                           // e.g. "/dom/events/Event-constructors.html"
+{
+    using TestHarnessRun run = TestHarnessRun.Load(new Uri("https://web-platform.test" + test),
+        new HeadlessOptions { Resolver = new Checkout(wpt), Width = 800, Height = 600 });
+    HarnessResult r = run.Run();
+    Console.WriteLine($"{r.Status} {test} ({r.Subtests.Count(s => s.Status == SubtestStatus.Pass)}/{r.Subtests.Count})");
+}
+```
+
+The repository's own runner (`oracle wpt run --engine owr`) is this code: `tools/Oracle` calls `TestHarnessRun` for every file.

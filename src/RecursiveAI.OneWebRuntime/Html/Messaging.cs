@@ -96,8 +96,12 @@ internal sealed class MessagingHub
         }
 
         ports = list;
-        return StructuredClone.Deserialize(message.Value, new PortCloneHost(this, null, created));
+        return StructuredClone.Deserialize(message.Value, new PortCloneHost(this, null, created), created);
     }
+
+    /// <summary><c>structuredClone(value, { transfer })</c> (HTML §2.7.4 "structuredClone"): serializes with transfer and deserializes in this environment.</summary>
+    /// <exception cref="DomException"><c>DataCloneError</c> when the value or the transfer list cannot be cloned.</exception>
+    internal object? Clone(object? value, IReadOnlyList<object>? transfer) => Deserialize(Serialize(value, transfer), out _);
 
     /// <summary>Adds a message to a port's queue and, when the queue is enabled, schedules its delivery (§9.5.3 "add a task to the port message queue").</summary>
     internal static void Enqueue(PortState target, SerializedMessage message)
@@ -160,7 +164,7 @@ internal sealed class MessagingHub
     {
         private readonly HashSet<object>? _transfer = transfer is null ? null : new HashSet<object>(transfer, ReferenceEqualityComparer.Instance);
 
-        public bool IsTransferable(object value) => value is MessagePort;
+        public bool IsTransferable(object value) => value is MessagePort || hub.Context.ForeignCloneHost?.IsTransferable(value) == true;
 
         public SerializedValue? Serialize(object value, StructuredSerializer serializer)
         {
@@ -177,7 +181,9 @@ internal sealed class MessagingHub
             return hub.Context.ForeignCloneHost?.Serialize(value, serializer);
         }
 
-        public object? Deserialize(SerializedForeign value, StructuredDeserializer deserializer)
+        public object? Deserialize(SerializedForeign value, StructuredDeserializer deserializer) => Deserialize(value, deserializer, created);
+
+        public object? Deserialize(SerializedForeign value, StructuredDeserializer deserializer, IReadOnlyDictionary<PortState, MessagePort>? ports)
         {
             if (value.Payload is TransferredPort tp)
             {
@@ -186,7 +192,7 @@ internal sealed class MessagingHub
                     : throw StructuredSerializer.Error("A transferred MessagePort has no receiver");
             }
 
-            return hub.Context.ForeignCloneHost?.Deserialize(value, deserializer);
+            return hub.Context.ForeignCloneHost?.Deserialize(value, deserializer, ports);
         }
     }
 }

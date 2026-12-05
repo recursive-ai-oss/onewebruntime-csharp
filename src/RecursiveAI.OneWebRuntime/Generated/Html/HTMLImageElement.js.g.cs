@@ -52,7 +52,7 @@ internal static class HTMLImageElementJs
         Binder.Attribute(realm, iface, "longDesc", self => Out.Str(((HTMLImageElement)self.Target).LongDesc), (self, value) => ((HTMLImageElement)self.Target).LongDesc = Conv.UsvString(new Arg(realm, "HTMLImageElement.LongDesc", "LongDesc { set; }", "longDesc"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "border", self => Out.Str(((HTMLImageElement)self.Target).Border), (self, value) => ((HTMLImageElement)self.Target).Border = Conv.NullToEmptyString(new Arg(realm, "HTMLImageElement.Border", "Border { set; }", "border"), value), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "decode", 0, (self, args) => Op_decode(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, promise: true);
-        iface.LegacyFactoryFunction("Image", 0, (args, newTarget) => Factory(realm, iface, args, newTarget));
+        iface.LegacyFactoryFunction("Image", 0, (args, newTarget) => Binder.Construct(realm, iface, args, newTarget, Factory));
         return iface;
     }
 

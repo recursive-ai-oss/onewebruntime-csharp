@@ -42,7 +42,7 @@ internal static class MessagePortJs
             case 1:
             {
             var a0 = new Arg(realm, "MessagePort.PostMessage", "PostMessage(object? message, StructuredSerializeOptions? options)", "message");
-            target.PostMessage(Conv.Any(a0, args[0]));
+            target.PostMessage(Conv.AnyKeepUndefined(a0, args[0]));
             return JsValue.Undefined;
             }
             case 2:
@@ -53,14 +53,14 @@ internal static class MessagePortJs
                     {
             var a0 = new Arg(realm, "MessagePort.PostMessage", "PostMessage(object? message, System.Collections.Generic.IReadOnlyList<object> transfer)", "message");
             var a1 = new Arg(realm, "MessagePort.PostMessage", "PostMessage(object? message, System.Collections.Generic.IReadOnlyList<object> transfer)", "transfer");
-            target.PostMessage(Conv.Any(a0, args[0]), Conv.Sequence(a1, args[1], static (Arg ea, JsValue ev) => Conv.Object(ea, ev)));
+            target.PostMessage(Conv.AnyKeepUndefined(a0, args[0]), Conv.Sequence(a1, args[1], static (Arg ea, JsValue ev) => Conv.Object(ea, ev)));
             return JsValue.Undefined;
                     }
                     case 1:
                     {
             var a0 = new Arg(realm, "MessagePort.PostMessage", "PostMessage(object? message, StructuredSerializeOptions? options)", "message");
             var a1 = new Arg(realm, "MessagePort.PostMessage", "PostMessage(object? message, StructuredSerializeOptions? options)", "options");
-            target.PostMessage(Conv.Any(a0, args[0]), (args[1].IsUndefined ? default(StructuredSerializeOptions?) : StructuredSerializeOptionsJs.FromJs(a1, args[1])));
+            target.PostMessage(Conv.AnyKeepUndefined(a0, args[0]), (args[1].IsUndefined ? default(StructuredSerializeOptions?) : StructuredSerializeOptionsJs.FromJs(a1, args[1])));
             return JsValue.Undefined;
                     }
                     default:

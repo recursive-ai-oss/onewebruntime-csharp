@@ -58,6 +58,9 @@ internal sealed class WebContext
     /// <summary>The blob URL store (File API §8.3).</summary>
     internal BlobUrlStore BlobUrls { get; }
 
+    /// <summary>How IndexedDB reads and stores script values in this environment; null when it has no script (plain C# values).</summary>
+    internal IndexedDb.Engine.IIdbValueModel? IdbValueModel { get; set; }
+
     /// <summary>The serialized origin of a URL (HTML "ASCII serialization of an origin"): <c>scheme://host[:port]</c> or <c>null</c> for an opaque origin.</summary>
     internal static string OriginOf(Uri url)
     {

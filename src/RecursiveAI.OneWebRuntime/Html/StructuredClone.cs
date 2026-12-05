@@ -20,6 +20,9 @@ internal interface IForeignCloneHost
 
     /// <summary>True when <paramref name="value"/> may appear in a transfer list although it is not a buffer (a <c>MessagePort</c>). The host then serializes it through <see cref="Serialize"/>.</summary>
     bool IsTransferable(object value) => false;
+
+    /// <summary>Rebuilds a value the host serialized earlier, given the ports a message transferred (by their state) so the host can hand the receiving realm the objects the message event lists.</summary>
+    object? Deserialize(SerializedForeign value, StructuredDeserializer deserializer, IReadOnlyDictionary<PortState, MessagePort>? ports) => Deserialize(value, deserializer);
 }
 
 /// <summary>A serialized value (HTML §2.7 "serialized record"): immutable data that any realm or thread can turn back into a value.</summary>
@@ -48,6 +51,9 @@ internal sealed record SerializedFile(BlobBytes Bytes, string Type, string Name,
 internal sealed record SerializedFileList(List<SerializedFile> Files) : SerializedValue;
 
 internal sealed record SerializedForeign(object Payload) : SerializedValue;
+
+/// <summary>A [Serializable] platform object other than the file types: its tag and the bytes of <see cref="PlatformCloneState"/>.</summary>
+internal sealed record SerializedPlatform(string Tag, byte[] Payload) : SerializedValue;
 
 /// <summary>
 /// StructuredSerializeInternal (HTML §2.7.3) over C# values: <c>null</c>, booleans, numbers, strings, <see cref="BigInteger"/>,
@@ -88,6 +94,9 @@ internal sealed class StructuredSerializer
 
     internal static Exception Error(string message) => WebErrors.Dom(message, "DataCloneError");
 
+    /// <summary>The objects in the transfer list (byte arrays by their backing array), for a host that serializes script values and moves their buffers itself.</summary>
+    internal IReadOnlyCollection<object> TransferList => _transfer;
+
     private static byte[]? BackingArray(Memory<byte> m) =>
         System.Runtime.InteropServices.MemoryMarshal.TryGetArray((ReadOnlyMemory<byte>)m, out ArraySegment<byte> seg) ? seg.Array : null;
 
@@ -105,6 +114,7 @@ internal sealed class StructuredSerializer
             case bool:
             case string:
             case BigInteger:
+            case UndefinedValue:
                 return new SerializedPrimitive(value);
             case double or float or int or uint or long or ulong or short or ushort or byte or sbyte:
                 return new SerializedPrimitive(Convert.ToDouble(value, System.Globalization.CultureInfo.InvariantCulture));
@@ -207,6 +217,11 @@ internal sealed class StructuredSerializer
                 throw Error("A function could not be cloned");
         }
 
+        if (PlatformCloneState.Serialize(value) is { } platform)
+        {
+            return Remember(value, new SerializedPlatform(platform.Tag, platform.Payload));
+        }
+
         SerializedValue? foreign = _host?.Serialize(value, this);
         if (foreign is not null)
         {
@@ -229,7 +244,13 @@ internal sealed class StructuredDeserializer
     private readonly Dictionary<SerializedValue, object?> _memory = new(ReferenceEqualityComparer.Instance);
     private readonly IForeignCloneHost? _host;
 
-    internal StructuredDeserializer(IForeignCloneHost? host) => _host = host;
+    private readonly IReadOnlyDictionary<PortState, MessagePort>? _ports;
+
+    internal StructuredDeserializer(IForeignCloneHost? host, IReadOnlyDictionary<PortState, MessagePort>? ports = null)
+    {
+        _host = host;
+        _ports = ports;
+    }
 
     /// <summary>Deserializes one record.</summary>
     internal object? Deserialize(SerializedValue record)
@@ -327,8 +348,10 @@ internal sealed class StructuredDeserializer
                     return set;
                 }
 
+            case SerializedPlatform platform:
+                return Remember(record, PlatformCloneState.Deserialize(platform.Tag, platform.Payload) ?? throw StructuredSerializer.Error("The serialized " + platform.Tag + " is not known"));
             case SerializedForeign foreign:
-                return Remember(record, _host?.Deserialize(foreign, this) ?? throw StructuredSerializer.Error("The value cannot be cloned in this realm"));
+                return Remember(record, _host?.Deserialize(foreign, this, _ports) ?? throw StructuredSerializer.Error("The value cannot be cloned in this realm"));
         }
 
         throw StructuredSerializer.Error("Unknown serialized value");
@@ -359,7 +382,8 @@ internal static class StructuredClone
         new StructuredSerializer(host, transfer).Serialize(value);
 
     /// <summary>StructuredDeserialize.</summary>
-    internal static object? Deserialize(SerializedValue record, IForeignCloneHost? host = null) => new StructuredDeserializer(host).Deserialize(record);
+    internal static object? Deserialize(SerializedValue record, IForeignCloneHost? host = null, IReadOnlyDictionary<PortState, MessagePort>? ports = null) =>
+        new StructuredDeserializer(host, ports).Deserialize(record);
 
     /// <summary><c>structuredClone(value, { transfer })</c>.</summary>
     internal static object? Clone(object? value, IEnumerable<object>? transfer = null, IForeignCloneHost? host = null) =>
