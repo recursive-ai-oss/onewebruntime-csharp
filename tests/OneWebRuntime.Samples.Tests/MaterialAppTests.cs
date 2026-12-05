@@ -93,4 +93,14 @@ public sealed class MaterialAppTests
         Assert.True(Step(lines, "dialog open")["dialogOpen"]!.GetValue<bool>());
         Assert.False(Step(lines, "dialog closed by Escape")["dialogOpen"]!.GetValue<bool>());
     }
+
+    [Fact(Skip = "OneApp makes the window's page without HtmlPageOptions.StylesheetBytes, so link style sheets and the fonts they declare never reach the renderer (document.fonts is empty, Roboto 500 is not used).")]
+    public void The_roboto_faces_of_the_linked_style_sheets_are_in_document_fonts_and_the_title_uses_weight_500()
+    {
+        using var app = Start();
+        string Eval(string js) => app.Web.Script.Engine.ToDisplayString(app.Web.Script.Engine.Evaluate(js));
+        Assert.Equal("2", Eval("document.fonts.size"));
+        Assert.Equal("true", Eval("document.fonts.check('500 22px Roboto')"));
+        Assert.Equal("500", Eval("getComputedStyle(document.querySelector('.title')).fontWeight"));
+    }
 }
