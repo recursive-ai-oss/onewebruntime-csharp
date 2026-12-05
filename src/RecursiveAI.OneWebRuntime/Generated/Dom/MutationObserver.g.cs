@@ -20,15 +20,12 @@ public partial class MutationObserver : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL operation <c>observe</c>.</summary>
     public virtual partial void Observe(Node target, MutationObserverInit? options);
-    public virtual partial void Observe(Node target, MutationObserverInit? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MutationObserver.Observe");
 
     /// <summary>The IDL operation <c>disconnect</c>.</summary>
     public virtual partial void Disconnect();
-    public virtual partial void Disconnect() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MutationObserver.Disconnect");
 
     /// <summary>The IDL operation <c>takeRecords</c>.</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<MutationRecord> TakeRecords();
-    public virtual partial System.Collections.Generic.IReadOnlyList<MutationRecord> TakeRecords() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MutationObserver.TakeRecords");
 
     /// <summary>Overload of <c>observe</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void Observe(Node target) => Observe(target, default(MutationObserverInit?));
@@ -40,8 +37,4 @@ public partial class MutationObserver : RecursiveAI.OneWebRuntime.PlatformObject
     }
 
     private partial void Construct(MutationCallback callback);
-    private partial void Construct(MutationCallback callback)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MutationObserver constructor");
-    }
 }

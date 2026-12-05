@@ -20,7 +20,6 @@ public partial class HTMLTemplateElement : HTMLElement
 
     /// <summary>The IDL attribute <c>content</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.DocumentFragment Content { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.DocumentFragment Content => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.Content");
 
     /// <summary>The IDL attribute <c>htmlFor</c>.</summary>
     public virtual partial string HtmlFor { get; set; }

@@ -21,11 +21,9 @@ public partial class AbortController : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>signal</c> (read-only).</summary>
     public virtual partial AbortSignal Signal { get; }
-    public virtual partial AbortSignal Signal => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("AbortController.Signal");
 
     /// <summary>The IDL operation <c>abort</c>.</summary>
     public virtual partial void Abort(object? reason);
-    public virtual partial void Abort(object? reason) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("AbortController.Abort");
 
     /// <summary>Overload of <c>abort</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void Abort() => Abort(default(object?));
@@ -37,8 +35,4 @@ public partial class AbortController : RecursiveAI.OneWebRuntime.PlatformObject
     }
 
     private partial void Construct();
-    private partial void Construct()
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("AbortController constructor");
-    }
 }

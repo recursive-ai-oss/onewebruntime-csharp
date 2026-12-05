@@ -6,39 +6,42 @@ using RecursiveAI.OneHtml.Mutation;
 
 namespace RecursiveAI.OneWebRuntime.Dom;
 
-/// <summary><c>AbstractRange</c> data of a <c>StaticRange</c> (DOM §5.3): four values that never change after construction.</summary>
-internal sealed class StaticRangeObject : PlatformObject
+/// <summary>The behaviour of <c>StaticRange</c> (DOM §5.3): four values that never change after construction.</summary>
+public partial class StaticRange
 {
-    /// <summary><c>new StaticRange(init)</c>.</summary>
-    /// <exception cref="WebDomException"><c>InvalidNodeTypeError</c> when a container is a document type.</exception>
-    public StaticRangeObject(NodeObject startContainer, int startOffset, NodeObject endContainer, int endOffset)
+    private Node _startContainer = null!;
+    private Node _endContainer = null!;
+    private uint _startOffset;
+    private uint _endOffset;
+
+    private partial void Construct(StaticRangeInit init)
     {
-        ArgumentNullException.ThrowIfNull(startContainer);
-        ArgumentNullException.ThrowIfNull(endContainer);
-        if (startContainer.Kind == NodeKind.DocumentType || endContainer.Kind == NodeKind.DocumentType)
+        ArgumentNullException.ThrowIfNull(init);
+        if (init.StartContainer.NodeType == Node.DocumentTypeNode || init.StartContainer.NodeType == Node.AttributeNode
+            || init.EndContainer.NodeType == Node.DocumentTypeNode || init.EndContainer.NodeType == Node.AttributeNode)
         {
-            throw new WebDomException("A static range cannot start or end in a document type.", "InvalidNodeTypeError");
+            throw new WebDomException("A static range cannot start or end in a document type or an attribute.", "InvalidNodeTypeError");
         }
-        StartContainer = startContainer;
-        StartOffset = startOffset;
-        EndContainer = endContainer;
-        EndOffset = endOffset;
+        _startContainer = init.StartContainer;
+        _startOffset = init.StartOffset;
+        _endContainer = init.EndContainer;
+        _endOffset = init.EndOffset;
     }
 
-    /// <summary><c>startContainer</c>.</summary>
-    public NodeObject StartContainer { get; }
+    /// <summary>Implements <c>startContainer</c>.</summary>
+    public override Node StartContainer => _startContainer;
 
-    /// <summary><c>startOffset</c>.</summary>
-    public int StartOffset { get; }
+    /// <summary>Implements <c>startOffset</c>.</summary>
+    public override uint StartOffset => _startOffset;
 
-    /// <summary><c>endContainer</c>.</summary>
-    public NodeObject EndContainer { get; }
+    /// <summary>Implements <c>endContainer</c>.</summary>
+    public override Node EndContainer => _endContainer;
 
-    /// <summary><c>endOffset</c>.</summary>
-    public int EndOffset { get; }
+    /// <summary>Implements <c>endOffset</c>.</summary>
+    public override uint EndOffset => _endOffset;
 
-    /// <summary><c>collapsed</c>.</summary>
-    public bool Collapsed => ReferenceEquals(StartContainer, EndContainer) && StartOffset == EndOffset;
+    /// <summary>Implements <c>collapsed</c>.</summary>
+    public override bool Collapsed => ReferenceEquals(_startContainer, _endContainer) && _startOffset == _endOffset;
 }
 
 /// <summary>
@@ -46,23 +49,25 @@ internal sealed class StaticRangeObject : PlatformObject
 /// A boundary point keeps its container's object alive, so a range in a detached tree keeps the tree.
 /// </summary>
 /// <remarks>Threading: event-loop thread only.</remarks>
-internal sealed class RangeObject : PlatformObject
+internal sealed class RangeImpl : Range
 {
-    private NodeObject _startNode;
+    private Node _startNode;
     private int _startOffset;
-    private NodeObject _endNode;
+    private Node _endNode;
     private int _endOffset;
 
     /// <summary><c>new Range()</c> / <c>document.createRange()</c>: collapsed at (document, 0).</summary>
-    internal RangeObject(NodeObject document)
+    internal RangeImpl(Node document)
+        : base(default(InheritanceToken))
     {
-        _startNode = _endNode = document.Host.Wrap(document.Host.Document.Root)!;
-        Host.Tracker.Track(_startNode.Node);
-        Host.Tracker.Add(this);
+        _startNode = _endNode = document.Ctx.Wrap(document.Ctx.Document.Root)!;
+        Ctx.Tracker.Track(_startNode.MNode);
+        Ctx.Tracker.Add(this);
     }
 
     // A temporary range of an algorithm (DOM §5.2 "extract"): not followed by the tracker.
-    private RangeObject(NodeObject sn, int so, NodeObject en, int eo)
+    private RangeImpl(Node sn, int so, Node en, int eo)
+        : base(default(InheritanceToken))
     {
         _startNode = sn;
         _startOffset = so;
@@ -70,41 +75,38 @@ internal sealed class RangeObject : PlatformObject
         _endOffset = eo;
     }
 
-    private DomHost Host => _startNode.Host;
+    private DomHost Ctx => _startNode.Ctx;
 
     /// <summary><c>startContainer</c>.</summary>
-    public NodeObject StartContainer => _startNode;
+    public override Node StartContainer => _startNode;
 
     /// <summary><c>startOffset</c>.</summary>
-    public int StartOffset => _startOffset;
+    public override uint StartOffset => (uint)_startOffset;
 
     /// <summary><c>endContainer</c>.</summary>
-    public NodeObject EndContainer => _endNode;
+    public override Node EndContainer => _endNode;
 
     /// <summary><c>endOffset</c>.</summary>
-    public int EndOffset => _endOffset;
+    public override uint EndOffset => (uint)_endOffset;
 
     /// <summary><c>collapsed</c>.</summary>
-    public bool Collapsed => ReferenceEquals(_startNode, _endNode) && _startOffset == _endOffset;
+    public override bool Collapsed => ReferenceEquals(_startNode, _endNode) && _startOffset == _endOffset;
 
     /// <summary><c>commonAncestorContainer</c>.</summary>
-    public NodeObject CommonAncestorContainer
+    public override Node CommonAncestorContainer
     {
         get
         {
-            var c = _startNode.Node;
-            while (!DomAlgorithms.IsInclusiveAncestor(c, _endNode.Node))
+            var c = _startNode.MNode;
+            while (!DomAlgorithms.IsInclusiveAncestor(c, _endNode.MNode))
             {
                 c = c.Parent;
             }
-            return Host.Wrap(c)!;
+            return Ctx.Wrap(c)!;
         }
     }
 
-    /// <summary><c>Range.START_TO_START</c> and its siblings.</summary>
-    public const int StartToStart = 0, StartToEnd = 1, EndToEnd = 2, EndToStart = 3;
-
-    private MutableNode RangeRoot => DomAlgorithms.Root(_startNode.Node);
+    private MutableNode RangeRoot => DomAlgorithms.Root(_startNode.MNode);
 
     // ---- boundary points (DOM §5.2) ----
 
@@ -134,25 +136,27 @@ internal sealed class RangeObject : PlatformObject
         return -1;
     }
 
-    private static void ValidateBoundary(NodeObject node, int offset)
+    private static int Off(uint offset) => offset > int.MaxValue ? int.MaxValue : (int)offset;
+
+    private static void ValidateBoundary(Node node, int offset)
     {
         ArgumentNullException.ThrowIfNull(node);
-        if (node.Kind == NodeKind.DocumentType)
+        if (node.MKind == NodeKind.DocumentType)
         {
             throw new WebDomException("A range boundary cannot be in a document type.", "InvalidNodeTypeError");
         }
-        if (offset < 0 || offset > DomAlgorithms.Length(node.Node))
+        if (offset < 0 || offset > DomAlgorithms.Length(node.MNode))
         {
             throw new WebDomException("The offset " + offset + " is past the end of the node.", "IndexSizeError");
         }
     }
 
-    private void Place(bool isStart, NodeObject node, int offset)
+    private void Place(bool isStart, Node node, int offset)
     {
-        Host.Tracker.Track(node.Node);
+        Ctx.Tracker.Track(node.MNode);
         if (isStart)
         {
-            if (DomAlgorithms.Root(node.Node) != RangeRoot || Position(node.Node, offset, _endNode.Node, _endOffset) > 0)
+            if (DomAlgorithms.Root(node.MNode) != RangeRoot || Position(node.MNode, offset, _endNode.MNode, _endOffset) > 0)
             {
                 _endNode = node;
                 _endOffset = offset;
@@ -162,7 +166,7 @@ internal sealed class RangeObject : PlatformObject
         }
         else
         {
-            if (DomAlgorithms.Root(node.Node) != RangeRoot || Position(node.Node, offset, _startNode.Node, _startOffset) < 0)
+            if (DomAlgorithms.Root(node.MNode) != RangeRoot || Position(node.MNode, offset, _startNode.MNode, _startOffset) < 0)
             {
                 _startNode = node;
                 _startOffset = offset;
@@ -173,60 +177,60 @@ internal sealed class RangeObject : PlatformObject
     }
 
     /// <summary><c>setStart(node, offset)</c>.</summary>
-    public void SetStart(NodeObject node, int offset)
+    public override void SetStart(Node node, uint offset)
     {
-        ValidateBoundary(node, offset);
-        Place(true, node, offset);
+        ValidateBoundary(node, Off(offset));
+        Place(true, node, Off(offset));
     }
 
     /// <summary><c>setEnd(node, offset)</c>.</summary>
-    public void SetEnd(NodeObject node, int offset)
+    public override void SetEnd(Node node, uint offset)
     {
-        ValidateBoundary(node, offset);
-        Place(false, node, offset);
+        ValidateBoundary(node, Off(offset));
+        Place(false, node, Off(offset));
     }
 
-    private (NodeObject Parent, int Index) Beside(NodeObject node)
+    private (Node Parent, int Index) Beside(Node node)
     {
         ArgumentNullException.ThrowIfNull(node);
-        var parent = node.Node.Parent;
+        var parent = node.MNode.Parent;
         if (parent.IsNull)
         {
             throw new WebDomException("The node has no parent.", "InvalidNodeTypeError");
         }
-        return (Host.Wrap(parent)!, DomAlgorithms.Index(node.Node));
+        return (Ctx.Wrap(parent)!, DomAlgorithms.Index(node.MNode));
     }
 
     /// <summary><c>setStartBefore(node)</c>.</summary>
-    public void SetStartBefore(NodeObject node)
+    public override void SetStartBefore(Node node)
     {
         var (p, i) = Beside(node);
         Place(true, p, i);
     }
 
     /// <summary><c>setStartAfter(node)</c>.</summary>
-    public void SetStartAfter(NodeObject node)
+    public override void SetStartAfter(Node node)
     {
         var (p, i) = Beside(node);
         Place(true, p, i + 1);
     }
 
     /// <summary><c>setEndBefore(node)</c>.</summary>
-    public void SetEndBefore(NodeObject node)
+    public override void SetEndBefore(Node node)
     {
         var (p, i) = Beside(node);
         Place(false, p, i);
     }
 
     /// <summary><c>setEndAfter(node)</c>.</summary>
-    public void SetEndAfter(NodeObject node)
+    public override void SetEndAfter(Node node)
     {
         var (p, i) = Beside(node);
         Place(false, p, i + 1);
     }
 
     /// <summary><c>collapse(toStart)</c>.</summary>
-    public void Collapse(bool toStart = false)
+    public override void Collapse(bool toStart)
     {
         if (toStart)
         {
@@ -241,112 +245,115 @@ internal sealed class RangeObject : PlatformObject
     }
 
     /// <summary><c>selectNode(node)</c>.</summary>
-    public void SelectNode(NodeObject node)
+    public override void SelectNode(Node node)
     {
         var (p, i) = Beside(node);
-        Host.Tracker.Track(p.Node);
+        Ctx.Tracker.Track(p.MNode);
         _startNode = _endNode = p;
         _startOffset = i;
         _endOffset = i + 1;
     }
 
     /// <summary><c>selectNodeContents(node)</c>.</summary>
-    public void SelectNodeContents(NodeObject node)
+    public override void SelectNodeContents(Node node)
     {
         ArgumentNullException.ThrowIfNull(node);
-        if (node.Kind == NodeKind.DocumentType)
+        if (node.MKind == NodeKind.DocumentType)
         {
             throw new WebDomException("A range cannot select the contents of a document type.", "InvalidNodeTypeError");
         }
-        Host.Tracker.Track(node.Node);
+        Ctx.Tracker.Track(node.MNode);
         _startNode = _endNode = node;
         _startOffset = 0;
-        _endOffset = DomAlgorithms.Length(node.Node);
+        _endOffset = DomAlgorithms.Length(node.MNode);
     }
 
     /// <summary><c>compareBoundaryPoints(how, sourceRange)</c>.</summary>
     /// <exception cref="WebDomException"><c>NotSupportedError</c> for an unknown <paramref name="how"/>, <c>WrongDocumentError</c> for ranges in different trees.</exception>
-    public int CompareBoundaryPoints(int how, RangeObject sourceRange)
+    public override short CompareBoundaryPoints(ushort how, Range sourceRange)
     {
         ArgumentNullException.ThrowIfNull(sourceRange);
-        if (how is < 0 or > 3)
+        var source = (RangeImpl)sourceRange;
+        if (how > 3)
         {
             throw new WebDomException("'how' must be 0, 1, 2 or 3.", "NotSupportedError");
         }
-        if (RangeRoot != sourceRange.RangeRoot)
+        if (RangeRoot != source.RangeRoot)
         {
             throw new WebDomException("The ranges are in different trees.", "WrongDocumentError");
         }
         (MutableNode n, int o) = how switch
         {
-            StartToStart => (_startNode.Node, _startOffset),
-            StartToEnd => (_endNode.Node, _endOffset),
-            EndToEnd => (_endNode.Node, _endOffset),
-            _ => (_startNode.Node, _startOffset),
+            StartToStart => (_startNode.MNode, _startOffset),
+            StartToEnd => (_endNode.MNode, _endOffset),
+            EndToEnd => (_endNode.MNode, _endOffset),
+            _ => (_startNode.MNode, _startOffset),
         };
         (MutableNode sn, int so) = how switch
         {
-            StartToStart or StartToEnd => (sourceRange._startNode.Node, sourceRange._startOffset),
-            _ => (sourceRange._endNode.Node, sourceRange._endOffset),
+            StartToStart or StartToEnd => (source._startNode.MNode, source._startOffset),
+            _ => (source._endNode.MNode, source._endOffset),
         };
-        return Position(n, o, sn, so);
+        return (short)Position(n, o, sn, so);
     }
 
     /// <summary><c>isPointInRange(node, offset)</c>.</summary>
-    public bool IsPointInRange(NodeObject node, int offset)
+    public override bool IsPointInRange(Node node, uint offsetValue)
     {
         ArgumentNullException.ThrowIfNull(node);
-        if (DomAlgorithms.Root(node.Node) != RangeRoot)
+        int offset = Off(offsetValue);
+        if (DomAlgorithms.Root(node.MNode) != RangeRoot)
         {
             return false;
         }
         ValidateBoundary(node, offset);
-        return Position(node.Node, offset, _startNode.Node, _startOffset) >= 0 && Position(node.Node, offset, _endNode.Node, _endOffset) <= 0;
+        return Position(node.MNode, offset, _startNode.MNode, _startOffset) >= 0 && Position(node.MNode, offset, _endNode.MNode, _endOffset) <= 0;
     }
 
     /// <summary><c>comparePoint(node, offset)</c>: -1 before the range, 0 inside, 1 after.</summary>
-    public int ComparePoint(NodeObject node, int offset)
+    public override short ComparePoint(Node node, uint offsetValue)
     {
         ArgumentNullException.ThrowIfNull(node);
-        if (DomAlgorithms.Root(node.Node) != RangeRoot)
+        int offset = Off(offsetValue);
+        if (DomAlgorithms.Root(node.MNode) != RangeRoot)
         {
             throw new WebDomException("The node is in a different tree.", "WrongDocumentError");
         }
         ValidateBoundary(node, offset);
-        if (Position(node.Node, offset, _startNode.Node, _startOffset) < 0)
+        if (Position(node.MNode, offset, _startNode.MNode, _startOffset) < 0)
         {
             return -1;
         }
-        return Position(node.Node, offset, _endNode.Node, _endOffset) > 0 ? 1 : 0;
+        return Position(node.MNode, offset, _endNode.MNode, _endOffset) > 0 ? (short)1 : (short)0;
     }
 
     /// <summary><c>intersectsNode(node)</c>.</summary>
-    public bool IntersectsNode(NodeObject node)
+    public override bool IntersectsNode(Node node)
     {
         ArgumentNullException.ThrowIfNull(node);
-        if (DomAlgorithms.Root(node.Node) != RangeRoot)
+        if (DomAlgorithms.Root(node.MNode) != RangeRoot)
         {
             return false;
         }
-        var parent = node.Node.Parent;
+        var parent = node.MNode.Parent;
         if (parent.IsNull)
         {
             return true;
         }
-        int offset = DomAlgorithms.Index(node.Node);
-        return Position(parent, offset, _endNode.Node, _endOffset) < 0 && Position(parent, offset + 1, _startNode.Node, _startOffset) > 0;
+        int offset = DomAlgorithms.Index(node.MNode);
+        return Position(parent, offset, _endNode.MNode, _endOffset) < 0 && Position(parent, offset + 1, _startNode.MNode, _startOffset) > 0;
     }
 
     /// <summary><c>cloneRange()</c>.</summary>
-    public RangeObject CloneRange()
+    public override Range CloneRange()
     {
-        var r = new RangeObject(_startNode, _startOffset, _endNode, _endOffset);
-        Host.Tracker.Add(r);
+        var r = new RangeImpl(_startNode, _startOffset, _endNode, _endOffset);
+        Ctx.Tracker.Add(r);
         return r;
     }
 
     /// <summary><c>detach()</c>: does nothing, as the DOM says.</summary>
-    public static void Detach()
+    public override void Detach()
     {
     }
 
@@ -354,19 +361,19 @@ internal sealed class RangeObject : PlatformObject
 
     private bool Contained(MutableNode node) =>
         DomAlgorithms.Root(node) == RangeRoot
-        && Position(node, 0, _startNode.Node, _startOffset) > 0
-        && Position(node, DomAlgorithms.Length(node), _endNode.Node, _endOffset) < 0;
+        && Position(node, 0, _startNode.MNode, _startOffset) > 0
+        && Position(node, DomAlgorithms.Length(node), _endNode.MNode, _endOffset) < 0;
 
     private bool PartiallyContained(MutableNode node) =>
-        DomAlgorithms.IsInclusiveAncestor(node, _startNode.Node) != DomAlgorithms.IsInclusiveAncestor(node, _endNode.Node);
+        DomAlgorithms.IsInclusiveAncestor(node, _startNode.MNode) != DomAlgorithms.IsInclusiveAncestor(node, _endNode.MNode);
 
-    private NodeObject Wrap(MutableNode n) => Host.Wrap(n)!;
+    private Node Wrap(MutableNode n) => Ctx.Wrap(n)!;
 
-    private NodeObject NewFragment() => _startNode.CreateDocumentFragment();
+    private DocumentFragment NewFragment() => _startNode.Ctx.Wrap(Ctx.Document.CreateDocumentFragment()) as DocumentFragment ?? throw new InvalidOperationException();
 
     /// <summary><c>cloneContents()</c>.</summary>
     /// <exception cref="WebDomException"><c>HierarchyRequestError</c> when a document type is contained.</exception>
-    public NodeObject CloneContents()
+    public override DocumentFragment CloneContents()
     {
         var fragment = NewFragment();
         if (Collapsed)
@@ -376,47 +383,47 @@ internal sealed class RangeObject : PlatformObject
         var sn = _startNode;
         var en = _endNode;
         int so = _startOffset, eo = _endOffset;
-        if (sn == en && DomAlgorithms.IsCharacterData(sn.Node))
+        if (sn == en && DomAlgorithms.IsCharacterData(sn.MNode))
         {
             var clone = sn.CloneNode();
-            clone.Data = sn.SubstringData(so, eo - so);
+            clone.DataCore = sn.SubstringDataCore(so, eo - so);
             fragment.AppendChild(clone);
             return fragment;
         }
-        var (firstPartial, lastPartial, contained, _, _) = Analyze(sn.Node, en.Node);
+        var (firstPartial, lastPartial, contained, _, _) = Analyze(sn.MNode, en.MNode);
         if (!firstPartial.IsNull)
         {
             if (DomAlgorithms.IsCharacterData(firstPartial))
             {
                 var clone = sn.CloneNode();
-                clone.Data = sn.SubstringData(so, DomAlgorithms.Length(sn.Node) - so);
+                clone.DataCore = sn.SubstringDataCore(so, DomAlgorithms.Length(sn.MNode) - so);
                 fragment.AppendChild(clone);
             }
             else
             {
                 var clone = Wrap(firstPartial).CloneNode();
                 fragment.AppendChild(clone);
-                var sub = new RangeObject(sn, so, Wrap(firstPartial), DomAlgorithms.Length(firstPartial));
+                var sub = new RangeImpl(sn, so, Wrap(firstPartial), DomAlgorithms.Length(firstPartial));
                 clone.AppendChild(sub.CloneContents());
             }
         }
         foreach (var child in contained)
         {
-            fragment.AppendChild(Wrap(child).CloneNode(deep: true));
+            fragment.AppendChild(Wrap(child).CloneNode(true));
         }
         if (!lastPartial.IsNull)
         {
             if (DomAlgorithms.IsCharacterData(lastPartial))
             {
                 var clone = en.CloneNode();
-                clone.Data = en.SubstringData(0, eo);
+                clone.DataCore = en.SubstringDataCore(0, eo);
                 fragment.AppendChild(clone);
             }
             else
             {
                 var clone = Wrap(lastPartial).CloneNode();
                 fragment.AppendChild(clone);
-                var sub = new RangeObject(Wrap(lastPartial), 0, en, eo);
+                var sub = new RangeImpl(Wrap(lastPartial), 0, en, eo);
                 clone.AppendChild(sub.CloneContents());
             }
         }
@@ -488,7 +495,7 @@ internal sealed class RangeObject : PlatformObject
     }
 
     /// <summary><c>extractContents()</c>.</summary>
-    public NodeObject ExtractContents()
+    public override DocumentFragment ExtractContents()
     {
         var fragment = NewFragment();
         if (Collapsed)
@@ -498,30 +505,30 @@ internal sealed class RangeObject : PlatformObject
         var sn = _startNode;
         var en = _endNode;
         int so = _startOffset, eo = _endOffset;
-        if (sn == en && DomAlgorithms.IsCharacterData(sn.Node))
+        if (sn == en && DomAlgorithms.IsCharacterData(sn.MNode))
         {
             var clone = sn.CloneNode();
-            clone.Data = sn.SubstringData(so, eo - so);
+            clone.DataCore = sn.SubstringDataCore(so, eo - so);
             fragment.AppendChild(clone);
-            sn.ReplaceData(so, eo - so, string.Empty);
+            sn.ReplaceDataCore(so, eo - so, string.Empty);
             return fragment;
         }
-        var (firstPartial, lastPartial, contained, newNode, newOffset) = Analyze(sn.Node, en.Node);
+        var (firstPartial, lastPartial, contained, newNode, newOffset) = Analyze(sn.MNode, en.MNode);
         if (!firstPartial.IsNull)
         {
             if (DomAlgorithms.IsCharacterData(firstPartial))
             {
-                int len = DomAlgorithms.Length(sn.Node);
+                int len = DomAlgorithms.Length(sn.MNode);
                 var clone = sn.CloneNode();
-                clone.Data = sn.SubstringData(so, len - so);
+                clone.DataCore = sn.SubstringDataCore(so, len - so);
                 fragment.AppendChild(clone);
-                sn.ReplaceData(so, len - so, string.Empty);
+                sn.ReplaceDataCore(so, len - so, string.Empty);
             }
             else
             {
                 var clone = Wrap(firstPartial).CloneNode();
                 fragment.AppendChild(clone);
-                var sub = new RangeObject(sn, so, Wrap(firstPartial), DomAlgorithms.Length(firstPartial));
+                var sub = new RangeImpl(sn, so, Wrap(firstPartial), DomAlgorithms.Length(firstPartial));
                 clone.AppendChild(sub.ExtractContents());
             }
         }
@@ -534,27 +541,27 @@ internal sealed class RangeObject : PlatformObject
             if (DomAlgorithms.IsCharacterData(lastPartial))
             {
                 var clone = en.CloneNode();
-                clone.Data = en.SubstringData(0, eo);
+                clone.DataCore = en.SubstringDataCore(0, eo);
                 fragment.AppendChild(clone);
-                en.ReplaceData(0, eo, string.Empty);
+                en.ReplaceDataCore(0, eo, string.Empty);
             }
             else
             {
                 var clone = Wrap(lastPartial).CloneNode();
                 fragment.AppendChild(clone);
-                var sub = new RangeObject(Wrap(lastPartial), 0, en, eo);
+                var sub = new RangeImpl(Wrap(lastPartial), 0, en, eo);
                 clone.AppendChild(sub.ExtractContents());
             }
         }
         var nn = Wrap(newNode);
-        Host.Tracker.Track(newNode);
+        Ctx.Tracker.Track(newNode);
         _startNode = _endNode = nn;
         _startOffset = _endOffset = newOffset;
         return fragment;
     }
 
     /// <summary><c>deleteContents()</c>.</summary>
-    public void DeleteContents()
+    public override void DeleteContents()
     {
         if (Collapsed)
         {
@@ -563,9 +570,9 @@ internal sealed class RangeObject : PlatformObject
         var sn = _startNode;
         var en = _endNode;
         int so = _startOffset, eo = _endOffset;
-        if (sn == en && DomAlgorithms.IsCharacterData(sn.Node))
+        if (sn == en && DomAlgorithms.IsCharacterData(sn.MNode))
         {
-            sn.ReplaceData(so, eo - so, string.Empty);
+            sn.ReplaceDataCore(so, eo - so, string.Empty);
             return;
         }
         // Nodes to remove: the contained nodes whose parent is not contained, in tree order (a contained node's contained
@@ -581,79 +588,79 @@ internal sealed class RangeObject : PlatformObject
         }
         MutableNode newNode;
         int newOffset;
-        if (DomAlgorithms.IsInclusiveAncestor(sn.Node, en.Node))
+        if (DomAlgorithms.IsInclusiveAncestor(sn.MNode, en.MNode))
         {
-            newNode = sn.Node;
+            newNode = sn.MNode;
             newOffset = so;
         }
         else
         {
-            var reference = sn.Node;
-            while (!reference.Parent.IsNull && !DomAlgorithms.IsInclusiveAncestor(reference.Parent, en.Node))
+            var reference = sn.MNode;
+            while (!reference.Parent.IsNull && !DomAlgorithms.IsInclusiveAncestor(reference.Parent, en.MNode))
             {
                 reference = reference.Parent;
             }
             newNode = reference.Parent;
             newOffset = DomAlgorithms.Index(reference) + 1;
         }
-        if (DomAlgorithms.IsCharacterData(sn.Node))
+        if (DomAlgorithms.IsCharacterData(sn.MNode))
         {
-            sn.ReplaceData(so, DomAlgorithms.Length(sn.Node) - so, string.Empty);
+            sn.ReplaceDataCore(so, DomAlgorithms.Length(sn.MNode) - so, string.Empty);
         }
         foreach (var n in toRemove)
         {
-            Wrap(n).Remove();
+            Wrap(n).RemoveCore();
         }
-        if (DomAlgorithms.IsCharacterData(en.Node))
+        if (DomAlgorithms.IsCharacterData(en.MNode))
         {
-            en.ReplaceData(0, eo, string.Empty);
+            en.ReplaceDataCore(0, eo, string.Empty);
         }
         var nn = Wrap(newNode);
-        Host.Tracker.Track(newNode);
+        Ctx.Tracker.Track(newNode);
         _startNode = _endNode = nn;
         _startOffset = _endOffset = newOffset;
     }
 
     /// <summary><c>insertNode(node)</c>.</summary>
     /// <exception cref="WebDomException"><c>HierarchyRequestError</c> when the start container cannot take children.</exception>
-    public void InsertNode(NodeObject node)
+    public override void InsertNode(Node node)
     {
         ArgumentNullException.ThrowIfNull(node);
         var sn = _startNode;
-        if (sn.Kind is NodeKind.ProcessingInstruction or NodeKind.Comment
-            || (sn.Kind == NodeKind.Text && sn.Node.Parent.IsNull)
+        if (sn.MKind is NodeKind.ProcessingInstruction or NodeKind.Comment
+            || (sn.MKind == NodeKind.Text && sn.MNode.Parent.IsNull)
             || ReferenceEquals(node, sn))
         {
             throw new WebDomException("Nodes cannot be inserted at this boundary point.", "HierarchyRequestError");
         }
         MutableNode reference;
-        if (sn.Kind == NodeKind.Text)
+        if (sn.MKind == NodeKind.Text)
         {
-            reference = sn.Node;
+            reference = sn.MNode;
         }
         else
         {
-            reference = sn.Node.FirstChild;
+            reference = sn.MNode.FirstChild;
             for (int i = 0; i < _startOffset && !reference.IsNull; i++)
             {
                 reference = reference.NextSibling;
             }
         }
-        var parent = reference.IsNull ? sn.Node : reference.Parent;
-        if (sn.Kind == NodeKind.Text)
+        var parent = reference.IsNull ? sn.MNode : reference.Parent;
+        if (sn.MKind == NodeKind.Text)
         {
-            reference = sn.SplitText(_startOffset).Node;
+            reference = sn.SplitTextCore(_startOffset).MNode;
         }
-        if (reference == node.Node)
+        if (reference == node.MNode)
         {
-            reference = node.Node.NextSibling;
+            reference = node.MNode.NextSibling;
         }
-        if (!node.Node.Parent.IsNull)
+        if (!node.MNode.Parent.IsNull)
         {
-            node.Remove();
+            node.RemoveCore();
         }
         int newOffset = reference.IsNull ? DomAlgorithms.Length(parent) : DomAlgorithms.Index(reference);
-        newOffset += node.Kind == NodeKind.DocumentFragment ? DomAlgorithms.Length(node.Node) : 1;
+        newOffset += node.MKind == NodeKind.DocumentFragment ? DomAlgorithms.Length(node.MNode) : 1;
         Wrap(parent).InsertBefore(node, reference.IsNull ? null : Wrap(reference));
         if (Collapsed)
         {
@@ -664,29 +671,29 @@ internal sealed class RangeObject : PlatformObject
 
     /// <summary><c>surroundContents(newParent)</c>.</summary>
     /// <exception cref="WebDomException"><c>InvalidStateError</c> when a non-text node is partially contained; <c>InvalidNodeTypeError</c> for a document, fragment or document type.</exception>
-    public void SurroundContents(NodeObject newParent)
+    public override void SurroundContents(Node newParent)
     {
         ArgumentNullException.ThrowIfNull(newParent);
-        for (var n = _startNode.Node; !n.IsNull && !DomAlgorithms.IsInclusiveAncestor(n, _endNode.Node); n = n.Parent)
+        for (var n = _startNode.MNode; !n.IsNull && !DomAlgorithms.IsInclusiveAncestor(n, _endNode.MNode); n = n.Parent)
         {
             if (n.Kind != NodeKind.Text)
             {
                 throw new WebDomException("The range partially selects a non-text node.", "InvalidStateError");
             }
         }
-        for (var n = _endNode.Node; !n.IsNull && !DomAlgorithms.IsInclusiveAncestor(n, _startNode.Node); n = n.Parent)
+        for (var n = _endNode.MNode; !n.IsNull && !DomAlgorithms.IsInclusiveAncestor(n, _startNode.MNode); n = n.Parent)
         {
             if (n.Kind != NodeKind.Text)
             {
                 throw new WebDomException("The range partially selects a non-text node.", "InvalidStateError");
             }
         }
-        if (newParent.Kind is NodeKind.Document or NodeKind.DocumentType or NodeKind.DocumentFragment)
+        if (newParent.MKind is NodeKind.Document or NodeKind.DocumentType or NodeKind.DocumentFragment)
         {
-            throw new WebDomException("The new parent cannot be a " + newParent.Kind + ".", "InvalidNodeTypeError");
+            throw new WebDomException("The new parent cannot be a " + newParent.MKind + ".", "InvalidNodeTypeError");
         }
         var fragment = ExtractContents();
-        newParent.ReplaceChildren();
+        newParent.ReplaceChildrenCore([]);
         InsertNode(newParent);
         newParent.AppendChild(fragment);
         SelectNode(newParent);
@@ -695,14 +702,14 @@ internal sealed class RangeObject : PlatformObject
     /// <summary><c>toString()</c>: the text of the range (DOM §5.2 stringifier).</summary>
     public override string ToString()
     {
-        if (_startNode == _endNode && _startNode.Kind == NodeKind.Text)
+        if (_startNode == _endNode && _startNode.MKind == NodeKind.Text)
         {
-            return _startNode.SubstringData(_startOffset, _endOffset - _startOffset);
+            return _startNode.SubstringDataCore(_startOffset, _endOffset - _startOffset);
         }
         var sb = new StringBuilder();
-        if (_startNode.Kind == NodeKind.Text)
+        if (_startNode.MKind == NodeKind.Text)
         {
-            sb.Append(_startNode.SubstringData(_startOffset, _startNode.Length - _startOffset));
+            sb.Append(_startNode.SubstringDataCore(_startOffset, DomAlgorithms.Length(_startNode.MNode) - _startOffset));
         }
         var rootNode = RangeRoot;
         for (var n = rootNode; !n.IsNull; n = DomAlgorithms.Following(n, rootNode))
@@ -712,35 +719,35 @@ internal sealed class RangeObject : PlatformObject
                 sb.Append(n.Data);
             }
         }
-        if (_endNode.Kind == NodeKind.Text)
+        if (_endNode.MKind == NodeKind.Text)
         {
-            sb.Append(_endNode.SubstringData(0, _endOffset));
+            sb.Append(_endNode.SubstringDataCore(0, _endOffset));
         }
         return sb.ToString();
     }
 
     /// <summary><c>createContextualFragment(markup)</c> (DOM Parsing): parses in the context of the start container's element.</summary>
-    public NodeObject CreateContextualFragment(string markup)
+    public DocumentFragment CreateContextualFragment(string markup)
     {
         ArgumentNullException.ThrowIfNull(markup);
-        var node = _startNode.Node;
+        var node = _startNode.MNode;
         var element = node.Kind == NodeKind.Element ? node : node.Parent;
         if (element.IsNull || element.Kind != NodeKind.Element)
         {
-            element = Host.Document.CreateElement("body");
+            element = Ctx.Document.CreateElement("body");
         }
-        return NodeObject.Run(() => Wrap(Host.Document.ParseFragment(markup, element)));
+        return Node.Run(() => (DocumentFragment)Wrap(Ctx.Document.ParseFragment(markup, element)));
     }
 
     // ---- live updates (DOM §4.2.3 insert and remove, §5.5) ----
 
     internal void OnInsert(MutableNode parent, int index, int count)
     {
-        if (_startNode.Node == parent && _startOffset > index)
+        if (_startNode.MNode == parent && _startOffset > index)
         {
             _startOffset += count;
         }
-        if (_endNode.Node == parent && _endOffset > index)
+        if (_endNode.MNode == parent && _endOffset > index)
         {
             _endOffset += count;
         }
@@ -748,21 +755,21 @@ internal sealed class RangeObject : PlatformObject
 
     internal void OnRemove(MutableNode removed, MutableNode parent, int index)
     {
-        if (DomAlgorithms.IsInclusiveAncestor(removed, _startNode.Node))
+        if (DomAlgorithms.IsInclusiveAncestor(removed, _startNode.MNode))
         {
             _startNode = Wrap(parent);
             _startOffset = index;
         }
-        else if (_startNode.Node == parent && _startOffset > index)
+        else if (_startNode.MNode == parent && _startOffset > index)
         {
             _startOffset--;
         }
-        if (DomAlgorithms.IsInclusiveAncestor(removed, _endNode.Node))
+        if (DomAlgorithms.IsInclusiveAncestor(removed, _endNode.MNode))
         {
             _endNode = Wrap(parent);
             _endOffset = index;
         }
-        else if (_endNode.Node == parent && _endOffset > index)
+        else if (_endNode.MNode == parent && _endOffset > index)
         {
             _endOffset--;
         }

@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Text;
 using RecursiveAI.OneHtml;
 using RecursiveAI.OneHtml.Mutation;
+using RecursiveAI.OneWebRuntime.Html;
 
 namespace RecursiveAI.OneWebRuntime.Dom;
 
@@ -12,23 +13,23 @@ namespace RecursiveAI.OneWebRuntime.Dom;
 /// version changed since the last read, so repeated reads of an unchanged tree cost nothing and a changed tree is seen at once.
 /// </summary>
 /// <remarks>Threading: event-loop thread only.</remarks>
-internal sealed class LiveNodeList : IReadOnlyList<NodeObject>
+internal sealed class LiveNodeList : NodeList
 {
-    private readonly NodeObject _owner;
+    private readonly Node _owner;
     private readonly List<MutableNode> _items = [];
     private long _version = -1;
 
-    internal LiveNodeList(NodeObject owner) => _owner = owner;
+    internal LiveNodeList(Node owner) => _owner = owner;
 
     private List<MutableNode> Items
     {
         get
         {
-            var doc = _owner.Host.Document;
+            var doc = _owner.Ctx.Document;
             if (_version != doc.TreeVersion)
             {
                 _items.Clear();
-                for (var c = _owner.Node.FirstChild; !c.IsNull; c = c.NextSibling)
+                for (var c = _owner.MNode.FirstChild; !c.IsNull; c = c.NextSibling)
                 {
                     _items.Add(c);
                 }
@@ -38,74 +39,80 @@ internal sealed class LiveNodeList : IReadOnlyList<NodeObject>
         }
     }
 
-    /// <summary><c>NodeList.length</c>.</summary>
-    public int Count => Items.Count;
+    /// <summary>Implements <c>length</c>.</summary>
+    public override uint Length => (uint)Items.Count;
 
-    /// <summary><c>NodeList.item(index)</c> and the indexed getter: null past the end.</summary>
-    public NodeObject? Item(int index) => (uint)index < (uint)Items.Count ? _owner.Host.Wrap(Items[index]) : null;
-
-    /// <summary>The indexed getter; throws past the end (the script binding calls <see cref="Item"/>).</summary>
-    [System.Runtime.CompilerServices.IndexerName("Indexer")]
-    public NodeObject this[int index] => Item(index) ?? throw new ArgumentOutOfRangeException(nameof(index));
+    /// <summary>Implements <c>item(index)</c>: null past the end.</summary>
+    public override Node? Item(uint index) => index < (uint)Items.Count ? _owner.Ctx.Wrap(Items[(int)index]) : null;
 
     /// <inheritdoc/>
-    public IEnumerator<NodeObject> GetEnumerator()
+    public override IEnumerator<Node> GetEnumerator()
     {
-        // A snapshot of the items at the time of the call, as the iterator protocol over a live list would see it item by item.
-        for (int i = 0; i < Count; i++)
+        for (uint i = 0; i < Length; i++)
         {
             yield return Item(i)!;
         }
     }
-
-    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }
 
 /// <summary>A static <c>NodeList</c> (the result of <c>querySelectorAll</c>): fixed at the time it was made.</summary>
-internal sealed class StaticNodeList : IReadOnlyList<NodeObject>
+internal sealed class StaticNodeList : NodeList
 {
-    private readonly List<NodeObject> _items;
+    private readonly List<Node> _items;
 
-    internal StaticNodeList(List<NodeObject> items) => _items = items;
+    internal StaticNodeList(List<Node> items) => _items = items;
 
-    /// <summary><c>NodeList.length</c>.</summary>
-    public int Count => _items.Count;
+    /// <summary>Implements <c>length</c>.</summary>
+    public override uint Length => (uint)_items.Count;
 
-    /// <summary><c>NodeList.item(index)</c>: null past the end.</summary>
-    public NodeObject? Item(int index) => (uint)index < (uint)_items.Count ? _items[index] : null;
-
-    /// <inheritdoc/>
-    [System.Runtime.CompilerServices.IndexerName("Indexer")]
-    public NodeObject this[int index] => _items[index];
+    /// <summary>Implements <c>item(index)</c>: null past the end.</summary>
+    public override Node? Item(uint index) => index < (uint)_items.Count ? _items[(int)index] : null;
 
     /// <inheritdoc/>
-    public IEnumerator<NodeObject> GetEnumerator() => _items.GetEnumerator();
+    public override IEnumerator<Node> GetEnumerator() => _items.GetEnumerator();
+}
 
-    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+/// <summary>The live <c>NodeList</c> that <c>getElementsByName</c> returns, over the elements a collection finds.</summary>
+internal sealed class NamedElementList(LiveHtmlCollection source) : NodeList
+{
+    /// <summary>Implements <c>length</c>.</summary>
+    public override uint Length => source.Length;
+
+    /// <summary>Implements <c>item(index)</c>.</summary>
+    public override Node? Item(uint index) => source.Item(index);
+
+    /// <inheritdoc/>
+    public override IEnumerator<Node> GetEnumerator()
+    {
+        for (uint i = 0; i < Length; i++)
+        {
+            yield return source.Item(i)!;
+        }
+    }
 }
 
 /// <summary>
 /// A live <c>HTMLCollection</c> (DOM §4.2.10.2): the element children of a node, or the descendant elements that match a name, class
 /// list or <c>name</c> attribute. Cached against the document's tree version like <see cref="LiveNodeList"/>.
 /// </summary>
-internal sealed class LiveHtmlCollection : IReadOnlyList<NodeObject>
+internal sealed class LiveHtmlCollection : HTMLCollection
 {
-    private readonly NodeObject _root;
+    private readonly Node _root;
     private readonly bool _childrenOnly;
     private readonly Func<MutableNode, bool> _filter;
     private readonly List<MutableNode> _items = [];
     private long _version = -1;
 
-    private LiveHtmlCollection(NodeObject root, bool childrenOnly, Func<MutableNode, bool> filter)
+    private LiveHtmlCollection(Node root, bool childrenOnly, Func<MutableNode, bool> filter)
     {
         _root = root;
         _childrenOnly = childrenOnly;
         _filter = filter;
     }
 
-    internal static LiveHtmlCollection ForChildren(NodeObject parent) => new(parent, true, static _ => true);
+    internal static LiveHtmlCollection ForChildren(Node parent) => new(parent, true, static _ => true);
 
-    internal static LiveHtmlCollection ForTagName(NodeObject root, string qualifiedName)
+    internal static LiveHtmlCollection ForTagName(Node root, string qualifiedName)
     {
         // DOM §4.9 getElementsByTagName: "*" matches all; in an HTML document an HTML element matches the lower-cased name and
         // any other element the name as given.
@@ -117,7 +124,7 @@ internal sealed class LiveHtmlCollection : IReadOnlyList<NodeObject>
         return new(root, false, n => n.Namespace == ElementNamespace.Html ? n.LocalName == lower : n.LocalName == qualifiedName);
     }
 
-    internal static LiveHtmlCollection ForClassName(NodeObject root, string classNames)
+    internal static LiveHtmlCollection ForClassName(Node root, string classNames)
     {
         var wanted = TokenList.ParseSet(classNames);
         if (wanted.Count == 0)
@@ -138,59 +145,57 @@ internal sealed class LiveHtmlCollection : IReadOnlyList<NodeObject>
         });
     }
 
-    internal static LiveHtmlCollection ForName(NodeObject root, string name) =>
+    internal static LiveHtmlCollection ForName(Node root, string name) =>
         new(root, false, n => n.Namespace == ElementNamespace.Html && n.GetAttribute("name") == name);
 
     private List<MutableNode> Items
     {
         get
         {
-            var doc = _root.Host.Document;
-            if (_version != doc.TreeVersion)
+            var ctx = _root.Ctx;
+            if (_version != ctx.Document.TreeVersion)
             {
                 _items.Clear();
-                var scope = _root.Node;
+                var scope = _root.MNode;
                 if (_childrenOnly)
                 {
                     for (var c = scope.FirstChild; !c.IsNull; c = c.NextSibling)
                     {
-                        if (c.Kind == NodeKind.Element && _filter(c))
-                        {
-                            _items.Add(c);
-                        }
+                        Consider(ctx, c);
                     }
                 }
                 else
                 {
                     for (var n = DomHost.NextInTree(scope, scope); !n.IsNull; n = DomHost.NextInTree(n, scope))
                     {
-                        if (n.Kind == NodeKind.Element && _filter(n))
-                        {
-                            _items.Add(n);
-                        }
+                        Consider(ctx, n);
                     }
                 }
-                _version = doc.TreeVersion;
+                _version = ctx.Document.TreeVersion;
             }
             return _items;
         }
     }
 
-    /// <summary><c>HTMLCollection.length</c>.</summary>
-    public int Count => Items.Count;
+    private void Consider(DomHost ctx, MutableNode n)
+    {
+        if (n.Kind == NodeKind.Element && _filter(n))
+        {
+            _items.Add(n);
+        }
+    }
 
-    /// <summary><c>HTMLCollection.item(index)</c>: null past the end.</summary>
-    public NodeObject? Item(int index) => (uint)index < (uint)Items.Count ? _root.Host.Wrap(Items[index]) : null;
+    /// <summary>Implements <c>length</c>.</summary>
+    public override uint Length => (uint)Items.Count;
 
-    /// <inheritdoc/>
-    [System.Runtime.CompilerServices.IndexerName("Indexer")]
-    public NodeObject this[int index] => Item(index) ?? throw new ArgumentOutOfRangeException(nameof(index));
+    /// <summary>Implements <c>item(index)</c>: null past the end.</summary>
+    public override Element? Item(uint index) => index < (uint)Items.Count ? (Element)_root.Ctx.Wrap(Items[(int)index])! : null;
 
     /// <summary>
-    /// <c>HTMLCollection.namedItem(name)</c> (DOM §4.2.10.2): the first element whose <c>id</c> is the name, or whose <c>name</c>
+    /// Implements <c>namedItem(name)</c> (DOM §4.2.10.2): the first element whose <c>id</c> is the name, or whose <c>name</c>
     /// attribute is the name when it is an HTML element; null for the empty string and when none match.
     /// </summary>
-    public NodeObject? NamedItem(string name)
+    public override Element? NamedItem(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
         if (name.Length == 0)
@@ -201,34 +206,23 @@ internal sealed class LiveHtmlCollection : IReadOnlyList<NodeObject>
         {
             if (n.GetAttribute("id") == name || (n.Namespace == ElementNamespace.Html && n.GetAttribute("name") == name))
             {
-                return _root.Host.Wrap(n);
+                return (Element)_root.Ctx.Wrap(n)!;
             }
         }
         return null;
     }
-
-    /// <inheritdoc/>
-    public IEnumerator<NodeObject> GetEnumerator()
-    {
-        for (int i = 0; i < Count; i++)
-        {
-            yield return Item(i)!;
-        }
-    }
-
-    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }
 
 /// <summary>
 /// A <c>DOMTokenList</c> over one attribute of an element (DOM §7.1), such as <c>classList</c>. Every mutator follows the spec's
 /// "update steps", so even an add that changes nothing sets the attribute and queues its mutation record.
 /// </summary>
-internal sealed class TokenList
+internal sealed class TokenList : DOMTokenList
 {
-    private readonly NodeObject _element;
+    private readonly Element _element;
     private readonly string _attribute;
 
-    internal TokenList(NodeObject element, string attribute)
+    internal TokenList(Element element, string attribute)
     {
         _element = element;
         _attribute = attribute;
@@ -264,28 +258,28 @@ internal sealed class TokenList
 
     private static bool IsSpace(char c) => c is ' ' or '\t' or '\n' or '\f' or '\r';
 
-    private List<string> Tokens => ParseSet(_element.Node.GetAttribute(_attribute) ?? string.Empty);
+    private List<string> Tokens => ParseSet(_element.MNode.GetAttribute(_attribute) ?? string.Empty);
 
-    /// <summary><c>DOMTokenList.length</c>.</summary>
-    public int Length => Tokens.Count;
+    /// <summary>Implements <c>length</c>.</summary>
+    public override uint Length => (uint)Tokens.Count;
 
-    /// <summary><c>DOMTokenList.item(index)</c>: null past the end.</summary>
-    public string? Item(int index)
+    /// <summary>Implements <c>item(index)</c>: null past the end.</summary>
+    public override string? Item(uint index)
     {
         var t = Tokens;
-        return (uint)index < (uint)t.Count ? t[index] : null;
+        return index < (uint)t.Count ? t[(int)index] : null;
     }
 
-    /// <summary><c>DOMTokenList.contains(token)</c>.</summary>
-    public bool Contains(string token)
+    /// <summary>Implements <c>contains(token)</c>.</summary>
+    public override bool Contains(string token)
     {
         ArgumentNullException.ThrowIfNull(token);
         return Tokens.Contains(token);
     }
 
-    /// <summary><c>DOMTokenList.add(...tokens)</c>.</summary>
+    /// <summary>Implements <c>add(...tokens)</c>.</summary>
     /// <exception cref="WebDomException"><c>SyntaxError</c> for an empty token, <c>InvalidCharacterError</c> for one with white space; nothing changes.</exception>
-    public void Add(params ReadOnlySpan<string> tokens)
+    public override void Add(params IReadOnlyList<string> tokens)
     {
         foreach (var t in tokens)
         {
@@ -302,8 +296,8 @@ internal sealed class TokenList
         Update(set);
     }
 
-    /// <summary><c>DOMTokenList.remove(...tokens)</c>.</summary>
-    public void Remove(params ReadOnlySpan<string> tokens)
+    /// <summary>Implements <c>remove(...tokens)</c>.</summary>
+    public override void Remove(params IReadOnlyList<string> tokens)
     {
         foreach (var t in tokens)
         {
@@ -317,8 +311,8 @@ internal sealed class TokenList
         Update(set);
     }
 
-    /// <summary><c>DOMTokenList.toggle(token, force)</c>.</summary>
-    public bool Toggle(string token, bool? force = null)
+    /// <summary>Implements <c>toggle(token, force)</c>.</summary>
+    public override bool Toggle(string token, bool? force)
     {
         Validate(token);
         var set = Tokens;
@@ -341,8 +335,8 @@ internal sealed class TokenList
         return false;
     }
 
-    /// <summary><c>DOMTokenList.replace(token, newToken)</c>.</summary>
-    public bool Replace(string token, string newToken)
+    /// <summary>Implements <c>replace(token, newToken)</c>.</summary>
+    public override bool Replace(string token, string newToken)
     {
         // DOM §7.1: both arguments are checked for empty first, then both for white space.
         ArgumentNullException.ThrowIfNull(token);
@@ -364,33 +358,26 @@ internal sealed class TokenList
         if (existing >= 0 && existing != index)
         {
             // The ordered set "replace": the new token takes the first of the two positions and the other is dropped.
-            if (existing < index)
-            {
-                set.RemoveAt(index);
-            }
-            else
-            {
-                set.RemoveAt(existing);
-            }
+            set.RemoveAt(existing < index ? index : existing);
         }
         Update(set);
         return true;
     }
 
-    /// <summary><c>DOMTokenList.supports(token)</c>. The attributes this list serves define no supported tokens, so it throws as the DOM says.</summary>
+    /// <summary>Implements <c>supports(token)</c>. The attributes this list serves define no supported tokens, so it throws as the DOM says.</summary>
     /// <exception cref="ArgumentException">Always: the platform's TypeError.</exception>
-    public bool Supports(string token) =>
+    public override bool Supports(string token) =>
         throw new ArgumentException("The attribute '" + _attribute + "' has no supported tokens.");
 
-    /// <summary><c>DOMTokenList.value</c>: the attribute's value, or the empty string.</summary>
-    public string Value
+    /// <summary>Implements <c>value</c>: the attribute's value, or the empty string.</summary>
+    public override string Value
     {
-        get => _element.Node.GetAttribute(_attribute) ?? string.Empty;
+        get => _element.MNode.GetAttribute(_attribute) ?? string.Empty;
         set => _element.SetAttribute(_attribute, value);
     }
 
     /// <inheritdoc/>
-    public override string ToString() => Value;
+    public override IEnumerator<string> GetEnumerator() => Tokens.GetEnumerator();
 
     private static void Validate(string token)
     {
@@ -410,7 +397,7 @@ internal sealed class TokenList
 
     private void Update(List<string> set)
     {
-        if (!_element.Node.HasAttribute(_attribute) && set.Count == 0)
+        if (!_element.MNode.HasAttribute(_attribute) && set.Count == 0)
         {
             return;
         }
@@ -419,39 +406,32 @@ internal sealed class TokenList
 }
 
 /// <summary><c>HTMLElement.dataset</c> (HTML §3.2.6.6): the <c>data-*</c> attributes as camel-cased properties.</summary>
-internal sealed class DomStringMap
+internal sealed class DomStringMapImpl : DOMStringMap
 {
-    private readonly NodeObject _element;
+    private readonly Element _element;
 
-    internal DomStringMap(NodeObject element) => _element = element;
+    internal DomStringMapImpl(Element element) => _element = element;
+
+    /// <summary>The value of the property (empty string when absent through the indexer's getter semantics of the binding), setting adds the attribute.</summary>
+    /// <exception cref="WebDomException"><c>SyntaxError</c> when the name has a hyphen followed by an ASCII lower-case letter.</exception>
+    public override string this[string name]
+    {
+        get => _element.MNode.GetAttribute(AttributeNameOf(name, validate: false)) ?? string.Empty;
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            _element.SetAttribute(AttributeNameOf(name, validate: true), value);
+        }
+    }
 
     /// <summary>The value of the property, or null when the element has no such <c>data-</c> attribute.</summary>
-    public string? Get(string name)
-    {
-        ArgumentNullException.ThrowIfNull(name);
-        return _element.Node.GetAttribute(AttributeNameOf(name, validate: false));
-    }
+    public string? TryGet(string name) => _element.MNode.GetAttribute(AttributeNameOf(name, validate: false));
 
-    /// <summary>Sets the property.</summary>
-    /// <exception cref="WebDomException"><c>SyntaxError</c> when the name has a hyphen followed by an ASCII lower-case letter; <c>InvalidCharacterError</c> for an invalid attribute name.</exception>
-    public void Set(string name, string value)
+    /// <summary>Implements the named deleter: removes the attribute.</summary>
+    public override void DeleteNamed(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
-        ArgumentNullException.ThrowIfNull(value);
-        _element.SetAttribute(AttributeNameOf(name, validate: true), value);
-    }
-
-    /// <summary>Deletes the property; true when it existed.</summary>
-    public bool Delete(string name)
-    {
-        ArgumentNullException.ThrowIfNull(name);
-        var attr = AttributeNameOf(name, validate: false);
-        if (!_element.Node.HasAttribute(attr))
-        {
-            return false;
-        }
-        _element.RemoveAttribute(attr);
-        return true;
+        _element.RemoveAttribute(AttributeNameOf(name, validate: false));
     }
 
     /// <summary>The supported property names: each <c>data-</c> attribute without an upper-case letter, camel-cased, in order.</summary>
@@ -460,7 +440,7 @@ internal sealed class DomStringMap
         get
         {
             var names = new List<string>();
-            foreach (var a in _element.Node.Attributes)
+            foreach (var a in _element.MNode.Attributes)
             {
                 if (a.Namespace == AttributeNamespace.None && a.LocalName.StartsWith("data-", StringComparison.Ordinal) && !HasUpper(a.LocalName))
                 {
@@ -503,6 +483,7 @@ internal sealed class DomStringMap
 
     private static string AttributeNameOf(string name, bool validate)
     {
+        ArgumentNullException.ThrowIfNull(name);
         var sb = new StringBuilder("data-", name.Length + 5);
         for (int i = 0; i < name.Length; i++)
         {
@@ -530,30 +511,25 @@ internal sealed class DomStringMap
 
 /// <summary>
 /// An <c>Attr</c> (DOM §4.9.2) of an element. The mutable layer stores attributes as name/value pairs, so the attr object is a view
-/// the element caches: one per attribute for as long as the element lives, reading and writing through to the element.
+/// the element caches: one per attribute for as long as the element lives, reading and writing through to the element. It is a
+/// <c>Node</c> by interface only: it has no place in a tree.
 /// </summary>
-internal sealed class AttrObject : PlatformObject
+internal sealed class AttrImpl : Attr
 {
     private readonly AttributeNamespace _ns;
+    private readonly Element _owner;
     private string? _detachedValue;
 
-    internal AttrObject(NodeObject owner, AttributeNamespace ns, string localName)
+    internal AttrImpl(Element owner, AttributeNamespace ns, string localName)
     {
-        OwnerElementObject = owner;
+        _owner = owner;
         _ns = ns;
-        LocalName = localName;
+        LocalNameValue = localName;
     }
 
-    internal NodeObject OwnerElementObject { get; private set; }
+    private string LocalNameValue { get; }
 
-    /// <summary><c>Attr.localName</c>.</summary>
-    public string LocalName { get; }
-
-    /// <summary><c>Attr.name</c>: the qualified name.</summary>
-    public string Name => NodeObject.QualifiedName(new MutableAttr(_ns, LocalName, string.Empty));
-
-    /// <summary><c>Attr.namespaceURI</c>.</summary>
-    public string? NamespaceUri => _ns switch
+    internal static string? NamespaceOf(AttributeNamespace ns) => ns switch
     {
         AttributeNamespace.XLink => "http://www.w3.org/1999/xlink",
         AttributeNamespace.Xml => "http://www.w3.org/XML/1998/namespace",
@@ -561,28 +537,57 @@ internal sealed class AttrObject : PlatformObject
         _ => null,
     };
 
-    /// <summary><c>Attr.prefix</c>.</summary>
-    public string? Prefix => _ns switch
+    /// <summary>Implements <c>nodeType</c>.</summary>
+    public override ushort NodeType => AttributeNode;
+
+    /// <summary>Implements <c>nodeName</c>.</summary>
+    public override string NodeName => Name;
+
+    /// <summary>Implements <c>nodeValue</c>.</summary>
+    public override string? NodeValue
+    {
+        get => Value;
+        set => Value = value ?? string.Empty;
+    }
+
+    /// <summary>Implements <c>textContent</c>.</summary>
+    public override string? TextContent
+    {
+        get => Value;
+        set => Value = value ?? string.Empty;
+    }
+
+    /// <summary>Implements <c>localName</c>.</summary>
+    public override string LocalName => LocalNameValue;
+
+    /// <summary>Implements <c>name</c>: the qualified name.</summary>
+    public override string Name => Element.QualifiedName(new MutableAttr(_ns, LocalNameValue, string.Empty));
+
+    /// <summary>Implements <c>namespaceURI</c>.</summary>
+    public override string? NamespaceURI => NamespaceOf(_ns);
+
+    /// <summary>Implements <c>prefix</c>.</summary>
+    public override string? Prefix => _ns switch
     {
         AttributeNamespace.XLink => "xlink",
         AttributeNamespace.Xml => "xml",
-        AttributeNamespace.Xmlns => LocalName == "xmlns" ? null : "xmlns",
+        AttributeNamespace.Xmlns => LocalNameValue == "xmlns" ? null : "xmlns",
         _ => null,
     };
 
-    /// <summary><c>Attr.ownerElement</c>: null once the attribute was removed.</summary>
-    public NodeObject? OwnerElement => Present ? OwnerElementObject : null;
+    /// <summary>Implements <c>ownerElement</c>: null once the attribute was removed.</summary>
+    public override Element? OwnerElement => Present ? _owner : null;
 
-    /// <summary><c>Attr.specified</c>: always true.</summary>
-    public static bool Specified => true;
+    /// <summary>Implements <c>specified</c>: always true.</summary>
+    public override bool Specified => true;
 
     private bool Present
     {
         get
         {
-            foreach (var a in OwnerElementObject.Node.Attributes)
+            foreach (var a in _owner.MNode.Attributes)
             {
-                if (a.Namespace == _ns && a.LocalName == LocalName)
+                if (a.Namespace == _ns && a.LocalName == LocalNameValue)
                 {
                     return true;
                 }
@@ -591,14 +596,14 @@ internal sealed class AttrObject : PlatformObject
         }
     }
 
-    /// <summary><c>Attr.value</c>. Setting a removed attribute's value keeps it on the attr only.</summary>
-    public string Value
+    /// <summary>Implements <c>value</c>. Setting a removed attribute's value keeps it on the attr only.</summary>
+    public override string Value
     {
         get
         {
-            foreach (var a in OwnerElementObject.Node.Attributes)
+            foreach (var a in _owner.MNode.Attributes)
             {
-                if (a.Namespace == _ns && a.LocalName == LocalName)
+                if (a.Namespace == _ns && a.LocalName == LocalNameValue)
                 {
                     return a.Value;
                 }
@@ -610,7 +615,7 @@ internal sealed class AttrObject : PlatformObject
             ArgumentNullException.ThrowIfNull(value);
             if (Present)
             {
-                NodeObject.Run(() => OwnerElementObject.Node.SetAttribute(_ns, LocalName, value));
+                Run(() => _owner.MNode.SetAttribute(_ns, LocalNameValue, value));
             }
             else
             {
@@ -622,53 +627,48 @@ internal sealed class AttrObject : PlatformObject
     internal void Detach(string lastValue) => _detachedValue = lastValue;
 }
 
-/// <summary><c>Element.attributes</c> (DOM §4.9.1): a live <c>AttributeMapObject</c> over the element's attributes.</summary>
-internal sealed class AttributeMapObject : IReadOnlyList<AttrObject>
+/// <summary><c>Element.attributes</c> (DOM §4.9.1): a live <c>NamedNodeMap</c> over the element's attributes.</summary>
+internal sealed class AttributeMap : NamedNodeMap
 {
-    private readonly NodeObject _element;
+    private readonly Element _element;
 
-    internal AttributeMapObject(NodeObject element) => _element = element;
+    internal AttributeMap(Element element) => _element = element;
 
-    /// <summary><c>AttributeMapObject.length</c>.</summary>
-    public int Count => _element.Node.Attributes.Count;
+    /// <summary>Implements <c>length</c>.</summary>
+    public override uint Length => (uint)_element.MNode.Attributes.Count;
 
-    /// <summary><c>AttributeMapObject.item(index)</c>: null past the end.</summary>
-    public AttrObject? Item(int index)
+    /// <summary>Implements <c>item(index)</c>: null past the end.</summary>
+    public override Attr? Item(uint index)
     {
-        var attrs = _element.Node.Attributes;
-        if ((uint)index >= (uint)attrs.Count)
+        var attrs = _element.MNode.Attributes;
+        if (index >= (uint)attrs.Count)
         {
             return null;
         }
-        var a = attrs[index];
+        var a = attrs[(int)index];
         return _element.AttrFor(a.Namespace, a.LocalName);
     }
 
-    /// <inheritdoc/>
-    [System.Runtime.CompilerServices.IndexerName("Indexer")]
-    public AttrObject this[int index] => Item(index) ?? throw new ArgumentOutOfRangeException(nameof(index));
+    /// <summary>Implements <c>getNamedItem(qualifiedName)</c>.</summary>
+    public override Attr? GetNamedItem(string qualifiedName) => _element.GetAttributeNode(qualifiedName);
 
-    /// <summary><c>AttributeMapObject.getNamedItem(qualifiedName)</c>.</summary>
-    public AttrObject? GetNamedItem(string qualifiedName) => _element.GetAttributeNode(qualifiedName);
+    /// <summary>Implements <c>getNamedItemNS(namespace, localName)</c>.</summary>
+    public override Attr? GetNamedItemNS(string? @namespace, string localName) => _element.GetAttributeNodeNS(@namespace, localName);
 
-    /// <summary><c>AttributeMapObject.removeNamedItem(qualifiedName)</c>.</summary>
+    /// <summary>Implements <c>removeNamedItem(qualifiedName)</c>.</summary>
     /// <exception cref="WebDomException"><c>NotFoundError</c> when there is no such attribute.</exception>
-    public AttrObject RemoveNamedItem(string qualifiedName)
+    public override Attr RemoveNamedItem(string qualifiedName)
     {
-        var attr = _element.GetAttributeNode(qualifiedName) ?? throw new WebDomException("No attribute '" + qualifiedName + "'.", "NotFoundError");
+        var attr = (AttrImpl?)_element.GetAttributeNode(qualifiedName) ?? throw new WebDomException("No attribute '" + qualifiedName + "'.", "NotFoundError");
         attr.Detach(attr.Value);
         _element.RemoveAttribute(qualifiedName);
         return attr;
     }
 
-    /// <inheritdoc/>
-    public IEnumerator<AttrObject> GetEnumerator()
+    /// <summary>Implements <c>removeNamedItemNS(namespace, localName)</c>.</summary>
+    public override Attr RemoveNamedItemNS(string? @namespace, string localName)
     {
-        for (int i = 0; i < Count; i++)
-        {
-            yield return Item(i)!;
-        }
+        var attr = (AttrImpl?)_element.GetAttributeNodeNS(@namespace, localName) ?? throw new WebDomException("No attribute '" + localName + "'.", "NotFoundError");
+        return RemoveNamedItem(attr.Name);
     }
-
-    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }

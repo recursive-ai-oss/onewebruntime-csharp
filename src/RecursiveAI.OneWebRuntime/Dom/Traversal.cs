@@ -5,8 +5,6 @@ using RecursiveAI.OneHtml.Mutation;
 
 namespace RecursiveAI.OneWebRuntime.Dom;
 
-/// <summary>A <c>NodeFilter</c> callback (DOM §6.3): returns <see cref="NodeFilterConstants.FilterAccept"/>, <see cref="NodeFilterConstants.FilterReject"/> or <see cref="NodeFilterConstants.FilterSkip"/>.</summary>
-internal delegate int NodeFilterCallback(NodeObject node);
 
 /// <summary>The constants of <c>NodeFilter</c> (DOM §6.3).</summary>
 internal static class NodeFilterConstants
@@ -24,35 +22,30 @@ internal static class NodeFilterConstants
     public const uint ShowAll = 0xFFFFFFFF;
 }
 
-/// <summary>
-/// The state NodeIterator and TreeWalker share: root, <c>whatToShow</c>, filter and the active flag (DOM §6 "filter a node").
-/// </summary>
-internal abstract class TraversalBase : PlatformObject
+/// <summary>The state NodeIterator and TreeWalker share: root, <c>whatToShow</c>, filter and the active flag (DOM §6 "filter").</summary>
+internal sealed class TraversalCore
 {
     private bool _active;
 
-    private protected TraversalBase(NodeObject root, uint whatToShow, NodeFilterCallback? filter)
+    internal TraversalCore(Node root, uint whatToShow, NodeFilter? filter)
     {
         ArgumentNullException.ThrowIfNull(root);
-        RootObject = root;
+        Root = root;
         WhatToShow = whatToShow;
         Filter = filter;
     }
 
-    /// <summary>The root (<c>root</c>).</summary>
-    public NodeObject RootObject { get; }
+    public Node Root { get; }
 
-    /// <summary><c>whatToShow</c>.</summary>
     public uint WhatToShow { get; }
 
-    /// <summary><c>filter</c>.</summary>
-    public NodeFilterCallback? Filter { get; }
+    public NodeFilter? Filter { get; }
 
-    private protected DomHost Host => RootObject.Host;
+    public DomHost Ctx => Root.Ctx;
 
     // DOM §6.1 "filter": nodes whose type bit is not shown are skipped; the callback runs with the active flag set so a filter
     // that re-enters the iterator gets InvalidStateError.
-    private protected int FilterNode(MutableNode node)
+    public int FilterNode(MutableNode node)
     {
         if (_active)
         {
@@ -70,7 +63,7 @@ internal abstract class TraversalBase : PlatformObject
         _active = true;
         try
         {
-            return Filter(Host.Wrap(node)!);
+            return Filter.AcceptNode(Ctx.Wrap(node)!);
         }
         finally
         {
@@ -90,61 +83,83 @@ internal abstract class TraversalBase : PlatformObject
     };
 }
 
+/// <summary>A <see cref="NodeFilter"/> over a C# function, for callers that do not implement the interface.</summary>
+public sealed class DelegateNodeFilter(Func<Node, ushort> accept) : NodeFilter
+{
+    /// <inheritdoc/>
+    public ushort AcceptNode(Node node) => accept(node);
+}
+
 /// <summary><c>TreeWalker</c> (DOM §6.2).</summary>
 /// <remarks>Threading: event-loop thread only.</remarks>
-internal sealed class TreeWalkerObject : TraversalBase
+internal sealed class TreeWalkerImpl : TreeWalker
 {
     private MutableNode _current;
 
-    internal TreeWalkerObject(NodeObject root, uint whatToShow, NodeFilterCallback? filter)
-        : base(root, whatToShow, filter)
+    private readonly TraversalCore _t;
+
+    internal TreeWalkerImpl(Node root, uint whatToShow, NodeFilter? filter)
     {
-        _current = root.Node;
+        _t = new TraversalCore(root, whatToShow, filter);
+        _current = root.MNode;
     }
 
+    private DomHost Ctx => _t.Ctx;
+
+    private int FilterNode(MutableNode n) => _t.FilterNode(n);
+
+    /// <summary>Implements <c>root</c>.</summary>
+    public override Node Root => _t.Root;
+
+    /// <summary>Implements <c>whatToShow</c>.</summary>
+    public override uint WhatToShow => _t.WhatToShow;
+
+    /// <summary>Implements <c>filter</c>.</summary>
+    public override NodeFilter? Filter => _t.Filter;
+
     /// <summary><c>currentNode</c>: any node may be set, including one outside the root.</summary>
-    public NodeObject CurrentNode
+    public override Node CurrentNode
     {
-        get => Host.Wrap(_current)!;
+        get => Ctx.Wrap(_current)!;
         set
         {
             ArgumentNullException.ThrowIfNull(value);
-            _current = value.Node;
+            _current = value.MNode;
         }
     }
 
-    private MutableNode Root => RootObject.Node;
+    private MutableNode RootNode => _t.Root.MNode;
 
     /// <summary><c>parentNode()</c>.</summary>
-    public NodeObject? ParentNode()
+    public override Node? ParentNode()
     {
         var node = _current;
-        while (!node.IsNull && node != Root)
+        while (!node.IsNull && node != RootNode)
         {
             node = node.Parent;
             if (!node.IsNull && FilterNode(node) == NodeFilterConstants.FilterAccept)
             {
                 _current = node;
-                return Host.Wrap(node);
+                return Ctx.Wrap(node);
             }
         }
         return null;
     }
 
     /// <summary><c>firstChild()</c>.</summary>
-    public NodeObject? FirstChild() => TraverseChildren(first: true);
+    public override Node? FirstChild() => TraverseChildren(first: true);
 
     /// <summary><c>lastChild()</c>.</summary>
-    public NodeObject? LastChild() => TraverseChildren(first: false);
+    public override Node? LastChild() => TraverseChildren(first: false);
 
     /// <summary><c>previousSibling()</c>.</summary>
-    public NodeObject? PreviousSibling() => TraverseSiblings(next: false);
+    public override Node? PreviousSibling() => TraverseSiblings(next: false);
 
     /// <summary><c>nextSibling()</c>.</summary>
-    public NodeObject? NextSibling() => TraverseSiblings(next: true);
+    public override Node? NextSibling() => TraverseSiblings(next: true);
 
     // DOM §6.2 "traverse children".
-    private NodeObject? TraverseChildren(bool first)
+    private Node? TraverseChildren(bool first)
     {
         var node = first ? _current.FirstChild : _current.LastChild;
         while (!node.IsNull)
@@ -153,7 +168,7 @@ internal sealed class TreeWalkerObject : TraversalBase
             if (result == NodeFilterConstants.FilterAccept)
             {
                 _current = node;
-                return Host.Wrap(node);
+                return Ctx.Wrap(node);
             }
             if (result == NodeFilterConstants.FilterSkip)
             {
@@ -173,7 +188,7 @@ internal sealed class TreeWalkerObject : TraversalBase
                     break;
                 }
                 var parent = node.Parent;
-                if (parent.IsNull || parent == Root || parent == _current)
+                if (parent.IsNull || parent == RootNode || parent == _current)
                 {
                     return null;
                 }
@@ -184,10 +199,10 @@ internal sealed class TreeWalkerObject : TraversalBase
     }
 
     // DOM §6.2 "traverse siblings".
-    private NodeObject? TraverseSiblings(bool next)
+    private Node? TraverseSiblings(bool next)
     {
         var node = _current;
-        if (node == Root)
+        if (node == RootNode)
         {
             return null;
         }
@@ -201,7 +216,7 @@ internal sealed class TreeWalkerObject : TraversalBase
                 if (result == NodeFilterConstants.FilterAccept)
                 {
                     _current = node;
-                    return Host.Wrap(node);
+                    return Ctx.Wrap(node);
                 }
                 sibling = next ? node.FirstChild : node.LastChild;
                 if (result == NodeFilterConstants.FilterReject || sibling.IsNull)
@@ -210,7 +225,7 @@ internal sealed class TreeWalkerObject : TraversalBase
                 }
             }
             node = node.Parent;
-            if (node.IsNull || node == Root)
+            if (node.IsNull || node == RootNode)
             {
                 return null;
             }
@@ -222,10 +237,10 @@ internal sealed class TreeWalkerObject : TraversalBase
     }
 
     /// <summary><c>previousNode()</c>.</summary>
-    public NodeObject? PreviousNode()
+    public override Node? PreviousNode()
     {
         var node = _current;
-        while (node != Root)
+        while (node != RootNode)
         {
             var sibling = node.PreviousSibling;
             while (!sibling.IsNull)
@@ -240,11 +255,11 @@ internal sealed class TreeWalkerObject : TraversalBase
                 if (result == NodeFilterConstants.FilterAccept)
                 {
                     _current = node;
-                    return Host.Wrap(node);
+                    return Ctx.Wrap(node);
                 }
                 sibling = node.PreviousSibling;
             }
-            if (node == Root || node.Parent.IsNull)
+            if (node == RootNode || node.Parent.IsNull)
             {
                 return null;
             }
@@ -252,14 +267,14 @@ internal sealed class TreeWalkerObject : TraversalBase
             if (FilterNode(node) == NodeFilterConstants.FilterAccept)
             {
                 _current = node;
-                return Host.Wrap(node);
+                return Ctx.Wrap(node);
             }
         }
         return null;
     }
 
     /// <summary><c>nextNode()</c>.</summary>
-    public NodeObject? NextNode()
+    public override Node? NextNode()
     {
         var node = _current;
         int result = NodeFilterConstants.FilterAccept;
@@ -272,14 +287,14 @@ internal sealed class TreeWalkerObject : TraversalBase
                 if (result == NodeFilterConstants.FilterAccept)
                 {
                     _current = node;
-                    return Host.Wrap(node);
+                    return Ctx.Wrap(node);
                 }
             }
             var temporary = node;
             MutableNode sibling = default;
             while (!temporary.IsNull)
             {
-                if (temporary == Root)
+                if (temporary == RootNode)
                 {
                     return null;
                 }
@@ -299,7 +314,7 @@ internal sealed class TreeWalkerObject : TraversalBase
             if (result == NodeFilterConstants.FilterAccept)
             {
                 _current = node;
-                return Host.Wrap(node);
+                return Ctx.Wrap(node);
             }
         }
     }
@@ -311,40 +326,55 @@ internal sealed class TreeWalkerObject : TraversalBase
 /// does not), at the moment the removal is done, through the document's live tracker.
 /// </summary>
 /// <remarks>Threading: event-loop thread only.</remarks>
-internal sealed class NodeIteratorObject : TraversalBase
+internal sealed class NodeIteratorImpl : NodeIterator
 {
     private MutableNode _reference;
     private bool _pointerBefore = true;
 
-    internal NodeIteratorObject(NodeObject root, uint whatToShow, NodeFilterCallback? filter)
-        : base(root, whatToShow, filter)
+    private readonly TraversalCore _t;
+
+    internal NodeIteratorImpl(Node root, uint whatToShow, NodeFilter? filter)
     {
-        _reference = root.Node;
-        Host.Tracker.Track(root.Node);
-        Host.Tracker.Add(this);
+        _t = new TraversalCore(root, whatToShow, filter);
+        _reference = root.MNode;
+        Ctx.Tracker.Track(root.MNode);
+        Ctx.Tracker.Add(this);
     }
 
+    private DomHost Ctx => _t.Ctx;
+
+    private int FilterNode(MutableNode n) => _t.FilterNode(n);
+
+    /// <summary>Implements <c>root</c>.</summary>
+    public override Node Root => _t.Root;
+
+    /// <summary>Implements <c>whatToShow</c>.</summary>
+    public override uint WhatToShow => _t.WhatToShow;
+
+    /// <summary>Implements <c>filter</c>.</summary>
+    public override NodeFilter? Filter => _t.Filter;
+
     /// <summary><c>referenceNode</c>.</summary>
-    public NodeObject ReferenceNode => Host.Wrap(_reference)!;
+    public override Node ReferenceNode => Ctx.Wrap(_reference)!;
 
     /// <summary><c>pointerBeforeReferenceNode</c>.</summary>
-    public bool PointerBeforeReferenceNode => _pointerBefore;
+    public override bool PointerBeforeReferenceNode => _pointerBefore;
 
     /// <summary><c>nextNode()</c>.</summary>
-    public NodeObject? NextNode() => Traverse(next: true);
+    public override Node? NextNode() => Traverse(next: true);
 
     /// <summary><c>previousNode()</c>.</summary>
-    public NodeObject? PreviousNode() => Traverse(next: false);
+    public override Node? PreviousNode() => Traverse(next: false);
 
     /// <summary><c>detach()</c>: does nothing, as the DOM says.</summary>
-    public static void Detach()
+    public override void Detach()
     {
     }
 
     // DOM §6.1 "traverse".
-    private NodeObject? Traverse(bool next)
+    private Node? Traverse(bool next)
     {
-        var root = RootObject.Node;
+        var root = _t.Root.MNode;
         var node = _reference;
         bool before = _pointerBefore;
         while (true)
@@ -383,7 +413,7 @@ internal sealed class NodeIteratorObject : TraversalBase
         }
         _reference = node;
         _pointerBefore = before;
-        return Host.Wrap(node);
+        return Ctx.Wrap(node);
     }
 
     /// <summary>DOM §6.1 "NodeIterator pre-removing steps" for one removed node.</summary>
@@ -393,7 +423,7 @@ internal sealed class NodeIteratorObject : TraversalBase
     /// <param name="previous">The sibling that preceded it.</param>
     internal void PreRemove(MutableNode removed, MutableNode parent, MutableNode next, MutableNode previous)
     {
-        var root = RootObject.Node;
+        var root = _t.Root.MNode;
         if (removed == root || !DomAlgorithms.IsInclusiveAncestor(removed, _reference))
         {
             return;
@@ -421,18 +451,4 @@ internal sealed class NodeIteratorObject : TraversalBase
         }
         _reference = previous.IsNull ? parent : DomAlgorithms.LastInclusiveDescendant(previous);
     }
-}
-
-internal sealed partial class NodeObject
-{
-    /// <summary><c>Document.createTreeWalker(root, whatToShow, filter)</c>.</summary>
-    public static TreeWalkerObject CreateTreeWalker(NodeObject root, uint whatToShow = NodeFilterConstants.ShowAll, NodeFilterCallback? filter = null) =>
-        new(root, whatToShow, filter);
-
-    /// <summary><c>Document.createNodeIterator(root, whatToShow, filter)</c>.</summary>
-    public static NodeIteratorObject CreateNodeIterator(NodeObject root, uint whatToShow = NodeFilterConstants.ShowAll, NodeFilterCallback? filter = null) =>
-        new(root, whatToShow, filter);
-
-    /// <summary><c>Document.createRange()</c>: a range collapsed at the start of the document.</summary>
-    public RangeObject CreateRange() => new(this);
 }

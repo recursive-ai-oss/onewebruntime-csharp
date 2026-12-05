@@ -14,7 +14,7 @@ namespace RecursiveAI.OneWebRuntime.Dom;
 /// that table's strong and weak entries in step with the tree, and the sweep that returns unreachable detached trees to the tree.
 /// </summary>
 /// <remarks>
-/// <para><b>Identity.</b> <see cref="Wrap(MutableNode)"/> returns the same <see cref="NodeObject"/> for a node for as long as the object
+/// <para><b>Identity.</b> <see cref="Wrap(MutableNode)"/> returns the same <see cref="Node"/> for a node for as long as the object
 /// is reachable. A connected node's object is held by the table; a detached node's object is held only by whoever references it.</para>
 /// <para><b>Detached trees as a unit.</b> Objects of one detached tree reference each other (each its tree parent and the children
 /// that have objects), so holding any one of them keeps every object of the tree, and with them their script-side expandos. The links
@@ -27,7 +27,7 @@ namespace RecursiveAI.OneWebRuntime.Dom;
 /// </remarks>
 internal sealed class DomHost : IDisposable
 {
-    private readonly NodeTable<NodeObject> _table;
+    private readonly NodeTable<Node> _table;
     private readonly IDisposable _hookRegistration;
     private readonly List<MutableNode> _candidates = [];
     private readonly HashSet<ulong> _candidateKeys = [];
@@ -41,7 +41,7 @@ internal sealed class DomHost : IDisposable
         ArgumentNullException.ThrowIfNull(document);
         Document = document;
         Seams = host ?? new WebHost();
-        _table = new NodeTable<NodeObject>(document);
+        _table = new NodeTable<Node>(document);
         _hookRegistration = document.AddMutationHooks(new TableHooks(this));
         _eventHooks = new DomEventHooks(this);
         document.EventHooks = _eventHooks;
@@ -51,6 +51,25 @@ internal sealed class DomHost : IDisposable
 
     /// <summary>Follows insertions and removals for live ranges and node iterators; created on first use.</summary>
     internal LiveTracker Tracker => _tracker ??= new LiveTracker(this);
+
+    [ThreadStatic]
+    private static DomHost? s_current;
+
+    /// <summary>The document context ambient on this thread, set by whoever runs script or a task for the document; null outside.</summary>
+    internal static DomHost? Current => s_current;
+
+    /// <summary>Makes this document the ambient context on the current thread until the result is disposed.</summary>
+    internal IDisposable MakeCurrent()
+    {
+        var previous = s_current;
+        s_current = this;
+        return new Restore(previous);
+    }
+
+    private sealed class Restore(DomHost? previous) : IDisposable
+    {
+        public void Dispose() => s_current = previous;
+    }
 
     /// <summary>The mutable document.</summary>
     public MutableDocument Document { get; }
@@ -79,7 +98,7 @@ internal sealed class DomHost : IDisposable
     }
 
     /// <summary>The object of a node, created on first use; null for the null node.</summary>
-    public NodeObject? Wrap(MutableNode node)
+    public Node? Wrap(MutableNode node)
     {
         if (node.IsNull)
         {
@@ -89,7 +108,8 @@ internal sealed class DomHost : IDisposable
         {
             return existing;
         }
-        var created = new NodeObject(this, node);
+        var created = Create(node);
+        created.Attach(this, node);
         _table.Add(node, created);
         if (!node.IsConnected)
         {
@@ -119,6 +139,18 @@ internal sealed class DomHost : IDisposable
         }
         return Document.Snapshot();
     }
+
+    private static Node Create(MutableNode node) => node.Kind switch
+    {
+        NodeKind.Element => ElementFactory.Create(node),
+        NodeKind.Text => Text.NewText(),
+        NodeKind.Comment => Comment.NewComment(),
+        NodeKind.ProcessingInstruction => ProcessingInstruction.NewProcessingInstruction(),
+        NodeKind.DocumentType => DocumentType.NewDocumentType(),
+        NodeKind.Document => RecursiveAI.OneWebRuntime.Dom.Document.NewDocument(),
+        NodeKind.ShadowRoot => ShadowRoot.NewShadowRoot(),
+        _ => DocumentFragment.NewDocumentFragment(),
+    };
 
     /// <summary>Runs the release sweep (see the class remarks). Returns the number of trees released.</summary>
     public int Sweep()
@@ -166,9 +198,9 @@ internal sealed class DomHost : IDisposable
         }
     }
 
-    internal bool TryGetObject(MutableNode node, out NodeObject? value) => _table.TryGet(node, out value);
+    internal bool TryGetObject(MutableNode node, out Node? value) => _table.TryGet(node, out value);
 
-    private static void Link(NodeObject parent, NodeObject child)
+    private static void Link(Node parent, Node child)
     {
         if (ReferenceEquals(child.KeptParent, parent))
         {
@@ -179,7 +211,7 @@ internal sealed class DomHost : IDisposable
         (parent.KeptChildren ??= []).Add(child);
     }
 
-    private static void Unlink(NodeObject child)
+    private static void Unlink(Node child)
     {
         var parent = child.KeptParent;
         if (parent is null)

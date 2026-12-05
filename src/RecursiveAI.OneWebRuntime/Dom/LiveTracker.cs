@@ -22,8 +22,8 @@ internal sealed class LiveTracker
 {
     private readonly OneMutationObserver _observer = new((_, _) => { });
     private readonly HashSet<ulong> _roots = [];
-    private readonly List<WeakReference<RangeObject>> _ranges = [];
-    private readonly List<WeakReference<NodeIteratorObject>> _iterators = [];
+    private readonly List<WeakReference<RangeImpl>> _ranges = [];
+    private readonly List<WeakReference<NodeIteratorImpl>> _iterators = [];
     private readonly DomHost _host;
     private bool _draining;
 
@@ -39,9 +39,9 @@ internal sealed class LiveTracker
         }
     }
 
-    public void Add(RangeObject range) => _ranges.Add(new WeakReference<RangeObject>(range));
+    public void Add(RangeImpl range) => _ranges.Add(new WeakReference<RangeImpl>(range));
 
-    public void Add(NodeIteratorObject iterator) => _iterators.Add(new WeakReference<NodeIteratorObject>(iterator));
+    public void Add(NodeIteratorImpl iterator) => _iterators.Add(new WeakReference<NodeIteratorImpl>(iterator));
 
     /// <summary>Applies the queued tree changes to every live range and iterator.</summary>
     public void Drain()

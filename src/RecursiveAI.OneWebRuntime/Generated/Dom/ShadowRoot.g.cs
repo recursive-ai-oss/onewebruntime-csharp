@@ -20,27 +20,21 @@ public partial class ShadowRoot : DocumentFragment
 
     /// <summary>The IDL attribute <c>mode</c> (read-only).</summary>
     public virtual partial ShadowRootMode Mode { get; }
-    public virtual partial ShadowRootMode Mode => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ShadowRoot.Mode");
 
     /// <summary>The IDL attribute <c>delegatesFocus</c> (read-only).</summary>
     public virtual partial bool DelegatesFocus { get; }
-    public virtual partial bool DelegatesFocus => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ShadowRoot.DelegatesFocus");
 
     /// <summary>The IDL attribute <c>serializable</c> (read-only).</summary>
     public virtual partial bool Serializable { get; }
-    public virtual partial bool Serializable => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ShadowRoot.Serializable");
 
     /// <summary>The IDL attribute <c>slotAssignment</c> (read-only).</summary>
     public virtual partial SlotAssignmentMode SlotAssignment { get; }
-    public virtual partial SlotAssignmentMode SlotAssignment => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ShadowRoot.SlotAssignment");
 
     /// <summary>The IDL attribute <c>clonable</c> (read-only).</summary>
     public virtual partial bool Clonable { get; }
-    public virtual partial bool Clonable => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ShadowRoot.Clonable");
 
     /// <summary>The IDL attribute <c>host</c> (read-only).</summary>
     public virtual partial Element Host { get; }
-    public virtual partial Element Host => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ShadowRoot.Host");
 
     /// <summary>Raised for the <c>slotchange</c> event (the IDL attribute <c>onslotchange</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<Event>? SlotChange
