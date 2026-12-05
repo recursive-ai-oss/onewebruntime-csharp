@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A OneApp window that hosts a Svelte application from npm, compiled during the build, and mounts Svelte components from C# through the generated proxies. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>SvelteApp</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PublishAot>true</PublishAot>
+    <IsAotCompatible>true</IsAotCompatible>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <OneUIMarkupGlob>false</OneUIMarkupGlob>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../SvelteApp.Elements/SvelteApp.Elements.csproj" />
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.OneApp/RecursiveAI.OneWebRuntime.OneApp.csproj" />
+    <PackageReference Include="RecursiveAI.OneApp" />
+    <PackageReference Include="RecursiveAI.OneUI" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The window's components. -->
+    <AdditionalFiles Include="Shell.html;Shell.css" />
+  </ItemGroup>
+</Project>
