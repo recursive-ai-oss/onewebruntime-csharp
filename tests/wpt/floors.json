@@ -2,6 +2,10 @@
   "format": "onewebruntime-wpt-floors/1",
   "revision": "ffc4686d117de150daf1287809302e3edea82dc6",
   "areas": {
+    "FileAPI": {
+      "filesFullyPassing": 29,
+      "subtestsPassed": 457
+    },
     "css/css-conditional": {
       "filesFullyPassing": 13,
       "subtestsPassed": 1861
@@ -78,6 +82,10 @@
       "filesFullyPassing": 30,
       "subtestsPassed": 428
     },
+    "encoding": {
+      "filesFullyPassing": 26,
+      "subtestsPassed": 8448
+    },
     "html/infrastructure/safe-passing-of-structured-data": {
       "filesFullyPassing": 0,
       "subtestsPassed": 15
@@ -110,6 +118,10 @@
       "filesFullyPassing": 106,
       "subtestsPassed": 14416
     },
+    "streams": {
+      "filesFullyPassing": 3,
+      "subtestsPassed": 170
+    },
     "touch-events": {
       "filesFullyPassing": 6,
       "subtestsPassed": 618
@@ -119,8 +131,8 @@
       "subtestsPassed": 111
     },
     "webidl": {
-      "filesFullyPassing": 19,
-      "subtestsPassed": 222
+      "filesFullyPassing": 20,
+      "subtestsPassed": 224
     }
   },
   "known": {}
