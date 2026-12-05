@@ -12,4 +12,6 @@ public partial class WorkerOptions
     public string Name { get; init; } = "";
     /// <summary>The dictionary member <c>type</c>.</summary>
     public WorkerType Type { get; init; } = WorkerType.Classic;
+    /// <summary>The dictionary member <c>credentials</c>.</summary>
+    public global::RecursiveAI.OneWebRuntime.Fetch.RequestCredentials Credentials { get; init; } = global::RecursiveAI.OneWebRuntime.Fetch.RequestCredentials.SameOrigin;
 }

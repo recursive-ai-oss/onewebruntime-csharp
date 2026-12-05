@@ -11,6 +11,9 @@ internal enum WebErrorKind
     /// <summary>A script <c>RangeError</c>.</summary>
     RangeError,
 
+    /// <summary>A script <c>SyntaxError</c> (a body that is not valid JSON, for example).</summary>
+    SyntaxError,
+
     /// <summary>A <c>DOMException</c>; <see cref="WebApiException.Name"/> carries the exception name.</summary>
     DomException,
 }
@@ -25,7 +28,7 @@ internal sealed class WebApiException : Exception
         : base(message)
     {
         Kind = kind;
-        Name = name ?? (kind == WebErrorKind.TypeError ? "TypeError" : kind == WebErrorKind.RangeError ? "RangeError" : "Error");
+        Name = name ?? (kind == WebErrorKind.TypeError ? "TypeError" : kind == WebErrorKind.RangeError ? "RangeError" : kind == WebErrorKind.SyntaxError ? "SyntaxError" : "Error");
     }
 
     /// <summary>The error kind.</summary>

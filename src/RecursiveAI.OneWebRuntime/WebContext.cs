@@ -25,6 +25,7 @@ internal sealed class WebContext
     internal WebContext(IEventLoop? loop = null, string origin = "null", bool manual = false)
     {
         _manual = manual;
+        Origin = origin;
         Loop = loop;
         BlobUrls = new BlobUrlStore(origin);
     }
@@ -32,11 +33,33 @@ internal sealed class WebContext
     /// <summary>The event loop tasks go to, when the host has one.</summary>
     internal IEventLoop? Loop { get; }
 
+    /// <summary>The serialized origin of the settings object (<c>https://example.com</c>, or <c>null</c> for an opaque one).</summary>
+    internal string Origin { get; }
+
+    /// <summary>The base URL relative URLs resolve against (the document's URL, HTML "API base URL"); null when the environment has none, in which case only absolute URLs parse.</summary>
+    internal Uri? BaseUrl { get; init; }
+
+    /// <summary>Where every network request and WebSocket goes. Default: <see cref="Host.DenyAllResolver"/>.</summary>
+    internal Host.IResourceResolver Resolver { get; init; } = Host.DenyAllResolver.Instance;
+
+    /// <summary>The host's timer seam; null when the host has none (XMLHttpRequest timeouts and EventSource reconnection then do not fire).</summary>
+    internal Host.IScheduler? Scheduler { get; init; }
+
+    /// <summary>The host seams of the document, or null.</summary>
+    internal Host.WebHost? Seams { get; init; }
+
     /// <summary>The wall clock; the host's, or the system clock.</summary>
     internal Host.IClock Clock { get; init; } = Host.SystemClock.Instance;
 
     /// <summary>The blob URL store (File API §8.3).</summary>
     internal BlobUrlStore BlobUrls { get; }
+
+    /// <summary>The serialized origin of a URL (HTML "ASCII serialization of an origin"): <c>scheme://host[:port]</c> or <c>null</c> for an opaque origin.</summary>
+    internal static string OriginOf(Uri url)
+    {
+        ArgumentNullException.ThrowIfNull(url);
+        return Url.UrlParser.Parse(url.AbsoluteUri, null)?.SerializeOrigin() ?? "null";
+    }
 
     /// <summary>The current thread's context; a fallback one is created on first use.</summary>
     internal static WebContext Current => s_current ??= new WebContext();
@@ -75,6 +98,23 @@ internal sealed class WebContext
         }
 
         steps();
+    }
+
+    /// <summary>
+    /// Continues on the event loop as a task of <paramref name="source"/>: await the result with <c>ConfigureAwait(false)</c> and the code after it runs
+    /// inside that task, with this context current, whatever thread the awaited host operation finished on.
+    /// </summary>
+    internal System.Threading.Tasks.Task SwitchToLoopAsync(TaskSource source = TaskSource.Networking)
+    {
+        var tcs = new System.Threading.Tasks.TaskCompletionSource();
+        QueueTask(source, () =>
+        {
+            using (Enter(this))
+            {
+                tcs.TrySetResult();
+            }
+        });
+        return tcs.Task;
     }
 
     /// <summary>Queues a microtask.</summary>

@@ -8,4 +8,6 @@ namespace RecursiveAI.OneWebRuntime.Html;
 /// <summary>The Web IDL dictionary <c>WorkletOptions</c>. Members are set when the object is created.</summary>
 public partial class WorkletOptions
 {
+    /// <summary>The dictionary member <c>credentials</c>.</summary>
+    public global::RecursiveAI.OneWebRuntime.Fetch.RequestCredentials Credentials { get; init; } = global::RecursiveAI.OneWebRuntime.Fetch.RequestCredentials.SameOrigin;
 }

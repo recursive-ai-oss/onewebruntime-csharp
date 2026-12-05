@@ -47,6 +47,16 @@ public sealed class ScriptingContext
             ?? throw new InvalidOperationException("A document with script needs a SynchronizationContext: set WebHost.SynchronizationContext or create the environment on a thread that has one.");
         IScheduler scheduler = host.Scheduler ?? new SystemScheduler(host.Clock);
         Loop = new HtmlEventLoop(context, host.Console);
+        Environment = new WebContext(Loop, WebContext.OriginOf(documentUrl))
+        {
+            BaseUrl = documentUrl,
+            Resolver = host.Resolver,
+            Scheduler = scheduler,
+            Clock = host.Clock,
+            Seams = host,
+        };
+        Loop.Environment = Environment;
+        using IDisposable environmentScope = WebContext.Enter(Environment);
         GlobalEventTarget = new WindowTarget();
         WindowObject = new Window(this);
         Loop.GlobalTarget = GlobalEventTarget;
@@ -114,6 +124,9 @@ public sealed class ScriptingContext
             return sheet;
         }
     }
+
+    /// <summary>The settings object of the document: its origin, base URL and the host seams the network APIs use.</summary>
+    internal WebContext Environment { get; }
 
     /// <summary>The document's event loop.</summary>
     public HtmlEventLoop Loop { get; }
@@ -192,6 +205,7 @@ public sealed class ScriptingContext
     internal T Enter<T>(Func<T> entry)
     {
         _scriptDepth++;
+        using IDisposable scope = WebContext.Enter(Environment);
         try
         {
             return entry();

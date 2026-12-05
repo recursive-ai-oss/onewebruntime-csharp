@@ -29,15 +29,12 @@ public partial class EventSource : global::RecursiveAI.OneWebRuntime.Dom.EventTa
 
     /// <summary>The IDL attribute <c>url</c> (read-only).</summary>
     public virtual partial string Url { get; }
-    public virtual partial string Url => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("EventSource.Url");
 
     /// <summary>The IDL attribute <c>withCredentials</c> (read-only).</summary>
     public virtual partial bool WithCredentials { get; }
-    public virtual partial bool WithCredentials => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("EventSource.WithCredentials");
 
     /// <summary>The IDL attribute <c>readyState</c> (read-only).</summary>
     public virtual partial ushort ReadyState { get; }
-    public virtual partial ushort ReadyState => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("EventSource.ReadyState");
 
     /// <summary>Raised for the <c>open</c> event (the IDL attribute <c>onopen</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? OpenEvent
@@ -62,7 +59,6 @@ public partial class EventSource : global::RecursiveAI.OneWebRuntime.Dom.EventTa
 
     /// <summary>The IDL operation <c>close</c>.</summary>
     public virtual partial void Close();
-    public virtual partial void Close() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("EventSource.Close");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public EventSource(string url, EventSourceInit? eventSourceInitDict) : this()
@@ -71,10 +67,6 @@ public partial class EventSource : global::RecursiveAI.OneWebRuntime.Dom.EventTa
     }
 
     private partial void Construct(string url, EventSourceInit? eventSourceInitDict);
-    private partial void Construct(string url, EventSourceInit? eventSourceInitDict)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("EventSource constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public EventSource(string url) : this(url, default(EventSourceInit?))
