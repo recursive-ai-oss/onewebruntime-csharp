@@ -211,7 +211,7 @@ Promise.all([
         Assert.Equal(new byte[] { 0, 255, 0 }, image.Pixels.AsSpan(o, 3).ToArray());
     }
 
-    [Theory(Skip = "The renderer has no top layer yet: a modal dialog paints under a positioned, z-indexed sibling (the scrim of Material's dialog).")]
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void A_modal_dialog_paints_above_a_positioned_sibling_with_a_z_index(bool inShadowRoot)
@@ -399,7 +399,7 @@ tab.attachShadow({mode: 'open'}).innerHTML = '<style>:host{display:inline-flex;a
         Assert.Equal(new byte[] { 0, 255, 0 }, image.Pixels.AsSpan(o, 3).ToArray());
     }
 
-    [Theory(Skip = "The renderer clips the fixed child of a z-indexed item by the item's scrolling ancestor; the same combination hides everything of Material's tab (its indicator) inside md-tabs.")]
+    [Theory]
     [InlineData("position:relative;z-index:0")]
     [InlineData("position:relative")]
     public void A_fixed_child_of_an_item_in_a_scrolling_container_is_not_clipped_by_it(string item)
