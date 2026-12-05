@@ -163,6 +163,19 @@ internal static class Program
             return 1;
         }
 
+        // Structured clone with platform objects, the style property accessors, iteration over C# collections and the factory functions.
+        string more = context.Engine.ToDisplayString(context.Engine.Evaluate("""
+            const c = structuredClone({ d: new Date(5), b: new Blob(['ab']), r: new DOMRect(1, 2, 3, 4), m: new Map([[1, 2]]) });
+            const root = document.getElementById('root');
+            root.style.color = 'red';
+            [c.d.getTime(), c.b.size, c.r.width, c.m.get(1), [...new Headers([['a', '1']])].join(), root.style.color, new Option('t').text].join('|')
+            """));
+        if (more != "5|2|3|2|a,1|red|t")
+        {
+            Console.Error.WriteLine("script result (platform): " + more);
+            return 1;
+        }
+
         if (Css() is { } problem)
         {
             Console.Error.WriteLine("cssom: " + problem);
