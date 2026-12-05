@@ -183,9 +183,6 @@ public sealed class WebRealm
         return (T)adapter;
     }
 
-    /// <summary>The helper functions of <see cref="Bindings.Buffers"/>, made on first use.</summary>
-    internal JsValue[]? BufferHelpers { get; set; }
-
     /// <summary>The helper functions of <see cref="Bindings.ScriptValues"/>, made on first use.</summary>
     internal JsValue[]? ValueHelpers { get; set; }
 

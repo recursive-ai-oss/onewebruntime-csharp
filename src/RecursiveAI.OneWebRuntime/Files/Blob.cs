@@ -112,6 +112,9 @@ public partial class Blob
                     case ArraySegment<byte> seg:
                         ms.Write(seg);
                         break;
+                    case Streams.ByteView view:
+                        ms.Write(view.Memory.Span);
+                        break;
                     default:
                         throw WebErrors.TypeError("Blob: a blob part must be a string, a Blob or byte memory, not " + part.GetType().Name);
                 }

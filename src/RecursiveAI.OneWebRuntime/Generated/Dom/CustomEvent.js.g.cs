@@ -27,7 +27,6 @@ internal static class CustomEventJs
         created = iface;
         Binder.Attribute(realm, iface, "detail", self => Out.Any(realm, ((CustomEvent)self.Target).Detail), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "initCustomEvent", 1, (self, args) => Op_initCustomEvent(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        EventJs.InstallUnforgeable(realm, iface);
         return iface;
     }
 

@@ -48,7 +48,7 @@ internal static class JsUnions
     {
         switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Buffer, null, false), new TypeTest(TypeKind.Dictionary, null, false)))
         {
-            case 0: return new RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, JsonWebKey>((System.Memory<byte>)Buffers.ToBytes(a, v));
+            case 0: return new RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, JsonWebKey>((System.Memory<byte>)Buffers.ToArrayBuffer(a, v));
             case 1: return new RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, JsonWebKey>((JsonWebKey)JsonWebKeyJs.FromJs(a, v));
             default: throw a.Fail("one of: ArrayBuffer, JsonWebKey", v);
         }

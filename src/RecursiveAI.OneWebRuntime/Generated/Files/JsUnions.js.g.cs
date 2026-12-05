@@ -15,7 +15,7 @@ internal static class JsUnions
         switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.String, null, false), new TypeTest(TypeKind.Buffer, null, false)))
         {
             case 0: return new RecursiveAI.OneWebRuntime.Union<string, System.Memory<byte>>((string)Conv.DomString(a, v));
-            case 1: return new RecursiveAI.OneWebRuntime.Union<string, System.Memory<byte>>((System.Memory<byte>)Buffers.ToBytes(a, v));
+            case 1: return new RecursiveAI.OneWebRuntime.Union<string, System.Memory<byte>>((System.Memory<byte>)Buffers.ToArrayBuffer(a, v));
             default: throw a.Fail("one of: DOMString, ArrayBuffer", v);
         }
     }

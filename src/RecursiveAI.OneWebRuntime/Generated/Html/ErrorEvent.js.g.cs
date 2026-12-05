@@ -30,7 +30,6 @@ internal static class ErrorEventJs
         Binder.Attribute(realm, iface, "lineno", self => Out.Number(((ErrorEvent)self.Target).Lineno), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "colno", self => Out.Number(((ErrorEvent)self.Target).Colno), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "error", self => Out.Any(realm, ((ErrorEvent)self.Target).Error), null, JsExtendedAttributes.None);
-        global::RecursiveAI.OneWebRuntime.Dom.EventJs.InstallUnforgeable(realm, iface);
         return iface;
     }
 

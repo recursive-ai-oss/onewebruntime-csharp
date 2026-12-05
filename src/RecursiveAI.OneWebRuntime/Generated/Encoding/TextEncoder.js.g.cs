@@ -56,12 +56,12 @@ internal static class TextEncoderJs
         {
             case 0:
             {
-            return Out.Unsupported("Uint8Array");
+            return Buffers.FromTyped<byte>(realm, target.Encode(), JsTypedArrayKind.Uint8Array);
             }
             case 1:
             {
             var a0 = new Arg(realm, "TextEncoder.Encode", "Encode(string input)", "input");
-            return Out.Unsupported("Uint8Array");
+            return Buffers.FromTyped<byte>(realm, target.Encode((args[0].IsUndefined ? "" : Conv.UsvString(a0, args[0]))), JsTypedArrayKind.Uint8Array);
             }
             default:
                 throw Binder.TooFew("TextEncoder.Encode", "Encode(string input)", 0, n);
@@ -80,7 +80,7 @@ internal static class TextEncoderJs
             {
             var a0 = new Arg(realm, "TextEncoder.EncodeInto", "EncodeInto(string source, System.Memory<byte> destination)", "source");
             var a1 = new Arg(realm, "TextEncoder.EncodeInto", "EncodeInto(string source, System.Memory<byte> destination)", "destination");
-            return TextEncoderEncodeIntoResultJs.ToJs(realm, target.EncodeInto(Conv.UsvString(a0, args[0]), Conv.Unsupported<System.Memory<byte>>(a1, args[1], "Uint8Array")));
+            return TextEncoderEncodeIntoResultJs.ToJs(realm, target.EncodeInto(Conv.UsvString(a0, args[0]), Buffers.ToTyped<byte>(a1, args[1], JsTypedArrayKind.Uint8Array)));
             }
             default:
                 throw Binder.TooFew("TextEncoder.EncodeInto", "EncodeInto(string source, System.Memory<byte> destination)", 2, n);

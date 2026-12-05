@@ -32,6 +32,11 @@ public enum StopReason
     StepBudget,
     /// <summary>The virtual time limit passed with work still waiting (an interval, an endless animation).</summary>
     TimeLimit,
+    /// <summary>
+    /// Script ran longer than <see cref="HeadlessOptions.ScriptTimeout"/> without a task or microtask checkpoint returning, and was stopped (a
+    /// <c>while (true) {}</c>, a promise job that queues itself). The stop is reported to the console; the page is usable and the next run carries on.
+    /// </summary>
+    ScriptTimeout,
 }
 
 /// <summary>The outcome of a run.</summary>
@@ -99,6 +104,7 @@ public sealed class HeadlessPage : IDisposable
             Scheduler = Clock,
             SynchronizationContext = _sync,
             Console = options.Console ?? _recording!,
+            ScriptTimeout = options.ScriptTimeout,
             Media = media,
             Layout = _layout,
         };
@@ -372,10 +378,15 @@ public sealed class HeadlessPage : IDisposable
         long steps = 0;
         long budget = _options.StepBudget;
         double interval = _options.FrameIntervalMilliseconds;
+        long stops = _context.Loop.ScriptStops;
         while (true)
         {
             while (_sync.RunNext())
             {
+                if (_context.Loop.ScriptStops != stops)
+                {
+                    return new RunResult(StopReason.ScriptTimeout, steps + 1, Clock.MonotonicMilliseconds - start);
+                }
                 if (++steps > budget)
                 {
                     return new RunResult(StopReason.StepBudget, steps, Clock.MonotonicMilliseconds - start);
@@ -417,6 +428,10 @@ public sealed class HeadlessPage : IDisposable
             if (frameAt <= next)
             {
                 RenderingUpdateAt(next);
+            }
+            if (_context.Loop.ScriptStops != stops)
+            {
+                return new RunResult(StopReason.ScriptTimeout, steps, Clock.MonotonicMilliseconds - start);
             }
         }
     }

@@ -29,7 +29,6 @@ internal static class MessageEventJs
         Binder.Attribute(realm, iface, "origin", self => Out.Str(((MessageEvent)self.Target).Origin), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "lastEventId", self => Out.Str(((MessageEvent)self.Target).LastEventId), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "ports", self => Out.Array(realm, ((MessageEvent)self.Target).Ports, static (WebRealm r, MessagePort x) => Out.Platform(r, x)), null, JsExtendedAttributes.None);
-        global::RecursiveAI.OneWebRuntime.Dom.EventJs.InstallUnforgeable(realm, iface);
         return iface;
     }
 

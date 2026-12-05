@@ -25,7 +25,6 @@ internal static class TextEventJs
         created = iface;
         Binder.Attribute(realm, iface, "data", self => Out.Str(((TextEvent)self.Target).Data), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "initTextEvent", 1, (self, args) => Op_initTextEvent(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        global::RecursiveAI.OneWebRuntime.Dom.EventJs.InstallUnforgeable(realm, iface);
         return iface;
     }
 
