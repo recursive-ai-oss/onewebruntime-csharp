@@ -164,6 +164,20 @@ public partial class Document : Node
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.HTMLAllCollection All { get; }
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.HTMLAllCollection All => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.All");
 
+    /// <summary>Raised for the <c>pointerlockchange</c> event (the IDL attribute <c>onpointerlockchange</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<Event>? Pointerlockchange
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "pointerlockchange", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "pointerlockchange", value);
+    }
+
+    /// <summary>Raised for the <c>pointerlockerror</c> event (the IDL attribute <c>onpointerlockerror</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<Event>? Pointerlockerror
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "pointerlockerror", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "pointerlockerror", value);
+    }
+
     /// <summary>The IDL attribute <c>customElementRegistry</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.CustomElementRegistry? CustomElementRegistry { get; }
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.CustomElementRegistry? CustomElementRegistry => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.CustomElementRegistry");
@@ -176,6 +190,10 @@ public partial class Document : Node
 
     /// <summary>The IDL attribute <c>activeElement</c> (read-only).</summary>
     public virtual partial Element? ActiveElement { get; }
+
+    /// <summary>The IDL attribute <c>pointerLockElement</c> (read-only).</summary>
+    public virtual partial Element? PointerLockElement { get; }
+    public virtual partial Element? PointerLockElement => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.PointerLockElement");
 
     /// <summary>The IDL attribute <c>children</c> (read-only).</summary>
     public virtual partial HTMLCollection Children { get; }
@@ -742,6 +760,83 @@ public partial class Document : Node
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "animationcancel", value);
     }
 
+    /// <summary>Raised for the <c>pointerover</c> event (the IDL attribute <c>onpointerover</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<Event>? PointerOver
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "pointerover", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "pointerover", value);
+    }
+
+    /// <summary>Raised for the <c>pointerenter</c> event (the IDL attribute <c>onpointerenter</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<Event>? PointerEnter
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "pointerenter", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "pointerenter", value);
+    }
+
+    /// <summary>Raised for the <c>pointerdown</c> event (the IDL attribute <c>onpointerdown</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<Event>? PointerDown
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "pointerdown", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "pointerdown", value);
+    }
+
+    /// <summary>Raised for the <c>pointermove</c> event (the IDL attribute <c>onpointermove</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<Event>? PointerMove
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "pointermove", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "pointermove", value);
+    }
+
+    /// <summary>Raised for the <c>pointerrawupdate</c> event (the IDL attribute <c>onpointerrawupdate</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<Event>? PointerRawUpdate
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "pointerrawupdate", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "pointerrawupdate", value);
+    }
+
+    /// <summary>Raised for the <c>pointerup</c> event (the IDL attribute <c>onpointerup</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<Event>? PointerUp
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "pointerup", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "pointerup", value);
+    }
+
+    /// <summary>Raised for the <c>pointercancel</c> event (the IDL attribute <c>onpointercancel</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<Event>? PointerCancel
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "pointercancel", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "pointercancel", value);
+    }
+
+    /// <summary>Raised for the <c>pointerout</c> event (the IDL attribute <c>onpointerout</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<Event>? PointerOut
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "pointerout", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "pointerout", value);
+    }
+
+    /// <summary>Raised for the <c>pointerleave</c> event (the IDL attribute <c>onpointerleave</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<Event>? PointerLeave
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "pointerleave", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "pointerleave", value);
+    }
+
+    /// <summary>Raised for the <c>gotpointercapture</c> event (the IDL attribute <c>ongotpointercapture</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<Event>? GotPointerCapture
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "gotpointercapture", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "gotpointercapture", value);
+    }
+
+    /// <summary>Raised for the <c>lostpointercapture</c> event (the IDL attribute <c>onlostpointercapture</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<Event>? LostPointerCapture
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "lostpointercapture", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "lostpointercapture", value);
+    }
+
     /// <summary>The IDL operation <c>getElementsByTagName</c>.</summary>
     public virtual partial HTMLCollection GetElementsByTagName(string qualifiedName);
 
@@ -791,7 +886,6 @@ public partial class Document : Node
 
     /// <summary>The IDL operation <c>createEvent</c>.</summary>
     public virtual partial Event CreateEvent(string @interface);
-    public virtual partial Event CreateEvent(string @interface) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.CreateEvent");
 
     /// <summary>The IDL operation <c>createRange</c>.</summary>
     public virtual partial Range CreateRange();
@@ -868,6 +962,10 @@ public partial class Document : Node
     /// <summary>The IDL operation <c>releaseEvents</c>.</summary>
     public virtual partial void ReleaseEvents();
     public virtual partial void ReleaseEvents() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.ReleaseEvents");
+
+    /// <summary>The IDL operation <c>exitPointerLock</c>.</summary>
+    public virtual partial void ExitPointerLock();
+    public virtual partial void ExitPointerLock() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.ExitPointerLock");
 
     /// <summary>The IDL operation <c>getBoxQuads</c>.</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Geometry.DOMQuad> GetBoxQuads(global::RecursiveAI.OneWebRuntime.Cssom.BoxQuadOptions? options);

@@ -25,3 +25,7 @@ FileAPI.idl
 xhr.idl
 fetch.idl
 websockets.idl
+uievents.idl
+pointerevents.idl
+input-events.idl
+pointerlock.idl

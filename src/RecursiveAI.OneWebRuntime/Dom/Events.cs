@@ -147,19 +147,65 @@ public partial class Event
 
     internal DomEvent Inner { get; set; } = null!;
 
+    /// <summary>
+    /// A copy of the payload of a trusted event the renderer raised, taken when the first listener sees it. The renderer reuses one event
+    /// object per kind of input, so a listener that keeps an event and reads it later would see the next one; the fields that describe
+    /// what happened are read from the copy instead. What belongs to the dispatch itself (target, phase, canceled flag, related target
+    /// as retargeted for the running listener) is read from the live event.
+    /// </summary>
+    internal DomEvent? Snapshot { get; set; }
+
+    /// <summary>Where the payload is read from: the copy when there is one, else the event.</summary>
+    internal DomEvent Payload => Snapshot ?? Inner;
+
     internal static Event For(DomEvent e, DomHost? host)
     {
         if (e.HostData is not Event wrapper)
         {
-            wrapper = new Event();
+            // An event the renderer or the mutable layer made: the typed UI Events payloads get their typed platform object.
+            wrapper = Events.UiEventFactory.Wrap(e) ?? new Event();
             wrapper.Inner = e;
             e.HostData = wrapper;
+            if (e.IsTrusted)
+            {
+                wrapper.Snapshot = Events.UiEventFactory.Snapshot(e);
+            }
         }
         wrapper._host ??= host;
         return wrapper;
     }
 
     internal void BindHost(DomHost host) => _host ??= host;
+
+    /// <summary>The document behaviour the event was dispatched through, null until it was.</summary>
+    internal DomHost? Host => _host;
+
+    /// <summary>The platform object of a target reference of the dispatcher: a node's object or the host object (window, signal, port).</summary>
+    internal static EventTarget? Resolve(EventTargetRef r, DomHost? host)
+    {
+        if (r.IsHost)
+        {
+            return r.Host!.HostData as EventTarget;
+        }
+        return r.IsNode ? host?.Wrap(r.Node) : null;
+    }
+
+    /// <summary>The dispatcher's reference to a platform object.</summary>
+    internal static EventTargetRef RefOf(EventTarget? target) => target switch
+    {
+        null => default,
+        Node n => new EventTargetRef(n.MNode),
+        _ => new EventTargetRef(target.HostTarget),
+    };
+
+    /// <summary>An event with no type yet, as <c>document.createEvent</c> makes it: it must be initialized (<c>initEvent</c>) before it is dispatched.</summary>
+    internal static Event NewUninitialized()
+    {
+        var e = new Event();
+        e.Inner = new DomEvent();
+        e.Inner.HostData = e;
+        return e;
+    }
 
     /// <summary>Makes an event the platform fires itself (not constructed by script or C# callers).</summary>
     internal static Event CreatePlain(string type, bool bubbles, bool cancelable)
@@ -178,7 +224,7 @@ public partial class Event
     }
 
     /// <summary>Implements <c>type</c>.</summary>
-    public virtual partial string Type => Inner.Type;
+    public virtual partial string Type => Payload.Type;
 
     /// <summary>Implements <c>target</c>: null before dispatch and after it when the last listener saw a hidden shadow-tree target.</summary>
     public virtual partial EventTarget? Target => Resolve(Inner.Target);
@@ -200,10 +246,10 @@ public partial class Event
     }
 
     /// <summary>Implements <c>bubbles</c>.</summary>
-    public virtual partial bool Bubbles => Inner.Bubbles;
+    public virtual partial bool Bubbles => Payload.Bubbles;
 
     /// <summary>Implements <c>cancelable</c>.</summary>
-    public virtual partial bool Cancelable => Inner.Cancelable;
+    public virtual partial bool Cancelable => Payload.Cancelable;
 
     /// <summary>Implements <c>returnValue</c>: the inverse of the canceled flag; setting it to false cancels.</summary>
     public virtual partial bool ReturnValue
@@ -216,13 +262,13 @@ public partial class Event
     public virtual partial bool DefaultPrevented => Inner.DefaultPrevented;
 
     /// <summary>Implements <c>composed</c>.</summary>
-    public virtual partial bool Composed => Inner.Composed;
+    public virtual partial bool Composed => Payload.Composed;
 
     /// <summary>Implements <c>isTrusted</c>: false for events made here.</summary>
-    public virtual partial bool IsTrusted => Inner.IsTrusted;
+    public virtual partial bool IsTrusted => Payload.IsTrusted;
 
     /// <summary>Implements <c>timeStamp</c>: the time the host stamped the event with, 0 for an event made without a host clock.</summary>
-    public virtual partial double TimeStamp => Inner.TimeStamp;
+    public virtual partial double TimeStamp => Payload.TimeStamp;
 
     /// <summary>Implements <c>composedPath()</c>: the targets that are visible to the current listener (closed shadow trees stay hidden).</summary>
     public virtual partial IReadOnlyList<EventTarget> ComposedPath()
@@ -273,6 +319,14 @@ public partial class Event
 public partial class CustomEvent
 {
     private object? _detail;
+
+    internal static CustomEvent NewCustom()
+    {
+        var e = new CustomEvent();
+        e.Inner = new DomEvent();
+        e.Inner.HostData = e;
+        return e;
+    }
 
     private partial void Construct(string type, CustomEventInit? eventInitDict)
     {

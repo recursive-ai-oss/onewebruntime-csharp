@@ -56,8 +56,12 @@ public partial class HTMLTextAreaElement
                 _selStart = _selEnd = Value.Length;
                 _selDir = "none";
             }
+            TextControlSync.PushValue(this, Value);
         }
     }
+
+    /// <summary>The value of a control whose value was set (by script or the user), else null: what a renderer made later must be told.</summary>
+    internal string? DirtyTextValue => _dirty ? NormalizeNewlines(_raw) : null;
 
     /// <summary>As <see cref="HTMLInputElement.SetValueFromUser"/>, for a textarea.</summary>
     /// <param name="value">The new value.</param>
@@ -99,6 +103,7 @@ public partial class HTMLTextAreaElement
         _selStart = (int)start;
         _selEnd = (int)end;
         _selDir = direction is "forward" or "backward" ? direction : "none";
+        TextControlSync.PushSelection(this, _selStart, _selEnd);
     }
 
     /// <summary>Implements <c>setRangeText(replacement)</c>.</summary>
@@ -216,6 +221,7 @@ public partial class HTMLTextAreaElement
         _raw = string.Empty;
         _selStart = _selEnd = Value.Length;
         _selDir = "none";
+        TextControlSync.PushValue(this, Value);
     }
 
     internal void AppendEntries(Fetch.FormData entries)

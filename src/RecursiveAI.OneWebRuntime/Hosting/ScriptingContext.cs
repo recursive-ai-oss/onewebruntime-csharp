@@ -63,7 +63,7 @@ public sealed class ScriptingContext
         Document = document;
         if (document is not null)
         {
-            Dom = new Dom.DomHost(document, host) { DocumentUrl = documentUrl };
+            Dom = new Dom.DomHost(document, host) { DocumentUrl = documentUrl, DefaultView = WindowObject };
             Dom.AttachLoop(Loop, () => _scriptDepth == 0);
         }
         Modules = new WebModuleLoader(host.Resolver, Loop, documentUrl);

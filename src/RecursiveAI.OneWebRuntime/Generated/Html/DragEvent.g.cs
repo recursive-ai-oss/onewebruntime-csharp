@@ -11,7 +11,7 @@ namespace RecursiveAI.OneWebRuntime.Html;
 /// without an implementation throws <see cref="RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException"/>.
 /// Platform objects belong to one document and are used on its event-loop thread only.
 /// </remarks>
-public partial class DragEvent : RecursiveAI.OneWebRuntime.PlatformObject
+public partial class DragEvent : global::RecursiveAI.OneWebRuntime.Events.MouseEvent
 {
     /// <summary>Creates the object; the hand-written part sets up its state. Hand-written constructors chain to this one with <c>: this()</c>.</summary>
     protected DragEvent()
@@ -32,10 +32,5 @@ public partial class DragEvent : RecursiveAI.OneWebRuntime.PlatformObject
     private partial void Construct(string type, DragEventInit? eventInitDict)
     {
         throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DragEvent constructor");
-    }
-
-    /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
-    public DragEvent(string type) : this(type, default(DragEventInit?))
-    {
     }
 }

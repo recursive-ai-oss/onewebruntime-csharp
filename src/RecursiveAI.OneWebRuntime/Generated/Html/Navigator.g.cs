@@ -22,6 +22,10 @@ public partial class Navigator : RecursiveAI.OneWebRuntime.PlatformObject
     public virtual partial UserActivation UserActivation { get; }
     public virtual partial UserActivation UserActivation => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Navigator.UserActivation");
 
+    /// <summary>The IDL attribute <c>maxTouchPoints</c> (read-only).</summary>
+    public virtual partial int MaxTouchPoints { get; }
+    public virtual partial int MaxTouchPoints => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Navigator.MaxTouchPoints");
+
     /// <summary>The IDL attribute <c>appCodeName</c> (read-only).</summary>
     public virtual partial string AppCodeName { get; }
     public virtual partial string AppCodeName => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Navigator.AppCodeName");
