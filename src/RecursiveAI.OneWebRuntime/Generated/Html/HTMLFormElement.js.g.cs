@@ -43,6 +43,7 @@ internal static class HTMLFormElementJs
         Binder.Operation(realm, iface, "reset", 0, (self, args) => Op_reset(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "checkValidity", 0, (self, args) => Op_checkValidity(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "reportValidity", 0, (self, args) => Op_reportValidity(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        ScriptValues.ArrayIterator(realm, iface.Prototype);
         return iface;
     }
 

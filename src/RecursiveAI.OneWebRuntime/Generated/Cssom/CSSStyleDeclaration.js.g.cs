@@ -32,6 +32,7 @@ internal static class CSSStyleDeclarationJs
         Binder.Operation(realm, iface, "getPropertyPriority", 1, (self, args) => Op_getPropertyPriority(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "setProperty", 2, (self, args) => Op_setProperty(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "removeProperty", 1, (self, args) => Op_removeProperty(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        ScriptValues.ArrayIterator(realm, iface.Prototype);
         return iface;
     }
 

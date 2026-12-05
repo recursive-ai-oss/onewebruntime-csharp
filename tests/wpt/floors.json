@@ -2,6 +2,10 @@
   "format": "onewebruntime-wpt-floors/1",
   "revision": "ffc4686d117de150daf1287809302e3edea82dc6",
   "areas": {
+    "css/cssom": {
+      "filesFullyPassing": 127,
+      "subtestsPassed": 2458
+    },
     "dom/events": {
       "filesFullyPassing": 62,
       "subtestsPassed": 420
@@ -18,9 +22,17 @@
       "filesFullyPassing": 10,
       "subtestsPassed": 51
     },
+    "html/infrastructure/safe-passing-of-structured-data": {
+      "filesFullyPassing": 0,
+      "subtestsPassed": 15
+    },
     "html/webappapis/dynamic-markup-insertion": {
       "filesFullyPassing": 64,
       "subtestsPassed": 66
+    },
+    "webidl": {
+      "filesFullyPassing": 19,
+      "subtestsPassed": 222
     }
   },
   "known": {}
