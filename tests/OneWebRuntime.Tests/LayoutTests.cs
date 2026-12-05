@@ -227,6 +227,20 @@ public sealed class ScrollingTests
     }
 
     [Fact]
+    public void Scroll_offsets_snap_to_whole_device_pixels_rounding_half_away_from_zero()
+    {
+        var env = new LayoutEnv(Page);
+        Element s = env.Id("s");
+        s.ScrollTop = 10.5;
+        Assert.Equal(11, s.ScrollTop);
+        env.Window.ScrollTo(0, 20.4);
+        Assert.Equal(20, env.Window.ScrollY);
+        var half = new LayoutEnv(Page, dpr: 2);
+        half.Id("s").ScrollTop = 10.6;
+        Assert.Equal(10.5, half.Id("s").ScrollTop);
+    }
+
+    [Fact]
     public void Scrolling_queues_scroll_then_scrollend_for_the_rendering_update()
     {
         var env = new LayoutEnv(Page);

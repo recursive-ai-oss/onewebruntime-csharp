@@ -263,7 +263,7 @@ public sealed class OneRenderLayoutProvider : ILayoutProvider
         {
             return false;
         }
-        bool moved = _page.ScrollElementTo(node, left, top);
+        bool moved = _page.ScrollElementTo(node, Snap(left), Snap(top));
         if (moved)
         {
             _version++;
@@ -275,13 +275,17 @@ public sealed class OneRenderLayoutProvider : ILayoutProvider
     public bool ScrollViewportTo(double left, double top)
     {
         Sync();
-        bool moved = _page.ScrollViewportTo(left, top);
+        bool moved = _page.ScrollViewportTo(Snap(left), Snap(top));
         if (moved)
         {
             _version++;
         }
         return moved;
     }
+
+    // A scroll offset is a whole number of device pixels, rounded half away from zero (observed in Chrome: scrollTop = 10.5 reads 11 at a
+    // ratio of 1, and 10.5 at a ratio of 2).
+    private double Snap(double offset) => Math.Round(offset * _page.DevicePixelRatio, MidpointRounding.AwayFromZero) / _page.DevicePixelRatio;
 
     // ---- scroll into view ----
 

@@ -1,15 +1,89 @@
 {
   "name": "layout-queries",
   "page": "index.html",
-  "viewport": { "width": 800, "height": 600, "dpr": 1 },
-  "ids": ["box", "frac", "rot", "scale", "outer", "mid", "leaf", "flow", "scroller", "content", "marker", "hidden", "fixed", "tall"],
+  "viewport": {
+    "width": 800,
+    "height": 600,
+    "dpr": 1
+  },
+  "ids": [
+    "box",
+    "frac",
+    "rot",
+    "scale",
+    "outer",
+    "mid",
+    "leaf",
+    "flow",
+    "scroller",
+    "content",
+    "marker",
+    "hidden",
+    "fixed",
+    "tall"
+  ],
   "steps": [
-    { "op": "scrollTo", "target": "scroller", "left": 30, "top": 60 },
-    { "op": "scrollTo", "target": "scroller", "left": 9999, "top": 9999 },
-    { "op": "windowScrollTo", "left": 0, "top": 150 },
-    { "op": "scrollIntoView", "target": "marker", "block": "center", "inline": "center" },
-    { "op": "scrollIntoView", "target": "box", "block": "nearest", "inline": "nearest" },
-    { "op": "windowScrollBy", "left": 0, "top": 40 },
-    { "op": "scrollIntoView", "target": "leaf", "block": "end", "inline": "start" }
+    {
+      "op": "scrollTo",
+      "target": "scroller",
+      "left": 3.4,
+      "top": 10.6
+    },
+    {
+      "op": "scrollTo",
+      "target": "scroller",
+      "left": 3.5,
+      "top": 10.5
+    },
+    {
+      "op": "windowScrollTo",
+      "left": 0,
+      "top": 20.5
+    },
+    {
+      "op": "windowScrollTo",
+      "left": 0,
+      "top": 20.4
+    },
+    {
+      "op": "scrollTo",
+      "target": "scroller",
+      "left": 30,
+      "top": 60
+    },
+    {
+      "op": "scrollTo",
+      "target": "scroller",
+      "left": 9999,
+      "top": 9999
+    },
+    {
+      "op": "windowScrollTo",
+      "left": 0,
+      "top": 150
+    },
+    {
+      "op": "scrollIntoView",
+      "target": "marker",
+      "block": "center",
+      "inline": "center"
+    },
+    {
+      "op": "scrollIntoView",
+      "target": "box",
+      "block": "nearest",
+      "inline": "nearest"
+    },
+    {
+      "op": "windowScrollBy",
+      "left": 0,
+      "top": 40
+    },
+    {
+      "op": "scrollIntoView",
+      "target": "leaf",
+      "block": "end",
+      "inline": "start"
+    }
   ]
 }
