@@ -1,3 +1,4 @@
+using RecursiveAI.OneHtml.Selectors;
 using System;
 using System.Collections.Generic;
 using RecursiveAI.OneHtml.Events;
@@ -15,6 +16,9 @@ namespace RecursiveAI.OneWebRuntime.Html;
 public partial class HTMLElement
 {
     private bool _popoverShowing;
+
+    /// <summary>Where the popover stands among the open dialogs and showing popovers of its document.</summary>
+    internal long PopoverShowOrder { get; private set; }
     private Element? _popoverInvoker;
     private Element? _popoverPreviousFocus;
     private int _toggleGeneration;
@@ -22,6 +26,13 @@ public partial class HTMLElement
 
     /// <summary>The popover state keyword (<c>auto</c>, <c>hint</c>, <c>manual</c>), or null when the element has no popover attribute.</summary>
     internal string? PopoverStateKeyword => Popover;
+
+    /// <summary>HTML §6.12.1 "popover attribute state": null without the attribute, <c>auto</c> for the empty string and "auto", <c>hint</c> for "hint", else <c>manual</c>.</summary>
+    internal static string? PopoverStateOf(string? value) =>
+        value is null ? null
+        : value.Length == 0 || Reflect.AsciiEqualsIgnoreCase(value, "auto") ? "auto"
+        : Reflect.AsciiEqualsIgnoreCase(value, "hint") ? "hint"
+        : "manual";
 
     /// <summary>Whether the popover visibility state is <c>showing</c>.</summary>
     internal bool IsPopoverShowing => _popoverShowing;
@@ -91,6 +102,8 @@ public partial class HTMLElement
         _popoverInvoker = source;
         doc.TopLayer.Add(this);
         _popoverShowing = true;
+        PopoverShowOrder = doc.NextShowOrder();
+        Doc.SetFormState(MNode, FormStateKind.PopoverOpen, true);
         if (state is "auto" or "hint")
         {
             doc.ShowingAutoPopovers.Add(this);
@@ -100,14 +113,20 @@ public partial class HTMLElement
         QueuePopoverToggle("closed", "open", source);
     }
 
-    // HTML §6.12.3 "popover focusing steps": the autofocus descendant or a focus delegate; nothing otherwise.
+    // HTML §6.12.3 "popover focusing steps": a dialog runs its own focusing steps; any other popover focuses itself when it has autofocus, else
+    // its autofocus delegate or focus delegate; nothing otherwise.
     private void PopoverFocusingSteps()
     {
-        if (this is HTMLDialogElement)
+        if (this is HTMLDialogElement dialog)
         {
+            dialog.DialogFocusingSteps();
             return;
         }
-        var control = MNode.ShadowRoot is { IsNull: false } r && r.DelegatesFocus ? OneFocus.FocusDelegate(MNode, FocusTrigger.Other, Ctx.EventHooks) : default;
+        var control = HasAttribute("autofocus") ? MNode : default;
+        if (control.IsNull && MNode.ShadowRoot is { IsNull: false } r && r.DelegatesFocus)
+        {
+            control = OneFocus.FocusDelegate(MNode, FocusTrigger.Other, Ctx.EventHooks);
+        }
         if (control.IsNull)
         {
             control = FirstAutofocusDescendant(MNode);
@@ -116,22 +135,42 @@ public partial class HTMLElement
         {
             el.FocusingSteps(preventScroll: false, focusVisible: null, autofocus: false);
         }
+        NodeDocument.MarkAutofocusProcessed();
     }
 
-    internal MutableNode FirstAutofocusDescendant(MutableNode root)
+    /// <summary>HTML "autofocus delegate": the first focusable descendant with an <c>autofocus</c> attribute, looking into the shadow trees of hosts that delegate focus.</summary>
+    internal MutableNode FirstAutofocusDescendant(MutableNode root) => FindDelegate(root, autofocusOnly: true);
+
+    /// <summary>HTML "focus delegate": the first focusable descendant, looking into the shadow trees of hosts that delegate focus.</summary>
+    internal MutableNode FirstFocusableDescendant(MutableNode root) => FindDelegate(root, autofocusOnly: false);
+
+    private MutableNode FindDelegate(MutableNode target, bool autofocusOnly)
     {
+        var root = target.ShadowRoot is { IsNull: false } sr && sr.DelegatesFocus ? sr : target;
         for (var n = DomHost.NextInTree(root, root); !n.IsNull; n = DomHost.NextInTree(n, root))
         {
-            if (n.Kind == NodeKind.Element && n.HasAttribute("autofocus") && Ctx.EventHooks.IsFocusable(n))
+            if (n.Kind != NodeKind.Element)
+            {
+                continue;
+            }
+            if (Ctx.EventHooks.IsFocusable(n) && !Ctx.EventHooks.IsInert(n) && (!autofocusOnly || n.HasAttribute("autofocus")))
             {
                 return n;
+            }
+            if (n.ShadowRoot is { IsNull: false } inner && inner.DelegatesFocus && (!autofocusOnly || n.HasAttribute("autofocus") || true))
+            {
+                var found = FindDelegate(n, autofocusOnly);
+                if (!found.IsNull)
+                {
+                    return found;
+                }
             }
         }
         return default;
     }
 
     // HTML §6.12.2 "topmost popover ancestor": the nearest showing auto popover among the ancestors of this element and of its invoker.
-    private HTMLElement? TopmostPopoverAncestor(Element? source)
+    internal HTMLElement? TopmostPopoverAncestor(Element? source)
     {
         var doc = NodeDocument;
         HTMLElement? best = null;
@@ -215,6 +254,7 @@ public partial class HTMLElement
         doc.TopLayer.Remove(this);
         doc.ShowingAutoPopovers.Remove(this);
         _popoverShowing = false;
+        Doc.SetFormState(MNode, FormStateKind.PopoverOpen, null);
         var invoker = _popoverInvoker;
         _popoverInvoker = null;
         var previous = _popoverPreviousFocus;
@@ -223,7 +263,10 @@ public partial class HTMLElement
         {
             p.FocusingSteps(preventScroll: false, focusVisible: null, autofocus: false);
         }
-        QueuePopoverToggle("open", "closed", invoker);
+        if (fireEvents)
+        {
+            QueuePopoverToggle("open", "closed", invoker);
+        }
     }
 
     // HTML §6.12.3 "hide all popovers until": closes showing auto (or hint) popovers from the top of the stack down to the endpoint.

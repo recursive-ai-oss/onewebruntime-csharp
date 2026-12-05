@@ -550,6 +550,8 @@ internal sealed partial class ProxyMapper
             // Used below the top of a member the enum collapses to its string.
             return top ? new CsT { Text = enumDecl.Name, StringEnum = enumDecl } : CsT.Of("string");
         }
+        if (alias.TypeParameters.Count == 0 && alias.Type is UnionType ua && HoldsArrayOfItself(ua, sym, decl.Scope))
+            return Fb("recursive type alias '" + alias.Name + "'");
         if (!_aliasStack.Add(sym))
         {
             _recursiveAliases.Add(sym);
@@ -572,6 +574,30 @@ internal sealed partial class ProxyMapper
             return body;
         }
         finally { _aliasStack.Remove(sym); }
+    }
+
+    /// <summary>
+    /// True when a member of the union is an interface that extends <c>Array&lt;the alias&gt;</c>: <c>type Element = Node | ArrayElement</c> with
+    /// <c>interface ArrayElement extends Array&lt;Element&gt;</c> (the shape JSX element types use) contains itself through the interface.
+    /// </summary>
+    private bool HoldsArrayOfItself(UnionType u, Symbol self, Scope scope)
+    {
+        var flat = new List<TsType>();
+        Flatten(u, flat);
+        foreach (var member in flat)
+        {
+            if (member is not TypeReference r || ResolveTypeEntity(scope, r.Name) is not { } sym) continue;
+            foreach (var d in sym.Declarations)
+            {
+                if (d.Node is not InterfaceDeclaration itf) continue;
+                foreach (var e in itf.Extends)
+                {
+                    if ((e.Joined == "Array" || e.Joined == "ReadonlyArray") && e.Arguments.Count == 1 && e.Arguments[0] is TypeReference ar && ResolveTypeEntity(d.Scope, ar.Name) == self)
+                        return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static bool IsStringUnion(UnionType u, out List<string> values)

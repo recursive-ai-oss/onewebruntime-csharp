@@ -199,7 +199,8 @@ internal static class Reflect
         switch (limit)
         {
             case Limit.Clamped:
-                return Math.Clamp(v, min, max);
+                // HTML §2.6.1: clamped unsigned long: parsed as a non-negative integer, so a negative value is a parse failure (the default).
+                return v < 0 ? def : Math.Clamp(v, min, max);
             case Limit.NonNegative:
                 return v < 0 || v > max ? def : v;
             case Limit.Positive:
@@ -230,8 +231,13 @@ internal static class Reflect
                 }
                 break;
             case Limit.Clamped:
-                value = Math.Clamp(value, min, max);
-                break;
+                // "On setting, it behaves the same as a regular reflected unsigned integer": written as is up to 2147483647, else the default.
+                if (value < 0 || value > int.MaxValue)
+                {
+                    value = def;
+                }
+                e.SetAttribute(attr, value.ToString(CultureInfo.InvariantCulture));
+                return;
         }
         if (value > max || value < min)
         {
@@ -253,7 +259,7 @@ internal static class Reflect
             i++;
         }
         int start = i;
-        if (i < s.Length && s[i] == '-')
+        if (i < s.Length && (s[i] == '-' || s[i] == '+'))
         {
             i++;
         }
@@ -322,12 +328,12 @@ internal static class Reflect
     }
 
     /// <summary>The setter of a double attribute.</summary>
-    /// <exception cref="DomException"><c>IndexSizeError</c> for a non-positive value of a positive attribute.</exception>
     public static void SetDouble(Element e, string attr, double value, Limit limit)
     {
         if (limit == Limit.Positive && value <= 0)
         {
-            throw new DomException("The value provided is not positive.", "IndexSizeError");
+            // HTML §2.6.1, "limited to only positive numbers" on a double: a value that is not greater than zero leaves the attribute as it was.
+            return;
         }
         e.SetAttribute(attr, NumberToString(value));
     }

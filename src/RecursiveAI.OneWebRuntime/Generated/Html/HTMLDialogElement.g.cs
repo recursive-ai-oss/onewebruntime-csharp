@@ -63,7 +63,6 @@ public partial class HTMLDialogElement : HTMLElement
 
     /// <summary>The behaviour of <c>ClosedBy</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string ClosedByCore { get; set; }
-    protected virtual partial string ClosedByCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetEnumerated(this, "closedby", ["any", "closerequest", "none"], null, "auto", "auto")!; set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "closedby", value); }
 
     /// <summary>The IDL operation <c>show</c>.</summary>
     public void Show()

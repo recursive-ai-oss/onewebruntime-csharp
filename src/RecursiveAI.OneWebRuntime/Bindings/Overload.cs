@@ -79,7 +79,9 @@ internal static class Overload
                     return k;
                 }
             }
-            return -1;
+            // Web IDL §3.2.25 "union" steps 11-16: any other object converts like a primitive does, to the string type first, so
+            // a union with DOMString accepts an object through ToString.
+            return PickPrimitive(candidates);
         }
         if (v.IsBoolean && First(candidates, TypeKind.Boolean) is var b and >= 0)
         {
@@ -93,7 +95,12 @@ internal static class Overload
         {
             return g;
         }
-        // Anything else converts to the string type if there is one, else to a number, a boolean or a bigint, else any.
+        return PickPrimitive(candidates);
+    }
+
+    // Anything else converts to the string type if there is one, else to a number, a boolean or a bigint, else any.
+    private static int PickPrimitive(ReadOnlySpan<TypeTest> candidates)
+    {
         foreach (var kind in (ReadOnlySpan<TypeKind>)[TypeKind.String, TypeKind.Numeric, TypeKind.Boolean, TypeKind.BigInt, TypeKind.Any])
         {
             int k = First(candidates, kind);

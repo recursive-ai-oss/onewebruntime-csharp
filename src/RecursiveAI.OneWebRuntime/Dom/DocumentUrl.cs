@@ -8,7 +8,7 @@ namespace RecursiveAI.OneWebRuntime.Dom;
 
 public partial class Document
 {
-    private string _url = "about:blank";
+    private string? _urlOverride;
     private long _baseVersion = -1;
     private readonly List<MutableNode> _baseElements = [];
 
@@ -20,8 +20,11 @@ public partial class Document
     public void SetDocumentUrl(string url)
     {
         ArgumentException.ThrowIfNullOrEmpty(url);
-        _url = url;
+        _urlOverride = url;
     }
+
+    /// <summary>The document's URL: the one a host set explicitly, else the address the owning environment loaded, else <c>about:blank</c>.</summary>
+    private string _url => _urlOverride ?? Ctx.DocumentUrl?.AbsoluteUri ?? "about:blank";
 
     /// <summary>Implements <c>URL</c>.</summary>
     public virtual partial string URL => _url;

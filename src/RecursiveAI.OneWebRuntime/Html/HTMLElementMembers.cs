@@ -17,6 +17,7 @@ namespace RecursiveAI.OneWebRuntime.Html;
 public partial class HTMLElement
 {
     private string? _nonce;
+    private string? _nonceAttribute;
 
     /// <summary>Implements <c>translate</c> (HTML §3.2.6.? ): <c>yes</c> or <c>no</c> on the element or inherited; yes by default.</summary>
     protected virtual partial bool TranslateCore
@@ -139,14 +140,18 @@ public partial class HTMLElement
         set => SetAttribute("autocorrect", value ? "on" : "off");
     }
 
-    /// <summary>Implements <c>nonce</c>: the value last set, else the attribute (nonce hiding is not modelled).</summary>
+    /// <summary>
+    /// Implements <c>nonce</c> (HTML §2.5.? cryptographic nonce, with nonce hiding): the getter returns the element's cryptographic nonce, which
+    /// is the <c>nonce</c> content attribute as it was last changed, or the value the setter stored since. The setter never writes the attribute, so
+    /// script cannot read a nonce back from the markup after setting it.
+    /// </summary>
     public virtual partial string Nonce
     {
-        get => _nonce ?? GetAttribute("nonce") ?? string.Empty;
+        get => _nonce is { } n && string.Equals(_nonceAttribute, GetAttribute("nonce"), StringComparison.Ordinal) ? n : GetAttribute("nonce") ?? string.Empty;
         set
         {
             _nonce = value;
-            SetAttribute("nonce", value);
+            _nonceAttribute = GetAttribute("nonce");
         }
     }
 
@@ -225,10 +230,29 @@ public partial class HTMLElement
     private int DefaultTabIndex => this switch
     {
         HTMLAnchorElement or HTMLAreaElement or HTMLButtonElement or HTMLFrameElement or HTMLIFrameElement or HTMLInputElement or HTMLObjectElement or HTMLSelectElement or HTMLTextAreaElement => 0,
-        _ when LocalName == "summary" => 0,
-        _ when MNode.ShadowRoot is { IsNull: false } r && r.DelegatesFocus => 0,
+        // HTML 6.6.3: only the summary that is the summary of its parent details is focusable by default; a shadow host that delegates
+        // focus is not (its tabIndex is -1).
+        _ when LocalName == "summary" && IsSummaryOfParentDetails() => 0,
         _ => -1,
     };
+
+    private bool IsSummaryOfParentDetails()
+    {
+        if (ParentElement is not HTMLDetailsElement)
+        {
+            return false;
+        }
+
+        for (Node? n = ParentElement.FirstChild; n is not null; n = n.NextSibling)
+        {
+            if (n is Element e && e.LocalName == "summary" && e.NamespaceURI == "http://www.w3.org/1999/xhtml")
+            {
+                return ReferenceEquals(e, this);
+            }
+        }
+
+        return false;
+    }
 
     // ---- innerText and outerText (HTML §3.2.7) ----
 
@@ -238,7 +262,7 @@ public partial class HTMLElement
     /// </summary>
     protected virtual partial string InnerTextCore
     {
-        get => Ctx.Seams.Page.RenderedText(this) ?? TextContent ?? string.Empty;
+        get => Ctx.Seams.Page.RenderedText(this) ?? InnerTextCollection.Collect(this) ?? TextContent ?? string.Empty;
         set => ReplaceWithTextAndBreaks(this, value);
     }
 
