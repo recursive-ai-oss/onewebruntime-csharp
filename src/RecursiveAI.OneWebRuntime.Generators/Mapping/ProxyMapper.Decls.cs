@@ -247,7 +247,12 @@ internal sealed partial class ProxyMapper
         {
             if (!(d.Node is ClassDeclaration c) || c.Extends == null) continue;
             var b = ResolveTypeEntity(d.Scope, c.Extends.Name);
-            if (b != null) { if (IsElementClass(b, depth + 1)) return true; continue; }
+            if (b != null)
+            {
+                if (IsElementClass(b, depth + 1)) return true;
+                if (ReadMixinBase(b) is { Class: { } mixinClass } && IsElementClass(mixinClass, depth + 1)) return true;
+                continue;
+            }
             string n = c.Extends.Name[c.Extends.Name.Count - 1];
             if (n == "HTMLElement" || n == "Element" || (n.StartsWith("HTML", StringComparison.Ordinal) && n.EndsWith("Element", StringComparison.Ordinal))) return true;
         }
@@ -309,6 +314,17 @@ internal sealed partial class ProxyMapper
                 decl.BaseType = baseRef.Text;
                 _declByKey.TryGetValue(b, out var bd);
                 decl.Base = bd;
+            }
+            else if (b != null && ReadMixinBase(b) is { } mixin)
+            {
+                // The base is a constant typed as mixin applications: its `typeof` class is the base class and the instance types it adds are members here.
+                if (mixin.Class != null)
+                {
+                    decl.BaseType = DeclRef(mixin.Class, new List<TsType>(), ctx0).Text;
+                    _declByKey.TryGetValue(mixin.Class, out var mbd);
+                    decl.Base = mbd;
+                }
+                foreach (var inst in mixin.Instances) GatherSources(inst, new List<TsType>(), ctx0, sources, 0);
             }
             else if (kind == CsKind.Element)
             {
@@ -710,6 +726,22 @@ internal sealed partial class ProxyMapper
         return true;
     }
 
+    private static bool OverloadsAncestorMethod(CsDecl d, CsMember m)
+    {
+        bool sameName = false;
+        int guard = 0;
+        for (CsDecl? b = d.Base; b != null && guard++ < 64; b = b.Base)
+        {
+            foreach (CsMember x in b.Members)
+            {
+                if (x.Kind != CsMemberKind.Method || x.Name != m.Name || x.Static) continue;
+                if (SignatureKey(x) == SignatureKey(m)) return false;
+                sameName = true;
+            }
+        }
+        return sameName;
+    }
+
     private HashSet<string> ElementMembers => _options.ElementMembers ?? DomNames.ElementMembers;
 
     private void FinishHiding()
@@ -730,7 +762,14 @@ internal sealed partial class ProxyMapper
                     continue;
                 }
                 if (!m.Static && Names.HidesObjectMember(m.Name) && m.Params.Count == 0) { m.HidesInherited = true; continue; }
-                if (!m.Static && d.Kind == CsKind.Element && ElementMembers.Contains(m.Name)) { m.HidesInherited = true; continue; }
+                if (!m.Static && d.Kind == CsKind.Element && ElementMembers.Contains(m.Name))
+                {
+                    // A method that only overloads a generated ancestor's method of the same name (an intersection-typed `focus(options)`
+                    // beside the ancestor's `focus(options?: FocusOptions)`) hides nothing: `new` there is warning CS0109.
+                    if (m.Kind == CsMemberKind.Method && OverloadsAncestorMethod(d, m)) continue;
+                    m.HidesInherited = true;
+                    continue;
+                }
                 var b = d.Base;
                 int guard = 0;
                 while (b != null && guard++ < 64)

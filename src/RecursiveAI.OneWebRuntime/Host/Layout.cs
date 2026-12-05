@@ -359,6 +359,10 @@ public interface IInputLayout
     /// <param name="control">An <c>input</c> or <c>textarea</c>.</param>
     string? GetTextValue(MutableNode control);
 
+    /// <summary>The value the user gave an <c>input type=range</c> by key or pointer (HTML §4.10.5.1.13), as the renderer holds it; null when the element is not a range control or the provider has no model of it. Default: null.</summary>
+    /// <param name="control">An <c>input</c> element.</param>
+    string? GetRangeValue(MutableNode control) => null;
+
     /// <summary>Sets the value of a text control as a script does: no events, the caret goes to the end.</summary>
     /// <param name="control">An <c>input</c> or <c>textarea</c>.</param>
     /// <param name="value">The new value.</param>
