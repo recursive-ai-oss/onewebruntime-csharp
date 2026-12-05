@@ -304,7 +304,7 @@ public partial class WebSocket
                 : _binaryType == BinaryType.Blob
                     ? new Blob(new BlobBytes(m.Data.ToArray(), 0, m.Data.Length), "")
                     : (Memory<byte>)m.Data.ToArray();
-            DispatchEvent(new MessageEvent("message", new MessageEventInit { Data = data, Origin = Origin() }));
+            DispatchEvent(new MessageEvent("message", new MessageEventInit { Data = data, Origin = Origin() }).Trust());
         }
     }
 

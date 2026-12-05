@@ -22,7 +22,7 @@ internal static class TrackEventInitJs
             Bubbles = m0.IsUndefined ? false : Conv.Boolean(m0),
             Cancelable = m1.IsUndefined ? false : Conv.Boolean(m1),
             Composed = m2.IsUndefined ? false : Conv.Boolean(m2),
-            Track = m3.IsUndefined ? null : (m3.IsNullish ? default(RecursiveAI.OneWebRuntime.Union<VideoTrack, AudioTrack, TextTrack>?) : (RecursiveAI.OneWebRuntime.Union<VideoTrack, AudioTrack, TextTrack>?)JsUnions.U26(a.Sub("track"), m3)),
+            Track = m3.IsUndefined ? null : (m3.IsNullish ? default(RecursiveAI.OneWebRuntime.Union<VideoTrack, AudioTrack, TextTrack>?) : (RecursiveAI.OneWebRuntime.Union<VideoTrack, AudioTrack, TextTrack>?)JsUnions.U27(a.Sub("track"), m3)),
         };
     }
 
@@ -34,7 +34,7 @@ internal static class TrackEventInitJs
         realm.Js.DefineData(obj, "composed", Out.Bool(value.Composed));
         if (value.Track is { } m0)
         {
-            realm.Js.DefineData(obj, "track", JsUnions.O26(realm, m0));
+            realm.Js.DefineData(obj, "track", JsUnions.O27(realm, m0));
         }
         else
         {

@@ -359,6 +359,12 @@ public interface IInputLayout
     /// <param name="control">An <c>input</c> or <c>textarea</c>.</param>
     string? GetTextValue(MutableNode control);
 
+    /// <summary>
+    /// True while an IME composition is in progress in the focused control. The value of the control is then the committed text with the preedit
+    /// shown in place, which is not the control's value yet (UI Events §5.7): the platform leaves the element's value alone until the commit. Default false.
+    /// </summary>
+    bool IsComposing => false;
+
     /// <summary>The value the user gave an <c>input type=range</c> by key or pointer (HTML §4.10.5.1.13), as the renderer holds it; null when the element is not a range control or the provider has no model of it. Default: null.</summary>
     /// <param name="control">An <c>input</c> element.</param>
     string? GetRangeValue(MutableNode control) => null;
@@ -392,6 +398,14 @@ public interface IInputLayout
     /// <param name="select">The <c>select</c> element.</param>
     /// <param name="selectedIndex">The index of the selected option among its options in tree order, -1 for none.</param>
     void SetSelectedIndex(MutableNode select, int selectedIndex) { }
+
+    /// <summary>
+    /// Script changed whether an option of a <c>select</c> with <c>multiple</c> is selected (HTML §4.10.10 <c>option.selected</c>, §4.10.7 selectedness): the
+    /// provider draws the list box with the new state. Default: nothing to draw.
+    /// </summary>
+    /// <param name="option">The <c>option</c> element.</param>
+    /// <param name="selected">Its selectedness.</param>
+    void SetOptionSelected(MutableNode option, bool selected) { }
 
     /// <summary>Asks for a pointer to be captured by an element (Pointer Events §10.1). Capture takes effect before the pointer's next event. A provider with no pointer model reports no effect.</summary>
     /// <param name="pointerId">The pointer's id; 1 is the mouse.</param>

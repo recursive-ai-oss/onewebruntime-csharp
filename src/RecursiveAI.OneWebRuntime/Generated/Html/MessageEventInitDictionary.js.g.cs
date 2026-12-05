@@ -20,6 +20,7 @@ internal static class MessageEventInitJs
         var m4 = Conv.Member(a, v, "lastEventId");
         var m5 = Conv.Member(a, v, "origin");
         var m6 = Conv.Member(a, v, "ports");
+        var m7 = Conv.Member(a, v, "source");
         return new MessageEventInit
         {
             Bubbles = m0.IsUndefined ? false : Conv.Boolean(m0),
@@ -29,6 +30,7 @@ internal static class MessageEventInitJs
             LastEventId = m4.IsUndefined ? "" : Conv.DomString(a.Sub("lastEventId"), m4),
             Origin = m5.IsUndefined ? "" : Conv.UsvString(a.Sub("origin"), m5),
             Ports = m6.IsUndefined ? [] : Conv.Sequence(a.Sub("ports"), m6, static (Arg ea, JsValue ev) => Conv.Interface<MessagePort>(ea, ev, MessagePortJs.Brand)),
+            Source = m7.IsUndefined ? null : (m7.IsNullish ? default(RecursiveAI.OneWebRuntime.Union<Window, MessagePort>?) : (RecursiveAI.OneWebRuntime.Union<Window, MessagePort>?)JsUnions.U18(a.Sub("source"), m7)),
         };
     }
 
@@ -45,6 +47,14 @@ internal static class MessageEventInitJs
         realm.Js.DefineData(obj, "lastEventId", Out.Str(value.LastEventId));
         realm.Js.DefineData(obj, "origin", Out.Str(value.Origin));
         realm.Js.DefineData(obj, "ports", Out.Array(realm, value.Ports, static (WebRealm r, MessagePort x) => Out.Platform(r, x)));
+        if (value.Source is { } m1)
+        {
+            realm.Js.DefineData(obj, "source", JsUnions.O18(realm, m1));
+        }
+        else
+        {
+            realm.Js.DefineData(obj, "source", JsValue.Null);
+        }
         return JsValue.FromObject(obj);
     }
 }

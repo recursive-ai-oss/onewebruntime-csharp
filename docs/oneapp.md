@@ -100,4 +100,5 @@ This is the native backend. The browser backend defines components with `Browser
 
 - OneApp mounts the window's component while it makes the window, before its page exists, and a template that uses a typed element asks for the proxy right then. The runtime therefore starts on the window's document and gets the page from `Setup`. Layout queries (`getBoundingClientRect` and the like) before the page exists throw `InvalidOperationException`; everything else works from the start.
 - Hook members run while OneApp applies a change set: script they trigger must not edit the component tree synchronously through OneApp's own API; script editing the document through the DOM is fine and is drawn in the next frame.
+- Canvas scripts run in a window (`OneAppWebRuntimeOptions.Canvas`, an OneImage host by default). The window does not paint bitmaps yet; `PaintCanvases(frame)` composites them into a captured frame (`docs/canvas.md`).
 - `Resolver` is the only way out: nothing opens a socket or reads a file by itself.

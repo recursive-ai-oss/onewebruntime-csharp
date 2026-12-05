@@ -65,13 +65,13 @@ internal static class OffscreenCanvasJs
             case 1:
             {
             var a0 = new Arg(realm, "OffscreenCanvas.GetContext", "GetContext(OffscreenRenderingContextId contextId, object? options)", "contextId");
-            return (target.GetContext(Conv.Enum<OffscreenRenderingContextId>(a0, args[0], OffscreenRenderingContextIdExtensions.TryParse, "OffscreenRenderingContextId")) is { } x1 ? JsUnions.O18(realm, x1) : JsValue.Null);
+            return (target.GetContext(Conv.Enum<OffscreenRenderingContextId>(a0, args[0], OffscreenRenderingContextIdExtensions.TryParse, "OffscreenRenderingContextId")) is { } x1 ? JsUnions.O19(realm, x1) : JsValue.Null);
             }
             case 2:
             {
             var a0 = new Arg(realm, "OffscreenCanvas.GetContext", "GetContext(OffscreenRenderingContextId contextId, object? options)", "contextId");
             var a1 = new Arg(realm, "OffscreenCanvas.GetContext", "GetContext(OffscreenRenderingContextId contextId, object? options)", "options");
-            return (target.GetContext(Conv.Enum<OffscreenRenderingContextId>(a0, args[0], OffscreenRenderingContextIdExtensions.TryParse, "OffscreenRenderingContextId"), (args[1].IsUndefined ? null : Conv.Any(a1, args[1]))) is { } x2 ? JsUnions.O18(realm, x2) : JsValue.Null);
+            return (target.GetContext(Conv.Enum<OffscreenRenderingContextId>(a0, args[0], OffscreenRenderingContextIdExtensions.TryParse, "OffscreenRenderingContextId"), (args[1].IsUndefined ? null : Conv.Any(a1, args[1]))) is { } x2 ? JsUnions.O19(realm, x2) : JsValue.Null);
             }
             default:
                 throw Binder.TooFew("OffscreenCanvas.GetContext", "GetContext(OffscreenRenderingContextId contextId, object? options)", 1, n);

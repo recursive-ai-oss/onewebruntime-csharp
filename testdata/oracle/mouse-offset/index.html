@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>offsetX after dispatch</title>
+<style>
+  html, body { margin: 0; }
+  #box { position: absolute; left: 30px; top: 40px; width: 100px; height: 60px; padding: 5px; border: 3px solid #888; background: #eee; }
+</style>
+<div id="box"></div>
+<script>
+  // A library that handles pointer input on the next animation frame keeps the event and reads offsetX then. The first event is read while it is
+  // dispatched, the second only afterwards.
+  const box = document.getElementById('box');
+  window.during = null;
+  window.readLater = null;
+  box.addEventListener('mousedown', (e) => { window.during = [e.offsetX, e.offsetY]; window.firstKept = e; });
+  box.addEventListener('mouseup', (e) => { window.readLater = e; });
+  window.moveBox = () => { box.style.left = '50px'; box.style.top = '70px'; return box.getBoundingClientRect().left; };
+</script>

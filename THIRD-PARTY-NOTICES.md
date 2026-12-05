@@ -160,3 +160,10 @@ Fetched at build time from the npm registry at the versions and integrity values
 - **@awesome.me/webawesome** (3.15.0): Copyright (c) 2025 Fonticons, Inc.
 - **Bootstrap Icons**, the icon set Shoelace ships under `dist/assets/icons` (the sample embeds `gear`, `house`, `info-circle` and `check2`, with the set's own `LICENSE`): Copyright (c) 2019-2024 The Bootstrap Authors, MIT License.
 - **lit** and its dependencies (see the JsComponents entry above), which both libraries are built on.
+
+## npm packages the Chart.js sample runs (`samples/ChartApp.Elements/`)
+
+Fetched at build time from the npm registry at the versions and integrity values in `samples/ChartApp.Elements/onewebruntime.lock.json`, converted and embedded in the sample's assembly; the proxy generator reads their declarations at build time. They are inputs to the sample and are not part of the library's packages. Each is under the MIT License (the text above), with these notices:
+
+- **chart.js** (4.6.2): Copyright (c) 2014-2024 Chart.js Contributors.
+- **@kurkle/color** (0.6.6): Copyright (c) 2018-2024 Jukka Kurkela.

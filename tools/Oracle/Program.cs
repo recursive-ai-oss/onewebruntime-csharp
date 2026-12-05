@@ -21,8 +21,8 @@ internal static class Program
           capture       --root <dir> --page </path> --viewport <W>x<H> [--dpr <n>] [--move <x>,<y>] [--engine owr|headless|chrome] --out <prefix>   PNG of the page (and after a pointer move)
           component-dom --site <dir> --captures <dir> --out <dir> [--viewport <W>x<H>] [--pages a.html,b.html]   component pages Chrome captured, loaded with scripts in our engine; serialized DOM compared; exit 1 on any difference
           pixeldiff     <expected.png> <actual.png> [--out <diff.png>] [--threshold <0..255>]   exit 1 when pixels differ
-          wpt discover  --wpt <checkout> --dir <area> [--dir <area> ...] [--json <file>]
-          wpt run       --wpt <checkout> --dir <area> [--dir ...] --out <report.json> [--filter <text>] [--exclude <text,text>] [--limit <n>] [--engine owr | chrome options]
+          wpt discover  --wpt <checkout> --dir <area> [--dir <area> ...] [--workers] [--json <file>]
+          wpt run       --wpt <checkout> --dir <area> [--dir ...] --out <report.json> [--workers] [--filter <text>] [--exclude <text,text>] [--limit <n>] [--engine owr | chrome options]
           wpt floors    check|raise --report <report.json> --floors <floors.json>
 
         chrome options: --chrome <path> --driver <path> --fontconfig <file> --work <dir> --no-sandbox
@@ -152,7 +152,7 @@ internal static class Program
 
     private static int WptDiscover(Args a)
     {
-        WptDiscoveryResult r = WptDiscovery.Discover(Checkout(a), a.All("--dir"));
+        WptDiscoveryResult r = WptDiscovery.Discover(Checkout(a), a.All("--dir"), a.Flag("--workers"));
         JsonObject j = r.ToJson();
         Console.Out.WriteLine(j.ToJsonString(Json.Indented));
         if (a.Opt("--json") is string f) { File.WriteAllText(f, j.ToJsonString(Json.Indented) + "\n"); }
@@ -163,7 +163,7 @@ internal static class Program
     {
         string checkout = Checkout(a);
         List<string> roots = a.All("--dir");
-        WptDiscoveryResult found = WptDiscovery.Discover(checkout, roots);
+        WptDiscoveryResult found = WptDiscovery.Discover(checkout, roots, a.Flag("--workers"));
         if (a.Opt("--filter") is string flt) { found.Tests.RemoveAll(t => !t.Id.Contains(flt, StringComparison.Ordinal)); }
         if (a.Opt("--exclude") is string excl)
         {
