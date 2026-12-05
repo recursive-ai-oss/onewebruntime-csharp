@@ -58,7 +58,6 @@ public partial class Document : Node
 
     /// <summary>The IDL attribute <c>scrollingElement</c> (read-only).</summary>
     public virtual partial Element? ScrollingElement { get; }
-    public virtual partial Element? ScrollingElement => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.ScrollingElement");
 
     /// <summary>The IDL attribute <c>location</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.Location? Location { get; }
@@ -824,15 +823,12 @@ public partial class Document : Node
 
     /// <summary>The IDL operation <c>elementFromPoint</c>.</summary>
     public virtual partial Element? ElementFromPoint(double x, double y);
-    public virtual partial Element? ElementFromPoint(double x, double y) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.ElementFromPoint");
 
     /// <summary>The IDL operation <c>elementsFromPoint</c>.</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<Element> ElementsFromPoint(double x, double y);
-    public virtual partial System.Collections.Generic.IReadOnlyList<Element> ElementsFromPoint(double x, double y) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.ElementsFromPoint");
 
     /// <summary>The IDL operation <c>caretPositionFromPoint</c>.</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.CaretPosition? CaretPositionFromPoint(double x, double y, global::RecursiveAI.OneWebRuntime.Cssom.CaretPositionFromPointOptions? options);
-    public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.CaretPosition? CaretPositionFromPoint(double x, double y, global::RecursiveAI.OneWebRuntime.Cssom.CaretPositionFromPointOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.CaretPositionFromPoint");
 
     /// <summary>The IDL operation <c>parseHTML</c> (static).</summary>
     public static partial Document ParseHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options);
@@ -892,6 +888,10 @@ public partial class Document : Node
     /// <summary>The IDL operation <c>releaseEvents</c>.</summary>
     public virtual partial void ReleaseEvents();
     public virtual partial void ReleaseEvents() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.ReleaseEvents");
+
+    /// <summary>The IDL operation <c>getBoxQuads</c>.</summary>
+    public virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Geometry.DOMQuad> GetBoxQuads(global::RecursiveAI.OneWebRuntime.Cssom.BoxQuadOptions? options);
+    public virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Geometry.DOMQuad> GetBoxQuads(global::RecursiveAI.OneWebRuntime.Cssom.BoxQuadOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.GetBoxQuads");
 
     /// <summary>The IDL operation <c>getElementById</c>.</summary>
     public virtual partial Element? GetElementById(string elementId);
@@ -965,6 +965,9 @@ public partial class Document : Node
 
     /// <summary>Overload of <c>execCommand</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public bool ExecCommand(string commandId, bool showUI) => ExecCommand(commandId, showUI, "");
+
+    /// <summary>Overload of <c>getBoxQuads</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Geometry.DOMQuad> GetBoxQuads() => GetBoxQuads(default(global::RecursiveAI.OneWebRuntime.Cssom.BoxQuadOptions?));
 
     /// <summary>Overload of <c>prepend</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void Prepend() => Prepend([]);

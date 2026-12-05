@@ -15,3 +15,6 @@ css-animations.idl
 css-properties-values-api.idl
 css-fonts-5.idl
 cssom-view.idl
+geometry.idl
+resize-observer.idl
+intersection-observer.idl

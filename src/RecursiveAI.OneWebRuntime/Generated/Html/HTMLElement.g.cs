@@ -100,23 +100,18 @@ public partial class HTMLElement : global::RecursiveAI.OneWebRuntime.Dom.Element
 
     /// <summary>The IDL attribute <c>offsetParent</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Element? OffsetParent { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Element? OffsetParent => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLElement.OffsetParent");
 
     /// <summary>The IDL attribute <c>offsetTop</c> (read-only).</summary>
     public virtual partial int OffsetTop { get; }
-    public virtual partial int OffsetTop => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLElement.OffsetTop");
 
     /// <summary>The IDL attribute <c>offsetLeft</c> (read-only).</summary>
     public virtual partial int OffsetLeft { get; }
-    public virtual partial int OffsetLeft => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLElement.OffsetLeft");
 
     /// <summary>The IDL attribute <c>offsetWidth</c> (read-only).</summary>
     public virtual partial int OffsetWidth { get; }
-    public virtual partial int OffsetWidth => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLElement.OffsetWidth");
 
     /// <summary>The IDL attribute <c>offsetHeight</c> (read-only).</summary>
     public virtual partial int OffsetHeight { get; }
-    public virtual partial int OffsetHeight => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLElement.OffsetHeight");
 
     /// <summary>The IDL attribute <c>style</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleProperties Style { get; }

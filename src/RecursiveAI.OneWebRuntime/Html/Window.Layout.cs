@@ -104,11 +104,15 @@ public partial class Window
         return s_scrolled;
     }
 
+    // The generator names these Scroll_ while it lets the scroll event handler take the plain name; the rename lands with the generator.
+#pragma warning disable CA1707
     /// <summary>Implements <c>scroll(options)</c>: scrolls the viewport; a missing <c>left</c> or <c>top</c> keeps the current offset. Instant; the task is complete when it returns.</summary>
     public virtual partial Task<ScrollResult> Scroll_(ScrollToOptions? options) => ScrollCore(options?.Left, options?.Top, relative: false);
 
     /// <summary>Implements <c>scroll(x, y)</c>.</summary>
     public virtual partial Task<ScrollResult> Scroll_(double x, double y) => ScrollCore(x, y, relative: false);
+
+#pragma warning restore CA1707
 
     /// <summary>Implements <c>scrollTo(options)</c>.</summary>
     public virtual partial Task<ScrollResult> ScrollTo(ScrollToOptions? options) => ScrollCore(options?.Left, options?.Top, relative: false);

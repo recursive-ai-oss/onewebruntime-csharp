@@ -55,7 +55,6 @@ public sealed class ScriptingContext
         {
             Dom = new Dom.DomHost(document, host) { DocumentUrl = documentUrl };
             Dom.AttachLoop(Loop, () => _scriptDepth == 0);
-            Dom.DocumentUrl = documentUrl;
         }
         Modules = new WebModuleLoader(host.Resolver, Loop, documentUrl);
         _scriptHost = new WebScriptHost(host, Loop, Modules);

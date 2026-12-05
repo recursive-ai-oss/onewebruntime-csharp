@@ -13,12 +13,6 @@ internal sealed partial class DomHost
 {
     private LayoutServices? _services;
 
-    /// <summary>The document's address, the base of references the layout provider resolves; null for a document made without a script environment.</summary>
-    internal Uri? DocumentUrl { get; set; }
-
-    /// <summary>The document's loop, when it has one.</summary>
-    internal HtmlEventLoop? Loop => _loop;
-
     /// <summary>Layout, scrolling and observers of this document, made on first use.</summary>
     internal LayoutServices Services => _services ??= new LayoutServices(this);
 
