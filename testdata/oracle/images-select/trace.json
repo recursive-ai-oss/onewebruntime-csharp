@@ -1,0 +1,8 @@
+{
+  "name": "images-select",
+  "page": "index.html",
+  "viewport": { "width": 120, "height": 160, "dpr": 1 },
+  "steps": [
+    { "op": "eval", "label": "facts", "expr": "new Promise(r => { const t = () => window.facts ? r(window.facts) : setTimeout(t, 20); t(); })" }
+  ]
+}

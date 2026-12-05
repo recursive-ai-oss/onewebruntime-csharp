@@ -31,6 +31,12 @@ page wires it (`HeadlessOptions.LoadImages`, default true).
 
 ## Known gaps
 
+- Chrome 156 chose `b.png` (2x) for `<img srcset="a.png 1x, b.png 2x" width=32 height=16>` at device pixel ratio 1 in `testdata/oracle/images`, where a later image
+  (`srcset="a.png 100w, b.png 200w"`, chosen b.png) and a `<picture>` also use `b.png`; the engine chooses `a.png`, the exact-density candidate. HTML
+  §4.8.4.3 "select an image source from a source set" leaves the choice to the user agent ("in an implementation-defined manner"), and a browser that
+  already holds or is fetching one candidate for another element may prefer it. `testdata/oracle/images-select` separates the causes (no other user of the
+  file, size attributes, a w-descriptor image after it, a `src` too, an image made by script); the engine follows the exact-density rule until that run says otherwise.
+
 - A store answers a missed lookup forever, so a host whose store cannot read the bytes at layout time shows the image only after the next rebuild.
 - `blob:` URLs, `image-set()`, `referrerpolicy`, `fetchpriority` and `HTMLImageElement.x/y` are not handled yet.
 
