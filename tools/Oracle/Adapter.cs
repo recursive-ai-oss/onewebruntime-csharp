@@ -176,7 +176,21 @@ public sealed class DirectoryResolver : IResourceResolver
         string full = Path.GetFullPath(Path.Combine(_root, path.TrimStart('/')));
         if (!full.StartsWith(_root + Path.DirectorySeparatorChar, StringComparison.Ordinal) || !File.Exists(full)) { return new ValueTask<ResourceResponse?>((ResourceResponse?)null); }
         // Read synchronously: the headless clock moves on as soon as nothing is queued, so a read that finished on another thread later would race with it and make runs depend on machine load.
-        return new ValueTask<ResourceResponse?>(new ResourceResponse(200, ContentTypes.For(full), File.ReadAllBytes(full)));
+        return new ValueTask<ResourceResponse?>(new ResourceResponse(200, ContentTypeOf(full), File.ReadAllBytes(full)));
+    }
+
+    // web-platform-tests keeps a file's response headers next to it, in <name>.headers (one "Name: value" per line); the content type is the one the runner needs.
+    private static string ContentTypeOf(string full)
+    {
+        string headers = full + ".headers";
+        if (File.Exists(headers))
+        {
+            foreach (string line in File.ReadAllLines(headers))
+            {
+                if (line.StartsWith("Content-Type:", StringComparison.OrdinalIgnoreCase)) { return line["Content-Type:".Length..].Trim(); }
+            }
+        }
+        return ContentTypes.For(full);
     }
 }
 

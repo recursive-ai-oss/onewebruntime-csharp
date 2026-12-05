@@ -53,6 +53,17 @@ public sealed class TimerService
     /// <exception cref="InvalidOperationException"><see cref="MaxActiveTimers"/> timers are already waiting.</exception>
     public int SetInterval(Action callback, double timeoutMilliseconds) => Initialize(callback, timeoutMilliseconds, repeat: true, id: 0, previousNesting: -1);
 
+    /// <summary>Cancels every timer that is waiting: a worker that has stopped keeps none of the host scheduler's waits.</summary>
+    public void ClearAll()
+    {
+        foreach (Entry e in _active.Values)
+        {
+            e.Wait?.Dispose();
+        }
+
+        _active.Clear();
+    }
+
     /// <summary>Cancels a timer (<c>clearTimeout</c>, <c>clearInterval</c>). An unknown handle is ignored.</summary>
     /// <param name="handle">The handle a <c>Set…</c> call returned.</param>
     public void Clear(int handle)

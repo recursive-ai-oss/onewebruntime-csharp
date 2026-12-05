@@ -53,7 +53,7 @@ internal static class Path2DJs
             case 1:
             {
             var a0 = new Arg(realm, "Path2D constructor", "Path2D(RecursiveAI.OneWebRuntime.Union<Path2D, string>? path)", "path");
-            return JsValue.FromObject(iface.NewObject(new Path2D((args[0].IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<Path2D, string>?) : JsUnions.U19(a0, args[0]))), newTarget));
+            return JsValue.FromObject(iface.NewObject(new Path2D((args[0].IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<Path2D, string>?) : JsUnions.U20(a0, args[0]))), newTarget));
             }
             default:
                 throw Binder.TooFew("Path2D constructor", "Path2D(RecursiveAI.OneWebRuntime.Union<Path2D, string>? path)", 0, n);

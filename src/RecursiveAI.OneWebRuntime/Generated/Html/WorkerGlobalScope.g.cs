@@ -20,15 +20,12 @@ public partial class WorkerGlobalScope : global::RecursiveAI.OneWebRuntime.Dom.E
 
     /// <summary>The IDL attribute <c>self</c> (read-only).</summary>
     public virtual partial WorkerGlobalScope Self { get; }
-    public virtual partial WorkerGlobalScope Self => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.Self");
 
     /// <summary>The IDL attribute <c>location</c> (read-only).</summary>
     public virtual partial WorkerLocation Location { get; }
-    public virtual partial WorkerLocation Location => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.Location");
 
     /// <summary>The IDL attribute <c>navigator</c> (read-only).</summary>
     public virtual partial WorkerNavigator Navigator { get; }
-    public virtual partial WorkerNavigator Navigator => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.Navigator");
 
     /// <summary>Raised for the <c>languagechange</c> event (the IDL attribute <c>onlanguagechange</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? LanguageChange
@@ -71,35 +68,27 @@ public partial class WorkerGlobalScope : global::RecursiveAI.OneWebRuntime.Dom.E
 
     /// <summary>The IDL attribute <c>origin</c> (read-only).</summary>
     public virtual partial string Origin { get; }
-    public virtual partial string Origin => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.Origin");
 
     /// <summary>The IDL attribute <c>isSecureContext</c> (read-only).</summary>
     public virtual partial bool IsSecureContext { get; }
-    public virtual partial bool IsSecureContext => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.IsSecureContext");
 
     /// <summary>The IDL attribute <c>crossOriginIsolated</c> (read-only).</summary>
     public virtual partial bool CrossOriginIsolated { get; }
-    public virtual partial bool CrossOriginIsolated => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.CrossOriginIsolated");
 
     /// <summary>The IDL attribute <c>indexedDB</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.IndexedDb.IDBFactory IndexedDB { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.IndexedDb.IDBFactory IndexedDB => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.IndexedDB");
 
     /// <summary>The IDL attribute <c>performance</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Timing.Performance Performance { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Timing.Performance Performance => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.Performance");
 
     /// <summary>The IDL attribute <c>crypto</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Crypto.Crypto Crypto { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Crypto.Crypto Crypto => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.Crypto");
 
     /// <summary>The IDL operation <c>importScripts</c>.</summary>
     public virtual partial void ImportScripts(params System.Collections.Generic.IReadOnlyList<string> urls);
-    public virtual partial void ImportScripts(params System.Collections.Generic.IReadOnlyList<string> urls) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.ImportScripts");
 
     /// <summary>The IDL operation <c>reportError</c>.</summary>
     public virtual partial void ReportError(object? e);
-    public virtual partial void ReportError(object? e) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.ReportError");
 
     /// <summary>The IDL operation <c>btoa</c>.</summary>
     public virtual partial string Btoa(string data);
@@ -109,23 +98,18 @@ public partial class WorkerGlobalScope : global::RecursiveAI.OneWebRuntime.Dom.E
 
     /// <summary>The IDL operation <c>setTimeout</c>.</summary>
     public virtual partial int SetTimeout(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler, int timeout, params System.Collections.Generic.IReadOnlyList<object?> arguments);
-    public virtual partial int SetTimeout(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler, int timeout, params System.Collections.Generic.IReadOnlyList<object?> arguments) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.SetTimeout");
 
     /// <summary>The IDL operation <c>clearTimeout</c>.</summary>
     public virtual partial void ClearTimeout(int id);
-    public virtual partial void ClearTimeout(int id) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.ClearTimeout");
 
     /// <summary>The IDL operation <c>setInterval</c>.</summary>
     public virtual partial int SetInterval(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler, int timeout, params System.Collections.Generic.IReadOnlyList<object?> arguments);
-    public virtual partial int SetInterval(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler, int timeout, params System.Collections.Generic.IReadOnlyList<object?> arguments) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.SetInterval");
 
     /// <summary>The IDL operation <c>clearInterval</c>.</summary>
     public virtual partial void ClearInterval(int id);
-    public virtual partial void ClearInterval(int id) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.ClearInterval");
 
     /// <summary>The IDL operation <c>queueMicrotask</c>.</summary>
     public virtual partial void QueueMicrotask(global::RecursiveAI.OneWebRuntime.Dom.VoidFunction callback);
-    public virtual partial void QueueMicrotask(global::RecursiveAI.OneWebRuntime.Dom.VoidFunction callback) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.QueueMicrotask");
 
     /// <summary>The IDL operation <c>createImageBitmap</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<ImageBitmap> CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, ImageBitmapOptions? options);

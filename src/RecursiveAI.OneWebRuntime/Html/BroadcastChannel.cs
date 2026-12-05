@@ -81,11 +81,11 @@ public partial class BroadcastChannel
         try
         {
             object? data = StructuredClone.Deserialize(serialized, _context.Messaging.CloneHost(null));
-            ev = new MessageEvent("message", new MessageEventInit { Data = data, Origin = origin });
+            ev = new MessageEvent("message", new MessageEventInit { Data = data, Origin = origin }).Trust();
         }
         catch (Exception e) when (e is DomException or InvalidOperationException)
         {
-            ev = new MessageEvent("messageerror", new MessageEventInit { Origin = origin });
+            ev = new MessageEvent("messageerror", new MessageEventInit { Origin = origin }).Trust();
         }
 
         this.DispatchEventReportingErrors(ev, _context.Loop);

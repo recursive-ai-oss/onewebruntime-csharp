@@ -47,7 +47,7 @@ public partial class PerformanceObserver
             throw WebErrors.TypeError("Failed to execute 'observe' on 'PerformanceObserver': an 'entryTypes' member cannot be combined with 'type', 'buffered' or 'durationThreshold'.");
         }
 
-        Timing.Performance performance = _context.WindowObject.Performance;
+        Timing.Performance performance = _context.GlobalPerformance;
         if (options.EntryTypes is not null)
         {
             if (_mode == "single")
@@ -111,7 +111,7 @@ public partial class PerformanceObserver
     /// <summary><c>disconnect()</c>: stops observing and drops the pending records.</summary>
     public virtual partial void Disconnect()
     {
-        _context.WindowObject.Performance.Unregister(this);
+        _context.GlobalPerformance.Unregister(this);
         _types.Clear();
         _buffer.Clear();
         _mode = "";
