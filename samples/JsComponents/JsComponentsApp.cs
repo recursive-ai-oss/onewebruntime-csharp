@@ -3,6 +3,7 @@ using OneApp;
 using OnePlatform;
 using OneRender.Interaction;
 using RecursiveAI.OneWebRuntime.Assets;
+using RecursiveAI.OneWebRuntime.Dom;
 using RecursiveAI.OneWebRuntime.Host;
 using RecursiveAI.OneWebRuntime.Layout;
 
@@ -153,6 +154,23 @@ public sealed class JsComponentsApp : IDisposable
         Await(Web.ImportModuleAsync(new Uri(BaseUrl, "app/main.js")));
         Card = (OwrCards.OwrCounterCard)Web.Document.GetElementById("card")!;
         Tabs = (TabContainer.TabContainerElement)Web.Document.GetElementById("tabs")!;
+        Web.RunScript(Resources.ReadText("app/facts.js"), "facts.js");
+
+        // The app's behaviour, in C#: the status line follows the elements' events, and the card's heading follows the text field.
+        RecursiveAI.OneWebRuntime.Dom.Element status = Web.Document.GetElementById("status")!;
+        Card.CountChange += (_, e) =>
+        {
+            Log.Add("count-change " + e.Detail.Previous + "->" + e.Detail.Current);
+            status.TextContent = "count: " + e.Detail.Current;
+        };
+        Tabs.TabContainerChanged += (_, e) =>
+        {
+            Log.Add("tab-container-changed " + e.TabIndex);
+            status.TextContent = "tab: " + e.TabIndex;
+        };
+        Tabs.TabContainerChange += (_, e) => Log.Add("tab-container-change " + e.TabIndex);
+        var name = (RecursiveAI.OneWebRuntime.Html.HTMLInputElement)Web.Document.GetElementById("name")!;
+        name.On("input", _ => Card.Heading = name.Value);
     }
 
     /// <summary>Runs the window's turns, and with them the page's event loop, until <paramref name="done"/> holds.</summary>
@@ -188,6 +206,10 @@ public sealed class JsComponentsApp : IDisposable
         Pump(() => task.IsCompleted);
         task.GetAwaiter().GetResult();
     }
+
+    /// <summary>A task that completes when a Lit element has finished its pending update (<c>updateComplete</c>); the generated proxy of a Lit component does not carry Lit's base members yet.</summary>
+    /// <param name="element">A Lit element.</param>
+    public Task<bool> Updated(RecursiveAI.OneWebRuntime.Dom.Element element) => RecursiveAI.OneWebRuntime.Proxies.JsBridge.Get<Task<bool>>(element, "updateComplete");
 
     /// <summary>Runs the window for a few turns so frames, timers and promise jobs that are due have run.</summary>
     public void Settle()
@@ -238,8 +260,8 @@ public sealed class JsComponentsApp : IDisposable
         _host.Dispose();
     }
 
-    private sealed class LogConsole(List<string> log) : RecursiveAI.OneWebRuntime.ConsoleApi.IConsoleSink
+    private sealed class LogConsole(List<string> log) : IConsoleSink
     {
-        public void Write(RecursiveAI.OneWebRuntime.ConsoleApi.ConsoleMessage message) => log.Add("console." + message.Level.ToString().ToLowerInvariant() + ": " + message.Text);
+        public void Write(ConsoleMessage message) => log.Add("console." + message.Level.ToString().ToLowerInvariant() + ": " + message.Text);
     }
 }

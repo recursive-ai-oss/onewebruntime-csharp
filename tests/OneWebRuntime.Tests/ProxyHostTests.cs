@@ -62,6 +62,7 @@ public sealed class ProxyHostTests
     {
         JsElementRegistry.Register("proxy-counter", static () => new ProxyCounter());
         JsRecordFactory.Register<ProxyDetail>(static () => new ProxyDetail());
+        JsEventArgs.Register<CustomEvent<ProxyDetail>>(static handle => new CustomEvent<ProxyDetail>(handle));
     }
 
     private const string Define = """

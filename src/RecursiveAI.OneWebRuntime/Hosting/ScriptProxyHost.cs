@@ -256,7 +256,6 @@ internal sealed class ScriptProxyHost(ScriptingContext context) : JsProxyHost
         {
             throw new NotSupportedException("Events can be subscribed on platform event targets (elements, the document, the window); got " + target.GetType().FullName + ".");
         }
-        EventArgsFactory<TArgs>.EnsureRegistered();
         var listener = new Adapter<TArgs>(this, target, handler);
         _listeners.Add((target, eventName, handler, listener));
         et.AddEventListener(eventName, listener);
@@ -431,7 +430,7 @@ internal sealed class ScriptProxyHost(ScriptingContext context) : JsProxyHost
         throw new NotSupportedException("A proxy cannot convert a script value (" + Js.Describe(v) + ") to " + t.FullName + "; use JsValue, a primitive, a platform object type, a list of those or a Task of those.");
     }
 
-    private object? ToObject(JsValue v)
+    private static object? ToObject(JsValue v)
     {
         if (v.IsNullish)
         {
@@ -468,7 +467,7 @@ internal sealed class ScriptProxyHost(ScriptingContext context) : JsProxyHost
 
     private InvalidCastException Cannot(JsValue v, Type t) => new("The script value " + Js.Describe(v) + " is not a " + t.Name + ".");
 
-    private IReadOnlyList<TItem> ListOf<TItem>(JsValue v, Type t)
+    private List<TItem> ListOf<TItem>(JsValue v, Type t)
     {
         if (v.IsNullish)
         {
@@ -495,9 +494,6 @@ internal sealed class ScriptProxyHost(ScriptingContext context) : JsProxyHost
 /// <summary>Makes the argument object of a C# event handler from the script wrapper of the event, for argument types that are proxies rather than platform events.</summary>
 internal static class EventArgsFactory<TArgs>
 {
-    /// <summary>Set by the argument type's static constructor.</summary>
+    /// <summary>Set by <see cref="Proxies.JsEventArgs.Register{TArgs}"/>.</summary>
     public static Func<JsHandle, TArgs>? Create;
-
-    /// <summary>Runs the static constructor of <typeparamref name="TArgs"/>, which registers its factory.</summary>
-    public static void EnsureRegistered() => System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(TArgs).TypeHandle);
 }

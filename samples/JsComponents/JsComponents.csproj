@@ -10,6 +10,8 @@
     <IsAotCompatible>true</IsAotCompatible>
     <TrimmerSingleWarn>false</TrimmerSingleWarn>
     <OneUIMarkupGlob>false</OneUIMarkupGlob>
+    <!-- Writes the generated proxies under obj/ so they can be read. -->
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
     <!-- The proxies the generator writes carry the declarations' comments, not an XML doc for every member. -->
     <NoWarn>$(NoWarn);CS1591</NoWarn>
     <OwrBuildTasksAssembly>$(ArtifactsPath)bin/RecursiveAI.OneWebRuntime.Build/$(Configuration.ToLowerInvariant())/RecursiveAI.OneWebRuntime.Build.dll</OwrBuildTasksAssembly>
@@ -22,7 +24,7 @@
   <ItemGroup>
     <!-- From the npm registry, at build time. -->
     <JsPackage Include="lit" Version="3.3.3" ProxyGenerate="false" />
-    <JsPackage Include="@github/tab-container-element" Version="4.9.0" ProxyNamespace="JsComponents.TabContainer" />
+    <JsPackage Include="@github/tab-container-element" Version="4.9.0" ProxyNamespace="JsComponents.TabContainer" ProxyFacade="TabContainerExports" />
   </ItemGroup>
 
   <ItemGroup>
@@ -50,5 +52,11 @@
   </ItemGroup>
 
   <Import Project="../../src/RecursiveAI.OneWebRuntime.Build/build/RecursiveAI.OneWebRuntime.Build.targets" />
+
+  <!-- The tab container's package names a custom-elements.json in its package.json but does not ship it. This one describes the element the way
+       its README does; it is put where the build step would have extracted the package's own, before the manifests are collected. -->
+  <Target Name="AddTabContainerManifest" AfterTargets="_OwrRunNpm" BeforeTargets="OwrResolveJsPackages">
+    <Copy SourceFiles="js/tab-container.custom-elements.json" DestinationFiles="$(OwrNpmOutputDirectory)types/@github/tab-container-element@4.9.0/custom-elements.json" />
+  </Target>
   <Import Project="../../src/RecursiveAI.OneWebRuntime.Generators/build/RecursiveAI.OneWebRuntime.Generators.targets" />
 </Project>

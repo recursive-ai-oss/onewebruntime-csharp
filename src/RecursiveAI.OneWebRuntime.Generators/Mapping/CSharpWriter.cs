@@ -71,6 +71,14 @@ internal sealed class CSharpWriter
         _indent++;
         foreach (var e in elements)
             Line(P + ".JsElementRegistry.Register(" + Quote(e.Tag!) + ", static () => new " + e.Name + "());");
+        var proxyNames = new HashSet<string>(r.Types.Where(t => t.Kind == CsKind.Proxy && !t.Abstract && t.TypeParams.Count == 0).Select(t => t.Name), StringComparer.Ordinal);
+        var eventArgs = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (var e in r.Types.Where(t => t.Kind == CsKind.Element))
+            foreach (var m in e.Members)
+                if (m.Kind == CsMemberKind.Event && m.EventArgsType is { } a && (a.StartsWith(P + ".CustomEvent<", StringComparison.Ordinal) || proxyNames.Contains(a)))
+                    eventArgs.Add(a);
+        foreach (string a in eventArgs)
+            Line(P + ".JsEventArgs.Register<" + a + ">(static handle => new " + a + "(handle));");
         foreach (var rec in records)
             Line(P + ".JsRecordFactory.Register<" + rec.Name + ">(static () => new " + rec.Name + "());");
         _indent--;
