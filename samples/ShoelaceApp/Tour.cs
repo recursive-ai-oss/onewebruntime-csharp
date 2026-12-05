@@ -30,6 +30,8 @@ public static class Tour
         }
         Element El(string selector) => app.Web.Document.QuerySelector(selector)!;
 
+        // The icons are fetched after the components render; the page is mounted once they have drawn.
+        app.Pump(app.IconsReady);
         Step("mounted");
 
         // Fill the form with real input; the field's value reaches the form's data through ElementInternals.

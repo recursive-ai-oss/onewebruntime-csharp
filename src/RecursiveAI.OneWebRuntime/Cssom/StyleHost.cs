@@ -918,7 +918,7 @@ internal sealed class StyleHost : MutationHooks, IDisposable
         if (info.Name is "border-top-width" or "border-right-width" or "border-bottom-width" or "border-left-width")
         {
             // CSS Backgrounds 3 §4.1: a border with style none or hidden has a computed width of 0; keyword widths are thin 1px, medium 3px, thick 5px.
-            string side = info.Name[..^6] + "style";
+            string side = info.Name[..^5] + "style";
             string borderStyle = style.GetComputedValue(side).Trim();
             if (borderStyle.Length == 0)
             {

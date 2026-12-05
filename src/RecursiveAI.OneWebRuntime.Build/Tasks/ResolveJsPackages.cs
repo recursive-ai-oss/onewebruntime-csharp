@@ -89,7 +89,8 @@ public sealed class ResolveJsPackages : Microsoft.Build.Utilities.Task, ICancela
         {
             string version = item.GetMetadata("Version");
             string entry = item.GetMetadata("Entry");
-            options.Packages.Add(new JsPackageRequest(item.ItemSpec, version, string.IsNullOrWhiteSpace(entry) ? null : entry.Trim()));
+            string assets = item.GetMetadata("Assets");
+            options.Packages.Add(new JsPackageRequest(item.ItemSpec, version, string.IsNullOrWhiteSpace(entry) ? null : entry.Trim(), string.IsNullOrWhiteSpace(assets) ? null : assets));
         }
 
         try

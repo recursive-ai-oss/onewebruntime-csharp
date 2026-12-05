@@ -119,6 +119,13 @@ public sealed class ShoelaceAppHost : IDisposable
         return System.Text.Json.Nodes.JsonNode.Parse(Web.Script.Engine.ToDisplayString(Web.Script.Engine.Evaluate("window.__factsJson")));
     }
 
+    /// <summary>Whether every icon of both libraries has drawn its svg (<c>window.__iconsReady()</c>, js/app/facts.js).</summary>
+    public bool IconsReady()
+    {
+        Web.RunScript("window.__iconsFlag = window.__iconsReady();", "icons-call.js");
+        return Web.Script.Engine.ToDisplayString(Web.Script.Engine.Evaluate("window.__iconsFlag")) == "true";
+    }
+
     /// <summary>Runs the window for a few turns so frames, timers and promise jobs that are due have run.</summary>
     public void Settle()
     {

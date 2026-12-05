@@ -105,6 +105,39 @@ public sealed class HtmlSemanticsScriptTests
     }
 
     [Fact]
+    public void A_range_value_set_by_script_moves_the_renderers_thumb_so_the_next_key_steps_from_it()
+    {
+        using HeadlessPage page = Pages.Open("""
+            <!doctype html><body><input id=r type=range min=0 max=10 value=5>
+            <script>r.value = 3; r.focus(); r.addEventListener('input', () => console.log('input', r.value));
+            // A value set while the control is detached (as a template-driven component does) reaches the renderer when it is inserted.
+            const d = document.createElement('input'); d.type = 'range'; d.min = 0; d.max = 10; d.id = 'd'; d.value = 7;
+            d.addEventListener('input', () => console.log('detached', d.value));
+            document.body.append(d);</script>
+            """);
+        page.RunUntilIdle();
+        page.Interact(input => input.PressKey("ArrowRight"));
+        page.Interact(input => input.PressKey("Tab"));
+        page.Interact(input => input.PressKey("ArrowRight"));
+        page.RunUntilIdle();
+        // The renderer stepped from the script's 3 and 7, not from its own midpoint.
+        Assert.Equal("input 4|detached 8", string.Join("|", page.Console.Select(m => m.Text)));
+    }
+
+    [Fact]
+    public void Computed_border_width_is_the_declared_width_when_the_style_is_not_none()
+    {
+        string log = Run("""
+            <div id=a style="border: 2px solid red"></div><div id=b style="border-top: 3px none red"></div><div id=c style="border-left: thick solid"></div>
+            <script>
+            const t = (el, side) => getComputedStyle(el).getPropertyValue('border-' + side + '-width');
+            console.log(t(a, 'top'), t(b, 'top'), t(c, 'left'));
+            </script>
+            """);
+        Assert.Equal("2px 0px 5px", log);
+    }
+
+    [Fact]
     public void Dialog_closedby_reflects_and_defaults_by_modality()
     {
         string log = Run("""

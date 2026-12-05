@@ -10,7 +10,7 @@
  "steps": [
   {
    "op": "wait",
-   "until": "window.__shoelaceReady === true",
+   "until": "window.__shoelaceReady === true && window.__iconsReady()",
    "timeoutMs": 8000
   },
   {

@@ -20,6 +20,15 @@ internal static class TextControlSync
     {
         if (!s_applying && control.Ctx.CreatedInputLayout is { } layout)
         {
+            // A range has no editing state: the renderer holds its value, which a script's assignment moves (HTML §4.10.5.1.13).
+            if (control is HTMLInputElement { Type: "range" })
+            {
+                if (double.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double number))
+                {
+                    layout.SetRangeValue(control.MNode, number);
+                }
+                return;
+            }
             layout.SetTextValue(control.MNode, value);
         }
     }
@@ -96,6 +105,12 @@ internal static class TextControlSync
             }
             switch (obj)
             {
+                case HTMLInputElement { Type: "range", DirtyTextValue: { } r }:
+                    if (double.TryParse(r, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double number))
+                    {
+                        layout.SetRangeValue(n, number);
+                    }
+                    break;
                 case HTMLInputElement { DirtyTextValue: { } v }:
                     layout.SetTextValue(n, v);
                     break;

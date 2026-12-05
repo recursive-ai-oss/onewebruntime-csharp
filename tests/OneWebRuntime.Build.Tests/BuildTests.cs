@@ -95,6 +95,33 @@ public sealed class BuildTests : IDisposable
     }
 
     [Fact]
+    public async Task Assets_embeds_the_files_the_patterns_match_and_a_pattern_that_matches_nothing_is_an_error()
+    {
+        var reg = new FakeRegistry();
+        reg.Add("icons", "1.0.0", new Dictionary<string, string>
+        {
+            ["index.js"] = "export const v = 1;",
+            ["assets/icons/a.svg"] = "<svg id=a/>",
+            ["assets/icons/b.svg"] = "<svg id=b/>",
+            ["assets/icons/LICENSE"] = "MIT",
+            ["assets/deep/x/y.svg"] = "<svg id=y/>",
+        }, manifestExtra: "\"type\":\"module\"");
+        NpmBuildOptions o = Options(reg, packages: ("icons", "1.0.0"));
+        o.Packages.Clear();
+        o.Packages.Add(new JsPackageRequest("icons", "1.0.0", null, "assets/icons/a.svg;assets/icons/LICENSE;assets/deep/**/*.svg"));
+        NpmBuildResult r = await NpmBuild.RunAsync(o);
+        var archive = new Archive(r.ArchivePath!);
+        string[] names = archive.Names.Where(n => n.Contains("assets/", StringComparison.Ordinal)).Select(n => n[(n.IndexOf("assets/", StringComparison.Ordinal))..]).Order(StringComparer.Ordinal).ToArray();
+        Assert.Equal(["assets/deep/x/y.svg", "assets/icons/LICENSE", "assets/icons/a.svg"], names);
+
+        NpmBuildOptions bad = Options(reg, "bad", packages: ("icons", "1.0.0"));
+        bad.Packages.Clear();
+        bad.Packages.Add(new JsPackageRequest("icons", "1.0.0", null, "assets/nothing/*.svg"));
+        NpmBuildException e = await Assert.ThrowsAsync<NpmBuildException>(() => NpmBuild.RunAsync(bad));
+        Assert.Equal("OWRN052", e.Code);
+    }
+
+    [Fact]
     public async Task Overlapping_ranges_share_one_copy_and_conflicting_ranges_get_scoped_copies()
     {
         var reg = new FakeRegistry();
