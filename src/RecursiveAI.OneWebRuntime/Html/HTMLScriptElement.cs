@@ -18,6 +18,13 @@ public partial class HTMLScriptElement
         set => Reflect("type", value);
     }
 
+    /// <summary>The <c>src</c> URL attribute (HTML §2.6.1): the resolved URL, empty when absent.</summary>
+    protected virtual partial string SrcCore
+    {
+        get => Html.Reflect.GetUrl(this, "src");
+        set => Reflect("src", value);
+    }
+
     /// <summary>The <c>nomodule</c> boolean attribute.</summary>
     protected virtual partial bool NoModuleCore
     {
