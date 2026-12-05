@@ -61,7 +61,7 @@ internal static class WebSocketJs
             {
             var a0 = new Arg(realm, "WebSocket constructor", "WebSocket(string url, RecursiveAI.OneWebRuntime.Union<string, System.Collections.Generic.IReadOnlyList<string>>? protocols)", "url");
             var a1 = new Arg(realm, "WebSocket constructor", "WebSocket(string url, RecursiveAI.OneWebRuntime.Union<string, System.Collections.Generic.IReadOnlyList<string>>? protocols)", "protocols");
-            return JsValue.FromObject(iface.NewObject(new WebSocket(Conv.UsvString(a0, args[0]), (args[1].IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<string, System.Collections.Generic.IReadOnlyList<string>>?) : JsUnions.U5(a1, args[1]))), newTarget));
+            return JsValue.FromObject(iface.NewObject(new WebSocket(Conv.UsvString(a0, args[0]), (args[1].IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<string, System.Collections.Generic.IReadOnlyList<string>>?) : JsUnions.U4(a1, args[1]))), newTarget));
             }
             default:
                 throw Binder.TooFew("WebSocket constructor", "WebSocket(string url, RecursiveAI.OneWebRuntime.Union<string, System.Collections.Generic.IReadOnlyList<string>>? protocols)", 1, n);
@@ -103,17 +103,17 @@ internal static class WebSocketJs
         var target = (WebSocket)self!.Target;
         int n = args.Length;
         if (n > 1) { n = 1; }
-        if (n < 1) { throw Binder.TooFew("WebSocket.Send", "Send(RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, global::RecursiveAI.OneWebRuntime.Files.Blob, string> data)", 1, n); }
+        if (n < 1) { throw Binder.TooFew("WebSocket.Send", "Send(object data)", 1, n); }
         switch (n)
         {
             case 1:
             {
-            var a0 = new Arg(realm, "WebSocket.Send", "Send(RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, global::RecursiveAI.OneWebRuntime.Files.Blob, string> data)", "data");
-            target.Send(JsUnions.U6(a0, args[0]));
+            var a0 = new Arg(realm, "WebSocket.Send", "Send(object data)", "data");
+            target.Send(Conv.WideUnion(a0, args[0]));
             return JsValue.Undefined;
             }
             default:
-                throw Binder.TooFew("WebSocket.Send", "Send(RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, global::RecursiveAI.OneWebRuntime.Files.Blob, string> data)", 1, n);
+                throw Binder.TooFew("WebSocket.Send", "Send(object data)", 1, n);
         }
     }
 }

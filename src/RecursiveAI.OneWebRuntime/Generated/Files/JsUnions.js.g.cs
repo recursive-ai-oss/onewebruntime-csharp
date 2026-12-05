@@ -10,26 +10,7 @@ namespace RecursiveAI.OneWebRuntime.Files;
 
 internal static class JsUnions
 {
-    internal static RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, Blob, string> U1(in Arg a, JsValue v)
-    {
-        switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Buffer, null, false), new TypeTest(TypeKind.Interface, BlobJs.Brand, false), new TypeTest(TypeKind.String, null, false)))
-        {
-            case 0: return new RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, Blob, string>((System.Memory<byte>)Buffers.ToBytes(a, v));
-            case 1: return new RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, Blob, string>((Blob)Conv.Interface<Blob>(a, v, BlobJs.Brand));
-            case 2: return new RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, Blob, string>((string)Conv.UsvString(a, v));
-            default: throw a.Fail("one of: BufferSource, Blob, USVString", v);
-        }
-    }
-
-    internal static JsValue O1(WebRealm realm, RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, Blob, string> u)
-    {
-        if (u.Is1) { return Buffers.FromBytes(realm, u.As1(), false); }
-        if (u.Is2) { return Out.Platform(realm, u.As2()); }
-        if (u.Is3) { return Out.Str(u.As3()); }
-        return JsValue.Undefined;
-    }
-
-    internal static RecursiveAI.OneWebRuntime.Union<string, System.Memory<byte>> U2(in Arg a, JsValue v)
+    internal static RecursiveAI.OneWebRuntime.Union<string, System.Memory<byte>> U1(in Arg a, JsValue v)
     {
         switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.String, null, false), new TypeTest(TypeKind.Buffer, null, false)))
         {
@@ -39,7 +20,7 @@ internal static class JsUnions
         }
     }
 
-    internal static JsValue O2(WebRealm realm, RecursiveAI.OneWebRuntime.Union<string, System.Memory<byte>> u)
+    internal static JsValue O1(WebRealm realm, RecursiveAI.OneWebRuntime.Union<string, System.Memory<byte>> u)
     {
         if (u.Is1) { return Out.Str(u.As1()); }
         if (u.Is2) { return Buffers.FromBytes(realm, u.As2(), false); }

@@ -149,12 +149,12 @@ internal static class XMLHttpRequestJs
             }
             case 1:
             {
-            var a0 = new Arg(realm, "XMLHttpRequest.Send", "Send(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Document, global::RecursiveAI.OneWebRuntime.Files.Blob, System.Memory<byte>, FormData, global::RecursiveAI.OneWebRuntime.Url.URLSearchParams, string>? body)", "body");
-            target.Send((args[0].IsUndefined ? null : (args[0].IsNullish ? default(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Document, global::RecursiveAI.OneWebRuntime.Files.Blob, System.Memory<byte>, FormData, global::RecursiveAI.OneWebRuntime.Url.URLSearchParams, string>?) : (RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Document, global::RecursiveAI.OneWebRuntime.Files.Blob, System.Memory<byte>, FormData, global::RecursiveAI.OneWebRuntime.Url.URLSearchParams, string>?)JsUnions.U7(a0, args[0]))));
+            var a0 = new Arg(realm, "XMLHttpRequest.Send", "Send(object? body)", "body");
+            target.Send((args[0].IsUndefined ? null : (args[0].IsNullish ? default(object?) : (object?)Conv.WideUnion(a0, args[0]))));
             return JsValue.Undefined;
             }
             default:
-                throw Binder.TooFew("XMLHttpRequest.Send", "Send(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Document, global::RecursiveAI.OneWebRuntime.Files.Blob, System.Memory<byte>, FormData, global::RecursiveAI.OneWebRuntime.Url.URLSearchParams, string>? body)", 0, n);
+                throw Binder.TooFew("XMLHttpRequest.Send", "Send(object? body)", 0, n);
         }
     }
 

@@ -72,5 +72,4 @@ public partial class HTMLStyleElement : HTMLElement
 
     /// <summary>The IDL attribute <c>sheet</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheet? Sheet { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheet? Sheet => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLStyleElement.Sheet");
 }

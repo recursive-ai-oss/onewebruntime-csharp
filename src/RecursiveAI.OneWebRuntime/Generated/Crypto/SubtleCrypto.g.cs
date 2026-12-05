@@ -19,24 +19,24 @@ public partial class SubtleCrypto : RecursiveAI.OneWebRuntime.PlatformObject
     }
 
     /// <summary>The IDL operation <c>encrypt</c>.</summary>
-    public virtual partial System.Threading.Tasks.Task<System.Memory<byte>> Encrypt(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, System.Memory<byte> data);
-    public virtual partial System.Threading.Tasks.Task<System.Memory<byte>> Encrypt(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, System.Memory<byte> data) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SubtleCrypto.Encrypt");
+    public virtual partial System.Threading.Tasks.Task<System.Memory<byte>> Encrypt(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, object data);
+    public virtual partial System.Threading.Tasks.Task<System.Memory<byte>> Encrypt(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, object data) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SubtleCrypto.Encrypt");
 
     /// <summary>The IDL operation <c>decrypt</c>.</summary>
-    public virtual partial System.Threading.Tasks.Task<System.Memory<byte>> Decrypt(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, System.Memory<byte> data);
-    public virtual partial System.Threading.Tasks.Task<System.Memory<byte>> Decrypt(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, System.Memory<byte> data) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SubtleCrypto.Decrypt");
+    public virtual partial System.Threading.Tasks.Task<System.Memory<byte>> Decrypt(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, object data);
+    public virtual partial System.Threading.Tasks.Task<System.Memory<byte>> Decrypt(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, object data) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SubtleCrypto.Decrypt");
 
     /// <summary>The IDL operation <c>sign</c>.</summary>
-    public virtual partial System.Threading.Tasks.Task<System.Memory<byte>> Sign(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, System.Memory<byte> data);
-    public virtual partial System.Threading.Tasks.Task<System.Memory<byte>> Sign(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, System.Memory<byte> data) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SubtleCrypto.Sign");
+    public virtual partial System.Threading.Tasks.Task<System.Memory<byte>> Sign(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, object data);
+    public virtual partial System.Threading.Tasks.Task<System.Memory<byte>> Sign(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, object data) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SubtleCrypto.Sign");
 
     /// <summary>The IDL operation <c>verify</c>.</summary>
-    public virtual partial System.Threading.Tasks.Task<bool> Verify(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, System.Memory<byte> signature, System.Memory<byte> data);
-    public virtual partial System.Threading.Tasks.Task<bool> Verify(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, System.Memory<byte> signature, System.Memory<byte> data) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SubtleCrypto.Verify");
+    public virtual partial System.Threading.Tasks.Task<bool> Verify(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, object signature, object data);
+    public virtual partial System.Threading.Tasks.Task<bool> Verify(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, object signature, object data) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SubtleCrypto.Verify");
 
     /// <summary>The IDL operation <c>digest</c>.</summary>
-    public virtual partial System.Threading.Tasks.Task<System.Memory<byte>> Digest(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, System.Memory<byte> data);
-    public virtual partial System.Threading.Tasks.Task<System.Memory<byte>> Digest(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, System.Memory<byte> data) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SubtleCrypto.Digest");
+    public virtual partial System.Threading.Tasks.Task<System.Memory<byte>> Digest(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, object data);
+    public virtual partial System.Threading.Tasks.Task<System.Memory<byte>> Digest(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, object data) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SubtleCrypto.Digest");
 
     /// <summary>The IDL operation <c>deriveBits</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<System.Memory<byte>> DeriveBits(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey baseKey, uint? length);

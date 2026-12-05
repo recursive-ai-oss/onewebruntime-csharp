@@ -9,5 +9,5 @@ namespace RecursiveAI.OneWebRuntime.Crypto;
 public partial class AesCbcParams : Algorithm
 {
     /// <summary>The dictionary member <c>iv</c> (required).</summary>
-    public required System.Memory<byte> Iv { get; init; }
+    public required object Iv { get; init; }
 }

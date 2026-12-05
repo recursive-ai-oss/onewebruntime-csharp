@@ -38,27 +38,21 @@ public partial class CSSStyleDeclaration : RecursiveAI.OneWebRuntime.PlatformObj
 
     /// <summary>The behaviour of <c>CssText</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string CssTextCore { get; set; }
-    protected virtual partial string CssTextCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSStyleDeclaration.CssText"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSStyleDeclaration.CssText"); }
 
     /// <summary>The IDL attribute <c>length</c> (read-only).</summary>
     public virtual partial uint Length { get; }
-    public virtual partial uint Length => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSStyleDeclaration.Length");
 
     /// <summary>The IDL attribute <c>parentRule</c> (read-only).</summary>
     public virtual partial CSSRule? ParentRule { get; }
-    public virtual partial CSSRule? ParentRule => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSStyleDeclaration.ParentRule");
 
     /// <summary>The IDL operation <c>item</c>.</summary>
     public virtual partial string Item(uint index);
-    public virtual partial string Item(uint index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSStyleDeclaration.Item");
 
     /// <summary>The IDL operation <c>getPropertyValue</c>.</summary>
     public virtual partial string GetPropertyValue(string property);
-    public virtual partial string GetPropertyValue(string property) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSStyleDeclaration.GetPropertyValue");
 
     /// <summary>The IDL operation <c>getPropertyPriority</c>.</summary>
     public virtual partial string GetPropertyPriority(string property);
-    public virtual partial string GetPropertyPriority(string property) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSStyleDeclaration.GetPropertyPriority");
 
     /// <summary>The IDL operation <c>setProperty</c>.</summary>
     public void SetProperty(string property, string value, string priority)
@@ -76,7 +70,6 @@ public partial class CSSStyleDeclaration : RecursiveAI.OneWebRuntime.PlatformObj
 
     /// <summary>The behaviour of <c>SetProperty</c>, called inside the custom element reactions bracket.</summary>
     protected virtual partial void SetPropertyCore(string property, string value, string priority);
-    protected virtual partial void SetPropertyCore(string property, string value, string priority) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSStyleDeclaration.SetProperty");
 
     /// <summary>The IDL operation <c>removeProperty</c>.</summary>
     public string RemoveProperty(string property)
@@ -94,7 +87,6 @@ public partial class CSSStyleDeclaration : RecursiveAI.OneWebRuntime.PlatformObj
 
     /// <summary>The behaviour of <c>RemoveProperty</c>, called inside the custom element reactions bracket.</summary>
     protected virtual partial string RemovePropertyCore(string property);
-    protected virtual partial string RemovePropertyCore(string property) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSStyleDeclaration.RemoveProperty");
 
     /// <summary>Overload of <c>setProperty</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void SetProperty(string property, string value) => SetProperty(property, value, "");

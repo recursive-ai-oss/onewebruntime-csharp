@@ -106,13 +106,13 @@ public partial class Response : RecursiveAI.OneWebRuntime.PlatformObject
     public static Response Json(object? data) => Json(data, default(ResponseInit?));
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
-    public Response(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Streams.ReadableStream, global::RecursiveAI.OneWebRuntime.Files.Blob, System.Memory<byte>, FormData, global::RecursiveAI.OneWebRuntime.Url.URLSearchParams, string>? body, ResponseInit? init) : this(default(RecursiveAI.OneWebRuntime.InheritanceToken))
+    public Response(object? body, ResponseInit? init) : this(default(RecursiveAI.OneWebRuntime.InheritanceToken))
     {
         Construct(body, init);
     }
 
-    private partial void Construct(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Streams.ReadableStream, global::RecursiveAI.OneWebRuntime.Files.Blob, System.Memory<byte>, FormData, global::RecursiveAI.OneWebRuntime.Url.URLSearchParams, string>? body, ResponseInit? init);
-    private partial void Construct(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Streams.ReadableStream, global::RecursiveAI.OneWebRuntime.Files.Blob, System.Memory<byte>, FormData, global::RecursiveAI.OneWebRuntime.Url.URLSearchParams, string>? body, ResponseInit? init)
+    private partial void Construct(object? body, ResponseInit? init);
+    private partial void Construct(object? body, ResponseInit? init)
     {
         throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Response constructor");
     }
@@ -123,7 +123,7 @@ public partial class Response : RecursiveAI.OneWebRuntime.PlatformObject
     }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
-    public Response(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Streams.ReadableStream, global::RecursiveAI.OneWebRuntime.Files.Blob, System.Memory<byte>, FormData, global::RecursiveAI.OneWebRuntime.Url.URLSearchParams, string>? body) : this(body, default(ResponseInit?))
+    public Response(object? body) : this(body, default(ResponseInit?))
     {
     }
 }

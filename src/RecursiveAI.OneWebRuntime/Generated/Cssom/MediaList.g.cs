@@ -20,26 +20,21 @@ public partial class MediaList : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>mediaText</c>.</summary>
     public virtual partial string MediaText { get; set; }
-    public virtual partial string MediaText { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MediaList.MediaText"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MediaList.MediaText"); }
 
     /// <summary>The stringifier: the value of <see cref="MediaText"/>.</summary>
     public override string ToString() => MediaText ?? string.Empty;
 
     /// <summary>The IDL attribute <c>length</c> (read-only).</summary>
     public virtual partial uint Length { get; }
-    public virtual partial uint Length => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MediaList.Length");
 
     /// <summary>The IDL operation <c>item</c>.</summary>
     public virtual partial string? Item(uint index);
-    public virtual partial string? Item(uint index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MediaList.Item");
 
     /// <summary>The IDL operation <c>appendMedium</c>.</summary>
     public virtual partial void AppendMedium(string medium);
-    public virtual partial void AppendMedium(string medium) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MediaList.AppendMedium");
 
     /// <summary>The IDL operation <c>deleteMedium</c>.</summary>
     public virtual partial void DeleteMedium(string medium);
-    public virtual partial void DeleteMedium(string medium) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MediaList.DeleteMedium");
 
     /// <summary>The indexed property accessor.</summary>
     [System.Runtime.CompilerServices.IndexerName("Indexer")]

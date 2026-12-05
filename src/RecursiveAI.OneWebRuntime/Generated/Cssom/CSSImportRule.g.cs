@@ -20,21 +20,16 @@ public partial class CSSImportRule : CSSRule
 
     /// <summary>The IDL attribute <c>href</c> (read-only).</summary>
     public virtual partial string Href { get; }
-    public virtual partial string Href => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSImportRule.Href");
 
     /// <summary>The IDL attribute <c>media</c> (read-only).</summary>
     public virtual partial MediaList Media { get; }
-    public virtual partial MediaList Media => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSImportRule.Media");
 
     /// <summary>The IDL attribute <c>styleSheet</c> (read-only).</summary>
     public virtual partial CSSStyleSheet? StyleSheet { get; }
-    public virtual partial CSSStyleSheet? StyleSheet => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSImportRule.StyleSheet");
 
     /// <summary>The IDL attribute <c>layerName</c> (read-only).</summary>
     public virtual partial string? LayerName { get; }
-    public virtual partial string? LayerName => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSImportRule.LayerName");
 
     /// <summary>The IDL attribute <c>supportsText</c> (read-only).</summary>
     public virtual partial string? SupportsText { get; }
-    public virtual partial string? SupportsText => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSImportRule.SupportsText");
 }

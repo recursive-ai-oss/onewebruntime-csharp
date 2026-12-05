@@ -38,5 +38,4 @@ public partial class CSSStyleProperties : CSSStyleDeclaration
 
     /// <summary>The behaviour of <c>CssFloat</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string CssFloatCore { get; set; }
-    protected virtual partial string CssFloatCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSStyleProperties.CssFloat"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSStyleProperties.CssFloat"); }
 }

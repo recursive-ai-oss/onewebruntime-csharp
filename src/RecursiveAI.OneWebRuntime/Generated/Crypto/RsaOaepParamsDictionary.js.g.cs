@@ -18,7 +18,7 @@ internal static class RsaOaepParamsJs
         return new RsaOaepParams
         {
             Name = m0.IsUndefined ? throw a.Sub("name").Missing("string") : Conv.DomString(a.Sub("name"), m0),
-            Label = m1.IsUndefined ? default(System.Memory<byte>?) : (System.Memory<byte>?)Buffers.ToBytes(a.Sub("label"), m1),
+            Label = m1.IsUndefined ? default(object?) : (object?)Conv.WideUnion(a.Sub("label"), m1),
         };
     }
 
@@ -31,7 +31,7 @@ internal static class RsaOaepParamsJs
         }
         if (value.Label is { } m1)
         {
-            realm.Js.DefineData(obj, "label", Buffers.FromBytes(realm, m1, false));
+            realm.Js.DefineData(obj, "label", Out.Any(realm, m1));
         }
         return JsValue.FromObject(obj);
     }

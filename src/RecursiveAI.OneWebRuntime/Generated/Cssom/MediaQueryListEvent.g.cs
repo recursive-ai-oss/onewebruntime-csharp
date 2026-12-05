@@ -20,11 +20,9 @@ public partial class MediaQueryListEvent : global::RecursiveAI.OneWebRuntime.Dom
 
     /// <summary>The IDL attribute <c>media</c> (read-only).</summary>
     public virtual partial string Media { get; }
-    public virtual partial string Media => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MediaQueryListEvent.Media");
 
     /// <summary>The IDL attribute <c>matches</c> (read-only).</summary>
     public virtual partial bool Matches { get; }
-    public virtual partial bool Matches => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MediaQueryListEvent.Matches");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public MediaQueryListEvent(string type, MediaQueryListEventInit? eventInitDict) : this()
@@ -33,10 +31,6 @@ public partial class MediaQueryListEvent : global::RecursiveAI.OneWebRuntime.Dom
     }
 
     private partial void Construct(string type, MediaQueryListEventInit? eventInitDict);
-    private partial void Construct(string type, MediaQueryListEventInit? eventInitDict)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MediaQueryListEvent constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public MediaQueryListEvent(string type) : this(type, default(MediaQueryListEventInit?))

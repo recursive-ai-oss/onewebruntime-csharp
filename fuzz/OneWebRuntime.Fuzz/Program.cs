@@ -15,11 +15,19 @@ internal static class Program
     {
         if (args.Length == 0)
         {
-            Console.Error.WriteLine("usage: libfuzzer | smoke SECONDS SEED | bindings SECONDS SEED | run FILE");
+            Console.Error.WriteLine("usage: libfuzzer | smoke SECONDS SEED | run FILE | bindings SECONDS SEED | url-libfuzzer | url-mutate SECONDS SEED [SEEDDIR] | url-run FILE");
             return 2;
         }
         switch (args[0])
         {
+            case "url-libfuzzer":
+                SharpFuzz.Fuzzer.LibFuzzer.Run(span => Targets.Url(span));
+                return 0;
+            case "url-run":
+                Targets.Url(File.ReadAllBytes(args[1]));
+                return 0;
+            case "url-mutate":
+                return UrlFuzz.Mutate(int.Parse(args[1], System.Globalization.CultureInfo.InvariantCulture), int.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture), args.Length > 3 ? args[3] : null);
             case "libfuzzer":
                 SharpFuzz.Fuzzer.LibFuzzer.Run(span => Target(span));
                 return 0;

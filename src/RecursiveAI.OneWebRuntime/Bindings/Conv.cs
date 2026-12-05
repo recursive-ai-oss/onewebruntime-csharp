@@ -256,6 +256,9 @@ internal static class Conv
     public static JsObject ObjectValue(in Arg a, JsValue v) => v.AsObject ?? throw a.Fail("an object", v);
 
     /// <summary>A conversion the bindings do not generate yet: a TypeError naming what is missing.</summary>
+    /// <summary>A union wider than the generated ones is passed as an object; null and undefined arrive as null.</summary>
+    public static object WideUnion(in Arg a, JsValue v) => Any(a, v)!;
+
     public static T Unsupported<T>(in Arg a, JsValue v, string what) => throw a.Fail(what + " (not supported by the bindings yet)", v);
 
     // ---- collections ----

@@ -29,7 +29,7 @@ internal static class FileReaderJs
         iface.Constant("LOADING", JsValue.FromNumber(1));
         iface.Constant("DONE", JsValue.FromNumber(2));
         Binder.Attribute(realm, iface, "readyState", self => Out.Number(((FileReader)self.Target).ReadyState), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "result", self => (((FileReader)self.Target).Result is { } x1 ? JsUnions.O2(realm, x1) : JsValue.Null), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "result", self => (((FileReader)self.Target).Result is { } x1 ? JsUnions.O1(realm, x1) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "error", self => (((FileReader)self.Target).Error is { } x2 ? Out.Platform(realm, x2) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "onloadstart", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "loadstart"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "loadstart", value));
         Binder.Attribute(realm, iface, "onprogress", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "progress"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "progress", value));

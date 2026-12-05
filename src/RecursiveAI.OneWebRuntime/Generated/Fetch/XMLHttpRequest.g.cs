@@ -98,8 +98,8 @@ public partial class XMLHttpRequest : XMLHttpRequestEventTarget
     public virtual partial void SetRequestHeader(string name, string value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XMLHttpRequest.SetRequestHeader");
 
     /// <summary>The IDL operation <c>send</c>.</summary>
-    public virtual partial void Send(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Document, global::RecursiveAI.OneWebRuntime.Files.Blob, System.Memory<byte>, FormData, global::RecursiveAI.OneWebRuntime.Url.URLSearchParams, string>? body);
-    public virtual partial void Send(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Document, global::RecursiveAI.OneWebRuntime.Files.Blob, System.Memory<byte>, FormData, global::RecursiveAI.OneWebRuntime.Url.URLSearchParams, string>? body) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XMLHttpRequest.Send");
+    public virtual partial void Send(object? body);
+    public virtual partial void Send(object? body) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XMLHttpRequest.Send");
 
     /// <summary>The IDL operation <c>abort</c>.</summary>
     public virtual partial void Abort();

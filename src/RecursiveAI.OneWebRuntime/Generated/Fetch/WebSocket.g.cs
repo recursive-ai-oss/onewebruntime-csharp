@@ -87,8 +87,8 @@ public partial class WebSocket : global::RecursiveAI.OneWebRuntime.Dom.EventTarg
     public virtual partial void Close(ushort? code, string? reason) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WebSocket.Close");
 
     /// <summary>The IDL operation <c>send</c>.</summary>
-    public virtual partial void Send(RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, global::RecursiveAI.OneWebRuntime.Files.Blob, string> data);
-    public virtual partial void Send(RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, global::RecursiveAI.OneWebRuntime.Files.Blob, string> data) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WebSocket.Send");
+    public virtual partial void Send(object data);
+    public virtual partial void Send(object data) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WebSocket.Send");
 
     /// <summary>Overload of <c>close</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void Close() => Close(default(ushort?), default(string?));

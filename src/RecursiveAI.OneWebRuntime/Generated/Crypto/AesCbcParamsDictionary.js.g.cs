@@ -18,7 +18,7 @@ internal static class AesCbcParamsJs
         return new AesCbcParams
         {
             Name = m0.IsUndefined ? throw a.Sub("name").Missing("string") : Conv.DomString(a.Sub("name"), m0),
-            Iv = m1.IsUndefined ? throw a.Sub("iv").Missing("System.Memory<byte>") : Buffers.ToBytes(a.Sub("iv"), m1),
+            Iv = m1.IsUndefined ? throw a.Sub("iv").Missing("object") : Conv.WideUnion(a.Sub("iv"), m1),
         };
     }
 
@@ -31,7 +31,7 @@ internal static class AesCbcParamsJs
         }
         if (value.Iv is { } m1)
         {
-            realm.Js.DefineData(obj, "iv", Buffers.FromBytes(realm, m1, false));
+            realm.Js.DefineData(obj, "iv", Out.Any(realm, m1));
         }
         return JsValue.FromObject(obj);
     }

@@ -99,11 +99,9 @@ public partial class WorkerGlobalScope : global::RecursiveAI.OneWebRuntime.Dom.E
 
     /// <summary>The IDL operation <c>btoa</c>.</summary>
     public virtual partial string Btoa(string data);
-    public virtual partial string Btoa(string data) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.Btoa");
 
     /// <summary>The IDL operation <c>atob</c>.</summary>
     public virtual partial string Atob(string data);
-    public virtual partial string Atob(string data) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.Atob");
 
     /// <summary>The IDL operation <c>setTimeout</c>.</summary>
     public virtual partial int SetTimeout(RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> handler, int timeout, params System.Collections.Generic.IReadOnlyList<object?> arguments);
@@ -127,7 +125,6 @@ public partial class WorkerGlobalScope : global::RecursiveAI.OneWebRuntime.Dom.E
 
     /// <summary>The IDL operation <c>structuredClone</c>.</summary>
     public virtual partial object? StructuredClone(object? value, StructuredSerializeOptions? options);
-    public virtual partial object? StructuredClone(object? value, StructuredSerializeOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.StructuredClone");
 
     /// <summary>The IDL operation <c>fetch</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Fetch.Response> Fetch(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input, global::RecursiveAI.OneWebRuntime.Fetch.RequestInit? init);

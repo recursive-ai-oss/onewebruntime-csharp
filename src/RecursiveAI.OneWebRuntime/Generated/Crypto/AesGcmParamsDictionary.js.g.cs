@@ -20,8 +20,8 @@ internal static class AesGcmParamsJs
         return new AesGcmParams
         {
             Name = m0.IsUndefined ? throw a.Sub("name").Missing("string") : Conv.DomString(a.Sub("name"), m0),
-            AdditionalData = m1.IsUndefined ? default(System.Memory<byte>?) : (System.Memory<byte>?)Buffers.ToBytes(a.Sub("additionalData"), m1),
-            Iv = m2.IsUndefined ? throw a.Sub("iv").Missing("System.Memory<byte>") : Buffers.ToBytes(a.Sub("iv"), m2),
+            AdditionalData = m1.IsUndefined ? default(object?) : (object?)Conv.WideUnion(a.Sub("additionalData"), m1),
+            Iv = m2.IsUndefined ? throw a.Sub("iv").Missing("object") : Conv.WideUnion(a.Sub("iv"), m2),
             TagLength = m3.IsUndefined ? default(byte?) : (byte?)Conv.Octet(a.Sub("tagLength"), m3),
         };
     }
@@ -35,11 +35,11 @@ internal static class AesGcmParamsJs
         }
         if (value.AdditionalData is { } m1)
         {
-            realm.Js.DefineData(obj, "additionalData", Buffers.FromBytes(realm, m1, false));
+            realm.Js.DefineData(obj, "additionalData", Out.Any(realm, m1));
         }
         if (value.Iv is { } m2)
         {
-            realm.Js.DefineData(obj, "iv", Buffers.FromBytes(realm, m2, false));
+            realm.Js.DefineData(obj, "iv", Out.Any(realm, m2));
         }
         if (value.TagLength is { } m3)
         {

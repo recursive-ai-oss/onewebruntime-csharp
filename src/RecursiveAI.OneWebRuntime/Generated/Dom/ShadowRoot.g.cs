@@ -70,11 +70,9 @@ public partial class ShadowRoot : DocumentFragment
 
     /// <summary>The IDL attribute <c>styleSheets</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.StyleSheetList StyleSheets { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.StyleSheetList StyleSheets => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ShadowRoot.StyleSheets");
 
     /// <summary>The IDL attribute <c>adoptedStyleSheets</c>.</summary>
     public virtual partial System.Collections.Generic.IList<global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheet> AdoptedStyleSheets { get; set; }
-    public virtual partial System.Collections.Generic.IList<global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheet> AdoptedStyleSheets { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ShadowRoot.AdoptedStyleSheets"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ShadowRoot.AdoptedStyleSheets"); }
 
     /// <summary>The IDL attribute <c>activeElement</c> (read-only).</summary>
     public virtual partial Element? ActiveElement { get; }

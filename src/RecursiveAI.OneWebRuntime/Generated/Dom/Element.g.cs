@@ -410,6 +410,10 @@ public partial class Element : Node
     /// <summary>The IDL operation <c>insertAdjacentText</c>.</summary>
     public virtual partial void InsertAdjacentText(string where, string data);
 
+    /// <summary>The IDL operation <c>matchContainer</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.ContainerQueryList MatchContainer(string query);
+    public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.ContainerQueryList MatchContainer(string query) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.MatchContainer");
+
     /// <summary>The IDL operation <c>getClientRects</c>.</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMRectList GetClientRects();
     public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMRectList GetClientRects() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.GetClientRects");

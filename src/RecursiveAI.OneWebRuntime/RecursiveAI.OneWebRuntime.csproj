@@ -4,7 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <Description>The web platform for .NET: the DOM, HTML, events, event loop, scripts and modules, CSSOM, Fetch and storage APIs implemented once in C#, with a typed C# surface and the same objects exposed to JavaScript through OneEcma bindings.</Description>
     <PackageTags>web;dom;html;browser;javascript;webidl;nativeaot;trimmable</PackageTags>
-    <!-- CA1716, CA1711 and CA1720 ask to rename the types called Event and DOMException and the IDL arguments called string; they are the web platform names and keep the specification spelling. -->
+    <!-- CA1716, CA1711 and CA1720 ask to rename the type called Event, the Encoding Standard's TextEncoderStream and TextDecoderStream, and IDL arguments called string; they are the web platform names and keep the specification spelling. -->
     <NoWarn>$(NoWarn);CA1716;CA1711;CA1720</NoWarn>
   </PropertyGroup>
 
@@ -15,7 +15,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Data/*.bin" LogicalName="RecursiveAI.OneWebRuntime.Data.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="OneWebRuntime.Tests" />
+    <InternalsVisibleTo Include="OneWebRuntime.Fuzz" />
     <InternalsVisibleTo Include="RecursiveAI.OneWebRuntime.Browser" />
   </ItemGroup>
 

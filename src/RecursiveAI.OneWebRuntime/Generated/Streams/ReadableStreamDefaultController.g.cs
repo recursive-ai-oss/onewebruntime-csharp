@@ -20,19 +20,15 @@ public partial class ReadableStreamDefaultController : RecursiveAI.OneWebRuntime
 
     /// <summary>The IDL attribute <c>desiredSize</c> (read-only).</summary>
     public virtual partial double? DesiredSize { get; }
-    public virtual partial double? DesiredSize => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ReadableStreamDefaultController.DesiredSize");
 
     /// <summary>The IDL operation <c>close</c>.</summary>
     public virtual partial void Close();
-    public virtual partial void Close() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ReadableStreamDefaultController.Close");
 
     /// <summary>The IDL operation <c>enqueue</c>.</summary>
     public virtual partial void Enqueue(object? chunk);
-    public virtual partial void Enqueue(object? chunk) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ReadableStreamDefaultController.Enqueue");
 
     /// <summary>The IDL operation <c>error</c>.</summary>
     public virtual partial void Error(object? e);
-    public virtual partial void Error(object? e) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ReadableStreamDefaultController.Error");
 
     /// <summary>Overload of <c>enqueue</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void Enqueue() => Enqueue(default(object?));

@@ -20,11 +20,9 @@ public partial class FileList : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>length</c> (read-only).</summary>
     public virtual partial uint Length { get; }
-    public virtual partial uint Length => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("FileList.Length");
 
     /// <summary>The IDL operation <c>item</c>.</summary>
     public virtual partial File? Item(uint index);
-    public virtual partial File? Item(uint index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("FileList.Item");
 
     /// <summary>The indexed property accessor.</summary>
     [System.Runtime.CompilerServices.IndexerName("Indexer")]

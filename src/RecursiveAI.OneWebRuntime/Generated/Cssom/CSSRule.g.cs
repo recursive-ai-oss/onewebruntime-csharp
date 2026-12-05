@@ -42,19 +42,24 @@ public partial class CSSRule : RecursiveAI.OneWebRuntime.PlatformObject
     /// <summary>The constant <c>NAMESPACE_RULE</c> of <c>CSSRule</c>.</summary>
     public const ushort NamespaceRule = (ushort)10;
 
+    /// <summary>The constant <c>KEYFRAMES_RULE</c> of <c>CSSRule</c>.</summary>
+    public const ushort KeyframesRule = (ushort)7;
+
+    /// <summary>The constant <c>KEYFRAME_RULE</c> of <c>CSSRule</c>.</summary>
+    public const ushort KeyframeRule = (ushort)8;
+
+    /// <summary>The constant <c>SUPPORTS_RULE</c> of <c>CSSRule</c>.</summary>
+    public const ushort SupportsRule = (ushort)12;
+
     /// <summary>The IDL attribute <c>cssText</c>.</summary>
     public virtual partial string CssText { get; set; }
-    public virtual partial string CssText { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSRule.CssText"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSRule.CssText"); }
 
     /// <summary>The IDL attribute <c>parentRule</c> (read-only).</summary>
     public virtual partial CSSRule? ParentRule { get; }
-    public virtual partial CSSRule? ParentRule => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSRule.ParentRule");
 
     /// <summary>The IDL attribute <c>parentStyleSheet</c> (read-only).</summary>
     public virtual partial CSSStyleSheet? ParentStyleSheet { get; }
-    public virtual partial CSSStyleSheet? ParentStyleSheet => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSRule.ParentStyleSheet");
 
     /// <summary>The IDL attribute <c>type</c> (read-only).</summary>
     public virtual partial ushort Type { get; }
-    public virtual partial ushort Type => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSRule.Type");
 }

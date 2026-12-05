@@ -20,15 +20,12 @@ public partial class CSSGroupingRule : CSSRule
 
     /// <summary>The IDL attribute <c>cssRules</c> (read-only).</summary>
     public virtual partial CSSRuleList CssRules { get; }
-    public virtual partial CSSRuleList CssRules => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSGroupingRule.CssRules");
 
     /// <summary>The IDL operation <c>insertRule</c>.</summary>
     public virtual partial uint InsertRule(string rule, uint index);
-    public virtual partial uint InsertRule(string rule, uint index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSGroupingRule.InsertRule");
 
     /// <summary>The IDL operation <c>deleteRule</c>.</summary>
     public virtual partial void DeleteRule(uint index);
-    public virtual partial void DeleteRule(uint index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSGroupingRule.DeleteRule");
 
     /// <summary>Overload of <c>insertRule</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public uint InsertRule(string rule) => InsertRule(rule, (uint)0);

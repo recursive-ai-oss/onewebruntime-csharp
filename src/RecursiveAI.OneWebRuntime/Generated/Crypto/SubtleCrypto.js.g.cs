@@ -37,18 +37,18 @@ internal static class SubtleCryptoJs
         var target = (SubtleCrypto)self!.Target;
         int n = args.Length;
         if (n > 3) { n = 3; }
-        if (n < 3) { throw Binder.TooFew("SubtleCrypto.Encrypt", "Encrypt(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, System.Memory<byte> data)", 3, n); }
+        if (n < 3) { throw Binder.TooFew("SubtleCrypto.Encrypt", "Encrypt(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, object data)", 3, n); }
         switch (n)
         {
             case 3:
             {
-            var a0 = new Arg(realm, "SubtleCrypto.Encrypt", "Encrypt(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, System.Memory<byte> data)", "algorithm");
-            var a1 = new Arg(realm, "SubtleCrypto.Encrypt", "Encrypt(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, System.Memory<byte> data)", "key");
-            var a2 = new Arg(realm, "SubtleCrypto.Encrypt", "Encrypt(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, System.Memory<byte> data)", "data");
-            return Out.Promise(realm, target.Encrypt(JsUnions.U1(a0, args[0]), Conv.Interface<CryptoKey>(a1, args[1], CryptoKeyJs.Brand), Buffers.ToBytes(a2, args[2])), static (WebRealm r, System.Memory<byte> x) => Buffers.FromBytes(r, x, false));
+            var a0 = new Arg(realm, "SubtleCrypto.Encrypt", "Encrypt(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, object data)", "algorithm");
+            var a1 = new Arg(realm, "SubtleCrypto.Encrypt", "Encrypt(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, object data)", "key");
+            var a2 = new Arg(realm, "SubtleCrypto.Encrypt", "Encrypt(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, object data)", "data");
+            return Out.Promise(realm, target.Encrypt(JsUnions.U1(a0, args[0]), Conv.Interface<CryptoKey>(a1, args[1], CryptoKeyJs.Brand), Conv.WideUnion(a2, args[2])), static (WebRealm r, System.Memory<byte> x) => Buffers.FromBytes(r, x, false));
             }
             default:
-                throw Binder.TooFew("SubtleCrypto.Encrypt", "Encrypt(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, System.Memory<byte> data)", 3, n);
+                throw Binder.TooFew("SubtleCrypto.Encrypt", "Encrypt(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, object data)", 3, n);
         }
     }
 
@@ -57,18 +57,18 @@ internal static class SubtleCryptoJs
         var target = (SubtleCrypto)self!.Target;
         int n = args.Length;
         if (n > 3) { n = 3; }
-        if (n < 3) { throw Binder.TooFew("SubtleCrypto.Decrypt", "Decrypt(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, System.Memory<byte> data)", 3, n); }
+        if (n < 3) { throw Binder.TooFew("SubtleCrypto.Decrypt", "Decrypt(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, object data)", 3, n); }
         switch (n)
         {
             case 3:
             {
-            var a0 = new Arg(realm, "SubtleCrypto.Decrypt", "Decrypt(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, System.Memory<byte> data)", "algorithm");
-            var a1 = new Arg(realm, "SubtleCrypto.Decrypt", "Decrypt(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, System.Memory<byte> data)", "key");
-            var a2 = new Arg(realm, "SubtleCrypto.Decrypt", "Decrypt(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, System.Memory<byte> data)", "data");
-            return Out.Promise(realm, target.Decrypt(JsUnions.U1(a0, args[0]), Conv.Interface<CryptoKey>(a1, args[1], CryptoKeyJs.Brand), Buffers.ToBytes(a2, args[2])), static (WebRealm r, System.Memory<byte> x) => Buffers.FromBytes(r, x, false));
+            var a0 = new Arg(realm, "SubtleCrypto.Decrypt", "Decrypt(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, object data)", "algorithm");
+            var a1 = new Arg(realm, "SubtleCrypto.Decrypt", "Decrypt(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, object data)", "key");
+            var a2 = new Arg(realm, "SubtleCrypto.Decrypt", "Decrypt(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, object data)", "data");
+            return Out.Promise(realm, target.Decrypt(JsUnions.U1(a0, args[0]), Conv.Interface<CryptoKey>(a1, args[1], CryptoKeyJs.Brand), Conv.WideUnion(a2, args[2])), static (WebRealm r, System.Memory<byte> x) => Buffers.FromBytes(r, x, false));
             }
             default:
-                throw Binder.TooFew("SubtleCrypto.Decrypt", "Decrypt(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, System.Memory<byte> data)", 3, n);
+                throw Binder.TooFew("SubtleCrypto.Decrypt", "Decrypt(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, object data)", 3, n);
         }
     }
 
@@ -77,18 +77,18 @@ internal static class SubtleCryptoJs
         var target = (SubtleCrypto)self!.Target;
         int n = args.Length;
         if (n > 3) { n = 3; }
-        if (n < 3) { throw Binder.TooFew("SubtleCrypto.Sign", "Sign(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, System.Memory<byte> data)", 3, n); }
+        if (n < 3) { throw Binder.TooFew("SubtleCrypto.Sign", "Sign(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, object data)", 3, n); }
         switch (n)
         {
             case 3:
             {
-            var a0 = new Arg(realm, "SubtleCrypto.Sign", "Sign(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, System.Memory<byte> data)", "algorithm");
-            var a1 = new Arg(realm, "SubtleCrypto.Sign", "Sign(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, System.Memory<byte> data)", "key");
-            var a2 = new Arg(realm, "SubtleCrypto.Sign", "Sign(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, System.Memory<byte> data)", "data");
-            return Out.Promise(realm, target.Sign(JsUnions.U1(a0, args[0]), Conv.Interface<CryptoKey>(a1, args[1], CryptoKeyJs.Brand), Buffers.ToBytes(a2, args[2])), static (WebRealm r, System.Memory<byte> x) => Buffers.FromBytes(r, x, false));
+            var a0 = new Arg(realm, "SubtleCrypto.Sign", "Sign(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, object data)", "algorithm");
+            var a1 = new Arg(realm, "SubtleCrypto.Sign", "Sign(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, object data)", "key");
+            var a2 = new Arg(realm, "SubtleCrypto.Sign", "Sign(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, object data)", "data");
+            return Out.Promise(realm, target.Sign(JsUnions.U1(a0, args[0]), Conv.Interface<CryptoKey>(a1, args[1], CryptoKeyJs.Brand), Conv.WideUnion(a2, args[2])), static (WebRealm r, System.Memory<byte> x) => Buffers.FromBytes(r, x, false));
             }
             default:
-                throw Binder.TooFew("SubtleCrypto.Sign", "Sign(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, System.Memory<byte> data)", 3, n);
+                throw Binder.TooFew("SubtleCrypto.Sign", "Sign(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, object data)", 3, n);
         }
     }
 
@@ -97,19 +97,19 @@ internal static class SubtleCryptoJs
         var target = (SubtleCrypto)self!.Target;
         int n = args.Length;
         if (n > 4) { n = 4; }
-        if (n < 4) { throw Binder.TooFew("SubtleCrypto.Verify", "Verify(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, System.Memory<byte> signature, System.Memory<byte> data)", 4, n); }
+        if (n < 4) { throw Binder.TooFew("SubtleCrypto.Verify", "Verify(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, object signature, object data)", 4, n); }
         switch (n)
         {
             case 4:
             {
-            var a0 = new Arg(realm, "SubtleCrypto.Verify", "Verify(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, System.Memory<byte> signature, System.Memory<byte> data)", "algorithm");
-            var a1 = new Arg(realm, "SubtleCrypto.Verify", "Verify(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, System.Memory<byte> signature, System.Memory<byte> data)", "key");
-            var a2 = new Arg(realm, "SubtleCrypto.Verify", "Verify(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, System.Memory<byte> signature, System.Memory<byte> data)", "signature");
-            var a3 = new Arg(realm, "SubtleCrypto.Verify", "Verify(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, System.Memory<byte> signature, System.Memory<byte> data)", "data");
-            return Out.Promise(realm, target.Verify(JsUnions.U1(a0, args[0]), Conv.Interface<CryptoKey>(a1, args[1], CryptoKeyJs.Brand), Buffers.ToBytes(a2, args[2]), Buffers.ToBytes(a3, args[3])), static (WebRealm r, bool x) => Out.Bool(x));
+            var a0 = new Arg(realm, "SubtleCrypto.Verify", "Verify(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, object signature, object data)", "algorithm");
+            var a1 = new Arg(realm, "SubtleCrypto.Verify", "Verify(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, object signature, object data)", "key");
+            var a2 = new Arg(realm, "SubtleCrypto.Verify", "Verify(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, object signature, object data)", "signature");
+            var a3 = new Arg(realm, "SubtleCrypto.Verify", "Verify(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, object signature, object data)", "data");
+            return Out.Promise(realm, target.Verify(JsUnions.U1(a0, args[0]), Conv.Interface<CryptoKey>(a1, args[1], CryptoKeyJs.Brand), Conv.WideUnion(a2, args[2]), Conv.WideUnion(a3, args[3])), static (WebRealm r, bool x) => Out.Bool(x));
             }
             default:
-                throw Binder.TooFew("SubtleCrypto.Verify", "Verify(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, System.Memory<byte> signature, System.Memory<byte> data)", 4, n);
+                throw Binder.TooFew("SubtleCrypto.Verify", "Verify(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, CryptoKey key, object signature, object data)", 4, n);
         }
     }
 
@@ -118,17 +118,17 @@ internal static class SubtleCryptoJs
         var target = (SubtleCrypto)self!.Target;
         int n = args.Length;
         if (n > 2) { n = 2; }
-        if (n < 2) { throw Binder.TooFew("SubtleCrypto.Digest", "Digest(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, System.Memory<byte> data)", 2, n); }
+        if (n < 2) { throw Binder.TooFew("SubtleCrypto.Digest", "Digest(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, object data)", 2, n); }
         switch (n)
         {
             case 2:
             {
-            var a0 = new Arg(realm, "SubtleCrypto.Digest", "Digest(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, System.Memory<byte> data)", "algorithm");
-            var a1 = new Arg(realm, "SubtleCrypto.Digest", "Digest(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, System.Memory<byte> data)", "data");
-            return Out.Promise(realm, target.Digest(JsUnions.U1(a0, args[0]), Buffers.ToBytes(a1, args[1])), static (WebRealm r, System.Memory<byte> x) => Buffers.FromBytes(r, x, false));
+            var a0 = new Arg(realm, "SubtleCrypto.Digest", "Digest(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, object data)", "algorithm");
+            var a1 = new Arg(realm, "SubtleCrypto.Digest", "Digest(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, object data)", "data");
+            return Out.Promise(realm, target.Digest(JsUnions.U1(a0, args[0]), Conv.WideUnion(a1, args[1])), static (WebRealm r, System.Memory<byte> x) => Buffers.FromBytes(r, x, false));
             }
             default:
-                throw Binder.TooFew("SubtleCrypto.Digest", "Digest(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, System.Memory<byte> data)", 2, n);
+                throw Binder.TooFew("SubtleCrypto.Digest", "Digest(RecursiveAI.OneWebRuntime.Union<object, string> algorithm, object data)", 2, n);
         }
     }
 

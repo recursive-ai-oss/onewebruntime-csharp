@@ -9,9 +9,9 @@ namespace RecursiveAI.OneWebRuntime.Crypto;
 public partial class AesGcmParams : Algorithm
 {
     /// <summary>The dictionary member <c>iv</c> (required).</summary>
-    public required System.Memory<byte> Iv { get; init; }
+    public required object Iv { get; init; }
     /// <summary>The dictionary member <c>additionalData</c>.</summary>
-    public System.Memory<byte>? AdditionalData { get; init; }
+    public object? AdditionalData { get; init; }
     /// <summary>The dictionary member <c>tagLength</c>.</summary>
     public byte? TagLength { get; init; }
 }

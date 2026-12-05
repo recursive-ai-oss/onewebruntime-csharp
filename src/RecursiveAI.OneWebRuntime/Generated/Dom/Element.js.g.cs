@@ -77,6 +77,7 @@ internal static class ElementJs
         Binder.Operation(realm, iface, "getElementsByClassName", 1, (self, args) => Op_getElementsByClassName(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "insertAdjacentElement", 2, (self, args) => Op_insertAdjacentElement(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "insertAdjacentText", 2, (self, args) => Op_insertAdjacentText(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "matchContainer", 1, (self, args) => Op_matchContainer(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getClientRects", 0, (self, args) => Op_getClientRects(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getBoundingClientRect", 0, (self, args) => Op_getBoundingClientRect(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "checkVisibility", 0, (self, args) => Op_checkVisibility(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
@@ -581,6 +582,24 @@ internal static class ElementJs
             }
             default:
                 throw Binder.TooFew("Element.InsertAdjacentText", "InsertAdjacentText(string where, string data)", 2, n);
+        }
+    }
+
+    private static JsValue Op_matchContainer(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (Element)self!.Target;
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("Element.MatchContainer", "MatchContainer(string query)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "Element.MatchContainer", "MatchContainer(string query)", "query");
+            return Out.Platform(realm, target.MatchContainer(Conv.DomString(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("Element.MatchContainer", "MatchContainer(string query)", 1, n);
         }
     }
 

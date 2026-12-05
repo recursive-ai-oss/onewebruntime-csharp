@@ -21,8 +21,8 @@ internal static class HkdfParamsJs
         {
             Name = m0.IsUndefined ? throw a.Sub("name").Missing("string") : Conv.DomString(a.Sub("name"), m0),
             Hash = m1.IsUndefined ? throw a.Sub("hash").Missing("RecursiveAI.OneWebRuntime.Union<object, string>") : JsUnions.U1(a.Sub("hash"), m1),
-            Info = m2.IsUndefined ? throw a.Sub("info").Missing("System.Memory<byte>") : Buffers.ToBytes(a.Sub("info"), m2),
-            Salt = m3.IsUndefined ? throw a.Sub("salt").Missing("System.Memory<byte>") : Buffers.ToBytes(a.Sub("salt"), m3),
+            Info = m2.IsUndefined ? throw a.Sub("info").Missing("object") : Conv.WideUnion(a.Sub("info"), m2),
+            Salt = m3.IsUndefined ? throw a.Sub("salt").Missing("object") : Conv.WideUnion(a.Sub("salt"), m3),
         };
     }
 
@@ -39,11 +39,11 @@ internal static class HkdfParamsJs
         }
         if (value.Info is { } m2)
         {
-            realm.Js.DefineData(obj, "info", Buffers.FromBytes(realm, m2, false));
+            realm.Js.DefineData(obj, "info", Out.Any(realm, m2));
         }
         if (value.Salt is { } m3)
         {
-            realm.Js.DefineData(obj, "salt", Buffers.FromBytes(realm, m3, false));
+            realm.Js.DefineData(obj, "salt", Out.Any(realm, m3));
         }
         return JsValue.FromObject(obj);
     }

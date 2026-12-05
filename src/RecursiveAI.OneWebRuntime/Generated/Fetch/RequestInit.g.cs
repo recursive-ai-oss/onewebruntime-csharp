@@ -13,7 +13,7 @@ public partial class RequestInit
     /// <summary>The dictionary member <c>headers</c>.</summary>
     public RecursiveAI.OneWebRuntime.Union<System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string>>, System.Collections.Generic.IReadOnlyDictionary<string, string>>? Headers { get; init; }
     /// <summary>The dictionary member <c>body</c>.</summary>
-    public RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Streams.ReadableStream, global::RecursiveAI.OneWebRuntime.Files.Blob, System.Memory<byte>, FormData, global::RecursiveAI.OneWebRuntime.Url.URLSearchParams, string>? Body { get; init; }
+    public object? Body { get; init; }
     /// <summary>The dictionary member <c>referrer</c>.</summary>
     public string? Referrer { get; init; }
     /// <summary>The dictionary member <c>mode</c>.</summary>

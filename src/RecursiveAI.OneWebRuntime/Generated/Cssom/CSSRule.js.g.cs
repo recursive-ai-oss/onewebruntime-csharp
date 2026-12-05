@@ -31,6 +31,9 @@ internal static class CSSRuleJs
         iface.Constant("PAGE_RULE", JsValue.FromNumber(6));
         iface.Constant("MARGIN_RULE", JsValue.FromNumber(9));
         iface.Constant("NAMESPACE_RULE", JsValue.FromNumber(10));
+        iface.Constant("KEYFRAMES_RULE", JsValue.FromNumber(7));
+        iface.Constant("KEYFRAME_RULE", JsValue.FromNumber(8));
+        iface.Constant("SUPPORTS_RULE", JsValue.FromNumber(12));
         Binder.Attribute(realm, iface, "cssText", self => Out.Str(((CSSRule)self.Target).CssText), (self, value) => ((CSSRule)self.Target).CssText = Conv.DomString(new Arg(realm, "CSSRule.CssText", "CssText { set; }", "cssText"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "parentRule", self => (((CSSRule)self.Target).ParentRule is { } x1 ? Out.Platform(realm, x1) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "parentStyleSheet", self => (((CSSRule)self.Target).ParentStyleSheet is { } x2 ? Out.Platform(realm, x2) : JsValue.Null), null, JsExtendedAttributes.None);

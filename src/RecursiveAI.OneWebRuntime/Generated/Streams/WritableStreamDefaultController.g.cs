@@ -20,11 +20,9 @@ public partial class WritableStreamDefaultController : RecursiveAI.OneWebRuntime
 
     /// <summary>The IDL attribute <c>signal</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.AbortSignal Signal { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.AbortSignal Signal => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WritableStreamDefaultController.Signal");
 
     /// <summary>The IDL operation <c>error</c>.</summary>
     public virtual partial void Error(object? e);
-    public virtual partial void Error(object? e) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WritableStreamDefaultController.Error");
 
     /// <summary>Overload of <c>error</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void Error() => Error(default(object?));

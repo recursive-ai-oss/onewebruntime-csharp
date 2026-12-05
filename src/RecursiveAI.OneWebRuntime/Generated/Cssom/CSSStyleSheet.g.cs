@@ -21,39 +21,30 @@ public partial class CSSStyleSheet : StyleSheet
 
     /// <summary>The IDL attribute <c>ownerRule</c> (read-only).</summary>
     public virtual partial CSSRule? OwnerRule { get; }
-    public virtual partial CSSRule? OwnerRule => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSStyleSheet.OwnerRule");
 
     /// <summary>The IDL attribute <c>cssRules</c> (read-only).</summary>
     public virtual partial CSSRuleList CssRules { get; }
-    public virtual partial CSSRuleList CssRules => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSStyleSheet.CssRules");
 
     /// <summary>The IDL attribute <c>rules</c> (read-only).</summary>
     public virtual partial CSSRuleList Rules { get; }
-    public virtual partial CSSRuleList Rules => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSStyleSheet.Rules");
 
     /// <summary>The IDL operation <c>insertRule</c>.</summary>
     public virtual partial uint InsertRule(string rule, uint index);
-    public virtual partial uint InsertRule(string rule, uint index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSStyleSheet.InsertRule");
 
     /// <summary>The IDL operation <c>deleteRule</c>.</summary>
     public virtual partial void DeleteRule(uint index);
-    public virtual partial void DeleteRule(uint index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSStyleSheet.DeleteRule");
 
     /// <summary>The IDL operation <c>replace</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<CSSStyleSheet> Replace(string text);
-    public virtual partial System.Threading.Tasks.Task<CSSStyleSheet> Replace(string text) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSStyleSheet.Replace");
 
     /// <summary>The IDL operation <c>replaceSync</c>.</summary>
     public virtual partial void ReplaceSync(string text);
-    public virtual partial void ReplaceSync(string text) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSStyleSheet.ReplaceSync");
 
     /// <summary>The IDL operation <c>addRule</c>.</summary>
     public virtual partial int AddRule(string selector, string style, uint? index);
-    public virtual partial int AddRule(string selector, string style, uint? index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSStyleSheet.AddRule");
 
     /// <summary>The IDL operation <c>removeRule</c>.</summary>
     public virtual partial void RemoveRule(uint index);
-    public virtual partial void RemoveRule(uint index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSStyleSheet.RemoveRule");
 
     /// <summary>Overload of <c>insertRule</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public uint InsertRule(string rule) => InsertRule(rule, (uint)0);
@@ -77,10 +68,6 @@ public partial class CSSStyleSheet : StyleSheet
     }
 
     private partial void Construct(CSSStyleSheetInit? options);
-    private partial void Construct(CSSStyleSheetInit? options)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSStyleSheet constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public CSSStyleSheet() : this(default(CSSStyleSheetInit?))

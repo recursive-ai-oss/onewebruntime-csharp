@@ -19,7 +19,7 @@ internal static class AesCtrParamsJs
         return new AesCtrParams
         {
             Name = m0.IsUndefined ? throw a.Sub("name").Missing("string") : Conv.DomString(a.Sub("name"), m0),
-            Counter = m1.IsUndefined ? throw a.Sub("counter").Missing("System.Memory<byte>") : Buffers.ToBytes(a.Sub("counter"), m1),
+            Counter = m1.IsUndefined ? throw a.Sub("counter").Missing("object") : Conv.WideUnion(a.Sub("counter"), m1),
             Length = m2.IsUndefined ? throw a.Sub("length").Missing("byte") : Conv.Octet(a.Sub("length"), m2, IntFlags.EnforceRange),
         };
     }
@@ -33,7 +33,7 @@ internal static class AesCtrParamsJs
         }
         if (value.Counter is { } m1)
         {
-            realm.Js.DefineData(obj, "counter", Buffers.FromBytes(realm, m1, false));
+            realm.Js.DefineData(obj, "counter", Out.Any(realm, m1));
         }
         if (value.Length is { } m2)
         {

@@ -61,32 +61,7 @@ internal static class JsUnions
         return JsValue.Undefined;
     }
 
-    internal static RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Streams.ReadableStream, global::RecursiveAI.OneWebRuntime.Files.Blob, System.Memory<byte>, FormData, global::RecursiveAI.OneWebRuntime.Url.URLSearchParams, string> U4(in Arg a, JsValue v)
-    {
-        switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Interface, global::RecursiveAI.OneWebRuntime.Streams.ReadableStreamJs.Brand, false), new TypeTest(TypeKind.Interface, global::RecursiveAI.OneWebRuntime.Files.BlobJs.Brand, false), new TypeTest(TypeKind.Buffer, null, false), new TypeTest(TypeKind.Interface, FormDataJs.Brand, false), new TypeTest(TypeKind.Interface, global::RecursiveAI.OneWebRuntime.Url.URLSearchParamsJs.Brand, false), new TypeTest(TypeKind.String, null, false)))
-        {
-            case 0: return new RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Streams.ReadableStream, global::RecursiveAI.OneWebRuntime.Files.Blob, System.Memory<byte>, FormData, global::RecursiveAI.OneWebRuntime.Url.URLSearchParams, string>((global::RecursiveAI.OneWebRuntime.Streams.ReadableStream)Conv.Interface<global::RecursiveAI.OneWebRuntime.Streams.ReadableStream>(a, v, global::RecursiveAI.OneWebRuntime.Streams.ReadableStreamJs.Brand));
-            case 1: return new RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Streams.ReadableStream, global::RecursiveAI.OneWebRuntime.Files.Blob, System.Memory<byte>, FormData, global::RecursiveAI.OneWebRuntime.Url.URLSearchParams, string>((global::RecursiveAI.OneWebRuntime.Files.Blob)Conv.Interface<global::RecursiveAI.OneWebRuntime.Files.Blob>(a, v, global::RecursiveAI.OneWebRuntime.Files.BlobJs.Brand));
-            case 2: return new RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Streams.ReadableStream, global::RecursiveAI.OneWebRuntime.Files.Blob, System.Memory<byte>, FormData, global::RecursiveAI.OneWebRuntime.Url.URLSearchParams, string>((System.Memory<byte>)Buffers.ToBytes(a, v));
-            case 3: return new RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Streams.ReadableStream, global::RecursiveAI.OneWebRuntime.Files.Blob, System.Memory<byte>, FormData, global::RecursiveAI.OneWebRuntime.Url.URLSearchParams, string>((FormData)Conv.Interface<FormData>(a, v, FormDataJs.Brand));
-            case 4: return new RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Streams.ReadableStream, global::RecursiveAI.OneWebRuntime.Files.Blob, System.Memory<byte>, FormData, global::RecursiveAI.OneWebRuntime.Url.URLSearchParams, string>((global::RecursiveAI.OneWebRuntime.Url.URLSearchParams)Conv.Interface<global::RecursiveAI.OneWebRuntime.Url.URLSearchParams>(a, v, global::RecursiveAI.OneWebRuntime.Url.URLSearchParamsJs.Brand));
-            case 5: return new RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Streams.ReadableStream, global::RecursiveAI.OneWebRuntime.Files.Blob, System.Memory<byte>, FormData, global::RecursiveAI.OneWebRuntime.Url.URLSearchParams, string>((string)Conv.UsvString(a, v));
-            default: throw a.Fail("one of: ReadableStream, Blob, BufferSource, FormData, URLSearchParams, USVString", v);
-        }
-    }
-
-    internal static JsValue O4(WebRealm realm, RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Streams.ReadableStream, global::RecursiveAI.OneWebRuntime.Files.Blob, System.Memory<byte>, FormData, global::RecursiveAI.OneWebRuntime.Url.URLSearchParams, string> u)
-    {
-        if (u.Is1) { return Out.Platform(realm, u.As1()); }
-        if (u.Is2) { return Out.Platform(realm, u.As2()); }
-        if (u.Is3) { return Buffers.FromBytes(realm, u.As3(), false); }
-        if (u.Is4) { return Out.Platform(realm, u.As4()); }
-        if (u.Is5) { return Out.Platform(realm, u.As5()); }
-        if (u.Is6) { return Out.Str(u.As6()); }
-        return JsValue.Undefined;
-    }
-
-    internal static RecursiveAI.OneWebRuntime.Union<string, System.Collections.Generic.IReadOnlyList<string>> U5(in Arg a, JsValue v)
+    internal static RecursiveAI.OneWebRuntime.Union<string, System.Collections.Generic.IReadOnlyList<string>> U4(in Arg a, JsValue v)
     {
         switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.String, null, false), new TypeTest(TypeKind.Sequence, null, false)))
         {
@@ -96,54 +71,10 @@ internal static class JsUnions
         }
     }
 
-    internal static JsValue O5(WebRealm realm, RecursiveAI.OneWebRuntime.Union<string, System.Collections.Generic.IReadOnlyList<string>> u)
+    internal static JsValue O4(WebRealm realm, RecursiveAI.OneWebRuntime.Union<string, System.Collections.Generic.IReadOnlyList<string>> u)
     {
         if (u.Is1) { return Out.Str(u.As1()); }
         if (u.Is2) { return Out.Array(realm, u.As2(), static (WebRealm r, string x) => Out.Str(x)); }
-        return JsValue.Undefined;
-    }
-
-    internal static RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, global::RecursiveAI.OneWebRuntime.Files.Blob, string> U6(in Arg a, JsValue v)
-    {
-        switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Buffer, null, false), new TypeTest(TypeKind.Interface, global::RecursiveAI.OneWebRuntime.Files.BlobJs.Brand, false), new TypeTest(TypeKind.String, null, false)))
-        {
-            case 0: return new RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, global::RecursiveAI.OneWebRuntime.Files.Blob, string>((System.Memory<byte>)Buffers.ToBytes(a, v));
-            case 1: return new RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, global::RecursiveAI.OneWebRuntime.Files.Blob, string>((global::RecursiveAI.OneWebRuntime.Files.Blob)Conv.Interface<global::RecursiveAI.OneWebRuntime.Files.Blob>(a, v, global::RecursiveAI.OneWebRuntime.Files.BlobJs.Brand));
-            case 2: return new RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, global::RecursiveAI.OneWebRuntime.Files.Blob, string>((string)Conv.UsvString(a, v));
-            default: throw a.Fail("one of: BufferSource, Blob, USVString", v);
-        }
-    }
-
-    internal static JsValue O6(WebRealm realm, RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, global::RecursiveAI.OneWebRuntime.Files.Blob, string> u)
-    {
-        if (u.Is1) { return Buffers.FromBytes(realm, u.As1(), false); }
-        if (u.Is2) { return Out.Platform(realm, u.As2()); }
-        if (u.Is3) { return Out.Str(u.As3()); }
-        return JsValue.Undefined;
-    }
-
-    internal static RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Document, global::RecursiveAI.OneWebRuntime.Files.Blob, System.Memory<byte>, FormData, global::RecursiveAI.OneWebRuntime.Url.URLSearchParams, string> U7(in Arg a, JsValue v)
-    {
-        switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Interface, global::RecursiveAI.OneWebRuntime.Dom.DocumentJs.Brand, false), new TypeTest(TypeKind.Interface, global::RecursiveAI.OneWebRuntime.Files.BlobJs.Brand, false), new TypeTest(TypeKind.Buffer, null, false), new TypeTest(TypeKind.Interface, FormDataJs.Brand, false), new TypeTest(TypeKind.Interface, global::RecursiveAI.OneWebRuntime.Url.URLSearchParamsJs.Brand, false), new TypeTest(TypeKind.String, null, false)))
-        {
-            case 0: return new RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Document, global::RecursiveAI.OneWebRuntime.Files.Blob, System.Memory<byte>, FormData, global::RecursiveAI.OneWebRuntime.Url.URLSearchParams, string>((global::RecursiveAI.OneWebRuntime.Dom.Document)Conv.Interface<global::RecursiveAI.OneWebRuntime.Dom.Document>(a, v, global::RecursiveAI.OneWebRuntime.Dom.DocumentJs.Brand));
-            case 1: return new RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Document, global::RecursiveAI.OneWebRuntime.Files.Blob, System.Memory<byte>, FormData, global::RecursiveAI.OneWebRuntime.Url.URLSearchParams, string>((global::RecursiveAI.OneWebRuntime.Files.Blob)Conv.Interface<global::RecursiveAI.OneWebRuntime.Files.Blob>(a, v, global::RecursiveAI.OneWebRuntime.Files.BlobJs.Brand));
-            case 2: return new RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Document, global::RecursiveAI.OneWebRuntime.Files.Blob, System.Memory<byte>, FormData, global::RecursiveAI.OneWebRuntime.Url.URLSearchParams, string>((System.Memory<byte>)Buffers.ToBytes(a, v));
-            case 3: return new RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Document, global::RecursiveAI.OneWebRuntime.Files.Blob, System.Memory<byte>, FormData, global::RecursiveAI.OneWebRuntime.Url.URLSearchParams, string>((FormData)Conv.Interface<FormData>(a, v, FormDataJs.Brand));
-            case 4: return new RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Document, global::RecursiveAI.OneWebRuntime.Files.Blob, System.Memory<byte>, FormData, global::RecursiveAI.OneWebRuntime.Url.URLSearchParams, string>((global::RecursiveAI.OneWebRuntime.Url.URLSearchParams)Conv.Interface<global::RecursiveAI.OneWebRuntime.Url.URLSearchParams>(a, v, global::RecursiveAI.OneWebRuntime.Url.URLSearchParamsJs.Brand));
-            case 5: return new RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Document, global::RecursiveAI.OneWebRuntime.Files.Blob, System.Memory<byte>, FormData, global::RecursiveAI.OneWebRuntime.Url.URLSearchParams, string>((string)Conv.UsvString(a, v));
-            default: throw a.Fail("one of: Document, Blob, BufferSource, FormData, URLSearchParams, USVString", v);
-        }
-    }
-
-    internal static JsValue O7(WebRealm realm, RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Document, global::RecursiveAI.OneWebRuntime.Files.Blob, System.Memory<byte>, FormData, global::RecursiveAI.OneWebRuntime.Url.URLSearchParams, string> u)
-    {
-        if (u.Is1) { return Out.Platform(realm, u.As1()); }
-        if (u.Is2) { return Out.Platform(realm, u.As2()); }
-        if (u.Is3) { return Buffers.FromBytes(realm, u.As3(), false); }
-        if (u.Is4) { return Out.Platform(realm, u.As4()); }
-        if (u.Is5) { return Out.Platform(realm, u.As5()); }
-        if (u.Is6) { return Out.Str(u.As6()); }
         return JsValue.Undefined;
     }
 

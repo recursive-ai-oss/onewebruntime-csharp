@@ -55,22 +55,22 @@ internal static class ReadableStreamBYOBReaderJs
         var target = (ReadableStreamBYOBReader)self!.Target;
         int n = args.Length;
         if (n > 2) { n = 2; }
-        if (n < 1) { throw Binder.TooFew("ReadableStreamBYOBReader.Read", "Read(System.Memory<byte> view, ReadableStreamBYOBReaderReadOptions? options)", 1, n); }
+        if (n < 1) { throw Binder.TooFew("ReadableStreamBYOBReader.Read", "Read(object view, ReadableStreamBYOBReaderReadOptions? options)", 1, n); }
         switch (n)
         {
             case 1:
             {
-            var a0 = new Arg(realm, "ReadableStreamBYOBReader.Read", "Read(System.Memory<byte> view, ReadableStreamBYOBReaderReadOptions? options)", "view");
-            return Out.Promise(realm, target.Read(Buffers.ToBytes(a0, args[0])), static (WebRealm r, ReadableStreamReadResult x) => ReadableStreamReadResultJs.ToJs(r, x));
+            var a0 = new Arg(realm, "ReadableStreamBYOBReader.Read", "Read(object view, ReadableStreamBYOBReaderReadOptions? options)", "view");
+            return Out.Promise(realm, target.Read(Conv.WideUnion(a0, args[0])), static (WebRealm r, ReadableStreamReadResult x) => ReadableStreamReadResultJs.ToJs(r, x));
             }
             case 2:
             {
-            var a0 = new Arg(realm, "ReadableStreamBYOBReader.Read", "Read(System.Memory<byte> view, ReadableStreamBYOBReaderReadOptions? options)", "view");
-            var a1 = new Arg(realm, "ReadableStreamBYOBReader.Read", "Read(System.Memory<byte> view, ReadableStreamBYOBReaderReadOptions? options)", "options");
-            return Out.Promise(realm, target.Read(Buffers.ToBytes(a0, args[0]), (args[1].IsUndefined ? default(ReadableStreamBYOBReaderReadOptions?) : ReadableStreamBYOBReaderReadOptionsJs.FromJs(a1, args[1]))), static (WebRealm r, ReadableStreamReadResult x) => ReadableStreamReadResultJs.ToJs(r, x));
+            var a0 = new Arg(realm, "ReadableStreamBYOBReader.Read", "Read(object view, ReadableStreamBYOBReaderReadOptions? options)", "view");
+            var a1 = new Arg(realm, "ReadableStreamBYOBReader.Read", "Read(object view, ReadableStreamBYOBReaderReadOptions? options)", "options");
+            return Out.Promise(realm, target.Read(Conv.WideUnion(a0, args[0]), (args[1].IsUndefined ? default(ReadableStreamBYOBReaderReadOptions?) : ReadableStreamBYOBReaderReadOptionsJs.FromJs(a1, args[1]))), static (WebRealm r, ReadableStreamReadResult x) => ReadableStreamReadResultJs.ToJs(r, x));
             }
             default:
-                throw Binder.TooFew("ReadableStreamBYOBReader.Read", "Read(System.Memory<byte> view, ReadableStreamBYOBReaderReadOptions? options)", 1, n);
+                throw Binder.TooFew("ReadableStreamBYOBReader.Read", "Read(object view, ReadableStreamBYOBReaderReadOptions? options)", 1, n);
         }
     }
 

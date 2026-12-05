@@ -35,24 +35,24 @@ internal static class FileJs
         // Web IDL 3.7.1: the object is created from the arguments, with the prototype of new.target.
         int n = args.Length;
         if (n > 3) { n = 3; }
-        if (n < 2) { throw Binder.TooFew("File constructor", "File(System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, Blob, string>> fileBits, string fileName, FilePropertyBag? options)", 2, n); }
+        if (n < 2) { throw Binder.TooFew("File constructor", "File(System.Collections.Generic.IReadOnlyList<object> fileBits, string fileName, FilePropertyBag? options)", 2, n); }
         switch (n)
         {
             case 2:
             {
-            var a0 = new Arg(realm, "File constructor", "File(System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, Blob, string>> fileBits, string fileName, FilePropertyBag? options)", "fileBits");
-            var a1 = new Arg(realm, "File constructor", "File(System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, Blob, string>> fileBits, string fileName, FilePropertyBag? options)", "fileName");
-            return JsValue.FromObject(iface.NewObject(new File(Conv.Sequence(a0, args[0], static (Arg ea, JsValue ev) => JsUnions.U1(ea, ev)), Conv.UsvString(a1, args[1])), newTarget));
+            var a0 = new Arg(realm, "File constructor", "File(System.Collections.Generic.IReadOnlyList<object> fileBits, string fileName, FilePropertyBag? options)", "fileBits");
+            var a1 = new Arg(realm, "File constructor", "File(System.Collections.Generic.IReadOnlyList<object> fileBits, string fileName, FilePropertyBag? options)", "fileName");
+            return JsValue.FromObject(iface.NewObject(new File(Conv.Sequence(a0, args[0], static (Arg ea, JsValue ev) => Conv.WideUnion(ea, ev)), Conv.UsvString(a1, args[1])), newTarget));
             }
             case 3:
             {
-            var a0 = new Arg(realm, "File constructor", "File(System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, Blob, string>> fileBits, string fileName, FilePropertyBag? options)", "fileBits");
-            var a1 = new Arg(realm, "File constructor", "File(System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, Blob, string>> fileBits, string fileName, FilePropertyBag? options)", "fileName");
-            var a2 = new Arg(realm, "File constructor", "File(System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, Blob, string>> fileBits, string fileName, FilePropertyBag? options)", "options");
-            return JsValue.FromObject(iface.NewObject(new File(Conv.Sequence(a0, args[0], static (Arg ea, JsValue ev) => JsUnions.U1(ea, ev)), Conv.UsvString(a1, args[1]), (args[2].IsUndefined ? default(FilePropertyBag?) : FilePropertyBagJs.FromJs(a2, args[2]))), newTarget));
+            var a0 = new Arg(realm, "File constructor", "File(System.Collections.Generic.IReadOnlyList<object> fileBits, string fileName, FilePropertyBag? options)", "fileBits");
+            var a1 = new Arg(realm, "File constructor", "File(System.Collections.Generic.IReadOnlyList<object> fileBits, string fileName, FilePropertyBag? options)", "fileName");
+            var a2 = new Arg(realm, "File constructor", "File(System.Collections.Generic.IReadOnlyList<object> fileBits, string fileName, FilePropertyBag? options)", "options");
+            return JsValue.FromObject(iface.NewObject(new File(Conv.Sequence(a0, args[0], static (Arg ea, JsValue ev) => Conv.WideUnion(ea, ev)), Conv.UsvString(a1, args[1]), (args[2].IsUndefined ? default(FilePropertyBag?) : FilePropertyBagJs.FromJs(a2, args[2]))), newTarget));
             }
             default:
-                throw Binder.TooFew("File constructor", "File(System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, Blob, string>> fileBits, string fileName, FilePropertyBag? options)", 2, n);
+                throw Binder.TooFew("File constructor", "File(System.Collections.Generic.IReadOnlyList<object> fileBits, string fileName, FilePropertyBag? options)", 2, n);
         }
     }
 }

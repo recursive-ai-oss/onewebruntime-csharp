@@ -363,11 +363,9 @@ public partial class Document : Node
 
     /// <summary>The IDL attribute <c>styleSheets</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.StyleSheetList StyleSheets { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.StyleSheetList StyleSheets => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.StyleSheets");
 
     /// <summary>The IDL attribute <c>adoptedStyleSheets</c>.</summary>
     public virtual partial System.Collections.Generic.IList<global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheet> AdoptedStyleSheets { get; set; }
-    public virtual partial System.Collections.Generic.IList<global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheet> AdoptedStyleSheets { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.AdoptedStyleSheets"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.AdoptedStyleSheets"); }
 
     /// <summary>The IDL attribute <c>activeElement</c> (read-only).</summary>
     public virtual partial Element? ActiveElement { get; }
@@ -908,6 +906,34 @@ public partial class Document : Node
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "wheel", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "wheel", value);
+    }
+
+    /// <summary>Raised for the <c>animationstart</c> event (the IDL attribute <c>onanimationstart</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<Event>? AnimationStart
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "animationstart", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "animationstart", value);
+    }
+
+    /// <summary>Raised for the <c>animationiteration</c> event (the IDL attribute <c>onanimationiteration</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<Event>? AnimationIteration
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "animationiteration", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "animationiteration", value);
+    }
+
+    /// <summary>Raised for the <c>animationend</c> event (the IDL attribute <c>onanimationend</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<Event>? AnimationEnd
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "animationend", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "animationend", value);
+    }
+
+    /// <summary>Raised for the <c>animationcancel</c> event (the IDL attribute <c>onanimationcancel</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<Event>? AnimationCancel
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "animationcancel", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "animationcancel", value);
     }
 
     /// <summary>Raised for the <c>pointerover</c> event (the IDL attribute <c>onpointerover</c>); a handler added here is an event listener for it.</summary>

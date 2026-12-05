@@ -20,9 +20,7 @@ public partial class CSSNamespaceRule : CSSRule
 
     /// <summary>The IDL attribute <c>namespaceURI</c> (read-only).</summary>
     public virtual partial string NamespaceURI { get; }
-    public virtual partial string NamespaceURI => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSNamespaceRule.NamespaceURI");
 
     /// <summary>The IDL attribute <c>prefix</c> (read-only).</summary>
     public virtual partial string Prefix { get; }
-    public virtual partial string Prefix => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSNamespaceRule.Prefix");
 }

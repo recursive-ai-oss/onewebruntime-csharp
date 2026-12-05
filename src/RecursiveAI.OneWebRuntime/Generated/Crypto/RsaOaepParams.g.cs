@@ -9,5 +9,5 @@ namespace RecursiveAI.OneWebRuntime.Crypto;
 public partial class RsaOaepParams : Algorithm
 {
     /// <summary>The dictionary member <c>label</c>.</summary>
-    public System.Memory<byte>? Label { get; init; }
+    public object? Label { get; init; }
 }

@@ -137,7 +137,7 @@ internal sealed partial class SurfaceEmitter
             case "ByteString": return "Conv.ByteString(" + a + ", " + v + ")";
             case "any" or "symbol": return "Conv.Any(" + a + ", " + v + ")";
             case "object": return "Conv.Object(" + a + ", " + v + ")";
-            case "ArrayBuffer" or "SharedArrayBuffer" or "ArrayBufferView" or "BufferSource" or "AllowSharedBufferSource" or "DataView": return "Buffers.ToBytes(" + a + ", " + v + ")";
+            case "ArrayBuffer" or "SharedArrayBuffer" or "DataView": return "Buffers.ToBytes(" + a + ", " + v + ")";
             case "WindowProxy": return "Conv.Interface<" + Qualify("Window") + ">(" + a + ", " + v + ", " + QualifyJs("Window") + ".Brand)";
         }
         if (_model.Enums.ContainsKey(n))
@@ -237,7 +237,7 @@ internal sealed partial class SurfaceEmitter
         }
         if (members.Count > 8)
         {
-            return "Conv.Any(" + a + ", " + v + ")";
+            return "Conv.WideUnion(" + a + ", " + v + ")";
         }
         var (id, _, _) = RegisterUnion(u);
         return "JsUnions.U" + Naming.Invariant(id) + "(" + a + ", " + v + ")";
@@ -328,7 +328,7 @@ internal sealed partial class SurfaceEmitter
         }
         if (IdlModel.IsBufferName(n))
         {
-            return "Buffers.FromBytes(" + realm + ", " + e + ", " + (n is "ArrayBufferView" or "DataView" ? "true" : "false") + ")";
+            return "Buffers.FromBytes(" + realm + ", " + e + ", " + (n is "DataView" ? "true" : "false") + ")";
         }
         if (n is "any" or "object" or "symbol")
         {

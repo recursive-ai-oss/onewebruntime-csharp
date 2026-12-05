@@ -152,8 +152,8 @@ internal sealed class IdlModel
         return type;
     }
 
-    /// <summary>The buffer source names that stay whole instead of expanding to their typedef's list of typed arrays: C# sees one <c>Memory&lt;byte&gt;</c>.</summary>
-    public static bool IsBufferName(string name) => name is "ArrayBuffer" or "SharedArrayBuffer" or "ArrayBufferView" or "BufferSource" or "AllowSharedBufferSource" or "DataView";
+    /// <summary>The buffer names that are one C# <c>Memory&lt;byte&gt;</c>. The typedef names (<c>BufferSource</c>, <c>ArrayBufferView</c>) still expand to their list of typed arrays, which is wider than a union and so is an <c>object</c>.</summary>
+    public static bool IsBufferName(string name) => name is "ArrayBuffer" or "SharedArrayBuffer" or "DataView";
 
     /// <summary>Whether <paramref name="name"/> is a built-in type or a name defined in this model.</summary>
     public bool IsKnownType(string name) =>

@@ -20,29 +20,22 @@ public partial class StyleSheet : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>type</c> (read-only).</summary>
     public virtual partial string Type { get; }
-    public virtual partial string Type => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("StyleSheet.Type");
 
     /// <summary>The IDL attribute <c>href</c> (read-only).</summary>
     public virtual partial string? Href { get; }
-    public virtual partial string? Href => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("StyleSheet.Href");
 
     /// <summary>The IDL attribute <c>ownerNode</c> (read-only).</summary>
     public virtual partial RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Element, global::RecursiveAI.OneWebRuntime.Dom.ProcessingInstruction>? OwnerNode { get; }
-    public virtual partial RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Element, global::RecursiveAI.OneWebRuntime.Dom.ProcessingInstruction>? OwnerNode => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("StyleSheet.OwnerNode");
 
     /// <summary>The IDL attribute <c>parentStyleSheet</c> (read-only).</summary>
     public virtual partial CSSStyleSheet? ParentStyleSheet { get; }
-    public virtual partial CSSStyleSheet? ParentStyleSheet => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("StyleSheet.ParentStyleSheet");
 
     /// <summary>The IDL attribute <c>title</c> (read-only).</summary>
     public virtual partial string? Title { get; }
-    public virtual partial string? Title => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("StyleSheet.Title");
 
     /// <summary>The IDL attribute <c>media</c> (read-only).</summary>
     public virtual partial MediaList Media { get; }
-    public virtual partial MediaList Media => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("StyleSheet.Media");
 
     /// <summary>The IDL attribute <c>disabled</c>.</summary>
     public virtual partial bool Disabled { get; set; }
-    public virtual partial bool Disabled { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("StyleSheet.Disabled"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("StyleSheet.Disabled"); }
 }

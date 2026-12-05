@@ -1,4 +1,30 @@
+AnimationEventInit.animation: type CSSAnimation is outside the generated groups
 BoxQuadOptions.relativeTo: type CSSPseudoElement is outside the generated groups
+CSSFontFaceDescriptors.ascent-override: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSFontFaceDescriptors.descent-override: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSFontFaceDescriptors.font-display: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSFontFaceDescriptors.font-family: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSFontFaceDescriptors.font-feature-settings: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSFontFaceDescriptors.font-language-override: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSFontFaceDescriptors.font-named-instance: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSFontFaceDescriptors.font-size: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSFontFaceDescriptors.font-stretch: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSFontFaceDescriptors.font-style: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSFontFaceDescriptors.font-variation-settings: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSFontFaceDescriptors.font-weight: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSFontFaceDescriptors.font-width: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSFontFaceDescriptors.line-gap-override: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSFontFaceDescriptors.size-adjust: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSFontFaceDescriptors.subscript-position-override: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSFontFaceDescriptors.subscript-size-override: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSFontFaceDescriptors.superscript-position-override: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSFontFaceDescriptors.superscript-size-override: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSFontFaceDescriptors.unicode-range: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSPageDescriptors.margin-bottom: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSPageDescriptors.margin-left: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSPageDescriptors.margin-right: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSPageDescriptors.margin-top: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSPageDescriptors.page-orientation: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
 CanvasRenderingContext2D.createPattern: type VideoFrame is outside the generated groups
 CanvasRenderingContext2D.drawImage: type VideoFrame is outside the generated groups
 CanvasRenderingContext2D.drawImage: type VideoFrame is outside the generated groups

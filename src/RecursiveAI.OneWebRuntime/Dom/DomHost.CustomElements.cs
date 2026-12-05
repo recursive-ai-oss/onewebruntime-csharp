@@ -24,7 +24,11 @@ internal sealed partial class DomHost : IDomBridge
         ArgumentNullException.ThrowIfNull(loop);
         _loop = loop;
         _scriptStackIsEmpty = scriptStackIsEmpty;
+        _ = Styles;
     }
+
+    /// <summary>The document's event loop, or null when it has none.</summary>
+    internal HtmlEventLoop? Loop => _loop;
 
     /// <summary>
     /// The custom element machinery of the document, made on first use; null when the document has no event loop (it has no browsing

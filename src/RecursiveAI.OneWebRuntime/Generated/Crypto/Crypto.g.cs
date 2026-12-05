@@ -23,8 +23,8 @@ public partial class Crypto : RecursiveAI.OneWebRuntime.PlatformObject
     public virtual partial SubtleCrypto Subtle => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Crypto.Subtle");
 
     /// <summary>The IDL operation <c>getRandomValues</c>.</summary>
-    public virtual partial System.Memory<byte> GetRandomValues(System.Memory<byte> array);
-    public virtual partial System.Memory<byte> GetRandomValues(System.Memory<byte> array) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Crypto.GetRandomValues");
+    public virtual partial object GetRandomValues(object array);
+    public virtual partial object GetRandomValues(object array) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Crypto.GetRandomValues");
 
     /// <summary>The IDL operation <c>randomUUID</c>.</summary>
     public virtual partial string RandomUUID();

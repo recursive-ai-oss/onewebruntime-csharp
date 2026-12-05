@@ -53,17 +53,17 @@ internal static class ReadableStreamBYOBRequestJs
         var target = (ReadableStreamBYOBRequest)self!.Target;
         int n = args.Length;
         if (n > 1) { n = 1; }
-        if (n < 1) { throw Binder.TooFew("ReadableStreamBYOBRequest.RespondWithNewView", "RespondWithNewView(System.Memory<byte> view)", 1, n); }
+        if (n < 1) { throw Binder.TooFew("ReadableStreamBYOBRequest.RespondWithNewView", "RespondWithNewView(object view)", 1, n); }
         switch (n)
         {
             case 1:
             {
-            var a0 = new Arg(realm, "ReadableStreamBYOBRequest.RespondWithNewView", "RespondWithNewView(System.Memory<byte> view)", "view");
-            target.RespondWithNewView(Buffers.ToBytes(a0, args[0]));
+            var a0 = new Arg(realm, "ReadableStreamBYOBRequest.RespondWithNewView", "RespondWithNewView(object view)", "view");
+            target.RespondWithNewView(Conv.WideUnion(a0, args[0]));
             return JsValue.Undefined;
             }
             default:
-                throw Binder.TooFew("ReadableStreamBYOBRequest.RespondWithNewView", "RespondWithNewView(System.Memory<byte> view)", 1, n);
+                throw Binder.TooFew("ReadableStreamBYOBRequest.RespondWithNewView", "RespondWithNewView(object view)", 1, n);
         }
     }
 }

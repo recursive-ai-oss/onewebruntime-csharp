@@ -20,11 +20,9 @@ public partial class MediaQueryList : global::RecursiveAI.OneWebRuntime.Dom.Even
 
     /// <summary>The IDL attribute <c>media</c> (read-only).</summary>
     public virtual partial string Media { get; }
-    public virtual partial string Media => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MediaQueryList.Media");
 
     /// <summary>The IDL attribute <c>matches</c> (read-only).</summary>
     public virtual partial bool Matches { get; }
-    public virtual partial bool Matches => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MediaQueryList.Matches");
 
     /// <summary>Raised for the <c>change</c> event (the IDL attribute <c>onchange</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Change
@@ -35,9 +33,7 @@ public partial class MediaQueryList : global::RecursiveAI.OneWebRuntime.Dom.Even
 
     /// <summary>The IDL operation <c>addListener</c>.</summary>
     public virtual partial void AddListener(global::RecursiveAI.OneWebRuntime.Dom.EventListener? callback);
-    public virtual partial void AddListener(global::RecursiveAI.OneWebRuntime.Dom.EventListener? callback) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MediaQueryList.AddListener");
 
     /// <summary>The IDL operation <c>removeListener</c>.</summary>
     public virtual partial void RemoveListener(global::RecursiveAI.OneWebRuntime.Dom.EventListener? callback);
-    public virtual partial void RemoveListener(global::RecursiveAI.OneWebRuntime.Dom.EventListener? callback) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MediaQueryList.RemoveListener");
 }

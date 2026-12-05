@@ -21,27 +21,21 @@ public partial class Blob : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>size</c> (read-only).</summary>
     public virtual partial ulong Size { get; }
-    public virtual partial ulong Size => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Blob.Size");
 
     /// <summary>The IDL attribute <c>type</c> (read-only).</summary>
     public virtual partial string Type { get; }
-    public virtual partial string Type => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Blob.Type");
 
     /// <summary>The IDL operation <c>slice</c>.</summary>
     public virtual partial Blob Slice(long? start, long? end, string? contentType);
-    public virtual partial Blob Slice(long? start, long? end, string? contentType) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Blob.Slice");
 
     /// <summary>The IDL operation <c>stream</c>.</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Streams.ReadableStream Stream();
-    public virtual partial global::RecursiveAI.OneWebRuntime.Streams.ReadableStream Stream() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Blob.Stream");
 
     /// <summary>The IDL operation <c>text</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<string> Text();
-    public virtual partial System.Threading.Tasks.Task<string> Text() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Blob.Text");
 
     /// <summary>The IDL operation <c>arrayBuffer</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<System.Memory<byte>> ArrayBuffer();
-    public virtual partial System.Threading.Tasks.Task<System.Memory<byte>> ArrayBuffer() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Blob.ArrayBuffer");
 
     /// <summary>The IDL operation <c>textStream</c>.</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Streams.ReadableStream TextStream();
@@ -49,7 +43,6 @@ public partial class Blob : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL operation <c>bytes</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<System.Memory<byte>> Bytes();
-    public virtual partial System.Threading.Tasks.Task<System.Memory<byte>> Bytes() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Blob.Bytes");
 
     /// <summary>Overload of <c>slice</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public Blob Slice() => Slice(default(long?), default(long?), default(string?));
@@ -61,24 +54,20 @@ public partial class Blob : RecursiveAI.OneWebRuntime.PlatformObject
     public Blob Slice(long? start, long? end) => Slice(start, end, default(string?));
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
-    public Blob(System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, Blob, string>>? blobParts, BlobPropertyBag? options) : this(default(RecursiveAI.OneWebRuntime.InheritanceToken))
+    public Blob(System.Collections.Generic.IReadOnlyList<object>? blobParts, BlobPropertyBag? options) : this(default(RecursiveAI.OneWebRuntime.InheritanceToken))
     {
         Construct(blobParts, options);
     }
 
-    private partial void Construct(System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, Blob, string>>? blobParts, BlobPropertyBag? options);
-    private partial void Construct(System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, Blob, string>>? blobParts, BlobPropertyBag? options)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Blob constructor");
-    }
+    private partial void Construct(System.Collections.Generic.IReadOnlyList<object>? blobParts, BlobPropertyBag? options);
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
-    public Blob() : this(default(System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, Blob, string>>?), default(BlobPropertyBag?))
+    public Blob() : this(default(System.Collections.Generic.IReadOnlyList<object>?), default(BlobPropertyBag?))
     {
     }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
-    public Blob(System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, Blob, string>>? blobParts) : this(blobParts, default(BlobPropertyBag?))
+    public Blob(System.Collections.Generic.IReadOnlyList<object>? blobParts) : this(blobParts, default(BlobPropertyBag?))
     {
     }
 }

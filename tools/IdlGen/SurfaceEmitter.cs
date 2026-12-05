@@ -758,6 +758,12 @@ internal sealed partial class SurfaceEmitter
     private void EmitAttribute(Ctx c, IdlAttribute a)
     {
         string what = c.Type + "." + a.Name;
+        if (a.Name.Contains('-', StringComparison.Ordinal))
+        {
+            // CSSOM "CSS declaration blocks": a dashed attribute is the dashed-attribute alias of the camel-cased one (same behaviour, other name); C# has the camel-cased member, script gets both names.
+            Dropped.Add(what + ": dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty");
+            return;
+        }
         if (!Available(a.Type, out string missing))
         {
             Dropped.Add(what + ": type " + missing + " is outside the generated groups");

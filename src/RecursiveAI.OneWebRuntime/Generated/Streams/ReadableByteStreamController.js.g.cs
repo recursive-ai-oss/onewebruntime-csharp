@@ -53,17 +53,17 @@ internal static class ReadableByteStreamControllerJs
         var target = (ReadableByteStreamController)self!.Target;
         int n = args.Length;
         if (n > 1) { n = 1; }
-        if (n < 1) { throw Binder.TooFew("ReadableByteStreamController.Enqueue", "Enqueue(System.Memory<byte> chunk)", 1, n); }
+        if (n < 1) { throw Binder.TooFew("ReadableByteStreamController.Enqueue", "Enqueue(object chunk)", 1, n); }
         switch (n)
         {
             case 1:
             {
-            var a0 = new Arg(realm, "ReadableByteStreamController.Enqueue", "Enqueue(System.Memory<byte> chunk)", "chunk");
-            target.Enqueue(Buffers.ToBytes(a0, args[0]));
+            var a0 = new Arg(realm, "ReadableByteStreamController.Enqueue", "Enqueue(object chunk)", "chunk");
+            target.Enqueue(Conv.WideUnion(a0, args[0]));
             return JsValue.Undefined;
             }
             default:
-                throw Binder.TooFew("ReadableByteStreamController.Enqueue", "Enqueue(System.Memory<byte> chunk)", 1, n);
+                throw Binder.TooFew("ReadableByteStreamController.Enqueue", "Enqueue(object chunk)", 1, n);
         }
     }
 

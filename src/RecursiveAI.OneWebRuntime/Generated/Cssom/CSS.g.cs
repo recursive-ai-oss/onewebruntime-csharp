@@ -10,6 +10,14 @@ public static partial class CSS
 {
     /// <summary>The IDL operation <c>escape</c> (static).</summary>
     public static partial string Escape(string ident);
-    public static partial string Escape(string ident) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSS.Escape");
+
+    /// <summary>The IDL operation <c>supports</c> (static).</summary>
+    public static partial bool Supports(string property, string value);
+
+    /// <summary>The IDL operation <c>supports</c> (static).</summary>
+    public static partial bool Supports(string conditionText);
+
+    /// <summary>The IDL operation <c>registerProperty</c> (static).</summary>
+    public static partial void RegisterProperty(PropertyDefinition definition);
 
 }

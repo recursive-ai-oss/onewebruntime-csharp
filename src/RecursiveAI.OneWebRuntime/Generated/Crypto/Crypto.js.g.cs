@@ -34,16 +34,16 @@ internal static class CryptoJs
         var target = (Crypto)self!.Target;
         int n = args.Length;
         if (n > 1) { n = 1; }
-        if (n < 1) { throw Binder.TooFew("Crypto.GetRandomValues", "GetRandomValues(System.Memory<byte> array)", 1, n); }
+        if (n < 1) { throw Binder.TooFew("Crypto.GetRandomValues", "GetRandomValues(object array)", 1, n); }
         switch (n)
         {
             case 1:
             {
-            var a0 = new Arg(realm, "Crypto.GetRandomValues", "GetRandomValues(System.Memory<byte> array)", "array");
-            return Buffers.FromBytes(realm, target.GetRandomValues(Buffers.ToBytes(a0, args[0])), true);
+            var a0 = new Arg(realm, "Crypto.GetRandomValues", "GetRandomValues(object array)", "array");
+            return Out.Any(realm, target.GetRandomValues(Conv.WideUnion(a0, args[0])));
             }
             default:
-                throw Binder.TooFew("Crypto.GetRandomValues", "GetRandomValues(System.Memory<byte> array)", 1, n);
+                throw Binder.TooFew("Crypto.GetRandomValues", "GetRandomValues(object array)", 1, n);
         }
     }
 

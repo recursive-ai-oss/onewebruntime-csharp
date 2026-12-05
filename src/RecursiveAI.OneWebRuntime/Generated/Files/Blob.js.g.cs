@@ -49,17 +49,17 @@ internal static class BlobJs
             }
             case 1:
             {
-            var a0 = new Arg(realm, "Blob constructor", "Blob(System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, Blob, string>>? blobParts, BlobPropertyBag? options)", "blobParts");
-            return JsValue.FromObject(iface.NewObject(new Blob((args[0].IsUndefined ? default(System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, Blob, string>>?) : Conv.Sequence(a0, args[0], static (Arg ea, JsValue ev) => JsUnions.U1(ea, ev)))), newTarget));
+            var a0 = new Arg(realm, "Blob constructor", "Blob(System.Collections.Generic.IReadOnlyList<object>? blobParts, BlobPropertyBag? options)", "blobParts");
+            return JsValue.FromObject(iface.NewObject(new Blob((args[0].IsUndefined ? default(System.Collections.Generic.IReadOnlyList<object>?) : Conv.Sequence(a0, args[0], static (Arg ea, JsValue ev) => Conv.WideUnion(ea, ev)))), newTarget));
             }
             case 2:
             {
-            var a0 = new Arg(realm, "Blob constructor", "Blob(System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, Blob, string>>? blobParts, BlobPropertyBag? options)", "blobParts");
-            var a1 = new Arg(realm, "Blob constructor", "Blob(System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, Blob, string>>? blobParts, BlobPropertyBag? options)", "options");
-            return JsValue.FromObject(iface.NewObject(new Blob((args[0].IsUndefined ? default(System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, Blob, string>>?) : Conv.Sequence(a0, args[0], static (Arg ea, JsValue ev) => JsUnions.U1(ea, ev))), (args[1].IsUndefined ? default(BlobPropertyBag?) : BlobPropertyBagJs.FromJs(a1, args[1]))), newTarget));
+            var a0 = new Arg(realm, "Blob constructor", "Blob(System.Collections.Generic.IReadOnlyList<object>? blobParts, BlobPropertyBag? options)", "blobParts");
+            var a1 = new Arg(realm, "Blob constructor", "Blob(System.Collections.Generic.IReadOnlyList<object>? blobParts, BlobPropertyBag? options)", "options");
+            return JsValue.FromObject(iface.NewObject(new Blob((args[0].IsUndefined ? default(System.Collections.Generic.IReadOnlyList<object>?) : Conv.Sequence(a0, args[0], static (Arg ea, JsValue ev) => Conv.WideUnion(ea, ev))), (args[1].IsUndefined ? default(BlobPropertyBag?) : BlobPropertyBagJs.FromJs(a1, args[1]))), newTarget));
             }
             default:
-                throw Binder.TooFew("Blob constructor", "Blob(System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, Blob, string>>? blobParts, BlobPropertyBag? options)", 0, n);
+                throw Binder.TooFew("Blob constructor", "Blob(System.Collections.Generic.IReadOnlyList<object>? blobParts, BlobPropertyBag? options)", 0, n);
         }
     }
 

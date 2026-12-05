@@ -61,17 +61,17 @@ internal static class ResponseJs
             }
             case 1:
             {
-            var a0 = new Arg(realm, "Response constructor", "Response(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Streams.ReadableStream, global::RecursiveAI.OneWebRuntime.Files.Blob, System.Memory<byte>, FormData, global::RecursiveAI.OneWebRuntime.Url.URLSearchParams, string>? body, ResponseInit? init)", "body");
-            return JsValue.FromObject(iface.NewObject(new Response((args[0].IsUndefined ? null : (args[0].IsNullish ? default(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Streams.ReadableStream, global::RecursiveAI.OneWebRuntime.Files.Blob, System.Memory<byte>, FormData, global::RecursiveAI.OneWebRuntime.Url.URLSearchParams, string>?) : (RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Streams.ReadableStream, global::RecursiveAI.OneWebRuntime.Files.Blob, System.Memory<byte>, FormData, global::RecursiveAI.OneWebRuntime.Url.URLSearchParams, string>?)JsUnions.U4(a0, args[0])))), newTarget));
+            var a0 = new Arg(realm, "Response constructor", "Response(object? body, ResponseInit? init)", "body");
+            return JsValue.FromObject(iface.NewObject(new Response((args[0].IsUndefined ? null : (args[0].IsNullish ? default(object?) : (object?)Conv.WideUnion(a0, args[0])))), newTarget));
             }
             case 2:
             {
-            var a0 = new Arg(realm, "Response constructor", "Response(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Streams.ReadableStream, global::RecursiveAI.OneWebRuntime.Files.Blob, System.Memory<byte>, FormData, global::RecursiveAI.OneWebRuntime.Url.URLSearchParams, string>? body, ResponseInit? init)", "body");
-            var a1 = new Arg(realm, "Response constructor", "Response(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Streams.ReadableStream, global::RecursiveAI.OneWebRuntime.Files.Blob, System.Memory<byte>, FormData, global::RecursiveAI.OneWebRuntime.Url.URLSearchParams, string>? body, ResponseInit? init)", "init");
-            return JsValue.FromObject(iface.NewObject(new Response((args[0].IsUndefined ? null : (args[0].IsNullish ? default(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Streams.ReadableStream, global::RecursiveAI.OneWebRuntime.Files.Blob, System.Memory<byte>, FormData, global::RecursiveAI.OneWebRuntime.Url.URLSearchParams, string>?) : (RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Streams.ReadableStream, global::RecursiveAI.OneWebRuntime.Files.Blob, System.Memory<byte>, FormData, global::RecursiveAI.OneWebRuntime.Url.URLSearchParams, string>?)JsUnions.U4(a0, args[0]))), (args[1].IsUndefined ? default(ResponseInit?) : ResponseInitJs.FromJs(a1, args[1]))), newTarget));
+            var a0 = new Arg(realm, "Response constructor", "Response(object? body, ResponseInit? init)", "body");
+            var a1 = new Arg(realm, "Response constructor", "Response(object? body, ResponseInit? init)", "init");
+            return JsValue.FromObject(iface.NewObject(new Response((args[0].IsUndefined ? null : (args[0].IsNullish ? default(object?) : (object?)Conv.WideUnion(a0, args[0]))), (args[1].IsUndefined ? default(ResponseInit?) : ResponseInitJs.FromJs(a1, args[1]))), newTarget));
             }
             default:
-                throw Binder.TooFew("Response constructor", "Response(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Streams.ReadableStream, global::RecursiveAI.OneWebRuntime.Files.Blob, System.Memory<byte>, FormData, global::RecursiveAI.OneWebRuntime.Url.URLSearchParams, string>? body, ResponseInit? init)", 0, n);
+                throw Binder.TooFew("Response constructor", "Response(object? body, ResponseInit? init)", 0, n);
         }
     }
 

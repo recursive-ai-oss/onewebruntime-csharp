@@ -20,9 +20,7 @@ public partial class CSSMarginRule : CSSRule
 
     /// <summary>The IDL attribute <c>name</c> (read-only).</summary>
     public virtual partial string Name { get; }
-    public virtual partial string Name => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSMarginRule.Name");
 
     /// <summary>The IDL attribute <c>style</c> (read-only).</summary>
     public virtual partial CSSStyleDeclaration Style { get; }
-    public virtual partial CSSStyleDeclaration Style => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSMarginRule.Style");
 }

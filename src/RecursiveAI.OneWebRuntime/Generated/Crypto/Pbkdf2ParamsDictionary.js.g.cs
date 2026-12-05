@@ -22,7 +22,7 @@ internal static class Pbkdf2ParamsJs
             Name = m0.IsUndefined ? throw a.Sub("name").Missing("string") : Conv.DomString(a.Sub("name"), m0),
             Hash = m1.IsUndefined ? throw a.Sub("hash").Missing("RecursiveAI.OneWebRuntime.Union<object, string>") : JsUnions.U1(a.Sub("hash"), m1),
             Iterations = m2.IsUndefined ? throw a.Sub("iterations").Missing("uint") : Conv.ULong(a.Sub("iterations"), m2, IntFlags.EnforceRange),
-            Salt = m3.IsUndefined ? throw a.Sub("salt").Missing("System.Memory<byte>") : Buffers.ToBytes(a.Sub("salt"), m3),
+            Salt = m3.IsUndefined ? throw a.Sub("salt").Missing("object") : Conv.WideUnion(a.Sub("salt"), m3),
         };
     }
 
@@ -43,7 +43,7 @@ internal static class Pbkdf2ParamsJs
         }
         if (value.Salt is { } m3)
         {
-            realm.Js.DefineData(obj, "salt", Buffers.FromBytes(realm, m3, false));
+            realm.Js.DefineData(obj, "salt", Out.Any(realm, m3));
         }
         return JsValue.FromObject(obj);
     }

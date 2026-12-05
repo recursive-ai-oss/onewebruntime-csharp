@@ -20,13 +20,10 @@ public partial class ReadableStreamBYOBRequest : RecursiveAI.OneWebRuntime.Platf
 
     /// <summary>The IDL attribute <c>view</c> (read-only).</summary>
     public virtual partial System.Memory<byte>? View { get; }
-    public virtual partial System.Memory<byte>? View => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ReadableStreamBYOBRequest.View");
 
     /// <summary>The IDL operation <c>respond</c>.</summary>
     public virtual partial void Respond(ulong bytesWritten);
-    public virtual partial void Respond(ulong bytesWritten) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ReadableStreamBYOBRequest.Respond");
 
     /// <summary>The IDL operation <c>respondWithNewView</c>.</summary>
-    public virtual partial void RespondWithNewView(System.Memory<byte> view);
-    public virtual partial void RespondWithNewView(System.Memory<byte> view) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ReadableStreamBYOBRequest.RespondWithNewView");
+    public virtual partial void RespondWithNewView(object view);
 }

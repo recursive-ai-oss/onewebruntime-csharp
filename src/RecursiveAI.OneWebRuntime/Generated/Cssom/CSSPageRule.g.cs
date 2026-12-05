@@ -20,9 +20,7 @@ public partial class CSSPageRule : CSSGroupingRule
 
     /// <summary>The IDL attribute <c>selectorText</c>.</summary>
     public virtual partial string SelectorText { get; set; }
-    public virtual partial string SelectorText { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSPageRule.SelectorText"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSPageRule.SelectorText"); }
 
     /// <summary>The IDL attribute <c>style</c> (read-only).</summary>
     public virtual partial CSSPageDescriptors Style { get; }
-    public virtual partial CSSPageDescriptors Style => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSPageRule.Style");
 }

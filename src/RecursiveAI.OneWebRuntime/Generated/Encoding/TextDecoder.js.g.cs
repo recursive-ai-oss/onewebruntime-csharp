@@ -72,17 +72,17 @@ internal static class TextDecoderJs
             }
             case 1:
             {
-            var a0 = new Arg(realm, "TextDecoder.Decode", "Decode(System.Memory<byte>? input, TextDecodeOptions? options)", "input");
-            return Out.Str(target.Decode((args[0].IsUndefined ? default(System.Memory<byte>?) : Buffers.ToBytes(a0, args[0]))));
+            var a0 = new Arg(realm, "TextDecoder.Decode", "Decode(object? input, TextDecodeOptions? options)", "input");
+            return Out.Str(target.Decode((args[0].IsUndefined ? default(object?) : Conv.WideUnion(a0, args[0]))));
             }
             case 2:
             {
-            var a0 = new Arg(realm, "TextDecoder.Decode", "Decode(System.Memory<byte>? input, TextDecodeOptions? options)", "input");
-            var a1 = new Arg(realm, "TextDecoder.Decode", "Decode(System.Memory<byte>? input, TextDecodeOptions? options)", "options");
-            return Out.Str(target.Decode((args[0].IsUndefined ? default(System.Memory<byte>?) : Buffers.ToBytes(a0, args[0])), (args[1].IsUndefined ? default(TextDecodeOptions?) : TextDecodeOptionsJs.FromJs(a1, args[1]))));
+            var a0 = new Arg(realm, "TextDecoder.Decode", "Decode(object? input, TextDecodeOptions? options)", "input");
+            var a1 = new Arg(realm, "TextDecoder.Decode", "Decode(object? input, TextDecodeOptions? options)", "options");
+            return Out.Str(target.Decode((args[0].IsUndefined ? default(object?) : Conv.WideUnion(a0, args[0])), (args[1].IsUndefined ? default(TextDecodeOptions?) : TextDecodeOptionsJs.FromJs(a1, args[1]))));
             }
             default:
-                throw Binder.TooFew("TextDecoder.Decode", "Decode(System.Memory<byte>? input, TextDecodeOptions? options)", 0, n);
+                throw Binder.TooFew("TextDecoder.Decode", "Decode(object? input, TextDecodeOptions? options)", 0, n);
         }
     }
 }

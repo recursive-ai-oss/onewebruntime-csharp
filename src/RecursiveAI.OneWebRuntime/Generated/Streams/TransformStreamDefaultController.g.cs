@@ -20,19 +20,15 @@ public partial class TransformStreamDefaultController : RecursiveAI.OneWebRuntim
 
     /// <summary>The IDL attribute <c>desiredSize</c> (read-only).</summary>
     public virtual partial double? DesiredSize { get; }
-    public virtual partial double? DesiredSize => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TransformStreamDefaultController.DesiredSize");
 
     /// <summary>The IDL operation <c>enqueue</c>.</summary>
     public virtual partial void Enqueue(object? chunk);
-    public virtual partial void Enqueue(object? chunk) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TransformStreamDefaultController.Enqueue");
 
     /// <summary>The IDL operation <c>error</c>.</summary>
     public virtual partial void Error(object? reason);
-    public virtual partial void Error(object? reason) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TransformStreamDefaultController.Error");
 
     /// <summary>The IDL operation <c>terminate</c>.</summary>
     public virtual partial void Terminate();
-    public virtual partial void Terminate() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TransformStreamDefaultController.Terminate");
 
     /// <summary>Overload of <c>enqueue</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void Enqueue() => Enqueue(default(object?));

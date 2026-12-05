@@ -11,7 +11,7 @@ public partial class HkdfParams : Algorithm
     /// <summary>The dictionary member <c>hash</c> (required).</summary>
     public required RecursiveAI.OneWebRuntime.Union<object, string> Hash { get; init; }
     /// <summary>The dictionary member <c>salt</c> (required).</summary>
-    public required System.Memory<byte> Salt { get; init; }
+    public required object Salt { get; init; }
     /// <summary>The dictionary member <c>info</c> (required).</summary>
-    public required System.Memory<byte> Info { get; init; }
+    public required object Info { get; init; }
 }

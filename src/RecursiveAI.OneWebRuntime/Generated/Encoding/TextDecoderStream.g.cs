@@ -21,23 +21,18 @@ public partial class TextDecoderStream : RecursiveAI.OneWebRuntime.PlatformObjec
 
     /// <summary>The IDL attribute <c>encoding</c> (read-only).</summary>
     public virtual partial string Encoding { get; }
-    public virtual partial string Encoding => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextDecoderStream.Encoding");
 
     /// <summary>The IDL attribute <c>fatal</c> (read-only).</summary>
     public virtual partial bool Fatal { get; }
-    public virtual partial bool Fatal => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextDecoderStream.Fatal");
 
     /// <summary>The IDL attribute <c>ignoreBOM</c> (read-only).</summary>
     public virtual partial bool IgnoreBOM { get; }
-    public virtual partial bool IgnoreBOM => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextDecoderStream.IgnoreBOM");
 
     /// <summary>The IDL attribute <c>readable</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Streams.ReadableStream Readable { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Streams.ReadableStream Readable => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextDecoderStream.Readable");
 
     /// <summary>The IDL attribute <c>writable</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream Writable { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream Writable => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextDecoderStream.Writable");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public TextDecoderStream(string label, TextDecoderOptions? options) : this(default(RecursiveAI.OneWebRuntime.InheritanceToken))
@@ -46,10 +41,6 @@ public partial class TextDecoderStream : RecursiveAI.OneWebRuntime.PlatformObjec
     }
 
     private partial void Construct(string label, TextDecoderOptions? options);
-    private partial void Construct(string label, TextDecoderOptions? options)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextDecoderStream constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public TextDecoderStream() : this("utf-8", default(TextDecoderOptions?))

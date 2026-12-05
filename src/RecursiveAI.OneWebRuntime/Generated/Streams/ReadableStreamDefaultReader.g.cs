@@ -20,19 +20,15 @@ public partial class ReadableStreamDefaultReader : RecursiveAI.OneWebRuntime.Pla
 
     /// <summary>The IDL attribute <c>closed</c> (read-only).</summary>
     public virtual partial System.Threading.Tasks.Task Closed { get; }
-    public virtual partial System.Threading.Tasks.Task Closed => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ReadableStreamDefaultReader.Closed");
 
     /// <summary>The IDL operation <c>read</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<ReadableStreamReadResult> Read();
-    public virtual partial System.Threading.Tasks.Task<ReadableStreamReadResult> Read() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ReadableStreamDefaultReader.Read");
 
     /// <summary>The IDL operation <c>releaseLock</c>.</summary>
     public virtual partial void ReleaseLock();
-    public virtual partial void ReleaseLock() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ReadableStreamDefaultReader.ReleaseLock");
 
     /// <summary>The IDL operation <c>cancel</c>.</summary>
     public virtual partial System.Threading.Tasks.Task Cancel(object? reason);
-    public virtual partial System.Threading.Tasks.Task Cancel(object? reason) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ReadableStreamDefaultReader.Cancel");
 
     /// <summary>Overload of <c>cancel</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public System.Threading.Tasks.Task Cancel() => Cancel(default(object?));
@@ -44,8 +40,4 @@ public partial class ReadableStreamDefaultReader : RecursiveAI.OneWebRuntime.Pla
     }
 
     private partial void Construct(ReadableStream stream);
-    private partial void Construct(ReadableStream stream)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ReadableStreamDefaultReader constructor");
-    }
 }

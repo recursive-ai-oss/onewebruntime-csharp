@@ -9,7 +9,7 @@ namespace RecursiveAI.OneWebRuntime.Crypto;
 public partial class AesCtrParams : Algorithm
 {
     /// <summary>The dictionary member <c>counter</c> (required).</summary>
-    public required System.Memory<byte> Counter { get; init; }
+    public required object Counter { get; init; }
     /// <summary>The dictionary member <c>length</c> (required).</summary>
     public required byte Length { get; init; }
 }

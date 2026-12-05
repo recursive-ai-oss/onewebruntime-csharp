@@ -126,7 +126,10 @@ public sealed class HtmlEventLoop : IEventLoop
     {
         ArgumentNullException.ThrowIfNull(engine);
         _microtasks.Attach(engine);
+        _engine = engine;
     }
+
+    private ScriptEngine? _engine;
 
     /// <summary>HostEnqueuePromiseJob: appends an engine job to the microtask queue, behind everything queued before it.</summary>
     /// <param name="job">The job; run exactly once, on the loop thread.</param>
@@ -319,6 +322,11 @@ public sealed class HtmlEventLoop : IEventLoop
 
     private void RunTask(Action steps, int nesting)
     {
+        if (!IsRunningTask)
+        {
+            // The host's synchronization context may resume the loop on another thread between tasks; the engine follows while it is idle.
+            _engine?.Rebind();
+        }
         CurrentTimerNestingLevel = nesting;
         TasksRun++;
         SynchronizationContext? previous = SynchronizationContext.Current;

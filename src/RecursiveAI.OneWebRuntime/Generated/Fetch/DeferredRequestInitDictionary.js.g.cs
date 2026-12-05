@@ -30,7 +30,7 @@ internal static class DeferredRequestInitJs
         var m14 = Conv.Member(a, v, "activateAfter");
         return new DeferredRequestInit
         {
-            Body = m0.IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Streams.ReadableStream, global::RecursiveAI.OneWebRuntime.Files.Blob, System.Memory<byte>, FormData, global::RecursiveAI.OneWebRuntime.Url.URLSearchParams, string>?) : (m0.IsNullish ? default(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Streams.ReadableStream, global::RecursiveAI.OneWebRuntime.Files.Blob, System.Memory<byte>, FormData, global::RecursiveAI.OneWebRuntime.Url.URLSearchParams, string>?) : (RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Streams.ReadableStream, global::RecursiveAI.OneWebRuntime.Files.Blob, System.Memory<byte>, FormData, global::RecursiveAI.OneWebRuntime.Url.URLSearchParams, string>?)JsUnions.U4(a.Sub("body"), m0)),
+            Body = m0.IsUndefined ? default(object?) : (m0.IsNullish ? default(object?) : (object?)Conv.WideUnion(a.Sub("body"), m0)),
             Cache = m1.IsUndefined ? default(RequestCache?) : (RequestCache?)Conv.Enum<RequestCache>(a.Sub("cache"), m1, RequestCacheExtensions.TryParse, "RequestCache"),
             Credentials = m2.IsUndefined ? default(RequestCredentials?) : (RequestCredentials?)Conv.Enum<RequestCredentials>(a.Sub("credentials"), m2, RequestCredentialsExtensions.TryParse, "RequestCredentials"),
             Duplex = m3.IsUndefined ? default(RequestDuplex?) : (RequestDuplex?)Conv.Enum<RequestDuplex>(a.Sub("duplex"), m3, RequestDuplexExtensions.TryParse, "RequestDuplex"),
@@ -53,7 +53,7 @@ internal static class DeferredRequestInitJs
         var obj = realm.Js.NewObject();
         if (value.Body is { } m0)
         {
-            realm.Js.DefineData(obj, "body", JsUnions.O4(realm, m0));
+            realm.Js.DefineData(obj, "body", Out.Any(realm, m0));
         }
         if (value.Cache is { } m1)
         {

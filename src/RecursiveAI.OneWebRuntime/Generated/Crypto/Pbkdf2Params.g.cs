@@ -9,7 +9,7 @@ namespace RecursiveAI.OneWebRuntime.Crypto;
 public partial class Pbkdf2Params : Algorithm
 {
     /// <summary>The dictionary member <c>salt</c> (required).</summary>
-    public required System.Memory<byte> Salt { get; init; }
+    public required object Salt { get; init; }
     /// <summary>The dictionary member <c>iterations</c> (required).</summary>
     public required uint Iterations { get; init; }
     /// <summary>The dictionary member <c>hash</c> (required).</summary>
