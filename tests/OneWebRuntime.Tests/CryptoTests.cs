@@ -48,7 +48,7 @@ public sealed class CryptoTests
         _sync.RunUntilEmpty();
         Assert.True(task.IsFaulted, "expected a rejection");
         Exception e = task.Exception!.InnerException!;
-        return e is WebDomException d ? d.Name : e.GetType().Name;
+        return e is DomException d ? d.Name : e.GetType().Name;
     }
 
     private static KeyUsage[] U(params KeyUsage[] usages) => usages;
@@ -68,8 +68,8 @@ public sealed class CryptoTests
         Assert.Same(a, crypto.GetRandomValues(a));
         Assert.Contains(a, b => b != 0);
         crypto.GetRandomValues(new byte[65536]);
-        Assert.Equal("QuotaExceededError", Assert.Throws<WebDomException>(() => crypto.GetRandomValues(new byte[65537])).Name);
-        Assert.Equal("TypeMismatchError", Assert.Throws<WebDomException>(() => crypto.GetRandomValues("text")).Name);
+        Assert.Equal("QuotaExceededError", Assert.Throws<DomException>(() => crypto.GetRandomValues(new byte[65537])).Name);
+        Assert.Equal("TypeMismatchError", Assert.Throws<DomException>(() => crypto.GetRandomValues("text")).Name);
     }
 
     [Fact]

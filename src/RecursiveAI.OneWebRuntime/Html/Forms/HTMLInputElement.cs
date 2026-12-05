@@ -5,6 +5,7 @@ using RecursiveAI.OneHtml;
 using Element = RecursiveAI.OneWebRuntime.Dom.Element;
 using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneWebRuntime.Dom;
+using DomException = RecursiveAI.OneWebRuntime.Dom.DomException;
 
 namespace RecursiveAI.OneWebRuntime.Html;
 
@@ -79,15 +80,15 @@ public partial class HTMLInputElement
     private string RawValue(string type) => Sanitized(type, _dirtyValue ? _value : GetAttribute("value") ?? string.Empty);
 
     /// <summary>Implements <c>type</c>: the state keyword; unknown values are <c>text</c>.</summary>
-    public virtual partial string Type
+    protected virtual partial string TypeCore
     {
         get => TypeKeyword;
         set => SetAttribute("type", value);
     }
 
     /// <summary>Implements <c>value</c> by the type's value mode (HTML §4.10.5.4).</summary>
-    /// <exception cref="WebDomException"><c>InvalidStateError</c> when a file input is set to anything but the empty string.</exception>
-    public virtual partial string Value
+    /// <exception cref="DomException"><c>InvalidStateError</c> when a file input is set to anything but the empty string.</exception>
+    protected virtual partial string ValueCore
     {
         get
         {
@@ -112,7 +113,7 @@ public partial class HTMLInputElement
                 case ValueMode.Filename:
                     if (value.Length != 0)
                     {
-                        throw new WebDomException("This input element accepts a filename, which may only be programmatically set to the empty string.", "InvalidStateError");
+                        throw new DomException("This input element accepts a filename, which may only be programmatically set to the empty string.", "InvalidStateError");
                     }
                     break;
                 default:
@@ -245,35 +246,35 @@ public partial class HTMLInputElement
     }
 
     /// <summary>Implements <c>width</c>: only for <c>type=image</c> the attribute (no layout here), else 0.</summary>
-    public virtual partial uint Width
+    protected virtual partial uint WidthCore
     {
         get => TypeKeyword == "image" ? (uint)Reflect.GetInteger(this, "width", 0, 0, int.MaxValue, Limit.Unsigned) : 0;
         set => Reflect.SetInteger(this, "width", value, 0, 0, int.MaxValue, Limit.Unsigned);
     }
 
     /// <summary>Implements <c>height</c>: see <see cref="Width"/>.</summary>
-    public virtual partial uint Height
+    protected virtual partial uint HeightCore
     {
         get => TypeKeyword == "image" ? (uint)Reflect.GetInteger(this, "height", 0, 0, int.MaxValue, Limit.Unsigned) : 0;
         set => Reflect.SetInteger(this, "height", value, 0, 0, int.MaxValue, Limit.Unsigned);
     }
 
     /// <summary>Implements <c>colorSpace</c>: <c>limited-srgb</c> or <c>display-p3</c>.</summary>
-    public virtual partial string ColorSpace
+    protected virtual partial string ColorSpaceCore
     {
         get => Reflect.GetEnumerated(this, "colorspace", ["limited-srgb", "display-p3"], null, "limited-srgb", "limited-srgb")!;
         set => SetAttribute("colorspace", value);
     }
 
     /// <summary>Implements <c>autocomplete</c>: the attribute's tokens in lower case, as the autofill field name list is not modelled further.</summary>
-    public virtual partial string Autocomplete
+    protected virtual partial string AutocompleteCore
     {
         get => (GetAttribute("autocomplete") ?? string.Empty).Trim(' ', '\t', '\n', '\f', '\r').ToLowerInvariant();
         set => SetAttribute("autocomplete", value);
     }
 
     /// <summary>Implements <c>formAction</c>: the resolved <c>formaction</c> URL, empty when absent.</summary>
-    public virtual partial string FormAction
+    protected virtual partial string FormActionCore
     {
         get => Reflect.GetUrl(this, "formaction");
         set => SetAttribute("formaction", value);
@@ -282,7 +283,7 @@ public partial class HTMLInputElement
     // ---- number and date conversions ----
 
     /// <summary>Implements <c>valueAsNumber</c>.</summary>
-    /// <exception cref="WebDomException"><c>InvalidStateError</c> when setting for a type without a numeric value.</exception>
+    /// <exception cref="DomException"><c>InvalidStateError</c> when setting for a type without a numeric value.</exception>
     public virtual partial double ValueAsNumber
     {
         get
@@ -295,7 +296,7 @@ public partial class HTMLInputElement
             var t = TypeKeyword;
             if (!InputTypes.HasNumber(t))
             {
-                throw new WebDomException("This input element does not support Number values.", "InvalidStateError");
+                throw new DomException("This input element does not support Number values.", "InvalidStateError");
             }
             if (double.IsInfinity(value))
             {
@@ -323,7 +324,7 @@ public partial class HTMLInputElement
             var t = TypeKeyword;
             if (!InputTypes.HasDate(t))
             {
-                throw new WebDomException("This input element does not support Date values.", "InvalidStateError");
+                throw new DomException("This input element does not support Date values.", "InvalidStateError");
             }
             if (value is null)
             {
@@ -375,12 +376,12 @@ public partial class HTMLInputElement
         var t = TypeKeyword;
         if (!InputTypes.HasRange(t))
         {
-            throw new WebDomException("This form element does not have a step.", "InvalidStateError");
+            throw new DomException("This form element does not have a step.", "InvalidStateError");
         }
         var info = StepInfo.For(t, GetAttribute("min"), GetAttribute("step"), GetAttribute("value"));
         if (info.Step is not { } step)
         {
-            throw new WebDomException("This form element does not have an allowed value step.", "InvalidStateError");
+            throw new DomException("This form element does not have an allowed value step.", "InvalidStateError");
         }
         double? min = InputTypes.ToNumber(t, GetAttribute("min") ?? string.Empty);
         double? max = InputTypes.ToNumber(t, GetAttribute("max") ?? string.Empty);
@@ -473,7 +474,7 @@ public partial class HTMLInputElement
     {
         if (!SelectionApplies)
         {
-            throw new WebDomException("The input element's type ('" + TypeKeyword + "') does not support selection.", "InvalidStateError");
+            throw new DomException("The input element's type ('" + TypeKeyword + "') does not support selection.", "InvalidStateError");
         }
     }
 
@@ -488,7 +489,7 @@ public partial class HTMLInputElement
     }
 
     /// <summary>Implements <c>setSelectionRange(start, end, direction)</c>.</summary>
-    /// <exception cref="WebDomException"><c>InvalidStateError</c> when the type has no selection.</exception>
+    /// <exception cref="DomException"><c>InvalidStateError</c> when the type has no selection.</exception>
     public virtual partial void SetSelectionRange(uint start, uint end, string? direction)
     {
         RequireSelection();
@@ -503,7 +504,7 @@ public partial class HTMLInputElement
     }
 
     /// <summary>Implements <c>setRangeText(replacement, start, end, selectionMode)</c>.</summary>
-    /// <exception cref="WebDomException"><c>IndexSizeError</c> when <paramref name="start"/> is past <paramref name="end"/>.</exception>
+    /// <exception cref="DomException"><c>IndexSizeError</c> when <paramref name="start"/> is past <paramref name="end"/>.</exception>
     public virtual partial void SetRangeText(string replacement, uint start, uint end, SelectionMode selectionMode)
     {
         RequireSelection();
@@ -515,7 +516,7 @@ public partial class HTMLInputElement
         ArgumentNullException.ThrowIfNull(replacement);
         if (start > end)
         {
-            throw new WebDomException("The provided start value (" + start + ") is larger than the provided end value (" + end + ").", "IndexSizeError");
+            throw new DomException("The provided start value (" + start + ") is larger than the provided end value (" + end + ").", "IndexSizeError");
         }
         string value = RawValue(TypeKeyword);
         int s = (int)Math.Min(start, (uint)value.Length), e = (int)Math.Min(end, (uint)value.Length);
@@ -546,8 +547,7 @@ public partial class HTMLInputElement
     }
 
     /// <summary>Implements <c>select()</c>: selects all the text and queues a <c>select</c> event.</summary>
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "The name comes from the IDL naming rules: the plain name collides with an inherited member or event.")]
-    public virtual partial void Select_()
+    public virtual partial void Select()
     {
         var t = TypeKeyword;
         if (!InputTypes.SupportsSelect(t))
@@ -564,7 +564,7 @@ public partial class HTMLInputElement
     }
 
     /// <summary>Implements <c>showPicker()</c>: needs a user gesture and a picker UI, so it always throws <c>NotAllowedError</c>.</summary>
-    public virtual partial void ShowPicker() => throw new WebDomException("showPicker() requires a user gesture and a picker the host provides.", "NotAllowedError");
+    public virtual partial void ShowPicker() => throw new DomException("showPicker() requires a user gesture and a picker the host provides.", "NotAllowedError");
 
     // ---- constraint validation ----
 

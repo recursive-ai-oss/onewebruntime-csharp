@@ -79,7 +79,7 @@ public partial class IDBFactory
     }
 
     /// <summary>Compares two keys (IndexedDB §4.3 <c>cmp()</c>): -1, 0 or 1.</summary>
-    /// <exception cref="WebDomException"><c>DataError</c> when either value is not a valid key.</exception>
+    /// <exception cref="DomException"><c>DataError</c> when either value is not a valid key.</exception>
     public virtual partial short Cmp(object? first, object? second)
     {
         var values = IdbValueModels.Current;
@@ -87,7 +87,7 @@ public partial class IDBFactory
         var b = values.ToKey(second);
         if (a.IsInvalid || b.IsInvalid)
         {
-            throw new WebDomException("The parameter is not a valid key.", "DataError");
+            throw new DomException("The parameter is not a valid key.", "DataError");
         }
         return (short)Math.Sign(Key.Compare(a.Key!, b.Key!));
     }
@@ -130,7 +130,7 @@ public partial class IDBDatabase
     /// <param name="storeNames">One store name or a list of them; duplicates are ignored.</param>
     /// <param name="mode"><c>readonly</c> or <c>readwrite</c>.</param>
     /// <param name="options">The durability hint (advisory).</param>
-    /// <exception cref="WebDomException"><c>InvalidStateError</c>, <c>NotFoundError</c> or <c>InvalidAccessError</c> per the steps.</exception>
+    /// <exception cref="DomException"><c>InvalidStateError</c>, <c>NotFoundError</c> or <c>InvalidAccessError</c> per the steps.</exception>
     /// <exception cref="ArgumentException">The mode is <c>versionchange</c> (<c>TypeError</c> in script).</exception>
     public virtual partial IDBTransaction Transaction(Union<string, IReadOnlyList<string>> storeNames, IDBTransactionMode mode, IDBTransactionOptions? options)
     {
@@ -153,13 +153,12 @@ public partial class IDBDatabase
     }
 
     /// <summary>Closes the connection once its transactions have finished (IndexedDB §4.4 <c>close()</c>).</summary>
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "The name comes from the IDL naming rules: close() would collide with the Close event.")]
-    public virtual partial void Close_() => Engine.Close();
+    public virtual partial void Close() => Engine.Close();
 
     /// <summary>Creates an object store; only inside a <c>versionchange</c> transaction.</summary>
     /// <param name="name">The store name.</param>
     /// <param name="options">The key path and key generator flag.</param>
-    /// <exception cref="WebDomException"><c>InvalidStateError</c>, <c>TransactionInactiveError</c>, <c>ConstraintError</c>, <c>InvalidAccessError</c> or <c>SyntaxError</c> per the steps.</exception>
+    /// <exception cref="DomException"><c>InvalidStateError</c>, <c>TransactionInactiveError</c>, <c>ConstraintError</c>, <c>InvalidAccessError</c> or <c>SyntaxError</c> per the steps.</exception>
     public virtual partial IDBObjectStore CreateObjectStore(string name, IDBObjectStoreParameters? options)
     {
         ArgumentNullException.ThrowIfNull(name);
@@ -242,7 +241,7 @@ public partial class IDBTransaction
 
     /// <summary>The store handle of this transaction for <paramref name="name"/>; the same object on every call.</summary>
     /// <param name="name">The store name.</param>
-    /// <exception cref="WebDomException"><c>NotFoundError</c> when the store is not in scope, <c>InvalidStateError</c> after the transaction finished.</exception>
+    /// <exception cref="DomException"><c>NotFoundError</c> when the store is not in scope, <c>InvalidStateError</c> after the transaction finished.</exception>
     public virtual partial IDBObjectStore ObjectStore(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
@@ -257,7 +256,7 @@ public partial class IDBTransaction
     }
 
     /// <summary>Commits as soon as the outstanding requests are done (IndexedDB §4.10 <c>commit()</c>).</summary>
-    /// <exception cref="WebDomException"><c>InvalidStateError</c> when the transaction is not active.</exception>
+    /// <exception cref="DomException"><c>InvalidStateError</c> when the transaction is not active.</exception>
     public virtual partial void Commit()
     {
         try
@@ -271,9 +270,8 @@ public partial class IDBTransaction
     }
 
     /// <summary>Aborts the transaction and rolls its changes back.</summary>
-    /// <exception cref="WebDomException"><c>InvalidStateError</c> when it is already committing or finished.</exception>
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "The name comes from the IDL naming rules: abort() would collide with the Abort event.")]
-    public virtual partial void Abort_()
+    /// <exception cref="DomException"><c>InvalidStateError</c> when it is already committing or finished.</exception>
+    public virtual partial void Abort()
     {
         try
         {

@@ -7,6 +7,7 @@ using Node = RecursiveAI.OneWebRuntime.Dom.Node;
 using Document = RecursiveAI.OneWebRuntime.Dom.Document;
 using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneWebRuntime.Dom;
+using DomException = RecursiveAI.OneWebRuntime.Dom.DomException;
 
 namespace RecursiveAI.OneWebRuntime.Html;
 
@@ -110,7 +111,7 @@ public partial class HTMLSelectElement
     public virtual partial HTMLOptionsCollection Options => _options ??= new OptionsCollection(this);
 
     /// <summary>Implements <c>length</c>: the number of options; setting grows with empty options or shrinks from the end.</summary>
-    public virtual partial uint Length
+    protected virtual partial uint LengthCore
     {
         get => (uint)OptionList().Count;
         set
@@ -131,7 +132,7 @@ public partial class HTMLSelectElement
             {
                 for (int i = options.Count - 1; i >= (int)value; i--)
                 {
-                    options[i].RemoveCore();
+                    options[i].Remove();
                 }
             }
         }
@@ -163,13 +164,13 @@ public partial class HTMLSelectElement
     }
 
     /// <summary>Implements <c>add(element, before)</c> (HTML §4.10.7).</summary>
-    /// <exception cref="WebDomException"><c>HierarchyRequestError</c> when the element contains the select; <c>NotFoundError</c> when <paramref name="before"/> is not a descendant.</exception>
-    public virtual partial void Add(Union<HTMLOptionElement, HTMLOptGroupElement> element, Union<HTMLElement, int>? before)
+    /// <exception cref="DomException"><c>HierarchyRequestError</c> when the element contains the select; <c>NotFoundError</c> when <paramref name="before"/> is not a descendant.</exception>
+    protected virtual partial void AddCore(Union<HTMLOptionElement, HTMLOptGroupElement> element, Union<HTMLElement, int>? before)
     {
         Element el = element.Is1 ? element.As1() : element.As2();
         if (el.Contains(this))
         {
-            throw new WebDomException("The new child element contains the parent.", "HierarchyRequestError");
+            throw new DomException("The new child element contains the parent.", "HierarchyRequestError");
         }
         Node? reference = null;
         if (before is { } b)
@@ -179,7 +180,7 @@ public partial class HTMLSelectElement
                 reference = b.As1();
                 if (!Contains(reference))
                 {
-                    throw new WebDomException("The node before which the new node is to be inserted is not a child of this node.", "NotFoundError");
+                    throw new DomException("The node before which the new node is to be inserted is not a child of this node.", "NotFoundError");
                 }
             }
             else
@@ -196,13 +197,13 @@ public partial class HTMLSelectElement
     }
 
     /// <summary>Implements <c>remove(index)</c>: removes that option; a negative or too large index does nothing.</summary>
-    public virtual partial void Remove(int index)
+    protected virtual partial void RemoveCore(int index)
     {
         if (index < 0)
         {
             return;
         }
-        Item((uint)index)?.RemoveCore();
+        Item((uint)index)?.Remove();
     }
 
     /// <summary>Implements <c>selectedOptions</c>: a live collection of the selected options.</summary>
@@ -221,7 +222,7 @@ public partial class HTMLSelectElement
     });
 
     /// <summary>Implements <c>selectedIndex</c>: the index of the first selected option, or -1.</summary>
-    public virtual partial int SelectedIndex
+    protected virtual partial int SelectedIndexCore
     {
         get
         {
@@ -252,7 +253,7 @@ public partial class HTMLSelectElement
     }
 
     /// <summary>Implements <c>value</c>: the value of the first selected option; setting selects the first option with that value.</summary>
-    public virtual partial string Value
+    protected virtual partial string ValueCore
     {
         get
         {
@@ -287,14 +288,14 @@ public partial class HTMLSelectElement
     }
 
     /// <summary>Implements <c>autocomplete</c>.</summary>
-    public virtual partial string Autocomplete
+    protected virtual partial string AutocompleteCore
     {
         get => (GetAttribute("autocomplete") ?? string.Empty).Trim(' ', '\t', '\n', '\f', '\r').ToLowerInvariant();
         set => SetAttribute("autocomplete", value);
     }
 
     /// <summary>Implements <c>showPicker()</c>: needs a user gesture and a picker, so it throws <c>NotAllowedError</c>.</summary>
-    public virtual partial void ShowPicker() => throw new WebDomException("showPicker() requires a user gesture and a picker the host provides.", "NotAllowedError");
+    public virtual partial void ShowPicker() => throw new DomException("showPicker() requires a user gesture and a picker the host provides.", "NotAllowedError");
 
     /// <summary>Implements <c>willValidate</c>.</summary>
     public virtual partial bool WillValidate => Validation.WillValidate(this);
@@ -432,14 +433,14 @@ public partial class HTMLOptionElement
     public virtual partial HTMLFormElement? Form => OwnerSelect?.Form;
 
     /// <summary>Implements <c>label</c>: the attribute, else the text.</summary>
-    public virtual partial string Label
+    protected virtual partial string LabelCore
     {
         get => GetAttribute("label") is { Length: > 0 } l ? l : Text;
         set => SetAttribute("label", value);
     }
 
     /// <summary>Implements <c>selected</c>: selectedness; setting sets the dirty flag and, in a single-selection select, deselects the others.</summary>
-    public virtual partial bool Selected
+    protected virtual partial bool SelectedCore
     {
         get
         {
@@ -469,14 +470,14 @@ public partial class HTMLOptionElement
     }
 
     /// <summary>Implements <c>value</c>: the attribute, else the text.</summary>
-    public virtual partial string Value
+    protected virtual partial string ValueCore
     {
         get => GetAttribute("value") ?? Text;
         set => SetAttribute("value", value);
     }
 
     /// <summary>Implements <c>text</c> (HTML §4.10.10): the descendant text outside <c>script</c> elements, white space stripped and collapsed.</summary>
-    public virtual partial string Text
+    protected virtual partial string TextCore
     {
         get
         {
@@ -551,15 +552,15 @@ internal sealed class OptionsCollection(HTMLSelectElement select) : HTMLOptionsC
     public override Element? NamedItem(string name) => select.NamedItem(name);
 
     /// <summary>Implements <c>selectedIndex</c>.</summary>
-    public override int SelectedIndex
+    protected override int SelectedIndexCore
     {
         get => select.SelectedIndex;
         set => select.SelectedIndex = value;
     }
 
     /// <summary>Implements <c>add(element, before)</c>.</summary>
-    public override void Add(Union<HTMLOptionElement, HTMLOptGroupElement> element, Union<HTMLElement, int>? before) => select.Add(element, before);
+    protected override void AddCore(Union<HTMLOptionElement, HTMLOptGroupElement> element, Union<HTMLElement, int>? before) => select.Add(element, before);
 
     /// <summary>Implements <c>remove(index)</c>.</summary>
-    public override void Remove(int index) => select.Remove(index);
+    protected override void RemoveCore(int index) => select.Remove(index);
 }

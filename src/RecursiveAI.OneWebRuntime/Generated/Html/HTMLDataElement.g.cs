@@ -19,6 +19,24 @@ public partial class HTMLDataElement : HTMLElement
     }
 
     /// <summary>The IDL attribute <c>value</c>.</summary>
-    public virtual partial string Value { get; set; }
-    public virtual partial string Value { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "value"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "value", value); }
+    public string Value
+    {
+        get => ValueCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                ValueCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Value</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string ValueCore { get; set; }
+    protected virtual partial string ValueCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "value"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "value", value); }
 }

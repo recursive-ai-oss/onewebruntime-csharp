@@ -33,7 +33,7 @@ public partial class Crypto
     /// </summary>
     /// <param name="array">A <c>byte[]</c>, or a <see cref="Memory{T}"/> of byte, or a typed-array view of an integer element type. Bindings reject floating-point views before the call, since a view here does not know its element type.</param>
     /// <returns>The same object.</returns>
-    /// <exception cref="WebDomException"><c>QuotaExceededError</c> when more than <see cref="MaxRandomBytes"/> bytes are asked for; <c>TypeMismatchError</c> for any other kind of object.</exception>
+    /// <exception cref="DomException"><c>QuotaExceededError</c> when more than <see cref="MaxRandomBytes"/> bytes are asked for; <c>TypeMismatchError</c> for any other kind of object.</exception>
     public virtual partial object GetRandomValues(object array)
     {
         ArgumentNullException.ThrowIfNull(array);

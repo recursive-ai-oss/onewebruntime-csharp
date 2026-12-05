@@ -29,4 +29,9 @@ public partial class PageRevealEvent : global::RecursiveAI.OneWebRuntime.Dom.Eve
     {
         throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PageRevealEvent constructor");
     }
+
+    /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
+    public PageRevealEvent(string type) : this(type, default(PageRevealEventInit?))
+    {
+    }
 }

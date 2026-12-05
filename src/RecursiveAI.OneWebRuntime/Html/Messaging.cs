@@ -52,7 +52,7 @@ internal sealed class MessagingHub
     internal IForeignCloneHost CloneHost(IReadOnlyList<object>? transfer) => new PortCloneHost(this, transfer);
 
     /// <summary>StructuredSerializeWithTransfer (§2.7.2).</summary>
-    /// <exception cref="WebDomException"><c>DataCloneError</c> for an uncloneable value or a transfer list that holds something not transferable, a detached port or a duplicate.</exception>
+    /// <exception cref="DomException"><c>DataCloneError</c> for an uncloneable value or a transfer list that holds something not transferable, a detached port or a duplicate.</exception>
     internal SerializedMessage Serialize(object? value, IReadOnlyList<object>? transfer)
     {
         transfer ??= [];
@@ -146,7 +146,7 @@ internal sealed class MessagingHub
             object? data = Deserialize(message, out IReadOnlyList<MessagePort> ports);
             ev = new MessageEvent("message", new MessageEventInit { Data = data, Ports = ports });
         }
-        catch (Exception e) when (e is WebDomException or InvalidOperationException)
+        catch (Exception e) when (e is DomException or InvalidOperationException)
         {
             // §9.5.3 step: deserialization failed in this realm: fire messageerror instead.
             ev = new MessageEvent("messageerror", new MessageEventInit());

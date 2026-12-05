@@ -46,7 +46,7 @@ public partial class BroadcastChannel
 
     /// <summary><c>postMessage(message)</c> (§9.4.3): clones the message and queues it on every other open channel of the same name and origin.</summary>
     /// <param name="message">The value to clone.</param>
-    /// <exception cref="WebDomException"><c>InvalidStateError</c> when closed; <c>DataCloneError</c> when the value cannot be cloned.</exception>
+    /// <exception cref="DomException"><c>InvalidStateError</c> when closed; <c>DataCloneError</c> when the value cannot be cloned.</exception>
     public virtual partial void PostMessage(object? message)
     {
         if (_closed)
@@ -83,7 +83,7 @@ public partial class BroadcastChannel
             object? data = StructuredClone.Deserialize(serialized, _context.Messaging.CloneHost(null));
             ev = new MessageEvent("message", new MessageEventInit { Data = data, Origin = origin });
         }
-        catch (Exception e) when (e is WebDomException or InvalidOperationException)
+        catch (Exception e) when (e is DomException or InvalidOperationException)
         {
             ev = new MessageEvent("messageerror", new MessageEventInit { Origin = origin });
         }

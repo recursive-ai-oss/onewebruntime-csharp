@@ -26,17 +26,71 @@ public partial class HTMLOutputElement : HTMLElement
     public virtual partial HTMLFormElement? Form { get; }
 
     /// <summary>The IDL attribute <c>name</c>.</summary>
-    public virtual partial string Name { get; set; }
-    public virtual partial string Name { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "name"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "name", value); }
+    public string Name
+    {
+        get => NameCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                NameCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Name</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string NameCore { get; set; }
+    protected virtual partial string NameCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "name"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "name", value); }
 
     /// <summary>The IDL attribute <c>type</c> (read-only).</summary>
     public virtual partial string Type { get; }
 
     /// <summary>The IDL attribute <c>defaultValue</c>.</summary>
-    public virtual partial string DefaultValue { get; set; }
+    public string DefaultValue
+    {
+        get => DefaultValueCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                DefaultValueCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>DefaultValue</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string DefaultValueCore { get; set; }
 
     /// <summary>The IDL attribute <c>value</c>.</summary>
-    public virtual partial string Value { get; set; }
+    public string Value
+    {
+        get => ValueCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                ValueCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Value</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string ValueCore { get; set; }
 
     /// <summary>The IDL attribute <c>willValidate</c> (read-only).</summary>
     public virtual partial bool WillValidate { get; }

@@ -34,4 +34,9 @@ public partial class CloseEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
     }
 
     private partial void Construct(string type, CloseEventInit? eventInitDict);
+
+    /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
+    public CloseEvent(string type) : this(type, default(CloseEventInit?))
+    {
+    }
 }

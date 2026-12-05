@@ -41,7 +41,7 @@ internal static class DomFixture
     public static EventListener L(Action<Event> handler) => new Listener(handler);
 
     public static void On(this EventTarget target, string type, Action<Event> handler, AddEventListenerOptions? options = null) =>
-        target.AddEventListener(type, L(handler), options is null ? null : new Union<AddEventListenerOptions, bool>(options));
+        target.AddEventListener(type, L(handler), options is null ? default(Union<AddEventListenerOptions, bool>?) : new Union<AddEventListenerOptions, bool>(options));
 
     public static EventListener Listen(this EventTarget target, string type, Action<Event> handler)
     {
@@ -56,7 +56,7 @@ internal static class DomFixture
         {
             a();
         }
-        catch (WebDomException e)
+        catch (DomException e)
         {
             return e.Name;
         }
@@ -98,13 +98,13 @@ public sealed class DomTreeTests
         {
             p1.AppendChild(a);
         }
-        catch (WebDomException e)
+        catch (DomException e)
         {
             Assert.Equal(3, e.Code);
         }
-        Assert.Equal(8, WebDomException.CodeOf("NotFoundError"));
-        Assert.Equal(25, WebDomException.CodeOf("DataCloneError"));
-        Assert.Equal(0, WebDomException.CodeOf("AbortSomething"));
+        Assert.Equal(8, DomException.CodeOf("NotFoundError"));
+        Assert.Equal(25, DomException.CodeOf("DataCloneError"));
+        Assert.Equal(0, DomException.CodeOf("AbortSomething"));
     }
 
     [Fact]
@@ -113,7 +113,7 @@ public sealed class DomTreeTests
         var (_, doc, _, _) = DomFixture.Make();
         var a = doc.Id("a");
         string before = a.OuterHTML;
-        Assert.Throws<WebDomException>(() => doc.Id("p1").AppendChild(a));
+        Assert.Throws<DomException>(() => doc.Id("p1").AppendChild(a));
         Assert.Equal(before, a.OuterHTML);
     }
 

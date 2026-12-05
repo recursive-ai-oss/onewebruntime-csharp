@@ -31,4 +31,9 @@ public partial class IDBVersionChangeEvent : global::RecursiveAI.OneWebRuntime.D
     }
 
     private partial void Construct(string type, IDBVersionChangeEventInit? eventInitDict);
+
+    /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
+    public IDBVersionChangeEvent(string type) : this(type, default(IDBVersionChangeEventInit?))
+    {
+    }
 }

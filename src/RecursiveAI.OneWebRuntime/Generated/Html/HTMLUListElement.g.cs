@@ -19,10 +19,46 @@ public partial class HTMLUListElement : HTMLElement
     }
 
     /// <summary>The IDL attribute <c>compact</c>.</summary>
-    public virtual partial bool Compact { get; set; }
-    public virtual partial bool Compact { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "compact"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "compact", value); }
+    public bool Compact
+    {
+        get => CompactCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                CompactCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Compact</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial bool CompactCore { get; set; }
+    protected virtual partial bool CompactCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "compact"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "compact", value); }
 
     /// <summary>The IDL attribute <c>type</c>.</summary>
-    public virtual partial string Type { get; set; }
-    public virtual partial string Type { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "type"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "type", value); }
+    public string Type
+    {
+        get => TypeCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                TypeCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Type</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string TypeCore { get; set; }
+    protected virtual partial string TypeCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "type"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "type", value); }
 }

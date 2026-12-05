@@ -161,7 +161,7 @@ internal static class Algorithms
     ];
 
     /// <summary>"Normalize an algorithm" (§18.4) for <paramref name="operation"/>.</summary>
-    /// <exception cref="WebDomException"><c>NotSupportedError</c> when no registered algorithm of that name supports the operation.</exception>
+    /// <exception cref="DomException"><c>NotSupportedError</c> when no registered algorithm of that name supports the operation.</exception>
     internal static NormalizedAlgorithm Normalize(Union<object, string> identifier, string operation)
     {
         ParamBag bag;

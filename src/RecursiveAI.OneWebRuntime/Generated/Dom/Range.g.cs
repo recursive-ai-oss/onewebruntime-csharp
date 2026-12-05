@@ -76,24 +76,94 @@ public partial class Range : NodeRange
     public virtual partial short CompareBoundaryPoints(ushort how, Range sourceRange) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Range.CompareBoundaryPoints");
 
     /// <summary>The IDL operation <c>deleteContents</c>.</summary>
-    public virtual partial void DeleteContents();
-    public virtual partial void DeleteContents() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Range.DeleteContents");
+    public void DeleteContents()
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            DeleteContentsCore();
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>DeleteContents</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void DeleteContentsCore();
+    protected virtual partial void DeleteContentsCore() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Range.DeleteContents");
 
     /// <summary>The IDL operation <c>extractContents</c>.</summary>
-    public virtual partial DocumentFragment ExtractContents();
-    public virtual partial DocumentFragment ExtractContents() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Range.ExtractContents");
+    public DocumentFragment ExtractContents()
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            return ExtractContentsCore();
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>ExtractContents</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial DocumentFragment ExtractContentsCore();
+    protected virtual partial DocumentFragment ExtractContentsCore() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Range.ExtractContents");
 
     /// <summary>The IDL operation <c>cloneContents</c>.</summary>
-    public virtual partial DocumentFragment CloneContents();
-    public virtual partial DocumentFragment CloneContents() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Range.CloneContents");
+    public DocumentFragment CloneContents()
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            return CloneContentsCore();
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>CloneContents</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial DocumentFragment CloneContentsCore();
+    protected virtual partial DocumentFragment CloneContentsCore() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Range.CloneContents");
 
     /// <summary>The IDL operation <c>insertNode</c>.</summary>
-    public virtual partial void InsertNode(Node node);
-    public virtual partial void InsertNode(Node node) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Range.InsertNode");
+    public void InsertNode(Node node)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            InsertNodeCore(node);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>InsertNode</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void InsertNodeCore(Node node);
+    protected virtual partial void InsertNodeCore(Node node) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Range.InsertNode");
 
     /// <summary>The IDL operation <c>surroundContents</c>.</summary>
-    public virtual partial void SurroundContents(Node newParent);
-    public virtual partial void SurroundContents(Node newParent) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Range.SurroundContents");
+    public void SurroundContents(Node newParent)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            SurroundContentsCore(newParent);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>SurroundContents</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void SurroundContentsCore(Node newParent);
+    protected virtual partial void SurroundContentsCore(Node newParent) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Range.SurroundContents");
 
     /// <summary>The IDL operation <c>cloneRange</c>.</summary>
     public virtual partial Range CloneRange();
@@ -126,6 +196,24 @@ public partial class Range : NodeRange
     /// <summary>The IDL operation <c>getBoundingClientRect</c>.</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMRect GetBoundingClientRect();
     public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMRect GetBoundingClientRect() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Range.GetBoundingClientRect");
+
+    /// <summary>The IDL operation <c>createContextualFragment</c>.</summary>
+    public DocumentFragment CreateContextualFragment(string @string)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            return CreateContextualFragmentCore(@string);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>CreateContextualFragment</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial DocumentFragment CreateContextualFragmentCore(string @string);
+    protected virtual partial DocumentFragment CreateContextualFragmentCore(string @string) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Range.CreateContextualFragment");
 
     /// <summary>Overload of <c>collapse</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void Collapse() => Collapse(false);

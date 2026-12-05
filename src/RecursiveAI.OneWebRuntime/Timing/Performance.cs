@@ -95,7 +95,7 @@ public partial class Performance
     /// <summary><c>mark(name, options)</c> (User Timing §2.1.1): records a named timestamp.</summary>
     /// <param name="markName">The mark's name; must not be a legacy <c>PerformanceTiming</c> attribute name.</param>
     /// <param name="markOptions"><c>startTime</c> (default <see cref="Now"/>, must not be negative) and <c>detail</c> (structured-cloned).</param>
-    /// <exception cref="WebDomException"><c>SyntaxError</c> for a reserved name; <c>DataCloneError</c> when the detail cannot be cloned.</exception>
+    /// <exception cref="DomException"><c>SyntaxError</c> for a reserved name; <c>DataCloneError</c> when the detail cannot be cloned.</exception>
     /// <exception cref="ArgumentException">A negative <c>startTime</c> (a <c>TypeError</c> in script).</exception>
     public virtual partial PerformanceMark Mark(string markName, PerformanceMarkOptions? markOptions)
     {
@@ -134,7 +134,7 @@ public partial class Performance
     /// <param name="measureName">The measure's name.</param>
     /// <param name="startOrMeasureOptions">A mark name or time for the start, or a <see cref="PerformanceMeasureOptions"/>.</param>
     /// <param name="endMark">A mark name for the end; not allowed together with an options object.</param>
-    /// <exception cref="WebDomException"><c>SyntaxError</c> for a mark name no mark has.</exception>
+    /// <exception cref="DomException"><c>SyntaxError</c> for a mark name no mark has.</exception>
     /// <exception cref="ArgumentException">Contradictory options or a negative time (a <c>TypeError</c> in script).</exception>
     public virtual partial PerformanceMeasure Measure(string measureName, Union<string, PerformanceMeasureOptions>? startOrMeasureOptions, string? endMark)
     {

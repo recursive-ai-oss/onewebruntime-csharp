@@ -39,7 +39,7 @@ public partial class Storage
     }
 
     /// <summary>The names of the stored keys, in order (HTML "supported property names").</summary>
-    public string[] SupportedPropertyNames() => Area.Keys();
+    public override System.Collections.Generic.IReadOnlyList<string> SupportedPropertyNames => Area.Keys();
 
     /// <summary><c>Storage.length</c>.</summary>
     public virtual partial uint Length => (uint)Area.Count;

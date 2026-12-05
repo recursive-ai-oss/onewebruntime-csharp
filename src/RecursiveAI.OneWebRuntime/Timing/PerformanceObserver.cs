@@ -34,7 +34,7 @@ public partial class PerformanceObserver
     /// <summary><c>observe(options)</c> (§5.2): watches <c>entryTypes</c> (several types) or one <c>type</c> (optionally with <c>buffered</c> entries).</summary>
     /// <param name="options">Exactly one of <c>EntryTypes</c> and <c>Type</c>.</param>
     /// <exception cref="ArgumentException">Neither or both of <c>entryTypes</c> and <c>type</c> (a <c>TypeError</c> in script).</exception>
-    /// <exception cref="WebDomException"><c>InvalidModificationError</c> when the observer already watches in the other mode.</exception>
+    /// <exception cref="DomException"><c>InvalidModificationError</c> when the observer already watches in the other mode.</exception>
     public virtual partial void Observe(PerformanceObserverInit? options)
     {
         if (options is null || (options.EntryTypes is null && options.Type is null))

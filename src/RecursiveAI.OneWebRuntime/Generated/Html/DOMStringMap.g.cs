@@ -19,8 +19,22 @@ public partial class DOMStringMap : RecursiveAI.OneWebRuntime.PlatformObject
     }
 
     /// <summary>The IDL operation <c></c>.</summary>
-    public virtual partial void DeleteNamed(string name);
-    public virtual partial void DeleteNamed(string name) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMStringMap.DeleteNamed");
+    public void DeleteNamed(string name)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            DeleteNamedCore(name);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>DeleteNamed</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void DeleteNamedCore(string name);
+    protected virtual partial void DeleteNamedCore(string name) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMStringMap.DeleteNamed");
 
     /// <summary>The named property accessor.</summary>
     public virtual partial string this[string name] { get; set; }

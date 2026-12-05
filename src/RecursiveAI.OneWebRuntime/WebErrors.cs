@@ -18,5 +18,5 @@ internal static class WebErrors
     internal static Exception RangeError(string message) => new ArgumentOutOfRangeException(null, message);
 
     /// <summary>A <c>DOMException</c> with the Web IDL error name, such as <c>InvalidCharacterError</c> or <c>DataCloneError</c>.</summary>
-    internal static Exception Dom(string message, string name) => new WebDomException(message, name);
+    internal static Exception Dom(string message, string name) => new DomException(message, name);
 }

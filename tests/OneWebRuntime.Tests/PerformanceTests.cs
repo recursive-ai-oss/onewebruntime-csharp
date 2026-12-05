@@ -106,9 +106,9 @@ public sealed class PerformanceTests
         Performance perf = p.Window.Performance;
         p.Task(() =>
         {
-            Assert.Equal("SyntaxError", Assert.Throws<WebDomException>(() => perf.Mark("navigationStart")).Name);
+            Assert.Equal("SyntaxError", Assert.Throws<DomException>(() => perf.Mark("navigationStart")).Name);
             Assert.Throws<ArgumentException>(() => perf.Mark("neg", new PerformanceMarkOptions { StartTime = -1 }));
-            Assert.Equal("SyntaxError", Assert.Throws<WebDomException>(() => perf.Measure("m", new Union<string, PerformanceMeasureOptions>("missing"))).Name);
+            Assert.Equal("SyntaxError", Assert.Throws<DomException>(() => perf.Measure("m", new Union<string, PerformanceMeasureOptions>("missing"))).Name);
             Assert.Throws<ArgumentException>(() => perf.Measure("m", new Union<string, PerformanceMeasureOptions>(new PerformanceMeasureOptions { Duration = 1 })));
             Assert.Throws<ArgumentException>(() => perf.Measure("m", new Union<string, PerformanceMeasureOptions>(new PerformanceMeasureOptions { Start = new Union<string, double>(1.0) }), "x"));
             Assert.Throws<ArgumentException>(() => perf.Measure("m", new Union<string, PerformanceMeasureOptions>(new PerformanceMeasureOptions
@@ -117,10 +117,10 @@ public sealed class PerformanceTests
                 End = new Union<string, double>(2.0),
                 Duration = 1,
             })));
-            Assert.Equal("DataCloneError", Assert.Throws<WebDomException>(() => perf.Mark("c", new PerformanceMarkOptions { Detail = (Action)(() => { }) })).Name);
+            Assert.Equal("DataCloneError", Assert.Throws<DomException>(() => perf.Mark("c", new PerformanceMarkOptions { Detail = (Action)(() => { }) })).Name);
             Assert.Equal(0, perf.Measure("navigationStartMeasure").StartTime);
             Assert.Equal(0, perf.Measure("fromNav", new Union<string, PerformanceMeasureOptions>("navigationStart")).StartTime);
-            Assert.Equal("InvalidAccessError", Assert.Throws<WebDomException>(() => perf.Measure("m", new Union<string, PerformanceMeasureOptions>("fetchStart"))).Name);
+            Assert.Equal("InvalidAccessError", Assert.Throws<DomException>(() => perf.Measure("m", new Union<string, PerformanceMeasureOptions>("fetchStart"))).Name);
         });
     }
 
@@ -171,7 +171,7 @@ public sealed class PerformanceTests
         p.Task(() =>
         {
             Assert.Throws<ArgumentException>(() => single!.Observe(new PerformanceObserverInit()));
-            Assert.Equal("InvalidModificationError", Assert.Throws<WebDomException>(() => single!.Observe(new PerformanceObserverInit { EntryTypes = ["mark"] })).Name);
+            Assert.Equal("InvalidModificationError", Assert.Throws<DomException>(() => single!.Observe(new PerformanceObserverInit { EntryTypes = ["mark"] })).Name);
         });
     }
 

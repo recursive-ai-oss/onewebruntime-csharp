@@ -100,8 +100,8 @@ public sealed class OracleOrderTests
         {
             w.History.PushState(null, "", "#four");
             L("h: forward entries dropped, length " + (w.History.Length == afterFirst + 1 ? "as expected" : "unexpected: " + w.History.Length));
-            try { w.History.PushState(null, "", "https://example.org/"); } catch (WebDomException e) { L("h: cross-origin pushState " + e.Name); }
-            try { w.History.PushState((Action)(() => { }), "", null); } catch (WebDomException e) { L("h: uncloneable pushState " + e.Name); }
+            try { w.History.PushState(null, "", "https://example.org/"); } catch (DomException e) { L("h: cross-origin pushState " + e.Name); }
+            try { w.History.PushState((Action)(() => { }), "", null); } catch (DomException e) { L("h: uncloneable pushState " + e.Name); }
         });
         Tick();
 
@@ -159,8 +159,8 @@ public sealed class OracleOrderTests
         Tick();
         Task(() =>
         {
-            try { outer.Port1.PostMessage(1, new object[] { inner.Port2 }); } catch (WebDomException e) { L("m: re-transfer " + e.Name); }
-            try { outer.Port1.PostMessage(1, new object[] { outer.Port1 }); } catch (WebDomException e) { L("m: self transfer " + e.Name); }
+            try { outer.Port1.PostMessage(1, new object[] { inner.Port2 }); } catch (DomException e) { L("m: re-transfer " + e.Name); }
+            try { outer.Port1.PostMessage(1, new object[] { outer.Port1 }); } catch (DomException e) { L("m: self transfer " + e.Name); }
             w.Message -= onWin;
             w.PostMessage("wrong-origin", "https://example.org");
         });

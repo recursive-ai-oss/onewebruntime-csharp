@@ -93,11 +93,11 @@ public sealed class WindowPlatformTests
         var p = new Page();
         p.Task(() =>
         {
-            var e1 = Assert.Throws<WebDomException>(() => p.Window.History.PushState(null, "", "https://evil.test/"));
+            var e1 = Assert.Throws<DomException>(() => p.Window.History.PushState(null, "", "https://evil.test/"));
             Assert.Equal("SecurityError", e1.Name);
-            var e2 = Assert.Throws<WebDomException>(() => p.Window.History.PushState(null, "", "http://app.test/"));
+            var e2 = Assert.Throws<DomException>(() => p.Window.History.PushState(null, "", "http://app.test/"));
             Assert.Equal("SecurityError", e2.Name);
-            var e3 = Assert.Throws<WebDomException>(() => p.Window.History.PushState((Action)(() => { }), "", null));
+            var e3 = Assert.Throws<DomException>(() => p.Window.History.PushState((Action)(() => { }), "", null));
             Assert.Equal("DataCloneError", e3.Name);
             Assert.Equal(1u, p.Window.History.Length);
         });
@@ -274,7 +274,7 @@ public sealed class WindowPlatformTests
     public void Setting_href_to_a_non_URL_throws_SyntaxError()
     {
         var p = new Page("https://app.test/a");
-        p.Task(() => Assert.Equal("SyntaxError", Assert.Throws<WebDomException>(() => p.Window.Location.Href = "http://[bad").Name));
+        p.Task(() => Assert.Equal("SyntaxError", Assert.Throws<DomException>(() => p.Window.Location.Href = "http://[bad").Name));
     }
 
     [Fact]
@@ -379,7 +379,7 @@ public sealed class WindowPlatformTests
         Assert.Equal("moved late", p.Log[^1]);
 
         // The old object is detached: transferring it again is a DataCloneError.
-        p.Task(() => Assert.Equal("DataCloneError", Assert.Throws<WebDomException>(() => outer.Port1.PostMessage(1, new object[] { inner.Port2 })).Name));
+        p.Task(() => Assert.Equal("DataCloneError", Assert.Throws<DomException>(() => outer.Port1.PostMessage(1, new object[] { inner.Port2 })).Name));
     }
 
     [Fact]
@@ -389,9 +389,9 @@ public sealed class WindowPlatformTests
         p.Task(() =>
         {
             var ch = new MessageChannel();
-            Assert.Equal("DataCloneError", Assert.Throws<WebDomException>(() => ch.Port1.PostMessage(1, new object[] { ch.Port1 })).Name);
-            Assert.Equal("DataCloneError", Assert.Throws<WebDomException>(() => ch.Port1.PostMessage(1, new object[] { "no" })).Name);
-            Assert.Equal("DataCloneError", Assert.Throws<WebDomException>(() => ch.Port1.PostMessage(ch.Port2)).Name);
+            Assert.Equal("DataCloneError", Assert.Throws<DomException>(() => ch.Port1.PostMessage(1, new object[] { ch.Port1 })).Name);
+            Assert.Equal("DataCloneError", Assert.Throws<DomException>(() => ch.Port1.PostMessage(1, new object[] { "no" })).Name);
+            Assert.Equal("DataCloneError", Assert.Throws<DomException>(() => ch.Port1.PostMessage(ch.Port2)).Name);
         });
     }
 
@@ -435,7 +435,7 @@ public sealed class WindowPlatformTests
         Assert.Equal(
             ["sync", "message hi from https://app.test", "message star from https://app.test", "message url from https://app.test"],
             p.Log);
-        p.Task(() => Assert.Equal("SyntaxError", Assert.Throws<WebDomException>(() => p.Window.PostMessage("x", "not a url")).Name));
+        p.Task(() => Assert.Equal("SyntaxError", Assert.Throws<DomException>(() => p.Window.PostMessage("x", "not a url")).Name));
     }
 
     [Fact]
@@ -482,7 +482,7 @@ public sealed class WindowPlatformTests
         a.Task(() => ca.PostMessage("again"));
         b.Run();
         Assert.Single(b.Log);
-        a.Task(() => { ca.Close(); Assert.Equal("InvalidStateError", Assert.Throws<WebDomException>(() => ca.PostMessage(1)).Name); });
+        a.Task(() => { ca.Close(); Assert.Equal("InvalidStateError", Assert.Throws<DomException>(() => ca.PostMessage(1)).Name); });
     }
 
     // ---- Navigator ------------------------------------------------------------------------------------------------------

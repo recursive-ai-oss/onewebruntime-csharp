@@ -16,11 +16,11 @@ internal static class KeyOps
     private static readonly string[] MacUsages = ["sign", "verify"];
     private static readonly string[] DeriveUsages = ["deriveKey", "deriveBits"];
 
-    private static WebDomException Syntax(string message) => (WebDomException)WebErrors.Dom(message, "SyntaxError");
+    private static DomException Syntax(string message) => (DomException)WebErrors.Dom(message, "SyntaxError");
 
-    private static WebDomException Data(string message) => (WebDomException)WebErrors.Dom(message, "DataError");
+    private static DomException Data(string message) => (DomException)WebErrors.Dom(message, "DataError");
 
-    private static WebDomException Access(string message) => (WebDomException)WebErrors.Dom(message, "InvalidAccessError");
+    private static DomException Access(string message) => (DomException)WebErrors.Dom(message, "InvalidAccessError");
 
     private static void RequireSubset(IEnumerable<string> usages, string[] allowed)
     {
@@ -680,7 +680,7 @@ internal static class Jwk
 {
     private const int MaxJsonBytes = 1 << 20;
 
-    private static WebDomException Data(string message) => (WebDomException)WebErrors.Dom(message, "DataError");
+    private static DomException Data(string message) => (DomException)WebErrors.Dom(message, "DataError");
 
     internal static string Encode(ReadOnlySpan<byte> bytes) => Base64Url.EncodeToString(bytes);
 

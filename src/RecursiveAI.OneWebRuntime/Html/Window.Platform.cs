@@ -47,7 +47,7 @@ public partial class Window
     /// <param name="message">The value to clone.</param>
     /// <param name="targetOrigin"><c>*</c> for any, <c>/</c> for the sender's origin, or a URL whose origin must equal this window's.</param>
     /// <param name="transfer">Objects to move instead of copy: <see cref="MessagePort"/>s and byte arrays.</param>
-    /// <exception cref="WebDomException"><c>SyntaxError</c> when <paramref name="targetOrigin"/> is not <c>*</c>, <c>/</c> or a URL; <c>DataCloneError</c> when the value or transfer list cannot be cloned.</exception>
+    /// <exception cref="DomException"><c>SyntaxError</c> when <paramref name="targetOrigin"/> is not <c>*</c>, <c>/</c> or a URL; <c>DataCloneError</c> when the value or transfer list cannot be cloned.</exception>
     public virtual partial void PostMessage(object? message, string targetOrigin, IReadOnlyList<object> transfer)
     {
         ArgumentNullException.ThrowIfNull(targetOrigin);
@@ -89,7 +89,7 @@ public partial class Window
                 object? data = target.Messaging.Deserialize(serialized, out IReadOnlyList<MessagePort> ports);
                 ev = new MessageEvent("message", new MessageEventInit { Data = data, Origin = senderOrigin, Ports = ports });
             }
-            catch (Exception e) when (e is WebDomException or InvalidOperationException)
+            catch (Exception e) when (e is DomException or InvalidOperationException)
             {
                 ev = new MessageEvent("messageerror", new MessageEventInit { Origin = senderOrigin });
             }

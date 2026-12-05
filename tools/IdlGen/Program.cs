@@ -57,6 +57,7 @@ internal static class Program
         {
             ["COVERAGE.md"] = Coverage(emitter),
             ["dropped.txt"] = string.Join('\n', emitter.Dropped.Order(StringComparer.Ordinal)) + "\n",
+            ["binding-gaps.txt"] = string.Join('\n', emitter.BindingGaps.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)) + "\n",
         };
         string outDir = Path.Combine(src, "Generated");
         var stale = new List<string>();
@@ -102,7 +103,7 @@ internal static class Program
     private static string Coverage(SurfaceEmitter e)
     {
         var sb = new StringBuilder();
-        sb.Append("# Generated surface coverage\n\nCounts per spec group namespace. Members are the generated members (attributes, operations, constants, events, indexers, constructors); stubs are members still without behaviour. `dropped.txt` lists what could not be emitted and why.\n\n");
+        sb.Append("# Generated surface coverage\n\nCounts per spec group namespace. Members are the generated members (attributes, operations, constants, events, indexers, constructors); stubs are members still without behaviour. `dropped.txt` lists what could not be emitted and why; `binding-gaps.txt` lists the script-side members that have no binding yet.\n\n");
         sb.Append("| Namespace | Interfaces | Dictionaries | Enums | Callbacks | Namespaces | Members | Stubs |\n|---|---|---|---|---|---|---|---|\n");
         foreach (var kv in e.Counts)
         {

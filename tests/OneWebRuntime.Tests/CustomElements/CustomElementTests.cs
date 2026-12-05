@@ -6,6 +6,7 @@ using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneWebRuntime.Dom;
 using RecursiveAI.OneWebRuntime.Html;
 using Xunit;
+using DomException = RecursiveAI.OneWebRuntime.Dom.DomException;
 
 namespace RecursiveAI.OneWebRuntime.Tests;
 
@@ -18,6 +19,8 @@ internal sealed class Probe : CustomElement
     [ThreadStatic]
     public static TestDom? Dom;
 
+    // Per thread like the log: tests in other classes run in parallel and would otherwise renumber the probes.
+    [ThreadStatic]
     private static int s_next;
     private readonly string _name;
 
@@ -190,7 +193,7 @@ public sealed class CustomElementTests
         dom.Reactions(() => dom.Registry.Define("x-g", () => new Greedy()));
         var a = dom.Find("a");
         Assert.Equal(CustomElementState.Failed, dom.Document.CustomElements.GetState(a));
-        var error = Assert.IsType<DomException>(Assert.Single(dom.Reported));
+        var error = Assert.IsType<RecursiveAI.OneHtml.Mutation.DomException>(Assert.Single(dom.Reported));
         Assert.Equal(DomExceptionKind.TypeError, error.Kind);
     }
 
@@ -223,11 +226,11 @@ public sealed class CustomElementTests
     public void Define_runs_the_specifications_checks_and_translates_them_to_dom_exceptions()
     {
         var dom = NewDom("<div></div>");
-        var bad = Assert.Throws<WebDomException>(() => dom.Registry.Define("nodash", () => new Probe()));
+        var bad = Assert.Throws<DomException>(() => dom.Registry.Define("nodash", () => new Probe()));
         Assert.Equal("SyntaxError", bad.Name);
         dom.Registry.Define("x-p", () => new Probe());
-        Assert.Equal("NotSupportedError", Assert.Throws<WebDomException>(() => dom.Registry.Define("x-q", () => new Probe())).Name);
-        Assert.Equal("NotSupportedError", Assert.Throws<WebDomException>(() => dom.Registry.Define("x-p", () => new Greedy())).Name);
+        Assert.Equal("NotSupportedError", Assert.Throws<DomException>(() => dom.Registry.Define("x-q", () => new Probe())).Name);
+        Assert.Equal("NotSupportedError", Assert.Throws<DomException>(() => dom.Registry.Define("x-p", () => new Greedy())).Name);
         Assert.Equal("x-p", dom.Registry.GetName(dom.Registry.Get("x-p")!));
         Assert.Null(dom.Registry.Get("x-none"));
     }
@@ -242,7 +245,7 @@ public sealed class CustomElementTests
         var constructor = await pending;
         Assert.Same(dom.Registry.Get("x-p"), constructor);
         Assert.True(dom.Registry.WhenDefined("x-p").IsCompletedSuccessfully);
-        var invalid = await Assert.ThrowsAsync<WebDomException>(() => dom.Registry.WhenDefined("bad"));
+        var invalid = await Assert.ThrowsAsync<DomException>(() => dom.Registry.WhenDefined("bad"));
         Assert.Equal("SyntaxError", invalid.Name);
     }
 
@@ -328,14 +331,14 @@ public sealed class CustomElementTests
     {
         var dom = NewDom("<x-p id=a></x-p>");
         dom.Registry.Define("x-p", () => new Probe(), new CustomElementOptions { DisableInternals = true });
-        Assert.Equal("NotSupportedError", Assert.Throws<WebDomException>(() => dom.GetElement(dom.Find("a")).AttachInternals()).Name);
+        Assert.Equal("NotSupportedError", Assert.Throws<DomException>(() => dom.GetElement(dom.Find("a")).AttachInternals()).Name);
 
         var other = NewDom("<x-f id=a></x-f>");
         other.Registry.Define("x-f", () => new Field());
         var field = Assert.IsType<Field>(other.TryGetElement(other.Find("a")));
-        Assert.Equal("NotSupportedError", Assert.Throws<WebDomException>(() => field.AttachInternals()).Name);
-        Assert.Equal("NotSupportedError", Assert.Throws<WebDomException>(() => field.Internals.Validity).Name);
-        Assert.Equal("NotSupportedError", Assert.Throws<WebDomException>(() => field.Internals.CheckValidity()).Name);
+        Assert.Equal("NotSupportedError", Assert.Throws<DomException>(() => field.AttachInternals()).Name);
+        Assert.Equal("NotSupportedError", Assert.Throws<DomException>(() => field.Internals.Validity).Name);
+        Assert.Equal("NotSupportedError", Assert.Throws<DomException>(() => field.Internals.CheckValidity()).Name);
     }
 
     [Fact]

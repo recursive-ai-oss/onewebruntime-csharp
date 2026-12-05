@@ -30,6 +30,9 @@ jobs:
       # The browser-wasm backend and its smoke host need the WebAssembly build tools.
       - name: WebAssembly workload
         run: dotnet workload install wasm-tools
+      - name: Generated sources match the IDL snapshot
+        if: runner.os == 'Linux' && matrix.rid == 'linux-x64'
+        run: dotnet run --project tools/IdlGen -c Release -- surface --check
       - name: Build
         run: dotnet build OneWebRuntime.slnx -c Release
       - name: Test

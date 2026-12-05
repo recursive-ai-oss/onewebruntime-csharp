@@ -12,6 +12,8 @@ using RecursiveAI.OneWebRuntime.Host;
 using RecursiveAI.OneWebRuntime.Html;
 using Xunit;
 
+using DomException = RecursiveAI.OneWebRuntime.Dom.DomException;
+
 namespace RecursiveAI.OneWebRuntime.Tests;
 
 public sealed class CssomTests
@@ -88,16 +90,16 @@ public sealed class CssomTests
     {
         var sheet = new CSSStyleSheet();
         sheet.InsertRule("a { color: red }");
-        Assert.Equal("SyntaxError", Assert.Throws<WebDomException>(() => sheet.InsertRule("a {} b {}")).Name);
-        Assert.Equal("SyntaxError", Assert.Throws<WebDomException>(() => sheet.InsertRule("")).Name);
-        Assert.Equal("IndexSizeError", Assert.Throws<WebDomException>(() => sheet.InsertRule("b {}", 5)).Name);
-        Assert.Equal("IndexSizeError", Assert.Throws<WebDomException>(() => sheet.DeleteRule(3)).Name);
-        Assert.Equal("SyntaxError", Assert.Throws<WebDomException>(() => sheet.InsertRule("@import url(a.css);")).Name);
+        Assert.Equal("SyntaxError", Assert.Throws<DomException>(() => sheet.InsertRule("a {} b {}")).Name);
+        Assert.Equal("SyntaxError", Assert.Throws<DomException>(() => sheet.InsertRule("")).Name);
+        Assert.Equal("IndexSizeError", Assert.Throws<DomException>(() => sheet.InsertRule("b {}", 5)).Name);
+        Assert.Equal("IndexSizeError", Assert.Throws<DomException>(() => sheet.DeleteRule(3)).Name);
+        Assert.Equal("SyntaxError", Assert.Throws<DomException>(() => sheet.InsertRule("@import url(a.css);")).Name);
 
         var owned = new Fixture();
         CSSStyleSheet s = ((HTMLStyleElement)owned.El("s")).Sheet!;
-        Assert.Equal("HierarchyRequestError", Assert.Throws<WebDomException>(() => s.InsertRule("@import url(a.css);", 1)).Name);
-        Assert.Equal("InvalidStateError", Assert.Throws<WebDomException>(() => s.InsertRule("@namespace svg url(http://www.w3.org/2000/svg);", 1)).Name);
+        Assert.Equal("HierarchyRequestError", Assert.Throws<DomException>(() => s.InsertRule("@import url(a.css);", 1)).Name);
+        Assert.Equal("InvalidStateError", Assert.Throws<DomException>(() => s.InsertRule("@namespace svg url(http://www.w3.org/2000/svg);", 1)).Name);
     }
 
     [Fact]
@@ -133,7 +135,7 @@ public sealed class CssomTests
         Assert.Null(sheet.Href);
         Assert.Equal("text/css", sheet.Type);
         var owned = new Fixture();
-        Assert.Equal("NotAllowedError", Assert.Throws<WebDomException>(() => ((HTMLStyleElement)owned.El("s")).Sheet!.ReplaceSync("a{}")).Name);
+        Assert.Equal("NotAllowedError", Assert.Throws<DomException>(() => ((HTMLStyleElement)owned.El("s")).Sheet!.ReplaceSync("a{}")).Name);
     }
 
     private static void RuleListIdentity(CSSStyleSheet sheet) => Assert.Same(sheet.CssRules, sheet.CssRules);
@@ -157,7 +159,7 @@ public sealed class CssomTests
         Assert.Equal("screen, print and (min-width: 10px), tv", sheet.Media.MediaText);
         sheet.Media.DeleteMedium("screen");
         Assert.Equal("print and (min-width: 10px), tv", sheet.Media.MediaText);
-        Assert.Equal("NotFoundError", Assert.Throws<WebDomException>(() => sheet.Media.DeleteMedium("braille")).Name);
+        Assert.Equal("NotFoundError", Assert.Throws<DomException>(() => sheet.Media.DeleteMedium("braille")).Name);
         Assert.Same(sheet.Media, sheet.Media);
     }
 
@@ -288,7 +290,7 @@ public sealed class CssomTests
         Assert.Equal("rgb(0, 128, 128)", f.Computed("p", "color"));
         f.Document.AdoptedStyleSheets.Clear();
         Assert.Equal("rgb(0, 0, 0)", f.Computed("p", "color"));
-        Assert.Equal("NotAllowedError", Assert.Throws<WebDomException>(() => f.Document.AdoptedStyleSheets.Add(((HTMLStyleElement)f.El("s")).Sheet!)).Name);
+        Assert.Equal("NotAllowedError", Assert.Throws<DomException>(() => f.Document.AdoptedStyleSheets.Add(((HTMLStyleElement)f.El("s")).Sheet!)).Name);
     }
 
     [Fact]
@@ -363,8 +365,8 @@ public sealed class CssomTests
         Assert.Equal("", cs.GetPropertyPriority("color"));
         f.El("a").Style.SetProperty("font-size", "30px");
         Assert.Equal("30px", cs.GetPropertyValue("font-size"));
-        Assert.Equal("NoModificationAllowedError", Assert.Throws<WebDomException>(() => cs.SetProperty("color", "red")).Name);
-        Assert.Equal("NoModificationAllowedError", Assert.Throws<WebDomException>(() => cs.CssText = "color: red").Name);
+        Assert.Equal("NoModificationAllowedError", Assert.Throws<DomException>(() => cs.SetProperty("color", "red")).Name);
+        Assert.Equal("NoModificationAllowedError", Assert.Throws<DomException>(() => cs.CssText = "color: red").Name);
         Assert.True(cs.Length > 100);
 
         CSSStyleProperties before = f.Window.GetComputedStyle(f.El("a"), "::before");
@@ -488,9 +490,9 @@ public sealed class CssomTests
     {
         var f = new Fixture();
         CSS.RegisterProperty(new PropertyDefinition { Name = "--x", Syntax = "<length>", InitialValue = "0px", Inherits = false });
-        Assert.Equal("InvalidModificationError", Assert.Throws<WebDomException>(() => CSS.RegisterProperty(new PropertyDefinition { Name = "--x", Syntax = "*" })).Name);
-        Assert.Equal("SyntaxError", Assert.Throws<WebDomException>(() => CSS.RegisterProperty(new PropertyDefinition { Name = "x", Syntax = "*" })).Name);
-        Assert.Equal("SyntaxError", Assert.Throws<WebDomException>(() => CSS.RegisterProperty(new PropertyDefinition { Name = "--y", Syntax = "<length>" })).Name);
+        Assert.Equal("InvalidModificationError", Assert.Throws<DomException>(() => CSS.RegisterProperty(new PropertyDefinition { Name = "--x", Syntax = "*" })).Name);
+        Assert.Equal("SyntaxError", Assert.Throws<DomException>(() => CSS.RegisterProperty(new PropertyDefinition { Name = "x", Syntax = "*" })).Name);
+        Assert.Equal("SyntaxError", Assert.Throws<DomException>(() => CSS.RegisterProperty(new PropertyDefinition { Name = "--y", Syntax = "<length>" })).Name);
     }
 
     // ---- CSS modules ----

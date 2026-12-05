@@ -31,4 +31,9 @@ public partial class PopStateEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
     }
 
     private partial void Construct(string type, PopStateEventInit? eventInitDict);
+
+    /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
+    public PopStateEvent(string type) : this(type, default(PopStateEventInit?))
+    {
+    }
 }

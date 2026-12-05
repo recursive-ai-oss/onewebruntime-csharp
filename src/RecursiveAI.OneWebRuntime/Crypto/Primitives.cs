@@ -12,9 +12,9 @@ namespace RecursiveAI.OneWebRuntime.Crypto;
 /// </remarks>
 internal static class Primitives
 {
-    internal static WebDomException OperationError(string message) => (WebDomException)WebErrors.Dom(message, "OperationError");
+    internal static DomException OperationError(string message) => (DomException)WebErrors.Dom(message, "OperationError");
 
-    internal static WebDomException NotSupported(string message) => (WebDomException)WebErrors.Dom(message, "NotSupportedError");
+    internal static DomException NotSupported(string message) => (DomException)WebErrors.Dom(message, "NotSupportedError");
 
     internal static HashAlgorithmName HashName(string normalized) => normalized switch
     {
@@ -300,7 +300,7 @@ internal static class Primitives
         catch (CryptographicException)
         {
             rsa.Dispose();
-            throw (WebDomException)WebErrors.Dom("The key data is not a valid RSA key.", "DataError");
+            throw (DomException)WebErrors.Dom("The key data is not a valid RSA key.", "DataError");
         }
     }
 
@@ -428,7 +428,7 @@ internal static class Primitives
         catch (CryptographicException)
         {
             ec.Dispose();
-            throw (WebDomException)WebErrors.Dom("The key data is not a valid elliptic curve key.", "DataError");
+            throw (DomException)WebErrors.Dom("The key data is not a valid elliptic curve key.", "DataError");
         }
     }
 

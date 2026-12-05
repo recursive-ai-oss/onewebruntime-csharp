@@ -21,4 +21,17 @@ public abstract class PlatformObject
         // before the class's own constructor body runs (HTML 3.2.8.1, the step where the HTMLElement constructor returns the element).
         Html.ElementConstruction.Intercept(this);
     }
+
+    /// <summary>
+    /// The names of the object's supported named properties, for interfaces with a named property getter (Web IDL "supported property names"): script
+    /// sees them as own properties, in this order. Empty unless the behaviour overrides it.
+    /// </summary>
+    public virtual System.Collections.Generic.IReadOnlyList<string> SupportedPropertyNames => [];
+
+    /// <summary>
+    /// The custom elements machinery whose reactions bracket (HTML 4.13.6) the generated members with <c>[CEReactions]</c> open around their
+    /// behaviour; null (the default) when the object has no document, or its document has no custom element registry yet, which costs a call and a
+    /// null check.
+    /// </summary>
+    internal virtual Html.CustomElementsHost? ReactionHost => null;
 }

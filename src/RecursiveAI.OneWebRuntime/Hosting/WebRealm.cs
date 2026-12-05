@@ -20,7 +20,10 @@ namespace RecursiveAI.OneWebRuntime.Hosting;
 public sealed class WebRealm
 {
     private readonly HashSet<BindingGroup> _installed = [];
-    private readonly Dictionary<InterfaceBinding, JsObject> _prototypes = [];
+    private readonly Dictionary<InterfaceBinding, JsInterface> _interfaces = [];
+    private readonly Dictionary<Type, InterfaceBinding> _byType = [];
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<JsObject, Dictionary<string, object>> _callbackAdapters = [];
+    private JsValue _stringFunction;
 
     /// <summary>Creates the pairing. Call <see cref="Install"/> for each group the realm should expose.</summary>
     /// <param name="js">The script realm.</param>
@@ -85,20 +88,34 @@ public sealed class WebRealm
     public JsObject? PrototypeOf(InterfaceBinding binding)
     {
         ArgumentNullException.ThrowIfNull(binding);
-        return _prototypes.TryGetValue(binding, out var p) ? p : null;
+        return _interfaces.TryGetValue(binding, out var i) ? i.Prototype : null;
     }
 
-    private JsObject EnsureInterface(InterfaceBinding binding)
+    /// <summary>The engine-side interface of an installed binding in this realm, or null when it is not installed here.</summary>
+    public JsInterface? InterfaceOf(InterfaceBinding binding)
     {
-        if (_prototypes.TryGetValue(binding, out var existing))
+        ArgumentNullException.ThrowIfNull(binding);
+        return _interfaces.TryGetValue(binding, out var i) ? i : null;
+    }
+
+    /// <summary>The engine-side interface for a brand in this realm; throws when the interface is not installed (not exposed to this kind of global).</summary>
+    public JsInterface InterfaceOf(JsBrand brand)
+    {
+        ArgumentNullException.ThrowIfNull(brand);
+        return Js.GetInterface(brand) ?? throw new InvalidOperationException("The interface " + brand.Name + " is not installed in this realm.");
+    }
+
+    private JsInterface EnsureInterface(InterfaceBinding binding)
+    {
+        if (_interfaces.TryGetValue(binding, out var existing))
         {
             return existing;
         }
-        JsObject? parentPrototype = binding.Parent is null ? null : EnsureInterface(binding.Parent);
-        // JsRealm.Install keys on the C# type and records the prototype, so Wrap finds it for the type and its subclasses.
-        var prototype = Js.Install(new JsHostType(binding.ClrType, binding.JsName, _ => binding.Install(this, parentPrototype)));
-        _prototypes[binding] = prototype;
-        return prototype;
+        JsInterface? parent = binding.Parent is null ? null : EnsureInterface(binding.Parent);
+        var iface = binding.Install(this, parent);
+        _interfaces[binding] = iface;
+        _byType.TryAdd(binding.ClrType, binding);
+        return iface;
     }
 
     /// <summary>
@@ -106,7 +123,69 @@ public sealed class WebRealm
     /// </summary>
     /// <param name="value">The platform object; null gives script <c>null</c>.</param>
     /// <exception cref="InvalidOperationException">No interface the object's C# type derives from is installed in this realm.</exception>
-    public JsValue Wrap(PlatformObject? value) => value is null ? JsValue.Null : Js.Wrap(value);
+    public JsValue Wrap(PlatformObject? value)
+    {
+        if (value is null)
+        {
+            return JsValue.Null;
+        }
+        // The wrapper is cached against the C# object in the script realm, weakly, so it lives as long as the object does.
+        return JsValue.FromObject(Js.GetWrapper(value, () => CreateWrapper(value)));
+    }
+
+    private JsHostObject CreateWrapper(PlatformObject value)
+    {
+        // The most derived interface the object's C# type derives from that is installed here gives the prototype.
+        for (Type? t = value.GetType(); t is not null; t = t.BaseType)
+        {
+            if (_byType.TryGetValue(t, out var binding))
+            {
+                return _interfaces[binding].NewObject(value);
+            }
+        }
+        throw new InvalidOperationException("No interface that " + value.GetType().Name + " derives from is installed in this realm.");
+    }
+
+    /// <summary>The cached adapter for a script callback object: the same object for the same script function or object and the same <paramref name="kind"/>, so listeners compare equal.</summary>
+    /// <param name="callback">The script object.</param>
+    /// <param name="kind">What it is adapted to, such as <c>EventListener</c>.</param>
+    /// <param name="create">Creates the adapter on first use.</param>
+    internal T CallbackAdapter<T>(JsObject callback, string kind, Func<T> create)
+        where T : class
+    {
+        var table = _callbackAdapters.GetOrCreateValue(callback);
+        if (!table.TryGetValue(kind, out var adapter))
+        {
+            adapter = create();
+            table[kind] = adapter;
+        }
+        return (T)adapter;
+    }
+
+    /// <summary>The helper functions of <see cref="Bindings.Buffers"/>, made on first use.</summary>
+    internal JsValue[]? BufferHelpers { get; set; }
+
+    /// <summary>The global <c>String</c> function, for the ToString conversions of Web IDL.</summary>
+    internal JsValue StringFunction => _stringFunction.IsUndefined ? (_stringFunction = Js.Get(Js.Global, "String")) : _stringFunction;
+
+    /// <summary>Bridges tasks and promises for promise-returning operations; when null a simple bridge settles on the host's synchronization context.</summary>
+    public IPromiseBridge? Promises { get; set; }
+
+    /// <summary>
+    /// Called around every member that script invokes: the returned scope is disposed when the member returns. Behaviour that needs the current
+    /// settings object (statics and constructors that take no realm, such as <c>AbortSignal.timeout</c> or <c>new Event(...)</c>) sets its ambient host
+    /// here; from C# without a realm the same behaviour reads the ambient value the host set itself. Null: nothing happens.
+    /// </summary>
+    public Func<WebRealm, IDisposable?>? EnterCall { get; set; }
+
+    /// <summary>The custom element reactions seam that <c>[CEReactions]</c> members use; null when the document has no custom elements.</summary>
+    public ICustomElementReactions? Reactions { get; set; }
+
+    /// <summary>
+    /// Creates the C# object for a script <c>new</c> of an <c>[HTMLConstructor]</c> interface (HTML 3.2.3 "HTML element constructors"): given the realm, the
+    /// interface constructor that was called and <c>new.target</c>, returns the element to wrap. When null, such constructors throw <c>Illegal constructor</c>.
+    /// </summary>
+    public Func<WebRealm, JsInterface, JsObject, PlatformObject>? HtmlConstructor { get; set; }
 
     /// <summary>Returns the platform object a script value wraps, if it is a wrapper of a <typeparamref name="T"/>.</summary>
     public static bool TryUnwrap<T>(JsValue value, out T result)

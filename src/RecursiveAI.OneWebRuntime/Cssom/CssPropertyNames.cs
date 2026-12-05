@@ -140,7 +140,7 @@ public partial class CSSStyleProperties
     /// <param name="attribute">An attribute name.</param>
     /// <param name="value">The new value; the empty string removes the property.</param>
     /// <returns>False when <paramref name="attribute"/> is not a property attribute.</returns>
-    /// <exception cref="Dom.WebDomException"><c>NoModificationAllowedError</c> on a computed style.</exception>
+    /// <exception cref="Dom.DomException"><c>NoModificationAllowedError</c> on a computed style.</exception>
     public bool TrySetPropertyAttribute(string attribute, string value)
     {
         ArgumentNullException.ThrowIfNull(value);

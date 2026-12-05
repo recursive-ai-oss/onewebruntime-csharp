@@ -18,9 +18,21 @@ public partial class Navigator : RecursiveAI.OneWebRuntime.PlatformObject
     {
     }
 
+    /// <summary>The IDL attribute <c>clipboard</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Clipboard.Clipboard Clipboard { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.Clipboard.Clipboard Clipboard => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Navigator.Clipboard");
+
     /// <summary>The IDL attribute <c>userActivation</c> (read-only).</summary>
     public virtual partial UserActivation UserActivation { get; }
     public virtual partial UserActivation UserActivation => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Navigator.UserActivation");
+
+    /// <summary>The IDL attribute <c>permissions</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Permissions.Permissions Permissions { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.Permissions.Permissions Permissions => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Navigator.Permissions");
+
+    /// <summary>The IDL attribute <c>maxTouchPoints</c> (read-only).</summary>
+    public virtual partial int MaxTouchPoints { get; }
+    public virtual partial int MaxTouchPoints => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Navigator.MaxTouchPoints");
 
     /// <summary>The IDL attribute <c>appCodeName</c> (read-only).</summary>
     public virtual partial string AppCodeName { get; }

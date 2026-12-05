@@ -105,18 +105,18 @@ internal static class RuleParser
         ArgumentNullException.ThrowIfNull(text);
         if (index > list.Items.Count)
         {
-            throw new WebDomException("The index is larger than the number of rules.", "IndexSizeError");
+            throw new DomException("The index is larger than the number of rules.", "IndexSizeError");
         }
 
         if (text.Length > CssStrings.MaxTextLength || list.Items.Count >= MaxRulesPerList)
         {
-            throw new WebDomException("The rule is too large.", "SyntaxError");
+            throw new DomException("The rule is too large.", "SyntaxError");
         }
 
         CssTree tree = CssTree.ParseRule(text);
         if (tree.Error != CssParseError.None || tree.Root.Children.IsEmpty)
         {
-            throw new WebDomException("The text is not a single valid rule.", "SyntaxError");
+            throw new DomException("The text is not a single valid rule.", "SyntaxError");
         }
 
         CssNode node = default;
@@ -130,22 +130,22 @@ internal static class RuleParser
         CSSRule? rule = Create(node, new RuleContext(inStyle, parent is not null, constructed), parent is null ? 0 : 1, forInsert: true);
         if (rule is null)
         {
-            throw new WebDomException("The text is not a valid rule.", "SyntaxError");
+            throw new DomException("The text is not a valid rule.", "SyntaxError");
         }
 
         if (rule is CSSImportRule && constructed)
         {
-            throw new WebDomException("A constructed style sheet cannot have an @import rule.", "SyntaxError");
+            throw new DomException("A constructed style sheet cannot have an @import rule.", "SyntaxError");
         }
 
         if (parent is not null && rule is CSSImportRule or CSSNamespaceRule)
         {
-            throw new WebDomException("This rule cannot be nested.", "HierarchyRequestError");
+            throw new DomException("This rule cannot be nested.", "HierarchyRequestError");
         }
 
         if (parent is null && CheckOrder(rule, list.Items, (int)index) is { } error)
         {
-            throw new WebDomException("The rule cannot be placed at this index.", error);
+            throw new DomException("The rule cannot be placed at this index.", error);
         }
 
         list.Insert((int)index, rule);
@@ -161,7 +161,7 @@ internal static class RuleParser
     {
         if (index >= list.Items.Count)
         {
-            throw new WebDomException("The index is not a rule index.", "IndexSizeError");
+            throw new DomException("The index is not a rule index.", "IndexSizeError");
         }
 
         CSSRule rule = list.Items[(int)index];
@@ -172,7 +172,7 @@ internal static class RuleParser
             {
                 if (other is not (CSSImportRule or CSSNamespaceRule or CSSLayerStatementRule))
                 {
-                    throw new WebDomException("A namespace rule cannot be removed while other rules exist.", "InvalidStateError");
+                    throw new DomException("A namespace rule cannot be removed while other rules exist.", "InvalidStateError");
                 }
             }
         }

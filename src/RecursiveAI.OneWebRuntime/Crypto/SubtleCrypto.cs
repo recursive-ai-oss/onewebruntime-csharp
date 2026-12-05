@@ -37,7 +37,7 @@ public partial class SubtleCrypto
             // Arguments are read and copied now, as Web IDL requires; the result is delivered in a later task.
             result = operation();
         }
-        catch (Exception e) when (e is WebDomException or ArgumentException or InvalidOperationException or FormatException or OverflowException)
+        catch (Exception e) when (e is DomException or ArgumentException or InvalidOperationException or FormatException or OverflowException)
         {
             error = e;
         }
@@ -76,12 +76,12 @@ public partial class SubtleCrypto
         ArgumentNullException.ThrowIfNull(key);
         if (key.AlgorithmName != algorithmName)
         {
-            throw (WebDomException)WebErrors.Dom("The requested operation is not valid for the provided key.", "InvalidAccessError");
+            throw (DomException)WebErrors.Dom("The requested operation is not valid for the provided key.", "InvalidAccessError");
         }
 
         if (usage.Length > 0 && !key.HasUsage(usage))
         {
-            throw (WebDomException)WebErrors.Dom("The key does not support the '" + usage + "' operation.", "InvalidAccessError");
+            throw (DomException)WebErrors.Dom("The key does not support the '" + usage + "' operation.", "InvalidAccessError");
         }
     }
 
@@ -89,7 +89,7 @@ public partial class SubtleCrypto
     {
         if (key.Type != type)
         {
-            throw (WebDomException)WebErrors.Dom("The requested operation is not valid for a " + key.Type.ToIdlString() + " key.", "InvalidAccessError");
+            throw (DomException)WebErrors.Dom("The requested operation is not valid for a " + key.Type.ToIdlString() + " key.", "InvalidAccessError");
         }
     }
 
@@ -266,7 +266,7 @@ public partial class SubtleCrypto
                     if (other.Type != KeyType.Public || other.AlgorithmName != "ECDH"
                         || ((EcKeyAlgorithm)other.KeyAlgorithmInfo).NamedCurve != ((EcKeyAlgorithm)baseKey.KeyAlgorithmInfo).NamedCurve)
                     {
-                        throw (WebDomException)WebErrors.Dom("The public key is not a compatible ECDH public key.", "InvalidAccessError");
+                        throw (DomException)WebErrors.Dom("The public key is not a compatible ECDH public key.", "InvalidAccessError");
                     }
 
                     return Primitives.EcdhDerive(baseKey.Material.Ec!.Value, other.Material.Ec!.Value, length);
@@ -329,7 +329,7 @@ public partial class SubtleCrypto
             result = Algorithms.Normalize(algorithm, operation);
             return true;
         }
-        catch (WebDomException e) when (e.Name == "NotSupportedError")
+        catch (DomException e) when (e.Name == "NotSupportedError")
         {
             result = null;
             return false;

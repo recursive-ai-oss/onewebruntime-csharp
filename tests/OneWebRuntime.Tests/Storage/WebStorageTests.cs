@@ -120,7 +120,7 @@ public class WebStorageTests
         s2.RemoveItem("color");
         s1["n"] = "1";
         Assert.Equal("1", s2["n"]);
-        Assert.Equal(["n"], s2.SupportedPropertyNames());
+        Assert.Equal(["n"], s2.SupportedPropertyNames);
         s1.Detach();
         s2.Clear();
         loop.RunUntilIdle();

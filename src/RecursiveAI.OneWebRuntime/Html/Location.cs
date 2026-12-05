@@ -180,7 +180,7 @@ public partial class History
     /// <param name="data">Any structured-cloneable value.</param>
     /// <param name="unused">Ignored; kept for compatibility.</param>
     /// <param name="url">The new URL, relative to the document's; null or empty keeps the current URL.</param>
-    /// <exception cref="WebDomException"><c>DataCloneError</c> when <paramref name="data"/> cannot be cloned; <c>SecurityError</c> when the URL does not parse or differs in more than the allowed components.</exception>
+    /// <exception cref="DomException"><c>DataCloneError</c> when <paramref name="data"/> cannot be cloned; <c>SecurityError</c> when the URL does not parse or differs in more than the allowed components.</exception>
     public virtual partial void PushState(object? data, string unused, string? url) => Session.PushOrReplaceState(data, url, replace: false);
 
     /// <summary><c>history.replaceState(data, unused, url)</c>: like <see cref="PushState(object?, string, string?)"/> but replaces the active entry.</summary>

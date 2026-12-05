@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using RecursiveAI.OneHtml;
 using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneWebRuntime.Dom;
+using DomException = RecursiveAI.OneWebRuntime.Dom.DomException;
 using Element = RecursiveAI.OneWebRuntime.Dom.Element;
 using Node = RecursiveAI.OneWebRuntime.Dom.Node;
 
@@ -83,7 +84,7 @@ internal static class TableParts
     public static T? As<T>(HTMLElement owner, MutableNode n)
         where T : Element => n.IsNull ? null : owner.Ctx.Wrap(n) as T;
 
-    public static WebDomException IndexSize(string what) => new("The " + what + " index is out of range.", "IndexSizeError");
+    public static DomException IndexSize(string what) => new("The " + what + " index is out of range.", "IndexSizeError");
 
     /// <summary>The shared insertRow/insertCell step: validates the index against the item count, creates the element and places it.</summary>
     public static Element InsertAt(HTMLElement parent, List<MutableNode> items, int index, string local, string what)
@@ -129,14 +130,14 @@ internal static class TableParts
 public partial class HTMLTableElement
 {
     /// <summary>Implements <c>caption</c>: the first <c>caption</c> child. The setter replaces it, as the first child.</summary>
-    public virtual partial HTMLTableCaptionElement? Caption
+    protected virtual partial HTMLTableCaptionElement? CaptionCore
     {
         get => TableParts.As<HTMLTableCaptionElement>(this, TableParts.FirstChildNamed(MNode, "caption"));
         set
         {
             if (value is not null && value is not HTMLTableCaptionElement)
             {
-                throw new WebDomException("The new caption is not a caption element.", "HierarchyRequestError");
+                throw new DomException("The new caption is not a caption element.", "HierarchyRequestError");
             }
             DeleteCaption();
             if (value is not null)
@@ -147,14 +148,14 @@ public partial class HTMLTableElement
     }
 
     /// <summary>Implements <c>tHead</c>: the first <c>thead</c> child. The setter replaces it, placed before the first child that is not a caption or column group.</summary>
-    public virtual partial HTMLTableSectionElement? THead
+    protected virtual partial HTMLTableSectionElement? THeadCore
     {
         get => TableParts.As<HTMLTableSectionElement>(this, TableParts.FirstChildNamed(MNode, "thead"));
         set
         {
             if (value is not null && !(value is HTMLTableSectionElement s && s.LocalName == "thead"))
             {
-                throw new WebDomException("The new header is not a thead element.", "HierarchyRequestError");
+                throw new DomException("The new header is not a thead element.", "HierarchyRequestError");
             }
             DeleteTHead();
             if (value is not null)
@@ -165,14 +166,14 @@ public partial class HTMLTableElement
     }
 
     /// <summary>Implements <c>tFoot</c>: the first <c>tfoot</c> child. The setter replaces it, appended as the last child.</summary>
-    public virtual partial HTMLTableSectionElement? TFoot
+    protected virtual partial HTMLTableSectionElement? TFootCore
     {
         get => TableParts.As<HTMLTableSectionElement>(this, TableParts.FirstChildNamed(MNode, "tfoot"));
         set
         {
             if (value is not null && !(value is HTMLTableSectionElement s && s.LocalName == "tfoot"))
             {
-                throw new WebDomException("The new footer is not a tfoot element.", "HierarchyRequestError");
+                throw new DomException("The new footer is not a tfoot element.", "HierarchyRequestError");
             }
             DeleteTFoot();
             if (value is not null)
@@ -216,7 +217,7 @@ public partial class HTMLTableElement
     }
 
     /// <summary>Implements <c>deleteCaption()</c>.</summary>
-    public virtual partial void DeleteCaption() => Caption?.Remove();
+    protected virtual partial void DeleteCaptionCore() => Caption?.Remove();
 
     /// <summary>Implements <c>createTHead()</c>: the existing head, or a new one before the first child that is not a caption or column group.</summary>
     public virtual partial HTMLTableSectionElement CreateTHead()
@@ -231,7 +232,7 @@ public partial class HTMLTableElement
     }
 
     /// <summary>Implements <c>deleteTHead()</c>.</summary>
-    public virtual partial void DeleteTHead() => THead?.Remove();
+    protected virtual partial void DeleteTHeadCore() => THead?.Remove();
 
     /// <summary>Implements <c>createTFoot()</c>: the existing footer, or a new one as the last child.</summary>
     public virtual partial HTMLTableSectionElement CreateTFoot()
@@ -246,7 +247,7 @@ public partial class HTMLTableElement
     }
 
     /// <summary>Implements <c>deleteTFoot()</c>.</summary>
-    public virtual partial void DeleteTFoot() => TFoot?.Remove();
+    protected virtual partial void DeleteTFootCore() => TFoot?.Remove();
 
     /// <summary>Implements <c>createTBody()</c>: a new body right after the last <c>tbody</c> child, or at the end.</summary>
     public virtual partial HTMLTableSectionElement CreateTBody()
@@ -301,7 +302,7 @@ public partial class HTMLTableElement
     }
 
     /// <summary>Implements <c>deleteRow(index)</c>: <c>-1</c> removes the last row.</summary>
-    public virtual partial void DeleteRow(int index) => TableParts.DeleteAt(this, TableParts.ToList(TableParts.RowsOf(MNode)), index, "row");
+    protected virtual partial void DeleteRowCore(int index) => TableParts.DeleteAt(this, TableParts.ToList(TableParts.RowsOf(MNode)), index, "row");
 }
 
 /// <summary>The <c>thead</c>, <c>tbody</c> and <c>tfoot</c> elements (HTML §4.9.6 to §4.9.8).</summary>
@@ -317,7 +318,7 @@ public partial class HTMLTableSectionElement
         (HTMLTableRowElement)TableParts.InsertAt(this, TableParts.ToList(TableParts.ChildrenNamed(MNode, "tr")), index, "tr", "row");
 
     /// <summary>Implements <c>deleteRow(index)</c>.</summary>
-    public virtual partial void DeleteRow(int index) => TableParts.DeleteAt(this, TableParts.ToList(TableParts.ChildrenNamed(MNode, "tr")), index, "row");
+    protected virtual partial void DeleteRowCore(int index) => TableParts.DeleteAt(this, TableParts.ToList(TableParts.ChildrenNamed(MNode, "tr")), index, "row");
 }
 
 /// <summary>The <c>tr</c> element (HTML §4.9.8).</summary>
@@ -401,7 +402,7 @@ public partial class HTMLTableRowElement
     public virtual partial HTMLTableCellElement InsertCell(int index) => (HTMLTableCellElement)TableParts.InsertAt(this, CellNodes(), index, "td", "cell");
 
     /// <summary>Implements <c>deleteCell(index)</c>.</summary>
-    public virtual partial void DeleteCell(int index) => TableParts.DeleteAt(this, CellNodes(), index, "cell");
+    protected virtual partial void DeleteCellCore(int index) => TableParts.DeleteAt(this, CellNodes(), index, "cell");
 }
 
 /// <summary>The <c>td</c> and <c>th</c> elements (HTML §4.9.9 and §4.9.10).</summary>

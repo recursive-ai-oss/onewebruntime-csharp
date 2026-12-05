@@ -31,4 +31,9 @@ public partial class HashChangeEvent : global::RecursiveAI.OneWebRuntime.Dom.Eve
     }
 
     private partial void Construct(string type, HashChangeEventInit? eventInitDict);
+
+    /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
+    public HashChangeEvent(string type) : this(type, default(HashChangeEventInit?))
+    {
+    }
 }

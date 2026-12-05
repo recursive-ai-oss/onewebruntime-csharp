@@ -63,7 +63,7 @@ public partial class MessagePort
     /// <summary><c>postMessage(message, transfer)</c> (§9.5.5 "message port post message steps"): clones <paramref name="message"/> and queues it on the entangled port.</summary>
     /// <param name="message">The value to clone.</param>
     /// <param name="transfer">Objects to move instead of copy: ports and byte arrays.</param>
-    /// <exception cref="WebDomException"><c>DataCloneError</c> when the value cannot be cloned, the list holds a non-transferable object or this port, or a port twice.</exception>
+    /// <exception cref="DomException"><c>DataCloneError</c> when the value cannot be cloned, the list holds a non-transferable object or this port, or a port twice.</exception>
     public virtual partial void PostMessage(object? message, IReadOnlyList<object> transfer)
     {
         ArgumentNullException.ThrowIfNull(transfer);

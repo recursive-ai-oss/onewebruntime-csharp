@@ -44,6 +44,9 @@ public partial class XMLHttpRequest : XMLHttpRequestEventTarget
     /// <summary>The IDL attribute <c>readyState</c> (read-only).</summary>
     public virtual partial ushort ReadyState { get; }
 
+    /// <summary>The IDL attribute <c>timeout</c>.</summary>
+    public virtual partial uint Timeout { get; set; }
+
     /// <summary>The IDL attribute <c>withCredentials</c>.</summary>
     public virtual partial bool WithCredentials { get; set; }
 
@@ -84,7 +87,7 @@ public partial class XMLHttpRequest : XMLHttpRequestEventTarget
     public virtual partial void Send(object? body);
 
     /// <summary>The IDL operation <c>abort</c>.</summary>
-    public virtual partial void Abort_();
+    public virtual partial void Abort();
 
     /// <summary>The IDL operation <c>getResponseHeader</c>.</summary>
     public virtual partial string? GetResponseHeader(string name);
@@ -103,4 +106,12 @@ public partial class XMLHttpRequest : XMLHttpRequestEventTarget
 
     /// <summary>Overload of <c>send</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void Send() => Send(null);
+
+    /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
+    public XMLHttpRequest() : this(default(RecursiveAI.OneWebRuntime.InheritanceToken))
+    {
+        Construct();
+    }
+
+    private partial void Construct();
 }

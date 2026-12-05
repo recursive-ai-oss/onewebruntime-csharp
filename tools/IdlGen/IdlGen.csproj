@@ -4,6 +4,8 @@
     <RootNamespace>RecursiveAI.OneWebRuntime.IdlGen</RootNamespace>
     <AssemblyName>IdlGen</AssemblyName>
     <IsAotCompatible>true</IsAotCompatible>
+    <!-- CA1834: the generator assembles text from many small pieces; single-character strings are clearer there. -->
+    <NoWarn>$(NoWarn);CA1834</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="IdlGen.Tests" />

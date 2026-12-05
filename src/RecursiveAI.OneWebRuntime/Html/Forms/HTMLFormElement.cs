@@ -7,6 +7,7 @@ using Document = RecursiveAI.OneWebRuntime.Dom.Document;
 using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneWebRuntime.Dom;
 using RecursiveAI.OneWebRuntime.Host;
+using DomException = RecursiveAI.OneWebRuntime.Dom.DomException;
 
 namespace RecursiveAI.OneWebRuntime.Html;
 
@@ -36,7 +37,7 @@ public partial class HTMLFormElement
     }
 
     /// <summary>Implements <c>action</c>: the resolved <c>action</c>, the document URL when absent or empty.</summary>
-    public virtual partial string Action
+    protected virtual partial string ActionCore
     {
         get
         {
@@ -47,14 +48,14 @@ public partial class HTMLFormElement
     }
 
     /// <summary>Implements <c>autocomplete</c>: <c>on</c> or <c>off</c>.</summary>
-    public virtual partial string Autocomplete
+    protected virtual partial string AutocompleteCore
     {
         get => Reflect.AsciiEqualsIgnoreCase(GetAttribute("autocomplete") ?? string.Empty, "off") ? "off" : "on";
         set => SetAttribute("autocomplete", value);
     }
 
     /// <summary>Implements <c>encoding</c>: the alias of <c>enctype</c>.</summary>
-    public virtual partial string Encoding
+    protected virtual partial string EncodingCore
     {
         get => Enctype;
         set => Enctype = value;
@@ -160,8 +161,7 @@ public partial class HTMLFormElement
     // ---- submission (HTML §4.10.21.3 "form submission algorithm") ----
 
     /// <summary>Implements <c>submit()</c>: submits without validation and without a <c>submit</c> event; the <c>formdata</c> event still fires.</summary>
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "The name comes from the IDL naming rules: the plain name collides with an inherited member or event.")]
-    public virtual partial void Submit_()
+    public virtual partial void Submit()
     {
         if (!IsConnected)
         {
@@ -172,7 +172,7 @@ public partial class HTMLFormElement
 
     /// <summary>Implements <c>requestSubmit(submitter)</c>: validates (unless <c>novalidate</c>), fires <c>submit</c> and submits unless it is canceled.</summary>
     /// <exception cref="ArgumentException">The submitter is not a submit button (a script <c>TypeError</c>).</exception>
-    /// <exception cref="WebDomException"><c>NotFoundError</c> when the submitter's form owner is another form.</exception>
+    /// <exception cref="DomException"><c>NotFoundError</c> when the submitter's form owner is another form.</exception>
     public virtual partial void RequestSubmit(HTMLElement? submitter)
     {
         if (submitter is not null)
@@ -183,7 +183,7 @@ public partial class HTMLFormElement
             }
             if (!ReferenceEquals(Forms.FormOwner(submitter), this))
             {
-                throw new WebDomException("The specified element is not owned by this form element.", "NotFoundError");
+                throw new DomException("The specified element is not owned by this form element.", "NotFoundError");
             }
         }
         if (!IsConnected)
@@ -293,7 +293,7 @@ public partial class HTMLFormElement
                     HTMLInputElement i => i.Value,
                     _ => null,
                 };
-                d.Close_(result);
+                d.Close(result);
                 return;
             }
         }
@@ -388,8 +388,7 @@ public partial class HTMLFormElement
     // ---- reset (HTML §4.10.21.? ) ----
 
     /// <summary>Implements <c>reset()</c>: fires a cancelable <c>reset</c> event, then resets the controls unless it was canceled.</summary>
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "The name comes from the IDL naming rules: the plain name collides with an inherited member or event.")]
-    public virtual partial void Reset_()
+    protected virtual partial void ResetCore()
     {
         if (!IsConnected)
         {

@@ -1,0 +1,178 @@
+using System;
+using RecursiveAI.OneEcma;
+using RecursiveAI.OneWebRuntime.Hosting;
+
+namespace RecursiveAI.OneWebRuntime.Bindings;
+
+/// <summary>
+/// Defines the members of a generated interface on the engine's platform-object layer with the error handling every member shares:
+/// exceptions from behaviour map to the errors script sees (<see cref="ErrorMap"/>), <c>[CEReactions]</c> members run inside the custom element
+/// reactions seam, and promise-returning operations reject instead of throwing.
+/// </summary>
+internal static class Binder
+{
+    public static JsObject Operation(WebRealm realm, JsInterface iface, string name, int length, JsPlatformOperation body, JsExtendedAttributes flags = JsExtendedAttributes.None, bool reactions = false, bool promise = false) =>
+        iface.Operation(
+            name,
+            length,
+            (self, args) =>
+            {
+                using var scope = new CallScope(realm, reactions);
+                try
+                {
+                    return body(self, args);
+                }
+                catch (Exception e) when (e is not JsException)
+                {
+                    if (promise)
+                    {
+                        return Out.RejectedPromise(realm, e);
+                    }
+                    throw ErrorMap.Map(realm, e) ?? Rethrow(e);
+                }
+            },
+            flags);
+
+    public static void Attribute(WebRealm realm, JsInterface iface, string name, JsPlatformGetter getter, JsPlatformSetter? setter, JsExtendedAttributes flags = JsExtendedAttributes.None, bool reactions = false, bool promise = false) =>
+        iface.Attribute(
+            name,
+            self =>
+            {
+                using var scope = new CallScope(realm, false);
+                try
+                {
+                    return getter(self);
+                }
+                catch (Exception e) when (e is not JsException)
+                {
+                    if (promise)
+                    {
+                        return Out.RejectedPromise(realm, e);
+                    }
+                    throw ErrorMap.Map(realm, e) ?? Rethrow(e);
+                }
+            },
+            setter is null ? null : (self, value) =>
+            {
+                using var scope = new CallScope(realm, reactions);
+                try
+                {
+                    setter(self, value);
+                }
+                catch (Exception e) when (e is not JsException)
+                {
+                    throw ErrorMap.Map(realm, e) ?? Rethrow(e);
+                }
+            },
+            flags);
+
+    public static JsObject StaticOperation(WebRealm realm, JsInterface iface, string name, int length, HostFunction body, bool reactions = false, bool promise = false) =>
+        iface.StaticOperation(
+            name,
+            length,
+            (self, args) =>
+            {
+                using var scope = new CallScope(realm, reactions);
+                try
+                {
+                    return body(self, args);
+                }
+                catch (Exception e) when (e is not JsException)
+                {
+                    if (promise)
+                    {
+                        return Out.RejectedPromise(realm, e);
+                    }
+                    throw ErrorMap.Map(realm, e) ?? Rethrow(e);
+                }
+            });
+
+    public static JsObject NamespaceOperation(WebRealm realm, JsNamespace ns, string name, int length, HostFunction body, bool promise = false) =>
+        ns.Operation(
+            name,
+            length,
+            (self, args) =>
+            {
+                using var scope = new CallScope(realm, false);
+                try
+                {
+                    return body(self, args);
+                }
+                catch (Exception e) when (e is not JsException)
+                {
+                    if (promise)
+                    {
+                        return Out.RejectedPromise(realm, e);
+                    }
+                    throw ErrorMap.Map(realm, e) ?? Rethrow(e);
+                }
+            });
+
+    // An exception the engine's own mapping handles (it keeps the .NET type and stack): rethrown as it is.
+    private static Exception Rethrow(Exception e)
+    {
+        System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e).Throw();
+        return e;
+    }
+
+    /// <summary>The seams around one member call: the custom element reactions scope and the host's ambient scope.</summary>
+    private readonly struct CallScope : IDisposable
+    {
+        private readonly ICustomElementReactions? _reactions;
+        private readonly IDisposable? _ambient;
+
+        public CallScope(WebRealm realm, bool reactions)
+        {
+            _reactions = reactions ? realm.Reactions : null;
+            _reactions?.Enter();
+            _ambient = realm.EnterCall?.Invoke(realm);
+        }
+
+        public void Dispose()
+        {
+            _ambient?.Dispose();
+            _reactions?.Leave();
+        }
+    }
+
+    /// <summary>Runs a constructor body with the same exception mapping.</summary>
+    public static JsValue Construct(WebRealm realm, Func<JsValue> body)
+    {
+        using var scope = new CallScope(realm, false);
+        try
+        {
+            return body();
+        }
+        catch (Exception e) when (e is not JsException)
+        {
+            throw ErrorMap.Map(realm, e) ?? Rethrow(e);
+        }
+    }
+
+    /// <summary>
+    /// The constructor of an <c>[HTMLConstructor]</c> interface (HTML 3.2.3): throws <c>Illegal constructor</c> when called as the interface itself, else asks
+    /// the realm's seam for the element of <paramref name="newTarget"/>'s definition and returns its wrapper with the prototype of <paramref name="newTarget"/>.
+    /// </summary>
+    public static JsValue HtmlConstructor(WebRealm realm, JsInterface iface, JsObject newTarget)
+    {
+        if (iface.IsActiveFunction(newTarget) || realm.HtmlConstructor is null)
+        {
+            throw JsPlatform.IllegalConstructor(iface.Name, false);
+        }
+        return Construct(realm, () =>
+        {
+            var element = realm.HtmlConstructor(realm, iface, newTarget);
+            if (realm.Js.TryGetWrapper(element, out var existing))
+            {
+                // An element being upgraded keeps its wrapper; it only takes the prototype of new.target.
+                realm.Js.SetPrototypeOf(existing, iface.PrototypeFor(newTarget));
+                return JsValue.FromObject(existing);
+            }
+            return JsValue.FromObject(iface.NewObject(element, newTarget));
+        });
+    }
+
+    /// <summary>The TypeError for a call with too few arguments.</summary>
+    public static JsException TooFew(string member, string signature, int required, int found) =>
+        JsPlatform.ArgumentsRequired(member, signature, required, found);
+}

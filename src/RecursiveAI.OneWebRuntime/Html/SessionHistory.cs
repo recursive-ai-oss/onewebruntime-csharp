@@ -234,7 +234,7 @@ internal sealed class SessionHistory
         {
             _stateValue = entry.State is null ? null : StructuredClone.Deserialize(entry.State, _context.Messaging.CloneHost(null));
         }
-        catch (Exception e) when (e is WebDomException or InvalidOperationException)
+        catch (Exception e) when (e is DomException or InvalidOperationException)
         {
             _stateValue = null;
         }

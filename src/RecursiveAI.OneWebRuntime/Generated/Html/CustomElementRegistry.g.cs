@@ -20,7 +20,21 @@ public partial class CustomElementRegistry : RecursiveAI.OneWebRuntime.PlatformO
     }
 
     /// <summary>The IDL operation <c>define</c>.</summary>
-    public virtual partial void Define(string name, CustomElementConstructor constructor, ElementDefinitionOptions? options);
+    public void Define(string name, CustomElementConstructor constructor, ElementDefinitionOptions? options)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            DefineCore(name, constructor, options);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>Define</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void DefineCore(string name, CustomElementConstructor constructor, ElementDefinitionOptions? options);
 
     /// <summary>The IDL operation <c>get</c>.</summary>
     public virtual partial CustomElementConstructor? Get(string name);
@@ -32,11 +46,39 @@ public partial class CustomElementRegistry : RecursiveAI.OneWebRuntime.PlatformO
     public virtual partial System.Threading.Tasks.Task<CustomElementConstructor> WhenDefined(string name);
 
     /// <summary>The IDL operation <c>upgrade</c>.</summary>
-    public virtual partial void Upgrade(global::RecursiveAI.OneWebRuntime.Dom.Node root);
+    public void Upgrade(global::RecursiveAI.OneWebRuntime.Dom.Node root)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            UpgradeCore(root);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>Upgrade</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void UpgradeCore(global::RecursiveAI.OneWebRuntime.Dom.Node root);
 
     /// <summary>The IDL operation <c>initialize</c>.</summary>
-    public virtual partial void Initialize(global::RecursiveAI.OneWebRuntime.Dom.Node root);
-    public virtual partial void Initialize(global::RecursiveAI.OneWebRuntime.Dom.Node root) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CustomElementRegistry.Initialize");
+    public void Initialize(global::RecursiveAI.OneWebRuntime.Dom.Node root)
+    {
+        var scope = ReactionHost?.EnterReactions();
+        try
+        {
+            InitializeCore(root);
+        }
+        finally
+        {
+            scope?.Dispose();
+        }
+    }
+
+    /// <summary>The behaviour of <c>Initialize</c>, called inside the custom element reactions bracket.</summary>
+    protected virtual partial void InitializeCore(global::RecursiveAI.OneWebRuntime.Dom.Node root);
+    protected virtual partial void InitializeCore(global::RecursiveAI.OneWebRuntime.Dom.Node root) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CustomElementRegistry.Initialize");
 
     /// <summary>Overload of <c>define</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void Define(string name, CustomElementConstructor constructor) => Define(name, constructor, default(ElementDefinitionOptions?));

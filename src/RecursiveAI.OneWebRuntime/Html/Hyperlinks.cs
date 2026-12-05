@@ -138,7 +138,7 @@ internal static class Hyperlink
 public partial class HTMLAnchorElement
 {
     /// <summary>Implements <c>text</c>: the element's text content.</summary>
-    public virtual partial string Text
+    protected virtual partial string TextCore
     {
         get => TextContent ?? string.Empty;
         set => TextContent = value;
@@ -148,34 +148,34 @@ public partial class HTMLAnchorElement
     public virtual partial string Origin => Hyperlink.Origin(this);
 
     /// <summary>Implements <c>protocol</c>.</summary>
-    public virtual partial string Protocol { get => Hyperlink.Protocol(this); set => Hyperlink.SetProtocol(this, value); }
+    protected virtual partial string ProtocolCore { get => Hyperlink.Protocol(this); set => Hyperlink.SetProtocol(this, value); }
 
     /// <summary>Implements <c>username</c>.</summary>
-    public virtual partial string Username { get => Hyperlink.Username(this); set => Hyperlink.SetUsername(this, value); }
+    protected virtual partial string UsernameCore { get => Hyperlink.Username(this); set => Hyperlink.SetUsername(this, value); }
 
     /// <summary>Implements <c>password</c>.</summary>
-    public virtual partial string Password { get => Hyperlink.Password(this); set => Hyperlink.SetPassword(this, value); }
+    protected virtual partial string PasswordCore { get => Hyperlink.Password(this); set => Hyperlink.SetPassword(this, value); }
 
     /// <summary>Implements <c>host</c>.</summary>
-    public virtual partial string Host { get => Hyperlink.Host(this); set => Hyperlink.SetHost(this, value); }
+    protected virtual partial string HostCore { get => Hyperlink.Host(this); set => Hyperlink.SetHost(this, value); }
 
     /// <summary>Implements <c>hostname</c>.</summary>
-    public virtual partial string Hostname { get => Hyperlink.Hostname(this); set => Hyperlink.SetHostname(this, value); }
+    protected virtual partial string HostnameCore { get => Hyperlink.Hostname(this); set => Hyperlink.SetHostname(this, value); }
 
     /// <summary>Implements <c>port</c>.</summary>
-    public virtual partial string Port { get => Hyperlink.Port(this); set => Hyperlink.SetPort(this, value); }
+    protected virtual partial string PortCore { get => Hyperlink.Port(this); set => Hyperlink.SetPort(this, value); }
 
     /// <summary>Implements <c>pathname</c>.</summary>
-    public virtual partial string Pathname { get => Hyperlink.Pathname(this); set => Hyperlink.SetPathname(this, value); }
+    protected virtual partial string PathnameCore { get => Hyperlink.Pathname(this); set => Hyperlink.SetPathname(this, value); }
 
     /// <summary>Implements <c>search</c>.</summary>
-    public virtual partial string Search { get => Hyperlink.Search(this); set => Hyperlink.SetSearch(this, value); }
+    protected virtual partial string SearchCore { get => Hyperlink.Search(this); set => Hyperlink.SetSearch(this, value); }
 
     /// <summary>Implements <c>hash</c>.</summary>
-    public virtual partial string Hash { get => Hyperlink.Hash(this); set => Hyperlink.SetHash(this, value); }
+    protected virtual partial string HashCore { get => Hyperlink.Hash(this); set => Hyperlink.SetHash(this, value); }
 
     /// <summary>Implements <c>href</c>: the resolved URL when it parses, else the attribute as written.</summary>
-    public virtual partial string Href { get => Hyperlink.Href(this); set => SetAttribute("href", value); }
+    protected virtual partial string HrefCore { get => Hyperlink.Href(this); set => SetAttribute("href", value); }
 }
 
 public partial class HTMLAreaElement
@@ -184,32 +184,32 @@ public partial class HTMLAreaElement
     public virtual partial string Origin => Hyperlink.Origin(this);
 
     /// <summary>Implements <c>protocol</c>.</summary>
-    public virtual partial string Protocol { get => Hyperlink.Protocol(this); set => Hyperlink.SetProtocol(this, value); }
+    protected virtual partial string ProtocolCore { get => Hyperlink.Protocol(this); set => Hyperlink.SetProtocol(this, value); }
 
     /// <summary>Implements <c>username</c>.</summary>
-    public virtual partial string Username { get => Hyperlink.Username(this); set => Hyperlink.SetUsername(this, value); }
+    protected virtual partial string UsernameCore { get => Hyperlink.Username(this); set => Hyperlink.SetUsername(this, value); }
 
     /// <summary>Implements <c>password</c>.</summary>
-    public virtual partial string Password { get => Hyperlink.Password(this); set => Hyperlink.SetPassword(this, value); }
+    protected virtual partial string PasswordCore { get => Hyperlink.Password(this); set => Hyperlink.SetPassword(this, value); }
 
     /// <summary>Implements <c>host</c>.</summary>
-    public virtual partial string Host { get => Hyperlink.Host(this); set => Hyperlink.SetHost(this, value); }
+    protected virtual partial string HostCore { get => Hyperlink.Host(this); set => Hyperlink.SetHost(this, value); }
 
     /// <summary>Implements <c>hostname</c>.</summary>
-    public virtual partial string Hostname { get => Hyperlink.Hostname(this); set => Hyperlink.SetHostname(this, value); }
+    protected virtual partial string HostnameCore { get => Hyperlink.Hostname(this); set => Hyperlink.SetHostname(this, value); }
 
     /// <summary>Implements <c>port</c>.</summary>
-    public virtual partial string Port { get => Hyperlink.Port(this); set => Hyperlink.SetPort(this, value); }
+    protected virtual partial string PortCore { get => Hyperlink.Port(this); set => Hyperlink.SetPort(this, value); }
 
     /// <summary>Implements <c>pathname</c>.</summary>
-    public virtual partial string Pathname { get => Hyperlink.Pathname(this); set => Hyperlink.SetPathname(this, value); }
+    protected virtual partial string PathnameCore { get => Hyperlink.Pathname(this); set => Hyperlink.SetPathname(this, value); }
 
     /// <summary>Implements <c>search</c>.</summary>
-    public virtual partial string Search { get => Hyperlink.Search(this); set => Hyperlink.SetSearch(this, value); }
+    protected virtual partial string SearchCore { get => Hyperlink.Search(this); set => Hyperlink.SetSearch(this, value); }
 
     /// <summary>Implements <c>hash</c>.</summary>
-    public virtual partial string Hash { get => Hyperlink.Hash(this); set => Hyperlink.SetHash(this, value); }
+    protected virtual partial string HashCore { get => Hyperlink.Hash(this); set => Hyperlink.SetHash(this, value); }
 
     /// <summary>Implements <c>href</c>.</summary>
-    public virtual partial string Href { get => Hyperlink.Href(this); set => SetAttribute("href", value); }
+    protected virtual partial string HrefCore { get => Hyperlink.Href(this); set => SetAttribute("href", value); }
 }

@@ -38,21 +38,21 @@ public partial class Element
     public virtual partial string TagName => MNode.Namespace == ElementNamespace.Html ? MNode.LocalName.ToUpperInvariantAscii() : MNode.LocalName;
 
     /// <summary>Implements <c>id</c>.</summary>
-    public virtual partial string Id
+    protected virtual partial string IdCore
     {
         get => MNode.GetAttribute("id") ?? string.Empty;
         set => SetAttribute("id", value);
     }
 
     /// <summary>Implements <c>className</c>.</summary>
-    public virtual partial string ClassName
+    protected virtual partial string ClassNameCore
     {
         get => MNode.GetAttribute("class") ?? string.Empty;
         set => SetAttribute("class", value);
     }
 
     /// <summary>Implements <c>slot</c>.</summary>
-    public virtual partial string Slot
+    protected virtual partial string SlotCore
     {
         get => MNode.GetAttribute("slot") ?? string.Empty;
         set => SetAttribute("slot", value);
@@ -128,8 +128,8 @@ public partial class Element
     /// <c>setAttribute(qualifiedName, value)</c>. The generated surface leaves it out until the trusted-types unions are mapped; this member
     /// is the hand-written one.
     /// </summary>
-    /// <exception cref="WebDomException"><c>InvalidCharacterError</c> for a name that is not valid.</exception>
-    public void SetAttribute(string qualifiedName, string value)
+    /// <exception cref="DomException"><c>InvalidCharacterError</c> for a name that is not valid.</exception>
+    protected virtual partial void SetAttributeCore(string qualifiedName, string value)
     {
         ArgumentNullException.ThrowIfNull(qualifiedName);
         ArgumentNullException.ThrowIfNull(value);
@@ -137,7 +137,7 @@ public partial class Element
     }
 
     /// <summary>Implements <c>removeAttribute(qualifiedName)</c>.</summary>
-    public virtual partial void RemoveAttribute(string qualifiedName)
+    protected virtual partial void RemoveAttributeCore(string qualifiedName)
     {
         ArgumentNullException.ThrowIfNull(qualifiedName);
         KeepRemovedValue(qualifiedName);
@@ -145,7 +145,7 @@ public partial class Element
     }
 
     /// <summary>Implements <c>removeAttributeNS(namespace, localName)</c> for the well-known namespaces.</summary>
-    public virtual partial void RemoveAttributeNS(string? @namespace, string localName)
+    protected virtual partial void RemoveAttributeNSCore(string? @namespace, string localName)
     {
         var attr = GetAttributeNodeNS(@namespace, localName);
         if (attr is not null)
@@ -155,7 +155,7 @@ public partial class Element
     }
 
     /// <summary>Implements <c>toggleAttribute(qualifiedName, force)</c>.</summary>
-    public virtual partial bool ToggleAttribute(string qualifiedName, bool? force)
+    protected virtual partial bool ToggleAttributeCore(string qualifiedName, bool? force)
     {
         ArgumentNullException.ThrowIfNull(qualifiedName);
         KeepRemovedValue(qualifiedName);
@@ -226,7 +226,7 @@ public partial class Element
     // ---- insertAdjacent* and HTML parsing (DOM Parsing, HTML §8.5) ----
 
     /// <summary>Implements <c>insertAdjacentElement(where, element)</c>; null when the position is beside a missing parent.</summary>
-    public virtual partial Element? InsertAdjacentElement(string where, Element element)
+    protected virtual partial Element? InsertAdjacentElementCore(string where, Element element)
     {
         ArgumentNullException.ThrowIfNull(where);
         ArgumentNullException.ThrowIfNull(element);
@@ -275,25 +275,25 @@ public partial class Element
         "afterbegin" => InsertPosition.AfterBegin,
         "beforeend" => InsertPosition.BeforeEnd,
         "afterend" => InsertPosition.AfterEnd,
-        _ => throw new WebDomException("'" + position + "' is not one of beforebegin, afterbegin, beforeend, afterend.", "SyntaxError"),
+        _ => throw new DomException("'" + position + "' is not one of beforebegin, afterbegin, beforeend, afterend.", "SyntaxError"),
     };
 
-    /// <summary><c>insertAdjacentHTML(position, text)</c> (DOM Parsing §2.4); hand-written until the generated surface maps trusted types.</summary>
-    /// <exception cref="WebDomException"><c>SyntaxError</c> for an unknown position; <c>NoModificationAllowedError</c> beside a root.</exception>
-    public void InsertAdjacentHTML(string position, string html)
+    /// <summary><c>insertAdjacentHTML(position, text)</c> (DOM Parsing §2.4);.</summary>
+    /// <exception cref="DomException"><c>SyntaxError</c> for an unknown position; <c>NoModificationAllowedError</c> beside a root.</exception>
+    protected virtual partial void InsertAdjacentHTMLCore(string position, string @string)
     {
         ArgumentNullException.ThrowIfNull(position);
-        ArgumentNullException.ThrowIfNull(html);
+        ArgumentNullException.ThrowIfNull(@string);
         var p = PositionOf(position);
         if (p is InsertPosition.BeforeBegin or InsertPosition.AfterEnd && (MNode.Parent.IsNull || MNode.Parent.Kind == NodeKind.Document))
         {
-            throw new WebDomException("The element has no element parent to insert beside.", "NoModificationAllowedError");
+            throw new DomException("The element has no element parent to insert beside.", "NoModificationAllowedError");
         }
-        Run(() => MNode.InsertAdjacentHtml(p, html));
+        Run(() => MNode.InsertAdjacentHtml(p, @string));
     }
 
-    /// <summary><c>innerHTML</c> (HTML §8.5): the serialization of the children (shadow roots are not written). Hand-written until the surface maps trusted types.</summary>
-    public string InnerHTML
+    /// <summary><c>innerHTML</c> (HTML §8.5): the serialization of the children (shadow roots are not written)..</summary>
+    protected virtual partial string InnerHTMLCore
     {
         get => Doc.SerializeChildren(MNode);
         set
@@ -304,7 +304,7 @@ public partial class Element
     }
 
     /// <summary><c>outerHTML</c>.</summary>
-    public string OuterHTML
+    protected virtual partial string OuterHTMLCore
     {
         get => Doc.SerializeNode(MNode);
         set
@@ -317,7 +317,7 @@ public partial class Element
             }
             if (parent.Kind == NodeKind.Document)
             {
-                throw new WebDomException("The element's parent is the document.", "NoModificationAllowedError");
+                throw new DomException("The element's parent is the document.", "NoModificationAllowedError");
             }
             Run(() =>
             {
@@ -353,13 +353,13 @@ public partial class Element
     // ---- ParentNode, ChildNode ----
 
     /// <summary>Implements <c>prepend(...nodes)</c>.</summary>
-    public virtual partial void Prepend(params IReadOnlyList<Union<Node, string>> nodes) => PrependCore(nodes);
+    protected virtual partial void PrependCore(params IReadOnlyList<Union<Node, string>> nodes) => PrependImpl(nodes);
 
     /// <summary>Implements <c>append(...nodes)</c>.</summary>
-    public virtual partial void Append(params IReadOnlyList<Union<Node, string>> nodes) => AppendCore(nodes);
+    protected virtual partial void AppendCore(params IReadOnlyList<Union<Node, string>> nodes) => AppendImpl(nodes);
 
     /// <summary>Implements <c>replaceChildren(...nodes)</c>.</summary>
-    public virtual partial void ReplaceChildren(params IReadOnlyList<Union<Node, string>> nodes) => ReplaceChildrenCore(nodes);
+    protected virtual partial void ReplaceChildrenCore(params IReadOnlyList<Union<Node, string>> nodes) => ReplaceChildrenImpl(nodes);
 
     /// <summary>Implements <c>querySelector(selectors)</c>.</summary>
     public virtual partial Element? QuerySelector(string selectors) => QuerySelectorCore(selectors);
@@ -368,16 +368,16 @@ public partial class Element
     public virtual partial NodeList QuerySelectorAll(string selectors) => QuerySelectorAllCore(selectors);
 
     /// <summary>Implements <c>before(...nodes)</c>.</summary>
-    public virtual partial void Before(params IReadOnlyList<Union<Node, string>> nodes) => BeforeCore(nodes);
+    protected virtual partial void BeforeCore(params IReadOnlyList<Union<Node, string>> nodes) => BeforeImpl(nodes);
 
     /// <summary>Implements <c>after(...nodes)</c>.</summary>
-    public virtual partial void After(params IReadOnlyList<Union<Node, string>> nodes) => AfterCore(nodes);
+    protected virtual partial void AfterCore(params IReadOnlyList<Union<Node, string>> nodes) => AfterImpl(nodes);
 
     /// <summary>Implements <c>replaceWith(...nodes)</c>.</summary>
-    public virtual partial void ReplaceWith(params IReadOnlyList<Union<Node, string>> nodes) => ReplaceWithCore(nodes);
+    protected virtual partial void ReplaceWithCore(params IReadOnlyList<Union<Node, string>> nodes) => ReplaceWithImpl(nodes);
 
     /// <summary>Implements <c>remove()</c>.</summary>
-    public virtual partial void Remove() => RemoveCore();
+    protected virtual partial void RemoveCore() => RemoveImpl();
 
     /// <summary>Implements <c>closest(selectors)</c>.</summary>
     public virtual partial Element? Closest(string selectors) => ClosestCore(selectors);
@@ -405,7 +405,7 @@ public partial class Element
     // ---- Shadow DOM (DOM §4.2.2, §4.9) ----
 
     /// <summary>Implements <c>attachShadow(init)</c>.</summary>
-    /// <exception cref="WebDomException"><c>NotSupportedError</c> when the element cannot host a root or already has one.</exception>
+    /// <exception cref="DomException"><c>NotSupportedError</c> when the element cannot host a root or already has one.</exception>
     public virtual partial ShadowRoot AttachShadow(ShadowRootInit init)
     {
         ArgumentNullException.ThrowIfNull(init);

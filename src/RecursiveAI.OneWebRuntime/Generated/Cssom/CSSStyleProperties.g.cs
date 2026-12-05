@@ -19,5 +19,23 @@ public partial class CSSStyleProperties : CSSStyleDeclaration
     }
 
     /// <summary>The IDL attribute <c>cssFloat</c>.</summary>
-    public virtual partial string CssFloat { get; set; }
+    public string CssFloat
+    {
+        get => CssFloatCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                CssFloatCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>CssFloat</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string CssFloatCore { get; set; }
 }

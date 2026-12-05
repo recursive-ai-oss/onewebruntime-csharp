@@ -5,6 +5,7 @@ using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneWebRuntime.Dom;
 using RecursiveAI.OneWebRuntime.Geometry;
 using RecursiveAI.OneWebRuntime.Host;
+using DomException = RecursiveAI.OneWebRuntime.Dom.DomException;
 
 namespace RecursiveAI.OneWebRuntime.Observers;
 
@@ -33,13 +34,13 @@ internal readonly struct MarginSet
     public static MarginSet Zero { get; } = new([0, 0, 0, 0], [false, false, false, false]);
 
     /// <summary>Parses one to four <c>px</c> or <c>%</c> values with the CSS margin shorthand rules (Intersection Observer §3.2.1 "parse a margin").</summary>
-    /// <exception cref="WebDomException"><c>SyntaxError</c> for anything else.</exception>
+    /// <exception cref="DomException"><c>SyntaxError</c> for anything else.</exception>
     public static MarginSet Parse(string text, string what)
     {
         string[] parts = text.Split([' ', '\t', '\n', '\r', '\f'], StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length is < 1 or > 4)
         {
-            throw new WebDomException(what + " must be specified in pixels or percent.", "SyntaxError");
+            throw new DomException(what + " must be specified in pixels or percent.", "SyntaxError");
         }
         var v = new double[parts.Length];
         var pct = new bool[parts.Length];
@@ -58,11 +59,11 @@ internal readonly struct MarginSet
             }
             else
             {
-                throw new WebDomException(what + " must be specified in pixels or percent.", "SyntaxError");
+                throw new DomException(what + " must be specified in pixels or percent.", "SyntaxError");
             }
             if (!double.TryParse(number, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint | NumberStyles.AllowExponent, CultureInfo.InvariantCulture, out double d) || !double.IsFinite(d))
             {
-                throw new WebDomException(what + " must be specified in pixels or percent.", "SyntaxError");
+                throw new DomException(what + " must be specified in pixels or percent.", "SyntaxError");
             }
             v[i] = d;
             pct[i] = percent;
@@ -143,7 +144,7 @@ public partial class IntersectionObserver
     /// <summary>
     /// Implements the constructor (Intersection Observer §3.2.2): validates the options.
     /// </summary>
-    /// <exception cref="WebDomException"><c>SyntaxError</c> for a <c>rootMargin</c> or <c>scrollMargin</c> that is not one to four pixel or percentage values.</exception>
+    /// <exception cref="DomException"><c>SyntaxError</c> for a <c>rootMargin</c> or <c>scrollMargin</c> that is not one to four pixel or percentage values.</exception>
     /// <exception cref="ArgumentOutOfRangeException">The platform's RangeError: a threshold outside 0 to 1.</exception>
     /// <exception cref="ArgumentException">The platform's TypeError: <c>trackVisibility</c> with a <c>delay</c> under 100.</exception>
     private partial void Construct(IntersectionObserverCallback callback, IntersectionObserverInit? options)

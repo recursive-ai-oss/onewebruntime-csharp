@@ -11,6 +11,7 @@ using RecursiveAI.OneWebRuntime.Html;
 using RecursiveAI.OneWebRuntime.Layout;
 using RecursiveAI.OneWebRuntime.Observers;
 using Xunit;
+using DomException = RecursiveAI.OneWebRuntime.Dom.DomException;
 
 namespace RecursiveAI.OneWebRuntime.Tests;
 
@@ -558,8 +559,8 @@ public sealed class IntersectionObserverTests
         static void Noop(IReadOnlyList<IntersectionObserverEntry> e, IntersectionObserver o)
         {
         }
-        Assert.Throws<WebDomException>(() => new IntersectionObserver(Noop, new IntersectionObserverInit { RootMargin = "10" }));
-        Assert.Throws<WebDomException>(() => new IntersectionObserver(Noop, new IntersectionObserverInit { RootMargin = "1px 2px 3px 4px 5px" }));
+        Assert.Throws<DomException>(() => new IntersectionObserver(Noop, new IntersectionObserverInit { RootMargin = "10" }));
+        Assert.Throws<DomException>(() => new IntersectionObserver(Noop, new IntersectionObserverInit { RootMargin = "1px 2px 3px 4px 5px" }));
         Assert.Throws<ArgumentOutOfRangeException>(() => new IntersectionObserver(Noop, new IntersectionObserverInit { Threshold = new Union<double, IReadOnlyList<double>>(1.5) }));
         Assert.Throws<ArgumentException>(() => new IntersectionObserver(Noop, new IntersectionObserverInit { TrackVisibility = true }));
         var io = new IntersectionObserver(Noop, new IntersectionObserverInit { RootMargin = "5px 10%", Threshold = new Union<double, IReadOnlyList<double>>(new List<double> { 1, 0 }) });

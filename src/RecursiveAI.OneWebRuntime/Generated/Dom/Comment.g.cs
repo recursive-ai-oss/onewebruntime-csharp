@@ -30,4 +30,9 @@ public partial class Comment : CharacterData
     {
         throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Comment constructor");
     }
+
+    /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
+    public Comment() : this("")
+    {
+    }
 }

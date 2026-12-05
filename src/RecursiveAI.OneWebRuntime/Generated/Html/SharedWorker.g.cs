@@ -28,4 +28,21 @@ public partial class SharedWorker : global::RecursiveAI.OneWebRuntime.Dom.EventT
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "error", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "error", value);
     }
+
+    /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
+    public SharedWorker(string scriptURL, RecursiveAI.OneWebRuntime.Union<string, SharedWorkerOptions>? options) : this()
+    {
+        Construct(scriptURL, options);
+    }
+
+    private partial void Construct(string scriptURL, RecursiveAI.OneWebRuntime.Union<string, SharedWorkerOptions>? options);
+    private partial void Construct(string scriptURL, RecursiveAI.OneWebRuntime.Union<string, SharedWorkerOptions>? options)
+    {
+        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SharedWorker constructor");
+    }
+
+    /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
+    public SharedWorker(string scriptURL) : this(scriptURL, default(RecursiveAI.OneWebRuntime.Union<string, SharedWorkerOptions>?))
+    {
+    }
 }

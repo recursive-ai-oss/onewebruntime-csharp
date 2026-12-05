@@ -107,7 +107,7 @@ internal static class IdbValueModels
 internal static class IdbErrors
 {
     /// <summary>The exception a public member throws for an engine error.</summary>
-    public static Exception ToException(DomError e) => new WebDomException(e.Message, e.Name, e);
+    public static Exception ToException(DomError e) => new DomException(e.Message, e.Name, e);
 
     /// <summary>The <c>DOMException</c> object for an <c>error</c> property.</summary>
     public static DOMException? ToObject(DomError? e) => e is null ? null : new IdbDomException(e.Name, e.Message);
@@ -131,6 +131,6 @@ internal static class IdbErrors
 
         public override string Message => _message;
 
-        public override ushort Code => (ushort)WebDomException.CodeOf(_name);
+        public override ushort Code => (ushort)DomException.CodeOf(_name);
     }
 }

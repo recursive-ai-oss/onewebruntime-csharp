@@ -125,7 +125,7 @@ public partial class Document
     public virtual partial string LastModified => "01/01/1970 00:00:00";
 
     /// <summary>Implements <c>designMode</c> (HTML §6.8.? "making entire documents editable"): <c>on</c> or <c>off</c>.</summary>
-    public virtual partial string DesignMode
+    protected virtual partial string DesignModeCore
     {
         get => _designMode;
         set
@@ -143,7 +143,7 @@ public partial class Document
     }
 
     /// <summary>Implements <c>dir</c>: the <c>dir</c> attribute of the root element, limited to <c>ltr</c> and <c>rtl</c>.</summary>
-    public virtual partial string Dir
+    protected virtual partial string DirCore
     {
         get
         {

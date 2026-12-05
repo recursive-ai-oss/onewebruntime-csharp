@@ -26,6 +26,12 @@ public readonly struct Union<T1, T2> : IEquatable<Union<T1, T2>>
         _value = value;
     }
 
+    /// <summary>Converts a <typeparamref name="T1"/> into the union, so a member value can be passed where the union is expected.</summary>
+    public static implicit operator Union<T1, T2>(T1 value) => new(value);
+
+    /// <summary>Converts a <typeparamref name="T2"/> into the union, so a member value can be passed where the union is expected.</summary>
+    public static implicit operator Union<T1, T2>(T2 value) => new(value);
+
     /// <summary>The one-based position of the member type that holds the value, or 0 for a default union.</summary>
     public int Index => _index;
 
@@ -92,6 +98,15 @@ public readonly struct Union<T1, T2, T3> : IEquatable<Union<T1, T2, T3>>
         _index = 3;
         _value = value;
     }
+
+    /// <summary>Converts a <typeparamref name="T1"/> into the union, so a member value can be passed where the union is expected.</summary>
+    public static implicit operator Union<T1, T2, T3>(T1 value) => new(value);
+
+    /// <summary>Converts a <typeparamref name="T2"/> into the union, so a member value can be passed where the union is expected.</summary>
+    public static implicit operator Union<T1, T2, T3>(T2 value) => new(value);
+
+    /// <summary>Converts a <typeparamref name="T3"/> into the union, so a member value can be passed where the union is expected.</summary>
+    public static implicit operator Union<T1, T2, T3>(T3 value) => new(value);
 
     /// <summary>The one-based position of the member type that holds the value, or 0 for a default union.</summary>
     public int Index => _index;
@@ -173,6 +188,18 @@ public readonly struct Union<T1, T2, T3, T4> : IEquatable<Union<T1, T2, T3, T4>>
         _index = 4;
         _value = value;
     }
+
+    /// <summary>Converts a <typeparamref name="T1"/> into the union, so a member value can be passed where the union is expected.</summary>
+    public static implicit operator Union<T1, T2, T3, T4>(T1 value) => new(value);
+
+    /// <summary>Converts a <typeparamref name="T2"/> into the union, so a member value can be passed where the union is expected.</summary>
+    public static implicit operator Union<T1, T2, T3, T4>(T2 value) => new(value);
+
+    /// <summary>Converts a <typeparamref name="T3"/> into the union, so a member value can be passed where the union is expected.</summary>
+    public static implicit operator Union<T1, T2, T3, T4>(T3 value) => new(value);
+
+    /// <summary>Converts a <typeparamref name="T4"/> into the union, so a member value can be passed where the union is expected.</summary>
+    public static implicit operator Union<T1, T2, T3, T4>(T4 value) => new(value);
 
     /// <summary>The one-based position of the member type that holds the value, or 0 for a default union.</summary>
     public int Index => _index;
@@ -268,6 +295,21 @@ public readonly struct Union<T1, T2, T3, T4, T5> : IEquatable<Union<T1, T2, T3, 
         _index = 5;
         _value = value;
     }
+
+    /// <summary>Converts a <typeparamref name="T1"/> into the union, so a member value can be passed where the union is expected.</summary>
+    public static implicit operator Union<T1, T2, T3, T4, T5>(T1 value) => new(value);
+
+    /// <summary>Converts a <typeparamref name="T2"/> into the union, so a member value can be passed where the union is expected.</summary>
+    public static implicit operator Union<T1, T2, T3, T4, T5>(T2 value) => new(value);
+
+    /// <summary>Converts a <typeparamref name="T3"/> into the union, so a member value can be passed where the union is expected.</summary>
+    public static implicit operator Union<T1, T2, T3, T4, T5>(T3 value) => new(value);
+
+    /// <summary>Converts a <typeparamref name="T4"/> into the union, so a member value can be passed where the union is expected.</summary>
+    public static implicit operator Union<T1, T2, T3, T4, T5>(T4 value) => new(value);
+
+    /// <summary>Converts a <typeparamref name="T5"/> into the union, so a member value can be passed where the union is expected.</summary>
+    public static implicit operator Union<T1, T2, T3, T4, T5>(T5 value) => new(value);
 
     /// <summary>The one-based position of the member type that holds the value, or 0 for a default union.</summary>
     public int Index => _index;
@@ -377,6 +419,24 @@ public readonly struct Union<T1, T2, T3, T4, T5, T6> : IEquatable<Union<T1, T2, 
         _index = 6;
         _value = value;
     }
+
+    /// <summary>Converts a <typeparamref name="T1"/> into the union, so a member value can be passed where the union is expected.</summary>
+    public static implicit operator Union<T1, T2, T3, T4, T5, T6>(T1 value) => new(value);
+
+    /// <summary>Converts a <typeparamref name="T2"/> into the union, so a member value can be passed where the union is expected.</summary>
+    public static implicit operator Union<T1, T2, T3, T4, T5, T6>(T2 value) => new(value);
+
+    /// <summary>Converts a <typeparamref name="T3"/> into the union, so a member value can be passed where the union is expected.</summary>
+    public static implicit operator Union<T1, T2, T3, T4, T5, T6>(T3 value) => new(value);
+
+    /// <summary>Converts a <typeparamref name="T4"/> into the union, so a member value can be passed where the union is expected.</summary>
+    public static implicit operator Union<T1, T2, T3, T4, T5, T6>(T4 value) => new(value);
+
+    /// <summary>Converts a <typeparamref name="T5"/> into the union, so a member value can be passed where the union is expected.</summary>
+    public static implicit operator Union<T1, T2, T3, T4, T5, T6>(T5 value) => new(value);
+
+    /// <summary>Converts a <typeparamref name="T6"/> into the union, so a member value can be passed where the union is expected.</summary>
+    public static implicit operator Union<T1, T2, T3, T4, T5, T6>(T6 value) => new(value);
 
     /// <summary>The one-based position of the member type that holds the value, or 0 for a default union.</summary>
     public int Index => _index;
@@ -500,6 +560,27 @@ public readonly struct Union<T1, T2, T3, T4, T5, T6, T7> : IEquatable<Union<T1, 
         _index = 7;
         _value = value;
     }
+
+    /// <summary>Converts a <typeparamref name="T1"/> into the union, so a member value can be passed where the union is expected.</summary>
+    public static implicit operator Union<T1, T2, T3, T4, T5, T6, T7>(T1 value) => new(value);
+
+    /// <summary>Converts a <typeparamref name="T2"/> into the union, so a member value can be passed where the union is expected.</summary>
+    public static implicit operator Union<T1, T2, T3, T4, T5, T6, T7>(T2 value) => new(value);
+
+    /// <summary>Converts a <typeparamref name="T3"/> into the union, so a member value can be passed where the union is expected.</summary>
+    public static implicit operator Union<T1, T2, T3, T4, T5, T6, T7>(T3 value) => new(value);
+
+    /// <summary>Converts a <typeparamref name="T4"/> into the union, so a member value can be passed where the union is expected.</summary>
+    public static implicit operator Union<T1, T2, T3, T4, T5, T6, T7>(T4 value) => new(value);
+
+    /// <summary>Converts a <typeparamref name="T5"/> into the union, so a member value can be passed where the union is expected.</summary>
+    public static implicit operator Union<T1, T2, T3, T4, T5, T6, T7>(T5 value) => new(value);
+
+    /// <summary>Converts a <typeparamref name="T6"/> into the union, so a member value can be passed where the union is expected.</summary>
+    public static implicit operator Union<T1, T2, T3, T4, T5, T6, T7>(T6 value) => new(value);
+
+    /// <summary>Converts a <typeparamref name="T7"/> into the union, so a member value can be passed where the union is expected.</summary>
+    public static implicit operator Union<T1, T2, T3, T4, T5, T6, T7>(T7 value) => new(value);
 
     /// <summary>The one-based position of the member type that holds the value, or 0 for a default union.</summary>
     public int Index => _index;
@@ -637,6 +718,30 @@ public readonly struct Union<T1, T2, T3, T4, T5, T6, T7, T8> : IEquatable<Union<
         _index = 8;
         _value = value;
     }
+
+    /// <summary>Converts a <typeparamref name="T1"/> into the union, so a member value can be passed where the union is expected.</summary>
+    public static implicit operator Union<T1, T2, T3, T4, T5, T6, T7, T8>(T1 value) => new(value);
+
+    /// <summary>Converts a <typeparamref name="T2"/> into the union, so a member value can be passed where the union is expected.</summary>
+    public static implicit operator Union<T1, T2, T3, T4, T5, T6, T7, T8>(T2 value) => new(value);
+
+    /// <summary>Converts a <typeparamref name="T3"/> into the union, so a member value can be passed where the union is expected.</summary>
+    public static implicit operator Union<T1, T2, T3, T4, T5, T6, T7, T8>(T3 value) => new(value);
+
+    /// <summary>Converts a <typeparamref name="T4"/> into the union, so a member value can be passed where the union is expected.</summary>
+    public static implicit operator Union<T1, T2, T3, T4, T5, T6, T7, T8>(T4 value) => new(value);
+
+    /// <summary>Converts a <typeparamref name="T5"/> into the union, so a member value can be passed where the union is expected.</summary>
+    public static implicit operator Union<T1, T2, T3, T4, T5, T6, T7, T8>(T5 value) => new(value);
+
+    /// <summary>Converts a <typeparamref name="T6"/> into the union, so a member value can be passed where the union is expected.</summary>
+    public static implicit operator Union<T1, T2, T3, T4, T5, T6, T7, T8>(T6 value) => new(value);
+
+    /// <summary>Converts a <typeparamref name="T7"/> into the union, so a member value can be passed where the union is expected.</summary>
+    public static implicit operator Union<T1, T2, T3, T4, T5, T6, T7, T8>(T7 value) => new(value);
+
+    /// <summary>Converts a <typeparamref name="T8"/> into the union, so a member value can be passed where the union is expected.</summary>
+    public static implicit operator Union<T1, T2, T3, T4, T5, T6, T7, T8>(T8 value) => new(value);
 
     /// <summary>The one-based position of the member type that holds the value, or 0 for a default union.</summary>
     public int Index => _index;
