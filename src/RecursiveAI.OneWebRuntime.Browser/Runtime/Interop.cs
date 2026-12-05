@@ -98,4 +98,26 @@ internal static partial class Interop
 
     [JSImport("arrayOf", Module)]
     internal static partial JSObject ArrayOf([JSMarshalAs<JSType.Array<JSType.Any>>] object?[] items);
+
+    [JSImport("constructWith", Module)]
+    internal static partial JSObject ConstructWith(JSObject constructor, [JSMarshalAs<JSType.Array<JSType.Any>>] object?[] args);
+
+    [JSImport("isArray", Module)]
+    internal static partial bool IsArray(JSObject value);
+
+    [JSImport("toAnyArray", Module)]
+    [return: JSMarshalAs<JSType.Array<JSType.Any>>]
+    internal static partial object?[] ToAnyArray(JSObject value);
+
+    [JSImport("keys", Module)]
+    [return: JSMarshalAs<JSType.Array<JSType.String>>]
+    internal static partial string[] Keys(JSObject value);
+
+    [JSImport("callAsync", Module)]
+    [return: JSMarshalAs<JSType.Promise<JSType.Any>>]
+    internal static partial Task<object?> CallAsync(JSObject function, [JSMarshalAs<JSType.Array<JSType.Any>>] object?[] args);
+
+    [JSImport("asTask", Module)]
+    [return: JSMarshalAs<JSType.Promise<JSType.Any>>]
+    internal static partial Task<object?> AsTask(JSObject promise);
 }

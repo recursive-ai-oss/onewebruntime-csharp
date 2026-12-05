@@ -1,0 +1,134 @@
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices.JavaScript;
+using System.Threading.Tasks;
+using JsComponents.OwrCards;
+using JsComponents.TabContainer;
+using RecursiveAI.OneWebRuntime.Dom;
+using RecursiveAI.OneWebRuntime.Fetch;
+using RecursiveAI.OneWebRuntime.Html;
+using RecursiveAI.OneWebRuntime.PlatformTests;
+
+namespace RecursiveAI.OneWebRuntime.BrowserTests;
+
+/// <summary>What only makes sense in a page: the event loop, scripts and modules, custom elements from script, and the typed proxies over them.</summary>
+internal static class BrowserOnlyTests
+{
+    public static IReadOnlyList<PlatformTest> All { get; } =
+    [
+        new("loop.microtask_before_timeout", false, MicrotaskBeforeTimeout),
+        new("loop.task_continuations_interleave", false, ContinuationsInterleave),
+        new("promise.fetch_to_task", false, FetchToTask),
+        new("events.token_to_abort_signal", false, TokenToAbortSignal),
+        new("scripts.classic_and_module", false, ClassicAndModule),
+        new("scripts.import_map_added_later", false, ImportMapAddedLater),
+        new("custom_elements.defined_from_script", false, DefinedFromScript),
+        new("proxies.lit_counter_card", false, LitCounterCard),
+        new("proxies.tab_container", false, TabContainer),
+    ];
+
+    private static Window Win => BrowserWeb.Window;
+
+    private static async Task MicrotaskBeforeTimeout(IPlatformFixture f)
+    {
+        var order = new List<string>();
+        var done = new TaskCompletionSource();
+        Win.SetTimeout(new Function(_ => { order.Add("timeout"); done.SetResult(); return null; }), 0);
+        Win.QueueMicrotask(() => order.Add("microtask"));
+        order.Add("sync");
+        await done.Task;
+        Check.Equal(["sync", "microtask", "timeout"], order, "HTML 8.1.7: the microtask checkpoint runs before the next task");
+    }
+
+    private static async Task ContinuationsInterleave(IPlatformFixture f)
+    {
+        bool microtaskRan = false;
+        Win.QueueMicrotask(() => microtaskRan = true);
+        await Task.Delay(5);
+        Check.True(microtaskRan, "a C# continuation after a delay runs after the page's microtasks");
+        var tcs = new TaskCompletionSource<string>();
+        Win.SetTimeout(new Function(_ => { tcs.SetResult("from the page"); return null; }), 1);
+        Check.Equal("from the page", await tcs.Task, "a task completed by a page timer resumes the C# caller");
+    }
+
+    private static Task TokenToAbortSignal(IPlatformFixture f)
+    {
+        using var source = new System.Threading.CancellationTokenSource();
+        AbortSignal signal = source.Token.ToAbortSignal();
+        Check.True(!signal.Aborted, "the signal is live before cancellation");
+        source.Cancel();
+        Check.True(signal.Aborted, "cancelling the token aborts the signal");
+        return Task.CompletedTask;
+    }
+
+    private static async Task FetchToTask(IPlatformFixture f)
+    {
+        Response response = await Win.Fetch("data:text/plain;charset=utf-8,hello");
+        Check.Equal(200, (int)response.Status, "fetch of a data: URL");
+        Check.Equal("hello", await response.Text(), "Response.text() is a Task<string>");
+    }
+
+    private static async Task ClassicAndModule(IPlatformFixture f)
+    {
+        await BrowserWeb.RunScriptAsync("window.__owrClassic = 40 + 2;");
+        JSObject window = BrowserWeb.ToJSObject(Win);
+        Check.Equal(42, window.GetPropertyAsInt32("__owrClassic"), "a classic script ran");
+        await BrowserWeb.RunScriptAsync("const m = await import('data:text/javascript,export const v = 7;'); window.__owrModule = m.v;", isModule: true);
+        await BrowserWeb.SettleAsync();
+        Check.Equal(7, window.GetPropertyAsInt32("__owrModule"), "a module script with dynamic import() ran");
+    }
+
+    private static async Task ImportMapAddedLater(IPlatformFixture f)
+    {
+        BrowserWeb.AddImportMap("{\"imports\":{\"owr-late\":\"data:text/javascript,export const w = 9;\"}}");
+        JSObject ns = await BrowserWeb.ImportModuleAsync("owr-late");
+        Check.Equal(9, ns.GetPropertyAsInt32("w"), "a bare specifier resolves through an import map added after startup");
+    }
+
+    private static async Task DefinedFromScript(IPlatformFixture f)
+    {
+        await BrowserWeb.RunScriptAsync("customElements.define('x-greet', class extends HTMLElement { connectedCallback() { this.textContent = 'hi ' + (this.getAttribute('name') ?? ''); } });");
+        Document doc = f.Document;
+        Element greet = doc.CreateElement("x-greet");
+        greet.SetAttribute("name", "c#");
+        doc.GetElementById("root")!.AppendChild(greet);
+        Check.Equal("hi c#", greet.TextContent!, "the element's own class from script ran its connectedCallback");
+        Check.True(greet is HTMLElement, "an element of a script-defined class is an HTMLElement in C#");
+        Check.Same(greet, doc.QuerySelector("x-greet"), "the same C# object comes back from a query");
+    }
+
+    private static async Task LitCounterCard(IPlatformFixture f)
+    {
+        await BrowserWeb.ImportModuleAsync("/app/counter-card.js");
+        Document doc = f.Document;
+        var card = (OwrCounterCard)doc.CreateElement(OwrCounterCard.Tag);
+        card.Heading = "Hello";
+        card.Count = 2;
+        doc.GetElementById("root")!.AppendChild(card);
+        await card.UpdateComplete;
+        Check.Equal("2", card.ShadowRoot!.QuerySelector(".value")!.TextContent!, "the shadow DOM shows the count the proxy set");
+        double current = -1;
+        card.CountChange += (_, e) => current = e.Detail.Current;
+        Check.Equal(3.0, card.Increment(), "a typed method call returns its result");
+        Check.Equal(3.0, current, "a typed event carries its typed detail");
+        await card.UpdateComplete;
+        Check.Equal("3", card.ShadowRoot!.QuerySelector(".value")!.TextContent!, "the component re-rendered");
+        Check.Same(card, doc.QuerySelector(OwrCounterCard.Tag), "the typed proxy is the platform element");
+    }
+
+    private static async Task TabContainer(IPlatformFixture f)
+    {
+        await BrowserWeb.ImportModuleAsync("@github/tab-container-element");
+        Document doc = f.Document;
+        doc.GetElementById("root")!.InnerHTML =
+            "<tab-container id=\"tabs\"><div role=\"tablist\"><button type=\"button\" role=\"tab\">One</button><button type=\"button\" role=\"tab\">Two</button></div>" +
+            "<div role=\"tabpanel\">First</div><div role=\"tabpanel\" hidden>Second</div></tab-container>";
+        var tabs = (TabContainerElement)doc.GetElementById("tabs")!;
+        int changes = 0;
+        tabs.TabContainerChange += (_, _) => changes++;
+        tabs.SelectTab(1);
+        Check.Equal(1.0, tabs.SelectedTabIndex, "selectedTabIndex after selectTab(1)");
+        Check.Equal(1, changes, "the typed change event fired once");
+        Check.True(((Element)doc.QuerySelectorAll("[role=tabpanel]")[0]!).HasAttribute("hidden"), "the first panel is hidden after selecting the second tab");
+    }
+}

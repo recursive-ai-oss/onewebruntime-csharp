@@ -46,6 +46,9 @@ public static class BrowserWeb
         Registry.RegisterAll();
         Js.AnnounceInterfaces();
         Callbacks.Install();
+        // Typed proxies (docs/proxies.md) run over the page through this host; an element whose tag a generated class registered is that class.
+        Proxies.JsBridge.Host = Proxies.BrowserProxyHost.Instance;
+        Js.ElementFactory = static tag => Proxies.JsElementRegistry.TryCreate(tag, out var element) ? element : null;
         s_ready = true;
     }
 
@@ -95,11 +98,14 @@ public static class BrowserWeb
     /// <summary>Loads a module with <c>import()</c> (HTML §8.1.6) and returns its namespace object.</summary>
     /// <param name="specifier">The module specifier, resolved through the page's import map.</param>
     /// <returns>The module namespace object.</returns>
-    public static Task<JSObject> ImportModuleAsync(string specifier)
+    public static async Task<JSObject> ImportModuleAsync(string specifier)
     {
         ArgumentNullException.ThrowIfNull(specifier);
         Ensure();
-        return Interop.ImportModule(specifier);
+        JSObject module = await Interop.ImportModule(specifier).ConfigureAwait(true);
+        // Typed proxies reach a module's exports through the namespace object kept here (their calls are synchronous, an import is not).
+        Proxies.BrowserProxyHost.Instance.AddModule(specifier, module);
+        return module;
     }
 
     /// <summary>Adds a <c>script</c> element for a URL to the page and completes when it has run.</summary>

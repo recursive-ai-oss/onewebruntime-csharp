@@ -15,6 +15,8 @@
     <!-- The web API surface is generated from the same Web IDL as the engine's (tools/IdlGen with the browser backend option). -->
     <!-- Types with no behaviour of their own are shared with the engine as source, so a union or an exception is the same shape in both. -->
     <Compile Include="../RecursiveAI.OneWebRuntime/Union.cs;../RecursiveAI.OneWebRuntime/InheritanceToken.cs;../RecursiveAI.OneWebRuntime/PlatformMemberNotImplementedException.cs;../RecursiveAI.OneWebRuntime/Dom/EventTargetExtensions.cs" LinkBase="Shared" />
+    <!-- The typed proxy runtime is the same code as the engine's; only the host behind it (BrowserProxyHost) and the handle differ. -->
+    <Compile Include="../RecursiveAI.OneWebRuntime/Proxies/JsBridge.cs;../RecursiveAI.OneWebRuntime/Proxies/JsConversions.cs;../RecursiveAI.OneWebRuntime/Proxies/JsElementRegistry.cs;../RecursiveAI.OneWebRuntime/Proxies/JsEventArgs.cs;../RecursiveAI.OneWebRuntime/Proxies/JsProxy.cs;../RecursiveAI.OneWebRuntime/Proxies/JsProxyHost.cs;../RecursiveAI.OneWebRuntime/Proxies/JsRecord.cs;../RecursiveAI.OneWebRuntime/Proxies/JsRest.cs;../RecursiveAI.OneWebRuntime/Proxies/ProxyCallback.cs" LinkBase="Shared/Proxies" />
     <EmbeddedResource Include="Runtime/owr-bridge.js" LogicalName="RecursiveAI.OneWebRuntime.Browser.owr-bridge.js" />
   </ItemGroup>
 

@@ -53,6 +53,12 @@ export function invokeStrings(o, n, a) { return Array.from(o[n](...trim(a))); }
 export function invokeObjects(o, n, a) { return Array.from(o[n](...trim(a))); }
 export async function invokeAsync(o, n, a) { return await o[n](...trim(a)); }
 export async function invokeVoidAsync(o, n, a) { await o[n](...trim(a)); }
+export function constructWith(c, a) { return new c(...trim(a)); }
+export function isArray(v) { return Array.isArray(v); }
+export function toAnyArray(v) { return Array.from(v); }
+export function keys(o) { return Object.keys(o); }
+export async function callAsync(f, a) { return await f(...a); }
+export async function asTask(p) { return await p; }
 export function call(f, a) { return f(...a); }
 
 // A page function that calls back into C# with the id the C# side gave it.

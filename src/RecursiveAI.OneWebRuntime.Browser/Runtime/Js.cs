@@ -131,7 +131,22 @@ internal static class Js
         {
             return null;
         }
-        return Wrap(o) as T ?? throw new InvalidCastException("The page object is a " + Wrap(o).GetType().Name + ", not a " + typeof(T).Name + ".");
+        PlatformObject wrapped = Wrap(o);
+        return wrapped as T ?? Narrow<T>(o, wrapped);
+    }
+
+    // The page object is of an ancestor of the interface the member declares: the page's browser does not implement the more specific
+    // interface (a style declaration is a CSSStyleDeclaration where the spec says CSSStyleProperties). The object is given the declared interface's
+    // C# class, which only adds members that read the same page object.
+    private static T Narrow<T>(JSObject handle, PlatformObject current)
+        where T : PlatformObject
+    {
+        if (s_factories.TryGetValue(typeof(T).Name, out var create) && create() is T narrowed && current.GetType().IsAssignableFrom(typeof(T)))
+        {
+            Bind(narrowed, handle);
+            return narrowed;
+        }
+        throw new InvalidCastException("The page object is a " + current.GetType().Name + ", not a " + typeof(T).Name + ".");
     }
 
     internal static T ToObjectNotNull<T>(object? raw)
