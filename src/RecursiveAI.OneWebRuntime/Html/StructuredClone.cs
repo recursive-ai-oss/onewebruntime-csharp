@@ -17,6 +17,9 @@ internal interface IForeignCloneHost
 
     /// <summary>Rebuilds a value the host serialized earlier.</summary>
     object? Deserialize(SerializedForeign value, StructuredDeserializer deserializer);
+
+    /// <summary>True when <paramref name="value"/> may appear in a transfer list although it is not a buffer (a <c>MessagePort</c>). The host then serializes it through <see cref="Serialize"/>.</summary>
+    bool IsTransferable(object value) => false;
 }
 
 /// <summary>A serialized value (HTML §2.7 "serialized record"): immutable data that any realm or thread can turn back into a value.</summary>
@@ -70,7 +73,7 @@ internal sealed class StructuredSerializer
         {
             foreach (object t in transfer)
             {
-                if (t is not (byte[] or Memory<byte>))
+                if (t is not (byte[] or Memory<byte>) && host?.IsTransferable(t) != true)
                 {
                     throw Error("Value not transferable");
                 }

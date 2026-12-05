@@ -35,6 +35,12 @@ public sealed class WebHost
     /// <summary>Answers the layout-dependent half of <c>getComputedStyle</c>. Default: none, so computed values are returned for them.</summary>
     public IResolvedStyleProvider? ResolvedStyles { get; init; }
 
+    /// <summary>Where navigations that leave the document go (HTML §7.4). Default: <see cref="IgnoreNavigation"/>.</summary>
+    public INavigationHost Navigation { get; init; } = IgnoreNavigation.Instance;
+
+    /// <summary>The values <c>navigator</c> reports. Default: <see cref="NavigatorInfo"/> defaults.</summary>
+    public NavigatorInfo Navigator { get; init; } = new();
+
     /// <summary>
     /// The context the HTML event loop runs on: tasks, microtask checkpoints and rendering steps are posted to it, so C# continuations and
     /// script interleave on one thread. Default: the current context when the host is used, or null for a loop the caller pumps itself.

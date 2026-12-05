@@ -44,19 +44,19 @@ public partial class Window
         return Scripting.Timers.SetInterval(handler, timeout);
     }
 
-    /// <summary><c>requestIdleCallback</c> with a C# callback (W3C Cooperative Scheduling of Background Tasks).</summary>
+    /// <summary><c>requestIdleCallback</c> (W3C Cooperative Scheduling of Background Tasks, section 4.1): runs <paramref name="callback"/> in an idle period.</summary>
     /// <param name="callback">Receives the idle deadline.</param>
-    /// <param name="timeoutMilliseconds">When positive, the callback runs by then even if the loop is busy.</param>
+    /// <param name="options">When <see cref="IdleRequestOptions.Timeout"/> is positive, the callback runs by then even if the loop is busy.</param>
     /// <returns>The handle for <see cref="CancelIdleCallback"/>.</returns>
-    public uint RequestIdleCallback(Action<IdleDeadline> callback, int timeoutMilliseconds = 0)
+    public virtual partial uint RequestIdleCallback(IdleRequestCallback callback, IdleRequestOptions? options)
     {
         ArgumentNullException.ThrowIfNull(callback);
-        return (uint)Scripting.Idle.Request(callback, timeoutMilliseconds);
+        return (uint)Scripting.Idle.Request(d => callback(d), options?.Timeout ?? 0);
     }
 
     /// <summary><c>cancelIdleCallback</c>: cancels a request that has not run.</summary>
-    /// <param name="handle">The handle <see cref="RequestIdleCallback"/> returned.</param>
-    public void CancelIdleCallback(uint handle) => Scripting.Idle.Cancel((int)Math.Min(handle, int.MaxValue));
+    /// <param name="handle">The handle <see cref="RequestIdleCallback(IdleRequestCallback, IdleRequestOptions?)"/> returned.</param>
+    public virtual partial void CancelIdleCallback(uint handle) => Scripting.Idle.Cancel((int)Math.Min(handle, int.MaxValue));
 
     /// <summary>Cancels a timer set by <c>setTimeout</c> (HTML §8.6 "clearTimeout"). An unknown handle does nothing.</summary>
     /// <param name="id">The handle.</param>

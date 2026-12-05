@@ -52,7 +52,7 @@ public sealed class WebModuleLoader : IModuleLoader
     }
 
     /// <summary>The document's URL.</summary>
-    public Uri DocumentUrl { get; }
+    public Uri DocumentUrl { get; internal set; }
 
     /// <summary>The engine whose requests this loader finishes. Set once, when the document gets script.</summary>
     public ScriptEngine? Engine { get; set; }

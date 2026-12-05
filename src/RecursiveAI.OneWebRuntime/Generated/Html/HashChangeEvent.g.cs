@@ -20,11 +20,9 @@ public partial class HashChangeEvent : global::RecursiveAI.OneWebRuntime.Dom.Eve
 
     /// <summary>The IDL attribute <c>oldURL</c> (read-only).</summary>
     public virtual partial string OldURL { get; }
-    public virtual partial string OldURL => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HashChangeEvent.OldURL");
 
     /// <summary>The IDL attribute <c>newURL</c> (read-only).</summary>
     public virtual partial string NewURL { get; }
-    public virtual partial string NewURL => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HashChangeEvent.NewURL");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public HashChangeEvent(string type, HashChangeEventInit? eventInitDict) : this()
@@ -33,8 +31,4 @@ public partial class HashChangeEvent : global::RecursiveAI.OneWebRuntime.Dom.Eve
     }
 
     private partial void Construct(string type, HashChangeEventInit? eventInitDict);
-    private partial void Construct(string type, HashChangeEventInit? eventInitDict)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HashChangeEvent constructor");
-    }
 }

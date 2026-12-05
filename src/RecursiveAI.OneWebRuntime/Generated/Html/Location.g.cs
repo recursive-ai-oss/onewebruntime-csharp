@@ -20,56 +20,43 @@ public partial class Location : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>href</c>.</summary>
     public virtual partial string Href { get; set; }
-    public virtual partial string Href { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Location.Href"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Location.Href"); }
 
     /// <summary>The stringifier: the value of <see cref="Href"/>.</summary>
     public override string ToString() => Href ?? string.Empty;
 
     /// <summary>The IDL attribute <c>origin</c> (read-only).</summary>
     public virtual partial string Origin { get; }
-    public virtual partial string Origin => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Location.Origin");
 
     /// <summary>The IDL attribute <c>protocol</c>.</summary>
     public virtual partial string Protocol { get; set; }
-    public virtual partial string Protocol { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Location.Protocol"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Location.Protocol"); }
 
     /// <summary>The IDL attribute <c>host</c>.</summary>
     public virtual partial string Host { get; set; }
-    public virtual partial string Host { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Location.Host"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Location.Host"); }
 
     /// <summary>The IDL attribute <c>hostname</c>.</summary>
     public virtual partial string Hostname { get; set; }
-    public virtual partial string Hostname { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Location.Hostname"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Location.Hostname"); }
 
     /// <summary>The IDL attribute <c>port</c>.</summary>
     public virtual partial string Port { get; set; }
-    public virtual partial string Port { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Location.Port"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Location.Port"); }
 
     /// <summary>The IDL attribute <c>pathname</c>.</summary>
     public virtual partial string Pathname { get; set; }
-    public virtual partial string Pathname { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Location.Pathname"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Location.Pathname"); }
 
     /// <summary>The IDL attribute <c>search</c>.</summary>
     public virtual partial string Search { get; set; }
-    public virtual partial string Search { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Location.Search"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Location.Search"); }
 
     /// <summary>The IDL attribute <c>hash</c>.</summary>
     public virtual partial string Hash { get; set; }
-    public virtual partial string Hash { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Location.Hash"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Location.Hash"); }
 
     /// <summary>The IDL attribute <c>ancestorOrigins</c> (read-only).</summary>
     public virtual partial DOMStringList AncestorOrigins { get; }
-    public virtual partial DOMStringList AncestorOrigins => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Location.AncestorOrigins");
 
     /// <summary>The IDL operation <c>assign</c>.</summary>
     public virtual partial void Assign(string url);
-    public virtual partial void Assign(string url) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Location.Assign");
 
     /// <summary>The IDL operation <c>replace</c>.</summary>
     public virtual partial void Replace(string url);
-    public virtual partial void Replace(string url) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Location.Replace");
 
     /// <summary>The IDL operation <c>reload</c>.</summary>
     public virtual partial void Reload();
-    public virtual partial void Reload() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Location.Reload");
 }

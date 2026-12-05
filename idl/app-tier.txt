@@ -20,3 +20,10 @@ encoding.idl
 streams.idl
 FileAPI.idl
 xhr.idl
+hr-time.idl
+performance-timeline.idl
+user-timing.idl
+requestidlecallback.idl
+webcrypto.idl
+webcrypto-modern-algos.idl
+webcrypto-secure-curves.idl

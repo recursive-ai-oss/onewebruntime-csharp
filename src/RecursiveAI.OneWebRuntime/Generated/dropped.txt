@@ -119,7 +119,6 @@ Text.convertQuadFromNode: type DOMQuadInit is outside the generated groups
 Text.convertRectFromNode: type DOMRectReadOnly is outside the generated groups
 Text.getBoxQuads: type DOMQuad is outside the generated groups
 URL.createObjectURL: type MediaSource is outside the generated groups
-VisibilityStateEntry: parent PerformanceEntry is outside the generated groups; the class derives from PlatformObject
 Window.createImageBitmap: type SVGImageElement is outside the generated groups
 Window.createImageBitmap: type SVGImageElement is outside the generated groups
 Window.onbeforeunload: handler type OnBeforeUnloadEventHandler has no C# event

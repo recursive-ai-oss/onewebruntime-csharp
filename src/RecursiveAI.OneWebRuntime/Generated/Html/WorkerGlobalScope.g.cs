@@ -81,6 +81,14 @@ public partial class WorkerGlobalScope : global::RecursiveAI.OneWebRuntime.Dom.E
     public virtual partial global::RecursiveAI.OneWebRuntime.IndexedDb.IDBFactory IndexedDB { get; }
     public virtual partial global::RecursiveAI.OneWebRuntime.IndexedDb.IDBFactory IndexedDB => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.IndexedDB");
 
+    /// <summary>The IDL attribute <c>performance</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Timing.Performance Performance { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.Timing.Performance Performance => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.Performance");
+
+    /// <summary>The IDL attribute <c>crypto</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Crypto.Crypto Crypto { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.Crypto.Crypto Crypto => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.Crypto");
+
     /// <summary>The IDL operation <c>reportError</c>.</summary>
     public virtual partial void ReportError(object? e);
     public virtual partial void ReportError(object? e) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.ReportError");
