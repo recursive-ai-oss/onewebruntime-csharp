@@ -35,13 +35,6 @@ internal static class Setlike
         return JsValue.Undefined;
     }
 
-    /// <summary>Web IDL 3.7.6: <c>@@iterator</c> of an interface with an indexed getter is the realm's <c>Array.prototype.values</c>.</summary>
-    public static void DefineArrayIterator(WebRealm realm, JsInterface iface)
-    {
-        var define = realm.Js.Evaluate("(function (p) { Object.defineProperty(p, Symbol.iterator, { value: Array.prototype.values, writable: true, configurable: true }); })", "array-iterator");
-        realm.Js.Call(define, JsValue.Undefined, JsValue.FromObject(iface.Prototype));
-    }
-
     /// <summary>Makes <c>@@iterator</c> the same function as <c>values</c>.</summary>
     public static void DefineIterator(WebRealm realm, JsInterface iface)
     {

@@ -631,11 +631,6 @@ internal sealed partial class SurfaceEmitter
         }
 
         BuildCollection(c, body);
-        // Web IDL 3.7.6: an interface with an indexed property getter and no iterable or maplike declaration iterates like an array.
-        if (c.Collection is null && c.All.OfType<IdlOperation>().Any(o => (o.Special & IdlSpecial.Getter) != 0 && c.Names.ContainsKey(o) && IndexKind(o) == "uint"))
-        {
-            body.Append("        Setlike.DefineArrayIterator(realm, iface);\n");
-        }
 
         if (iface.GetExtAttr("LegacyFactoryFunction") is { } factory && factory.Form == ExtAttrForm.NamedArgList && AvailableAll(factory.Arguments.Select(a => a.Type), out _))
         {
