@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "1.0.0",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "dist/tab-container-element.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "TabContainerElement",
+          "tagName": "tab-container",
+          "customElement": true,
+          "description": "An accessible tab container with keyboard support.",
+          "attributes": [
+            { "name": "vertical", "fieldName": "vertical", "type": { "text": "boolean" } },
+            { "name": "default-tab", "fieldName": "defaultTabIndex", "type": { "text": "number" } }
+          ],
+          "members": [
+            { "kind": "field", "name": "vertical", "type": { "text": "boolean" }, "attribute": "vertical" },
+            { "kind": "field", "name": "selectedTabIndex", "type": { "text": "number" } },
+            { "kind": "field", "name": "defaultTabIndex", "type": { "text": "number" }, "attribute": "default-tab" },
+            { "kind": "field", "name": "activeTab", "type": { "text": "HTMLElement" }, "readonly": true },
+            { "kind": "field", "name": "activePanel", "type": { "text": "HTMLElement" }, "readonly": true },
+            { "kind": "method", "name": "selectTab", "description": "Selects the tab at an index and shows its panel; focuses the tab unless `focus` is false.", "parameters": [{ "name": "index", "type": { "text": "number" } }, { "name": "options", "optional": true, "type": { "text": "{ focus?: boolean }" } }], "return": { "type": { "text": "void" } } }
+          ],
+          "events": [
+            { "name": "tab-container-change", "type": { "text": "TabContainerChangeEvent" }, "description": "Before a new tab is selected; cancelable." },
+            { "name": "tab-container-changed", "type": { "text": "TabContainerChangeEvent" }, "description": "After a new tab is selected and its panel is visible." }
+          ],
+          "slots": [
+            { "name": "", "description": "Tabs (role=tab) and panels (role=tabpanel)." },
+            { "name": "before-tabs", "description": "Content before the first tab." },
+            { "name": "after-tabs", "description": "Content after the last tab." }
+          ],
+          "cssParts": [
+            { "name": "tablist-wrapper" }, { "name": "tablist" }, { "name": "panel" }, { "name": "before-tabs" }, { "name": "after-tabs" }, { "name": "after-panels" }
+          ]
+        }
+      ],
+      "exports": [
+        { "kind": "js", "name": "TabContainerElement", "declaration": { "name": "TabContainerElement", "module": "dist/tab-container-element.js" } },
+        { "kind": "custom-element-definition", "name": "tab-container", "declaration": { "name": "TabContainerElement", "module": "dist/tab-container-element.js" } }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+.page { box-sizing: border-box; padding: 20px 24px; font-family: sans-serif; font-size: 14px; color: #09090b; background: #fafafa; min-height: 100vh; }
+.title { margin: 0 0 4px; font-size: 22px; font-weight: 700; }
+.sub { margin: 0 0 16px; color: #71717a; }
+.status { margin: 16px 0 0; color: #52525b; }

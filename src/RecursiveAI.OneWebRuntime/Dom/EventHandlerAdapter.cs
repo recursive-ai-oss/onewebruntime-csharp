@@ -239,14 +239,14 @@ public static class EventHandlerAdapter
             {
                 // Step 3: at a global object an ErrorEvent calls the handler with five arguments, and a true result cancels the event.
                 JsValue[] args = [JsValue.FromString(error.Message), JsValue.FromString(error.Filename), JsValue.FromNumber(error.Lineno), JsValue.FromNumber(error.Colno), error.ErrorValueIn(Realm)];
-                var errorResult = callback.Invoke(thisValue, args);
+                var errorResult = Realm.InvokeCallback(callback, thisValue, args);
                 if (errorResult.IsBoolean && errorResult.AsBoolean)
                 {
                     @event.PreventDefault();
                 }
                 return;
             }
-            var result = callback.Invoke(thisValue, [Realm.Wrap(@event)]);
+            var result = Realm.InvokeCallback(callback, thisValue, [Realm.Wrap(@event)]);
             if (kind == EventHandlerKind.BeforeUnload)
             {
                 // Step 5: a non-null result cancels the event (and becomes returnValue of a BeforeUnloadEvent).

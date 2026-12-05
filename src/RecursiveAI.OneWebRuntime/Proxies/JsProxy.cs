@@ -57,6 +57,44 @@ public sealed class JsElementAttribute : Attribute
     public string? Module { get; set; }
 }
 
+/// <summary>Implemented by generated element proxies so a host that holds property values as text (a markup template) can set them with the proxy's own conversions.</summary>
+public interface IJsTextProperties
+{
+    /// <summary>Sets a script property from its text form: strings as is, <c>true</c>/<c>false</c>, invariant-culture numbers, enum member names.</summary>
+    /// <param name="name">The script property name.</param>
+    /// <param name="text">The value as text; null sets null.</param>
+    /// <returns>False when the element has no such settable property of a text-convertible type, or the text does not parse.</returns>
+    bool TrySetPropertyFromText(string name, string? text);
+}
+
+/// <summary>The script name of a generated property or method, or the DOM event type of a generated C# event, so a host can bind by script name without reflection over names.</summary>
+[AttributeUsage(AttributeTargets.Property | AttributeTargets.Method | AttributeTargets.Event, AllowMultiple = false, Inherited = false)]
+public sealed class JsNameAttribute : Attribute
+{
+    /// <summary>Creates the attribute.</summary>
+    public JsNameAttribute(string name)
+    {
+        Name = name;
+    }
+
+    /// <summary>The script member name, or the event type for an event.</summary>
+    public string Name { get; }
+}
+
+/// <summary>A named slot a generated element proxy declares (from <c>custom-elements.json</c>); repeated once per named slot. The default slot is not listed.</summary>
+[AttributeUsage(AttributeTargets.Class, AllowMultiple = true, Inherited = false)]
+public sealed class JsSlotAttribute : Attribute
+{
+    /// <summary>Creates the attribute.</summary>
+    public JsSlotAttribute(string name)
+    {
+        Name = name;
+    }
+
+    /// <summary>The slot's name.</summary>
+    public string Name { get; }
+}
+
 /// <summary>
 /// A script event whose <c>detail</c> the package's declarations type: what a generated C# event handler receives for a custom element
 /// event declared with a detail type.
@@ -64,6 +102,7 @@ public sealed class JsElementAttribute : Attribute
 /// <typeparam name="TDetail">The type of <c>detail</c>.</typeparam>
 public sealed class CustomEvent<TDetail> : JsProxy
 {
+
     /// <summary>Wraps the script event.</summary>
     public CustomEvent(JsHandle handle)
         : base(handle)

@@ -42,7 +42,7 @@ internal static class UnderlyingSourceStartCallbackJs
 
         public object? Invoke(RecursiveAI.OneWebRuntime.Union<ReadableStreamDefaultController, ReadableByteStreamController> controller)
         {
-            var result = callback.Invoke(JsValue.Undefined, JsUnions.O2(realm, controller));
+            var result = realm.InvokeCallback(callback, JsValue.Undefined, JsUnions.O2(realm, controller));
             return Conv.Any(new Arg(realm, "UnderlyingSourceStartCallback", "", "return value"), result);
         }
     }

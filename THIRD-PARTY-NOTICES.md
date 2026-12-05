@@ -64,6 +64,13 @@ The proxy generator's sample project carries a small excerpt of the published de
 
 The sample's `lit` declarations and its `owr-sample-counter` package are written for this repository and carry no third-party text.
 
+## npm packages the JsComponents sample resolves at build time (not vendored)
+
+The sample (`samples/JsComponents`) names these in `<JsPackage>` items; the build step downloads them from the npm registry and embeds them in the sample app only. Neither is part of a shipped library package.
+
+- [`lit`](https://lit.dev) 3.3.3 with `lit-html`, `@lit/reactive-element` and `@lit-labs/ssr-dom-shim`: BSD-3-Clause, Copyright (c) 2017 Google LLC.
+- [`@github/tab-container-element`](https://github.com/github/tab-container-element) 4.9.0: MIT, Copyright (c) 2018-2020 GitHub, Inc.
+
 ## Test tooling fetched at run time (not vendored)
 
 `tools/Oracle/fetch/` downloads these into a local cache for test runs. None is committed, packed or redistributed.

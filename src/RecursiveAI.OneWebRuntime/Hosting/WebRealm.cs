@@ -202,6 +202,30 @@ public sealed class WebRealm
     /// </summary>
     public Func<WebRealm, IDisposable?>? EnterCall { get; set; }
 
+    /// <summary>
+    /// Called around every call the platform makes into a script callback (an event listener, an observer callback): the returned scope is
+    /// disposed when the callback returns. The host counts the entry so that the microtask checkpoint "clean up after running script" (HTML
+    /// §8.1.7.1) runs when the outermost script returns, and never while script is running below a C# frame. Null: nothing happens.
+    /// </summary>
+    public Func<IDisposable?>? EnterScript { get; set; }
+
+    /// <summary>Calls a script callback inside <see cref="EnterScript"/>.</summary>
+    /// <param name="callback">The callback.</param>
+    /// <param name="thisValue">The <c>this</c> value.</param>
+    /// <param name="args">The arguments.</param>
+    public JsValue InvokeCallback(JsCallback callback, JsValue thisValue, params ReadOnlySpan<JsValue> args)
+    {
+        using IDisposable? scope = EnterScript?.Invoke();
+        return callback.Invoke(thisValue, args);
+    }
+
+    /// <summary>Calls a script callback that reports its own exceptions, inside <see cref="EnterScript"/>; see <see cref="JsCallback.TryInvoke"/>.</summary>
+    public bool TryInvokeCallback(JsCallback callback, JsValue thisValue, ReadOnlySpan<JsValue> args, out JsValue result)
+    {
+        using IDisposable? scope = EnterScript?.Invoke();
+        return callback.TryInvoke(thisValue, args, out result, out _);
+    }
+
     /// <summary>The custom element reactions seam that <c>[CEReactions]</c> members use; null when the document has no custom elements.</summary>
     public ICustomElementReactions? Reactions { get; set; }
 

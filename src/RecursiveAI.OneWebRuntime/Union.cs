@@ -2,12 +2,19 @@ using System;
 
 namespace RecursiveAI.OneWebRuntime;
 
+/// <summary>What every <c>Union</c> type offers without naming its member types: the value it holds. Lets a host marshal a union argument without reflection.</summary>
+public interface IUnionValue
+{
+    /// <summary>The held value as an object (null for a default union or a null member).</summary>
+    object? Value { get; }
+}
+
 /// <summary>
 /// A Web IDL union of 2 types (Web IDL "union types"): holds exactly one value, of one of the member types, and says which. Members that map to
 /// the same C# type are collapsed before the union is formed, so the type arguments are distinct.
 /// </summary>
 /// <remarks>Immutable value type. Create one with the constructor that takes the member type.</remarks>
-public readonly struct Union<T1, T2> : IEquatable<Union<T1, T2>>
+public readonly struct Union<T1, T2> : IEquatable<Union<T1, T2>>, IUnionValue
 {
     private readonly object? _value;
     private readonly int _index;
@@ -73,7 +80,7 @@ public readonly struct Union<T1, T2> : IEquatable<Union<T1, T2>>
 /// the same C# type are collapsed before the union is formed, so the type arguments are distinct.
 /// </summary>
 /// <remarks>Immutable value type. Create one with the constructor that takes the member type.</remarks>
-public readonly struct Union<T1, T2, T3> : IEquatable<Union<T1, T2, T3>>
+public readonly struct Union<T1, T2, T3> : IEquatable<Union<T1, T2, T3>>, IUnionValue
 {
     private readonly object? _value;
     private readonly int _index;
@@ -156,7 +163,7 @@ public readonly struct Union<T1, T2, T3> : IEquatable<Union<T1, T2, T3>>
 /// the same C# type are collapsed before the union is formed, so the type arguments are distinct.
 /// </summary>
 /// <remarks>Immutable value type. Create one with the constructor that takes the member type.</remarks>
-public readonly struct Union<T1, T2, T3, T4> : IEquatable<Union<T1, T2, T3, T4>>
+public readonly struct Union<T1, T2, T3, T4> : IEquatable<Union<T1, T2, T3, T4>>, IUnionValue
 {
     private readonly object? _value;
     private readonly int _index;
@@ -256,7 +263,7 @@ public readonly struct Union<T1, T2, T3, T4> : IEquatable<Union<T1, T2, T3, T4>>
 /// the same C# type are collapsed before the union is formed, so the type arguments are distinct.
 /// </summary>
 /// <remarks>Immutable value type. Create one with the constructor that takes the member type.</remarks>
-public readonly struct Union<T1, T2, T3, T4, T5> : IEquatable<Union<T1, T2, T3, T4, T5>>
+public readonly struct Union<T1, T2, T3, T4, T5> : IEquatable<Union<T1, T2, T3, T4, T5>>, IUnionValue
 {
     private readonly object? _value;
     private readonly int _index;
@@ -373,7 +380,7 @@ public readonly struct Union<T1, T2, T3, T4, T5> : IEquatable<Union<T1, T2, T3, 
 /// the same C# type are collapsed before the union is formed, so the type arguments are distinct.
 /// </summary>
 /// <remarks>Immutable value type. Create one with the constructor that takes the member type.</remarks>
-public readonly struct Union<T1, T2, T3, T4, T5, T6> : IEquatable<Union<T1, T2, T3, T4, T5, T6>>
+public readonly struct Union<T1, T2, T3, T4, T5, T6> : IEquatable<Union<T1, T2, T3, T4, T5, T6>>, IUnionValue
 {
     private readonly object? _value;
     private readonly int _index;
@@ -507,7 +514,7 @@ public readonly struct Union<T1, T2, T3, T4, T5, T6> : IEquatable<Union<T1, T2, 
 /// the same C# type are collapsed before the union is formed, so the type arguments are distinct.
 /// </summary>
 /// <remarks>Immutable value type. Create one with the constructor that takes the member type.</remarks>
-public readonly struct Union<T1, T2, T3, T4, T5, T6, T7> : IEquatable<Union<T1, T2, T3, T4, T5, T6, T7>>
+public readonly struct Union<T1, T2, T3, T4, T5, T6, T7> : IEquatable<Union<T1, T2, T3, T4, T5, T6, T7>>, IUnionValue
 {
     private readonly object? _value;
     private readonly int _index;
@@ -658,7 +665,7 @@ public readonly struct Union<T1, T2, T3, T4, T5, T6, T7> : IEquatable<Union<T1, 
 /// the same C# type are collapsed before the union is formed, so the type arguments are distinct.
 /// </summary>
 /// <remarks>Immutable value type. Create one with the constructor that takes the member type.</remarks>
-public readonly struct Union<T1, T2, T3, T4, T5, T6, T7, T8> : IEquatable<Union<T1, T2, T3, T4, T5, T6, T7, T8>>
+public readonly struct Union<T1, T2, T3, T4, T5, T6, T7, T8> : IEquatable<Union<T1, T2, T3, T4, T5, T6, T7, T8>>, IUnionValue
 {
     private readonly object? _value;
     private readonly int _index;

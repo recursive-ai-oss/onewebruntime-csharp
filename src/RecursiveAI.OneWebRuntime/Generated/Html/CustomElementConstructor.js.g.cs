@@ -42,7 +42,7 @@ internal static class CustomElementConstructorJs
 
         public HTMLElement Invoke()
         {
-            var result = callback.Invoke(JsValue.Undefined);
+            var result = realm.InvokeCallback(callback, JsValue.Undefined);
             return Conv.Interface<HTMLElement>(new Arg(realm, "CustomElementConstructor", "", "return value"), result, HTMLElementJs.Brand);
         }
     }
