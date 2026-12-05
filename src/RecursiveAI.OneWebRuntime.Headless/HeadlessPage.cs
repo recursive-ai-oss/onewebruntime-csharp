@@ -102,6 +102,7 @@ public sealed class HeadlessPage : IDisposable
         if (canvasHost is OneImageCanvasHost oneImage)
         {
             oneImage.CanvasChanged += _canvases.Changed;
+            _layout.Created += oneImage.UseFontsOf;
         }
 
         var host = new WebHost

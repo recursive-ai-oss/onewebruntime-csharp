@@ -205,6 +205,8 @@ public enum CanvasCompositeOperation
     Copy,
     /// <summary><c>xor</c>.</summary>
     Xor,
+    /// <summary><c>clear</c>: the destination under the shape becomes transparent.</summary>
+    Clear,
     /// <summary><c>multiply</c>.</summary>
     Multiply,
     /// <summary><c>screen</c>.</summary>

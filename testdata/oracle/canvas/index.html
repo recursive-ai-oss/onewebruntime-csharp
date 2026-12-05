@@ -1,0 +1,76 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>canvas</title>
+<style>body { margin: 0; background: #fff; } canvas { display: block; }</style>
+<canvas id="c" width="240" height="160"></canvas>
+<script>
+// Shapes, gradients, transforms, a shadow, a clip, compositing and text; the facts are pixel reads and metrics.
+const c = document.getElementById('c');
+const x = c.getContext('2d');
+x.fillStyle = '#f0f0f0';
+x.fillRect(0, 0, 240, 160);
+x.fillStyle = '#d33';
+x.fillRect(10, 10, 50, 40);
+x.strokeStyle = '#139';
+x.lineWidth = 6;
+x.lineJoin = 'round';
+x.strokeRect(75, 12, 50, 36);
+const lin = x.createLinearGradient(140, 0, 230, 0);
+lin.addColorStop(0, '#fc0');
+lin.addColorStop(1, '#06c');
+x.fillStyle = lin;
+x.fillRect(140, 10, 90, 40);
+const rad = x.createRadialGradient(40, 100, 4, 40, 100, 34);
+rad.addColorStop(0, '#fff');
+rad.addColorStop(1, '#2a6');
+x.fillStyle = rad;
+x.beginPath();
+x.arc(40, 100, 34, 0, Math.PI * 2);
+x.fill();
+x.save();
+x.translate(120, 100);
+x.rotate(Math.PI / 6);
+x.scale(1.5, 1);
+x.fillStyle = 'rgba(0, 128, 0, 0.5)';
+x.fillRect(-20, -15, 40, 30);
+x.restore();
+x.save();
+x.shadowColor = 'rgba(0, 0, 0, 0.6)';
+x.shadowOffsetX = 4;
+x.shadowOffsetY = 4;
+x.fillStyle = '#639';
+x.fillRect(180, 85, 36, 36);
+x.restore();
+x.save();
+x.beginPath();
+x.rect(10, 130, 60, 20);
+x.clip();
+x.fillStyle = '#e80';
+x.fillRect(0, 120, 240, 40);
+x.restore();
+x.globalCompositeOperation = 'xor';
+x.fillStyle = '#000';
+x.fillRect(15, 135, 20, 10);
+x.globalCompositeOperation = 'source-over';
+x.font = '20px sans-serif';
+x.fillStyle = '#000';
+x.fillText('Canvas', 90, 150);
+const px = (a, b) => Array.from(x.getImageData(a, b, 1, 1).data).join(',');
+window.facts = {
+  fill: px(30, 30),
+  stroke: px(75, 30),
+  gradientStart: px(142, 30),
+  gradientMiddle: px(185, 30),
+  radialCentre: px(40, 100),
+  rotated: px(120, 100),
+  shadow: px(218, 123),
+  clipped: px(50, 140),
+  outsideClip: px(100, 125),
+  xor: px(20, 140),
+  inPath: (x.beginPath(), x.rect(5, 5, 20, 20), [x.isPointInPath(10, 10), x.isPointInPath(30, 10)]),
+  fillStyle: x.fillStyle,
+  matrix: (m => [m.a, m.b, m.c, m.d, m.e, m.f])(x.getTransform()),
+  widthOfM: Math.round(x.measureText('M').width),
+  dataUrlPrefix: c.toDataURL().slice(0, 22),
+};
+</script>

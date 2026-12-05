@@ -192,9 +192,10 @@ internal sealed class OneImageSurface : ICanvasSurface
         CanvasCompositeOperation.DestinationIn => (BlendMode.Normal, AlphaComposition.DestIn),
         CanvasCompositeOperation.DestinationOut => (BlendMode.Normal, AlphaComposition.DestOut),
         CanvasCompositeOperation.DestinationAtop => (BlendMode.Normal, AlphaComposition.DestAtop),
-        CanvasCompositeOperation.Lighter => (BlendMode.Add, AlphaComposition.SrcOver),
+        CanvasCompositeOperation.Lighter => (BlendMode.Normal, AlphaComposition.Plus),
         CanvasCompositeOperation.Copy => (BlendMode.Normal, AlphaComposition.Src),
         CanvasCompositeOperation.Xor => (BlendMode.Normal, AlphaComposition.Xor),
+        CanvasCompositeOperation.Clear => (BlendMode.Normal, AlphaComposition.Clear),
         CanvasCompositeOperation.Multiply => (BlendMode.Multiply, AlphaComposition.SrcOver),
         CanvasCompositeOperation.Screen => (BlendMode.Screen, AlphaComposition.SrcOver),
         CanvasCompositeOperation.Overlay => (BlendMode.Overlay, AlphaComposition.SrcOver),
@@ -214,7 +215,7 @@ internal sealed class OneImageSurface : ICanvasSurface
     };
 
     // Draws one shape (filled when pen is null, else stroked) with everything the drawing state says.
-    private void Draw(Path path, IntersectionRule rule, Pen? pen, Brush? brush, CanvasDrawState st)
+    private void Draw(Path path, IntersectionRule rule, Pen? pen, Brush? brush, CanvasDrawState st, Brush? shadowBrush = null)
     {
         if (brush is null || path.IsEmpty)
         {
@@ -235,7 +236,7 @@ internal sealed class OneImageSurface : ICanvasSurface
             // The shadow is the shape's alpha, moved by the offset (so a shape just outside the bitmap still casts one), blurred and tinted; it is
             // composited first, with the same operator and clip as the shape.
             using var shadowLayer = new Canvas(Width, Height, PixelFormat.Rgba8);
-            DrawOn(shadowLayer, path, rule, pen, brush, alpha, BlendMode.Normal, AlphaComposition.SrcOver, t * Matrix3x2.CreateTranslation((float)st.ShadowOffsetX, (float)st.ShadowOffsetY), null);
+            DrawOn(shadowLayer, path, rule, pen, shadowBrush ?? brush, alpha, BlendMode.Normal, AlphaComposition.SrcOver, t * Matrix3x2.CreateTranslation((float)st.ShadowOffsetX, (float)st.ShadowOffsetY), null);
             byte[] shadow = MakeShadow(ReadAll(shadowLayer), st);
             _canvas.Fill(new RasterBrush(shadow, Width, Height, Matrix3x2.Identity, new RectangleF(0, 0, Width, Height), false, false, false), Path.Rectangle(0, 0, Width, Height), true, IntersectionRule.NonZero, 1f, blend, comp, false, null, clip, IntersectionRule.NonZero);
         }
@@ -467,9 +468,15 @@ internal sealed class OneImageSurface : ICanvasSurface
             * Matrix3x2.CreateScale((float)(destination.Width / source.Width), (float)(destination.Height / source.Height))
             * Matrix3x2.CreateTranslation((float)destination.X, (float)destination.Y)
             * M(state.Transform);
-        var brush = new RasterBrush(src.Bytes(), src.Width, src.Height, map, new RectangleF((float)source.X, (float)source.Y, (float)source.Width, (float)source.Height), false, false, state.SmoothImages);
+        byte[] bytes = src.Bytes();
+        var srcRect = new RectangleF((float)source.X, (float)source.Y, (float)source.Width, (float)source.Height);
+        var brush = new RasterBrush(bytes, src.Width, src.Height, map, srcRect, false, false, state.SmoothImages);
+        // The shadow layer moves the shape by the shadow offset, so the image has to move with it (HTML shadows: the shadow is the drawn image's alpha, offset).
+        RasterBrush? shadowBrush = state.HasShadow
+            ? new RasterBrush(bytes, src.Width, src.Height, map * Matrix3x2.CreateTranslation((float)state.ShadowOffsetX, (float)state.ShadowOffsetY), srcRect, false, false, state.SmoothImages)
+            : null;
         Path rect = Path.Rectangle((float)destination.X, (float)destination.Y, (float)destination.Width, (float)destination.Height);
-        Draw(rect, IntersectionRule.NonZero, null, brush, state);
+        Draw(rect, IntersectionRule.NonZero, null, brush, state, shadowBrush);
     }
 
     public bool IsPointInStroke(CanvasShape shape, CanvasStrokeStyle stroke, CanvasTransform transform, double x, double y)

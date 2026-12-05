@@ -325,3 +325,22 @@ whenever nothing is queued waits for it first: `HeadlessPage` waits in real time
 the thread pool is idle. Without the wait, timers overtook settlements and results depended on machine load.
 
 Two fixes found by the runs: an omitted IndexedDB `key` argument is absent (not the key `undefined`), and the WPT fetch script now also fetches `dom/constants.js` and `dom/common.js`.
+
+## Canvas 2D: `html/canvas/element` and `html/canvas/offscreen`
+
+Run with `fetch-wpt.sh html/canvas images fonts` fetched. Files fully passing / subtests passed, outside `manual/`, wide-gamut and `video`; every
+failure reason is listed in `canvas.md`.
+
+| Directory | element | offscreen |
+|---|---|---|
+| the-canvas-state, transformations, reset, drawing-rectangles, canvas-context (offscreen 14/15), conformance | all | all |
+| path-objects | 194/203 | 195/204 |
+| fill-and-stroke-styles | 220/257 | 242/247 |
+| compositing | 95/98 | 95/98 |
+| shadows | 53/59 | 56/56 |
+| pixel-manipulation | 66/71 | 57/59 |
+| line-styles | 32/33 | 32/33 |
+| text | 74/108 | 76/104 |
+| canvas-host | 36/52 | 35/35 |
+| drawing-images-to-the-canvas | 32/37 | 26/28 |
+| filters, layers | 1/12, 4/20 | 1/12, 4/20 |

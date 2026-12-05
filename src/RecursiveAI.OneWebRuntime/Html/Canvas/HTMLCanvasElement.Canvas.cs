@@ -24,11 +24,17 @@ public partial class HTMLCanvasElement : ICanvasBitmapOwner
 
     ICanvasHost? ICanvasBitmapOwner.CanvasHost => Ctx.Seams.Canvas;
 
-    CanvasColor ICanvasBitmapOwner.CurrentColor => CanvasColor.Black;
+    // HTML 2D context: currentcolor, relative font sizes and text direction come from the canvas element's computed style when it has one.
+    private string? ComputedValue(string property) =>
+        Ctx.Styles.GetComputedStyle(this, null) is { } style ? Ctx.Styles.ResolvedValue(this, null, property, style, computedOnly: true) : null;
 
-    double ICanvasBitmapOwner.BaseFontSizePx => 16;
+    CanvasColor ICanvasBitmapOwner.CurrentColor =>
+        ComputedValue("color") is { } c && CanvasStyleValues.TryParseColor(c, CanvasColor.Black, out CanvasColor color) ? color : CanvasColor.Black;
 
-    bool ICanvasBitmapOwner.RightToLeft => false;
+    double ICanvasBitmapOwner.BaseFontSizePx =>
+        ComputedValue("font-size") is { } f && CanvasStyleValues.TryParseLength(f, 16, out double px) && px > 0 ? px : 16;
+
+    bool ICanvasBitmapOwner.RightToLeft => ComputedValue("direction") == "rtl";
 
     ICanvasSurface? ICanvasBitmapOwner.Surface => Surface;
 

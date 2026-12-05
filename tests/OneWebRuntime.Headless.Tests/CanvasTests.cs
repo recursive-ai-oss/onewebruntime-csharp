@@ -205,4 +205,37 @@ public sealed class CanvasTests
     {
         Assert.Equal("butt", Run("x.lineCap = 'invalid'; console.log(x.lineCap);"));
     }
+    [Fact]
+    public void A_canvas_drawn_with_a_shadow_casts_the_shadow_of_the_image()
+    {
+        Assert.Equal("0,255,0,255", Run(
+            "const o = document.createElement('canvas'); o.width = 40; o.height = 30; const ox = o.getContext('2d'); ox.fillStyle = 'red'; ox.fillRect(0, 0, 40, 30); x.fillStyle = 'red'; x.fillRect(0, 0, 40, 30); x.shadowColor = '#0f0'; x.shadowOffsetY = 30; x.drawImage(o, 0, -30); console.log(x.getImageData(20, 15, 1, 1).data.join(','));"));
+    }
+
+    [Fact]
+    public void The_clear_operator_erases_under_the_shape_only()
+    {
+        Assert.Equal("clear|0,0,0,0|255,0,0,255", Run(
+            "x.fillStyle = 'red'; x.fillRect(0, 0, 40, 30); x.globalCompositeOperation = 'clear'; x.fillRect(0, 0, 10, 10); console.log(x.globalCompositeOperation); console.log(x.getImageData(5, 5, 1, 1).data.join(',')); console.log(x.getImageData(30, 20, 1, 1).data.join(','));"));
+    }
+
+    [Fact]
+    public void Text_metrics_split_the_em_box_in_the_ratio_of_ascent_to_descent()
+    {
+        Assert.Equal("true", Run(
+            "x.font = '40px sans-serif'; const m = x.measureText('A'); console.log(Math.abs(m.emHeightAscent + m.emHeightDescent - 40) < 1e-6);"));
+    }
+    [Fact]
+    public void Lighter_adds_premultiplied_colours()
+    {
+        // Porter-Duff plus: 50% green plus 75% blue is opaque (0, 128, 191).
+        Assert.Equal("0,128,191,255", Run(
+            "x.fillStyle = 'rgba(0, 255, 0, 0.5)'; x.fillRect(0, 0, 40, 30); x.globalCompositeOperation = 'lighter'; x.fillStyle = 'rgba(0, 0, 255, 0.75)'; x.fillRect(0, 0, 40, 30); console.log(x.getImageData(5, 5, 1, 1).data.join(','));"));
+    }
+
+    [Fact]
+    public void Letter_spacing_reads_back_as_written()
+    {
+        Assert.Equal("1em|0px", Run("x.letterSpacing = '1em'; console.log(x.letterSpacing); console.log(x.wordSpacing);"));
+    }
 }

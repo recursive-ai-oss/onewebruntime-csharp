@@ -21,7 +21,7 @@ namespace RecursiveAI.OneWebRuntime.Layout;
 /// </summary>
 public sealed class OneImageCanvasHost : ICanvasHost
 {
-    private readonly IFontProvider? _fonts;
+    private IFontProvider? _fonts;
     private TextFontProvider? _text;
 
     /// <summary>Creates the host.</summary>
@@ -29,6 +29,15 @@ public sealed class OneImageCanvasHost : ICanvasHost
     public OneImageCanvasHost(IFontProvider? fonts = null)
     {
         _fonts = fonts;
+    }
+
+    /// <summary>Makes canvas text use a document's fonts, <c>@font-face</c> faces included, so it is shaped and measured like the page's own text.</summary>
+    /// <param name="layout">The layout provider of the document the canvases belong to.</param>
+    public void UseFontsOf(OneRenderLayoutProvider layout)
+    {
+        ArgumentNullException.ThrowIfNull(layout);
+        _fonts = layout.Fonts;
+        _text = null;
     }
 
     /// <summary>Raised after a canvas element's bitmap changed, so the page can repaint it.</summary>
@@ -117,8 +126,12 @@ public sealed class OneImageCanvasHost : ICanvasHost
 
         width += (style.LetterSpacing * text.Length) + (style.WordSpacing * text.Count(c => c == ' '));
         float ascent = metrics.Ascent, descent = metrics.Descent;
-        // The em box sits around the font's own ascent and descent; hanging and ideographic baselines follow the common 0.8 and descent conventions.
-        return new CanvasTextLayout(sink.ToShape(), width, ascent, descent, ascent, descent, -(ascent * 0.8), descent);
+        // HTML TextMetrics (canvas text metrics): the em box is one font size tall, split around the baseline in the ratio of the font's ascent to its descent.
+        // The hanging baseline falls back to 0.8 of the ascent and the ideographic baseline to the descent when the font has no baseline table.
+        float total = ascent + descent;
+        float emAscent = total > 0 ? size * ascent / total : size;
+        float emDescent = size - emAscent;
+        return new CanvasTextLayout(sink.ToShape(), width, ascent, descent, emAscent, emDescent, -(ascent * 0.8), descent);
     }
 
     private sealed class Sink : IOutlineSink

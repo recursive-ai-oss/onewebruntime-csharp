@@ -59,9 +59,7 @@ internal sealed class CanvasContextState
     internal CanvasTextBaseline TextBaseline = CanvasTextBaseline.Alphabetic;
     internal CanvasDirection Direction = CanvasDirection.Inherit;
     internal string LetterSpacing = "0px";
-    internal double LetterSpacingPx;
     internal string WordSpacing = "0px";
-    internal double WordSpacingPx;
     internal CanvasFontKerning FontKerning = CanvasFontKerning.Auto;
     internal CanvasFontStretch FontStretch = CanvasFontStretch.Normal;
     internal CanvasFontVariantCaps FontVariantCaps = CanvasFontVariantCaps.Normal;
@@ -192,7 +190,7 @@ internal sealed class Canvas2DEngine
         ("source-over", CanvasCompositeOperation.SourceOver), ("source-in", CanvasCompositeOperation.SourceIn), ("source-out", CanvasCompositeOperation.SourceOut),
         ("source-atop", CanvasCompositeOperation.SourceAtop), ("destination-over", CanvasCompositeOperation.DestinationOver), ("destination-in", CanvasCompositeOperation.DestinationIn),
         ("destination-out", CanvasCompositeOperation.DestinationOut), ("destination-atop", CanvasCompositeOperation.DestinationAtop), ("lighter", CanvasCompositeOperation.Lighter),
-        ("copy", CanvasCompositeOperation.Copy), ("xor", CanvasCompositeOperation.Xor), ("multiply", CanvasCompositeOperation.Multiply), ("screen", CanvasCompositeOperation.Screen),
+        ("copy", CanvasCompositeOperation.Copy), ("xor", CanvasCompositeOperation.Xor), ("clear", CanvasCompositeOperation.Clear), ("multiply", CanvasCompositeOperation.Multiply), ("screen", CanvasCompositeOperation.Screen),
         ("overlay", CanvasCompositeOperation.Overlay), ("darken", CanvasCompositeOperation.Darken), ("lighten", CanvasCompositeOperation.Lighten),
         ("color-dodge", CanvasCompositeOperation.ColorDodge), ("color-burn", CanvasCompositeOperation.ColorBurn), ("hard-light", CanvasCompositeOperation.HardLight),
         ("soft-light", CanvasCompositeOperation.SoftLight), ("difference", CanvasCompositeOperation.Difference), ("exclusion", CanvasCompositeOperation.Exclusion),
@@ -498,10 +496,9 @@ internal sealed class Canvas2DEngine
         get => _s.LetterSpacing;
         set
         {
-            if (CanvasStyleValues.TryParseLength(value, _s.Font.SizePx, out double px))
+            if (CanvasStyleValues.TryParseLength(value, _s.Font.SizePx, out _))
             {
-                _s.LetterSpacingPx = px;
-                _s.LetterSpacing = Length(value, px);
+                _s.LetterSpacing = Length(value);
             }
         }
     }
@@ -511,16 +508,17 @@ internal sealed class Canvas2DEngine
         get => _s.WordSpacing;
         set
         {
-            if (CanvasStyleValues.TryParseLength(value, _s.Font.SizePx, out double px))
+            if (CanvasStyleValues.TryParseLength(value, _s.Font.SizePx, out _))
             {
-                _s.WordSpacingPx = px;
-                _s.WordSpacing = Length(value, px);
+                _s.WordSpacing = Length(value);
             }
         }
     }
 
-    // A length reads back in the unit it was given in when that is px, and as px otherwise (CSS serialization of a computed length).
-    private static string Length(string given, double px) => px.ToString("0.####", CultureInfo.InvariantCulture) + "px";
+    // A spacing length reads back as it was written (trimmed), and font-relative units are resolved against the font in force when the text is drawn.
+    private static string Length(string given) => given.Trim();
+
+    private double SpacingPx(string spacing) => CanvasStyleValues.TryParseLength(spacing, _s.Font.SizePx, out double px) ? px : 0;
 
     internal CanvasFontKerning FontKerning
     {
@@ -874,7 +872,7 @@ internal sealed class Canvas2DEngine
             prepared = text.Replace('\t', ' ').Replace('\n', ' ').Replace('\f', ' ').Replace('\r', ' ').Replace('\v', ' ');
         }
 
-        var style = new CanvasTextStyle(IsRtl, _s.LetterSpacingPx, _s.WordSpacingPx, (int)_s.FontKerning, (int)_s.TextRendering, _s.Lang == "inherit" ? "" : _s.Lang);
+        var style = new CanvasTextStyle(IsRtl, SpacingPx(_s.LetterSpacing), SpacingPx(_s.WordSpacing), (int)_s.FontKerning, (int)_s.TextRendering, _s.Lang == "inherit" ? "" : _s.Lang);
         return host.LayoutText(prepared, EffectiveFont(), style);
     }
 
