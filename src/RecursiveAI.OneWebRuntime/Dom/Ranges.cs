@@ -847,7 +847,7 @@ public partial class Range
         {
             element = Ctx.Document.CreateElement("body");
         }
-        return Node.Run(() => (DocumentFragment)Wrap(Ctx.Document.ParseFragment(@string, element)));
+        return Node.Run(() => (DocumentFragment)Wrap(MarkupFragments.Parse(Ctx.Document, @string, element)));
     }
 }
 

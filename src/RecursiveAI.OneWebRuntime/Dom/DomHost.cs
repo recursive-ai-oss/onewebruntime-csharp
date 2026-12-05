@@ -443,6 +443,9 @@ internal sealed partial class DomHost : IDisposable
 
         public override bool IsInert(MutableNode element) => owner.DocumentObject.IsInertNode(element);
 
+        public override bool BeforeSubmit(MutableNode form, MutableNode submitter) =>
+            (owner.Wrap(form) as Html.HTMLFormElement)?.ValidateBeforeSubmit(owner.Wrap(submitter) as Html.HTMLElement) ?? true;
+
         // The submit event already ran and was not canceled; the rest of the form submission algorithm (HTML §4.10.21.3) follows.
         public override void SubmitForm(MutableNode form, MutableNode submitter) =>
             (owner.Wrap(form) as Html.HTMLFormElement)?.SubmitAfterSubmitEvent(owner.Wrap(submitter) as Html.HTMLElement);

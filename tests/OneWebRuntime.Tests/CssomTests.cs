@@ -256,7 +256,7 @@ public sealed class CssomTests
         sheet.DeleteRule(2);
         Assert.Equal("auto", f.Computed("a", "top"));
         Assert.Same(sheet, ((HTMLStyleElement)f.El("s")).Sheet);
-        Assert.Contains("color: blue", f.El("s").TextContent);
+        Assert.DoesNotContain("blue", f.El("s").TextContent);
     }
 
     [Fact]

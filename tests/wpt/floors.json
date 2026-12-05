@@ -6,25 +6,29 @@
       "filesFullyPassing": 13,
       "subtestsPassed": 1861
     },
+    "css/css-properties-values-api": {
+      "filesFullyPassing": 14,
+      "subtestsPassed": 504
+    },
     "css/cssom": {
-      "filesFullyPassing": 130,
-      "subtestsPassed": 2498
+      "filesFullyPassing": 135,
+      "subtestsPassed": 2518
     },
     "css/geometry": {
       "filesFullyPassing": 19,
       "subtestsPassed": 654
     },
     "custom-elements": {
-      "filesFullyPassing": 76,
-      "subtestsPassed": 3093
+      "filesFullyPassing": 78,
+      "subtestsPassed": 3098
     },
     "dom/events": {
       "filesFullyPassing": 62,
       "subtestsPassed": 420
     },
     "dom/nodes": {
-      "filesFullyPassing": 187,
-      "subtestsPassed": 4511
+      "filesFullyPassing": 224,
+      "subtestsPassed": 4627
     },
     "dom/ranges": {
       "filesFullyPassing": 18,
@@ -34,17 +38,25 @@
       "filesFullyPassing": 10,
       "subtestsPassed": 51
     },
+    "domparsing": {
+      "filesFullyPassing": 30,
+      "subtestsPassed": 428
+    },
     "html/infrastructure/safe-passing-of-structured-data": {
       "filesFullyPassing": 0,
       "subtestsPassed": 15
+    },
+    "html/semantics/forms": {
+      "filesFullyPassing": 234,
+      "subtestsPassed": 3566
     },
     "html/semantics/scripting-1/the-template-element": {
       "filesFullyPassing": 11,
       "subtestsPassed": 300
     },
     "html/webappapis/dynamic-markup-insertion": {
-      "filesFullyPassing": 64,
-      "subtestsPassed": 66
+      "filesFullyPassing": 71,
+      "subtestsPassed": 84
     },
     "html/webappapis/scripting/events": {
       "filesFullyPassing": 19,
