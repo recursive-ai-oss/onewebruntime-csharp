@@ -120,6 +120,8 @@ internal sealed class BrowserAppDriver : IAppDriver
         }
     }
 
+    public Task PauseAsync(int milliseconds) => Task.Delay(milliseconds);
+
     // The browser runs the page's tasks while this awaits; there is no loop of ours to turn.
     public Task<T> AwaitAsync<T>(Task<T> task) => task;
 

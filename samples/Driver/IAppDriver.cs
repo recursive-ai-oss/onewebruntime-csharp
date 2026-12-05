@@ -35,6 +35,9 @@ public interface IAppDriver
     /// <exception cref="TimeoutException">The condition did not hold in time.</exception>
     Task PumpAsync(Func<bool> done, int timeoutMilliseconds = 10_000);
 
+    /// <summary>Lets the page run for at least this long (real time): between two clicks on one spot that must not count as a double click.</summary>
+    Task PauseAsync(int milliseconds);
+
     /// <summary>Runs the loop until the task completes and returns its result; the task's exception is thrown.</summary>
     Task<T> AwaitAsync<T>(Task<T> task);
 

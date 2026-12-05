@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- OneApp adapter: the window's font catalog now resolves generic families and the packaged aliases (`monospace`, Courier New, Arial, ...); before, `monospace` text was set in a proportional face, which halved the character width editors measure.
+
 ### Added
 
 - Browser backend, corpus: the corpus entries' C# tests run in headless Chrome through `.Browser` (`tools/browser-tests/run.py --corpus-obj`): the tours and tests are one source over `IAppDriver` (`samples/Driver`), implemented by the OneApp window natively and by the page in the browser (input is events dispatched by `tests/BrowserTests/wwwroot/owr-driver.js`). Each sample's `Elements` library is built for `net10.0` and `net10.0-browser`, its component for the browser in `tests/BrowserShells`, and the shared tests are in `tests/Corpus`.

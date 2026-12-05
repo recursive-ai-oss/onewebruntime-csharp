@@ -32,18 +32,29 @@ public static class Tour
         }
         Document doc = app.Document;
         Element El(string selector) => doc.QuerySelector(selector) ?? throw new InvalidOperationException("No element matches " + selector);
+        // A click focuses a field a turn or more later (the component moves focus to its input when the click reaches it); text typed before that goes to the
+        // element focused before. Wait for the focus, the state a user would see, before typing.
+        async Task FocusIn(string selector) => await app.WaitForAsync("document.activeElement === document.querySelector('" + selector + "')");
         Note("mounted");
 
         // A text field: typing, then the constraint (minlength and required) as the field reports it.
         await app.ClickAsync(El("#name"));
+        await FocusIn("#name");
         await app.TypeAsync("Al");
+        // Wait for the state the step reports (the field's value and its validity), not for a time: typing is delivered turn by turn and a loaded machine takes longer.
+        await app.WaitForAsync("document.querySelector('#name').value === 'Al' && document.querySelector('#name').validity.valid === false");
         Note("typed a short name");
         await app.PressAsync("Tab");
         Note("Tab leaves the name");
+        // The same spot again: past the double-click interval, or the press would select the word and the next typing would replace it.
+        await app.PauseAsync(600);
         await app.ClickAsync(El("#name"));
+        await FocusIn("#name");
         await app.TypeAsync("a");
+        await app.WaitForAsync("document.querySelector('#name').value === 'Ala' && document.querySelector('#name').validity.valid === true");
         Note("typed a valid name");
         await app.ClickAsync(El("#email"));
+        await FocusIn("#email");
         await app.TypeAsync("not-an-address");
         Note("typed a bad email");
 

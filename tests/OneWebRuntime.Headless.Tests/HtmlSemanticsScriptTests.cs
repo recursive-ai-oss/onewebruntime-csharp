@@ -171,12 +171,28 @@ public sealed class HtmlSemanticsScriptTests
         string log = Run("""
             <div id=a></div>
             <script>
-            a.style.left = '16px'; a.style.top = '892.8125px'; a.style.width = '32.38963984375px'; a.style.height = '1234567px'; a.style.opacity = '0.123456789';
+            a.style.left = '16px'; a.style.top = '892.8125000000001px'; a.style.width = '32.38963984375px'; a.style.height = '1234567px'; a.style.opacity = '0.123456789';
             a.style.transform = 'translate(0, 0) rotate(0)'; a.style.boxShadow = '0 0 0 red'; a.style.flex = '1 1 0'; a.style.setProperty('--n', '1.23456789');
             console.log(a.getAttribute('style'));
             </script>
             """);
-        Assert.Equal("left: 16px; top: 892.812px; width: 32.3896px; height: 1234567px; opacity: 0.123457; transform: translate(0px, 0px) rotate(0deg); box-shadow: 0px 0px 0px red; flex: 1 1 0px; --n: 1.23456789;", log);
+        Assert.Equal("left: 16px; top: 892.812px; width: 32.3896px; height: 1.23457e+06px; opacity: 0.123457; transform: translate(0px, 0px) rotate(0deg); box-shadow: red 0px 0px 0px; flex: 1 1 0px; --n: 1.23456789;", log);
+    }
+
+    [Fact]
+    public void Numbers_are_read_to_seven_decimals_and_written_as_chrome_does_and_shadows_flex_translate_follow_its_forms()
+    {
+        string log = Run("""
+            <div id=a></div>
+            <script>
+            const f = (p, v) => { a.removeAttribute('style'); a.style.setProperty(p, v); return a.getAttribute('style') || 'invalid'; };
+            console.log([f('margin-left', '0.000123456789px'), f('height', '1234567px'), f('height', '999999.5px'), f('width', '0.00001234px'), f('width', '12.50px'),
+              f('box-shadow', 'inset 0 0 0 0 red, 1px 2px blue'), f('text-shadow', '0 0 red'), f('flex', '0 0'), f('flex', '2'), f('flex', 'none'), f('translate', '0 0'),
+              f('translate', '1px 0'), f('border-spacing', '0 0'), f('border-spacing', '1px 2px'), f('rotate', '0'), f('rotate', '0deg')].join(' | '));
+            </script>
+            """);
+        Assert.Equal("margin-left: 0.0001234px; | height: 1.23457e+06px; | height: 1e+06px; | width: 1.23e-05px; | width: 12.5px; | box-shadow: red 0px 0px 0px 0px inset, blue 1px 2px; | "
+            + "text-shadow: red 0px 0px; | flex: 0 0 0%; | flex: 2 1 0%; | flex: 0 0 auto; | translate: 0px; | translate: 1px; | border-spacing: 0px; | border-spacing: 1px 2px; | invalid | rotate: 0deg;", log);
     }
 
     [Fact]

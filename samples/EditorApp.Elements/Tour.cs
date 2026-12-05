@@ -82,6 +82,8 @@ public static class Tour
         Note("search open");
         await app.TypeAsync("item7");
         await app.PressAsync("Enter");
+        // The find scrolls the match into view: wait for that state, not for a time.
+        await app.PumpAsync(() => ScrollTop(app) > 0, 10_000);
         await app.WaitIdleAsync();
         Note("search found");
         await app.PressAsync("Escape");
@@ -89,7 +91,9 @@ public static class Tour
         Note("search closed");
 
         // Far down by the wheel.
+        double before = ScrollTop(app);
         await app.WheelAsync(At.WheelX, At.WheelY, 40);
+        await app.PumpAsync(() => ScrollTop(app) > before, 10_000);
         await app.WaitIdleAsync();
         Note("scrolled");
 
@@ -98,4 +102,7 @@ public static class Tour
         Note("caret placed");
         return seen;
     }
+
+    private static double ScrollTop(IAppDriver app) =>
+        double.Parse(app.Evaluate("window.__facts().main.scrollTop"), System.Globalization.CultureInfo.InvariantCulture);
 }

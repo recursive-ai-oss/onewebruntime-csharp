@@ -58,6 +58,12 @@ internal sealed class WindowDriver(AppHost host, OneAppWebRuntime runtime, objec
         return Task.CompletedTask;
     }
 
+    public Task PauseAsync(int milliseconds)
+    {
+        long end = Environment.TickCount64 + milliseconds;
+        return PumpAsync(() => Environment.TickCount64 >= end, milliseconds + 10_000);
+    }
+
     public async Task<T> AwaitAsync<T>(Task<T> task)
     {
         await PumpAsync(() => task.IsCompleted).ConfigureAwait(true);

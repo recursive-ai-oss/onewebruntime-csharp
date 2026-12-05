@@ -192,4 +192,15 @@ public sealed class OneAppAdapterTests
         Assert.False(w.Web.HasScript);
         Assert.Equal("changed", w.Host.TextOf("t"));
     }
+
+    [Fact]
+    public void The_monospace_keyword_measures_with_the_packaged_monospace_face()
+    {
+        // CSS Fonts 4 section 3.1: generic families name a face; editors measure a character from monospace text, so 27 characters at 14px are 27 equal advances.
+        using var w = TestWindow.Start(new Plain());
+        double Width(string family) => double.Parse(w.Eval("(function(){var s=document.createElement('span');s.style.cssText='position:absolute;white-space:pre;font-size:14px;font-family:" + family + "';s.textContent='abc def ghi jkl mno pqr stu';document.body.appendChild(s);var x=s.getBoundingClientRect().width;s.remove();return x})()"), System.Globalization.CultureInfo.InvariantCulture);
+        Assert.InRange(Width("monospace"), 27 * 8.3, 27 * 8.5);
+        Assert.Equal(Width("monospace"), Width("Courier New"), 3);
+        Assert.True(Width("sans-serif") < Width("monospace"));
+    }
 }
