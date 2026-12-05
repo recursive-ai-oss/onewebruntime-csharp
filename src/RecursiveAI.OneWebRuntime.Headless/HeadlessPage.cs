@@ -70,6 +70,7 @@ public sealed class HeadlessPage : IDisposable
     private readonly ScriptingContext _context;
     private readonly OneRenderLayoutFactory _layout;
     private readonly ImageStore _images;
+    private readonly CanvasOverlay _canvases = new();
     private readonly IncrementalParser? _parser;
     private readonly string _html;
     private readonly RecordingConsole? _recording;
@@ -97,8 +98,15 @@ public sealed class HeadlessPage : IDisposable
             Fonts = options.Fonts,
             Media = media,
         };
+        var canvasHost = options.Canvas ?? new OneImageCanvasHost(options.Fonts);
+        if (canvasHost is OneImageCanvasHost oneImage)
+        {
+            oneImage.CanvasChanged += _canvases.Changed;
+        }
+
         var host = new WebHost
         {
+            Canvas = canvasHost,
             Resolver = _resolver,
             Clock = Clock,
             Scheduler = Clock,
@@ -620,7 +628,9 @@ public sealed class HeadlessPage : IDisposable
         double dpr = View.DevicePixelRatio;
         int w = (int)Math.Ceiling(View.ViewportWidth * dpr);
         int h = (int)Math.Ceiling(View.ViewportHeight * dpr);
-        return DisplayListRasterizer.Render(list, w, h, new RasterOptions { DevicePixelRatio = (float)dpr, Background = PaintColor.White, Images = _images }, cancellationToken);
+        RgbaImage image = DisplayListRasterizer.Render(list, w, h, new RasterOptions { DevicePixelRatio = (float)dpr, Background = PaintColor.White, Images = _images }, cancellationToken);
+        _canvases.Apply(image, dpr); // Workaround: onerender canvas hook
+        return image;
     }
 
     /// <summary>Releases the page.</summary>
