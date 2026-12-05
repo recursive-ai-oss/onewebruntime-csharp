@@ -10,11 +10,13 @@
     <Project Path="tests/OneWebRuntime.Generators.Tests/OneWebRuntime.Generators.Tests.csproj" />
     <Project Path="tests/OneWebRuntime.Build.Tests/OneWebRuntime.Build.Tests.csproj" />
     <Project Path="tests/IdlGen.Tests/IdlGen.Tests.csproj" />
+    <Project Path="tests/Oracle.Tests/Oracle.Tests.csproj" />
     <Project Path="tests/AotSmoke/AotSmoke.csproj" />
     <Project Path="tests/WasmSmoke/WasmSmoke.csproj" />
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/IdlGen/IdlGen.csproj" />
+    <Project Path="tools/Oracle/Oracle.csproj" />
   </Folder>
   <Folder Name="/fuzz/">
     <Project Path="fuzz/OneWebRuntime.Fuzz/OneWebRuntime.Fuzz.csproj" />

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Oracle</AssemblyName>
+    <RootNamespace>RecursiveAI.OneWebRuntime.Oracle</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Scripts/*.js" LogicalName="Oracle.%(Filename)%(Extension)" />
+    <InternalsVisibleTo Include="Oracle.Tests" />
+  </ItemGroup>
+</Project>

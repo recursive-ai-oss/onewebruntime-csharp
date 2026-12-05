@@ -1,0 +1,186 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json.Nodes;
+using System.Threading;
+using System.Threading.Tasks;
+using RecursiveAI.OneWebRuntime.Oracle.Chrome;
+using RecursiveAI.OneWebRuntime.Oracle.Wpt;
+
+namespace RecursiveAI.OneWebRuntime.Oracle;
+
+internal static class Program
+{
+    private const string Usage = """
+        oracle: Chrome for Testing traces and pixels, and the web-platform-tests runner.
+
+          trace run     --trace <file.json> --out <dir> [chrome options]     run a trace on Chrome; writes <name>.log.json and captures
+          trace compare <expected.log.json> <actual.log.json> [--tolerance <px>]   step-by-step diff; exit 1 when they diverge
+          pixeldiff     <expected.png> <actual.png> [--out <diff.png>] [--threshold <0..255>]   exit 1 when pixels differ
+          wpt discover  --wpt <checkout> --dir <area> [--dir <area> ...] [--json <file>]
+          wpt run       --wpt <checkout> --dir <area> [--dir ...] --out <report.json> [--filter <text>] [--limit <n>] [chrome options]
+          wpt floors    check|raise --report <report.json> --floors <floors.json>
+
+        chrome options: --chrome <path> --driver <path> --fontconfig <file> --work <dir> --no-sandbox
+        (defaults come from $ONEWEBRUNTIME_HOME, see tools/Oracle/fetch/fetch-chrome.sh)
+        """;
+
+    private static async Task<int> Main(string[] args)
+    {
+        if (args.Length == 0 || args[0] is "-h" or "--help") { Console.Out.WriteLine(Usage); return args.Length == 0 ? 2 : 0; }
+        Args a = new(args);
+        using CancellationTokenSource cts = new();
+        Console.CancelKeyPress += (_, e) => { e.Cancel = true; cts.Cancel(); };
+        try
+        {
+            return (args[0], args.Length > 1 ? args[1] : "") switch
+            {
+                ("trace", "run") => await TraceRun(a, cts.Token).ConfigureAwait(false),
+                ("trace", "compare") => TraceCompare(a),
+                ("pixeldiff", _) => PixelDiffCommand(a),
+                ("wpt", "discover") => WptDiscover(a),
+                ("wpt", "run") => await WptRun(a, cts.Token).ConfigureAwait(false),
+                ("wpt", "floors") => WptFloorsCommand(a),
+                _ => Fail("unknown command\n" + Usage),
+            };
+        }
+        catch (Exception e) when (e is TraceFormatException or IOException or InvalidOperationException or ArgumentException or InvalidDataException or NotSupportedException or DirectoryNotFoundException)
+        {
+            return Fail(e.Message);
+        }
+    }
+
+    private static int Fail(string message) { Console.Error.WriteLine(message); return 2; }
+
+    private static async Task<ChromeAdapter> StartChrome(Args a, CancellationToken ct)
+    {
+        string home = Environment.GetEnvironmentVariable("ONEWEBRUNTIME_HOME") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "onewebruntime");
+        string pins = Path.Combine(home, "pins", "chrome-for-testing-156.0.8078.47");
+        string work = a.Opt("--work") ?? Path.Combine(home, "work", "oracle");
+        ChromeOptions o = new()
+        {
+            ChromePath = a.Opt("--chrome") ?? Path.Combine(pins, "chrome-linux64", "chrome"),
+            DriverPath = a.Opt("--driver") ?? Path.Combine(pins, "chromedriver-linux64", "chromedriver"),
+            WorkDirectory = work,
+            FontConfigFile = a.Opt("--fontconfig"),
+            NoSandbox = a.Flag("--no-sandbox"),
+        };
+        return await ChromeAdapter.StartAsync(o, ct).ConfigureAwait(false);
+    }
+
+    private static async Task<int> TraceRun(Args a, CancellationToken ct)
+    {
+        Trace trace = Trace.Load(a.Req("--trace"));
+        string outDir = a.Req("--out");
+        await using ChromeAdapter chrome = await StartChrome(a, ct).ConfigureAwait(false);
+        TraceLog log = await TraceRunner.RunAsync(trace, chrome, outDir, ct).ConfigureAwait(false);
+        string file = Path.Combine(outDir, trace.Name + ".log.json");
+        log.Save(file);
+        Console.Out.WriteLine($"{log.Entries.Count} steps on {chrome.Name} -> {file}");
+        return log.Entries.Any(e => e?["error"] is not null) ? 1 : 0;
+    }
+
+    private static int TraceCompare(Args a)
+    {
+        List<string> p = a.Positional(2);
+        CompareOptions o = new() { LengthTolerance = a.Opt("--tolerance") is string t ? double.Parse(t, System.Globalization.CultureInfo.InvariantCulture) : 0.5 };
+        List<Divergence> d = Comparator.Compare(TraceLog.Load(p[0]), TraceLog.Load(p[1]), o);
+        Console.Out.WriteLine(Comparator.Format(d));
+        return d.Count == 0 ? 0 : 1;
+    }
+
+    private static int PixelDiffCommand(Args a)
+    {
+        List<string> p = a.Positional(1);
+        PixelDiffResult r = PixelDiff.Compare(Png.Decode(File.ReadAllBytes(p[0])), Png.Decode(File.ReadAllBytes(p[1])), int.Parse(a.Opt("--threshold") ?? "0", System.Globalization.CultureInfo.InvariantCulture));
+        if (a.Opt("--out") is string o) { File.WriteAllBytes(o, Png.Encode(r.DiffImage)); }
+        Console.Out.WriteLine(r.ToJson().ToJsonString(Json.Indented));
+        return r.DifferingPixels == 0 && !r.SizeMismatch ? 0 : 1;
+    }
+
+    private static string Checkout(Args a) => a.Opt("--wpt") ?? Path.Combine(
+        Environment.GetEnvironmentVariable("ONEWEBRUNTIME_HOME") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "onewebruntime"), "wpt", "ffc4686d117de150daf1287809302e3edea82dc6");
+
+    private static int WptDiscover(Args a)
+    {
+        WptDiscoveryResult r = WptDiscovery.Discover(Checkout(a), a.All("--dir"));
+        JsonObject j = r.ToJson();
+        Console.Out.WriteLine(j.ToJsonString(Json.Indented));
+        if (a.Opt("--json") is string f) { File.WriteAllText(f, j.ToJsonString(Json.Indented) + "\n"); }
+        return 0;
+    }
+
+    private static async Task<int> WptRun(Args a, CancellationToken ct)
+    {
+        string checkout = Checkout(a);
+        List<string> roots = a.All("--dir");
+        WptDiscoveryResult found = WptDiscovery.Discover(checkout, roots);
+        if (a.Opt("--filter") is string flt) { found.Tests.RemoveAll(t => !t.Id.Contains(flt, StringComparison.Ordinal)); }
+        if (a.Opt("--limit") is string lim) { int n = int.Parse(lim, System.Globalization.CultureInfo.InvariantCulture); if (found.Tests.Count > n) { found.Tests.RemoveRange(n, found.Tests.Count - n); } }
+        await using ChromeAdapter chrome = await StartChrome(a, ct).ConfigureAwait(false);
+        WptRunOptions options = new() { OnResult = r => Console.Error.WriteLine($"{r.Status,-8} {r.Passed}/{r.Subtests.Count} {r.Id}") };
+        WptReport report = await WptRunner.RunAsync(chrome, checkout, Path.GetFileName(checkout.TrimEnd('/')), roots, found, options, ct).ConfigureAwait(false);
+        report.Save(a.Req("--out"));
+        Console.Out.WriteLine(report.Summary());
+        return 0;
+    }
+
+    private static int WptFloorsCommand(Args a)
+    {
+        string verb = a.Words.Length > 2 ? a.Words[2] : "";
+        WptReport report = WptReport.Load(a.Req("--report"));
+        string path = a.Req("--floors");
+        WptFloors floors = WptFloors.Load(path);
+        switch (verb)
+        {
+            case "check":
+                List<string> misses = floors.Check(report);
+                foreach (string m in misses) { Console.Out.WriteLine("BELOW FLOOR " + m); }
+                List<string> unexplained = floors.Unexplained(report);
+                Console.Out.WriteLine($"{misses.Count} floors missed; {unexplained.Count} failing files without a known reason");
+                return misses.Count == 0 ? 0 : 1;
+            case "raise":
+                List<string> rose = floors.Raise(report);
+                floors.Save(path, report.Revision);
+                Console.Out.WriteLine(rose.Count == 0 ? "no floor rose" : "raised: " + string.Join(", ", rose));
+                return 0;
+            default:
+                return Fail("floors check|raise");
+        }
+    }
+}
+
+internal sealed class Args
+{
+    internal Args(string[] args) { Words = args; }
+    internal string[] Words { get; }
+
+    internal string? Opt(string name)
+    {
+        int i = Array.IndexOf(Words, name);
+        return i >= 0 && i + 1 < Words.Length ? Words[i + 1] : null;
+    }
+
+    internal string Req(string name) => Opt(name) ?? throw new ArgumentException("missing " + name);
+    internal bool Flag(string name) => Array.IndexOf(Words, name) >= 0;
+    internal List<string> All(string name)
+    {
+        List<string> r = [];
+        for (int i = 0; i + 1 < Words.Length; i++) { if (Words[i] == name) { r.Add(Words[i + 1]); } }
+        return r.Count > 0 ? r : throw new ArgumentException("missing " + name);
+    }
+
+    // Arguments that are not options or option values, after the first `skip` words.
+    internal List<string> Positional(int skip)
+    {
+        string[] withValue = ["--out", "--threshold", "--tolerance", "--trace", "--wpt", "--dir", "--json", "--chrome", "--driver", "--fontconfig", "--work", "--filter", "--limit", "--report", "--floors"];
+        List<string> r = [];
+        for (int i = skip; i < Words.Length; i++)
+        {
+            if (withValue.Contains(Words[i])) { i++; }
+            else if (!Words[i].StartsWith("--", StringComparison.Ordinal)) { r.Add(Words[i]); }
+        }
+        return r.Count >= 2 ? r : throw new ArgumentException("two files expected");
+    }
+}

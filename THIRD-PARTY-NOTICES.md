@@ -14,3 +14,11 @@ The `.idl` files in `idl/` are the contents of the npm package [`@webref/idl`](h
   - W3C specifications (CSSOM, CSSOM View, UI Events, Pointer Events, IndexedDB, Web Crypto, Web Animations, SVG, Service Workers and others) are published under the W3C Software and Document License or the W3C Document License. See https://www.w3.org/copyright/software-license/ and https://www.w3.org/copyright/document-license/. Code in the specifications, including the IDL, may be used under the W3C Software and Document License.
   - Other extracts (WebGL, WebGPU, WebXR and further Community Group or Working Group drafts) carry the licence stated by their publisher.
 - The files are used as data by the generator tool and are not modified.
+
+## Test tooling fetched at run time (not vendored)
+
+`tools/Oracle/fetch/` downloads these into a local cache for test runs. None is committed, packed or redistributed.
+
+- **Chrome for Testing and chromedriver**, pinned by version and SHA-256 in `fetch-chrome.sh`, run as black boxes (the Chrome licence terms and the third-party notices shipped with the download apply).
+- **web-platform-tests**, at the revision pinned in `fetch-wpt.sh`, under the 3-Clause BSD License (`LICENSE.md` in the checkout; Copyright web-platform-tests contributors). Test files run on the engine; none is copied into this repository.
+- **Fonts** listed with URLs and SHA-256 in `fonts.tsv`: Liberation 2.1.5 (SIL Open Font License 1.1), Carlito and Caladea (SIL Open Font License 1.1), Noto Sans Symbols 2 (SIL Open Font License 1.1). Used only so Chrome lays text out with the same fonts as our renderer.
