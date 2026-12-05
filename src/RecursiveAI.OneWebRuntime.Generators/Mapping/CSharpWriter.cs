@@ -157,6 +157,22 @@ internal sealed class CSharpWriter
         }
         _indent--;
         Line("}");
+        if (d.EnumIsString)
+        {
+            // A text form (a markup attribute, a property set from a host that only has text) is the script value or the C# member name.
+            Line();
+            Line("/// <summary>The member for a text form: a declared script value, or the name of a member without regard to case; null when the text is neither.</summary>");
+            Line("public static " + d.Name + "? FromText(string? text)");
+            Line("{");
+            _indent++;
+            Line("if (text is null) return null;");
+            Line("if (FromJs(text) is { } known) return known;");
+            for (int i = 0; i < d.EnumValues.Count; i++)
+                Line("if (string.Equals(text, " + Quote(names[i]) + ", global::System.StringComparison.OrdinalIgnoreCase)) return " + d.Name + "." + names[i] + ";");
+            Line("return null;");
+            _indent--;
+            Line("}");
+        }
         _indent--;
         Line("}");
     }
@@ -338,7 +354,7 @@ internal sealed class CSharpWriter
             string inv = "global::System.Globalization.CultureInfo.InvariantCulture";
             string? body = null;
             if (m.Type.StringEnum is { } e)
-                body = "{ var __v = " + e.Name + "Js.FromJs(text); " + (nullable ? "" : "if (text is null) return false; ") + m.Name + " = " + (nullable ? "__v" : "__v ?? default") + "; return true; }";
+                body = "{ var __v = " + e.Name + "Js.FromText(text); " + (nullable ? "if (text is not null && __v is null) return false; " : "if (text is null || __v is null) return false; ") + m.Name + " = " + (nullable ? "__v" : "__v.Value") + "; return true; }";
             else if (core == "string")
                 body = "{ " + m.Name + " = text" + (nullable ? "" : "!") + "; return true; }";
             else if (core == "bool")

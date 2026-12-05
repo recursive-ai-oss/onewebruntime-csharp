@@ -1,0 +1,4 @@
+.greeting { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid #d4d4d8; border-radius: 10px; background: #ffffff; color: #09090b; }
+.who { font-weight: 700; }
+.wave { height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: #0d9488; color: #ffffff; font-size: 13px; }
+.count { color: #52525b; }

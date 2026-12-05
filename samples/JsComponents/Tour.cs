@@ -46,6 +46,15 @@ public static class Tour
             }
             slots = list;
         }
+        JsonNode? greeting = null;
+        if (app.Web.Document.GetElementById("greeting") is { } g && g.ShadowRoot is { } gs)
+        {
+            greeting = new JsonObject
+            {
+                ["who"] = gs.QuerySelector(".who")?.TextContent,
+                ["count"] = gs.QuerySelector(".count")?.TextContent,
+            };
+        }
         return new JsonObject
         {
             ["card"] = new JsonObject
@@ -67,6 +76,7 @@ public static class Tour
                 ["hidden"] = hidden,
                 ["shadow"] = slots,
             },
+            ["greeting"] = greeting,
             ["status"] = app.Web.Document.GetElementById("status")!.TextContent,
             ["name"] = ((HTMLInputElement)app.Web.Document.GetElementById("name")!).Value,
         };
@@ -88,7 +98,7 @@ public static class Tour
         }
     }
 
-    /// <summary>Runs the tour and returns what it saw, one line per observation.</summary>
+    /// <summary>Runs the tour of the two npm elements and returns what it saw, one line per observation.</summary>
     /// <param name="app">A mounted app.</param>
     public static IReadOnlyList<string> Run(JsComponentsApp app)
     {
@@ -113,7 +123,7 @@ public static class Tour
         app.Press(Key.ArrowRight);
         Note("ArrowRight");
 
-        // Typing into the page's text field; the C# listener installed by Mount copies it to the card's heading.
+        // Typing into the page's text field: the markup binds it to state, and the state to the card's heading property.
         app.Click(doc.GetElementById("name")!);
         app.Type("Ada");
         app.Await(JsComponentsApp.Updated(app.Card));
@@ -144,6 +154,21 @@ public static class Tour
         app.Settle();
         app.Tabs.SelectTab(3, new TabContainer.TabContainerElementSelectTabOptions { Focus = false });
         Note("light DOM edited");
+        return seen;
+    }
+
+    /// <summary>Uses a OneUI component from script as a custom element and returns what it saw, one line per observation.</summary>
+    /// <param name="app">A mounted app.</param>
+    public static IReadOnlyList<string> RunGreeting(JsComponentsApp app)
+    {
+        var seen = new List<string>();
+        void Note(string step) => seen.Add(step + ": " + Describe(app).ToJsonString());
+        // Script makes the element, the attribute reaches the component, and a click reaches its handler.
+        app.Web.RunScript("const g = document.createElement('owr-greeting'); g.id = 'greeting'; g.setAttribute('name', 'script'); document.getElementById('stage').append(g);", "tour.js");
+        app.Settle();
+        Note("greeting made by script");
+        app.Click((Element)app.Web.Document.GetElementById("greeting")!.ShadowRoot!.QuerySelector(".wave")!);
+        Note("greeting clicked");
         return seen;
     }
 }

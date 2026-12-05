@@ -51,7 +51,7 @@ public sealed class JsComponentsTests
         Assert.Equal("5", Tour.Describe(app)["card"]!["value"]!.GetValue<string>());
         app.Click((RecursiveAI.OneWebRuntime.Dom.Element)app.Card.ShadowRoot!.QuerySelector("#inc")!);
         Assert.Equal(7, app.Card.Count);
-        Assert.Contains("count-change 5->7", app.Log);
+        Assert.Contains("count-change 5->7", app.Shell.Log);
         Assert.Equal("count: 7", app.Web.Document.GetElementById("status")!.TextContent);
         Assert.Equal(17, app.Card.Increment(10));
     }
@@ -63,6 +63,8 @@ public sealed class JsComponentsTests
         app.Click(app.Web.Document.GetElementById("name")!);
         app.Type("Ada");
         app.Await(JsComponentsApp.Updated(app.Card));
+        // The field is bound to state in the markup; the state flows on to the card's property.
+        Assert.Equal("Ada", app.Shell.Typed);
         Assert.Equal("Ada", app.Card.Heading);
         Assert.Equal("Ada", Tour.Describe(app)["card"]!["headingText"]!.GetValue<string>());
     }
@@ -84,10 +86,54 @@ public sealed class JsComponentsTests
     }
 
     [Fact]
+    public void State_bound_in_markup_reaches_the_script_properties_with_their_script_values()
+    {
+        using var app = Start();
+        app.Shell.Typed = "From state";
+        app.Shell.Theme = JsComponents.OwrCards.CounterTheme.Dark;
+        app.Settle();
+        app.Await(JsComponentsApp.Updated(app.Card));
+        // The enum member "Dark" arrives as the declaration's value "dark".
+        Assert.Equal("dark", JsBridge.Get<string>(app.Card, "theme"));
+        Assert.Equal(JsComponents.OwrCards.CounterTheme.Dark, app.Card.Theme);
+        Assert.Equal("From state", app.Web.Script.Engine.ToDisplayString(app.Web.Script.Engine.Evaluate("document.getElementById('card').heading")));
+        Assert.Equal(2, app.Card.Step);
+    }
+
+    [Fact]
+    public void An_event_from_script_reaches_the_markups_C_sharp_handler()
+    {
+        using var app = Start();
+        app.Web.RunScript("document.getElementById('card').increment(3);");
+        app.Settle();
+        Assert.Contains("count-change 0->3", app.Shell.Log);
+        Assert.Equal("count: 3", app.Web.Document.GetElementById("status")!.TextContent);
+    }
+
+    [Fact]
+    public void A_OneUI_component_is_a_custom_element_for_script()
+    {
+        using var app = Start();
+        app.Web.RunScript("const g = document.createElement('owr-greeting'); g.id = 'greeting'; g.setAttribute('name', 'Ada'); document.getElementById('stage').append(g);");
+        app.Settle();
+        var greeting = (RecursiveAI.OneWebRuntime.OneApp.OneUiElement)app.Web.Document.GetElementById("greeting")!;
+        Assert.IsType<JsComponents.Greeting>(greeting.Component);
+        Assert.Equal("Hello, Ada!", greeting.ShadowRoot!.QuerySelector(".who")!.TextContent);
+        // A change of the attribute reaches the component; removing the element unmounts it.
+        app.Web.RunScript("document.getElementById('greeting').setAttribute('name', 'Grace');");
+        app.Settle();
+        Assert.Equal("Hello, Grace!", greeting.ShadowRoot!.QuerySelector(".who")!.TextContent);
+        app.Web.RunScript("document.getElementById('greeting').remove();");
+        app.Settle();
+        Assert.Null(greeting.Component);
+    }
+
+    [Fact]
     public void The_whole_tour_runs()
     {
         using var app = Start();
         var lines = Tour.Run(app);
+        Assert.Contains(Tour.RunGreeting(app), l => l.StartsWith("greeting clicked", System.StringComparison.Ordinal) && l.Contains("waved 1 times", System.StringComparison.Ordinal));
         Assert.Contains(lines, l => l.StartsWith("increment(10) returned 17", System.StringComparison.Ordinal));
     }
 }

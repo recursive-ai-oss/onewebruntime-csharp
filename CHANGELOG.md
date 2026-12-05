@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- `RecursiveAI.OneWebRuntime.OneApp`: the OneApp adapter. `OneAppWebRuntime` is a window's `IElementInterop` (typed proxies from OneUI markup are the document's own elements, properties arrive typed, script events reach `on:` handlers once), attaches the web platform to the window's document, runs the rendering steps before each frame and draws what script changed; OneUI components of a `ComponentRegistry` are defined as custom elements for script (`OneUiElement`, `Define` with attribute parameters). `AssemblyResolver` serves an assembly's embedded files and npm packages. See `docs/oneapp.md`.
+- `WebPage.Attach(MutableDocument, ...)` and `AttachPage`: the web platform on a document whose page the host makes later; `ScriptingContext.Wrap` and `MutableNodeOf` map between mutable nodes and platform objects.
+- Proxy enum helpers get `FromText`, so a property set from text accepts a member name or the script value.
+- Sample `samples/JsComponents` is written in OneUI markup on the adapter; its proxies live in `samples/JsComponents.Elements`.
 - `RecursiveAI.OneWebRuntime.Layout`: `WebPage.Attach` attaches the web platform to a host's `InteractivePage` and its `MutableDocument` (one `Document` and `Window` over the host's tree, the event loop on the host's context, layout answered from the host's page, a frame hook and a change callback); nothing is created until script is first used. See `docs/embedding.md`.
 - Typed proxies run: property and method access, `Task` results, C# events for script events with typed `Detail`, record arguments and results, element classes picked by tag (`JsElement`), identity both ways. Generated proxies carry `JsName` (script name or event type), `JsSlot` (named slots) and `IJsTextProperties.TrySetPropertyFromText`.
 - Script callbacks the platform calls (listeners, observers) count as script entries: the microtask checkpoint runs when the outermost script returns, and never while script is running below a C# frame.

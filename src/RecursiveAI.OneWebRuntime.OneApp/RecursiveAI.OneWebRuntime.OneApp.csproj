@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Description>Puts the OneWebRuntime web platform into OneApp windows: JavaScript custom elements and npm packages in OneUI markup through typed proxies, OneUI components as custom elements for script, and the event loop on the window's thread.</Description>
+    <PackageTags>web;dom;oneapp;oneui;custom-elements;javascript;nativeaot;trimmable</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../RecursiveAI.OneWebRuntime.Layout/RecursiveAI.OneWebRuntime.Layout.csproj" />
+    <PackageReference Include="RecursiveAI.OneApp" />
+    <PackageReference Include="RecursiveAI.OneUI" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="OneWebRuntime.OneApp.Tests" />
+  </ItemGroup>
+
+</Project>
