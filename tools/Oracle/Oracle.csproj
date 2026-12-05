@@ -10,6 +10,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime/RecursiveAI.OneWebRuntime.csproj" />
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.Headless/RecursiveAI.OneWebRuntime.Headless.csproj" />
     <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.Layout/RecursiveAI.OneWebRuntime.Layout.csproj" />
   </ItemGroup>
   <ItemGroup>

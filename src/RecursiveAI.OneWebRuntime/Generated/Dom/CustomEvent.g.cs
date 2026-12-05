@@ -40,4 +40,9 @@ public partial class CustomEvent : Event
     }
 
     private partial void Construct(string type, CustomEventInit? eventInitDict);
+
+    /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
+    public CustomEvent(string type) : this(type, default(CustomEventInit?))
+    {
+    }
 }

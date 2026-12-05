@@ -19,6 +19,24 @@ public partial class HTMLTitleElement : HTMLElement
     }
 
     /// <summary>The IDL attribute <c>text</c>.</summary>
-    public virtual partial string Text { get; set; }
-    public virtual partial string Text { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTitleElement.Text"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTitleElement.Text"); }
+    public string Text
+    {
+        get => TextCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                TextCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Text</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string TextCore { get; set; }
+    protected virtual partial string TextCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTitleElement.Text"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTitleElement.Text"); }
 }

@@ -68,17 +68,14 @@ public partial class XMLHttpRequest
     private bool _responseObjectReady;
     private long _bodyLength;
 
-    /// <summary>Creates a request in the <c>UNSENT</c> state (XHR §4.3 constructor).</summary>
-    public XMLHttpRequest()
-        : this(default(InheritanceToken))
-    {
-    }
+    // XHR §4.3 constructor: a request in the UNSENT state; all state starts at its field defaults.
+    private partial void Construct() => _generation = 0;
 
     /// <summary>The state: <see cref="Unsent"/>, <see cref="Opened"/>, <see cref="HeadersReceived"/>, <see cref="Loading"/> or <see cref="Done"/>.</summary>
     public virtual partial ushort ReadyState => _state;
 
     /// <summary>Whether cross-origin requests carry credentials (<c>withCredentials</c>).</summary>
-    /// <exception cref="WebDomException"><c>InvalidStateError</c> when set after <c>send()</c> or in the <c>HEADERS_RECEIVED</c>, <c>LOADING</c> or <c>DONE</c> state; <c>InvalidAccessError</c> for a synchronous request.</exception>
+    /// <exception cref="DomException"><c>InvalidStateError</c> when set after <c>send()</c> or in the <c>HEADERS_RECEIVED</c>, <c>LOADING</c> or <c>DONE</c> state; <c>InvalidAccessError</c> for a synchronous request.</exception>
     public virtual partial bool WithCredentials
     {
         get => _withCredentials;
@@ -86,7 +83,7 @@ public partial class XMLHttpRequest
         {
             if ((_state is not (Unsent or Opened)) || _sendFlag)
             {
-                throw new WebDomException("Failed to set the 'withCredentials' property on 'XMLHttpRequest': The value may only be set if the object's state is UNSENT or OPENED.", "InvalidStateError");
+                throw new DomException("Failed to set the 'withCredentials' property on 'XMLHttpRequest': The value may only be set if the object's state is UNSENT or OPENED.", "InvalidStateError");
             }
 
             _withCredentials = value;
@@ -106,7 +103,7 @@ public partial class XMLHttpRequest
     public virtual partial string StatusText => _state is Unsent or Opened || _response is null or { IsNetworkError: true } ? "" : _response.StatusText;
 
     /// <summary>The kind of <see cref="Response"/> the request produces; empty means text (<c>responseType</c>).</summary>
-    /// <exception cref="WebDomException"><c>InvalidStateError</c> in the <c>LOADING</c> and <c>DONE</c> states; <c>InvalidAccessError</c> for a synchronous request.</exception>
+    /// <exception cref="DomException"><c>InvalidStateError</c> in the <c>LOADING</c> and <c>DONE</c> states; <c>InvalidAccessError</c> for a synchronous request.</exception>
     public virtual partial XMLHttpRequestResponseType ResponseType
     {
         get => _responseType;
@@ -114,12 +111,12 @@ public partial class XMLHttpRequest
         {
             if (_state is Loading or Done)
             {
-                throw new WebDomException("Failed to set the 'responseType' property on 'XMLHttpRequest': The response type cannot be set if the object's state is LOADING or DONE.", "InvalidStateError");
+                throw new DomException("Failed to set the 'responseType' property on 'XMLHttpRequest': The response type cannot be set if the object's state is LOADING or DONE.", "InvalidStateError");
             }
 
             if (!_async && _state == Opened)
             {
-                throw new WebDomException("Failed to set the 'responseType' property on 'XMLHttpRequest': The response type cannot be changed for synchronous requests made from a document.", "InvalidAccessError");
+                throw new DomException("Failed to set the 'responseType' property on 'XMLHttpRequest': The response type cannot be changed for synchronous requests made from a document.", "InvalidAccessError");
             }
 
             _responseType = value;
@@ -127,14 +124,14 @@ public partial class XMLHttpRequest
     }
 
     /// <summary>The time in milliseconds after which the request is cancelled with a <c>timeout</c> event; 0 for none (<c>timeout</c>).</summary>
-    public uint TimeoutMilliseconds
+    public virtual partial uint Timeout
     {
         get => _timeout;
         set
         {
             if (!_async && _state == Opened)
             {
-                throw new WebDomException("Failed to set the 'timeout' property on 'XMLHttpRequest': Timeouts cannot be set for synchronous requests made from a document.", "InvalidAccessError");
+                throw new DomException("Failed to set the 'timeout' property on 'XMLHttpRequest': Timeouts cannot be set for synchronous requests made from a document.", "InvalidAccessError");
             }
 
             _timeout = value;
@@ -185,7 +182,7 @@ public partial class XMLHttpRequest
         {
             if (_responseType is not (XMLHttpRequestResponseType.Empty or XMLHttpRequestResponseType.Text))
             {
-                throw new WebDomException("Failed to read the 'responseText' property from 'XMLHttpRequest': The value is only accessible if the object's 'responseType' is '' or 'text' (was '" + _responseType.ToIdlString() + "').", "InvalidStateError");
+                throw new DomException("Failed to read the 'responseText' property from 'XMLHttpRequest': The value is only accessible if the object's 'responseType' is '' or 'text' (was '" + _responseType.ToIdlString() + "').", "InvalidStateError");
             }
 
             return TextResponse();
@@ -199,7 +196,7 @@ public partial class XMLHttpRequest
         {
             if (_responseType is not (XMLHttpRequestResponseType.Empty or XMLHttpRequestResponseType.Document))
             {
-                throw new WebDomException("Failed to read the 'responseXML' property from 'XMLHttpRequest': The value is only accessible if the object's 'responseType' is '' or 'document' (was '" + _responseType.ToIdlString() + "').", "InvalidStateError");
+                throw new DomException("Failed to read the 'responseXML' property from 'XMLHttpRequest': The value is only accessible if the object's 'responseType' is '' or 'document' (was '" + _responseType.ToIdlString() + "').", "InvalidStateError");
             }
 
             if (_state != Done || _response is null or { IsNetworkError: true })
@@ -238,12 +235,12 @@ public partial class XMLHttpRequest
     {
         if (!HeaderRules.IsToken(method))
         {
-            throw new WebDomException("Failed to execute 'open' on 'XMLHttpRequest': '" + Trim(method) + "' is not a valid HTTP method.", "SyntaxError");
+            throw new DomException("Failed to execute 'open' on 'XMLHttpRequest': '" + Trim(method) + "' is not a valid HTTP method.", "SyntaxError");
         }
 
         if (HeaderRules.IsForbiddenMethod(method))
         {
-            throw new WebDomException("Failed to execute 'open' on 'XMLHttpRequest': '" + method + "' HTTP method is unsupported.", "SecurityError");
+            throw new DomException("Failed to execute 'open' on 'XMLHttpRequest': '" + method + "' HTTP method is unsupported.", "SecurityError");
         }
 
         WebContext context = WebContext.Current;
@@ -251,12 +248,12 @@ public partial class XMLHttpRequest
         UrlRecord? parsed = UrlParser.Parse(url, baseRecord);
         if (parsed is null)
         {
-            throw new WebDomException("Failed to execute 'open' on 'XMLHttpRequest': Invalid URL", "SyntaxError");
+            throw new DomException("Failed to execute 'open' on 'XMLHttpRequest': Invalid URL", "SyntaxError");
         }
 
         if (!async && (_timeout != 0 || _withCredentials || _responseType != XMLHttpRequestResponseType.Empty))
         {
-            throw new WebDomException("Failed to execute 'open' on 'XMLHttpRequest': Synchronous requests must not set a timeout, withCredentials or a responseType.", "InvalidAccessError");
+            throw new DomException("Failed to execute 'open' on 'XMLHttpRequest': Synchronous requests must not set a timeout, withCredentials or a responseType.", "InvalidAccessError");
         }
 
         if (parsed.Host is not null && !parsed.CannotHaveUsernamePasswordPort)
@@ -296,18 +293,18 @@ public partial class XMLHttpRequest
     {
         if (_state != Opened)
         {
-            throw new WebDomException("Failed to execute 'setRequestHeader' on 'XMLHttpRequest': The object's state must be OPENED.", "InvalidStateError");
+            throw new DomException("Failed to execute 'setRequestHeader' on 'XMLHttpRequest': The object's state must be OPENED.", "InvalidStateError");
         }
 
         if (_sendFlag)
         {
-            throw new WebDomException("Failed to execute 'setRequestHeader' on 'XMLHttpRequest': The object's state must be OPENED.", "InvalidStateError");
+            throw new DomException("Failed to execute 'setRequestHeader' on 'XMLHttpRequest': The object's state must be OPENED.", "InvalidStateError");
         }
 
         value = HeaderRules.Normalize(value);
         if (!HeaderRules.IsToken(name) || !HeaderRules.IsByteString(value) || !HeaderRules.IsValidValue(value))
         {
-            throw new WebDomException("Failed to execute 'setRequestHeader' on 'XMLHttpRequest': '" + Trim(name) + "' is not a valid HTTP header field name or its value is invalid.", "SyntaxError");
+            throw new DomException("Failed to execute 'setRequestHeader' on 'XMLHttpRequest': '" + Trim(name) + "' is not a valid HTTP header field name or its value is invalid.", "SyntaxError");
         }
 
         if (HeaderRules.IsForbiddenRequestHeader(name, value))
@@ -325,7 +322,7 @@ public partial class XMLHttpRequest
     {
         if (_state != Opened || _sendFlag)
         {
-            throw new WebDomException("Failed to execute 'send' on 'XMLHttpRequest': The object's state must be OPENED.", "InvalidStateError");
+            throw new DomException("Failed to execute 'send' on 'XMLHttpRequest': The object's state must be OPENED.", "InvalidStateError");
         }
 
         WebContext context = WebContext.Current;
@@ -388,10 +385,7 @@ public partial class XMLHttpRequest
     }
 
     /// <summary>Cancels the request in progress (XHR §4.5 <c>abort()</c>): fires <c>abort</c> and <c>loadend</c>; a finished request returns to <c>UNSENT</c> without events.</summary>
-    // The generator names the method Abort_ because the event is named Abort.
-#pragma warning disable CA1707
-    public virtual partial void Abort_()
-#pragma warning restore CA1707
+        public virtual partial void Abort()
     {
         TerminateFetch();
         if (_state is Opened && _sendFlag || _state is HeadersReceived or Loading)
@@ -442,7 +436,7 @@ public partial class XMLHttpRequest
     {
         if (_state is Loading or Done)
         {
-            throw new WebDomException("Failed to execute 'overrideMimeType' on 'XMLHttpRequest': MimeType cannot be overridden when the state is LOADING or DONE.", "InvalidStateError");
+            throw new DomException("Failed to execute 'overrideMimeType' on 'XMLHttpRequest': MimeType cannot be overridden when the state is LOADING or DONE.", "InvalidStateError");
         }
 
         _overrideMime = MimeType.Parse(mime) ?? MimeType.Parse("application/octet-stream");
@@ -503,7 +497,7 @@ public partial class XMLHttpRequest
         }
         catch (Exception e) when (generation == _generation)
         {
-            if (e is OperationCanceledException or ArgumentException or StreamRejectedException or WebDomException)
+            if (e is OperationCanceledException or ArgumentException or StreamRejectedException or DomException)
             {
                 _response = FetchResponseData.NetworkError(e.Message);
                 HandleErrors();
@@ -527,7 +521,7 @@ public partial class XMLHttpRequest
             {
                 result = await context.ReadOnLoop(reader).ConfigureAwait(false);
             }
-            catch (Exception e) when (e is StreamRejectedException or ArgumentException or IOException or WebDomException)
+            catch (Exception e) when (e is StreamRejectedException or ArgumentException or IOException or DomException)
             {
                 if (generation == _generation && _sendFlag)
                 {
@@ -672,7 +666,7 @@ public partial class XMLHttpRequest
         {
             string message = response.ErrorMessage ?? "";
             RequestErrorSteps("error");
-            throw new WebDomException("Failed to execute 'send' on 'XMLHttpRequest': Failed to load '" + _url!.Serialize(excludeFragment: true) + "'." + (message.Length > 0 ? " " + message : ""), "NetworkError");
+            throw new DomException("Failed to execute 'send' on 'XMLHttpRequest': Failed to load '" + _url!.Serialize(excludeFragment: true) + "'." + (message.Length > 0 ? " " + message : ""), "NetworkError");
         }
 
         if (response.Body is { Bytes: { } bytes })
@@ -789,7 +783,7 @@ public partial class XMLHttpRequest
         {
             return JsonValueCodec.Parse(new UTF8Encoding(false).GetBytes(JsonValueCodec.DecodeUtf8(_received.WrittenSpan)));
         }
-        catch (WebDomException)
+        catch (DomException)
         {
             return null;
         }

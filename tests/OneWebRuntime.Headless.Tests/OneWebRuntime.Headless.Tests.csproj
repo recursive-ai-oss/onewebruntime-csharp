@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsTestProject>true</IsTestProject>
+    <RootNamespace>RecursiveAI.OneWebRuntime.Headless.Tests</RootNamespace>
+    <!-- CA1707: test names use underscores. xUnit1051: the code under test does not observe the test's cancellation token. -->
+    <NoWarn>$(NoWarn);CA1707;xUnit1051</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.Headless/RecursiveAI.OneWebRuntime.Headless.csproj" />
+  </ItemGroup>
+</Project>

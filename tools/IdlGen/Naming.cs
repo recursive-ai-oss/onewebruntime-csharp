@@ -74,7 +74,8 @@ internal static class Naming
         ["FileAPI"] = "Files", ["webcrypto"] = "Crypto", ["svg"] = "Svg", ["SVG"] = "Svg", ["SVG-animation"] = "Svg",
         ["web-animations"] = "Animations", ["webidl"] = "Dom", ["console"] = "Console", ["hr-time"] = "Performance",
         ["performance-timeline"] = "Performance", ["user-timing"] = "Performance", ["resize-observer"] = "Observers",
-        ["intersection-observer"] = "Observers", ["mutation-observer"] = "Dom",
+        ["intersection-observer"] = "Observers", ["mutation-observer"] = "Dom", ["clipboard-apis"] = "Clipboard", ["geometry"] = "Geometry",
+        ["permissions"] = "Permissions",
     };
 
     /// <summary>The C# name of a member or method: the IDL name with its first letter upper-cased (<c>querySelector</c> → <c>QuerySelector</c>, <c>innerHTML</c> → <c>InnerHTML</c>).</summary>
@@ -83,6 +84,11 @@ internal static class Naming
         if (idlName.Length == 0)
         {
             throw new ArgumentException("empty IDL name", nameof(idlName));
+        }
+        if (idlName.Contains('-', StringComparison.Ordinal))
+        {
+            // CSSOM's dashed attributes (margin-top) become PascalCase words (MarginTop).
+            return string.Concat(idlName.Split('-', StringSplitOptions.RemoveEmptyEntries).Select(w => char.ToUpperInvariant(w[0]) + w.Substring(1)));
         }
         return char.ToUpperInvariant(idlName[0]) + idlName.Substring(1);
     }

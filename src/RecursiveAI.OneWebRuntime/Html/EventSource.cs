@@ -44,7 +44,7 @@ public partial class EventSource
         UrlRecord? parsed = UrlParser.Parse(url, baseRecord);
         if (parsed is null)
         {
-            throw new WebDomException("Failed to construct 'EventSource': Cannot parse url '" + (url.Length > 100 ? url[..100] : url) + "'", "SyntaxError");
+            throw new DomException("Failed to construct 'EventSource': Cannot parse url '" + (url.Length > 100 ? url[..100] : url) + "'", "SyntaxError");
         }
 
         _target = parsed;
@@ -146,7 +146,7 @@ public partial class EventSource
 
             await _context.OnLoop(ReadStreamAsync(epoch, response, controller)).ConfigureAwait(false);
         }
-        catch (Exception e) when (epoch == _epoch && e is ArgumentException or StreamRejectedException or OperationCanceledException or WebDomException)
+        catch (Exception e) when (epoch == _epoch && e is ArgumentException or StreamRejectedException or OperationCanceledException or DomException)
         {
             Reestablish(epoch);
         }
@@ -188,7 +188,7 @@ public partial class EventSource
             {
                 result = await _context.ReadOnLoop(reader).ConfigureAwait(false);
             }
-            catch (Exception e) when (e is StreamRejectedException or ArgumentException or System.IO.IOException or WebDomException)
+            catch (Exception e) when (e is StreamRejectedException or ArgumentException or System.IO.IOException or DomException)
             {
                 if (epoch == _epoch)
                 {

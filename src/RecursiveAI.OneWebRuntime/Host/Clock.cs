@@ -90,6 +90,26 @@ public sealed class ManualClock : IClock, IScheduler
         return new Handle(() => _frames.Remove(entry));
     }
 
+    /// <summary>The due time, in monotonic milliseconds, of the earliest timer that has not run, or null when none waits. Lets a host that drives the clock jump to the next event.</summary>
+    public double? NextTimerDue
+    {
+        get
+        {
+            double? due = null;
+            foreach (var e in _timers)
+            {
+                if (due is null || e.Due < due)
+                {
+                    due = e.Due;
+                }
+            }
+            return due;
+        }
+    }
+
+    /// <summary>True when a frame callback waits for <see cref="RunFrame"/>.</summary>
+    public bool HasPendingFrames => _frames.Count > 0;
+
     /// <summary>Moves time forward and runs every timer that comes due, each at its own due time. Timers a callback schedules inside the window run too.</summary>
     public void Advance(TimeSpan by)
     {

@@ -277,7 +277,7 @@ public sealed class EventSourceTests
     public void An_invalid_url_is_a_syntax_error_and_a_cross_origin_stream_reports_its_own_origin()
     {
         using var h = new NetHarness();
-        Assert.Equal("SyntaxError", Assert.Throws<RecursiveAI.OneWebRuntime.Dom.WebDomException>(() => new EventSource("http://[bad")).Name);
+        Assert.Equal("SyntaxError", Assert.Throws<RecursiveAI.OneWebRuntime.Dom.DomException>(() => new EventSource("http://[bad")).Name);
         var pipe = new PipeStream();
         h.Resolver.Route("https://other.test/s", _ => Stream(pipe));
         var es = new EventSource("https://other.test/s");

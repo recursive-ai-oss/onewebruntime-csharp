@@ -37,4 +37,9 @@ public partial class MessageEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
     }
 
     private partial void Construct(string type, MessageEventInit? eventInitDict);
+
+    /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
+    public MessageEvent(string type) : this(type, default(MessageEventInit?))
+    {
+    }
 }

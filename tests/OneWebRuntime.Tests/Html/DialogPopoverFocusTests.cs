@@ -18,9 +18,9 @@ public sealed class DialogPopoverFocusTests
         dlg.ShowModal();
         Assert.True(dlg.Open);
         dlg.ShowModal();
-        Assert.Throws<WebDomException>(() => dlg.Show());
+        Assert.Throws<DomException>(() => dlg.Show());
         Assert.Contains("beforetoggle@dlg", log);
-        dlg.Close_("done");
+        dlg.Close("done");
         Assert.False(dlg.Open);
         Assert.Equal("done", dlg.ReturnValue);
         Assert.Contains("close@dlg", log);
@@ -52,7 +52,7 @@ public sealed class DialogPopoverFocusTests
     {
         var (d, _, _) = HtmlFixture.Make("");
         var dlg = (HTMLDialogElement)d.CreateElement("dialog");
-        Assert.Throws<WebDomException>(() => dlg.ShowModal());
+        Assert.Throws<DomException>(() => dlg.ShowModal());
     }
 
     [Fact]
@@ -67,7 +67,7 @@ public sealed class DialogPopoverFocusTests
         Assert.False(p.TogglePopover(default(Union<TogglePopoverOptions, bool>?)));
         Assert.False(p.IsPopoverShowing);
         p.HidePopover();
-        Assert.Throws<WebDomException>(() => d.Get<HTMLElement>("plain").ShowPopover());
+        Assert.Throws<DomException>(() => d.Get<HTMLElement>("plain").ShowPopover());
         Assert.Equal(["beforetoggle@p", "toggle@p", "beforetoggle@p", "toggle@p"], log);
     }
 
@@ -95,16 +95,16 @@ public sealed class DialogPopoverFocusTests
         var p = d.Get<HTMLElement>("p");
         var source = new List<Element?>();
         p.AddEventListener("toggle", DomFixture.L(e => source.Add(((ToggleEvent)e).Source)));
-        d.Get<HTMLElement>("t").Click_();
+        d.Get<HTMLElement>("t").Click();
         Assert.True(p.IsPopoverShowing);
-        d.Get<HTMLElement>("s").Click_();
+        d.Get<HTMLElement>("s").Click();
         Assert.True(p.IsPopoverShowing);
-        d.Get<HTMLElement>("h").Click_();
+        d.Get<HTMLElement>("h").Click();
         Assert.False(p.IsPopoverShowing);
-        d.Get<HTMLElement>("h").Click_();
-        d.Get<HTMLElement>("off").Click_();
+        d.Get<HTMLElement>("h").Click();
+        d.Get<HTMLElement>("off").Click();
         Assert.False(p.IsPopoverShowing);
-        d.Get<HTMLElement>("i").Click_();
+        d.Get<HTMLElement>("i").Click();
         Assert.True(p.IsPopoverShowing);
         Assert.Equal(d.GetElementById("t"), source[0]);
     }
@@ -114,7 +114,7 @@ public sealed class DialogPopoverFocusTests
     {
         var (d, _, _) = HtmlFixture.Make("<div id=p popover></div><div id=host></div>");
         d.Get<HTMLElement>("host").InnerHTML = "<button id=late popovertarget=p></button>";
-        d.Get<HTMLElement>("late").Click_();
+        d.Get<HTMLElement>("late").Click();
         Assert.True(d.Get<HTMLElement>("p").IsPopoverShowing);
     }
 
@@ -125,12 +125,12 @@ public sealed class DialogPopoverFocusTests
         var dlg = d.Get<HTMLDialogElement>("dlg");
         var seen = new List<string>();
         dlg.AddEventListener("command", DomFixture.L(e => seen.Add(((CommandEvent)e).Command + ":" + ((CommandEvent)e).Source!.Id)));
-        d.Get<HTMLElement>("b").Click_();
+        d.Get<HTMLElement>("b").Click();
         Assert.True(dlg.Open);
-        d.Get<HTMLElement>("c").Click_();
+        d.Get<HTMLElement>("c").Click();
         Assert.False(dlg.Open);
-        d.Get<HTMLElement>("x").Click_();
-        d.Get<HTMLElement>("bad").Click_();
+        d.Get<HTMLElement>("x").Click();
+        d.Get<HTMLElement>("bad").Click();
         Assert.Equal(["show-modal:b", "close:c", "--mine:x"], seen);
     }
 
@@ -140,7 +140,7 @@ public sealed class DialogPopoverFocusTests
         var (d, _, _) = HtmlFixture.Make("<button id=b commandfor=p command=show-popover></button><div id=p popover></div>");
         var p = d.Get<HTMLElement>("p");
         p.AddEventListener("command", DomFixture.L(e => e.PreventDefault()));
-        d.Get<HTMLElement>("b").Click_();
+        d.Get<HTMLElement>("b").Click();
         Assert.False(p.IsPopoverShowing);
     }
 
@@ -160,12 +160,12 @@ public sealed class DialogPopoverFocusTests
                 x.AddEventListener(type, DomFixture.L(e => log.Add(type + "@" + x.Id)));
             }
         }
-        a.Focus_();
+        a.Focus();
         Assert.Same(a, d.ActiveElement);
-        b.Focus_();
+        b.Focus();
         Assert.Same(b, d.ActiveElement);
         Assert.Equal(["focus@a", "focusin@a", "blur@a", "focusout@a", "focus@b", "focusin@b"], log);
-        b.Blur_();
+        b.Blur();
         Assert.Same(d.Body, d.ActiveElement);
     }
 
@@ -173,11 +173,11 @@ public sealed class DialogPopoverFocusTests
     public void Tabindex_makes_elements_focusable_and_negative_removes_them_from_the_order()
     {
         var (d, _, _) = HtmlFixture.Make("<div id=a tabindex=0></div><div id=b tabindex=-1></div><div id=c></div>");
-        d.Get<HTMLElement>("c").Focus_();
+        d.Get<HTMLElement>("c").Focus();
         Assert.Same(d.Body, d.ActiveElement);
-        d.Get<HTMLElement>("b").Focus_();
+        d.Get<HTMLElement>("b").Focus();
         Assert.Equal("b", d.ActiveElement!.Id);
-        d.Get<HTMLElement>("a").Focus_();
+        d.Get<HTMLElement>("a").Focus();
         Assert.Equal("a", d.ActiveElement!.Id);
     }
 
@@ -188,7 +188,7 @@ public sealed class DialogPopoverFocusTests
         var host = d.Get<HTMLElement>("host");
         var root = host.AttachShadow(new ShadowRootInit { Mode = ShadowRootMode.Open });
         root.InnerHTML = "<input id=inner>";
-        ((HTMLElement)root.GetElementById("inner")!).Focus_();
+        ((HTMLElement)root.GetElementById("inner")!).Focus();
         Assert.Same(host, d.ActiveElement);
         Assert.Equal("inner", root.ActiveElement!.Id);
     }
@@ -200,7 +200,7 @@ public sealed class DialogPopoverFocusTests
         var host = d.Get<HTMLElement>("host");
         var root = host.AttachShadow(new ShadowRootInit { Mode = ShadowRootMode.Open, DelegatesFocus = true });
         root.InnerHTML = "<span>x</span><input id=first><input id=second>";
-        host.Focus_();
+        host.Focus();
         Assert.Same(host, d.ActiveElement);
         Assert.Equal("first", root.ActiveElement!.Id);
     }

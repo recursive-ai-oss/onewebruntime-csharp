@@ -59,7 +59,7 @@ public partial class FileReader : global::RecursiveAI.OneWebRuntime.Dom.EventTar
     }
 
     /// <summary>Raised for the <c>abort</c> event (the IDL attribute <c>onabort</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Abort
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? AbortEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "abort", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "abort", value);
@@ -92,8 +92,16 @@ public partial class FileReader : global::RecursiveAI.OneWebRuntime.Dom.EventTar
     public virtual partial void ReadAsDataURL(Blob blob);
 
     /// <summary>The IDL operation <c>abort</c>.</summary>
-    public virtual partial void Abort_();
+    public virtual partial void Abort();
 
     /// <summary>Overload of <c>readAsText</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void ReadAsText(Blob blob) => ReadAsText(blob, default(string?));
+
+    /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
+    public FileReader() : this(default(RecursiveAI.OneWebRuntime.InheritanceToken))
+    {
+        Construct();
+    }
+
+    private partial void Construct();
 }

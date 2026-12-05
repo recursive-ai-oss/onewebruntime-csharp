@@ -5,6 +5,7 @@ using RecursiveAI.OneHtml.Events;
 using OneFocus = RecursiveAI.OneHtml.Events.Focus;
 using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneWebRuntime.Dom;
+using DomException = RecursiveAI.OneWebRuntime.Dom.DomException;
 
 namespace RecursiveAI.OneWebRuntime.Html;
 
@@ -28,14 +29,14 @@ public partial class HTMLDialogElement
     }
 
     /// <summary>Implements <c>show()</c>.</summary>
-    /// <exception cref="WebDomException"><c>InvalidStateError</c> when the dialog is already open as a modal.</exception>
-    public virtual partial void Show()
+    /// <exception cref="DomException"><c>InvalidStateError</c> when the dialog is already open as a modal.</exception>
+    protected virtual partial void ShowCore()
     {
         if (HasAttribute("open"))
         {
             if (_isModal)
             {
-                throw new WebDomException("The dialog is already open as a modal dialog, and therefore cannot be opened as a non-modal dialog.", "InvalidStateError");
+                throw new DomException("The dialog is already open as a modal dialog, and therefore cannot be opened as a non-modal dialog.", "InvalidStateError");
             }
             return;
         }
@@ -50,8 +51,8 @@ public partial class HTMLDialogElement
     }
 
     /// <summary>Implements <c>showModal()</c>: opens the dialog in the top layer; everything outside it becomes inert.</summary>
-    /// <exception cref="WebDomException"><c>InvalidStateError</c> when open non-modally, not connected, or a showing popover.</exception>
-    public virtual partial void ShowModal()
+    /// <exception cref="DomException"><c>InvalidStateError</c> when open non-modally, not connected, or a showing popover.</exception>
+    protected virtual partial void ShowModalCore()
     {
         if (HasAttribute("open"))
         {
@@ -59,7 +60,7 @@ public partial class HTMLDialogElement
             {
                 return;
             }
-            throw new WebDomException("The dialog is already open as a non-modal dialog, and therefore cannot be opened as a modal dialog.", "InvalidStateError");
+            throw new DomException("The dialog is already open as a non-modal dialog, and therefore cannot be opened as a modal dialog.", "InvalidStateError");
         }
         CheckCanShowModal();
         if (!FireDialogToggle("beforetoggle", cancelable: true, "closed", "open"))
@@ -68,7 +69,7 @@ public partial class HTMLDialogElement
         }
         if (HasAttribute("open"))
         {
-            throw new WebDomException("The dialog was opened during beforetoggle.", "InvalidStateError");
+            throw new DomException("The dialog was opened during beforetoggle.", "InvalidStateError");
         }
         CheckCanShowModal();
         SetAttribute("open", string.Empty);
@@ -83,20 +84,19 @@ public partial class HTMLDialogElement
     {
         if (!IsConnected)
         {
-            throw new WebDomException("The element is not in a Document.", "InvalidStateError");
+            throw new DomException("The element is not in a Document.", "InvalidStateError");
         }
         if (IsPopoverShowing)
         {
-            throw new WebDomException("The dialog is a showing popover.", "InvalidStateError");
+            throw new DomException("The dialog is a showing popover.", "InvalidStateError");
         }
     }
 
     /// <summary>Implements <c>close(returnValue)</c>.</summary>
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "The name comes from the IDL naming rules: the plain name collides with an inherited member or event.")]
-    public virtual partial void Close_(string? returnValue) => CloseCore(returnValue);
+    protected virtual partial void CloseCore(string? returnValue) => CloseDialog(returnValue);
 
     /// <summary>Implements <c>requestClose(returnValue)</c>: fires a cancelable <c>cancel</c> event and closes unless it is canceled.</summary>
-    public virtual partial void RequestClose(string? returnValue)
+    protected virtual partial void RequestCloseCore(string? returnValue)
     {
         if (!HasAttribute("open"))
         {
@@ -106,11 +106,11 @@ public partial class HTMLDialogElement
         {
             return;
         }
-        CloseCore(returnValue);
+        CloseDialog(returnValue);
     }
 
     // HTML §4.11.4 "close the dialog".
-    private void CloseCore(string? result)
+    private void CloseDialog(string? result)
     {
         if (!HasAttribute("open"))
         {

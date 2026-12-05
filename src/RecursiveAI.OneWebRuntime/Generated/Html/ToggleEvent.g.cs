@@ -34,4 +34,9 @@ public partial class ToggleEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
     }
 
     private partial void Construct(string type, ToggleEventInit? eventInitDict);
+
+    /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
+    public ToggleEvent(string type) : this(type, default(ToggleEventInit?))
+    {
+    }
 }

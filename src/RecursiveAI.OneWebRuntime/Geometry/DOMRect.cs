@@ -69,48 +69,17 @@ public partial class DOMRectReadOnly
 }
 
 /// <summary>Geometry Interfaces §3 <c>DOMRect</c>: the rectangle <c>getBoundingClientRect</c> returns.</summary>
-/// <remarks>The members that make it writable (<c>inherit attribute</c> in the IDL) are not generated yet, so values are fixed at construction.</remarks>
 public partial class DOMRect
 {
-    /// <summary>Implements <c>new DOMRect(x, y, width, height)</c>.</summary>
-    /// <param name="x">The x coordinate of the origin.</param>
-    /// <param name="y">The y coordinate of the origin.</param>
-    /// <param name="width">The width.</param>
-    /// <param name="height">The height.</param>
-    public DOMRect(double x, double y, double width, double height)
-        : base(x, y, width, height)
-    {
-    }
+    private partial void Construct(double x, double y, double width, double height) => Set(x, y, width, height);
 
-    /// <summary>Implements <c>new DOMRect()</c>: an empty rectangle at the origin.</summary>
-    public DOMRect()
-        : this(0, 0, 0, 0)
-    {
-    }
+    private partial void SetX(double value) => Set(value, Y, Width, Height);
 
-    /// <summary>Implements <c>new DOMRect(x)</c>.</summary>
-    /// <param name="x">The x coordinate of the origin.</param>
-    public DOMRect(double x)
-        : this(x, 0, 0, 0)
-    {
-    }
+    private partial void SetY(double value) => Set(X, value, Width, Height);
 
-    /// <summary>Implements <c>new DOMRect(x, y)</c>.</summary>
-    /// <param name="x">The x coordinate of the origin.</param>
-    /// <param name="y">The y coordinate of the origin.</param>
-    public DOMRect(double x, double y)
-        : this(x, y, 0, 0)
-    {
-    }
+    private partial void SetWidth(double value) => Set(X, Y, value, Height);
 
-    /// <summary>Implements <c>new DOMRect(x, y, width)</c>.</summary>
-    /// <param name="x">The x coordinate of the origin.</param>
-    /// <param name="y">The y coordinate of the origin.</param>
-    /// <param name="width">The width.</param>
-    public DOMRect(double x, double y, double width)
-        : this(x, y, width, 0)
-    {
-    }
+    private partial void SetHeight(double value) => Set(X, Y, Width, value);
 
     /// <summary>Implements <c>DOMRect.fromRect(other)</c>.</summary>
     /// <param name="other">The dictionary; null is the empty rectangle.</param>

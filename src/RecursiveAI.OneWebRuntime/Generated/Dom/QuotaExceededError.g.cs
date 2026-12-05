@@ -38,4 +38,14 @@ public partial class QuotaExceededError : DOMException
     {
         throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("QuotaExceededError constructor");
     }
+
+    /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
+    public QuotaExceededError() : this("", default(QuotaExceededErrorOptions?))
+    {
+    }
+
+    /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
+    public QuotaExceededError(string message) : this(message, default(QuotaExceededErrorOptions?))
+    {
+    }
 }

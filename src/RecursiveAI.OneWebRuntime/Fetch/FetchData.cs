@@ -202,7 +202,7 @@ internal sealed class FetchController : IDisposable
     {
         if (body.State == ReadableState.Readable && body.Controller is ReadableByteStreamController controller)
         {
-            controller.Error(Reason ?? new Dom.WebDomException("The operation was aborted.", "AbortError"));
+            controller.Error(Reason ?? new Dom.DomException("The operation was aborted.", "AbortError"));
         }
     }
 

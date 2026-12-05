@@ -72,7 +72,7 @@ public sealed class SampleSurfaceTests
         Assert.Equal(typeof(void), SlButton.GetMethod("SetCustomValidity")!.ReturnType);
         Assert.Equal(typeof(string), SlButton.GetMethod("SetCustomValidity")!.GetParameters().Single().ParameterType);
         Assert.Equal(typeof(bool), SlButton.GetMethod("CheckValidity")!.ReturnType);
-        var focus = SlButton.GetMethod("Focus")!.GetParameters().Single();
+        var focus = SlButton.GetMethod("Focus", Declared)!.GetParameters().Single();
         Assert.Equal("FocusOptions", focus.ParameterType.Name);
         Assert.True(focus.IsOptional);
         Assert.Equal("HTMLFormElement", SlButton.GetMethod("GetForm")!.ReturnType.Name);

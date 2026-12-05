@@ -33,7 +33,7 @@ public partial class XMLHttpRequestEventTarget : global::RecursiveAI.OneWebRunti
     }
 
     /// <summary>Raised for the <c>abort</c> event (the IDL attribute <c>onabort</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Abort
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? AbortEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "abort", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "abort", value);
@@ -54,7 +54,7 @@ public partial class XMLHttpRequestEventTarget : global::RecursiveAI.OneWebRunti
     }
 
     /// <summary>Raised for the <c>timeout</c> event (the IDL attribute <c>ontimeout</c>); a handler added here is an event listener for it.</summary>
-    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Timeout
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? TimeoutEvent
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "timeout", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "timeout", value);

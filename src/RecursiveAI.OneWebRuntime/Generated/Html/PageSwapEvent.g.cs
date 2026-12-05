@@ -33,4 +33,9 @@ public partial class PageSwapEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
     {
         throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PageSwapEvent constructor");
     }
+
+    /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
+    public PageSwapEvent(string type) : this(type, default(PageSwapEventInit?))
+    {
+    }
 }

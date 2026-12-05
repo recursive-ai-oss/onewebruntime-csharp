@@ -37,8 +37,8 @@ public sealed class TableTests
         var mid = t.InsertRow(1);
         Assert.Same(d.GetElementById("b1"), mid.ParentNode);
         Assert.Same(mid, t.Rows[1]);
-        Assert.Throws<WebDomException>(() => t.InsertRow(99));
-        Assert.Throws<WebDomException>(() => t.DeleteRow(99));
+        Assert.Throws<DomException>(() => t.InsertRow(99));
+        Assert.Throws<DomException>(() => t.DeleteRow(99));
         t.DeleteRow(1);
         Assert.Equal(6u, t.Rows.Length);
         t.DeleteRow(-1);
@@ -68,7 +68,7 @@ public sealed class TableTests
         Assert.Same(d.GetElementById("b")!.NextSibling, body);
         t.DeleteTHead();
         Assert.Null(t.THead);
-        Assert.Throws<WebDomException>(() => t.THead = (HTMLTableSectionElement)foot);
+        Assert.Throws<DomException>(() => t.THead = (HTMLTableSectionElement)foot);
         t.THead = (HTMLTableSectionElement)d.CreateElement("thead");
         Assert.NotNull(t.THead);
     }
@@ -81,7 +81,7 @@ public sealed class TableTests
         var cell = r.InsertCell(1);
         Assert.Equal("td", cell.LocalName);
         Assert.Same(cell, r.Cells[1]);
-        Assert.Throws<WebDomException>(() => r.InsertCell(7));
+        Assert.Throws<DomException>(() => r.InsertCell(7));
         r.DeleteCell(-1);
         Assert.Equal(2u, r.Cells.Length);
         var section = d.Get<HTMLTableSectionElement>("b1");

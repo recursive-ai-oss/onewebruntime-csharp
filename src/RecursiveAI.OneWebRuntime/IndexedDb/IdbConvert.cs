@@ -40,7 +40,7 @@ internal static class IdbConvert
         StoreHandle s => new Union<IDBObjectStore, IDBIndex, IDBCursor>(IDBObjectStore.For(s)),
         IndexHandle i => new Union<IDBObjectStore, IDBIndex, IDBCursor>(IDBIndex.For(i)),
         Cursor c => new Union<IDBObjectStore, IDBIndex, IDBCursor>(IDBCursor.For(c)),
-        _ => null,
+        _ => default(Union<IDBObjectStore, IDBIndex, IDBCursor>?),
     };
 
     /// <summary>The engine direction for an enumeration value.</summary>

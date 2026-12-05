@@ -7,6 +7,8 @@ using OneHtmlMediaQueryList = RecursiveAI.OneHtml.Css.MediaQueryList;
 using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneWebRuntime.Dom;
 
+using DomException = RecursiveAI.OneWebRuntime.Dom.DomException;
+
 namespace RecursiveAI.OneWebRuntime.Cssom;
 
 public partial class MediaList
@@ -77,14 +79,14 @@ public partial class MediaList
 
     /// <summary>Implements <c>deleteMedium</c>.</summary>
     /// <param name="medium">A media query.</param>
-    /// <exception cref="WebDomException"><c>NotFoundError</c> when the list has no such medium.</exception>
+    /// <exception cref="DomException"><c>NotFoundError</c> when the list has no such medium.</exception>
     public virtual partial void DeleteMedium(string medium)
     {
         ArgumentNullException.ThrowIfNull(medium);
         List<string> parsed = Split(medium);
         if (parsed.Count != 1 || !_queries.Remove(parsed[0]))
         {
-            throw new WebDomException("The medium is not in the list.", "NotFoundError");
+            throw new DomException("The medium is not in the list.", "NotFoundError");
         }
 
         _changed?.Invoke();
@@ -106,7 +108,7 @@ public partial class StyleSheet
     public virtual partial string? Href => HrefCore;
 
     /// <summary>Implements <c>ownerNode</c>: the <c>style</c> or <c>link</c> element, or null.</summary>
-    public virtual partial Union<Element, ProcessingInstruction>? OwnerNode => OwnerElementCore is { } e ? new Union<Element, ProcessingInstruction>(e) : null;
+    public virtual partial Union<Element, ProcessingInstruction>? OwnerNode => OwnerElementCore is { } e ? new Union<Element, ProcessingInstruction>(e) : default(Union<Element, ProcessingInstruction>?);
 
     internal Element? OwnerElementCore;
 
@@ -192,7 +194,7 @@ public partial class CSSStyleSheet
         self.Host = self.ConstructorHost;
         if (options?.BaseURL is { } baseUrl && !Uri.TryCreate(baseUrl, UriKind.Absolute, out _))
         {
-            throw new WebDomException("The baseURL is not a valid URL.", "NotAllowedError");
+            throw new DomException("The baseURL is not a valid URL.", "NotAllowedError");
         }
 
         self.HrefCore = null;
@@ -210,12 +212,12 @@ public partial class CSSStyleSheet
     /// <summary>Implements <c>insertRule</c> (CSSOM §6.2.2).</summary>
     /// <param name="rule">The rule text.</param>
     /// <param name="index">Where to insert; not more than the number of rules.</param>
-    /// <exception cref="WebDomException"><c>SyntaxError</c>, <c>IndexSizeError</c>, <c>HierarchyRequestError</c> or <c>InvalidStateError</c>.</exception>
+    /// <exception cref="DomException"><c>SyntaxError</c>, <c>IndexSizeError</c>, <c>HierarchyRequestError</c> or <c>InvalidStateError</c>.</exception>
     public virtual partial uint InsertRule(string rule, uint index) => RuleParser.InsertRule(rule, index, _store, null, IsConstructed);
 
     /// <summary>Implements <c>deleteRule</c> (CSSOM §6.2.2).</summary>
     /// <param name="index">The rule's index.</param>
-    /// <exception cref="WebDomException"><c>IndexSizeError</c>.</exception>
+    /// <exception cref="DomException"><c>IndexSizeError</c>.</exception>
     public virtual partial void DeleteRule(uint index) => RuleParser.DeleteRule(index, _store, null);
 
     /// <summary>
@@ -231,7 +233,7 @@ public partial class CSSStyleSheet
             ReplaceSync(text);
             return Task.FromResult(this);
         }
-        catch (WebDomException e)
+        catch (DomException e)
         {
             return Task.FromException<CSSStyleSheet>(e);
         }
@@ -239,18 +241,18 @@ public partial class CSSStyleSheet
 
     /// <summary>Implements <c>replaceSync</c> (CSSOM §6.2.2): replaces the rules of a constructed sheet; <c>@import</c> rules are dropped.</summary>
     /// <param name="text">The new style sheet text.</param>
-    /// <exception cref="WebDomException"><c>NotAllowedError</c> when the sheet is not constructed.</exception>
+    /// <exception cref="DomException"><c>NotAllowedError</c> when the sheet is not constructed.</exception>
     public virtual partial void ReplaceSync(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
         if (!IsConstructed)
         {
-            throw new WebDomException("Only a constructed style sheet can be replaced.", "NotAllowedError");
+            throw new DomException("Only a constructed style sheet can be replaced.", "NotAllowedError");
         }
 
         if (text.Length > CssStrings.MaxTextLength)
         {
-            throw new WebDomException("The style sheet text is too large.", "NotAllowedError");
+            throw new DomException("The style sheet text is too large.", "NotAllowedError");
         }
 
         _store.Clear();

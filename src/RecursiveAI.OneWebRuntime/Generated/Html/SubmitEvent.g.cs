@@ -28,4 +28,9 @@ public partial class SubmitEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
     }
 
     private partial void Construct(string type, SubmitEventInit? eventInitDict);
+
+    /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
+    public SubmitEvent(string type) : this(type, default(SubmitEventInit?))
+    {
+    }
 }

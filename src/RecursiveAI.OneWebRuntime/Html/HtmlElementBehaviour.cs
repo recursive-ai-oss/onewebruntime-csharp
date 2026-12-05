@@ -8,7 +8,7 @@ namespace RecursiveAI.OneWebRuntime.Html;
 public partial class HTMLSlotElement
 {
     /// <summary>Implements <c>name</c>.</summary>
-    public virtual partial string Name
+    protected virtual partial string NameCore
     {
         get => MNode.GetAttribute("name") ?? string.Empty;
         set => SetAttribute("name", value);

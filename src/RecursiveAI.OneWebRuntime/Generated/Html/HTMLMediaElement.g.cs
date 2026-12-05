@@ -50,24 +50,78 @@ public partial class HTMLMediaElement : HTMLElement
     public virtual partial MediaError? Error => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMediaElement.Error");
 
     /// <summary>The IDL attribute <c>src</c>.</summary>
-    public virtual partial string Src { get; set; }
-    public virtual partial string Src { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetUrl(this, "src"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "src", value); }
+    public string Src
+    {
+        get => SrcCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                SrcCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Src</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string SrcCore { get; set; }
+    protected virtual partial string SrcCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetUrl(this, "src"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "src", value); }
 
     /// <summary>The IDL attribute <c>currentSrc</c> (read-only).</summary>
     public virtual partial string CurrentSrc { get; }
     public virtual partial string CurrentSrc => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMediaElement.CurrentSrc");
 
     /// <summary>The IDL attribute <c>crossOrigin</c>.</summary>
-    public virtual partial string? CrossOrigin { get; set; }
-    public virtual partial string? CrossOrigin { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetEnumerated(this, "crossorigin", ["anonymous", "use-credentials"], [("", "anonymous")], null, "anonymous"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "crossorigin", value); }
+    public string? CrossOrigin
+    {
+        get => CrossOriginCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                CrossOriginCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>CrossOrigin</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? CrossOriginCore { get; set; }
+    protected virtual partial string? CrossOriginCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetEnumerated(this, "crossorigin", ["anonymous", "use-credentials"], [("", "anonymous")], null, "anonymous"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "crossorigin", value); }
 
     /// <summary>The IDL attribute <c>networkState</c> (read-only).</summary>
     public virtual partial ushort NetworkState { get; }
     public virtual partial ushort NetworkState => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMediaElement.NetworkState");
 
     /// <summary>The IDL attribute <c>preload</c>.</summary>
-    public virtual partial string Preload { get; set; }
-    public virtual partial string Preload { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetEnumerated(this, "preload", ["none", "metadata", "auto"], [("", "auto")], "", "metadata")!; set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "preload", value); }
+    public string Preload
+    {
+        get => PreloadCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                PreloadCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Preload</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string PreloadCore { get; set; }
+    protected virtual partial string PreloadCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetEnumerated(this, "preload", ["none", "metadata", "auto"], [("", "auto")], "", "metadata")!; set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "preload", value); }
 
     /// <summary>The IDL attribute <c>buffered</c> (read-only).</summary>
     public virtual partial TimeRanges Buffered { get; }
@@ -76,6 +130,10 @@ public partial class HTMLMediaElement : HTMLElement
     /// <summary>The IDL attribute <c>readyState</c> (read-only).</summary>
     public virtual partial ushort ReadyState { get; }
     public virtual partial ushort ReadyState => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMediaElement.ReadyState");
+
+    /// <summary>The IDL attribute <c>seeking</c> (read-only).</summary>
+    public virtual partial bool Seeking { get; }
+    public virtual partial bool Seeking => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMediaElement.Seeking");
 
     /// <summary>The IDL attribute <c>currentTime</c>.</summary>
     public virtual partial double CurrentTime { get; set; }
@@ -109,17 +167,75 @@ public partial class HTMLMediaElement : HTMLElement
     public virtual partial TimeRanges Seekable { get; }
     public virtual partial TimeRanges Seekable => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMediaElement.Seekable");
 
+    /// <summary>The IDL attribute <c>ended</c> (read-only).</summary>
+    public virtual partial bool Ended { get; }
+    public virtual partial bool Ended => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMediaElement.Ended");
+
     /// <summary>The IDL attribute <c>autoplay</c>.</summary>
-    public virtual partial bool Autoplay { get; set; }
-    public virtual partial bool Autoplay { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "autoplay"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "autoplay", value); }
+    public bool Autoplay
+    {
+        get => AutoplayCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AutoplayCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Autoplay</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial bool AutoplayCore { get; set; }
+    protected virtual partial bool AutoplayCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "autoplay"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "autoplay", value); }
 
     /// <summary>The IDL attribute <c>loop</c>.</summary>
-    public virtual partial bool Loop { get; set; }
-    public virtual partial bool Loop { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "loop"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "loop", value); }
+    public bool Loop
+    {
+        get => LoopCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                LoopCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Loop</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial bool LoopCore { get; set; }
+    protected virtual partial bool LoopCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "loop"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "loop", value); }
 
     /// <summary>The IDL attribute <c>controls</c>.</summary>
-    public virtual partial bool Controls { get; set; }
-    public virtual partial bool Controls { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "controls"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "controls", value); }
+    public bool Controls
+    {
+        get => ControlsCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                ControlsCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Controls</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial bool ControlsCore { get; set; }
+    protected virtual partial bool ControlsCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "controls"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "controls", value); }
 
     /// <summary>The IDL attribute <c>volume</c>.</summary>
     public virtual partial double Volume { get; set; }
@@ -130,12 +246,48 @@ public partial class HTMLMediaElement : HTMLElement
     public virtual partial bool Muted { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMediaElement.Muted"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMediaElement.Muted"); }
 
     /// <summary>The IDL attribute <c>defaultMuted</c>.</summary>
-    public virtual partial bool DefaultMuted { get; set; }
-    public virtual partial bool DefaultMuted { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "muted"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "muted", value); }
+    public bool DefaultMuted
+    {
+        get => DefaultMutedCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                DefaultMutedCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>DefaultMuted</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial bool DefaultMutedCore { get; set; }
+    protected virtual partial bool DefaultMutedCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "muted"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "muted", value); }
 
     /// <summary>The IDL attribute <c>loading</c>.</summary>
-    public virtual partial string Loading { get; set; }
-    public virtual partial string Loading { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMediaElement.Loading"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMediaElement.Loading"); }
+    public string Loading
+    {
+        get => LoadingCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                LoadingCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Loading</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string LoadingCore { get; set; }
+    protected virtual partial string LoadingCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMediaElement.Loading"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMediaElement.Loading"); }
 
     /// <summary>The IDL attribute <c>audioTracks</c> (read-only).</summary>
     public virtual partial AudioTrackList AudioTracks { get; }
@@ -150,8 +302,8 @@ public partial class HTMLMediaElement : HTMLElement
     public virtual partial TextTrackList TextTracks => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMediaElement.TextTracks");
 
     /// <summary>The IDL operation <c>load</c>.</summary>
-    public virtual partial void Load_();
-    public virtual partial void Load_() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMediaElement.Load_");
+    public virtual partial void Load();
+    public virtual partial void Load() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMediaElement.Load");
 
     /// <summary>The IDL operation <c>canPlayType</c>.</summary>
     public virtual partial CanPlayTypeResult CanPlayType(string type);
@@ -166,12 +318,12 @@ public partial class HTMLMediaElement : HTMLElement
     public virtual partial object GetStartDate() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMediaElement.GetStartDate");
 
     /// <summary>The IDL operation <c>play</c>.</summary>
-    public virtual partial System.Threading.Tasks.Task Play_();
-    public virtual partial System.Threading.Tasks.Task Play_() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMediaElement.Play_");
+    public virtual partial System.Threading.Tasks.Task Play();
+    public virtual partial System.Threading.Tasks.Task Play() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMediaElement.Play");
 
     /// <summary>The IDL operation <c>pause</c>.</summary>
-    public virtual partial void Pause_();
-    public virtual partial void Pause_() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMediaElement.Pause_");
+    public virtual partial void Pause();
+    public virtual partial void Pause() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMediaElement.Pause");
 
     /// <summary>The IDL operation <c>addTextTrack</c>.</summary>
     public virtual partial TextTrack AddTextTrack(TextTrackKind kind, string label, string language);

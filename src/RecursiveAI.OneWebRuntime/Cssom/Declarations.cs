@@ -5,6 +5,8 @@ using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneWebRuntime.Dom;
 using RecursiveAI.OneWebRuntime.Host;
 
+using DomException = RecursiveAI.OneWebRuntime.Dom.DomException;
+
 namespace RecursiveAI.OneWebRuntime.Cssom;
 
 /// <summary>Where a <see cref="CSSStyleDeclaration"/> keeps its declarations: a rule's block, an element's <c>style</c> attribute, or a computed style.</summary>
@@ -48,7 +50,7 @@ internal abstract class BlockBacking : DeclarationBacking
         {
             if (value.Length > CssStrings.MaxTextLength)
             {
-                throw new WebDomException("The declaration text is too large.", "SyntaxError");
+                throw new DomException("The declaration text is too large.", "SyntaxError");
             }
 
             Block.ReplaceWith(Block.IsDescriptors ? DeclarationBlock.FromDescriptors(CssTree.ParseDeclarationList(value).Root.Children) : DeclarationBlock.Parse(value));
@@ -160,7 +162,7 @@ internal sealed class ComputedBacking(StyleHost host, Element element, string? p
         set => throw ReadOnly();
     }
 
-    private static WebDomException ReadOnly() => new("The computed style declaration is read-only.", "NoModificationAllowedError");
+    private static RecursiveAI.OneWebRuntime.Dom.DomException ReadOnly() => new("The computed style declaration is read-only.", "NoModificationAllowedError");
 
     private ComputedStyle? Style => host.GetComputedStyle(element, pseudo);
 
@@ -198,8 +200,8 @@ public partial class CSSStyleDeclaration
     }
 
     /// <summary>Implements <c>cssText</c> (CSSOM §6.6.1): the serialized declaration block; the setter replaces every declaration.</summary>
-    /// <exception cref="WebDomException"><c>NoModificationAllowedError</c> on a computed style.</exception>
-    public virtual partial string CssText
+    /// <exception cref="DomException"><c>NoModificationAllowedError</c> on a computed style.</exception>
+    protected virtual partial string CssTextCore
     {
         get => Backing.CssText;
         set
@@ -242,15 +244,15 @@ public partial class CSSStyleDeclaration
     /// <param name="property">A property name.</param>
     /// <param name="value">The value.</param>
     /// <param name="priority">The empty string or <c>important</c> (any case).</param>
-    /// <exception cref="WebDomException"><c>NoModificationAllowedError</c> on a computed style.</exception>
-    public virtual partial void SetProperty(string property, string value, string priority)
+    /// <exception cref="DomException"><c>NoModificationAllowedError</c> on a computed style.</exception>
+    protected virtual partial void SetPropertyCore(string property, string value, string priority)
     {
         ArgumentNullException.ThrowIfNull(property);
         ArgumentNullException.ThrowIfNull(value);
         ArgumentNullException.ThrowIfNull(priority);
         if (Backing.IsReadOnly)
         {
-            throw new WebDomException("The declaration block is read-only.", "NoModificationAllowedError");
+            throw new DomException("The declaration block is read-only.", "NoModificationAllowedError");
         }
 
         string name = property.StartsWith("--", StringComparison.Ordinal) ? property : CssStrings.AsciiLower(property);
@@ -280,13 +282,13 @@ public partial class CSSStyleDeclaration
 
     /// <summary>Implements <c>removeProperty</c> (CSSOM §6.6.1): removes the property and returns its old value.</summary>
     /// <param name="property">A property name.</param>
-    /// <exception cref="WebDomException"><c>NoModificationAllowedError</c> on a computed style.</exception>
-    public virtual partial string RemoveProperty(string property)
+    /// <exception cref="DomException"><c>NoModificationAllowedError</c> on a computed style.</exception>
+    protected virtual partial string RemovePropertyCore(string property)
     {
         ArgumentNullException.ThrowIfNull(property);
         if (Backing.IsReadOnly)
         {
-            throw new WebDomException("The declaration block is read-only.", "NoModificationAllowedError");
+            throw new DomException("The declaration block is read-only.", "NoModificationAllowedError");
         }
 
         return Backing.Remove(property.StartsWith("--", StringComparison.Ordinal) ? property : CssStrings.AsciiLower(property));
@@ -301,7 +303,7 @@ public partial class CSSStyleProperties
     }
 
     /// <summary>Implements <c>cssFloat</c> (CSSOM §6.6.2): the <c>float</c> property.</summary>
-    public virtual partial string CssFloat
+    protected virtual partial string CssFloatCore
     {
         get => GetPropertyValue("float");
         set => SetProperty("float", value, "");

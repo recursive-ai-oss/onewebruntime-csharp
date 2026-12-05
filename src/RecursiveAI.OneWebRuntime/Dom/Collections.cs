@@ -39,6 +39,33 @@ internal sealed class LiveNodeList : NodeList
         }
     }
 
+    /// <summary>
+    /// The supported property names (DOM §4.2.10.2): the non-empty <c>id</c> of each element and, for HTML elements, its non-empty <c>name</c>,
+    /// in tree order without duplicates.
+    /// </summary>
+    public override IReadOnlyList<string> SupportedPropertyNames
+    {
+        get
+        {
+            var names = new List<string>();
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var n in Items)
+            {
+                if (n.GetAttribute("id") is { Length: > 0 } id && seen.Add(id))
+                {
+                    names.Add(id);
+                }
+
+                if (n.Namespace == ElementNamespace.Html && n.GetAttribute("name") is { Length: > 0 } name && seen.Add(name))
+                {
+                    names.Add(name);
+                }
+            }
+
+            return names;
+        }
+    }
+
     /// <summary>Implements <c>length</c>.</summary>
     public override uint Length => (uint)Items.Count;
 
@@ -233,6 +260,8 @@ internal sealed class LiveHtmlCollection : HTMLCollection
 /// </summary>
 internal sealed class TokenList : DOMTokenList
 {
+    internal override Html.CustomElementsHost? ReactionHost => _element.ReactionHost;
+
     private readonly Element _element;
     private readonly string _attribute;
 
@@ -292,8 +321,8 @@ internal sealed class TokenList : DOMTokenList
     }
 
     /// <summary>Implements <c>add(...tokens)</c>.</summary>
-    /// <exception cref="WebDomException"><c>SyntaxError</c> for an empty token, <c>InvalidCharacterError</c> for one with white space; nothing changes.</exception>
-    public override void Add(params IReadOnlyList<string> tokens)
+    /// <exception cref="DomException"><c>SyntaxError</c> for an empty token, <c>InvalidCharacterError</c> for one with white space; nothing changes.</exception>
+    protected override void AddCore(params IReadOnlyList<string> tokens)
     {
         foreach (var t in tokens)
         {
@@ -311,7 +340,7 @@ internal sealed class TokenList : DOMTokenList
     }
 
     /// <summary>Implements <c>remove(...tokens)</c>.</summary>
-    public override void Remove(params IReadOnlyList<string> tokens)
+    protected override void RemoveCore(params IReadOnlyList<string> tokens)
     {
         foreach (var t in tokens)
         {
@@ -326,7 +355,7 @@ internal sealed class TokenList : DOMTokenList
     }
 
     /// <summary>Implements <c>toggle(token, force)</c>.</summary>
-    public override bool Toggle(string token, bool? force)
+    protected override bool ToggleCore(string token, bool? force)
     {
         Validate(token);
         var set = Tokens;
@@ -350,14 +379,14 @@ internal sealed class TokenList : DOMTokenList
     }
 
     /// <summary>Implements <c>replace(token, newToken)</c>.</summary>
-    public override bool Replace(string token, string newToken)
+    protected override bool ReplaceCore(string token, string newToken)
     {
         // DOM §7.1: both arguments are checked for empty first, then both for white space.
         ArgumentNullException.ThrowIfNull(token);
         ArgumentNullException.ThrowIfNull(newToken);
         if (token.Length == 0 || newToken.Length == 0)
         {
-            throw new WebDomException("The token must not be empty.", "SyntaxError");
+            throw new DomException("The token must not be empty.", "SyntaxError");
         }
         Validate(token);
         Validate(newToken);
@@ -384,7 +413,7 @@ internal sealed class TokenList : DOMTokenList
         throw new ArgumentException("The attribute '" + _attribute + "' has no supported tokens.");
 
     /// <summary>Implements <c>value</c>: the attribute's value, or the empty string.</summary>
-    public override string Value
+    protected override string ValueCore
     {
         get => _element.MNode.GetAttribute(_attribute) ?? string.Empty;
         set => _element.SetAttribute(_attribute, value);
@@ -398,13 +427,13 @@ internal sealed class TokenList : DOMTokenList
         ArgumentNullException.ThrowIfNull(token);
         if (token.Length == 0)
         {
-            throw new WebDomException("The token must not be empty.", "SyntaxError");
+            throw new DomException("The token must not be empty.", "SyntaxError");
         }
         foreach (char c in token)
         {
             if (IsSpace(c))
             {
-                throw new WebDomException("The token '" + token + "' contains white space.", "InvalidCharacterError");
+                throw new DomException("The token '" + token + "' contains white space.", "InvalidCharacterError");
             }
         }
     }
@@ -422,12 +451,14 @@ internal sealed class TokenList : DOMTokenList
 /// <summary><c>HTMLElement.dataset</c> (HTML §3.2.6.6): the <c>data-*</c> attributes as camel-cased properties.</summary>
 internal sealed class DomStringMapImpl : DOMStringMap
 {
+    internal override Html.CustomElementsHost? ReactionHost => _element.ReactionHost;
+
     private readonly Element _element;
 
     internal DomStringMapImpl(Element element) => _element = element;
 
     /// <summary>The value of the property (empty string when absent through the indexer's getter semantics of the binding), setting adds the attribute.</summary>
-    /// <exception cref="WebDomException"><c>SyntaxError</c> when the name has a hyphen followed by an ASCII lower-case letter.</exception>
+    /// <exception cref="DomException"><c>SyntaxError</c> when the name has a hyphen followed by an ASCII lower-case letter.</exception>
     public override string this[string name]
     {
         get => _element.MNode.GetAttribute(AttributeNameOf(name, validate: false)) ?? string.Empty;
@@ -442,11 +473,14 @@ internal sealed class DomStringMapImpl : DOMStringMap
     public string? TryGet(string name) => _element.MNode.GetAttribute(AttributeNameOf(name, validate: false));
 
     /// <summary>Implements the named deleter: removes the attribute.</summary>
-    public override void DeleteNamed(string name)
+    protected override void DeleteNamedCore(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
         _element.RemoveAttribute(AttributeNameOf(name, validate: false));
     }
+
+    /// <summary>The supported property names (what script enumerates).</summary>
+    public override IReadOnlyList<string> SupportedPropertyNames => Names;
 
     /// <summary>The supported property names: each <c>data-</c> attribute without an upper-case letter, camel-cased, in order.</summary>
     public IReadOnlyList<string> Names
@@ -506,7 +540,7 @@ internal sealed class DomStringMapImpl : DOMStringMap
             {
                 if (validate)
                 {
-                    throw new WebDomException("The property name '" + name + "' has a hyphen before a lower-case letter.", "SyntaxError");
+                    throw new DomException("The property name '" + name + "' has a hyphen before a lower-case letter.", "SyntaxError");
                 }
                 sb.Append('-');
             }
@@ -558,14 +592,14 @@ internal sealed class AttrImpl : Attr
     public override string NodeName => Name;
 
     /// <summary>Implements <c>nodeValue</c>.</summary>
-    public override string? NodeValue
+    protected override string? NodeValueCore
     {
         get => Value;
         set => Value = value ?? string.Empty;
     }
 
     /// <summary>Implements <c>textContent</c>.</summary>
-    public override string? TextContent
+    protected override string? TextContentCore
     {
         get => Value;
         set => Value = value ?? string.Empty;
@@ -611,7 +645,7 @@ internal sealed class AttrImpl : Attr
     }
 
     /// <summary>Implements <c>value</c>. Setting a removed attribute's value keeps it on the attr only.</summary>
-    public override string Value
+    protected override string ValueCore
     {
         get
         {
@@ -644,9 +678,30 @@ internal sealed class AttrImpl : Attr
 /// <summary><c>Element.attributes</c> (DOM §4.9.1): a live <c>NamedNodeMap</c> over the element's attributes.</summary>
 internal sealed class AttributeMap : NamedNodeMap
 {
+    internal override Html.CustomElementsHost? ReactionHost => _element.ReactionHost;
+
     private readonly Element _element;
 
     internal AttributeMap(Element element) => _element = element;
+
+    /// <summary>The supported property names (DOM §4.2.10.2 for <c>NamedNodeMap</c>): the qualified names of the attributes, without duplicates.</summary>
+    public override IReadOnlyList<string> SupportedPropertyNames
+    {
+        get
+        {
+            var names = new List<string>();
+            foreach (var a in _element.MNode.Attributes)
+            {
+                string qualified = _element.AttrFor(a.Namespace, a.LocalName).Name;
+                if (!names.Contains(qualified))
+                {
+                    names.Add(qualified);
+                }
+            }
+
+            return names;
+        }
+    }
 
     /// <summary>Implements <c>length</c>.</summary>
     public override uint Length => (uint)_element.MNode.Attributes.Count;
@@ -670,19 +725,19 @@ internal sealed class AttributeMap : NamedNodeMap
     public override Attr? GetNamedItemNS(string? @namespace, string localName) => _element.GetAttributeNodeNS(@namespace, localName);
 
     /// <summary>Implements <c>removeNamedItem(qualifiedName)</c>.</summary>
-    /// <exception cref="WebDomException"><c>NotFoundError</c> when there is no such attribute.</exception>
-    public override Attr RemoveNamedItem(string qualifiedName)
+    /// <exception cref="DomException"><c>NotFoundError</c> when there is no such attribute.</exception>
+    protected override Attr RemoveNamedItemCore(string qualifiedName)
     {
-        var attr = (AttrImpl?)_element.GetAttributeNode(qualifiedName) ?? throw new WebDomException("No attribute '" + qualifiedName + "'.", "NotFoundError");
+        var attr = (AttrImpl?)_element.GetAttributeNode(qualifiedName) ?? throw new DomException("No attribute '" + qualifiedName + "'.", "NotFoundError");
         attr.Detach(attr.Value);
         _element.RemoveAttribute(qualifiedName);
         return attr;
     }
 
     /// <summary>Implements <c>removeNamedItemNS(namespace, localName)</c>.</summary>
-    public override Attr RemoveNamedItemNS(string? @namespace, string localName)
+    protected override Attr RemoveNamedItemNSCore(string? @namespace, string localName)
     {
-        var attr = (AttrImpl?)_element.GetAttributeNodeNS(@namespace, localName) ?? throw new WebDomException("No attribute '" + localName + "'.", "NotFoundError");
+        var attr = (AttrImpl?)_element.GetAttributeNodeNS(@namespace, localName) ?? throw new DomException("No attribute '" + localName + "'.", "NotFoundError");
         return RemoveNamedItem(attr.Name);
     }
 }

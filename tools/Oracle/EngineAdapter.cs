@@ -348,8 +348,12 @@ public sealed class OwrEnginePage : IEnginePage
     }
 
     // Runs the loop until nothing is waiting and the resolver has had a moment to deliver what it was asked for.
+    // The page is driven by whichever thread the async caller resumed on; the engine follows it while it is idle.
+    private void Rebind() => _context?.Engine.Rebind();
+
     private void Settle()
     {
+        Rebind();
         for (int quiet = 0; quiet < 3; quiet++)
         {
             _pump.RunUntilEmpty();
@@ -360,6 +364,7 @@ public sealed class OwrEnginePage : IEnginePage
 
     private void Pump(Func<bool> done, string what)
     {
+        Rebind();
         if (!_pump.RunUntil(done, _timeout))
         {
             throw new PageScriptException("Timed out waiting for " + what + ".");

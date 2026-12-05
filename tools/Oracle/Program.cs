@@ -18,10 +18,10 @@ internal static class Program
           trace run     --trace <file.json> --out <dir> [--engine owr] [chrome options]   run a trace on Chrome (or on our engine with --engine owr); writes <name>.log.json and captures
           trace compare <expected.log.json> <actual.log.json> [--tolerance <px>]   step-by-step diff; exit 1 when they diverge
           layout        --probe <probe.json> --out <dir> [--owr-only] [--tolerance <px>] [chrome options]   layout-query numbers from the C# API against Chrome for Testing's script values on one fixture; exit 1 on any difference
-          capture       --root <dir> --page </path> --viewport <W>x<H> [--dpr <n>] [--move <x>,<y>] --out <prefix>   our engine only: PNG of the page (and after a pointer move)
+          capture       --root <dir> --page </path> --viewport <W>x<H> [--dpr <n>] [--move <x>,<y>] [--engine owr|headless|chrome] --out <prefix>   PNG of the page (and after a pointer move)
           pixeldiff     <expected.png> <actual.png> [--out <diff.png>] [--threshold <0..255>]   exit 1 when pixels differ
           wpt discover  --wpt <checkout> --dir <area> [--dir <area> ...] [--json <file>]
-          wpt run       --wpt <checkout> --dir <area> [--dir ...] --out <report.json> [--filter <text>] [--limit <n>] [chrome options]
+          wpt run       --wpt <checkout> --dir <area> [--dir ...] --out <report.json> [--filter <text>] [--limit <n>] [--engine owr | chrome options]
           wpt floors    check|raise --report <report.json> --floors <floors.json>
 
         chrome options: --chrome <path> --driver <path> --fontconfig <file> --work <dir> --no-sandbox
@@ -115,7 +115,9 @@ internal static class Program
         double dpr = double.Parse(a.Opt("--dpr") ?? "1", System.Globalization.CultureInfo.InvariantCulture);
         PageSpec spec = new(new DirectoryResolver(a.Req("--root")), a.Req("--page"), w, h, dpr, []);
         string prefix = a.Req("--out");
-        await using OwrEngineAdapter engine = new();
+        // --engine headless: the public headless host (virtual clock, waits for reftest-wait); --engine chrome: Chrome for Testing.
+        string which = a.Opt("--engine") ?? "owr";
+        await using IEngineAdapter engine = which switch { "headless" => new HeadlessEngineAdapter(), "chrome" => await StartChrome(a, ct).ConfigureAwait(false), _ => new OwrEngineAdapter() };
         IEnginePage page = await engine.OpenPageAsync(spec, ct).ConfigureAwait(false);
         await using (page.ConfigureAwait(false))
         {
@@ -127,7 +129,7 @@ internal static class Program
                 File.WriteAllBytes(prefix + ".moved.png", Png.Encode(await page.CaptureAsync(ct).ConfigureAwait(false)));
             }
         }
-        foreach (string line in engine.Console) { Console.Error.WriteLine(line); }
+        foreach (string line in engine is OwrEngineAdapter o ? o.Console : engine is HeadlessEngineAdapter hd ? hd.Console : []) { Console.Error.WriteLine(line); }
         return 0;
     }
 
@@ -159,7 +161,9 @@ internal static class Program
         WptDiscoveryResult found = WptDiscovery.Discover(checkout, roots);
         if (a.Opt("--filter") is string flt) { found.Tests.RemoveAll(t => !t.Id.Contains(flt, StringComparison.Ordinal)); }
         if (a.Opt("--limit") is string lim) { int n = int.Parse(lim, System.Globalization.CultureInfo.InvariantCulture); if (found.Tests.Count > n) { found.Tests.RemoveRange(n, found.Tests.Count - n); } }
-        await using ChromeAdapter chrome = await StartChrome(a, ct).ConfigureAwait(false);
+        // --engine owr runs the tests on our engine through the headless host (virtual time); the default is Chrome for Testing.
+        bool ours = a.Opt("--engine") == "owr";
+        await using IEngineAdapter chrome = ours ? new HeadlessEngineAdapter() : await StartChrome(a, ct).ConfigureAwait(false);
         WptRunOptions options = new() { OnResult = r => Console.Error.WriteLine($"{r.Status,-8} {r.Passed}/{r.Subtests.Count} {r.Id}") };
         WptReport report = await WptRunner.RunAsync(chrome, checkout, Path.GetFileName(checkout.TrimEnd('/')), roots, found, options, ct).ConfigureAwait(false);
         report.Save(a.Req("--out"));

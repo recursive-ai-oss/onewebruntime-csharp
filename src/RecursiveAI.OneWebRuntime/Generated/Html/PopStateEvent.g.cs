@@ -37,4 +37,9 @@ public partial class PopStateEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
     {
         throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PopStateEvent constructor");
     }
+
+    /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
+    public PopStateEvent(string type) : this(type, default(PopStateEventInit?))
+    {
+    }
 }

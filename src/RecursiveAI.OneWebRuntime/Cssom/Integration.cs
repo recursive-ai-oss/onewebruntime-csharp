@@ -6,6 +6,8 @@ using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneWebRuntime.Cssom;
 using RecursiveAI.OneWebRuntime.Dom;
 
+using DomException = RecursiveAI.OneWebRuntime.Dom.DomException;
+
 namespace RecursiveAI.OneWebRuntime.Cssom
 {
     /// <summary>
@@ -30,12 +32,12 @@ namespace RecursiveAI.OneWebRuntime.Cssom
             ArgumentNullException.ThrowIfNull(sheet);
             if (!sheet.IsConstructed)
             {
-                throw new WebDomException("Only constructed style sheets can be adopted.", "NotAllowedError");
+                throw new DomException("Only constructed style sheets can be adopted.", "NotAllowedError");
             }
 
             if (sheet.ConstructorHost is { } home && !ReferenceEquals(home, _host))
             {
-                throw new WebDomException("The style sheet was constructed in another document.", "NotAllowedError");
+                throw new DomException("The style sheet was constructed in another document.", "NotAllowedError");
             }
 
             sheet.ConstructorHost ??= _host;
@@ -149,7 +151,7 @@ namespace RecursiveAI.OneWebRuntime.Dom
         public virtual partial StyleSheetList StyleSheets => _styleSheets ??= new StyleSheetList(() => Ctx.Styles.SheetsOf(MNode));
 
         /// <summary>Implements <c>adoptedStyleSheets</c> (CSSOM §6.2): constructed sheets applied after the document's own, in order. The setter replaces the contents.</summary>
-        /// <exception cref="WebDomException"><c>NotAllowedError</c> for a sheet that is not constructed or was constructed for another document.</exception>
+        /// <exception cref="DomException"><c>NotAllowedError</c> for a sheet that is not constructed or was constructed for another document.</exception>
         public virtual partial IList<CSSStyleSheet> AdoptedStyleSheets
         {
             get => Ctx.Styles.AdoptedOf(MNode);
@@ -165,7 +167,7 @@ namespace RecursiveAI.OneWebRuntime.Dom
         public virtual partial StyleSheetList StyleSheets => _styleSheets ??= new StyleSheetList(() => Ctx.Styles.SheetsOf(MNode));
 
         /// <summary>Implements <c>adoptedStyleSheets</c>: constructed sheets applied after the root's own, in order. The setter replaces the contents.</summary>
-        /// <exception cref="WebDomException"><c>NotAllowedError</c> for a sheet that is not constructed or was constructed for another document.</exception>
+        /// <exception cref="DomException"><c>NotAllowedError</c> for a sheet that is not constructed or was constructed for another document.</exception>
         public virtual partial IList<CSSStyleSheet> AdoptedStyleSheets
         {
             get => Ctx.Styles.AdoptedOf(MNode);

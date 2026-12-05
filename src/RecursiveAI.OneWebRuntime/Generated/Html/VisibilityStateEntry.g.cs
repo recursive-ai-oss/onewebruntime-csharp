@@ -11,26 +11,10 @@ namespace RecursiveAI.OneWebRuntime.Html;
 /// without an implementation throws <see cref="RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException"/>.
 /// Platform objects belong to one document and are used on its event-loop thread only.
 /// </remarks>
-public partial class VisibilityStateEntry : RecursiveAI.OneWebRuntime.PlatformObject
+public partial class VisibilityStateEntry : global::RecursiveAI.OneWebRuntime.Performance.PerformanceEntry
 {
     /// <summary>Creates the object; the hand-written part sets up its state. Hand-written constructors chain to this one with <c>: this()</c>.</summary>
     protected VisibilityStateEntry()
     {
     }
-
-    /// <summary>The IDL attribute <c>name</c> (read-only).</summary>
-    public virtual partial string Name { get; }
-    public virtual partial string Name => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("VisibilityStateEntry.Name");
-
-    /// <summary>The IDL attribute <c>entryType</c> (read-only).</summary>
-    public virtual partial string EntryType { get; }
-    public virtual partial string EntryType => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("VisibilityStateEntry.EntryType");
-
-    /// <summary>The IDL attribute <c>startTime</c> (read-only).</summary>
-    public virtual partial double StartTime { get; }
-    public virtual partial double StartTime => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("VisibilityStateEntry.StartTime");
-
-    /// <summary>The IDL attribute <c>duration</c> (read-only).</summary>
-    public virtual partial uint Duration { get; }
-    public virtual partial uint Duration => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("VisibilityStateEntry.Duration");
 }
