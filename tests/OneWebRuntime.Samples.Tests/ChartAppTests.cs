@@ -109,14 +109,16 @@ public sealed class ChartAppTests
         using var app = Start();
         app.WaitIdle();
         // The window draws canvas bitmaps itself (through the runtime's image source), so a plain capture shows the charts.
-        OneApp.CapturedFrame frame = app.Capture();
-        foreach (var canvas in app.Web.Document.QuerySelectorAll("canvas").Items().Take(2).Cast<RecursiveAI.OneWebRuntime.Dom.Element>())
+        global::OneApp.CapturedFrame frame = app.Capture();
+        var canvases = app.Web.Document.QuerySelectorAll("canvas");
+        byte[] rgba = frame.Rgba.ToArray();
+        int Px(int x, int y) => BitConverter.ToInt32(rgba, ((y * frame.Width) + x) * 4);
+        for (uint i = 0; i < 2; i++)
         {
+            var canvas = (RecursiveAI.OneWebRuntime.Dom.Element)canvases.Item(i)!;
             var r = canvas.GetBoundingClientRect();
             int x0 = (int)r.Left, y0 = (int)r.Top, x1 = Math.Min(frame.Width, (int)r.Right), y1 = Math.Min(frame.Height, (int)r.Bottom);
             Assert.True(x1 - x0 > 50 && y1 - y0 > 50, "the canvas is laid out inside the window");
-            ReadOnlySpan<byte> rgba = frame.Rgba;
-            int Px(int x, int y) => BitConverter.ToInt32(rgba.Slice(((y * frame.Width) + x) * 4, 4));
             int background = Px(x0 + 1, y0 + 1), different = 0;
             for (int y = y0; y < y1; y++)
             {
