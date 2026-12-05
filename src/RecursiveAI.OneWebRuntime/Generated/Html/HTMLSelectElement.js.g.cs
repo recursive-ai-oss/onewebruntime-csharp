@@ -45,7 +45,7 @@ internal static class HTMLSelectElementJs
         Binder.Operation(realm, iface, "item", 1, (self, args) => Op_item(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "namedItem", 1, (self, args) => Op_namedItem(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "add", 1, (self, args) => Op_add(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "remove", 1, (self, args) => Op_remove(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "remove", 0, (self, args) => Op_remove(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "checkValidity", 0, (self, args) => Op_checkValidity(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "reportValidity", 0, (self, args) => Op_reportValidity(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "setCustomValidity", 1, (self, args) => Op_setCustomValidity(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
@@ -149,9 +149,13 @@ internal static class HTMLSelectElementJs
         var target = (HTMLSelectElement)self!.Target;
         int n = args.Length;
         if (n > 1) { n = 1; }
-        if (n < 1) { throw Binder.TooFew("HTMLSelectElement.Remove", "Remove(int index)", 1, n); }
         switch (n)
         {
+            case 0:
+            {
+            target.Remove();
+            return JsValue.Undefined;
+            }
             case 1:
             {
             var a0 = new Arg(realm, "HTMLSelectElement.Remove", "Remove(int index)", "index");
@@ -159,7 +163,7 @@ internal static class HTMLSelectElementJs
             return JsValue.Undefined;
             }
             default:
-                throw Binder.TooFew("HTMLSelectElement.Remove", "Remove(int index)", 1, n);
+                throw Binder.TooFew("HTMLSelectElement.Remove", "Remove()", 0, n);
         }
     }
 

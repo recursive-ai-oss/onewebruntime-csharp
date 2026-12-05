@@ -283,6 +283,12 @@ public partial class Document
         {
             return;
         }
+        if (!OneFocus.FocusedElement(Ctx.Document).IsNull)
+        {
+            // HTML §6.6.? "flush autofocus candidates": something already has focus, so autofocus does not take it away, now or later.
+            _autofocusProcessed = true;
+            return;
+        }
         long version = Ctx.Document.TreeVersion;
         if (version == _autofocusScanVersion)
         {
@@ -302,6 +308,9 @@ public partial class Document
             }
         }
     }
+
+    /// <summary>HTML "dialog focusing steps" and "popover focusing steps" end by emptying the autofocus candidates: autofocus is spent.</summary>
+    internal void MarkAutofocusProcessed() => _autofocusProcessed = true;
 
     private sealed class AutofocusStep(Document document) : IRenderingStep
     {

@@ -1,3 +1,4 @@
+using RecursiveAI.OneHtml.Selectors;
 using System;
 using RecursiveAI.OneHtml;
 using Element = RecursiveAI.OneWebRuntime.Dom.Element;
@@ -74,6 +75,7 @@ public partial class HTMLDialogElement
         CheckCanShowModal();
         SetAttribute("open", string.Empty);
         _isModal = true;
+        Doc.SetFormState(MNode, FormStateKind.Modal, true);
         NodeDocument.TopLayer.Add(this);
         _previouslyFocused = (Element?)Ctx.Wrap(OneFocus.FocusedElement(Ctx.Document));
         DialogFocusingSteps();
@@ -126,6 +128,7 @@ public partial class HTMLDialogElement
         {
             NodeDocument.TopLayer.Remove(this);
             _isModal = false;
+            Doc.SetFormState(MNode, FormStateKind.Modal, null);
         }
         if (result is not null)
         {
@@ -142,7 +145,7 @@ public partial class HTMLDialogElement
     }
 
     // HTML §4.11.4 "dialog focusing steps": an autofocus descendant, else the first focusable descendant, else the dialog itself.
-    private void DialogFocusingSteps()
+    internal void DialogFocusingSteps()
     {
         var control = HasAttribute("autofocus") ? MNode : FirstAutofocusDescendant(MNode);
         if (control.IsNull)
@@ -164,6 +167,7 @@ public partial class HTMLDialogElement
         {
             el.FocusingSteps(preventScroll: false, focusVisible: null, autofocus: false);
         }
+        NodeDocument.MarkAutofocusProcessed();
     }
 
     private bool FireDialogToggle(string type, bool cancelable, string oldState, string newState) =>
@@ -266,8 +270,12 @@ internal sealed class HtmlHooks(DomHost owner) : MutationHooks
             case "type" when element.LocalName == "input":
                 owner.Invokers.Register(element);
                 break;
-            case "popover" when value is null && owner.TryGetObject(element, out var o) && o is HTMLElement { IsPopoverShowing: true } p:
-                p.HidePopoverCore(focusPrevious: false, fireEvents: true);
+            case "popover" when owner.TryGetObject(element, out var o) && o is HTMLElement { IsPopoverShowing: true } p:
+                // HTML §6.12.1 popover attribute change steps: a change of the popover state hides the showing popover, with its events.
+                if (HTMLElement.PopoverStateOf(oldValue) != HTMLElement.PopoverStateOf(value))
+                {
+                    p.HidePopoverCore(focusPrevious: false, fireEvents: true);
+                }
                 break;
         }
     }
@@ -300,6 +308,18 @@ internal sealed class HtmlHooks(DomHost owner) : MutationHooks
         }
     }
 
+    private static bool IsShadowIncludingInclusiveDescendant(MutableNode node, MutableNode ancestor)
+    {
+        for (var n = node; !n.IsNull; n = n.Kind == NodeKind.ShadowRoot ? n.Host : n.Parent)
+        {
+            if (n == ancestor)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public override void RemovingSteps(MutableNode removed, MutableNode oldParent)
     {
         if (!oldParent.IsNull && removed.Kind == NodeKind.Element && removed.LocalName is "option" or "optgroup" && owner.TryGetObject(oldParent, out var parent))
@@ -307,9 +327,16 @@ internal sealed class HtmlHooks(DomHost owner) : MutationHooks
             (parent as HTMLSelectElement ?? (parent as HTMLOptGroupElement)?.ParentNode as HTMLSelectElement)?.SelectednessChanged();
         }
         // HTML §6.12.? and §4.11.4 removing steps: a showing popover hides without events; a modal dialog leaves the top layer.
-        if (removed.Kind == NodeKind.Element && owner.TryGetObject(removed, out var o) && o is HTMLElement { IsPopoverShowing: true } p)
+        // The steps run for every descendant too, so a showing popover inside the removed subtree hides.
+        if (removed.Kind == NodeKind.Element && owner.DocumentObject.TopLayer.Count > 0)
         {
-            p.HidePopoverCore(focusPrevious: false, fireEvents: false);
+            foreach (var e in owner.DocumentObject.TopLayer.ToArray())
+            {
+                if (e is HTMLElement { IsPopoverShowing: true } p && IsShadowIncludingInclusiveDescendant(p.MNode, removed))
+                {
+                    p.HidePopoverCore(focusPrevious: false, fireEvents: false);
+                }
+            }
         }
     }
 }

@@ -17,6 +17,7 @@ namespace RecursiveAI.OneWebRuntime.Html;
 public partial class HTMLElement
 {
     private string? _nonce;
+    private string? _nonceAttribute;
 
     /// <summary>Implements <c>translate</c> (HTML §3.2.6.? ): <c>yes</c> or <c>no</c> on the element or inherited; yes by default.</summary>
     protected virtual partial bool TranslateCore
@@ -139,14 +140,18 @@ public partial class HTMLElement
         set => SetAttribute("autocorrect", value ? "on" : "off");
     }
 
-    /// <summary>Implements <c>nonce</c>: the value last set, else the attribute (nonce hiding is not modelled).</summary>
+    /// <summary>
+    /// Implements <c>nonce</c> (HTML §2.5.? cryptographic nonce, with nonce hiding): the getter returns the element's cryptographic nonce, which
+    /// is the <c>nonce</c> content attribute as it was last changed, or the value the setter stored since. The setter never writes the attribute, so
+    /// script cannot read a nonce back from the markup after setting it.
+    /// </summary>
     public virtual partial string Nonce
     {
-        get => _nonce ?? GetAttribute("nonce") ?? string.Empty;
+        get => _nonce is { } n && string.Equals(_nonceAttribute, GetAttribute("nonce"), StringComparison.Ordinal) ? n : GetAttribute("nonce") ?? string.Empty;
         set
         {
             _nonce = value;
-            SetAttribute("nonce", value);
+            _nonceAttribute = GetAttribute("nonce");
         }
     }
 

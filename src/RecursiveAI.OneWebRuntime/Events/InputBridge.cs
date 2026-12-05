@@ -56,6 +56,7 @@ internal sealed partial class InputBridge
             window.AddEventListener(type, OnTrustedUi, options);
         }
         window.AddEventListener("input", OnInput, options);
+        window.AddEventListener("keydown", OnKeyDownDefaultAction, new H.ListenerOptions { Capture = false, Passive = false });
     }
 
     // The renderer reuses one event object per kind of input. A listener that keeps an event must not see it change when the next input
@@ -85,6 +86,13 @@ internal sealed partial class InputBridge
         {
             return;
         }
+        if (type is "pointerdown" or "pointerup")
+        {
+            // HTML §6.12.? "light dismiss open popovers": runs as the event reaches the window, before any listener of the page.
+            H.EventTargetRef[] path = e.ComposedPath();
+            Element? target = path.Length > 0 && path[0].IsNode ? _host.Wrap(path[0].Node) as Element : null;
+            _host.DocumentObject.LightDismissOnPointerEvent(type == "pointerdown", target);
+        }
         if (type == "pointermove")
         {
             _moveX = _haveLast ? mouse.ClientX - _lastX : 0;
@@ -96,6 +104,18 @@ internal sealed partial class InputBridge
         if (type is "pointermove" or "mousemove" && Event.For(e, _host) is MouseEvent wrapper)
         {
             wrapper.SetMovement(_moveX, _moveY);
+        }
+    }
+
+    // ---- close requests ----
+
+    // HTML §6.? close requests: the Escape key, when no listener canceled its keydown, closes the topmost popover or modal dialog.
+    // A page that stops the event before the window hides it from this listener.
+    private void OnKeyDownDefaultAction(H.DomEvent e)
+    {
+        if (e.IsTrusted && !e.DefaultPrevented && e is H.KeyboardEvent { Key: "Escape" })
+        {
+            _host.DocumentObject.ProcessCloseRequest();
         }
     }
 
