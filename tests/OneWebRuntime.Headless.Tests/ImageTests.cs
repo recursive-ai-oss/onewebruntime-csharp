@@ -31,10 +31,39 @@ public sealed class ImageTests
 
     private static string Log(HeadlessPage page) => string.Join(",", page.Console.Select(m => m.Text));
 
-    private static HeadlessPage Open(MapResolver files, string html, double dpr = 1, int width = 800)
+    private static HeadlessPage Open(MapResolver files, string html, double dpr = 1, int width = 800, bool waitForImages = true)
     {
         files.Add("/index.html", html);
-        return HeadlessPage.Load(new Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = files, DevicePixelRatio = dpr, Width = width });
+        HeadlessPage page = HeadlessPage.Load(new Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = files, DevicePixelRatio = dpr, Width = width });
+        if (waitForImages)
+        {
+            WaitUntil(page, () => ImagesSettled(page));
+        }
+
+        return page;
+    }
+
+    private static bool ImagesSettled(HeadlessPage page)
+    {
+        for (uint i = 0; i < page.DomDocument.Images.Length; i++)
+        {
+            if (page.DomDocument.Images[i] is RecursiveAI.OneWebRuntime.Html.HTMLImageElement { Complete: false })
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    // The headless idle wait gives pending work a bounded stretch of wall-clock time per run, and other tests running in parallel can use it up
+    // before a fetch has come back. A test that needs the outcome asks again until it is there (bounded), so it waits on the work, not on time.
+    private static void WaitUntil(HeadlessPage page, Func<bool> done)
+    {
+        for (int i = 0; i < 100 && !done(); i++)
+        {
+            page.RunUntilIdle();
+        }
     }
 
     [Fact]
@@ -132,7 +161,7 @@ public sealed class ImageTests
             "document.getElementById('x').decode().then(() => console.log('wrong'), e => console.log('x', e.name));</script>";
         using HeadlessPage page = Open(Files(), html);
         // The wall-clock grace of the idle wait can end before the first decode when other tests keep the pool busy, so wait for the outcome.
-        page.RunUntil(() => page.Console.Count >= 2);
+        WaitUntil(page, () => page.Console.Count >= 2);
         Assert.Equal("ok,x EncodingError", Log(page));
     }
 
@@ -142,7 +171,7 @@ public sealed class ImageTests
         const string html = "<img id=near loading=lazy src=a.png width=10 height=10 onload=\"console.log('near')\">" +
             "<div style=\"height: 5000px\"></div><img id=far loading=lazy src=b.png width=10 height=10 onload=\"console.log('far')\">" +
             "<script>window.onload = () => { console.log('window', document.getElementById('far').complete); setTimeout(() => window.scrollTo(0, 4500), 100); };</script>";
-        using HeadlessPage page = Open(Files(), html);
+        using HeadlessPage page = Open(Files(), html, waitForImages: false);
         page.AdvanceTime(500);
         page.RunUntilIdle();
         // A lazy image does not delay the load event: window load comes first, then the image near the viewport loads at the next rendering update.
@@ -162,7 +191,7 @@ public sealed class ImageTests
     {
         const string html = "<img id=i src=a.png onload=\"var i = this; setTimeout(() => console.log(i.offsetWidth, i.offsetHeight), 0)\">";
         using HeadlessPage page = Open(Files(), html);
-        page.RunUntil(() => page.Console.Count >= 1);
+        WaitUntil(page, () => page.Console.Count >= 1);
         Assert.Equal("4 2", Log(page));
     }
 }
