@@ -39,13 +39,13 @@ internal static class TransformStreamDefaultControllerJs
         {
             case 0:
             {
-            target.Enqueue();
+            target.Enqueue(RecursiveAI.OneWebRuntime.Html.UndefinedValue.Instance);
             return JsValue.Undefined;
             }
             case 1:
             {
             var a0 = new Arg(realm, "TransformStreamDefaultController.Enqueue", "Enqueue(object? chunk)", "chunk");
-            target.Enqueue((args[0].IsUndefined ? default(object?) : Conv.Any(a0, args[0])));
+            target.Enqueue((args[0].IsUndefined ? RecursiveAI.OneWebRuntime.Html.UndefinedValue.Instance : Conv.AnyKeepUndefined(a0, args[0])));
             return JsValue.Undefined;
             }
             default:
@@ -62,13 +62,13 @@ internal static class TransformStreamDefaultControllerJs
         {
             case 0:
             {
-            target.Error();
+            target.Error(RecursiveAI.OneWebRuntime.Html.UndefinedValue.Instance);
             return JsValue.Undefined;
             }
             case 1:
             {
             var a0 = new Arg(realm, "TransformStreamDefaultController.Error", "Error(object? reason)", "reason");
-            target.Error((args[0].IsUndefined ? default(object?) : Conv.Any(a0, args[0])));
+            target.Error((args[0].IsUndefined ? RecursiveAI.OneWebRuntime.Html.UndefinedValue.Instance : Conv.AnyKeepUndefined(a0, args[0])));
             return JsValue.Undefined;
             }
             default:

@@ -24,7 +24,7 @@ internal static class AbortSignalJs
         });
         created = iface;
         Binder.Attribute(realm, iface, "aborted", self => Out.Bool(((AbortSignal)self.Target).Aborted), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "reason", self => Out.Any(realm, ((AbortSignal)self.Target).Reason), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "reason", self => (((AbortSignal)self.Target).Aborted ? Out.Any(realm, ((AbortSignal)self.Target).Reason) : JsValue.Undefined), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "onabort", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "abort"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "abort", value));
         Binder.StaticOperation(realm, iface, "abort", 0, (thisValue, args) => Op_static_abort(realm, thisValue, null, args));
         Binder.StaticOperation(realm, iface, "timeout", 1, (thisValue, args) => Op_static_timeout(realm, thisValue, null, args));
@@ -46,7 +46,7 @@ internal static class AbortSignalJs
             case 1:
             {
             var a0 = new Arg(realm, "AbortSignal.Abort", "Abort(object? reason)", "reason");
-            return Out.Platform(realm, AbortSignal.Abort((args[0].IsUndefined ? default(object?) : Conv.Any(a0, args[0]))));
+            return Out.Platform(realm, AbortSignal.Abort((args[0].IsUndefined ? default(object?) : Conv.AnyKeepNull(a0, args[0]))));
             }
             default:
                 throw Binder.TooFew("AbortSignal.Abort", "Abort(object? reason)", 0, n);

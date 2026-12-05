@@ -183,6 +183,21 @@ public sealed class WebRealm
         return (T)adapter;
     }
 
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<Delegate, JsValue[]> _nativeCallbacks = new();
+
+    /// <summary>The script function that stands for a C# callback delegate in this realm: made once, so handing the same delegate to script twice gives the same function.</summary>
+    internal JsValue NativeCallback(Delegate callback, Func<JsValue> create)
+    {
+        if (_nativeCallbacks.TryGetValue(callback, out JsValue[]? existing))
+        {
+            return existing[0];
+        }
+
+        JsValue made = create();
+        _nativeCallbacks.Add(callback, [made]);
+        return made;
+    }
+
     /// <summary>The helper functions of <see cref="Bindings.ScriptValues"/>, made on first use.</summary>
     internal JsValue[]? ValueHelpers { get; set; }
 

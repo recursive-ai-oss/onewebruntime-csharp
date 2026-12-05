@@ -10,7 +10,7 @@ namespace RecursiveAI.OneWebRuntime.Html;
 
 internal static class FrameRequestCallbackJs
 {
-    internal static FrameRequestCallback? FromJs(in Arg a, JsValue v, bool nullable)
+    internal static FrameRequestCallback? FromJs(in Arg a, JsValue v, bool nullable, JsValue? thisValue = null)
     {
         var callback = Conv.CallbackFunction(a, v, nullable);
         if (callback is null)
@@ -18,7 +18,12 @@ internal static class FrameRequestCallbackJs
             return null;
         }
         var realm = a.Realm;
-        return realm.CallbackAdapter(callback.ScriptObject, "FrameRequestCallback", () => new Adapter(realm, callback)).Invoke;
+        // A callback read from a dictionary the spec says to invoke with that dictionary as this (Streams) is not shared between objects.
+        if (thisValue is { } boundThis)
+        {
+            return new Adapter(realm, callback, boundThis).Invoke;
+        }
+        return realm.CallbackAdapter(callback.ScriptObject, "FrameRequestCallback", () => new Adapter(realm, callback, JsValue.Undefined)).Invoke;
     }
 
     internal static JsValue ToJs(WebRealm realm, FrameRequestCallback value)
@@ -28,14 +33,15 @@ internal static class FrameRequestCallbackJs
             return JsValue.FromObject(adapter.ScriptObject);
         }
 
-        return JsValue.FromObject(realm.Js.NewFunction("FrameRequestCallback", 1, (thisValue, args) =>
+        // One script function per delegate and realm, so `strategy.size === strategy.size` and two strategies share it.
+        return realm.NativeCallback(value, () => JsValue.FromObject(realm.Js.NewFunction("FrameRequestCallback", 1, (thisValue, args) =>
         {
             value(Conv.Double(new Arg(realm, "FrameRequestCallback", "", "time"), (args.Length > 0 ? args[0] : JsValue.Undefined)));
             return JsValue.Undefined;
-        }));
+        })));
     }
 
-    private sealed class Adapter(WebRealm realm, JsCallback callback) : IScriptCallable
+    private sealed class Adapter(WebRealm realm, JsCallback callback, JsValue thisValue) : IScriptCallable
     {
         public WebRealm Realm => realm;
 
@@ -43,7 +49,7 @@ internal static class FrameRequestCallbackJs
 
         public void Invoke(double time)
         {
-            realm.InvokeCallback(callback, JsValue.Undefined, Out.Number(time));
+            realm.InvokeCallback(callback, thisValue, Out.Number(time));
         }
     }
 }

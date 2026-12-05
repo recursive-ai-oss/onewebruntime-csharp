@@ -30,11 +30,7 @@ public partial class WritableStream
 
     private partial void Construct(object? underlyingSink, QueuingStrategy? strategy)
     {
-        UnderlyingSink? sink = underlyingSink as UnderlyingSink;
-        if (underlyingSink is not null && sink is null)
-        {
-            throw StreamOps.TypeError("WritableStream: the underlying sink must be an UnderlyingSink");
-        }
+        UnderlyingSink? sink = StreamOps.ToDictionary(underlyingSink, "WritableStream constructor", "underlyingSink", UnderlyingSinkJs.FromJs);
 
         if (sink?.Type is not null)
         {
@@ -756,15 +752,8 @@ public partial class WritableStreamDefaultController
         controller._close = close;
         controller._abort = abort;
         WritableStream.UpdateBackpressure(stream, GetBackpressure(controller));
-        StreamPromise startPromise;
-        try
-        {
-            startPromise = StreamPromise.FromTask(start() as Task ?? Task.CompletedTask);
-        }
-        catch (Exception e)
-        {
-            startPromise = StreamPromise.Rejected(e);
-        }
+        // The start algorithm's exception is not caught: the constructor throws it (Streams §4.5 SetUpReadableStreamDefaultController step 12).
+        StreamPromise startPromise = StreamOps.PromiseResolve(start());
 
         startPromise.UponFulfillment(_ =>
         {

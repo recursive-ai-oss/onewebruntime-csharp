@@ -10,7 +10,7 @@ namespace RecursiveAI.OneWebRuntime.Html;
 
 internal static class BlobCallbackJs
 {
-    internal static BlobCallback? FromJs(in Arg a, JsValue v, bool nullable)
+    internal static BlobCallback? FromJs(in Arg a, JsValue v, bool nullable, JsValue? thisValue = null)
     {
         var callback = Conv.CallbackFunction(a, v, nullable);
         if (callback is null)
@@ -18,7 +18,12 @@ internal static class BlobCallbackJs
             return null;
         }
         var realm = a.Realm;
-        return realm.CallbackAdapter(callback.ScriptObject, "BlobCallback", () => new Adapter(realm, callback)).Invoke;
+        // A callback read from a dictionary the spec says to invoke with that dictionary as this (Streams) is not shared between objects.
+        if (thisValue is { } boundThis)
+        {
+            return new Adapter(realm, callback, boundThis).Invoke;
+        }
+        return realm.CallbackAdapter(callback.ScriptObject, "BlobCallback", () => new Adapter(realm, callback, JsValue.Undefined)).Invoke;
     }
 
     internal static JsValue ToJs(WebRealm realm, BlobCallback value)
@@ -28,14 +33,15 @@ internal static class BlobCallbackJs
             return JsValue.FromObject(adapter.ScriptObject);
         }
 
-        return JsValue.FromObject(realm.Js.NewFunction("BlobCallback", 1, (thisValue, args) =>
+        // One script function per delegate and realm, so `strategy.size === strategy.size` and two strategies share it.
+        return realm.NativeCallback(value, () => JsValue.FromObject(realm.Js.NewFunction("BlobCallback", 1, (thisValue, args) =>
         {
             value(((args.Length > 0 ? args[0] : JsValue.Undefined).IsNullish ? default(global::RecursiveAI.OneWebRuntime.Files.Blob?) : (global::RecursiveAI.OneWebRuntime.Files.Blob?)Conv.Interface<global::RecursiveAI.OneWebRuntime.Files.Blob>(new Arg(realm, "BlobCallback", "", "blob"), (args.Length > 0 ? args[0] : JsValue.Undefined), global::RecursiveAI.OneWebRuntime.Files.BlobJs.Brand)));
             return JsValue.Undefined;
-        }));
+        })));
     }
 
-    private sealed class Adapter(WebRealm realm, JsCallback callback) : IScriptCallable
+    private sealed class Adapter(WebRealm realm, JsCallback callback, JsValue thisValue) : IScriptCallable
     {
         public WebRealm Realm => realm;
 
@@ -43,7 +49,7 @@ internal static class BlobCallbackJs
 
         public void Invoke(global::RecursiveAI.OneWebRuntime.Files.Blob? blob)
         {
-            realm.InvokeCallback(callback, JsValue.Undefined, (blob is { } x1 ? Out.Platform(realm, x1) : JsValue.Null));
+            realm.InvokeCallback(callback, thisValue, (blob is { } x1 ? Out.Platform(realm, x1) : JsValue.Null));
         }
     }
 }

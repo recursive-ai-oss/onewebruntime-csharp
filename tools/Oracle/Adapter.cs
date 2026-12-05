@@ -167,15 +167,16 @@ public sealed class DirectoryResolver : IResourceResolver
     }
 
     /// <inheritdoc/>
-    public async ValueTask<ResourceResponse?> ResolveAsync(string pathAndQuery, CancellationToken cancellationToken)
+    public ValueTask<ResourceResponse?> ResolveAsync(string pathAndQuery, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(pathAndQuery);
         int q = pathAndQuery.IndexOf('?', StringComparison.Ordinal);
         string path = Uri.UnescapeDataString(q >= 0 ? pathAndQuery[..q] : pathAndQuery);
-        if (_overrides.TryGetValue(path, out ResourceResponse? o)) { return o; }
+        if (_overrides.TryGetValue(path, out ResourceResponse? o)) { return new ValueTask<ResourceResponse?>(o); }
         string full = Path.GetFullPath(Path.Combine(_root, path.TrimStart('/')));
-        if (!full.StartsWith(_root + Path.DirectorySeparatorChar, StringComparison.Ordinal) || !File.Exists(full)) { return null; }
-        return new ResourceResponse(200, ContentTypes.For(full), await File.ReadAllBytesAsync(full, cancellationToken).ConfigureAwait(false));
+        if (!full.StartsWith(_root + Path.DirectorySeparatorChar, StringComparison.Ordinal) || !File.Exists(full)) { return new ValueTask<ResourceResponse?>((ResourceResponse?)null); }
+        // Read synchronously: the headless clock moves on as soon as nothing is queued, so a read that finished on another thread later would race with it and make runs depend on machine load.
+        return new ValueTask<ResourceResponse?>(new ResourceResponse(200, ContentTypes.For(full), File.ReadAllBytes(full)));
     }
 }
 

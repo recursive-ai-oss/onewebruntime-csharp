@@ -10,7 +10,7 @@ namespace RecursiveAI.OneWebRuntime.Html;
 
 internal static class EventHandlerNonNullJs
 {
-    internal static EventHandlerNonNull? FromJs(in Arg a, JsValue v, bool nullable)
+    internal static EventHandlerNonNull? FromJs(in Arg a, JsValue v, bool nullable, JsValue? thisValue = null)
     {
         var callback = Conv.CallbackFunction(a, v, nullable, true);
         if (callback is null)
@@ -18,7 +18,12 @@ internal static class EventHandlerNonNullJs
             return null;
         }
         var realm = a.Realm;
-        return realm.CallbackAdapter(callback.ScriptObject, "EventHandlerNonNull", () => new Adapter(realm, callback)).Invoke;
+        // A callback read from a dictionary the spec says to invoke with that dictionary as this (Streams) is not shared between objects.
+        if (thisValue is { } boundThis)
+        {
+            return new Adapter(realm, callback, boundThis).Invoke;
+        }
+        return realm.CallbackAdapter(callback.ScriptObject, "EventHandlerNonNull", () => new Adapter(realm, callback, JsValue.Undefined)).Invoke;
     }
 
     internal static JsValue ToJs(WebRealm realm, EventHandlerNonNull value)
@@ -28,13 +33,14 @@ internal static class EventHandlerNonNullJs
             return JsValue.FromObject(adapter.ScriptObject);
         }
 
-        return JsValue.FromObject(realm.Js.NewFunction("EventHandlerNonNull", 1, (thisValue, args) =>
+        // One script function per delegate and realm, so `strategy.size === strategy.size` and two strategies share it.
+        return realm.NativeCallback(value, () => JsValue.FromObject(realm.Js.NewFunction("EventHandlerNonNull", 1, (thisValue, args) =>
         {
             return Out.Any(realm, value(Conv.Interface<global::RecursiveAI.OneWebRuntime.Dom.Event>(new Arg(realm, "EventHandlerNonNull", "", "event"), (args.Length > 0 ? args[0] : JsValue.Undefined), global::RecursiveAI.OneWebRuntime.Dom.EventJs.Brand)));
-        }));
+        })));
     }
 
-    private sealed class Adapter(WebRealm realm, JsCallback callback) : IScriptCallable
+    private sealed class Adapter(WebRealm realm, JsCallback callback, JsValue thisValue) : IScriptCallable
     {
         public WebRealm Realm => realm;
 
@@ -42,7 +48,7 @@ internal static class EventHandlerNonNullJs
 
         public object? Invoke(global::RecursiveAI.OneWebRuntime.Dom.Event @event)
         {
-            var result = realm.InvokeCallback(callback, JsValue.Undefined, Out.Platform(realm, @event));
+            var result = realm.InvokeCallback(callback, thisValue, Out.Platform(realm, @event));
             return Conv.Any(new Arg(realm, "EventHandlerNonNull", "", "return value"), result);
         }
     }
