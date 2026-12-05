@@ -147,7 +147,7 @@ internal sealed class DeclarationProgram
                 var fromScope = item.Value;
                 var target = ResolveModuleScope(decl.Name, fromScope.File);
                 if (target == null) { Unresolved.Add(fromScope.File.Path + ": augmented module '" + decl.Name + "' not found"); continue; }
-                Bind(target, decl.Body, false);
+                Bind(target, decl.Body, false, fromScope);
             }
         }
         finally { _loadDepth--; }
@@ -164,12 +164,12 @@ internal sealed class DeclarationProgram
         return false;
     }
 
-    private void Bind(Scope scope, List<Statement> body, bool isNamespace)
+    private void Bind(Scope scope, List<Statement> body, bool isNamespace, Scope? lexical = null)
     {
         bool implicitExport = !HasExportSyntax(body) && (isNamespace || scope.IsModule || scope.IsGlobal);
         // A namespace body or a module without any export syntax exports everything it declares.
         if (scope.IsGlobal) implicitExport = true;
-        foreach (var s in body) BindStatement(scope, s, implicitExport);
+        foreach (var s in body) BindStatement(scope, s, implicitExport, lexical);
     }
 
     private static Symbol GetOrAdd(Dictionary<string, Symbol> table, string name)
@@ -178,11 +178,11 @@ internal sealed class DeclarationProgram
         return sym;
     }
 
-    private static void Declare(Scope scope, string name, Statement node, bool export, bool isDefault = false)
+    private static void Declare(Scope scope, string name, Statement node, bool export, Scope? lexical, bool isDefault = false)
     {
         // Imports can be shadowed by merged declarations of the same name only in odd files; keep the declaration list.
         var sym = GetOrAdd(scope.Locals, name);
-        sym.Declarations.Add(new Declaration { Node = node, Scope = scope });
+        sym.Declarations.Add(new Declaration { Node = node, Scope = lexical ?? scope });
         if (export)
         {
             if (!scope.Exports.ContainsKey(name)) scope.Exports[name] = sym;
@@ -190,28 +190,30 @@ internal sealed class DeclarationProgram
         if (isDefault) scope.Exports["default"] = sym;
     }
 
-    private void BindStatement(Scope scope, Statement s, bool implicitExport)
+    private void BindStatement(Scope scope, Statement s, bool implicitExport, Scope? lexical)
     {
         bool export = s.Exported || implicitExport;
+        // Names inside a global or module augmentation resolve where the augmentation is written, not where it lands.
+        var lex = lexical ?? scope;
         switch (s)
         {
-            case ClassDeclaration c: Declare(scope, c.Name, c, export, c.Default); break;
-            case InterfaceDeclaration i: Declare(scope, i.Name, i, export); break;
-            case TypeAliasDeclaration t: Declare(scope, t.Name, t, export); break;
-            case EnumDeclaration e: Declare(scope, e.Name, e, export); break;
-            case FunctionDeclaration f: Declare(scope, f.Name, f, export, f.Default); break;
-            case VariableDeclaration v: Declare(scope, v.Name, v, export); break;
+            case ClassDeclaration c: Declare(scope, c.Name, c, export, lexical, c.Default); break;
+            case InterfaceDeclaration i: Declare(scope, i.Name, i, export, lexical); break;
+            case TypeAliasDeclaration t: Declare(scope, t.Name, t, export, lexical); break;
+            case EnumDeclaration e: Declare(scope, e.Name, e, export, lexical); break;
+            case FunctionDeclaration f: Declare(scope, f.Name, f, export, lexical, f.Default); break;
+            case VariableDeclaration v: Declare(scope, v.Name, v, export, lexical); break;
             case VariableGroup g:
-                foreach (var inner in g.Variables) { inner.Exported = g.Exported; BindStatement(scope, inner, implicitExport); }
+                foreach (var inner in g.Variables) { inner.Exported = g.Exported; BindStatement(scope, inner, implicitExport, lexical); }
                 break;
-            case ModuleDeclaration m: BindModule(scope, m, export); break;
-            case ImportDeclaration imp: BindImport(scope, imp); break;
+            case ModuleDeclaration m: BindModule(scope, m, export, lexical); break;
+            case ImportDeclaration imp: BindImport(lex, imp); break;
             case ImportEqualsDeclaration ie:
             {
                 var sym = GetOrAdd(scope.Locals, ie.Name);
                 sym.Alias = ie.RequireSpecifier != null
-                    ? new AliasTarget { Specifier = ie.RequireSpecifier, Name = "=", Scope = scope }
-                    : new AliasTarget { Name = ie.EntityName[0], Path = ie.EntityName, Scope = scope };
+                    ? new AliasTarget { Specifier = ie.RequireSpecifier, Name = "=", Scope = lex }
+                    : new AliasTarget { Name = ie.EntityName[0], Path = ie.EntityName, Scope = lex };
                 if (export) scope.Exports[ie.Name] = sym;
                 break;
             }
@@ -220,20 +222,20 @@ internal sealed class DeclarationProgram
                 {
                     var sym = new Symbol { Name = spec.Local };
                     sym.Alias = en.From != null
-                        ? new AliasTarget { Specifier = en.From, Name = spec.Imported, Scope = scope }
-                        : new AliasTarget { Name = spec.Imported, Path = new List<string> { spec.Imported }, Scope = scope };
+                        ? new AliasTarget { Specifier = en.From, Name = spec.Imported, Scope = lex }
+                        : new AliasTarget { Name = spec.Imported, Path = new List<string> { spec.Imported }, Scope = lex };
                     scope.Exports[spec.Local] = sym;
                 }
                 break;
             case ExportStarDeclaration es:
                 if (es.As != null)
-                    scope.Exports[es.As] = new Symbol { Name = es.As, Alias = new AliasTarget { Specifier = es.From, Name = "*", Scope = scope } };
+                    scope.Exports[es.As] = new Symbol { Name = es.As, Alias = new AliasTarget { Specifier = es.From, Name = "*", Scope = lex } };
                 else scope.Stars.Add(es.From);
                 break;
             case ExportAssignment ea:
                 if (ea.IsEntity && ea.Name.Count > 0)
                 {
-                    var sym = new Symbol { Name = ea.IsExportEquals ? "=" : "default", Alias = new AliasTarget { Name = ea.Name[0], Path = ea.Name, Scope = scope } };
+                    var sym = new Symbol { Name = ea.IsExportEquals ? "=" : "default", Alias = new AliasTarget { Name = ea.Name[0], Path = ea.Name, Scope = lex } };
                     if (ea.IsExportEquals) scope.ExportEquals = sym;
                     else scope.Exports["default"] = sym;
                 }
@@ -253,11 +255,11 @@ internal sealed class DeclarationProgram
             scope.Locals[n.Local] = new Symbol { Name = n.Local, Alias = new AliasTarget { Specifier = imp.Specifier, Name = n.Imported, Scope = scope } };
     }
 
-    private void BindModule(Scope scope, ModuleDeclaration m, bool export)
+    private void BindModule(Scope scope, ModuleDeclaration m, bool export, Scope? lexical)
     {
         if (m.IsGlobal)
         {
-            Bind(Global, m.Body, false);
+            Bind(Global, m.Body, false, lexical ?? scope);
             return;
         }
         if (m.IsStringName)
@@ -265,7 +267,7 @@ internal sealed class DeclarationProgram
             if (scope.IsModule)
             {
                 // Module augmentation: merged into the named module once it is loaded.
-                _augmentations.Add(new KeyValuePair<ModuleDeclaration, Scope>(m, scope));
+                _augmentations.Add(new KeyValuePair<ModuleDeclaration, Scope>(m, lexical ?? scope));
             }
             else
             {
@@ -275,7 +277,7 @@ internal sealed class DeclarationProgram
                     amb = new Scope { IsModule = true, File = scope.File, Name = m.Name };
                     _ambient[m.Name] = amb;
                 }
-                Bind(amb, m.Body, false);
+                Bind(amb, m.Body, false, null);
             }
             return;
         }
@@ -287,7 +289,7 @@ internal sealed class DeclarationProgram
             bool last = i == parts.Length - 1;
             var sym = GetOrAdd(current.Locals, parts[i]);
             if (sym.Declarations.Count == 0 || last) sym.Declarations.Add(new Declaration { Node = m, Scope = current });
-            var ns = new Scope { Parent = current, File = scope.File, Name = parts[i] };
+            var ns = new Scope { Parent = i == 0 ? (lexical ?? current) : current, File = scope.File, Name = parts[i] };
             sym.Namespaces.Add(ns);
             if (i == 0 ? export : true) { if (!current.Exports.ContainsKey(parts[i])) current.Exports[parts[i]] = sym; }
             current = ns;
@@ -308,6 +310,8 @@ internal sealed class DeclarationProgram
             return null;
         }
         var s = LoadModule(path);
+        // A script file that declares `declare module "name"` (the style Svelte ships) provides the module through the ambient table.
+        if (s != null && s.IsGlobal && _ambient.TryGetValue(specifier, out var provided)) return provided;
         return s;
     }
 

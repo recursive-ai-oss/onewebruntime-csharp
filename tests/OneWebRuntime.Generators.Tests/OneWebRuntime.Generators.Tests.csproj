@@ -3,8 +3,8 @@
     <OutputType>Exe</OutputType>
     <IsTestProject>true</IsTestProject>
     <RootNamespace>RecursiveAI.OneWebRuntime.Generators.Tests</RootNamespace>
-    <!-- CA1707: test names use underscores. xUnit1051: the code under test is synchronous. -->
-    <NoWarn>$(NoWarn);CA1707;xUnit1051</NoWarn>
+    <!-- CA1707: test names use underscores. xUnit1051: the code under test is synchronous. CA1861: assertions list expected values inline. -->
+    <NoWarn>$(NoWarn);CA1707;xUnit1051;CA1861</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" />
@@ -13,5 +13,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.Generators/RecursiveAI.OneWebRuntime.Generators.csproj" />
+    <ProjectReference Include="../OneWebRuntime.Generators.Sample/OneWebRuntime.Generators.Sample.csproj" />
   </ItemGroup>
 </Project>

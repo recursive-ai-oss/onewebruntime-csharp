@@ -402,6 +402,13 @@ internal sealed class Parser
 
     private TypeReference ParseHeritage()
     {
+        Enter();
+        try { return ParseHeritageCore(); }
+        finally { Leave(); }
+    }
+
+    private TypeReference ParseHeritageCore()
+    {
         // The extends clause is an expression with type arguments. We keep the entity name and arguments;
         // a call such as `Mixin(Base)` keeps the callee, which still names the declared base shape.
         var r = new TypeReference();
@@ -628,6 +635,12 @@ internal sealed class Parser
     private Member? ParseMember(bool isClass)
     {
         var m = new Member { Line = Cur.Line, Doc = Cur.Doc };
+        if (isClass && IsId("static") && PeekTok().Is("{"))
+        {
+            Next();
+            SkipBalanced();
+            return null;
+        }
         // Modifiers.
         while (Cur.Kind == TokenKind.Identifier)
         {

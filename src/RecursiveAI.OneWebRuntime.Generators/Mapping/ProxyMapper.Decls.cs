@@ -476,7 +476,10 @@ internal sealed partial class ProxyMapper
     private void AddProperty(CsDecl decl, string name, TsType? type, bool optional, bool readOnly, bool isStatic, string? doc, TypeCtx ctx, string what, bool nullable)
     {
         int before = _fallbackCount;
+        string savedHint = ctx.Hint;
+        ctx.Hint = decl.Name + Names.Pascal(name);
         var t = MapType(type, ctx, true);
+        ctx.Hint = savedHint;
         if (t.IsVoid || t.IsNullish) t = Fb("property of type void or null");
         if (nullable || type is UnionType) { /* optional marks nullability; unions already carry it */ }
         if (optional) t = MakeNullable(t);
@@ -517,7 +520,10 @@ internal sealed partial class ProxyMapper
         bool sawOptional = false;
         foreach (var p in parameters)
         {
+            string savedHint = local.Hint;
+            local.Hint = owner.Name + Names.Pascal(name) + Names.Pascal(p.Name);
             var pt = MapType(p.Type, local, true);
+            local.Hint = savedHint;
             if (pt.IsVoid || pt.IsNullish) pt = Fb("parameter of type void or null");
             bool optional = p.Optional;
             if (optional) sawOptional = true;
@@ -624,6 +630,8 @@ internal sealed partial class ProxyMapper
         return true;
     }
 
+    private HashSet<string> ElementMembers => _options.ElementMembers ?? DomNames.ElementMembers;
+
     private void FinishHiding()
     {
         foreach (var d in _result.Types)
@@ -633,13 +641,13 @@ internal sealed partial class ProxyMapper
             {
                 if (m.Kind == CsMemberKind.Constructor || m.Kind == CsMemberKind.Indexer) continue;
                 if (!m.Static && Names.HidesObjectMember(m.Name) && m.Params.Count == 0) { m.HidesInherited = true; continue; }
-                if (!m.Static && d.Kind == CsKind.Element && DomNames.ElementMembers.Contains(m.Name)) { m.HidesInherited = true; continue; }
+                if (!m.Static && d.Kind == CsKind.Element && ElementMembers.Contains(m.Name)) { m.HidesInherited = true; continue; }
                 var b = d.Base;
                 int guard = 0;
                 while (b != null && guard++ < 64)
                 {
                     if (b.Members.Any(x => HidesMember(m, x))) { m.HidesInherited = true; break; }
-                    if (!m.Static && b.Kind == CsKind.Element && DomNames.ElementMembers.Contains(m.Name) && b.Base == null) { m.HidesInherited = true; break; }
+                    if (!m.Static && b.Kind == CsKind.Element && ElementMembers.Contains(m.Name) && b.Base == null) { m.HidesInherited = true; break; }
                     b = b.Base;
                 }
             }

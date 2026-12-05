@@ -84,9 +84,9 @@ namespace RecursiveAI.OneWebRuntime.Proxies
     }
 }
 
+
 namespace RecursiveAI.OneWebRuntime.Dom
 {
     public class Event { }
     public class CustomEvent : Event { }
 }
-

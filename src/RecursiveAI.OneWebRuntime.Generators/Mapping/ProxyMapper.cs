@@ -22,6 +22,11 @@ internal sealed class MapperOptions
     public string FacadeName = "";
     /// <summary>The custom elements manifest, when the package ships one.</summary>
     public CustomElementsManifest? Manifest;
+    /// <summary>
+    /// Member names the platform element type really has, read from the compilation; null falls back to the table derived from the
+    /// Web IDL. Decides which element members need the <c>new</c> modifier.
+    /// </summary>
+    public HashSet<string>? ElementMembers;
     /// <summary>An upper bound on generated types, so a hostile or enormous declaration set cannot exhaust memory.</summary>
     public int MaxTypes = 4000;
 }

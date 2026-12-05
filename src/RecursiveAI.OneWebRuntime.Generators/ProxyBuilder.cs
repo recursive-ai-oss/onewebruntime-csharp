@@ -21,7 +21,7 @@ internal sealed class PackageRequest
 /// <summary>Runs the whole pipeline for one package: parse and bind declarations, read the manifest, map, and write C#.</summary>
 internal static class ProxyBuilder
 {
-    public static MappingResult Build(IFileProvider files, PackageRequest request, out string source, out CustomElementsManifest? manifest)
+    public static MappingResult Build(IFileProvider files, PackageRequest request, out string source, out CustomElementsManifest? manifest, HashSet<string>? elementMembers = null)
     {
         manifest = null;
         string? manifestError = null;
@@ -35,6 +35,7 @@ internal static class ProxyBuilder
             AnchorFile = request.PackageJsonPath,
             FacadeName = request.Facade,
             Manifest = manifest,
+            ElementMembers = elementMembers,
         };
         var result = new ProxyMapper(program, options).Map();
         if (manifestError != null)

@@ -1,0 +1,15 @@
+{
+  "name": "@shoelace-style/shoelace",
+  "description": "A forward-thinking library of web components. (Excerpt used as a test fixture.)",
+  "version": "2.20.1",
+  "author": "Cory LaViska",
+  "license": "MIT",
+  "type": "module",
+  "types": "dist/shoelace.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/shoelace.d.ts",
+      "import": "./dist/shoelace.js"
+    }
+  }
+}

@@ -24,6 +24,9 @@ public sealed class ProxyGenerator : IIncrementalGenerator
     /// <summary>The MSBuild item metadata names the generator reads from AdditionalFiles; <c>.Build</c> declares them compiler-visible.</summary>
     internal static readonly string[] MetadataNames = { "OwrKind", "OwrPackage", "OwrNamespace", "OwrEntries", "OwrFacade" };
 
+    /// <summary>The name of the pipeline step that gathers every input; tests read its cache state to check incrementality.</summary>
+    internal const string TrackingName = "OwrInputs";
+
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
@@ -37,10 +40,12 @@ public sealed class ProxyGenerator : IIncrementalGenerator
             o.GlobalOptions.TryGetValue("build_property.RootNamespace", out string? ns);
             return string.IsNullOrWhiteSpace(ns) ? "Js" : ns!;
         });
-        context.RegisterSourceOutput(files.Collect().Combine(rootNamespace), static (spc, input) => Generate(spc, input.Left, input.Right));
+        var members = context.CompilationProvider.Select(static (c, ct) => ElementMemberSet.From(c));
+        var all = files.Collect().Combine(rootNamespace).Combine(members).WithTrackingName(TrackingName);
+        context.RegisterSourceOutput(all, static (spc, input) => Generate(spc, input.Left.Left, input.Left.Right, input.Right));
     }
 
-    private static void Generate(SourceProductionContext spc, ImmutableArray<InputFile> inputs, string rootNamespace)
+    private static void Generate(SourceProductionContext spc, ImmutableArray<InputFile> inputs, string rootNamespace, ElementMemberSet members)
     {
         var texts = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var f in inputs) texts[f.Path] = f.Text;
@@ -68,7 +73,7 @@ public sealed class ProxyGenerator : IIncrementalGenerator
             var manifest = inputs.FirstOrDefault(f => f.Kind == "Manifest" && f.Package == request.Package);
             request.ManifestText = manifest?.Text;
 
-            var result = ProxyBuilder.Build(provider, request, out string source, out _);
+            var result = ProxyBuilder.Build(provider, request, out string source, out _, members.Names);
             foreach (var d in result.Diagnostics)
                 spc.ReportDiagnostic(Diagnostic.Create(Diagnostics.ForId(d.Id), Location.None, d.Message));
             var s = result.Stats;
@@ -130,4 +135,37 @@ internal sealed class InputFile : IEquatable<InputFile>
     public override bool Equals(object? obj) => Equals(obj as InputFile);
 
     public override int GetHashCode() => (Path.GetHashCode() * 31) ^ _checksum.GetHashCode();
+}
+
+/// <summary>
+/// The names of the members of the platform's HTMLElement type in the compilation, so the generator knows exactly which proxy members hide an
+/// inherited one. When the type is not there the generator falls back to a table built from the Web IDL.
+/// </summary>
+internal sealed class ElementMemberSet : IEquatable<ElementMemberSet>
+{
+    private const string ElementType = "RecursiveAI.OneWebRuntime.Html.HTMLElement";
+
+    public HashSet<string>? Names;
+    private string _key = "";
+
+    public static ElementMemberSet From(Compilation compilation)
+    {
+        var result = new ElementMemberSet();
+        var type = compilation.GetTypeByMetadataName(ElementType);
+        if (type == null) return result;
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        for (INamedTypeSymbol? t = type; t != null; t = t.BaseType)
+            foreach (var m in t.GetMembers())
+                if (!m.IsImplicitlyDeclared && m.DeclaredAccessibility != Accessibility.Private && m.Kind != SymbolKind.NamedType && m.MetadataName != ".ctor" && m.MetadataName != ".cctor")
+                    names.Add(m.Name);
+        result.Names = names;
+        result._key = string.Join("|", names.OrderBy(n => n, StringComparer.Ordinal));
+        return result;
+    }
+
+    public bool Equals(ElementMemberSet? other) => other != null && _key == other._key && (Names == null) == (other.Names == null);
+
+    public override bool Equals(object? obj) => Equals(obj as ElementMemberSet);
+
+    public override int GetHashCode() => _key.GetHashCode();
 }

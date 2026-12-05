@@ -1,0 +1,680 @@
+{
+ "schemaVersion": "1.0.0",
+ "readme": "",
+ "modules": [
+  {
+   "kind": "javascript-module",
+   "path": "components/button/button.js",
+   "declarations": [
+    {
+     "kind": "class",
+     "description": "",
+     "name": "SlButton",
+     "cssParts": [
+      {
+       "description": "The component's base wrapper.",
+       "name": "base"
+      },
+      {
+       "description": "The container that wraps the prefix.",
+       "name": "prefix"
+      },
+      {
+       "description": "The button's label.",
+       "name": "label"
+      },
+      {
+       "description": "The container that wraps the suffix.",
+       "name": "suffix"
+      },
+      {
+       "description": "The button's caret icon, an `<sl-icon>` element.",
+       "name": "caret"
+      },
+      {
+       "description": "The spinner that shows when the button is in the loading state.",
+       "name": "spinner"
+      }
+     ],
+     "slots": [
+      {
+       "description": "The button's label.",
+       "name": ""
+      },
+      {
+       "description": "A presentational prefix icon or similar element.",
+       "name": "prefix"
+      },
+      {
+       "description": "A presentational suffix icon or similar element.",
+       "name": "suffix"
+      }
+     ],
+     "members": [
+      {
+       "kind": "field",
+       "name": "dependencies",
+       "type": {
+        "text": "object"
+       },
+       "static": true,
+       "default": "{ 'sl-icon': SlIcon, 'sl-spinner': SlSpinner }"
+      },
+      {
+       "kind": "field",
+       "name": "formControlController",
+       "privacy": "private",
+       "readonly": true,
+       "default": "new FormControlController(this, { assumeInteractionOn: ['click'] })"
+      },
+      {
+       "kind": "field",
+       "name": "hasSlotController",
+       "privacy": "private",
+       "readonly": true,
+       "default": "new HasSlotController(this, '[default]', 'prefix', 'suffix')"
+      },
+      {
+       "kind": "field",
+       "name": "localize",
+       "privacy": "private",
+       "readonly": true,
+       "default": "new LocalizeController(this)"
+      },
+      {
+       "kind": "field",
+       "name": "button",
+       "type": {
+        "text": "HTMLButtonElement | HTMLLinkElement"
+       }
+      },
+      {
+       "kind": "field",
+       "name": "hasFocus",
+       "type": {
+        "text": "boolean"
+       },
+       "privacy": "private",
+       "default": "false"
+      },
+      {
+       "kind": "field",
+       "name": "invalid",
+       "type": {
+        "text": "boolean"
+       },
+       "default": "false"
+      },
+      {
+       "kind": "field",
+       "name": "title",
+       "type": {
+        "text": "string"
+       },
+       "default": "''",
+       "attribute": "title"
+      },
+      {
+       "kind": "field",
+       "name": "variant",
+       "type": {
+        "text": "'default' | 'primary' | 'success' | 'neutral' | 'warning' | 'danger' | 'text'"
+       },
+       "default": "'default'",
+       "description": "The button's theme variant.",
+       "attribute": "variant",
+       "reflects": true
+      },
+      {
+       "kind": "field",
+       "name": "size",
+       "type": {
+        "text": "'small' | 'medium' | 'large'"
+       },
+       "default": "'medium'",
+       "description": "The button's size.",
+       "attribute": "size",
+       "reflects": true
+      },
+      {
+       "kind": "field",
+       "name": "caret",
+       "type": {
+        "text": "boolean"
+       },
+       "default": "false",
+       "description": "Draws the button with a caret. Used to indicate that the button triggers a dropdown menu or similar behavior.",
+       "attribute": "caret",
+       "reflects": true
+      },
+      {
+       "kind": "field",
+       "name": "disabled",
+       "type": {
+        "text": "boolean"
+       },
+       "default": "false",
+       "description": "Disables the button.",
+       "attribute": "disabled",
+       "reflects": true
+      },
+      {
+       "kind": "field",
+       "name": "loading",
+       "type": {
+        "text": "boolean"
+       },
+       "default": "false",
+       "description": "Draws the button in a loading state.",
+       "attribute": "loading",
+       "reflects": true
+      },
+      {
+       "kind": "field",
+       "name": "outline",
+       "type": {
+        "text": "boolean"
+       },
+       "default": "false",
+       "description": "Draws an outlined button.",
+       "attribute": "outline",
+       "reflects": true
+      },
+      {
+       "kind": "field",
+       "name": "pill",
+       "type": {
+        "text": "boolean"
+       },
+       "default": "false",
+       "description": "Draws a pill-style button with rounded edges.",
+       "attribute": "pill",
+       "reflects": true
+      },
+      {
+       "kind": "field",
+       "name": "circle",
+       "type": {
+        "text": "boolean"
+       },
+       "default": "false",
+       "description": "Draws a circular icon button. When this attribute is present, the button expects a single `<sl-icon>` in the\ndefault slot.",
+       "attribute": "circle",
+       "reflects": true
+      },
+      {
+       "kind": "field",
+       "name": "type",
+       "type": {
+        "text": "'button' | 'submit' | 'reset'"
+       },
+       "default": "'button'",
+       "description": "The type of button. Note that the default value is `button` instead of `submit`, which is opposite of how native\n`<button>` elements behave. When the type is `submit`, the button will submit the surrounding form.",
+       "attribute": "type"
+      },
+      {
+       "kind": "field",
+       "name": "name",
+       "type": {
+        "text": "string"
+       },
+       "default": "''",
+       "description": "The name of the button, submitted as a name/value pair with form data, but only when this button is the submitter.\nThis attribute is ignored when `href` is present.",
+       "attribute": "name"
+      },
+      {
+       "kind": "field",
+       "name": "value",
+       "type": {
+        "text": "string"
+       },
+       "default": "''",
+       "description": "The value of the button, submitted as a pair with the button's name as part of the form data, but only when this\nbutton is the submitter. This attribute is ignored when `href` is present.",
+       "attribute": "value"
+      },
+      {
+       "kind": "field",
+       "name": "href",
+       "type": {
+        "text": "string"
+       },
+       "default": "''",
+       "description": "When set, the underlying button will be rendered as an `<a>` with this `href` instead of a `<button>`.",
+       "attribute": "href"
+      },
+      {
+       "kind": "field",
+       "name": "target",
+       "type": {
+        "text": "'_blank' | '_parent' | '_self' | '_top'"
+       },
+       "description": "Tells the browser where to open the link. Only used when `href` is present.",
+       "attribute": "target"
+      },
+      {
+       "kind": "field",
+       "name": "rel",
+       "type": {
+        "text": "string"
+       },
+       "default": "'noreferrer noopener'",
+       "description": "When using `href`, this attribute will map to the underlying link's `rel` attribute. Unlike regular links, the\ndefault is `noreferrer noopener` to prevent security exploits. However, if you're using `target` to point to a\nspecific tab/window, this will prevent that from working correctly. You can remove or change the default value by\nsetting the attribute to an empty string or a value of your choice, respectively.",
+       "attribute": "rel"
+      },
+      {
+       "kind": "field",
+       "name": "download",
+       "type": {
+        "text": "string | undefined"
+       },
+       "description": "Tells the browser to download the linked file as this filename. Only used when `href` is present.",
+       "attribute": "download"
+      },
+      {
+       "kind": "field",
+       "name": "form",
+       "type": {
+        "text": "string"
+       },
+       "description": "The \"form owner\" to associate the button with. If omitted, the closest containing form will be used instead. The\nvalue of this attribute must be an id of a form in the same document or shadow root as the button.",
+       "attribute": "form"
+      },
+      {
+       "kind": "field",
+       "name": "formAction",
+       "type": {
+        "text": "string"
+       },
+       "description": "Used to override the form owner's `action` attribute.",
+       "attribute": "formaction"
+      },
+      {
+       "kind": "field",
+       "name": "formEnctype",
+       "type": {
+        "text": "'application/x-www-form-urlencoded' | 'multipart/form-data' | 'text/plain'"
+       },
+       "description": "Used to override the form owner's `enctype` attribute.",
+       "attribute": "formenctype"
+      },
+      {
+       "kind": "field",
+       "name": "formMethod",
+       "type": {
+        "text": "'post' | 'get'"
+       },
+       "description": "Used to override the form owner's `method` attribute.",
+       "attribute": "formmethod"
+      },
+      {
+       "kind": "field",
+       "name": "formNoValidate",
+       "type": {
+        "text": "boolean"
+       },
+       "description": "Used to override the form owner's `novalidate` attribute.",
+       "attribute": "formnovalidate"
+      },
+      {
+       "kind": "field",
+       "name": "formTarget",
+       "type": {
+        "text": "'_self' | '_blank' | '_parent' | '_top' | string"
+       },
+       "description": "Used to override the form owner's `target` attribute.",
+       "attribute": "formtarget"
+      },
+      {
+       "kind": "field",
+       "name": "validity",
+       "description": "Gets the validity state object",
+       "readonly": true
+      },
+      {
+       "kind": "field",
+       "name": "validationMessage",
+       "description": "Gets the validation message",
+       "readonly": true
+      },
+      {
+       "kind": "method",
+       "name": "handleBlur",
+       "privacy": "private"
+      },
+      {
+       "kind": "method",
+       "name": "handleFocus",
+       "privacy": "private"
+      },
+      {
+       "kind": "method",
+       "name": "handleClick",
+       "privacy": "private"
+      },
+      {
+       "kind": "method",
+       "name": "handleInvalid",
+       "privacy": "private",
+       "parameters": [
+        {
+         "name": "event",
+         "type": {
+          "text": "Event"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "method",
+       "name": "isButton",
+       "privacy": "private"
+      },
+      {
+       "kind": "method",
+       "name": "isLink",
+       "privacy": "private"
+      },
+      {
+       "kind": "method",
+       "name": "handleDisabledChange"
+      },
+      {
+       "kind": "method",
+       "name": "click",
+       "description": "Simulates a click on the button."
+      },
+      {
+       "kind": "method",
+       "name": "focus",
+       "parameters": [
+        {
+         "name": "options",
+         "optional": true,
+         "type": {
+          "text": "FocusOptions"
+         }
+        }
+       ],
+       "description": "Sets focus on the button."
+      },
+      {
+       "kind": "method",
+       "name": "blur",
+       "description": "Removes focus from the button."
+      },
+      {
+       "kind": "method",
+       "name": "checkValidity",
+       "description": "Checks for validity but does not show a validation message. Returns `true` when valid and `false` when invalid."
+      },
+      {
+       "kind": "method",
+       "name": "getForm",
+       "return": {
+        "type": {
+         "text": "HTMLFormElement | null"
+        }
+       },
+       "description": "Gets the associated form, if one exists."
+      },
+      {
+       "kind": "method",
+       "name": "reportValidity",
+       "description": "Checks for validity and shows the browser's validation message if the control is invalid."
+      },
+      {
+       "kind": "method",
+       "name": "setCustomValidity",
+       "parameters": [
+        {
+         "name": "message",
+         "type": {
+          "text": "string"
+         }
+        }
+       ],
+       "description": "Sets a custom validation message. Pass an empty string to restore validity."
+      }
+     ],
+     "events": [
+      {
+       "description": "Emitted when the button loses focus.",
+       "name": "sl-blur",
+       "reactName": "onSlBlur",
+       "eventName": "SlBlurEvent"
+      },
+      {
+       "description": "Emitted when the button gains focus.",
+       "name": "sl-focus",
+       "reactName": "onSlFocus",
+       "eventName": "SlFocusEvent"
+      },
+      {
+       "description": "Emitted when the form control has been checked for validity and its constraints aren't satisfied.",
+       "name": "sl-invalid",
+       "reactName": "onSlInvalid",
+       "eventName": "SlInvalidEvent"
+      }
+     ],
+     "attributes": [
+      {
+       "name": "title",
+       "type": {
+        "text": "string"
+       },
+       "default": "''",
+       "fieldName": "title"
+      },
+      {
+       "name": "variant",
+       "type": {
+        "text": "'default' | 'primary' | 'success' | 'neutral' | 'warning' | 'danger' | 'text'"
+       },
+       "default": "'default'",
+       "description": "The button's theme variant.",
+       "fieldName": "variant"
+      },
+      {
+       "name": "size",
+       "type": {
+        "text": "'small' | 'medium' | 'large'"
+       },
+       "default": "'medium'",
+       "description": "The button's size.",
+       "fieldName": "size"
+      },
+      {
+       "name": "caret",
+       "type": {
+        "text": "boolean"
+       },
+       "default": "false",
+       "description": "Draws the button with a caret. Used to indicate that the button triggers a dropdown menu or similar behavior.",
+       "fieldName": "caret"
+      },
+      {
+       "name": "disabled",
+       "type": {
+        "text": "boolean"
+       },
+       "default": "false",
+       "description": "Disables the button.",
+       "fieldName": "disabled"
+      },
+      {
+       "name": "loading",
+       "type": {
+        "text": "boolean"
+       },
+       "default": "false",
+       "description": "Draws the button in a loading state.",
+       "fieldName": "loading"
+      },
+      {
+       "name": "outline",
+       "type": {
+        "text": "boolean"
+       },
+       "default": "false",
+       "description": "Draws an outlined button.",
+       "fieldName": "outline"
+      },
+      {
+       "name": "pill",
+       "type": {
+        "text": "boolean"
+       },
+       "default": "false",
+       "description": "Draws a pill-style button with rounded edges.",
+       "fieldName": "pill"
+      },
+      {
+       "name": "circle",
+       "type": {
+        "text": "boolean"
+       },
+       "default": "false",
+       "description": "Draws a circular icon button. When this attribute is present, the button expects a single `<sl-icon>` in the\ndefault slot.",
+       "fieldName": "circle"
+      },
+      {
+       "name": "type",
+       "type": {
+        "text": "'button' | 'submit' | 'reset'"
+       },
+       "default": "'button'",
+       "description": "The type of button. Note that the default value is `button` instead of `submit`, which is opposite of how native\n`<button>` elements behave. When the type is `submit`, the button will submit the surrounding form.",
+       "fieldName": "type"
+      },
+      {
+       "name": "name",
+       "type": {
+        "text": "string"
+       },
+       "default": "''",
+       "description": "The name of the button, submitted as a name/value pair with form data, but only when this button is the submitter.\nThis attribute is ignored when `href` is present.",
+       "fieldName": "name"
+      },
+      {
+       "name": "value",
+       "type": {
+        "text": "string"
+       },
+       "default": "''",
+       "description": "The value of the button, submitted as a pair with the button's name as part of the form data, but only when this\nbutton is the submitter. This attribute is ignored when `href` is present.",
+       "fieldName": "value"
+      },
+      {
+       "name": "href",
+       "type": {
+        "text": "string"
+       },
+       "default": "''",
+       "description": "When set, the underlying button will be rendered as an `<a>` with this `href` instead of a `<button>`.",
+       "fieldName": "href"
+      },
+      {
+       "name": "target",
+       "type": {
+        "text": "'_blank' | '_parent' | '_self' | '_top'"
+       },
+       "description": "Tells the browser where to open the link. Only used when `href` is present.",
+       "fieldName": "target"
+      },
+      {
+       "name": "rel",
+       "type": {
+        "text": "string"
+       },
+       "default": "'noreferrer noopener'",
+       "description": "When using `href`, this attribute will map to the underlying link's `rel` attribute. Unlike regular links, the\ndefault is `noreferrer noopener` to prevent security exploits. However, if you're using `target` to point to a\nspecific tab/window, this will prevent that from working correctly. You can remove or change the default value by\nsetting the attribute to an empty string or a value of your choice, respectively.",
+       "fieldName": "rel"
+      },
+      {
+       "name": "download",
+       "type": {
+        "text": "string | undefined"
+       },
+       "description": "Tells the browser to download the linked file as this filename. Only used when `href` is present.",
+       "fieldName": "download"
+      },
+      {
+       "name": "form",
+       "type": {
+        "text": "string"
+       },
+       "description": "The \"form owner\" to associate the button with. If omitted, the closest containing form will be used instead. The\nvalue of this attribute must be an id of a form in the same document or shadow root as the button.",
+       "fieldName": "form"
+      },
+      {
+       "name": "formaction",
+       "type": {
+        "text": "string"
+       },
+       "description": "Used to override the form owner's `action` attribute.",
+       "fieldName": "formAction"
+      },
+      {
+       "name": "formenctype",
+       "type": {
+        "text": "'application/x-www-form-urlencoded' | 'multipart/form-data' | 'text/plain'"
+       },
+       "description": "Used to override the form owner's `enctype` attribute.",
+       "fieldName": "formEnctype"
+      },
+      {
+       "name": "formmethod",
+       "type": {
+        "text": "'post' | 'get'"
+       },
+       "description": "Used to override the form owner's `method` attribute.",
+       "fieldName": "formMethod"
+      },
+      {
+       "name": "formnovalidate",
+       "type": {
+        "text": "boolean"
+       },
+       "description": "Used to override the form owner's `novalidate` attribute.",
+       "fieldName": "formNoValidate"
+      },
+      {
+       "name": "formtarget",
+       "type": {
+        "text": "'_self' | '_blank' | '_parent' | '_top' | string"
+       },
+       "description": "Used to override the form owner's `target` attribute.",
+       "fieldName": "formTarget"
+      }
+     ],
+     "superclass": {
+      "name": "ShoelaceElement",
+      "module": "/src/internal/shoelace-element.js"
+     },
+     "summary": "Buttons represent actions that are available to the user.",
+     "tagNameWithoutPrefix": "button",
+     "tagName": "sl-button",
+     "customElement": true,
+     "jsDoc": "/**\n * @summary Buttons represent actions that are available to the user.\n * @documentation https://shoelace.style/components/button\n * @status stable\n * @since 2.0\n *\n * @dependency sl-icon\n * @dependency sl-spinner\n *\n * @event sl-blur - Emitted when the button loses focus.\n * @event sl-focus - Emitted when the button gains focus.\n * @event sl-invalid - Emitted when the form control has been checked for validity and its constraints aren't satisfied.\n *\n * @slot - The button's label.\n * @slot prefix - A presentational prefix icon or similar element.\n * @slot suffix - A presentational suffix icon or similar element.\n *\n * @csspart base - The component's base wrapper.\n * @csspart prefix - The container that wraps the prefix.\n * @csspart label - The button's label.\n * @csspart suffix - The container that wraps the suffix.\n * @csspart caret - The button's caret icon, an `<sl-icon>` element.\n * @csspart spinner - The spinner that shows when the button is in the loading state.\n */",
+     "documentation": "https://shoelace.style/components/button",
+     "status": "stable",
+     "since": "2.0",
+     "dependencies": [
+      "sl-icon",
+      "sl-spinner"
+     ]
+    }
+   ],
+   "exports": [
+    {
+     "kind": "js",
+     "name": "default",
+     "declaration": {
+      "name": "SlButton",
+      "module": "components/button/button.js"
+     }
+    }
+   ]
+  }
+ ]
+}

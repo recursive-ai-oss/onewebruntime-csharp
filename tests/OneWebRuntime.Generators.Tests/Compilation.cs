@@ -17,9 +17,10 @@ internal static class Compilation
         string tpa = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
         var list = tpa.Split(Path.PathSeparator).Where(p => Path.GetFileName(p).StartsWith("System.", StringComparison.Ordinal) || Path.GetFileName(p) == "mscorlib.dll" || Path.GetFileName(p) == "netstandard.dll" || Path.GetFileName(p) == "RecursiveAI.OneEcma.dll")
             .Select(p => (MetadataReference)MetadataReference.CreateFromFile(p)).ToList();
-        list.Add(MetadataReference.CreateFromFile(typeof(Compilation).Assembly.Location));
         return list;
     });
+
+    private static string ThisFile([System.Runtime.CompilerServices.CallerFilePath] string path = "") => path;
 
     private static readonly Regex s_platformName = new Regex(@"global::RecursiveAI\.OneWebRuntime\.(?<ns>[A-Za-z]+)\.(?<name>[A-Za-z0-9_]+)", RegexOptions.Compiled);
 
@@ -27,7 +28,8 @@ internal static class Compilation
     public static List<Diagnostic> Compile(IEnumerable<string> sources, out string stubs)
     {
         var texts = sources.ToList();
-        var existing = new HashSet<string>(typeof(Compilation).Assembly.GetTypes().Where(t => t.Namespace != null && t.Namespace.StartsWith("RecursiveAI.OneWebRuntime.", StringComparison.Ordinal)).Select(t => t.Namespace + "." + t.Name), StringComparer.Ordinal);
+        // The stand-in runtime is the sample project's ProxyRuntime.cs; its Dom types are the only platform types it defines.
+        var existing = new HashSet<string>(StringComparer.Ordinal) { "RecursiveAI.OneWebRuntime.Dom.Event", "RecursiveAI.OneWebRuntime.Dom.CustomEvent" };
         var byNs = new SortedDictionary<string, SortedSet<string>>(StringComparer.Ordinal);
         foreach (string t in texts)
             foreach (Match m in s_platformName.Matches(t))
@@ -55,6 +57,7 @@ internal static class Compilation
         }
         stubs = sb.ToString();
         var trees = texts.Select(s => CSharpSyntaxTree.ParseText(s, new CSharpParseOptions(LanguageVersion.Latest))).ToList();
+        trees.Add(CSharpSyntaxTree.ParseText(File.ReadAllText(Path.Combine(Path.GetDirectoryName(ThisFile())!, "..", "OneWebRuntime.Generators.Sample", "ProxyRuntime.cs")), new CSharpParseOptions(LanguageVersion.Latest)));
         trees.Add(CSharpSyntaxTree.ParseText(stubs, new CSharpParseOptions(LanguageVersion.Latest)));
         var options = new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable, generalDiagnosticOption: ReportDiagnostic.Error);
         var compilation = CSharpCompilation.Create("Generated", trees, s_references.Value, options);
