@@ -35,6 +35,12 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
     /// <summary>Device pixels per CSS pixel. Default 1.</summary>
     public double DevicePixelRatio { get; init; } = 1;
 
+    /// <summary>The window's horizontal distance from the screen's origin in CSS pixels; <c>screenX</c> of input events adds it to the viewport position. Default 0.</summary>
+    public double ScreenOffsetX { get; init; }
+
+    /// <summary>The window's vertical distance from the screen's origin in CSS pixels; see <see cref="ScreenOffsetX"/>.</summary>
+    public double ScreenOffsetY { get; init; }
+
     /// <summary>Reads the bytes of a linked style sheet by absolute URL, synchronously (style is built in one step); null answers "not found". Default: no linked sheets load.</summary>
     public Func<string, byte[]?>? StylesheetBytes { get; init; }
 
@@ -101,6 +107,8 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
             Replaced = Images,
         };
         var provider = new OneRenderLayoutProvider(InteractivePage.Create(document, options), Media);
+        provider.ScreenOffsetX = ScreenOffsetX;
+        provider.ScreenOffsetY = ScreenOffsetY;
         Current = provider;
         Created?.Invoke(provider);
         return provider;
@@ -490,6 +498,42 @@ public sealed class OneRenderLayoutProvider : ILayoutProvider, IInputLayout
         Sync();
         return _page.MutableCaretPositionFromPoint(x, y, out node, out offset);
     }
+
+    // ---- pointer capture and the window's place on the screen ----
+
+    /// <inheritdoc/>
+    public PointerCaptureOutcome SetPointerCapture(int pointerId, MutableNode element)
+    {
+        return Map(_page.SetPointerCapture(pointerId, _page.NodeOf(element)));
+    }
+
+    /// <inheritdoc/>
+    public PointerCaptureOutcome ReleasePointerCapture(int pointerId, MutableNode element) => Map(_page.ReleasePointerCapture(pointerId, _page.NodeOf(element)));
+
+    /// <inheritdoc/>
+    public bool HasPointerCapture(int pointerId, MutableNode element) => _page.HasPointerCapture(pointerId, _page.NodeOf(element));
+
+    /// <inheritdoc/>
+    public double ScreenOffsetX
+    {
+        get => _page.ScreenOffsetX;
+        set => _page.ScreenOffsetX = value;
+    }
+
+    /// <inheritdoc/>
+    public double ScreenOffsetY
+    {
+        get => _page.ScreenOffsetY;
+        set => _page.ScreenOffsetY = value;
+    }
+
+    private static PointerCaptureOutcome Map(PointerCaptureResult r) => r switch
+    {
+        PointerCaptureResult.Applied => PointerCaptureOutcome.Applied,
+        PointerCaptureResult.NoEffect => PointerCaptureOutcome.NoEffect,
+        PointerCaptureResult.InvalidPointerId => PointerCaptureOutcome.InvalidPointerId,
+        _ => PointerCaptureOutcome.NotConnected,
+    };
 
     // ---- focus and text editing: the page keeps the caret, selection and focus, so script goes through it ----
 

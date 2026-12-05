@@ -4,6 +4,7 @@ html.idl
 webidl.idl
 uievents.idl
 pointerevents.idl
+touch-events.idl
 cssom.idl
 cssom-view.idl
 geometry.idl

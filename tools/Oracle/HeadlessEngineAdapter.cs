@@ -60,7 +60,13 @@ public sealed class HeadlessEngineAdapter : IEngineAdapter, IHarnessEngine
             Console = new ListConsole(Console),
         };
         using TestHarnessRun run = TestHarnessRun.Load(new Uri(OwrEngineAdapter.Origin + spec.PathAndQuery), options, new TestHarnessOptions { TimeoutMilliseconds = timeoutMilliseconds }, cancellationToken);
-        return Task.FromResult(run.Run());
+        HarnessResult result = run.Run();
+        // OWR_WPT_CONSOLE=<file> appends what each page wrote to the console, to see why a test failed or timed out.
+        if (Environment.GetEnvironmentVariable("OWR_WPT_CONSOLE") is { Length: > 0 } log)
+        {
+            File.AppendAllLines(log, ["## " + spec.PathAndQuery, .. run.Page.Console.Select(m => m.Level + " " + m.Text)]);
+        }
+        return Task.FromResult(result);
     }
 
     /// <inheritdoc/>

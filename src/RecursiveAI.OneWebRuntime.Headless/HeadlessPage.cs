@@ -447,7 +447,9 @@ public sealed class HeadlessPage : IDisposable
                 return new RunResult(StopReason.StepBudget, steps, Clock.MonotonicMilliseconds - start);
             }
             // Timers due at or before the instant run first (their tasks are queued ahead of the rendering task); then the frame.
-            Clock.Advance(TimeSpan.FromMilliseconds(Math.Max(0, next - now)));
+            // Move by whole clock ticks, at least one: a timer due a hair after now (a fraction of a tick, from floating-point millisecond
+            // sums) would otherwise advance by zero ticks forever.
+            Clock.Advance(TimeSpan.FromTicks(next > now ? Math.Max(1, (long)Math.Round((next - now) * TimeSpan.TicksPerMillisecond)) : 0));
             if (frameAt <= next)
             {
                 RenderingUpdateAt(next);

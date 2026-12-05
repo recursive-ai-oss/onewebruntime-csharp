@@ -143,7 +143,12 @@ internal sealed partial class LayoutServices
         });
     }
 
-    private void OnProviderChanged() => RequestFrame();
+    private void OnProviderChanged()
+    {
+        // The end of an input call: touch events the pointer events of this call made are sent now if no mouse event asked for them first.
+        _host.InputBridge?.FlushTouch();
+        RequestFrame();
+    }
 
     // After each task's commit: observers have something to look at when layout can answer differently than it did at the last update.
     private void AfterCommit()
