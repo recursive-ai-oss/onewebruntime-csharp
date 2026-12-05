@@ -42,7 +42,7 @@ internal static class OnBeforeUnloadEventHandlerNonNullJs
 
         public string? Invoke(global::RecursiveAI.OneWebRuntime.Dom.Event @event)
         {
-            var result = callback.Invoke(JsValue.Undefined, Out.Platform(realm, @event));
+            var result = realm.InvokeCallback(callback, JsValue.Undefined, Out.Platform(realm, @event));
             return (result.IsNullish ? default(string?) : (string?)Conv.DomString(new Arg(realm, "OnBeforeUnloadEventHandlerNonNull", "", "return value"), result));
         }
     }

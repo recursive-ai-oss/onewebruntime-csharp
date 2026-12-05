@@ -24,202 +24,168 @@ public partial class DOMMatrix : DOMMatrixReadOnly
 
     /// <summary>The behaviour of the <c>a</c> setter.</summary>
     private partial void SetA(double value);
-    private partial void SetA(double value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrix.a");
 
     /// <summary>The IDL attribute <c>b</c> (inherit attribute: writable here, read-only on the parent interface).</summary>
     public new double B { get => base.B; set => SetB(value); }
 
     /// <summary>The behaviour of the <c>b</c> setter.</summary>
     private partial void SetB(double value);
-    private partial void SetB(double value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrix.b");
 
     /// <summary>The IDL attribute <c>c</c> (inherit attribute: writable here, read-only on the parent interface).</summary>
     public new double C { get => base.C; set => SetC(value); }
 
     /// <summary>The behaviour of the <c>c</c> setter.</summary>
     private partial void SetC(double value);
-    private partial void SetC(double value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrix.c");
 
     /// <summary>The IDL attribute <c>d</c> (inherit attribute: writable here, read-only on the parent interface).</summary>
     public new double D { get => base.D; set => SetD(value); }
 
     /// <summary>The behaviour of the <c>d</c> setter.</summary>
     private partial void SetD(double value);
-    private partial void SetD(double value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrix.d");
 
     /// <summary>The IDL attribute <c>e</c> (inherit attribute: writable here, read-only on the parent interface).</summary>
     public new double E { get => base.E; set => SetE(value); }
 
     /// <summary>The behaviour of the <c>e</c> setter.</summary>
     private partial void SetE(double value);
-    private partial void SetE(double value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrix.e");
 
     /// <summary>The IDL attribute <c>f</c> (inherit attribute: writable here, read-only on the parent interface).</summary>
     public new double F { get => base.F; set => SetF(value); }
 
     /// <summary>The behaviour of the <c>f</c> setter.</summary>
     private partial void SetF(double value);
-    private partial void SetF(double value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrix.f");
 
     /// <summary>The IDL attribute <c>m11</c> (inherit attribute: writable here, read-only on the parent interface).</summary>
     public new double M11 { get => base.M11; set => SetM11(value); }
 
     /// <summary>The behaviour of the <c>m11</c> setter.</summary>
     private partial void SetM11(double value);
-    private partial void SetM11(double value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrix.m11");
 
     /// <summary>The IDL attribute <c>m12</c> (inherit attribute: writable here, read-only on the parent interface).</summary>
     public new double M12 { get => base.M12; set => SetM12(value); }
 
     /// <summary>The behaviour of the <c>m12</c> setter.</summary>
     private partial void SetM12(double value);
-    private partial void SetM12(double value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrix.m12");
 
     /// <summary>The IDL attribute <c>m13</c> (inherit attribute: writable here, read-only on the parent interface).</summary>
     public new double M13 { get => base.M13; set => SetM13(value); }
 
     /// <summary>The behaviour of the <c>m13</c> setter.</summary>
     private partial void SetM13(double value);
-    private partial void SetM13(double value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrix.m13");
 
     /// <summary>The IDL attribute <c>m14</c> (inherit attribute: writable here, read-only on the parent interface).</summary>
     public new double M14 { get => base.M14; set => SetM14(value); }
 
     /// <summary>The behaviour of the <c>m14</c> setter.</summary>
     private partial void SetM14(double value);
-    private partial void SetM14(double value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrix.m14");
 
     /// <summary>The IDL attribute <c>m21</c> (inherit attribute: writable here, read-only on the parent interface).</summary>
     public new double M21 { get => base.M21; set => SetM21(value); }
 
     /// <summary>The behaviour of the <c>m21</c> setter.</summary>
     private partial void SetM21(double value);
-    private partial void SetM21(double value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrix.m21");
 
     /// <summary>The IDL attribute <c>m22</c> (inherit attribute: writable here, read-only on the parent interface).</summary>
     public new double M22 { get => base.M22; set => SetM22(value); }
 
     /// <summary>The behaviour of the <c>m22</c> setter.</summary>
     private partial void SetM22(double value);
-    private partial void SetM22(double value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrix.m22");
 
     /// <summary>The IDL attribute <c>m23</c> (inherit attribute: writable here, read-only on the parent interface).</summary>
     public new double M23 { get => base.M23; set => SetM23(value); }
 
     /// <summary>The behaviour of the <c>m23</c> setter.</summary>
     private partial void SetM23(double value);
-    private partial void SetM23(double value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrix.m23");
 
     /// <summary>The IDL attribute <c>m24</c> (inherit attribute: writable here, read-only on the parent interface).</summary>
     public new double M24 { get => base.M24; set => SetM24(value); }
 
     /// <summary>The behaviour of the <c>m24</c> setter.</summary>
     private partial void SetM24(double value);
-    private partial void SetM24(double value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrix.m24");
 
     /// <summary>The IDL attribute <c>m31</c> (inherit attribute: writable here, read-only on the parent interface).</summary>
     public new double M31 { get => base.M31; set => SetM31(value); }
 
     /// <summary>The behaviour of the <c>m31</c> setter.</summary>
     private partial void SetM31(double value);
-    private partial void SetM31(double value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrix.m31");
 
     /// <summary>The IDL attribute <c>m32</c> (inherit attribute: writable here, read-only on the parent interface).</summary>
     public new double M32 { get => base.M32; set => SetM32(value); }
 
     /// <summary>The behaviour of the <c>m32</c> setter.</summary>
     private partial void SetM32(double value);
-    private partial void SetM32(double value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrix.m32");
 
     /// <summary>The IDL attribute <c>m33</c> (inherit attribute: writable here, read-only on the parent interface).</summary>
     public new double M33 { get => base.M33; set => SetM33(value); }
 
     /// <summary>The behaviour of the <c>m33</c> setter.</summary>
     private partial void SetM33(double value);
-    private partial void SetM33(double value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrix.m33");
 
     /// <summary>The IDL attribute <c>m34</c> (inherit attribute: writable here, read-only on the parent interface).</summary>
     public new double M34 { get => base.M34; set => SetM34(value); }
 
     /// <summary>The behaviour of the <c>m34</c> setter.</summary>
     private partial void SetM34(double value);
-    private partial void SetM34(double value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrix.m34");
 
     /// <summary>The IDL attribute <c>m41</c> (inherit attribute: writable here, read-only on the parent interface).</summary>
     public new double M41 { get => base.M41; set => SetM41(value); }
 
     /// <summary>The behaviour of the <c>m41</c> setter.</summary>
     private partial void SetM41(double value);
-    private partial void SetM41(double value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrix.m41");
 
     /// <summary>The IDL attribute <c>m42</c> (inherit attribute: writable here, read-only on the parent interface).</summary>
     public new double M42 { get => base.M42; set => SetM42(value); }
 
     /// <summary>The behaviour of the <c>m42</c> setter.</summary>
     private partial void SetM42(double value);
-    private partial void SetM42(double value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrix.m42");
 
     /// <summary>The IDL attribute <c>m43</c> (inherit attribute: writable here, read-only on the parent interface).</summary>
     public new double M43 { get => base.M43; set => SetM43(value); }
 
     /// <summary>The behaviour of the <c>m43</c> setter.</summary>
     private partial void SetM43(double value);
-    private partial void SetM43(double value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrix.m43");
 
     /// <summary>The IDL attribute <c>m44</c> (inherit attribute: writable here, read-only on the parent interface).</summary>
     public new double M44 { get => base.M44; set => SetM44(value); }
 
     /// <summary>The behaviour of the <c>m44</c> setter.</summary>
     private partial void SetM44(double value);
-    private partial void SetM44(double value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrix.m44");
 
     /// <summary>The IDL operation <c>multiplySelf</c>.</summary>
     public virtual partial DOMMatrix MultiplySelf(DOMMatrixInit? other);
-    public virtual partial DOMMatrix MultiplySelf(DOMMatrixInit? other) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrix.MultiplySelf");
 
     /// <summary>The IDL operation <c>preMultiplySelf</c>.</summary>
     public virtual partial DOMMatrix PreMultiplySelf(DOMMatrixInit? other);
-    public virtual partial DOMMatrix PreMultiplySelf(DOMMatrixInit? other) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrix.PreMultiplySelf");
 
     /// <summary>The IDL operation <c>translateSelf</c>.</summary>
     public virtual partial DOMMatrix TranslateSelf(double tx, double ty, double tz);
-    public virtual partial DOMMatrix TranslateSelf(double tx, double ty, double tz) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrix.TranslateSelf");
 
     /// <summary>The IDL operation <c>scaleSelf</c>.</summary>
     public virtual partial DOMMatrix ScaleSelf(double scaleX, double? scaleY, double scaleZ, double originX, double originY, double originZ);
-    public virtual partial DOMMatrix ScaleSelf(double scaleX, double? scaleY, double scaleZ, double originX, double originY, double originZ) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrix.ScaleSelf");
 
     /// <summary>The IDL operation <c>scale3dSelf</c>.</summary>
     public virtual partial DOMMatrix Scale3dSelf(double scale, double originX, double originY, double originZ);
-    public virtual partial DOMMatrix Scale3dSelf(double scale, double originX, double originY, double originZ) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrix.Scale3dSelf");
 
     /// <summary>The IDL operation <c>rotateSelf</c>.</summary>
     public virtual partial DOMMatrix RotateSelf(double rotX, double? rotY, double? rotZ);
-    public virtual partial DOMMatrix RotateSelf(double rotX, double? rotY, double? rotZ) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrix.RotateSelf");
 
     /// <summary>The IDL operation <c>rotateFromVectorSelf</c>.</summary>
     public virtual partial DOMMatrix RotateFromVectorSelf(double x, double y);
-    public virtual partial DOMMatrix RotateFromVectorSelf(double x, double y) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrix.RotateFromVectorSelf");
 
     /// <summary>The IDL operation <c>rotateAxisAngleSelf</c>.</summary>
     public virtual partial DOMMatrix RotateAxisAngleSelf(double x, double y, double z, double angle);
-    public virtual partial DOMMatrix RotateAxisAngleSelf(double x, double y, double z, double angle) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrix.RotateAxisAngleSelf");
 
     /// <summary>The IDL operation <c>skewXSelf</c>.</summary>
     public virtual partial DOMMatrix SkewXSelf(double sx);
-    public virtual partial DOMMatrix SkewXSelf(double sx) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrix.SkewXSelf");
 
     /// <summary>The IDL operation <c>skewYSelf</c>.</summary>
     public virtual partial DOMMatrix SkewYSelf(double sy);
-    public virtual partial DOMMatrix SkewYSelf(double sy) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrix.SkewYSelf");
 
     /// <summary>The IDL operation <c>invertSelf</c>.</summary>
     public virtual partial DOMMatrix InvertSelf();
-    public virtual partial DOMMatrix InvertSelf() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrix.InvertSelf");
 
     /// <summary>The IDL operation <c>setMatrixValue</c>.</summary>
     public virtual partial DOMMatrix SetMatrixValue(string transformList);
-    public virtual partial DOMMatrix SetMatrixValue(string transformList) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrix.SetMatrixValue");
 
     /// <summary>Overload of <c>multiplySelf</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public DOMMatrix MultiplySelf() => MultiplySelf(default(DOMMatrixInit?));
@@ -306,10 +272,6 @@ public partial class DOMMatrix : DOMMatrixReadOnly
     }
 
     private partial void Construct(RecursiveAI.OneWebRuntime.Union<string, System.Collections.Generic.IReadOnlyList<double>>? init);
-    private partial void Construct(RecursiveAI.OneWebRuntime.Union<string, System.Collections.Generic.IReadOnlyList<double>>? init)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMMatrix constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public DOMMatrix() : this(default(RecursiveAI.OneWebRuntime.Union<string, System.Collections.Generic.IReadOnlyList<double>>?))

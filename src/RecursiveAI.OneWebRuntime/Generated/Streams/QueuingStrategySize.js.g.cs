@@ -42,7 +42,7 @@ internal static class QueuingStrategySizeJs
 
         public double Invoke(object? chunk)
         {
-            var result = callback.Invoke(JsValue.Undefined, Out.Any(realm, chunk));
+            var result = realm.InvokeCallback(callback, JsValue.Undefined, Out.Any(realm, chunk));
             return Conv.UnrestrictedDouble(new Arg(realm, "QueuingStrategySize", "", "return value"), result);
         }
     }

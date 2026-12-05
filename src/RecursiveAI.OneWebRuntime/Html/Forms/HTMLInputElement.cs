@@ -14,11 +14,10 @@ public partial class HTMLInputElement
 {
     private string _lastType = "text";
     private bool _typeSeen;
-    private string _value = string.Empty;
-    private bool _dirtyValue;
+    // The value, its dirty flag and the checkedness live on the node (HTML §4.10.5.4); this is the last value stored while the type had the
+    // "value" mode, kept so a change to a type without that mode can move it to the attribute (the node ignores a stored value there).
+    private string? _storedValue;
     private bool _userEdited;
-    private bool? _checkedOverride;
-    private bool _dirtyChecked;
     private bool _indeterminate;
     private string _customValidity = string.Empty;
     private int _selStart = -1, _selEnd = -1;
@@ -52,20 +51,20 @@ public partial class HTMLInputElement
         var newMode = InputTypes.ModeOf(to);
         if (oldMode == ValueMode.Value && newMode is ValueMode.Default or ValueMode.DefaultOn)
         {
-            var current = _dirtyValue ? _value : GetAttribute("value") ?? string.Empty;
-            if (current.Length > 0 || _dirtyValue)
+            var current = _storedValue ?? GetAttribute("value") ?? string.Empty;
+            if (current.Length > 0 || _storedValue is not null)
             {
                 SetAttribute("value", current);
             }
         }
         else if (oldMode is ValueMode.Default or ValueMode.DefaultOn && newMode == ValueMode.Value)
         {
-            _value = GetAttribute("value") ?? string.Empty;
-            _dirtyValue = true;
+            _storedValue = GetAttribute("value") ?? string.Empty;
+            Run(() => MNode.Value = _storedValue);
         }
         else if (oldMode == ValueMode.Filename && newMode != ValueMode.Filename)
         {
-            _value = string.Empty;
+            _storedValue = null;
         }
         _userEdited = false;
         if (_selEnd > ValueLength)
@@ -79,7 +78,8 @@ public partial class HTMLInputElement
     private string Sanitized(string type, string raw) =>
         InputTypes.Sanitize(type, raw, HasAttribute("multiple"), GetAttribute("min"), GetAttribute("max"), GetAttribute("step"));
 
-    private string RawValue(string type) => Sanitized(type, _dirtyValue ? _value : GetAttribute("value") ?? string.Empty);
+    // The node's value: the stored value while the dirty flag is up, else the attribute, through the type's sanitization algorithm.
+    private string RawValue(string type) => MNode.Value;
 
     /// <summary>Implements <c>type</c>: the state keyword; unknown values are <c>text</c>.</summary>
     protected virtual partial string TypeCore
@@ -128,24 +128,25 @@ public partial class HTMLInputElement
     private void SetValueCore(string type, string value)
     {
         string old = RawValue(type);
-        _value = Sanitized(type, value);
-        _dirtyValue = true;
+        Run(() => MNode.Value = value);
+        string current = MNode.Value;
+        _storedValue = current;
         _userEdited = false;
-        if (_value != old)
+        if (current != old)
         {
-            _selStart = _selEnd = _value.Length;
+            _selStart = _selEnd = current.Length;
             _selDir = "none";
         }
         else
         {
-            _selEnd = Math.Min(_selEnd, _value.Length);
+            _selEnd = Math.Min(_selEnd, current.Length);
             _selStart = Math.Min(_selStart, _selEnd);
         }
-        TextControlSync.PushValue(this, _value);
+        TextControlSync.PushValue(this, current);
     }
 
     /// <summary>The value of a control whose value was set (by script or the user), else null: what a renderer made later must be told.</summary>
-    internal string? DirtyTextValue => _dirtyValue && InputTypes.ModeOf(TypeKeyword) == ValueMode.Value ? _value : null;
+    internal string? DirtyTextValue => InputTypes.ModeOf(TypeKeyword) == ValueMode.Value && MNode.ValueIsDirty ? MNode.Value : null;
 
     /// <summary>
     /// Sets the value as the input layer does for typing or pasting: the dirty value flag is set and the value counts as edited by a user, so
@@ -164,67 +165,11 @@ public partial class HTMLInputElement
         _userEdited = true;
     }
 
-    /// <summary>Implements <c>checked</c>: checkedness; setting it sets the dirty checkedness flag and unchecks the rest of a radio group.</summary>
+    /// <summary>Implements <c>checked</c>: checkedness (HTML §4.10.5.4); setting it sets the dirty checkedness flag and unchecks the rest of a radio group.</summary>
     public virtual partial bool Checked
     {
-        get => _checkedOverride ?? HasAttribute("checked");
-        set
-        {
-            _checkedOverride = value;
-            _dirtyChecked = true;
-            if (value && TypeKeyword == "radio")
-            {
-                UncheckGroupPeers();
-            }
-        }
-    }
-
-    // The activation behaviour of OneHtml edits the checked attribute; a change nobody made through script is the user's toggle.
-    internal void CheckedAttributeChanged(bool nowPresent, bool fromScript)
-    {
-        if (fromScript)
-        {
-            if (!_dirtyChecked)
-            {
-                _checkedOverride = null;
-            }
-            return;
-        }
-        // OneHtml's activation toggles the attribute from what it sees. A checkbox flips; a radio is set or unset.
-        if (TypeKeyword == "checkbox")
-        {
-            bool prior = _checkedOverride ?? !nowPresent;
-            _checkedOverride = !prior;
-        }
-        else
-        {
-            _checkedOverride = nowPresent;
-            if (nowPresent && TypeKeyword == "radio")
-            {
-                UncheckGroupPeers();
-            }
-        }
-        _dirtyChecked = true;
-    }
-
-    // HTML §4.10.5.1.17 radio button group: same form owner (or none), same tree, same non-empty name.
-    private void UncheckGroupPeers()
-    {
-        var name = GetAttribute("name");
-        if (string.IsNullOrEmpty(name))
-        {
-            return;
-        }
-        var owner = Forms.FormOwner(this);
-        var root = MNode.GetRootNode();
-        for (var n = root; !n.IsNull; n = DomHost.NextInTree(n, root))
-        {
-            if (n.Kind == NodeKind.Element && n != MNode && n.LocalName == "input" && n.GetAttribute("name") == name && Ctx.Wrap(n) is HTMLInputElement other
-                && other.TypeKeyword == "radio" && ReferenceEquals(Forms.FormOwner(other), owner))
-            {
-                other._checkedOverride = false;
-            }
-        }
+        get => MNode.Checked;
+        set => Run(() => MNode.Checked = value);
     }
 
     /// <summary>Implements <c>indeterminate</c>.</summary>
@@ -670,7 +615,7 @@ public partial class HTMLInputElement
                     flags |= ValidationProblems.PatternMismatch;
                 }
             }
-            if (_dirtyValue && _userEdited && value.Length > 0)
+            if (_userEdited && MNode.ValueIsDirty && value.Length > 0)
             {
                 if (Reflect.ParseInteger(GetAttribute("maxlength")) is { } maxLength && maxLength >= 0 && Validation.Length(value) > maxLength)
                 {
@@ -745,14 +690,12 @@ public partial class HTMLInputElement
     // HTML §4.10.18.? "reset algorithm" for input.
     internal void ResetControl()
     {
-        _dirtyValue = false;
+        _storedValue = null;
         _userEdited = false;
-        _value = string.Empty;
-        _checkedOverride = null;
-        _dirtyChecked = false;
+        Run(() => MNode.ResetFormState());
         _selStart = _selEnd = -1;
         _selDir = "none";
-        TextControlSync.PushValue(this, GetAttribute("value") ?? string.Empty);
+        TextControlSync.PushValue(this, MNode.Value);
     }
 
     /// <summary>The entry list contribution of an <c>input</c> (HTML §4.10.21.4).</summary>

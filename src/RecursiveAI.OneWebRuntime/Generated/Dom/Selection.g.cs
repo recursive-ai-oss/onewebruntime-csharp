@@ -20,91 +20,69 @@ public partial class Selection : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>anchorNode</c> (read-only).</summary>
     public virtual partial Node? AnchorNode { get; }
-    public virtual partial Node? AnchorNode => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Selection.AnchorNode");
 
     /// <summary>The IDL attribute <c>anchorOffset</c> (read-only).</summary>
     public virtual partial uint AnchorOffset { get; }
-    public virtual partial uint AnchorOffset => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Selection.AnchorOffset");
 
     /// <summary>The IDL attribute <c>focusNode</c> (read-only).</summary>
     public virtual partial Node? FocusNode { get; }
-    public virtual partial Node? FocusNode => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Selection.FocusNode");
 
     /// <summary>The IDL attribute <c>focusOffset</c> (read-only).</summary>
     public virtual partial uint FocusOffset { get; }
-    public virtual partial uint FocusOffset => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Selection.FocusOffset");
 
     /// <summary>The IDL attribute <c>isCollapsed</c> (read-only).</summary>
     public virtual partial bool IsCollapsed { get; }
-    public virtual partial bool IsCollapsed => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Selection.IsCollapsed");
 
     /// <summary>The IDL attribute <c>rangeCount</c> (read-only).</summary>
     public virtual partial uint RangeCount { get; }
-    public virtual partial uint RangeCount => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Selection.RangeCount");
 
     /// <summary>The IDL attribute <c>type</c> (read-only).</summary>
     public virtual partial string Type { get; }
-    public virtual partial string Type => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Selection.Type");
 
     /// <summary>The IDL attribute <c>direction</c> (read-only).</summary>
     public virtual partial string Direction { get; }
-    public virtual partial string Direction => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Selection.Direction");
 
     /// <summary>The IDL operation <c>getRangeAt</c>.</summary>
     public virtual partial Range GetRangeAt(uint index);
-    public virtual partial Range GetRangeAt(uint index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Selection.GetRangeAt");
 
     /// <summary>The IDL operation <c>addRange</c>.</summary>
     public virtual partial void AddRange(Range range);
-    public virtual partial void AddRange(Range range) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Selection.AddRange");
 
     /// <summary>The IDL operation <c>removeRange</c>.</summary>
     public virtual partial void RemoveRange(Range range);
-    public virtual partial void RemoveRange(Range range) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Selection.RemoveRange");
 
     /// <summary>The IDL operation <c>removeAllRanges</c>.</summary>
     public virtual partial void RemoveAllRanges();
-    public virtual partial void RemoveAllRanges() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Selection.RemoveAllRanges");
 
     /// <summary>The IDL operation <c>empty</c>.</summary>
     public virtual partial void Empty();
-    public virtual partial void Empty() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Selection.Empty");
 
     /// <summary>The IDL operation <c>getComposedRanges</c>.</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<StaticRange> GetComposedRanges(GetComposedRangesOptions? options);
-    public virtual partial System.Collections.Generic.IReadOnlyList<StaticRange> GetComposedRanges(GetComposedRangesOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Selection.GetComposedRanges");
 
     /// <summary>The IDL operation <c>collapse</c>.</summary>
     public virtual partial void Collapse(Node? node, uint offset);
-    public virtual partial void Collapse(Node? node, uint offset) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Selection.Collapse");
 
     /// <summary>The IDL operation <c>setPosition</c>.</summary>
     public virtual partial void SetPosition(Node? node, uint offset);
-    public virtual partial void SetPosition(Node? node, uint offset) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Selection.SetPosition");
 
     /// <summary>The IDL operation <c>collapseToStart</c>.</summary>
     public virtual partial void CollapseToStart();
-    public virtual partial void CollapseToStart() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Selection.CollapseToStart");
 
     /// <summary>The IDL operation <c>collapseToEnd</c>.</summary>
     public virtual partial void CollapseToEnd();
-    public virtual partial void CollapseToEnd() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Selection.CollapseToEnd");
 
     /// <summary>The IDL operation <c>extend</c>.</summary>
     public virtual partial void Extend(Node node, uint offset);
-    public virtual partial void Extend(Node node, uint offset) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Selection.Extend");
 
     /// <summary>The IDL operation <c>setBaseAndExtent</c>.</summary>
     public virtual partial void SetBaseAndExtent(Node anchorNode, uint anchorOffset, Node focusNode, uint focusOffset);
-    public virtual partial void SetBaseAndExtent(Node anchorNode, uint anchorOffset, Node focusNode, uint focusOffset) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Selection.SetBaseAndExtent");
 
     /// <summary>The IDL operation <c>selectAllChildren</c>.</summary>
     public virtual partial void SelectAllChildren(Node node);
-    public virtual partial void SelectAllChildren(Node node) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Selection.SelectAllChildren");
 
     /// <summary>The IDL operation <c>modify</c>.</summary>
     public virtual partial void Modify(string? alter, string? direction, string? granularity);
-    public virtual partial void Modify(string? alter, string? direction, string? granularity) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Selection.Modify");
 
     /// <summary>The IDL operation <c>deleteFromDocument</c>.</summary>
     public void DeleteFromDocument()
@@ -122,15 +100,12 @@ public partial class Selection : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The behaviour of <c>DeleteFromDocument</c>, called inside the custom element reactions bracket.</summary>
     protected virtual partial void DeleteFromDocumentCore();
-    protected virtual partial void DeleteFromDocumentCore() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Selection.DeleteFromDocument");
 
     /// <summary>The IDL operation <c>containsNode</c>.</summary>
     public virtual partial bool ContainsNode(Node node, bool allowPartialContainment);
-    public virtual partial bool ContainsNode(Node node, bool allowPartialContainment) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Selection.ContainsNode");
 
     /// <summary>The stringifier of <c>Selection</c>.</summary>
     public override partial string ToString();
-    public override partial string ToString() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Selection.ToString");
 
     /// <summary>Overload of <c>getComposedRanges</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public System.Collections.Generic.IReadOnlyList<StaticRange> GetComposedRanges() => GetComposedRanges(default(GetComposedRangesOptions?));

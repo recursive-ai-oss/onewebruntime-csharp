@@ -1035,7 +1035,7 @@ internal sealed partial class SurfaceEmitter
         string paramDecl = string.Join(", ", ps.Select(p => _types.Map(p.Type) + " " + Naming.ParameterName(p.Name)));
         string outs = OutArgs(ps);
         var ret = _model.ResolveTypedefs(op.ReturnType);
-        string call = "callback.Invoke(JsValue.Undefined" + (ps.Count > 0 ? ", " + outs : "") + ")";
+        string call = "realm.InvokeCallback(callback, JsValue.Undefined" + (ps.Count > 0 ? ", " + outs : "") + ")";
         sb.Append("    internal static ").Append(T).Append("? FromJs(in Arg a, JsValue v, bool nullable)\n    {\n        var callback = Conv.CallbackInterface(a, v, ").Append(CsString(op.Name!)).Append(", nullable);\n        if (callback is null)\n        {\n            return null;\n        }\n        var realm = a.Realm;\n        return realm.CallbackAdapter(callback.ScriptObject, ").Append(CsString(T)).Append(", () => new Adapter(realm, callback));\n    }\n\n");
         sb.Append("    internal static JsValue ToJs(WebRealm realm, ").Append(T).Append(" value) => value is IScriptCallable adapter && adapter.Realm == realm\n        ? JsValue.FromObject(adapter.ScriptObject)\n        : throw new System.NotSupportedException(\"A C# implementation of ").Append(T).Append(" cannot be handed to script yet.\");\n\n");
         sb.Append("    private sealed class Adapter(WebRealm realm, JsCallback callback) : IScriptCallable, ").Append(T).Append("\n    {\n        public WebRealm Realm => realm;\n\n        public JsObject ScriptObject => callback.ScriptObject;\n\n        public ").Append(_types.Map(op.ReturnType)).Append(' ').Append(opName).Append('(').Append(paramDecl).Append(")\n        {\n");
@@ -1064,7 +1064,7 @@ internal sealed partial class SurfaceEmitter
         string paramDecl = string.Join(", ", ps.Select(p => ParamDecl(p, true, out _)));
         string outs = OutArgs(ps);
         var ret = _model.ResolveTypedefs(cb.ReturnType);
-        string call = "callback.Invoke(JsValue.Undefined" + (ps.Count > 0 ? ", " + outs : "") + ")";
+        string call = "realm.InvokeCallback(callback, JsValue.Undefined" + (ps.Count > 0 ? ", " + outs : "") + ")";
         var sb = new StringBuilder();
         sb.Append("internal static class ").Append(name).Append("Js\n{\n");
         sb.Append("    internal static ").Append(name).Append("? FromJs(in Arg a, JsValue v, bool nullable)\n    {\n        var callback = Conv.CallbackFunction(a, v, nullable").Append(cb.HasExtAttr("LegacyTreatNonObjectAsNull") ? ", true" : "").Append(");\n        if (callback is null)\n        {\n            return null;\n        }\n        var realm = a.Realm;\n        return realm.CallbackAdapter(callback.ScriptObject, ").Append(CsString(name)).Append(", () => new Adapter(realm, callback)).Invoke;\n    }\n\n");

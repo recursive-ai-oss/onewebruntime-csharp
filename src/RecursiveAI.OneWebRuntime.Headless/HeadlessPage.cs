@@ -70,14 +70,14 @@ public sealed class HeadlessPage : IDisposable
     private readonly OneRenderLayoutFactory _layout;
     private readonly ImageStore _images;
     private readonly FontFaceSet _fonts = new();
-    private readonly IncrementalParser _parser;
+    private readonly IncrementalParser? _parser;
     private readonly string _html;
     private readonly RecordingConsole? _recording;
     private double _lastFrameAt;
     private bool _frameOwed;
     private bool _loaded;
 
-    private HeadlessPage(Uri url, HeadlessOptions options, string html)
+    private HeadlessPage(Uri url, HeadlessOptions options, string html, string? xmlContentType)
     {
         _options = options;
         Url = url;
@@ -109,9 +109,18 @@ public sealed class HeadlessPage : IDisposable
             Layout = _layout,
         };
         // The document is built by the incremental parser as the page loads, so scripts see it grow (HTML §13.2).
-        _parser = new IncrementalParser(new IncrementalParserOptions { ContentType = "text/html; charset=utf-8" });
         _html = html;
-        Document = _parser.Document;
+        if (xmlContentType is null)
+        {
+            _parser = new IncrementalParser(new IncrementalParserOptions { ContentType = "text/html; charset=utf-8" });
+            Document = _parser.Document;
+        }
+        else
+        {
+            // HTML §13.3: a response of an XML type is parsed by the XML parser; a text that is not well-formed gives the error document.
+            Document = MutableDocument.ParseXml(html, xmlContentType);
+        }
+
         _context = new ScriptingContext(host, url, Document);
         // The layout seam adds the resize, scroll, observer and layout steps; these two are the host's: animations on the host clock
         // (HTML §8.1.7.3 "update animations and send events") and the end of the update.
@@ -207,7 +216,7 @@ public sealed class HeadlessPage : IDisposable
         byte[] bytes = buffer.ToArray();
         int skip = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF ? 3 : 0;
         string html = System.Text.Encoding.UTF8.GetString(bytes, skip, bytes.Length - skip);
-        var page = new HeadlessPage(url, options, html);
+        var page = new HeadlessPage(url, options, html, XmlTypeOf(response));
         try
         {
             page.RunLoad();
@@ -218,6 +227,24 @@ public sealed class HeadlessPage : IDisposable
             throw;
         }
         return page;
+    }
+
+    // The essence of the Content-Type header when it names an XML type the document parser reads (HTML §7.5.? "XML MIME type"), else null.
+    private static string? XmlTypeOf(ResourceResponse response)
+    {
+        foreach (KeyValuePair<string, string> h in response.Headers)
+        {
+            if (!string.Equals(h.Key, "Content-Type", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            int semicolon = h.Value.IndexOf(';', StringComparison.Ordinal);
+            string essence = (semicolon < 0 ? h.Value : h.Value[..semicolon]).Trim().ToLowerInvariant();
+            return essence is "text/xml" or "application/xml" or "application/xhtml+xml" or "image/svg+xml" ? essence : null;
+        }
+
+        return null;
     }
 
     // ---- loading (HTML §8.4) ----
@@ -247,12 +274,19 @@ public sealed class HeadlessPage : IDisposable
             parsed = true;
             parser.Finished = null;
         };
-        parser.Attach(_parser);
-        OnLoop(() =>
+        if (_parser is null)
         {
-            parser.Feed(_html);
-            parser.End();
-        });
+            OnLoop(parser.AttachParsed);
+        }
+        else
+        {
+            parser.Attach(_parser);
+            OnLoop(() =>
+            {
+                parser.Feed(_html);
+                parser.End();
+            });
+        }
         Drain(() => parsed);
         ScriptElements scripts = context.Scripts!;
         // The live page is the point of this host; ask for it once the document has its elements.

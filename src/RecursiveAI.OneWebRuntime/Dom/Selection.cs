@@ -1,0 +1,447 @@
+using System;
+using System.Collections.Generic;
+using RecursiveAI.OneWebRuntime.Html;
+
+namespace RecursiveAI.OneWebRuntime.Dom;
+
+/// <summary>
+/// The selection of a document (Selection API §3): at most one <see cref="Range"/>, an anchor and a focus derived from it and its direction.
+/// <see cref="Document.GetSelection"/> returns the one selection of a document that has a window.
+/// </summary>
+/// <remarks>
+/// The range is held by reference, so changes a script makes to it afterwards are the selection's changes. Every change of the associated
+/// range (replaced, removed, or a boundary point set through the range) schedules one <c>selectionchange</c> event at the document
+/// (§6.2.1). The platform never changes a selection by itself: there is no pointer or keyboard selection in this host.
+/// Threading: event-loop thread only.
+/// </remarks>
+public partial class Selection
+{
+    private enum SelectionDirection
+    {
+        Directionless,
+        Forwards,
+        Backwards,
+    }
+
+    private readonly Document _document = null!;
+    private Range? _range;
+    private SelectionDirection _direction;
+    private bool _scheduled;
+
+    internal Selection(Document document)
+        : this()
+    {
+        _document = document;
+    }
+
+    // "Empty", or an end of the range is outside the document tree (§3 rangeCount).
+    private bool IsEmptyOrDetached => _range is null || !InDocumentTree(_range.StartContainer) || !InDocumentTree(_range.EndContainer);
+
+    private bool InDocumentTree(Node node) => ReferenceEquals(node.GetRootNode(null), _document);
+
+    private (Node Node, uint Offset)? Anchor => _range is null ? null : _direction == SelectionDirection.Forwards ? (_range.StartContainer, _range.StartOffset) : (_range.EndContainer, _range.EndOffset);
+
+    private (Node Node, uint Offset)? Focus => _range is null ? null : _direction == SelectionDirection.Forwards ? (_range.EndContainer, _range.EndOffset) : (_range.StartContainer, _range.StartOffset);
+
+    /// <summary>Implements <c>anchorNode</c>: null when the selection is empty or the anchor is not in the document tree.</summary>
+    public virtual partial Node? AnchorNode => Anchor is { } a && InDocumentTree(a.Node) ? a.Node : null;
+
+    /// <summary>Implements <c>anchorOffset</c>.</summary>
+    public virtual partial uint AnchorOffset => Anchor is { } a && InDocumentTree(a.Node) ? a.Offset : 0;
+
+    /// <summary>Implements <c>focusNode</c>.</summary>
+    public virtual partial Node? FocusNode => Focus is { } f && InDocumentTree(f.Node) ? f.Node : null;
+
+    /// <summary>Implements <c>focusOffset</c>.</summary>
+    public virtual partial uint FocusOffset => Focus is { } f && InDocumentTree(f.Node) ? f.Offset : 0;
+
+    /// <summary>Implements <c>isCollapsed</c>: true when the anchor and focus are the same point, and for an empty selection.</summary>
+    public virtual partial bool IsCollapsed => _range is null || _range.Collapsed;
+
+    /// <summary>Implements <c>rangeCount</c>.</summary>
+    public virtual partial uint RangeCount => IsEmptyOrDetached ? 0u : 1u;
+
+    /// <summary>Implements <c>type</c>: <c>None</c>, <c>Caret</c> or <c>Range</c>.</summary>
+    public virtual partial string Type => IsEmptyOrDetached ? "None" : _range!.Collapsed ? "Caret" : "Range";
+
+    /// <summary>Implements <c>direction</c>: <c>none</c>, <c>forward</c> or <c>backward</c>.</summary>
+    public virtual partial string Direction => IsEmptyOrDetached ? "none" : _direction switch
+    {
+        SelectionDirection.Forwards => "forward",
+        SelectionDirection.Backwards => "backward",
+        _ => "none",
+    };
+
+    /// <summary>Implements <c>getRangeAt(index)</c>: the range itself, not a copy.</summary>
+    /// <exception cref="DomException"><c>IndexSizeError</c> when <paramref name="index"/> is not 0 or the selection is empty.</exception>
+    public virtual partial Range GetRangeAt(uint index)
+    {
+        if (index != 0 || IsEmptyOrDetached)
+        {
+            throw new DomException("The selection has no range at index " + index + ".", "IndexSizeError");
+        }
+        return _range!;
+    }
+
+    /// <summary>Implements <c>addRange(range)</c>: ignored when the range is in another tree or the selection already has a range.</summary>
+    public virtual partial void AddRange(Range range)
+    {
+        ArgumentNullException.ThrowIfNull(range);
+        if (!ReferenceEquals(range.StartContainer.GetRootNode(null), _document) || !ReferenceEquals(range.EndContainer.GetRootNode(null), _document) || RangeCount != 0)
+        {
+            return;
+        }
+        SetRange(range, SelectionDirection.Directionless);
+    }
+
+    /// <summary>Implements <c>removeRange(range)</c>.</summary>
+    /// <exception cref="DomException"><c>NotFoundError</c> when <paramref name="range"/> is not the selection's range.</exception>
+    public virtual partial void RemoveRange(Range range)
+    {
+        ArgumentNullException.ThrowIfNull(range);
+        if (!ReferenceEquals(_range, range))
+        {
+            throw new DomException("The range is not in the selection.", "NotFoundError");
+        }
+        SetRange(null, SelectionDirection.Directionless);
+    }
+
+    /// <summary>Implements <c>removeAllRanges()</c>.</summary>
+    public virtual partial void RemoveAllRanges()
+    {
+        if (_range is not null)
+        {
+            SetRange(null, SelectionDirection.Directionless);
+        }
+    }
+
+    /// <summary>Implements <c>empty()</c>, an alias of <c>removeAllRanges()</c>.</summary>
+    public virtual partial void Empty() => RemoveAllRanges();
+
+    /// <summary>Implements <c>getComposedRanges(options)</c>: the range with boundary points moved out of shadow trees that are not listed.</summary>
+    public virtual partial IReadOnlyList<StaticRange> GetComposedRanges(GetComposedRangesOptions? options)
+    {
+        if (_range is null)
+        {
+            return [];
+        }
+        IReadOnlyList<ShadowRoot> roots = options?.ShadowRoots ?? [];
+        Node startNode = _range.StartContainer;
+        uint startOffset = _range.StartOffset;
+        while (startNode.GetRootNode(null) is ShadowRoot sr && !Covered(sr, roots))
+        {
+            startOffset = (uint)IndexOf(sr.Host);
+            startNode = sr.Host.ParentNode ?? sr.Host;
+        }
+        Node endNode = _range.EndContainer;
+        uint endOffset = _range.EndOffset;
+        while (endNode.GetRootNode(null) is ShadowRoot er && !Covered(er, roots))
+        {
+            endOffset = (uint)IndexOf(er.Host) + 1;
+            endNode = er.Host.ParentNode ?? er.Host;
+        }
+        return [new StaticRange(new StaticRangeInit { StartContainer = startNode, StartOffset = startOffset, EndContainer = endNode, EndOffset = endOffset })];
+    }
+
+    // Whether the shadow root is a shadow-including inclusive ancestor of one of the listed roots.
+    private static bool Covered(ShadowRoot root, IReadOnlyList<ShadowRoot> listed)
+    {
+        foreach (ShadowRoot candidate in listed)
+        {
+            Node n = candidate;
+            while (true)
+            {
+                if (ReferenceEquals(n, root) || ReferenceEquals(n.GetRootNode(null), root))
+                {
+                    return true;
+                }
+                if (n.GetRootNode(null) is ShadowRoot outer)
+                {
+                    n = outer.Host;
+                    continue;
+                }
+                break;
+            }
+        }
+        return false;
+    }
+
+    private static int IndexOf(Node node)
+    {
+        int i = 0;
+        for (Node? s = node.PreviousSibling; s is not null; s = s.PreviousSibling)
+        {
+            i++;
+        }
+        return i;
+    }
+
+    /// <summary>Implements <c>collapse(node, offset)</c>.</summary>
+    /// <exception cref="DomException"><c>InvalidNodeTypeError</c> for a document type, <c>IndexSizeError</c> for an offset past the node's length.</exception>
+    public virtual partial void Collapse(Node? node, uint offset)
+    {
+        if (node is null)
+        {
+            RemoveAllRanges();
+            return;
+        }
+        CheckBoundary(node, offset);
+        if (!ReferenceEquals(node.GetRootNode(new GetRootNodeOptions { Composed = true }), _document))
+        {
+            return;
+        }
+        var range = new Range(_document);
+        range.SetStart(node, offset);
+        range.SetEnd(node, offset);
+        SetRange(range, SelectionDirection.Directionless);
+    }
+
+    /// <summary>Implements <c>setPosition(node, offset)</c>, an alias of <c>collapse()</c>.</summary>
+    public virtual partial void SetPosition(Node? node, uint offset) => Collapse(node, offset);
+
+    /// <summary>Implements <c>collapseToStart()</c>.</summary>
+    /// <exception cref="DomException"><c>InvalidStateError</c> when the selection is empty.</exception>
+    public virtual partial void CollapseToStart()
+    {
+        if (_range is null)
+        {
+            throw new DomException("The selection is empty.", "InvalidStateError");
+        }
+        Node n = _range.StartContainer;
+        uint o = _range.StartOffset;
+        var range = new Range(_document);
+        range.SetStart(n, o);
+        range.SetEnd(n, o);
+        SetRange(range, SelectionDirection.Directionless);
+    }
+
+    /// <summary>Implements <c>collapseToEnd()</c>.</summary>
+    /// <exception cref="DomException"><c>InvalidStateError</c> when the selection is empty.</exception>
+    public virtual partial void CollapseToEnd()
+    {
+        if (_range is null)
+        {
+            throw new DomException("The selection is empty.", "InvalidStateError");
+        }
+        Node n = _range.EndContainer;
+        uint o = _range.EndOffset;
+        var range = new Range(_document);
+        range.SetStart(n, o);
+        range.SetEnd(n, o);
+        SetRange(range, SelectionDirection.Directionless);
+    }
+
+    /// <summary>Implements <c>extend(node, offset)</c>: moves the focus, keeping the anchor.</summary>
+    /// <exception cref="DomException"><c>InvalidStateError</c> when the selection is empty.</exception>
+    public virtual partial void Extend(Node node, uint offset)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        if (!ReferenceEquals(node.GetRootNode(new GetRootNodeOptions { Composed = true }), _document))
+        {
+            return;
+        }
+        if (_range is null)
+        {
+            throw new DomException("The selection is empty.", "InvalidStateError");
+        }
+        CheckBoundary(node, offset);
+        var (anchorNode, anchorOffset) = Anchor!.Value;
+        var range = new Range(_document);
+        bool newFocusBeforeAnchor;
+        if (!ReferenceEquals(node.GetRootNode(null), _range.StartContainer.GetRootNode(null)))
+        {
+            range.SetStart(node, offset);
+            range.SetEnd(node, offset);
+            newFocusBeforeAnchor = false;
+        }
+        else if (Range.ComparePoints(anchorNode, anchorOffset, node, offset) <= 0)
+        {
+            range.SetStart(anchorNode, anchorOffset);
+            range.SetEnd(node, offset);
+            newFocusBeforeAnchor = false;
+        }
+        else
+        {
+            range.SetStart(node, offset);
+            range.SetEnd(anchorNode, anchorOffset);
+            newFocusBeforeAnchor = true;
+        }
+        SetRange(range, newFocusBeforeAnchor ? SelectionDirection.Backwards : SelectionDirection.Forwards);
+    }
+
+    /// <summary>Implements <c>setBaseAndExtent(anchorNode, anchorOffset, focusNode, focusOffset)</c>.</summary>
+    /// <exception cref="DomException"><c>IndexSizeError</c> for an offset past its node's length, <c>InvalidNodeTypeError</c> for a document type.</exception>
+    public virtual partial void SetBaseAndExtent(Node anchorNode, uint anchorOffset, Node focusNode, uint focusOffset)
+    {
+        ArgumentNullException.ThrowIfNull(anchorNode);
+        ArgumentNullException.ThrowIfNull(focusNode);
+        CheckBoundary(anchorNode, anchorOffset);
+        CheckBoundary(focusNode, focusOffset);
+        if (!ReferenceEquals(anchorNode.GetRootNode(new GetRootNodeOptions { Composed = true }), _document)
+            || !ReferenceEquals(focusNode.GetRootNode(new GetRootNodeOptions { Composed = true }), _document))
+        {
+            return;
+        }
+        var range = new Range(_document);
+        bool anchorBefore = Range.ComparePoints(anchorNode, anchorOffset, focusNode, focusOffset) < 0;
+        if (anchorBefore)
+        {
+            range.SetStart(anchorNode, anchorOffset);
+            range.SetEnd(focusNode, focusOffset);
+        }
+        else
+        {
+            range.SetStart(focusNode, focusOffset);
+            range.SetEnd(anchorNode, anchorOffset);
+        }
+        bool focusBefore = Range.ComparePoints(focusNode, focusOffset, anchorNode, anchorOffset) < 0;
+        SetRange(range, focusBefore ? SelectionDirection.Backwards : SelectionDirection.Forwards);
+    }
+
+    /// <summary>Implements <c>selectAllChildren(node)</c>.</summary>
+    /// <exception cref="DomException"><c>InvalidNodeTypeError</c> for a document type.</exception>
+    public virtual partial void SelectAllChildren(Node node)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        if (node.NodeType == Node.DocumentTypeNode)
+        {
+            throw new DomException("A selection cannot select the children of a document type.", "InvalidNodeTypeError");
+        }
+        if (!ReferenceEquals(node.GetRootNode(null), _document))
+        {
+            return;
+        }
+        var range = new Range(_document);
+        range.SelectNodeContents(node);
+        SetRange(range, SelectionDirection.Forwards);
+    }
+
+    /// <summary>
+    /// Implements <c>modify(alter, direction, granularity)</c> for arguments the spec accepts: the direction is set, but there is no text
+    /// layout behind the selection, so the focus does not move.
+    /// </summary>
+    public virtual partial void Modify(string? alter, string? direction, string? granularity)
+    {
+        if (alter is null || direction is null || granularity is null
+            || !(alter.Equals("extend", StringComparison.OrdinalIgnoreCase) || alter.Equals("move", StringComparison.OrdinalIgnoreCase))
+            || !IsOneOf(direction, "forward", "backward", "left", "right")
+            || !IsOneOf(granularity, "character", "word", "sentence", "line", "paragraph", "lineboundary", "sentenceboundary", "paragraphboundary", "documentboundary")
+            || _range is null)
+        {
+            return;
+        }
+        bool forwards = direction.Equals("forward", StringComparison.OrdinalIgnoreCase) || direction.Equals("right", StringComparison.OrdinalIgnoreCase);
+        _direction = forwards ? SelectionDirection.Forwards : SelectionDirection.Backwards;
+    }
+
+    private static bool IsOneOf(string value, params string[] options)
+    {
+        foreach (string o in options)
+        {
+            if (value.Equals(o, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>Implements <c>deleteFromDocument()</c>: deletes the range's contents when the selection is not empty.</summary>
+    protected virtual partial void DeleteFromDocumentCore()
+    {
+        if (!IsEmptyOrDetached)
+        {
+            _range!.DeleteContents();
+        }
+    }
+
+    /// <summary>Implements <c>containsNode(node, allowPartialContainment)</c>.</summary>
+    public virtual partial bool ContainsNode(Node node, bool allowPartialContainment)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        if (IsEmptyOrDetached || !ReferenceEquals(node.GetRootNode(null), _document))
+        {
+            return false;
+        }
+        // The node is contained when the range covers the node entirely; partially when the range intersects it.
+        if (allowPartialContainment)
+        {
+            return _range!.IntersectsNode(node);
+        }
+        Node? parent = node.ParentNode;
+        if (parent is null)
+        {
+            return true;
+        }
+        int index = IndexOf(node);
+        return _range!.ComparePoint(parent, (uint)index) == 0 && _range.ComparePoint(parent, (uint)index + 1) == 0;
+    }
+
+    /// <summary>Implements the stringifier: the text of the range, or the empty string.</summary>
+    public override partial string ToString() => IsEmptyOrDetached ? string.Empty : _range!.ToString();
+
+    private static void CheckBoundary(Node node, uint offset)
+    {
+        if (node.NodeType == Node.DocumentTypeNode)
+        {
+            throw new DomException("A selection cannot be in a document type.", "InvalidNodeTypeError");
+        }
+        if (offset > NodeLength(node))
+        {
+            throw new DomException("The offset " + offset + " is past the end of the node.", "IndexSizeError");
+        }
+    }
+
+    private static uint NodeLength(Node node) => (uint)DomAlgorithms.Length(node.MNode);
+
+    private void SetRange(Range? range, SelectionDirection direction)
+    {
+        if (!ReferenceEquals(_range, range))
+        {
+            if (_range is not null)
+            {
+                _range.SelectionOwner = null;
+            }
+            _range = range;
+            if (range is not null)
+            {
+                range.SelectionOwner = this;
+            }
+        }
+        _direction = direction;
+        RangeChanged();
+    }
+
+    /// <summary>Selection API §6.2.1: schedules one <c>selectionchange</c> event at the document, however many changes come before it runs.</summary>
+    internal void RangeChanged()
+    {
+        if (_scheduled)
+        {
+            return;
+        }
+        _scheduled = true;
+        void FireSelectionChange()
+        {
+            _scheduled = false;
+            // §6.2.2: at a document the event does not bubble and cannot be canceled.
+            Fire.Simple(_document, "selectionchange");
+        }
+        // The user interaction task source; without an event loop the event is fired at once.
+        if (_document.Ctx.Loop is { } loop)
+        {
+            loop.QueueTask(Hosting.TaskSource.UserInteraction, FireSelectionChange);
+        }
+        else
+        {
+            FireSelectionChange();
+        }
+    }
+}
+
+public partial class Document
+{
+    private Selection? _selection;
+
+    /// <summary>Implements <c>getSelection()</c> (Selection API §4.1): the document's selection, or null for a document without a browsing context.</summary>
+    public virtual partial Selection? GetSelection() => Ctx.DefaultView is null ? null : _selection ??= new Selection(this);
+}

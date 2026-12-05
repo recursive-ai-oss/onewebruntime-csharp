@@ -51,7 +51,6 @@ public partial class Document : Node
 
     /// <summary>The IDL attribute <c>rootElement</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Svg.SVGSVGElement? RootElement { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Svg.SVGSVGElement? RootElement => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.RootElement");
 
     /// <summary>The IDL attribute <c>scrollingElement</c> (read-only).</summary>
     public virtual partial Element? ScrollingElement { get; }
@@ -1278,11 +1277,9 @@ public partial class Document : Node
 
     /// <summary>The IDL operation <c>getSelection</c>.</summary>
     public virtual partial Selection? GetSelection();
-    public virtual partial Selection? GetSelection() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.GetSelection");
 
     /// <summary>The IDL operation <c>getBoxQuads</c>.</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Geometry.DOMQuad> GetBoxQuads(global::RecursiveAI.OneWebRuntime.Cssom.BoxQuadOptions? options);
-    public virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Geometry.DOMQuad> GetBoxQuads(global::RecursiveAI.OneWebRuntime.Cssom.BoxQuadOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.GetBoxQuads");
 
     /// <summary>The IDL operation <c>getElementById</c>.</summary>
     public virtual partial Element? GetElementById(string elementId);

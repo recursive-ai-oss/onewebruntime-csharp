@@ -98,6 +98,12 @@ public sealed class OwrEnginePage : IEnginePage
         _console = console;
     }
 
+    /// <summary>The mutable document of the page.</summary>
+    public MutableDocument? Mutable => _document;
+
+    /// <summary>The layout provider of the page, once its document has used layout.</summary>
+    public OneRenderLayoutProvider? Layout => _layout.Current;
+
     /// <summary>The script environment, for tests that look inside.</summary>
     public ScriptingContext Context => _context ?? throw new InvalidOperationException("The page is not loaded.");
 
