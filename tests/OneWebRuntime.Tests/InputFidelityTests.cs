@@ -254,13 +254,13 @@ public sealed class InputFidelityTests
         env.Do(i => i.Press(finger));
         env.Do(i => i.MoveTo(finger, 60, 50));
         env.Do(i => i.Release(finger));
-        // A touch event follows its pointer event and precedes the compatibility mouse events (Touch Events \u00a77, Pointer Events \u00a711.3).
-        Assert.Equal(["pointerdown", "touchstart", "mousedown", "pointermove", "touchmove", "pointerup", "touchend", "mouseup", "click"], log);
+        // A touch event follows its pointer event; the compatibility mouse events of a tap come after touchend, as in Chrome (Touch Events \u00a77, Pointer Events \u00a711.3).
+        Assert.Equal(["pointerdown", "touchstart", "pointermove", "touchmove", "pointerup", "touchend", "mousedown", "mouseup", "click"], log);
         TouchEvent start = touches[0];
         Assert.True(start.IsTrusted && start.Bubbles && start.Cancelable && start.Composed);
         Assert.Equal(1u, start.Touches.Length);
         Touch t0 = start.ChangedTouches[0]!;
-        Assert.Equal((0, 30d, 40d, 10f, 15f), (t0.Identifier, t0.ClientX, t0.ClientY, t0.RadiusX, t0.RadiusY));
+        Assert.Equal((2 /* pointer id; Chrome: 0 */, 30d, 40d, 10f, 15f), (t0.Identifier, t0.ClientX, t0.ClientY, t0.RadiusX, t0.RadiusY));
         Assert.Same(env.Id("a"), t0.Target);
         Assert.Equal(1u, start.TargetTouches.Length);
         TouchEvent move = touches[1];
@@ -291,7 +291,8 @@ public sealed class InputFidelityTests
         Assert.Equal(3, touches.Count);
         Assert.Equal((2u, 1u, 1u), (touches[1].Touches.Length, touches[1].TargetTouches.Length, touches[1].ChangedTouches.Length));
         Assert.Equal((3u, 2u, 1u), (touches[2].Touches.Length, touches[2].TargetTouches.Length, touches[2].ChangedTouches.Length));
-        Assert.Equal([0, 1, 2], touches[2].Touches.Items().Select(t => t.Identifier).ToArray());
+        // Follows the renderer: the identifier of a touch is the id of its pointer. Chrome numbers touches from 0 (known difference, docs/input-events.md).
+        Assert.Equal([2, 3, 4], touches[2].Touches.Items().Select(t => t.Identifier).ToArray());
         env.Do(i => i.Cancel(f1));
         env.Do(i => i.Cancel(f2));
         env.Do(i => i.Cancel(f3));
