@@ -134,6 +134,16 @@ public partial class ElementInternals
         return 0;
     });
 
+    /// <summary>
+    /// Implements <c>setFormValue(value, state)</c> (HTML 4.13.7): the submission value and the state kept for restoring the control. A
+    /// <c>File</c>, a string or a <c>FormData</c> value is kept as given; a missing state is the value.
+    /// </summary>
+    public virtual partial void SetFormValue(Union<Files.File, string, Fetch.FormData>? value, Union<Files.File, string, Fetch.FormData>? state) => Translate(() =>
+    {
+        _inner.SetFormValue(value?.Value, state?.Value, stateGiven: state is not null);
+        return 0;
+    });
+
     /// <summary>The value last given to <c>setFormValue</c>, as the form submission reads it.</summary>
     public object? FormValue => _inner.FormValue;
 

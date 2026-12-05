@@ -21,35 +21,27 @@ public partial class DOMQuad : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>p1</c> (read-only).</summary>
     public virtual partial DOMPoint P1 { get; }
-    public virtual partial DOMPoint P1 => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMQuad.P1");
 
     /// <summary>The IDL attribute <c>p2</c> (read-only).</summary>
     public virtual partial DOMPoint P2 { get; }
-    public virtual partial DOMPoint P2 => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMQuad.P2");
 
     /// <summary>The IDL attribute <c>p3</c> (read-only).</summary>
     public virtual partial DOMPoint P3 { get; }
-    public virtual partial DOMPoint P3 => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMQuad.P3");
 
     /// <summary>The IDL attribute <c>p4</c> (read-only).</summary>
     public virtual partial DOMPoint P4 { get; }
-    public virtual partial DOMPoint P4 => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMQuad.P4");
 
     /// <summary>The IDL operation <c>fromRect</c> (static).</summary>
     public static partial DOMQuad FromRect(DOMRectInit? other);
-    public static partial DOMQuad FromRect(DOMRectInit? other) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMQuad.FromRect");
 
     /// <summary>The IDL operation <c>fromQuad</c> (static).</summary>
     public static partial DOMQuad FromQuad(DOMQuadInit? other);
-    public static partial DOMQuad FromQuad(DOMQuadInit? other) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMQuad.FromQuad");
 
     /// <summary>The IDL operation <c>getBounds</c>.</summary>
     public virtual partial DOMRect GetBounds();
-    public virtual partial DOMRect GetBounds() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMQuad.GetBounds");
 
     /// <summary>The IDL operation <c>toJSON</c>.</summary>
     public virtual partial object ToJSON();
-    public virtual partial object ToJSON() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMQuad.ToJSON");
 
     /// <summary>Overload of <c>fromRect</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public static DOMQuad FromRect() => FromRect(default(DOMRectInit?));
@@ -64,10 +56,6 @@ public partial class DOMQuad : RecursiveAI.OneWebRuntime.PlatformObject
     }
 
     private partial void Construct(DOMPointInit? p1, DOMPointInit? p2, DOMPointInit? p3, DOMPointInit? p4);
-    private partial void Construct(DOMPointInit? p1, DOMPointInit? p2, DOMPointInit? p3, DOMPointInit? p4)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMQuad constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public DOMQuad() : this(default(DOMPointInit?), default(DOMPointInit?), default(DOMPointInit?), default(DOMPointInit?))

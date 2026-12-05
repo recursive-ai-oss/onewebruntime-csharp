@@ -8,6 +8,8 @@ internal static class HtmlInterfaceNames
     /// <summary>The local names a script class that extends the interface may customize; null for an interface that is not an element interface of the table.</summary>
     public static IReadOnlyCollection<string>? LocalNamesOf(string interfaceName) => interfaceName switch
     {
+        // HTML 4.13.3: the elements whose interface is plain HTMLElement.
+        "HTMLElement" => ElementFactory.KnownHtml,
         "HTMLAnchorElement" => ["a"],
         "HTMLAreaElement" => ["area"],
         "HTMLAudioElement" => ["audio"],

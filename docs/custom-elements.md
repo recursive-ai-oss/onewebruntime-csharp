@@ -65,3 +65,12 @@ The generated bindings wire three things:
 - `adoptedCallback` and `connectedMoveCallback`: the mutable layer cannot adopt between documents or move nodes yet, so neither is ever called.
 - Scoped registries (`new CustomElementRegistry()`, `initialize`, shadow-root registries).
 - `Window.customElements` and `Element.customElementRegistry` are wired by the window and DOM behaviour.
+
+## Promises, errors and ARIA
+
+- **`whenDefined`** follows the promise map of HTML 4.13.4: one promise per name that is not defined yet (the same object each call), settled by the `define` that defines it, so its reactions run in the microtask checkpoint that follows `define`; an invalid name or a name already defined gives a new, already settled promise. The tasks it returns carry `ImmediatePromiseState` (see `docs/event-loop.md`): the promise bridge settles such a task in the call or task that completes it, and converts it to the same promise every time.
+- **A failed construction** leaves an element in the `failed` state, which is an `HTMLUnknownElement`, and reports the error through the window's `error` event: the event's `error` is the `DOMException` (or the `TypeError`) itself, so `window.onerror` sees its name.
+- **`define` reads `connectedMoveCallback`** between `disconnectedCallback` and `adoptedCallback`, as the specification orders the reads; `moveBefore()` is not implemented, so nothing calls it yet.
+- **`ElementInternals` ARIA members** (`role`, `ariaLabel`, ...) hold default values in the internals and never touch the element's content attributes; the same members on `Element` reflect the attributes and enqueue `attributeChanged`. Element and element-list members (`ariaActiveDescendantElement`, `ariaControlsElements`) follow the attr-associated element rules; the lists are not frozen arrays in script yet.
+- **`setFormValue`** accepts a string, a `File` or a `FormData`; a `FormData` contributes its own entries to the form's entry list, the others go under the element's `name`.
+- A customized built-in may extend `HTMLElement` for the elements whose interface is plain `HTMLElement` (`abbr`, `section`, ...).

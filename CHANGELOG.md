@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- Event handler content attributes (`onclick="..."`, `<body onload>`, ...) with lazy compilation, scope chain, `event` parameter, reported compile errors and forwarding from `<body>`/`<frameset>` to the Window; the `CSS` namespace in script (`escape`, `supports`, `registerProperty`); `Selection`, `DOMParser` (HTML), `DOMMatrix`, `DOMQuad` and `getBoxQuads`; `HTMLCanvasElement` width and height. Setting an event handler property to `null` now deactivates the handler. See `docs/window-platform.md`.
 - Window-level platform APIs: same-document `History` and `Location` with `popstate` and `hashchange`, a `Navigation` host seam and `Navigator` basics, `MessageChannel`, `MessagePort`, `window.postMessage` and `BroadcastChannel`, `Performance` with User Timing and `PerformanceObserver`, `requestIdleCallback`, and `Crypto` with `SubtleCrypto` over BCL primitives. See `docs/window-platform.md`.
 - `RecursiveAI.OneWebRuntime.Headless`: `HeadlessPage`, a deterministic host that loads a document through a resolver, runs it on a manual clock with rendering updates, completion conditions (idle, condition, `reftest-wait`) and a step budget, and exposes the live OneRender page; a minimal `FontFaceSet`. `ManualClock.NextTimerDue` and `HasPendingFrames`; `OneRenderLayoutFactory.Images`. See `docs/headless.md`.
 - `tools/Oracle`: `wpt run --engine owr` runs tests on the headless host in virtual time; `capture --engine headless|chrome`.

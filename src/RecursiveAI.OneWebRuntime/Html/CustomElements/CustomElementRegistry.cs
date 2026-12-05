@@ -98,12 +98,42 @@ public partial class CustomElementRegistry
     /// Implements <c>whenDefined</c>: completes with the constructor once <paramref name="name"/> is defined (at once when it already is); faults
     /// with a <c>SyntaxError</c> for a name that is not a valid custom element name.
     /// </summary>
-    public virtual partial async Task<CustomElementConstructor> WhenDefined(string name)
+    public virtual partial Task<CustomElementConstructor> WhenDefined(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
-        var definition = await Host.WhenDefined(name);
-        return ((IConstructible)definition).Constructor;
+        // HTML 4.13.4 whenDefined: a name that is not valid, or is defined already, gets a promise settled at once, new each call; a name still
+        // to be defined gets the one promise of the promise map, settled by the define that defines it.
+        if (!CustomElementNames.IsValid(name))
+        {
+            var failed = new TaskCompletionSource<CustomElementConstructor>(ImmediatePromiseState.Instance);
+            failed.SetException(new Dom.DomException("'" + name + "' is not a valid custom element name.", "SyntaxError"));
+            return failed.Task;
+        }
+        if (Host.Core.Get(name) is IConstructible defined)
+        {
+            var done = new TaskCompletionSource<CustomElementConstructor>(ImmediatePromiseState.Instance);
+            done.SetResult(defined.Constructor);
+            return done.Task;
+        }
+        if (_whenDefined.TryGetValue(name, out var pending))
+        {
+            return pending;
+        }
+        var source = new TaskCompletionSource<CustomElementConstructor>(ImmediatePromiseState.Instance);
+        _whenDefined[name] = source.Task;
+        _ = Host.WhenDefined(name).ContinueWith(
+            definition =>
+            {
+                _whenDefined.Remove(name);
+                source.SetResult(((IConstructible)definition.Result).Constructor);
+            },
+            System.Threading.CancellationToken.None,
+            TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
+        return source.Task;
     }
+
+    private readonly System.Collections.Generic.Dictionary<string, Task<CustomElementConstructor>> _whenDefined = new(StringComparer.Ordinal);
 
     /// <summary>Implements <c>upgrade</c>: upgrades every element of the shadow-including inclusive subtree of <paramref name="root"/> that has a definition.</summary>
     protected virtual partial void UpgradeCore(Node root)

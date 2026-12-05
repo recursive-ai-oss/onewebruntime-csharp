@@ -357,11 +357,4 @@ public partial class ShadowRoot
             Run(() => MNode.SetInnerHtml(value));
         }
     }
-
-    /// <summary><c>setHTMLUnsafe(html)</c>.</summary>
-    public void SetHTMLUnsafe(string html)
-    {
-        ArgumentNullException.ThrowIfNull(html);
-        Run(() => MNode.SetHtmlUnsafe(html));
-    }
 }
