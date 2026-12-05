@@ -42,6 +42,7 @@ public enum ConsoleLevel
 /// <param name="Line">The one-based line in <paramref name="Source"/>, or 0.</param>
 /// <param name="Column">The one-based column, or 0.</param>
 /// <param name="Stack">A stack trace as text, one frame per line, or null.</param>
+/// <param name="GroupDepth">How many <c>console.group</c>s were open when the message was written; a sink indents by it.</param>
 public sealed record ConsoleMessage(
     ConsoleLevel Level,
     string Text,
@@ -49,7 +50,8 @@ public sealed record ConsoleMessage(
     string? Source = null,
     int Line = 0,
     int Column = 0,
-    string? Stack = null);
+    string? Stack = null,
+    int GroupDepth = 0);
 
 /// <summary>Receives everything a page writes to the console. The host decides whether it is shown, stored or dropped.</summary>
 public interface IConsoleSink

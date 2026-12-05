@@ -1,0 +1,566 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using RecursiveAI.OneEcma;
+using RecursiveAI.OneHtml;
+using RecursiveAI.OneHtml.Dom;
+using RecursiveAI.OneHtml.Events;
+using RecursiveAI.OneHtml.Mutation;
+using RecursiveAI.OneWebRuntime.Host;
+using RecursiveAI.OneWebRuntime.Hosting;
+
+namespace RecursiveAI.OneWebRuntime.Html;
+
+/// <summary>
+/// The behaviour of <c>&lt;script&gt;</c> elements (HTML §4.12.1 "The script element"): "prepare the script element" when one becomes
+/// connected, gets a <c>src</c> or gets text, the execution lists that order scripts (§4.12.1.1 steps 31–32), "execute the script
+/// element", <c>document.currentScript</c>, and the <c>load</c> and <c>error</c> events.
+/// </summary>
+/// <remarks>
+/// <para><b>Types.</b> A classic script, a module script (<c>type="module"</c>) and an import map (<c>type="importmap"</c>, inline only) are
+/// recognised; any other <c>type</c> is a data block and does nothing. <c>nomodule</c> skips classic scripts. <c>integrity</c> is checked
+/// against the fetched bytes; <c>crossorigin</c> reaches the resolver as the request mode and credentials (CORS enforcement belongs to
+/// the origin model).</para>
+/// <para><b>Order.</b> A script created by the DOM is "force async" until its <c>async</c> attribute is touched or
+/// <see cref="SetForceAsync"/> clears it, and runs as soon as it is fetched. Without async it joins the in-order list and runs in
+/// insertion order. A parser-inserted script (<see cref="MarkParserInserted"/>) is prepared by the parser at its end tag: classic with
+/// <c>src</c> blocks the parser until ready (<see cref="ParsingBlockingScriptReady"/>), with <c>defer</c> or as a module waits for
+/// <see cref="DocumentFinishedParsing"/>. Inline classic scripts run at once. A module graph is fetched by the engine, which links and
+/// evaluates a graph when it has all of it; to keep list order, the next module in a list is started when the previous one has
+/// finished evaluating, or has finished fetching and is waiting on top-level <c>await</c>.</para>
+/// <para><b>Errors.</b> A failed fetch (including a module graph that failed to fetch) fires <c>error</c> at the element; a script that
+/// throws is reported (HTML "report an exception") and fires nothing; a script with <c>src</c> that ran fires <c>load</c>.</para>
+/// <para>Event-loop thread only.</para>
+/// </remarks>
+public sealed class ScriptElements : MutationHooks
+{
+    private enum ScriptKind
+    {
+        None,
+        Classic,
+        Module,
+        ImportMap,
+    }
+
+    private enum ListKind
+    {
+        None,
+        ParsingBlocking,
+        Deferred,
+        InOrder,
+        Asap,
+    }
+
+    private sealed class Entry(MutableNode node)
+    {
+        public MutableNode Node { get; } = node;
+
+        public bool ParserInserted { get; set; }
+
+        public bool ForceAsync { get; set; } = true;
+
+        public bool AlreadyStarted { get; set; }
+
+        public ScriptKind Kind { get; set; }
+
+        public ListKind List { get; set; }
+
+        public bool HasSrc { get; set; }
+
+        public bool HasAsync { get; set; }
+
+        public bool HasDefer { get; set; }
+
+        public Uri? Url { get; set; }
+
+        public string Integrity { get; set; } = "";
+
+        public string CrossOrigin { get; set; } = "";
+
+        public string? Text { get; set; }
+
+        public bool Ready { get; set; }
+
+        public bool Failed { get; set; }
+
+        public string? ModuleId { get; set; }
+
+        public bool ModuleStarted { get; set; }
+
+        public bool ModuleSettled { get; set; }
+    }
+
+    private readonly ScriptingContext _context;
+    private readonly HtmlEventLoop _loop;
+    private readonly Dictionary<ulong, Entry> _entries = [];
+    private readonly List<Entry> _deferred = [];
+    private readonly List<Entry> _inOrder = [];
+    private Entry? _parsingBlocking;
+    private bool _parsingFinished;
+    private int _inlineCount;
+
+    internal ScriptElements(ScriptingContext context, MutableDocument document)
+    {
+        _context = context;
+        _loop = context.Loop;
+        document.AddMutationHooks(this, "script");
+        context.Modules.Quiesced += AdvanceAll;
+    }
+
+    /// <summary>The script element whose classic script is running (<c>document.currentScript</c>), or a null node.</summary>
+    public MutableNode CurrentScript { get; private set; }
+
+    /// <summary>
+    /// The depth of "execute the script element" calls on the stack (HTML "script nesting level"). The parser performs a microtask
+    /// checkpoint when it returns to zero, in the one place HTML §13.2.6.4 asks for it.
+    /// </summary>
+    public int ScriptNestingLevel { get; private set; }
+
+    /// <summary>Raised when the parser-blocking script has been fetched and may run; the parser then calls <see cref="ExecutePendingParsingBlockingScript"/>.</summary>
+    public event Action<MutableNode>? ParsingBlockingScriptReady;
+
+    /// <summary>The parser-blocking script that is waiting (HTML "pending parsing-blocking script"), or a null node.</summary>
+    public MutableNode PendingParsingBlockingScript => _parsingBlocking?.Node ?? default;
+
+    /// <summary>Marks a script element the parser created, before it is inserted (HTML "parser document" is set). The parser prepares it with <see cref="Prepare"/>.</summary>
+    /// <param name="script">The element.</param>
+    public void MarkParserInserted(MutableNode script)
+    {
+        Entry e = GetEntry(script);
+        e.ParserInserted = true;
+        e.ForceAsync = false;
+    }
+
+    /// <summary>Sets "force async" (the IDL <c>async</c> setter sets it false). A DOM-created script starts true.</summary>
+    /// <param name="script">The element.</param>
+    /// <param name="value">The new value.</param>
+    public void SetForceAsync(MutableNode script, bool value) => GetEntry(script).ForceAsync = value;
+
+    private Entry GetEntry(MutableNode node)
+    {
+        if (!_entries.TryGetValue(node.Key, out Entry? e))
+        {
+            e = new Entry(node);
+            _entries[node.Key] = e;
+        }
+        return e;
+    }
+
+    private static bool IsScript(MutableNode n) => !n.IsNull && n.Kind == NodeKind.Element && n.LocalName == "script" && n.Namespace == ElementNamespace.Html;
+
+    // ---- hooks ----
+
+    /// <inheritdoc />
+    public override void PostConnectionSteps(MutableNode connected)
+    {
+        if (IsScript(connected) && !ParserPending(connected))
+        {
+            Prepare(connected);
+        }
+    }
+
+    /// <inheritdoc />
+    public override void ChildrenChangedSteps(MutableNode parent)
+    {
+        if (IsScript(parent) && parent.IsConnected && !ParserPending(parent))
+        {
+            Prepare(parent);
+        }
+    }
+
+    /// <inheritdoc />
+    public override void AttributeChangeSteps(MutableNode element, string localName, AttributeNamespace ns, string? oldValue, string? value)
+    {
+        if (!IsScript(element))
+        {
+            return;
+        }
+        if (localName == "async" && value is not null)
+        {
+            GetEntry(element).ForceAsync = false;
+        }
+        else if (localName == "src" && value is not null && element.IsConnected && !ParserPending(element))
+        {
+            Prepare(element);
+        }
+    }
+
+    private bool ParserPending(MutableNode n) => _entries.TryGetValue(n.Key, out Entry? e) && e.ParserInserted && !e.AlreadyStarted;
+
+    // ---- prepare the script element (HTML §4.12.1.1) ----
+
+    /// <summary>
+    /// HTML "prepare the script element". Called by the hooks for DOM changes and by the parser for parser-inserted scripts; does nothing
+    /// for a script that already started, has nothing to run, is not connected, or is a data block.
+    /// </summary>
+    /// <param name="el">The script element.</param>
+    public void Prepare(MutableNode el)
+    {
+        Entry st = GetEntry(el);
+        if (st.AlreadyStarted)
+        {
+            return;
+        }
+        bool parserInserted = st.ParserInserted;
+        st.HasAsync = el.HasAttribute("async");
+        st.HasDefer = el.HasAttribute("defer");
+        if (parserInserted && !st.HasAsync)
+        {
+            st.ForceAsync = true;
+        }
+        string source = el.TextContent;
+        st.HasSrc = el.HasAttribute("src");
+        if (!st.HasSrc && source.Length == 0)
+        {
+            return;
+        }
+        if (!el.IsConnected)
+        {
+            return;
+        }
+        ScriptKind kind = DetermineKind(el);
+        if (kind == ScriptKind.None)
+        {
+            return;
+        }
+        if (parserInserted)
+        {
+            st.ForceAsync = false;
+        }
+        st.AlreadyStarted = true;
+        st.Kind = kind;
+        if (kind == ScriptKind.Classic && el.HasAttribute("nomodule"))
+        {
+            return;
+        }
+        st.Integrity = (el.GetAttribute("integrity") ?? "").Trim();
+        st.CrossOrigin = NormalizeCrossOrigin(el.GetAttribute("crossorigin"));
+        Uri baseUrl = _context.Modules.DocumentUrl;
+        if (st.HasSrc)
+        {
+            string src = el.GetAttribute("src") ?? "";
+            if (src.Length == 0 || kind == ScriptKind.ImportMap || !Uri.TryCreate(baseUrl, src, out Uri? url))
+            {
+                QueueEvent(st, "error");
+                return;
+            }
+            st.Url = url;
+        }
+
+        switch (kind)
+        {
+            case ScriptKind.ImportMap:
+                RegisterImportMap(source, baseUrl);
+                return;
+            case ScriptKind.Classic when st.HasSrc:
+                PrepareFetchedClassic(st);
+                return;
+            case ScriptKind.Classic:
+                ExecuteClassic(st, source, baseUrl.AbsoluteUri.Split('#')[0] + "#inline-script-" + (++_inlineCount));
+                return;
+            default:
+                PrepareModule(st, source, baseUrl);
+                return;
+        }
+    }
+
+    private static string NormalizeCrossOrigin(string? value) =>
+        value is null ? "" : value.Equals("use-credentials", StringComparison.OrdinalIgnoreCase) ? "use-credentials" : "anonymous";
+
+    // HTML §4.12.1.1 step "determine the script's type".
+    private static ScriptKind DetermineKind(MutableNode el)
+    {
+        string? type = el.GetAttribute("type");
+        string? language = el.GetAttribute("language");
+        string t;
+        if (type is null)
+        {
+            t = string.IsNullOrEmpty(language) ? "text/javascript" : "text/" + language;
+        }
+        else
+        {
+            t = type.Trim(' ', '\t', '\n', '\f', '\r');
+            if (t.Length == 0)
+            {
+                t = "text/javascript";
+            }
+        }
+        string essence = t.ToLowerInvariant();
+        int semi = essence.IndexOf(';', StringComparison.Ordinal);
+        string mime = (semi < 0 ? essence : essence[..semi]).Trim();
+        if (ScriptFetcher.IsJavaScriptMimeType(mime))
+        {
+            return ScriptKind.Classic;
+        }
+        return essence switch
+        {
+            "module" => ScriptKind.Module,
+            "importmap" => ScriptKind.ImportMap,
+            _ => ScriptKind.None,
+        };
+    }
+
+    private void RegisterImportMap(string json, Uri baseUrl)
+    {
+        foreach (string warning in _context.Modules.RegisterImportMap(json, baseUrl))
+        {
+            _context.Console.Warn(warning);
+        }
+    }
+
+    // ---- classic scripts ----
+
+    private void PrepareFetchedClassic(Entry st)
+    {
+        if (st.ParserInserted && st.HasDefer && !st.HasAsync)
+        {
+            st.List = ListKind.Deferred;
+            _deferred.Add(st);
+        }
+        else if (st.ParserInserted && !st.HasAsync)
+        {
+            st.List = ListKind.ParsingBlocking;
+            _parsingBlocking = st;
+        }
+        else if (!st.HasAsync && !st.ForceAsync)
+        {
+            st.List = ListKind.InOrder;
+            _inOrder.Add(st);
+        }
+        else
+        {
+            st.List = ListKind.Asap;
+        }
+        var request = new ResourceRequest(st.Url!, ResourceKind.Script)
+        {
+            Referrer = _context.Modules.DocumentUrl,
+            Integrity = st.Integrity,
+            Mode = st.CrossOrigin.Length == 0 ? "no-cors" : "cors",
+            Credentials = st.CrossOrigin == "use-credentials" ? "include" : "same-origin",
+        };
+        Task<FetchedText> fetch = ScriptFetcher.FetchTextAsync(_context.Realm.Host.Resolver, request, CancellationToken.None).AsTask();
+        _ = fetch.ContinueWith(
+            (task, _) => _loop.QueueTask(TaskSource.Networking, () => OnClassicFetched(st, task)),
+            null,
+            CancellationToken.None,
+            TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
+    }
+
+    private void OnClassicFetched(Entry st, Task<FetchedText> task)
+    {
+        st.Ready = true;
+        if (task.IsCompletedSuccessfully)
+        {
+            st.Text = task.Result.Text;
+        }
+        else
+        {
+            st.Failed = true;
+        }
+        switch (st.List)
+        {
+            case ListKind.Asap:
+                ExecuteFetchedClassic(st);
+                break;
+            case ListKind.InOrder:
+                Advance(_inOrder, gate: true);
+                break;
+            case ListKind.Deferred:
+                Advance(_deferred, _parsingFinished);
+                break;
+            case ListKind.ParsingBlocking:
+                ParsingBlockingScriptReady?.Invoke(st.Node);
+                break;
+            default:
+                break;
+        }
+    }
+
+    /// <summary>Runs the parser-blocking script once it is ready (HTML "execute the pending parsing-blocking script"). Does nothing when none is ready.</summary>
+    public void ExecutePendingParsingBlockingScript()
+    {
+        Entry? st = _parsingBlocking;
+        if (st is null || !st.Ready)
+        {
+            return;
+        }
+        _parsingBlocking = null;
+        ExecuteFetchedClassic(st);
+    }
+
+    private void ExecuteFetchedClassic(Entry st)
+    {
+        if (st.Failed || st.Text is null)
+        {
+            QueueEvent(st, "error");
+            return;
+        }
+        ExecuteClassic(st, st.Text, st.Url!.AbsoluteUri);
+        QueueEvent(st, "load");
+    }
+
+    // HTML "execute the script element" for a classic script: currentScript, the nesting level, "run a classic script".
+    private void ExecuteClassic(Entry st, string text, string name)
+    {
+        MutableNode previous = CurrentScript;
+        CurrentScript = st.Node.GetRootNode().IsShadowRoot ? default : st.Node;
+        ScriptNestingLevel++;
+        try
+        {
+            _context.RunClassicScript(text, name);
+        }
+        finally
+        {
+            ScriptNestingLevel--;
+            CurrentScript = previous;
+        }
+    }
+
+    // ---- module scripts ----
+
+    private void PrepareModule(Entry st, string source, Uri baseUrl)
+    {
+        if (st.HasSrc)
+        {
+            st.ModuleId = st.Url!.AbsoluteUri;
+            _context.Modules.SetEntryOptions(st.Url, new ModuleFetchOptions { Integrity = st.Integrity, CrossOrigin = st.CrossOrigin });
+        }
+        else
+        {
+            st.ModuleId = _context.Modules.RegisterInlineModule(source, baseUrl);
+        }
+        if (st.ParserInserted && !st.HasAsync)
+        {
+            st.List = ListKind.Deferred;
+            _deferred.Add(st);
+            Advance(_deferred, _parsingFinished);
+        }
+        else if (!st.HasAsync && !st.ForceAsync)
+        {
+            st.List = ListKind.InOrder;
+            _inOrder.Add(st);
+            Advance(_inOrder, gate: true);
+        }
+        else
+        {
+            st.List = ListKind.Asap;
+            StartModule(st);
+        }
+    }
+
+    private void StartModule(Entry st)
+    {
+        st.ModuleStarted = true;
+        int failuresBefore = _context.Modules.FetchFailureCount;
+        MutableNode previous = CurrentScript;
+        CurrentScript = default;
+        ScriptNestingLevel++;
+        try
+        {
+            JsValue promise = _context.StartModule(st.ModuleId!);
+            JsPromise? tracked = _context.Realm.Js.AsPromise(promise);
+            tracked?.OnSettled((state, value) =>
+            {
+                st.ModuleSettled = true;
+                if (state == JsPromiseState.Rejected)
+                {
+                    // A graph that failed to fetch is an error event; a module that threw is a reported exception (HTML "run a module script").
+                    if (_context.Modules.FetchFailureCount > failuresBefore)
+                    {
+                        QueueEvent(st, "error");
+                    }
+                    else
+                    {
+                        _loop.ReportException(ErrorReport.FromException(new JsException(value)));
+                    }
+                }
+                else if (st.HasSrc)
+                {
+                    QueueEvent(st, "load");
+                }
+                AdvanceAll();
+            });
+        }
+        catch (Exception e) when (e is JsException or JsLimitException)
+        {
+            st.ModuleSettled = true;
+            _loop.ReportException(ErrorReport.FromException(e));
+        }
+        finally
+        {
+            ScriptNestingLevel--;
+            CurrentScript = previous;
+        }
+    }
+
+    // ---- ordering ----
+
+    private void AdvanceAll()
+    {
+        Advance(_inOrder, gate: true);
+        Advance(_deferred, _parsingFinished);
+    }
+
+    private bool _advancing;
+
+    private void Advance(List<Entry> list, bool gate)
+    {
+        if (!gate || _advancing)
+        {
+            return;
+        }
+        _advancing = true;
+        try
+        {
+            while (list.Count > 0)
+            {
+                Entry e = list[0];
+                if (e.Kind == ScriptKind.Classic)
+                {
+                    if (!e.Ready)
+                    {
+                        return;
+                    }
+                    list.RemoveAt(0);
+                    ExecuteFetchedClassic(e);
+                    continue;
+                }
+                if (!e.ModuleStarted)
+                {
+                    StartModule(e);
+                }
+                if (!e.ModuleSettled && !_context.Modules.IsQuiescent)
+                {
+                    return;
+                }
+                list.RemoveAt(0);
+            }
+        }
+        finally
+        {
+            _advancing = false;
+        }
+    }
+
+    /// <summary>
+    /// The parser has finished (HTML "the end", step "execute the list of scripts that will execute when the document has finished
+    /// parsing"): deferred scripts and module scripts run now, in order.
+    /// </summary>
+    public void DocumentFinishedParsing()
+    {
+        _parsingFinished = true;
+        Advance(_deferred, gate: true);
+    }
+
+    // HTML "queue an element task on the networking task source to fire an event": non-bubbling, not cancelable.
+    private void QueueEvent(Entry st, string type) =>
+        _loop.QueueTask(TaskSource.Networking, () =>
+        {
+            if (!st.Node.IsStale)
+            {
+                EventDispatcher.Dispatch(new EventTargetRef(st.Node), new DomEvent(type), _context.Document?.EventHooks);
+            }
+        });
+}
