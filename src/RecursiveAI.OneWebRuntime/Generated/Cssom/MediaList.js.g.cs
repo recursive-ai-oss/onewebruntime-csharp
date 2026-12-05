@@ -30,7 +30,7 @@ internal static class MediaListJs
         Binder.Operation(realm, iface, "appendMedium", 1, (self, args) => Op_appendMedium(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "deleteMedium", 1, (self, args) => Op_deleteMedium(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "toString", 0, (self, args) => Out.Str(((MediaList)self.Target).ToString()));
-        Setlike.DefineArrayIterator(realm, iface);
+        ScriptValues.ArrayIterator(realm, iface.Prototype);
         return iface;
     }
 

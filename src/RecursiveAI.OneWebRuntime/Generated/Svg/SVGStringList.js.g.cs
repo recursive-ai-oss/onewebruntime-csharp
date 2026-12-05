@@ -33,7 +33,7 @@ internal static class SVGStringListJs
         Binder.Operation(realm, iface, "replaceItem", 2, (self, args) => Op_replaceItem(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "removeItem", 1, (self, args) => Op_removeItem(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "appendItem", 1, (self, args) => Op_appendItem(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        Setlike.DefineArrayIterator(realm, iface);
+        ScriptValues.ArrayIterator(realm, iface.Prototype);
         return iface;
     }
 

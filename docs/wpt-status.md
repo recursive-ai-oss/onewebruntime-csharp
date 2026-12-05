@@ -83,3 +83,27 @@ nearly all of the failures. Host-including ancestors of a template's content are
 The nested shadow tree trace (`testdata/oracle/shadow-nested`) matches Chrome for Testing 156 step for step (event order and paths,
 composedPath, slot assignment, slotchange, focus delegation, activation, manual assignment) with one difference: Chrome marks the
 `slotchange` event it fires as trusted and the mutable layer's is not.
+
+## Structured clone, CSSOM style accessors and WebIDL bindings
+
+Same revision. "Before" is the tree before structured clone through the engine, the style accessors and collection iteration (same package pins);
+"now" is the current tree. Columns: files, harness OK, fully passing, subtests, passed, failed, other (timeouts and harness errors).
+
+| Directory | before | now |
+|---|---|---|
+| css/cssom | 266 / 244 / 71 / 3858 / 554 / 3267 / 37 | 266 / 245 / 127 / 3858 / 2458 / 1363 / 37 |
+| html/infrastructure/safe-passing-of-structured-data | 28 / 15 / 0 / 80 / 8 / 60 / 12 | 28 / 15 / 0 / 80 / 15 / 53 / 12 |
+| webidl | 46 / 37 / 18 / 308 / 209 / 81 / 18 | 46 / 38 / 19 / 325 / 222 / 85 / 18 |
+
+Floors for these three areas are the "now" numbers (files fully passing, subtests passed).
+
+Why the rest fails:
+
+- **css/cssom.** Most of the ~1360 failures are `getComputedStyle` of positioned elements: `top`/`bottom` resolve to `%`, `calc()` or `auto` instead of
+  used pixel values (the resolved-value rules for positioned boxes belong to layout), about 750 subtests. Others: `@import` layer/media tests time out,
+  `CSSFontFeatureValuesRule` and `CSSCounterStyleRule` have no behaviour, `CSS.supports` edge cases.
+- **safe-passing-of-structured-data.** `Worker` and `SharedWorker` constructors are not implemented (18 and the nested-worker files),
+  `WebAssembly` is not defined, `createImageBitmap` and `ImageData` structured clone are missing, `history.pushState` does not reject
+  `SharedArrayBuffer` payloads. The `messagechannel` and blob-data files stop at harness errors for the same reasons.
+- **webidl.** Tests that need a child browsing context (`HTMLIFrameElement.contentWindow`, about 43), `Animation` constructor, and
+  `SharedArrayBuffer` constructors; `Error.stack` is not a string on some host errors.

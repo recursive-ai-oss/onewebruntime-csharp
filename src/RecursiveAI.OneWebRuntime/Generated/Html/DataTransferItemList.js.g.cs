@@ -28,6 +28,7 @@ internal static class DataTransferItemListJs
         Binder.Operation(realm, iface, "add", 1, (self, args) => Op_add(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "remove", 1, (self, args) => Op_remove(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "clear", 0, (self, args) => Op_clear(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        ScriptValues.ArrayIterator(realm, iface.Prototype);
         return iface;
     }
 

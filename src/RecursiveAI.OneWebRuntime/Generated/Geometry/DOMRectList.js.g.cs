@@ -26,7 +26,7 @@ internal static class DOMRectListJs
         created = iface;
         Binder.Attribute(realm, iface, "length", self => Out.Number(((DOMRectList)self.Target).Length), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "item", 1, (self, args) => Op_item(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        Setlike.DefineArrayIterator(realm, iface);
+        ScriptValues.ArrayIterator(realm, iface.Prototype);
         return iface;
     }
 

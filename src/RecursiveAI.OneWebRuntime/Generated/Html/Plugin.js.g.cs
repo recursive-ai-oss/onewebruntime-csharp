@@ -30,7 +30,7 @@ internal static class PluginJs
         Binder.Attribute(realm, iface, "length", self => Out.Number(((Plugin)self.Target).Length), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "item", 1, (self, args) => Op_item(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "namedItem", 1, (self, args) => Op_namedItem(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        Setlike.DefineArrayIterator(realm, iface);
+        ScriptValues.ArrayIterator(realm, iface.Prototype);
         return iface;
     }
 

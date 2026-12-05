@@ -28,7 +28,7 @@ internal static class PluginArrayJs
         Binder.Operation(realm, iface, "refresh", 0, (self, args) => Op_refresh(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "item", 1, (self, args) => Op_item(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "namedItem", 1, (self, args) => Op_namedItem(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        Setlike.DefineArrayIterator(realm, iface);
+        ScriptValues.ArrayIterator(realm, iface.Prototype);
         return iface;
     }
 

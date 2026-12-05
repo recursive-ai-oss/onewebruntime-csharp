@@ -26,6 +26,7 @@ internal static class TextTrackCueListJs
         created = iface;
         Binder.Attribute(realm, iface, "length", self => Out.Number(((TextTrackCueList)self.Target).Length), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getCueById", 1, (self, args) => Op_getCueById(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        ScriptValues.ArrayIterator(realm, iface.Prototype);
         return iface;
     }
 

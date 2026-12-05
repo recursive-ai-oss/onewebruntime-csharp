@@ -93,7 +93,6 @@ Text.convertPointFromNode: type CSSPseudoElement is outside the generated groups
 Text.convertQuadFromNode: type CSSPseudoElement is outside the generated groups
 Text.convertRectFromNode: type CSSPseudoElement is outside the generated groups
 UIEventInit.sourceCapabilities: type InputDeviceCapabilities is outside the generated groups
-URL.createObjectURL: type MediaSource is outside the generated groups
 Window.createImageBitmap: type VideoFrame is outside the generated groups
 Window.createImageBitmap: type VideoFrame is outside the generated groups
 WorkerGlobalScope.createImageBitmap: type VideoFrame is outside the generated groups

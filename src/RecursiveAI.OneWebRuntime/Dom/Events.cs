@@ -57,6 +57,11 @@ public partial class EventTarget
 
     internal virtual void SetHandlerCore(string type, EventCallback? handler) => HostTarget.SetEventHandler(type, handler);
 
+    /// <summary>Called after script sets an event handler IDL attribute (<c>onmessage</c>) to a function; the steps some interfaces attach to that (HTML §9.5.2: <c>onmessage</c> starts a port).</summary>
+    internal virtual void HandlerAttributeSet(string type)
+    {
+    }
+
     private partial void Construct() => _ = HostTarget;
 
     /// <summary>Implements <c>addEventListener(type, callback, options)</c>. A null callback adds nothing; the callback object is the listener's identity.</summary>

@@ -21,7 +21,7 @@ internal static class DOMExceptionJs
         var iface = js.DefineInterface(new JsInterfaceDefinition("DOMException", Brand)
         {
             Parent = parent,
-            Constructor = (args, newTarget) => Construct(realm, created!, args, newTarget),
+            Constructor = (args, newTarget) => Binder.Construct(realm, created!, args, newTarget, ConstructCore),
             ConstructorLength = 0,
             PrototypeParent = realm.Js.Get(realm.Js.Global, "Error").AsObject is { } errorCtor ? realm.Js.Get(errorCtor, "prototype").AsObject : null,
         });
@@ -57,7 +57,7 @@ internal static class DOMExceptionJs
         return iface;
     }
 
-    private static JsValue Construct(WebRealm realm, JsInterface iface, System.ReadOnlySpan<JsValue> args, JsObject newTarget)
+    private static JsValue ConstructCore(WebRealm realm, JsInterface iface, System.ReadOnlySpan<JsValue> args, JsObject newTarget)
     {
         // Web IDL 3.7.1: the object is created from the arguments, with the prototype of new.target.
         int n = args.Length;

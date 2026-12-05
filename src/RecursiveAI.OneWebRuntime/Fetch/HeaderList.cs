@@ -12,6 +12,9 @@ internal sealed class HeaderList
 {
     private readonly List<KeyValuePair<string, string>> _items = [];
 
+    /// <summary>Changes with every mutation; an iteration over the sorted view compares it to notice that the list changed under it.</summary>
+    internal int Version { get; private set; }
+
     /// <summary>The number of pairs.</summary>
     internal int Count => _items.Count;
 
@@ -59,12 +62,14 @@ internal sealed class HeaderList
             }
         }
 
+        Version++;
         _items.Add(new KeyValuePair<string, string>(name, value));
     }
 
     /// <summary>Fetch "set": replaces the first pair with the name and removes the others, or appends.</summary>
     internal void Set(string name, string value)
     {
+        Version++;
         for (int i = 0; i < _items.Count; i++)
         {
             if (string.Equals(_items[i].Key, name, StringComparison.OrdinalIgnoreCase))
@@ -82,14 +87,23 @@ internal sealed class HeaderList
             }
         }
 
+        Version++;
         _items.Add(new KeyValuePair<string, string>(name, value));
     }
 
     /// <summary>Fetch "delete": removes every pair with the name.</summary>
-    internal void Delete(string name) => _items.RemoveAll(p => string.Equals(p.Key, name, StringComparison.OrdinalIgnoreCase));
+    internal void Delete(string name)
+    {
+        Version++;
+        _items.RemoveAll(p => string.Equals(p.Key, name, StringComparison.OrdinalIgnoreCase));
+    }
 
     /// <summary>Removes every pair.</summary>
-    internal void Clear() => _items.Clear();
+    internal void Clear()
+    {
+        Version++;
+        _items.Clear();
+    }
 
     /// <summary>A copy of the list.</summary>
     internal HeaderList Clone()
