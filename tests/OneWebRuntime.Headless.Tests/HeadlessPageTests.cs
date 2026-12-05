@@ -121,6 +121,24 @@ public sealed class HeadlessPageTests
     }
 
     [Fact]
+    public void A_range_created_and_given_a_value_after_the_first_frame_steps_from_that_value_on_click()
+    {
+        // A component builds its input, sets .value while it is not yet in the tree, then inserts it (as Lit does).
+        const string html = "<div id=h style='position:absolute;left:10px;top:60px;width:220px;height:30px'></div><script>" +
+            "document.addEventListener('input', e => console.log('input:' + Math.round(e.composedPath()[0].value)));" +
+            "requestAnimationFrame(() => requestAnimationFrame(() => { const root = document.getElementById('h').attachShadow({mode: 'open'});" +
+            "const r = document.createElement('input'); r.type = 'range'; r.style.cssText = 'width:200px;margin:0'; r.min = '0'; r.max = '100'; r.step = '1'; r.value = '30'; root.append(r); }));</script>";
+        using HeadlessPage page = Pages.Open(html);
+        for (int i = 0; i < 4; i++)
+        {
+            page.AdvanceTime(16);
+            page.RenderingUpdate();
+        }
+        page.Interact(i => i.ClickAt(110, 68));
+        Assert.Equal("input:50", Log(page));
+    }
+
+    [Fact]
     public void Unforgeable_members_of_a_base_interface_are_own_properties_of_derived_instances()
     {
         using HeadlessPage page = Pages.Open("<script>const m = new MouseEvent('y'); console.log([m.isTrusted, Object.getOwnPropertyNames(m).join('|')].join(' ; '))</script>");
