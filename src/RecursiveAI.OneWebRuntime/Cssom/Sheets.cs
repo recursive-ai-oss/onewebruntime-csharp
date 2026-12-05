@@ -309,11 +309,46 @@ public partial class CSSStyleSheet
         if (_published is null || _publishedVersion != Version)
         {
             string media = MediaCore.MediaText;
-            _published = ConstructedStyleSheet.Create(Serialize(), media.Length == 0 ? null : media, DisabledCore);
+            string? mediaText = media.Length == 0 ? null : media;
+            // A wrapper of a stand-in keeps the stand-in's key, so the sheet that arrives later replaces it even after script changed it.
+            _published = _standIn is null
+                ? ConstructedStyleSheet.Create(Serialize(), mediaText, DisabledCore)
+                : _standIn.ReplaceSync(Serialize()).WithMedia(mediaText).WithDisabled(DisabledCore);
             _publishedVersion = Version;
+            s_wrappers.AddOrUpdate(_published, this);
         }
 
         return _published;
+    }
+
+    // The style sheet object behind each constructed sheet the cascade holds: the list a script reads from adoptedStyleSheets is made from
+    // the cascade's list, which a declarative shadow root may have filled, so each constructed sheet must lead back to its object.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ConstructedStyleSheet, CSSStyleSheet> s_wrappers = new();
+
+    private ConstructedStyleSheet? _standIn;
+
+    /// <summary>The style sheet object for a constructed sheet found in an adopted list: the one that made it, or a new object over a sheet adopted declaratively.</summary>
+    internal static CSSStyleSheet WrapConstructed(StyleHost host, ConstructedStyleSheet constructed)
+    {
+        if (s_wrappers.TryGetValue(constructed, out CSSStyleSheet? known))
+        {
+            return known;
+        }
+
+        CSSStyleSheet sheet = NewSheet(constructed.Media ?? string.Empty, constructed: true);
+        sheet.ConstructorHost = host;
+        sheet.Host = host;
+        sheet.DisabledCore = constructed.Disabled;
+        if (constructed.Text.Length > 0)
+        {
+            sheet.ReplaceSync(constructed.Text);
+        }
+
+        sheet._standIn = constructed.PendingKey is null ? null : constructed;
+        sheet._published = constructed;
+        sheet._publishedVersion = sheet.Version;
+        s_wrappers.AddOrUpdate(constructed, sheet);
+        return sheet;
     }
 }
 
