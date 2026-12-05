@@ -9,7 +9,5 @@ artifacts/
 TestResults/
 BenchmarkDotNet.Artifacts/
 node_modules/
-# The proxy generator's sample consumes a small npm tree committed as fixtures.
-!/tests/OneWebRuntime.Generators.Sample/npm/node_modules/
 .cache/
 *.log

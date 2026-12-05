@@ -11,6 +11,7 @@ internal static class Diagnostics
     public static readonly DiagnosticDescriptor ModuleUnresolved = new DiagnosticDescriptor("OWR002", "Module not resolved", "{0}", Category, DiagnosticSeverity.Info, true);
     public static readonly DiagnosticDescriptor MappedToJsValue = new DiagnosticDescriptor("OWR003", "Type mapped to JsValue", "{0}", Category, DiagnosticSeverity.Info, true);
     public static readonly DiagnosticDescriptor Skipped = new DiagnosticDescriptor("OWR004", "Declaration skipped", "{0}", Category, DiagnosticSeverity.Info, true);
+    public static readonly DiagnosticDescriptor NameCollision = new DiagnosticDescriptor("OWR005", "Name collision resolved", "{0}", Category, DiagnosticSeverity.Warning, true);
     public static readonly DiagnosticDescriptor ManifestUnreadable = new DiagnosticDescriptor("OWR006", "Custom elements manifest unreadable", "{0}", Category, DiagnosticSeverity.Warning, true);
     public static readonly DiagnosticDescriptor EntryMissing = new DiagnosticDescriptor("OWR007", "Entry point has no declarations", "{0}", Category, DiagnosticSeverity.Warning, true);
     public static readonly DiagnosticDescriptor ElementFromManifest = new DiagnosticDescriptor("OWR008", "Element built from the manifest alone", "{0}", Category, DiagnosticSeverity.Info, true);
@@ -25,6 +26,7 @@ internal static class Diagnostics
             case "OWR002": return ModuleUnresolved;
             case "OWR003": return MappedToJsValue;
             case "OWR004": return Skipped;
+            case "OWR005": return NameCollision;
             case "OWR006": return ManifestUnreadable;
             case "OWR007": return EntryMissing;
             case "OWR008": return ElementFromManifest;

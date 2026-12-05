@@ -23,3 +23,9 @@ namespace RecursiveAI.OneWebRuntime.Html
         public event EventHandler<Dom.Event>? Invalid;
     }
 }
+
+namespace RecursiveAI.OneWebRuntime.Dom
+{
+    public class Event { }
+    public class CustomEvent : Event { }
+}

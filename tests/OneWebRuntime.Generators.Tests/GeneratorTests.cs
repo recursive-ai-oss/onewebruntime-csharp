@@ -43,19 +43,35 @@ public sealed class GeneratorTests
         public override AnalyzerConfigOptions GetOptions(AdditionalText textFile) => new Options(_perFile.TryGetValue(textFile.Path, out var d) ? d : new Dictionary<string, string>());
     }
 
-    private static (List<AdditionalText> Texts, Provider Options) Inputs(string dts = "export declare class A { n: number; go(): void; }", string? extra = null)
+    private const string Dir = "/w/obj/owr-npm/types/p@1.0.0/";
+
+    private static string IndexJson(string extra = "") =>
+        "{\"packages\":[{\"name\":\"p\",\"version\":\"1.0.0\",\"root\":true,\"directory\":\"types/p@1.0.0\",\"types\":\"index.d.ts\"" + extra + "}]}";
+
+    // The build step's layout: packages.json, then every package under types/<name>@<version>/, tagged the way the generator's build file tags the items.
+    private static (List<AdditionalText> Texts, Provider Options) Inputs(string dts = "export declare class A { n: number; go(): void; }", string? extra = null, string? options = "p\tApp.P\t\t")
     {
         var texts = new List<AdditionalText>
         {
-            new Text("/w/node_modules/p/package.json", "{\"name\":\"p\",\"types\":\"index.d.ts\"}"),
-            new Text("/w/node_modules/p/index.d.ts", dts),
+            new Text("/w/obj/owr-npm/packages.json", IndexJson()),
+            new Text(Dir + "package.json", "{\"name\":\"p\",\"types\":\"index.d.ts\"}"),
+            new Text(Dir + "index.d.ts", dts),
             new Text("/w/readme.txt", "not an input"),
         };
-        if (extra != null) texts.Add(new Text("/w/node_modules/p/extra.d.ts", extra));
         var o = new Provider();
-        o.Set("/w/node_modules/p/package.json", "OwrKind", "Package", "OwrPackage", "p", "OwrNamespace", "App.P");
-        o.Set("/w/node_modules/p/index.d.ts", "OwrKind", "Declaration");
-        if (extra != null) o.Set("/w/node_modules/p/extra.d.ts", "OwrKind", "Declaration");
+        o.Set("/w/obj/owr-npm/packages.json", "OwrKind", "Index");
+        o.Set(Dir + "package.json", "OwrKind", "PackageJson");
+        o.Set(Dir + "index.d.ts", "OwrKind", "Declaration");
+        if (extra != null)
+        {
+            texts.Add(new Text(Dir + "extra.d.ts", extra));
+            o.Set(Dir + "extra.d.ts", "OwrKind", "Declaration");
+        }
+        if (options != null)
+        {
+            texts.Add(new Text("/w/obj/owr-npm/proxy-options.tsv", options));
+            o.Set("/w/obj/owr-npm/proxy-options.tsv", "OwrKind", "Options");
+        }
         return (texts, o);
     }
 
@@ -82,10 +98,7 @@ public sealed class GeneratorTests
     [Fact]
     public void The_namespace_defaults_to_the_root_namespace_plus_the_facade_name()
     {
-        var (texts, _) = Inputs();
-        var o = new Provider();
-        o.Set("/w/node_modules/p/package.json", "OwrKind", "Package", "OwrPackage", "p");
-        o.Set("/w/node_modules/p/index.d.ts", "OwrKind", "Declaration");
+        var (texts, o) = Inputs(options: null);
         var driver = NewDriver().AddAdditionalTexts(texts.ToImmutableArray()).WithUpdatedAnalyzerConfigOptions(o).RunGenerators(Compilation());
         Assert.Contains("namespace App.P;", driver.GetRunResult().GeneratedTrees.Single().ToString());
     }
@@ -95,7 +108,7 @@ public sealed class GeneratorTests
     {
         var (texts, options) = Inputs(extra: "export declare const q: ;");
         // extra.d.ts is only reached through an import.
-        texts[1] = new Text("/w/node_modules/p/index.d.ts", "export * from './extra'; export declare class A { n: number }");
+        texts[2] = new Text(Dir + "index.d.ts", "export * from './extra'; export declare class A { n: number }");
         var driver = NewDriver().AddAdditionalTexts(texts.ToImmutableArray()).WithUpdatedAnalyzerConfigOptions(options).RunGenerators(Compilation());
         var run = driver.GetRunResult().Results.Single();
         var warning = Assert.Single(run.Diagnostics, d => d.Id == "OWR001");
@@ -105,24 +118,43 @@ public sealed class GeneratorTests
     }
 
     [Fact]
-    public void A_package_json_without_a_name_is_reported()
+    public void Declarations_without_a_package_index_and_an_index_that_is_not_json_are_reported()
     {
-        var texts = new List<AdditionalText> { new Text("/w/node_modules/p/package.json", "{}") };
-        var o = new Provider();
-        o.Set("/w/node_modules/p/package.json", "OwrKind", "Package");
-        var driver = NewDriver().AddAdditionalTexts(texts.ToImmutableArray()).WithUpdatedAnalyzerConfigOptions(o).RunGenerators(Compilation());
+        var (texts, options) = Inputs();
+        texts.RemoveAt(0);
+        var driver = NewDriver().AddAdditionalTexts(texts.ToImmutableArray()).WithUpdatedAnalyzerConfigOptions(options).RunGenerators(Compilation());
         var run = driver.GetRunResult().Results.Single();
-        Assert.Contains(run.Diagnostics, d => d.Id == "OWR009");
+        Assert.Contains(run.Diagnostics, d => d.Id == "OWR009" && d.GetMessage().Contains("packages.json"));
         Assert.Empty(run.GeneratedSources);
+
+        var (texts2, options2) = Inputs();
+        texts2[0] = new Text("/w/obj/owr-npm/packages.json", "{ nope");
+        run = NewDriver().AddAdditionalTexts(texts2.ToImmutableArray()).WithUpdatedAnalyzerConfigOptions(options2).RunGenerators(Compilation()).GetRunResult().Results.Single();
+        Assert.Contains(run.Diagnostics, d => d.Id == "OWR009" && d.GetMessage().Contains("not a valid package index"));
+        Assert.Empty(run.GeneratedSources);
+    }
+
+    [Fact]
+    public void Only_root_packages_get_proxies_and_dependencies_are_found_by_module_resolution()
+    {
+        var (texts, options) = Inputs("import { B } from 'dep'; export declare class A { b: B }");
+        texts[0] = new Text("/w/obj/owr-npm/packages.json", "{\"packages\":[{\"name\":\"p\",\"version\":\"1.0.0\",\"root\":true,\"directory\":\"types/p@1.0.0\"},{\"name\":\"dep\",\"version\":\"2.0.0\",\"root\":false,\"directory\":\"types/dep@2.0.0\"}]}");
+        texts.Add(new Text("/w/obj/owr-npm/types/dep@2.0.0/index.d.ts", "export declare class B { x: number }"));
+        texts.Add(new Text("/w/obj/owr-npm/types/dep@2.0.0/package.json", "{\"name\":\"dep\",\"types\":\"index.d.ts\"}"));
+        options.Set("/w/obj/owr-npm/types/dep@2.0.0/index.d.ts", "OwrKind", "Declaration");
+        options.Set("/w/obj/owr-npm/types/dep@2.0.0/package.json", "OwrKind", "PackageJson");
+        var run = NewDriver().AddAdditionalTexts(texts.ToImmutableArray()).WithUpdatedAnalyzerConfigOptions(options).RunGenerators(Compilation()).GetRunResult().Results.Single();
+        string text = Assert.Single(run.GeneratedSources).SourceText.ToString();
+        Assert.Contains("class B", text);
     }
 
     [Fact]
     public void An_unreadable_manifest_is_a_warning_and_a_missing_entry_is_a_warning()
     {
         var (texts, options) = Inputs();
-        texts.Add(new Text("/w/node_modules/p/custom-elements.json", "{ nope"));
-        options.Set("/w/node_modules/p/custom-elements.json", "OwrKind", "Manifest", "OwrPackage", "p");
-        options.Set("/w/node_modules/p/package.json", "OwrKind", "Package", "OwrPackage", "p", "OwrEntries", "p;p/missing");
+        texts.Add(new Text(Dir + "custom-elements.json", "{ nope"));
+        options.Set(Dir + "custom-elements.json", "OwrKind", "Manifest");
+        texts[4] = new Text("/w/obj/owr-npm/proxy-options.tsv", "p\tApp.P\t\tp,p/missing");
         var driver = NewDriver().AddAdditionalTexts(texts.ToImmutableArray()).WithUpdatedAnalyzerConfigOptions(options).RunGenerators(Compilation());
         var run = driver.GetRunResult().Results.Single();
         Assert.Contains(run.Diagnostics, d => d.Id == "OWR006" && d.Severity == DiagnosticSeverity.Warning);
@@ -138,13 +170,13 @@ public sealed class GeneratorTests
         driver = driver.RunGenerators(compilation);
         // Replace every text with a fresh instance of the same content: the checksums match, so nothing reruns.
         var same = Inputs().Texts;
-        driver = driver.ReplaceAdditionalText(texts[0], same[0]).ReplaceAdditionalText(texts[1], same[1]).ReplaceAdditionalText(texts[2], same[2]);
+        for (int i = 0; i < texts.Count; i++) driver = driver.ReplaceAdditionalText(texts[i], same[i]);
         driver = driver.RunGenerators(compilation);
         var step = driver.GetRunResult().Results.Single().TrackedSteps[ProxyGenerator.TrackingName].Single();
         Assert.All(step.Outputs, o => Assert.True(o.Reason == IncrementalStepRunReason.Cached || o.Reason == IncrementalStepRunReason.Unchanged, o.Reason.ToString()));
 
         var changed = Inputs("export declare class A { n: number; extra: string }").Texts;
-        driver = driver.ReplaceAdditionalText(same[1], changed[1]).RunGenerators(compilation);
+        driver = driver.ReplaceAdditionalText(same[2], changed[2]).RunGenerators(compilation);
         step = driver.GetRunResult().Results.Single().TrackedSteps[ProxyGenerator.TrackingName].Single();
         Assert.All(step.Outputs, o => Assert.Equal(IncrementalStepRunReason.Modified, o.Reason));
         Assert.Contains("Extra", driver.GetRunResult().GeneratedTrees.Single().ToString());

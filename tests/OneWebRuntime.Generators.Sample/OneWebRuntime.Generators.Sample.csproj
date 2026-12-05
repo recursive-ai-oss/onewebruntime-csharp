@@ -1,27 +1,28 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Consumes the proxy generator the way an application does: declaration files and manifests arrive as
-       AdditionalFiles tagged with OwrKind. The runtime types the generated code calls are stand-ins here. -->
+  <!-- Consumes the proxy generator the way an application does, with the build step's outputs written by hand: the same items and the
+       same layout (owr-npm/packages.json and owr-npm/types/<name>@<version>/...) the npm build step produces, over small fixtures: a real
+       excerpt of Shoelace's sl-button, a Lit-style stand-in and a counter element of our own. -->
   <PropertyGroup>
     <RootNamespace>RecursiveAI.OneWebRuntime.Generators.Sample</RootNamespace>
     <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
     <NoWarn>$(NoWarn);CA1822;CA1716;CA1720;CA1000;CA1040;CA1062;CA1707</NoWarn>
+    <OwrNpmOutputDirectory>$(MSBuildProjectDirectory)/npm/owr-npm/</OwrNpmOutputDirectory>
+    <OwrProxyInputsDependsOn>OwrSampleItems</OwrProxyInputsDependsOn>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="RecursiveAI.OneEcma" />
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime/RecursiveAI.OneWebRuntime.csproj" />
     <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.Generators/RecursiveAI.OneWebRuntime.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <!-- A package reference would bring these two files; here they come from the source tree. -->
+    <JsPackage Include="@shoelace-style/shoelace" Version="2.20.1" ProxyNamespace="Sample.Shoelace" />
+    <JsPackage Include="owr-sample-counter" Version="1.0.0" ProxyNamespace="Sample.Counter" />
   </ItemGroup>
-  <ItemGroup>
-    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="OwrKind" />
-    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="OwrPackage" />
-    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="OwrNamespace" />
-    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="OwrEntries" />
-    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="OwrFacade" />
-  </ItemGroup>
-  <ItemGroup>
-    <AdditionalFiles Include="npm/node_modules/**/*.d.ts;npm/node_modules/**/package.json" OwrKind="Declaration" />
-    <AdditionalFiles Update="npm/node_modules/@shoelace-style/shoelace/package.json" OwrKind="Package" OwrPackage="@shoelace-style/shoelace" OwrNamespace="Sample.Shoelace" />
-    <AdditionalFiles Update="npm/node_modules/owr-sample-counter/package.json" OwrKind="Package" OwrPackage="owr-sample-counter" OwrNamespace="Sample.Counter" />
-    <AdditionalFiles Include="npm/node_modules/@shoelace-style/shoelace/dist/custom-elements.json" OwrKind="Manifest" OwrPackage="@shoelace-style/shoelace" />
-    <AdditionalFiles Include="npm/node_modules/owr-sample-counter/custom-elements.json" OwrKind="Manifest" OwrPackage="owr-sample-counter" />
-  </ItemGroup>
+  <Import Project="../../src/RecursiveAI.OneWebRuntime.Generators/build/RecursiveAI.OneWebRuntime.Generators.props" />
+  <Import Project="../../src/RecursiveAI.OneWebRuntime.Generators/build/RecursiveAI.OneWebRuntime.Generators.targets" />
+  <Target Name="OwrSampleItems">
+    <ItemGroup>
+      <JsPackageDeclaration Include="$(OwrNpmOutputDirectory)types/**/*.d.ts" />
+      <JsPackageManifest Include="$(OwrNpmOutputDirectory)types/**/custom-elements.json" />
+      <JsPackageIndex Include="$(OwrNpmOutputDirectory)packages.json" />
+    </ItemGroup>
+  </Target>
 </Project>

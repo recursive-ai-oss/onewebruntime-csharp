@@ -9,13 +9,13 @@ using RecursiveAI.OneWebRuntime.Generators.Mapping;
 
 namespace RecursiveAI.OneWebRuntime.Generators.Tests;
 
-/// <summary>Compiles generated proxies against the stand-in runtime with warnings as errors, supplying stubs for platform types the generated code names.</summary>
+/// <summary>Compiles generated proxies against the proxy runtime with warnings as errors, supplying stubs for platform types the generated code names.</summary>
 internal static class Compilation
 {
     private static readonly Lazy<List<MetadataReference>> s_references = new Lazy<List<MetadataReference>>(() =>
     {
         string tpa = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
-        var list = tpa.Split(Path.PathSeparator).Where(p => Path.GetFileName(p).StartsWith("System.", StringComparison.Ordinal) || Path.GetFileName(p) == "mscorlib.dll" || Path.GetFileName(p) == "netstandard.dll" || Path.GetFileName(p) == "RecursiveAI.OneEcma.dll")
+        var list = tpa.Split(Path.PathSeparator).Where(p => Path.GetFileName(p).StartsWith("System.", StringComparison.Ordinal) || Path.GetFileName(p) == "mscorlib.dll" || Path.GetFileName(p) == "netstandard.dll" || Path.GetFileName(p) is "RecursiveAI.OneEcma.dll" or "RecursiveAI.OneHtml.dll" or "RecursiveAI.OneWebRuntime.dll")
             .Select(p => (MetadataReference)MetadataReference.CreateFromFile(p)).ToList();
         return list;
     });
@@ -28,7 +28,7 @@ internal static class Compilation
     public static List<Diagnostic> Compile(IEnumerable<string> sources, out string stubs)
     {
         var texts = sources.ToList();
-        // The stand-in runtime is the sample project's ProxyRuntime.cs; its Dom types are the only platform types it defines.
+        // The proxy runtime is the real one from the OneWebRuntime assembly; the two Dom event types are declared below because the web API surface is generated elsewhere.
         var existing = new HashSet<string>(StringComparer.Ordinal) { "RecursiveAI.OneWebRuntime.Dom.Event", "RecursiveAI.OneWebRuntime.Dom.CustomEvent" };
         var byNs = new SortedDictionary<string, SortedSet<string>>(StringComparer.Ordinal);
         foreach (string t in texts)
@@ -57,7 +57,7 @@ internal static class Compilation
         }
         stubs = sb.ToString();
         var trees = texts.Select(s => CSharpSyntaxTree.ParseText(s, new CSharpParseOptions(LanguageVersion.Latest))).ToList();
-        trees.Add(CSharpSyntaxTree.ParseText(File.ReadAllText(Path.Combine(Path.GetDirectoryName(ThisFile())!, "..", "OneWebRuntime.Generators.Sample", "ProxyRuntime.cs")), new CSharpParseOptions(LanguageVersion.Latest)));
+        trees.Add(CSharpSyntaxTree.ParseText("namespace RecursiveAI.OneWebRuntime.Dom { public class Event { } public class CustomEvent : Event { } }", new CSharpParseOptions(LanguageVersion.Latest)));
         trees.Add(CSharpSyntaxTree.ParseText(stubs, new CSharpParseOptions(LanguageVersion.Latest)));
         var options = new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable, generalDiagnosticOption: ReportDiagnostic.Error);
         var compilation = CSharpCompilation.Create("Generated", trees, s_references.Value, options);

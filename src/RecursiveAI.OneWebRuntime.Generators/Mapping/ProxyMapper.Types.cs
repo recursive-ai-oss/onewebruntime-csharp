@@ -138,13 +138,13 @@ internal sealed partial class ProxyMapper
         if (parts.Count == 1) return parts[0];
         bool fb = parts.Any(p => p.Fallback);
         if (parts.Any(p => p.Text == JsValueText)) return new CsT { Text = JsValueText, Fallback = true };
-        if (parts.Count > 4)
+        if (parts.Count > 8)
         {
-            // Union<…> has at most four members.
-            return Fb("union of more than four distinct types");
+            // Union<…> has at most eight members.
+            return Fb("union of more than eight distinct types");
         }
         // Optional members that already carry '?' are fine inside Union; keep the text.
-        return new CsT { Text = Proxies + ".Union<" + Join(parts) + ">", Fallback = fb };
+        return new CsT { Text = "global::RecursiveAI.OneWebRuntime.Union<" + Join(parts) + ">", Fallback = fb };
     }
 
     private CsT EnumFromStrings(List<string> values, TypeCtx ctx)

@@ -201,20 +201,25 @@ internal sealed partial class ProxyMapper
     private readonly Dictionary<string, KeyValuePair<TsType, Scope>> _tagMap = new Dictionary<string, KeyValuePair<TsType, Scope>>(StringComparer.Ordinal);
 
     /// <summary>A namespace holder shares its name with a function or value of the same export name (a function with properties); the holder gets a Members suffix.</summary>
-    private static void RenameHolderClashes(CsDecl facade)
+    private void RenameHolderClashes(CsDecl facade)
     {
         foreach (var n in facade.Nested)
+        {
+            string before = n.Name;
             while (facade.Members.Any(m => m.Name == n.Name) || facade.Nested.Any(o => !ReferenceEquals(o, n) && o.Name == n.Name)) n.Name += "Members";
+            if (n.Name != before) Diag("OWR005", "name collision in " + facade.Name + ": the namespace " + before + " was renamed " + n.Name + " because a member has the same name", true);
+        }
     }
 
     /// <summary>A type parameter named like one of the type's members (CS0102) is renamed everywhere it is used in the type.</summary>
-    private static void FixTypeParameterClashes(CsDecl d)
+    private void FixTypeParameterClashes(CsDecl d)
     {
         for (int i = 0; i < d.TypeParams.Count; i++)
         {
             string tp = d.TypeParams[i];
             if (!d.Members.Any(m => m.Name == tp)) continue;
             string renamed = tp + "Arg";
+            Diag("OWR005", "name collision in " + d.Name + ": the type parameter " + tp + " was renamed " + renamed + " because a member has the same name", true);
             d.TypeParams[i] = renamed;
             if (d.BaseType != null) d.BaseType = ReplaceWord(d.BaseType, tp, renamed);
             foreach (var m in d.Members)
