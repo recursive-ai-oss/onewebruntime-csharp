@@ -35,8 +35,8 @@ public sealed class HeadlessOptions
     public long StepBudget { get; init; } = 200_000;
 
     /// <summary>
-    /// How long, in real milliseconds, a run waits for the resolver to answer a request while the page has nothing else to do, before it
-    /// stops with <see cref="StopReason.Stalled"/>. A guard against a resolver that never answers, not a time source. Default 30000.
+    /// How long, in real milliseconds, a request waits for the resolver before it fails as a network error. A guard against a resolver
+    /// that never answers, not a time source: the page's clock does not move while it waits. Default 30000.
     /// </summary>
     public int ResolverWaitMilliseconds { get; init; } = 30_000;
 
@@ -45,4 +45,10 @@ public sealed class HeadlessOptions
 
     /// <summary>The refresh interval, in virtual milliseconds, between rendering opportunities. Default 1000/60.</summary>
     public double FrameIntervalMilliseconds { get; init; } = 1000.0 / 60;
+
+    /// <summary>
+    /// Called once on the page's event-loop thread after the page exists and before any script of the document (and before
+    /// <see cref="InitScripts"/>) runs: the place to attach C# listeners, define host objects or set up a test driver. Default none.
+    /// </summary>
+    public Action<HeadlessPage>? BeforeScripts { get; init; }
 }

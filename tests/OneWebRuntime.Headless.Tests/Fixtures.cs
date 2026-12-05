@@ -52,11 +52,16 @@ internal static class Pages
 {
     public static readonly Uri Root = new("https://headless.test/");
 
-    public static HeadlessPage Open(MapResolver files, string html, Action<HeadlessOptions>? _ = null, long stepBudget = 200_000)
+    public static HeadlessPage Open(MapResolver files, string html, Action<HeadlessPage>? before = null, long stepBudget = 200_000)
     {
         files.Add("/index.html", html);
-        return HeadlessPage.Load(new Uri(Root, "index.html"), new HeadlessOptions { Resolver = files, StepBudget = stepBudget });
+        return HeadlessPage.Load(new Uri(Root, "index.html"), new HeadlessOptions { Resolver = files, StepBudget = stepBudget, BeforeScripts = before });
     }
 
-    public static HeadlessPage Open(string html, long stepBudget = 200_000) => Open(new MapResolver(), html, null, stepBudget);
+    public static HeadlessPage Open(string html, long stepBudget = 200_000, Action<HeadlessPage>? before = null) => Open(new MapResolver(), html, before, stepBudget);
+}
+
+internal sealed class Listener(Action<RecursiveAI.OneWebRuntime.Dom.Event> handler) : RecursiveAI.OneWebRuntime.Dom.EventListener
+{
+    public void HandleEvent(RecursiveAI.OneWebRuntime.Dom.Event e) => handler(e);
 }

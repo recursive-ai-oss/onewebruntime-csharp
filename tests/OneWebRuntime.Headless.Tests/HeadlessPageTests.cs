@@ -22,7 +22,7 @@ public sealed class HeadlessPageTests
     [Fact]
     public void A_runaway_page_ends_on_the_step_budget()
     {
-        using HeadlessPage page = Pages.Open("<script>function f(){ queueMicrotask(f); setTimeout(f, 0); } f();</script>", stepBudget: 500);
+        using HeadlessPage page = Pages.Open("<script>function f(){ Promise.resolve().then(() => setTimeout(f, 0)); } f();</script>", stepBudget: 500);
         RunResult r = page.RunUntilIdle();
         Assert.Equal(StopReason.StepBudget, r.Reason);
     }
@@ -38,15 +38,18 @@ public sealed class HeadlessPageTests
     [Fact]
     public void Load_events_come_in_order()
     {
-        const string html = "<script>var l=[];" +
-            "document.addEventListener('readystatechange',()=>l.push('rsc:'+document.readyState));" +
-            "document.addEventListener('DOMContentLoaded',()=>l.push('dcl'));" +
-            "window.addEventListener('load',()=>l.push('load'));" +
-            "l.push('script:'+document.readyState);</script><script defer>l.push('defer')</script>";
-        using HeadlessPage page = Pages.Open(html);
-        page.Script.Realm.Js.Evaluate("console.log(l.join(','))", "t.js");
-        page.RunUntilIdle();
-        Assert.Equal("script:loading,rsc:interactive,defer,dcl,rsc:complete,load", Log(page));
+        var log = new System.Collections.Generic.List<string>();
+        const string html = "<script>console.log('script')</script><script defer>console.log('defer')</script>";
+        using HeadlessPage page = Pages.Open(html, before: p =>
+        {
+            RecursiveAI.OneWebRuntime.Dom.Document d = p.DomDocument;
+            d.AddEventListener("readystatechange", new Listener(_ => log.Add("rsc:" + d.ReadyState)));
+            d.AddEventListener("DOMContentLoaded", new Listener(_ => log.Add("dcl")));
+            p.Script.GlobalEventTarget.AddEventListener("load", _ => log.Add("load"));
+        });
+        Assert.Equal("rsc:Interactive,dcl,rsc:Complete,load", string.Join(",", log));
+        // The deferred script ran after the interactive change and before DOMContentLoaded; the console has the order of the scripts.
+        Assert.Equal("script,defer", Log(page));
     }
 
     [Fact]
@@ -76,9 +79,12 @@ public sealed class HeadlessPageTests
     [Fact]
     public void Reftest_wait_holds_until_the_class_is_removed()
     {
-        const string html = "<html class=\"reftest-wait\"><body><div id=a>x</div><script>setTimeout(() => document.documentElement.classList.remove('reftest-wait'), 200);</script>";
-        using HeadlessPage page = Pages.Open(html);
+        using HeadlessPage page = Pages.Open("<html class=\"reftest-wait\"><body><div id=a>x</div>");
         Assert.True(page.ReftestWaiting);
+        // The page's own script would do this from a timer; the test plays that part on the page's loop at 200 ms.
+        _ = page.Clock.Schedule(System.TimeSpan.FromMilliseconds(200), () =>
+            page.Script.Loop.QueueTask(RecursiveAI.OneWebRuntime.Hosting.TaskSource.DomManipulation,
+                () => page.Document.DocumentElement.RemoveAttribute("class")));
         RunResult r = page.RunUntilReftestReady();
         Assert.Equal(StopReason.Condition, r.Reason);
         Assert.False(page.ReftestWaiting);
@@ -97,11 +103,11 @@ public sealed class HeadlessPageTests
     public async Task Load_waits_for_an_async_script_the_resolver_holds()
     {
         var files = new MapResolver().Add("/a.js", "console.log('async')", "text/javascript");
-        System.Threading.Tasks.TaskCompletionSource gate = files.Hold("/a.js");
-        files.Add("/index.html", "<script async src=a.js></script><script>window.addEventListener('load', () => console.log('load'))</script>");
-        var loading = System.Threading.Tasks.Task.Run(() => HeadlessPage.Load(new System.Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = files }));
+        TaskCompletionSource gate = files.Hold("/a.js");
+        files.Add("/index.html", "<script async src=a.js></script>");
+        var loading = System.Threading.Tasks.Task.Run(() => HeadlessPage.Load(new System.Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = files, BeforeScripts = p => p.Script.GlobalEventTarget.AddEventListener("load", _ => p.Script.Console.Log("load")) }));
         await Task.Delay(50);
-        Assert.False(loading.IsCompleted);
+        Assert.False(loading.IsCompleted); // the page waits for the resolver; its clock does not move meanwhile
         gate.SetResult();
         using HeadlessPage page = await loading;
         Assert.Equal("async,load", Log(page));

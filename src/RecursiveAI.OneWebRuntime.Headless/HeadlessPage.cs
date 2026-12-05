@@ -16,6 +16,7 @@ using WebDocument = RecursiveAI.OneWebRuntime.Dom.Document;
 using RecursiveAI.OneWebRuntime.Host;
 using RecursiveAI.OneWebRuntime.Hosting;
 using RecursiveAI.OneWebRuntime.Html;
+using RecursiveAI.OneWebRuntime.Layout;
 
 namespace RecursiveAI.OneWebRuntime.Headless;
 
@@ -30,8 +31,6 @@ public enum StopReason
     StepBudget,
     /// <summary>The virtual time limit passed with work still waiting (an interval, an endless animation).</summary>
     TimeLimit,
-    /// <summary>The resolver did not answer within <see cref="HeadlessOptions.ResolverWaitMilliseconds"/>.</summary>
-    Stalled,
 }
 
 /// <summary>The outcome of a run.</summary>
@@ -60,14 +59,13 @@ public sealed class HeadlessPage : IDisposable
 {
     private readonly HeadlessOptions _options;
     private readonly ManualSynchronizationContext _sync = new();
-    private readonly TrackingResolver _resolver;
+    private readonly IResourceResolver _resolver;
     private readonly ScriptingContext _context;
-    private readonly InteractivePage? _view;
+    private readonly OneRenderLayoutFactory _layout;
     private readonly FontFaceSet _fonts = new();
     private readonly RecordingConsole? _recording;
-    private double _lastFrameAt = double.NegativeInfinity;
+    private double _lastFrameAt;
     private bool _frameOwed;
-    private bool _resizePending;
     private bool _loaded;
 
     private HeadlessPage(Uri url, HeadlessOptions options, string html)
@@ -76,7 +74,17 @@ public sealed class HeadlessPage : IDisposable
         Url = url;
         Clock = options.Clock ?? new ManualClock(new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero));
         _recording = options.Console is null ? new RecordingConsole() : null;
-        _resolver = new TrackingResolver(options.Resolver, _sync);
+        _resolver = new SyncResolver(options.Resolver, options.ResolverWaitMilliseconds);
+        var media = new MediaEnvironment();
+        _layout = new OneRenderLayoutFactory
+        {
+            ViewportWidth = options.Width,
+            ViewportHeight = options.Height,
+            DevicePixelRatio = options.DevicePixelRatio,
+            StylesheetBytes = LoadSync,
+            Fonts = options.Fonts,
+            Media = media,
+        };
         var host = new WebHost
         {
             Resolver = _resolver,
@@ -84,21 +92,16 @@ public sealed class HeadlessPage : IDisposable
             Scheduler = Clock,
             SynchronizationContext = _sync,
             Console = options.Console ?? _recording!,
+            Media = media,
+            Layout = _layout,
         };
         Document = MutableDocument.Parse(html);
         _context = new ScriptingContext(host, url, Document);
-        var pageOptions = new HtmlPageOptions(options.Fonts ?? FontProviders.CreateDefault())
-        {
-            ViewportWidth = options.Width,
-            ViewportHeight = options.Height,
-            DevicePixelRatio = options.DevicePixelRatio,
-            BaseUrl = url.AbsoluteUri,
-            StylesheetBytes = LoadSync,
-        };
-        _view = InteractivePage.Create(Document, pageOptions);
-        _context.Loop.AddRenderingStep(new Step(RenderingStepKind.Resize, _ => RunResizeSteps()));
-        _context.Loop.AddRenderingStep(new Step(RenderingStepKind.Animations, t => _view.Advance(t)));
-        _context.Loop.AddRenderingStep(new Step(RenderingStepKind.StyleAndLayout, _ => _view.Flush()));
+        // The layout provider is made on first use; the live page is the point of this host, so ask for it now.
+        _ = _context.DocumentObject!.DocumentElement!.GetBoundingClientRect();
+        // The layout seam adds the resize, scroll, observer and layout steps; these two are the host's: animations on the host clock
+        // (HTML §8.1.7.3 "update animations and send events") and the end of the update.
+        _context.Loop.AddRenderingStep(new Step(RenderingStepKind.Animations, t => View.Advance(t)));
         _context.Loop.AddRenderingStep(new Step(RenderingStepKind.Paint, _ =>
         {
             if (_loaded)
@@ -124,7 +127,10 @@ public sealed class HeadlessPage : IDisposable
     public WebDocument DomDocument => _context.DocumentObject!;
 
     /// <summary>The live OneRender page over the document: layout, hit testing, input and painting.</summary>
-    public InteractivePage View => _view!;
+    public InteractivePage View => Layout.Page;
+
+    /// <summary>The layout provider of the document (the layout seam over OneRender): viewport, device pixel ratio and what script's layout queries read.</summary>
+    public OneRenderLayoutProvider Layout => _layout.Current!;
 
     /// <summary>The page's <c>document.fonts</c> as far as the host reports it.</summary>
     public FontFaceSet Fonts => _fonts;
@@ -138,10 +144,10 @@ public sealed class HeadlessPage : IDisposable
     private readonly List<ErrorReport> _uncaught = [];
 
     /// <summary>The viewport width in CSS pixels.</summary>
-    public double Width => _view!.ViewportWidth;
+    public double Width => View.ViewportWidth;
 
     /// <summary>The viewport height in CSS pixels.</summary>
-    public double Height => _view!.ViewportHeight;
+    public double Height => View.ViewportHeight;
 
     /// <summary>True while the root element has the <c>reftest-wait</c> class (the reftest convention for "not ready to be compared yet").</summary>
     public bool ReftestWaiting
@@ -159,7 +165,7 @@ public sealed class HeadlessPage : IDisposable
     /// </summary>
     /// <param name="url">An absolute URL.</param>
     /// <param name="options">How to run the page.</param>
-    /// <param name="cancellationToken">Stops waiting for the resolver.</param>
+    /// <param name="cancellationToken">Cancels the request for the document.</param>
     /// <exception cref="ResourceResolverException">The resolver failed the request for the document or answered with a status of 400 or more.</exception>
     /// <exception cref="ArgumentException"><paramref name="url"/> is not absolute.</exception>
     public static HeadlessPage Load(Uri url, HeadlessOptions options, CancellationToken cancellationToken = default)
@@ -184,7 +190,7 @@ public sealed class HeadlessPage : IDisposable
         var page = new HeadlessPage(url, options, html);
         try
         {
-            page.RunLoad(cancellationToken);
+            page.RunLoad();
         }
         catch
         {
@@ -196,10 +202,14 @@ public sealed class HeadlessPage : IDisposable
 
     // ---- loading (HTML §8.4) ----
 
-    private void RunLoad(CancellationToken ct)
+    private void RunLoad()
     {
         ScriptingContext context = _context;
         context.Loop.ExceptionObserver = _uncaught.Add;
+        if (_options.BeforeScripts is { } before)
+        {
+            OnLoop(() => before(this));
+        }
         int n = 0;
         foreach (string init in _options.InitScripts)
         {
@@ -222,22 +232,22 @@ public sealed class HeadlessPage : IDisposable
             if (!scripts.PendingParsingBlockingScript.IsNull)
             {
                 // The parser is blocked until the script is fetched; nothing else of the page runs a clock tick meanwhile.
-                Drain(() => ready, ct);
+                Drain(() => ready);
                 OnLoop(scripts.ExecutePendingParsingBlockingScript);
             }
         }
         WebDocument doc = context.DocumentObject!;
         OnLoop(() => doc.UpdateReadiness(DocumentReadyState.Interactive));
         OnLoop(scripts.DocumentFinishedParsing);
-        Drain(null, ct);
+        Drain(null);
         OnLoop(() => EventDispatcher.Dispatch(new EventTargetRef(Document.Root), new DomEvent("DOMContentLoaded", bubbles: true), Document.EventHooks));
-        Drain(null, ct);
+        Drain(null);
         OnLoop(() =>
         {
             doc.UpdateReadiness(DocumentReadyState.Complete);
             context.GlobalEventTarget.DispatchEvent(new DomEvent("load"));
         });
-        Drain(null, ct);
+        Drain(null);
         _loaded = true;
         _frameOwed = true;
     }
@@ -285,18 +295,15 @@ public sealed class HeadlessPage : IDisposable
     /// HTML event loop, moving the clock from one due event to the next. Returns why it stopped.
     /// </summary>
     /// <param name="maxVirtualMilliseconds">The most virtual time the run may pass; default 30 seconds.</param>
-    /// <param name="cancellationToken">Stops waiting for the resolver.</param>
-    public RunResult RunUntilIdle(double maxVirtualMilliseconds = 30_000, CancellationToken cancellationToken = default) =>
-        Run(null, maxVirtualMilliseconds, cancellationToken);
+    public RunResult RunUntilIdle(double maxVirtualMilliseconds = 30_000) => Run(null, maxVirtualMilliseconds);
 
     /// <summary>Runs as <see cref="RunUntilIdle"/> but returns as soon as <paramref name="condition"/> is true, checked after every step.</summary>
     /// <param name="condition">Called on the page's thread between steps.</param>
     /// <param name="maxVirtualMilliseconds">The most virtual time the run may pass; default 30 seconds.</param>
-    /// <param name="cancellationToken">Stops waiting for the resolver.</param>
-    public RunResult RunUntil(Func<bool> condition, double maxVirtualMilliseconds = 30_000, CancellationToken cancellationToken = default)
+    public RunResult RunUntil(Func<bool> condition, double maxVirtualMilliseconds = 30_000)
     {
         ArgumentNullException.ThrowIfNull(condition);
-        return Run(condition, maxVirtualMilliseconds, cancellationToken);
+        return Run(condition, maxVirtualMilliseconds);
     }
 
     /// <summary>
@@ -304,14 +311,13 @@ public sealed class HeadlessPage : IDisposable
     /// asks; the page is then ready to <see cref="Capture"/>. A page that never had the class gets the one rendering update only.
     /// </summary>
     /// <param name="maxVirtualMilliseconds">The most virtual time the run may pass; default 30 seconds.</param>
-    /// <param name="cancellationToken">Stops waiting for the resolver.</param>
-    public RunResult RunUntilReftestReady(double maxVirtualMilliseconds = 30_000, CancellationToken cancellationToken = default)
+    public RunResult RunUntilReftestReady(double maxVirtualMilliseconds = 30_000)
     {
-        RunResult result = Run(() => !ReftestWaiting, maxVirtualMilliseconds, cancellationToken);
+        RunResult result = Run(() => !ReftestWaiting, maxVirtualMilliseconds);
         if (result.Reason is StopReason.Condition or StopReason.Idle && !ReftestWaiting)
         {
             RenderingUpdate();
-            Drain(null, cancellationToken);
+            Drain(null);
             return result with { Reason = StopReason.Condition };
         }
         return result;
@@ -319,11 +325,10 @@ public sealed class HeadlessPage : IDisposable
 
     /// <summary>Moves the clock forward by <paramref name="milliseconds"/> of virtual time, running everything that comes due, then stops even if work remains.</summary>
     /// <param name="milliseconds">Virtual milliseconds, at least zero.</param>
-    /// <param name="cancellationToken">Stops waiting for the resolver.</param>
-    public RunResult AdvanceTime(double milliseconds, CancellationToken cancellationToken = default)
+    public RunResult AdvanceTime(double milliseconds)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(milliseconds);
-        return Run(null, milliseconds, cancellationToken, exactTime: true);
+        return Run(null, milliseconds, exactTime: true);
     }
 
     /// <summary>Runs one rendering update now (HTML §8.1.7.3 "update the rendering") at the clock's current time, with the tasks and microtasks it queues.</summary>
@@ -339,33 +344,23 @@ public sealed class HeadlessPage : IDisposable
         {
             _context.Loop.RenderingOpportunity(_lastFrameAt);
         }
-        Drain(null, CancellationToken.None);
+        Drain(null);
     }
 
-    /// <summary>Resizes the viewport. The page sees the new size at its next rendering update, which fires <c>resize</c> at the window (HTML §8.1.7.3 "run the resize steps").</summary>
+    /// <summary>Resizes the viewport. The page sees the new size at its next rendering update, which fires <c>resize</c> at the window (HTML §8.1.7.3 "run the resize steps") and runs the observers.</summary>
     /// <param name="width">CSS pixels, at least 1.</param>
     /// <param name="height">CSS pixels, at least 1.</param>
     public void Resize(int width, int height)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(width, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(height, 1);
-        _view!.Resize(width, height);
-        _resizePending = true;
+        Layout.Resize(width, height);
         _frameOwed = true;
     }
 
-    private void RunResizeSteps()
-    {
-        if (_resizePending)
-        {
-            _resizePending = false;
-            _context.GlobalEventTarget.DispatchEvent(new DomEvent("resize"));
-        }
-    }
+    private bool NeedsFrame() => _loaded && (_frameOwed || View.IsAnimating || View.HasPendingChanges);
 
-    private bool NeedsFrame() => _loaded && (_frameOwed || _view!.IsAnimating || _view.HasPendingChanges);
-
-    private RunResult Run(Func<bool>? condition, double maxMs, CancellationToken ct, bool exactTime = false)
+    private RunResult Run(Func<bool>? condition, double maxMs, bool exactTime = false)
     {
         double start = Clock.MonotonicMilliseconds;
         double limit = start + maxMs;
@@ -384,14 +379,6 @@ public sealed class HeadlessPage : IDisposable
             if (condition?.Invoke() == true)
             {
                 return new RunResult(StopReason.Condition, steps, Clock.MonotonicMilliseconds - start);
-            }
-            if (_resolver.InFlight > 0)
-            {
-                if (!_resolver.WaitForAnswer(_sync, _options.ResolverWaitMilliseconds, ct))
-                {
-                    return new RunResult(StopReason.Stalled, steps, Clock.MonotonicMilliseconds - start);
-                }
-                continue;
             }
             double now = Clock.MonotonicMilliseconds;
             double timerAt = Clock.NextTimerDue ?? double.PositiveInfinity;
@@ -443,30 +430,15 @@ public sealed class HeadlessPage : IDisposable
         }
     }
 
-    // Runs what is queued, waiting for requests in flight, without moving the clock.
-    private void Drain(Func<bool>? until, CancellationToken ct)
+    // Runs what is queued without moving the clock; with a condition, requires it to hold once the queue is empty.
+    private void Drain(Func<bool>? until)
     {
-        while (true)
+        while (_sync.RunNext())
         {
-            while (_sync.RunNext())
-            {
-            }
-            if (until?.Invoke() == true)
-            {
-                return;
-            }
-            if (_resolver.InFlight == 0)
-            {
-                if (until is not null)
-                {
-                    throw new InvalidOperationException("The document's script never became ready.");
-                }
-                return;
-            }
-            if (!_resolver.WaitForAnswer(_sync, _options.ResolverWaitMilliseconds, ct))
-            {
-                throw new TimeoutException("The resolver did not answer.");
-            }
+        }
+        if (until is not null && !until())
+        {
+            throw new InvalidOperationException("The document's script did not become ready after its request was answered.");
         }
     }
 
@@ -484,9 +456,9 @@ public sealed class HeadlessPage : IDisposable
     /// <param name="cancellationToken">Stops painting.</param>
     public DisplayList Paint(CancellationToken cancellationToken = default)
     {
-        _view!.Flush(cancellationToken);
+        Layout.UpdateStyleAndLayout();
         var list = new DisplayList();
-        _view.Page.Paint(list, null, cancellationToken);
+        View.Page.Paint(list, null, cancellationToken);
         return list;
     }
 
@@ -495,14 +467,14 @@ public sealed class HeadlessPage : IDisposable
     public RgbaImage Capture(CancellationToken cancellationToken = default)
     {
         DisplayList list = Paint(cancellationToken);
-        double dpr = _view!.DevicePixelRatio;
-        int w = (int)Math.Ceiling(_view.ViewportWidth * dpr);
-        int h = (int)Math.Ceiling(_view.ViewportHeight * dpr);
+        double dpr = View.DevicePixelRatio;
+        int w = (int)Math.Ceiling(View.ViewportWidth * dpr);
+        int h = (int)Math.Ceiling(View.ViewportHeight * dpr);
         return DisplayListRasterizer.Render(list, w, h, new RasterOptions { DevicePixelRatio = (float)dpr, Background = PaintColor.White }, cancellationToken);
     }
 
-    /// <summary>Releases the page's script environment and resolver tracking.</summary>
-    public void Dispose() => _resolver.Dispose();
+    /// <summary>Releases the page.</summary>
+    public void Dispose() => _context.Loop.ExceptionObserver = null;
 
     private sealed class Step(RenderingStepKind kind, Action<double> run) : IRenderingStep
     {
@@ -511,64 +483,36 @@ public sealed class HeadlessPage : IDisposable
         public void Run(double timestamp) => run(timestamp);
     }
 
-    // Counts requests the page has made and not had answered, and delivers each answer through the page's context, so the answer and
-    // the engine's continuation arrive in order on the page's thread and a run knows when it is waiting.
-    private sealed class TrackingResolver(IResourceResolver inner, ManualSynchronizationContext sync) : IResourceResolver, IDisposable
+    // Answers each request before returning, on the page's thread. A page that has asked for a script then sees it come back in the
+    // same step, in request order, with no thread of the resolver's racing the event loop: that is what makes a run repeatable. The
+    // resolver's own continuations run with no context to resume on, so a resolver that awaits cannot wait for the page's thread.
+    private sealed class SyncResolver(IResourceResolver inner, int waitMilliseconds) : IResourceResolver
     {
-        private readonly SemaphoreSlim _wake = new(0);
-        private int _inFlight;
-
-        public int InFlight => Volatile.Read(ref _inFlight);
-
         public ValueTask<ResourceResponse> FetchAsync(ResourceRequest request, CancellationToken cancellationToken)
         {
-            Interlocked.Increment(ref _inFlight);
-            var tcs = new TaskCompletionSource<ResourceResponse>();
-            _ = Forward(request, tcs, cancellationToken);
-            return new ValueTask<ResourceResponse>(tcs.Task);
-        }
-
-        private async Task Forward(ResourceRequest request, TaskCompletionSource<ResourceResponse> tcs, CancellationToken ct)
-        {
-            ResourceResponse? response = null;
-            Exception? error = null;
+            SynchronizationContext? previous = SynchronizationContext.Current;
+            SynchronizationContext.SetSynchronizationContext(null);
             try
             {
-                response = await inner.FetchAsync(request, ct).ConfigureAwait(false);
-            }
-            catch (Exception e) when (e is not OutOfMemoryException)
-            {
-                error = e;
-            }
-            sync.Post(_ =>
-            {
-                if (error is not null)
+                ValueTask<ResourceResponse> pending = inner.FetchAsync(request, cancellationToken);
+                if (pending.IsCompleted)
                 {
-                    tcs.SetException(error);
+                    return pending;
                 }
-                else
+                Task<ResourceResponse> task = pending.AsTask();
+                if (!task.Wait(waitMilliseconds, cancellationToken))
                 {
-                    tcs.SetResult(response!);
+                    throw new ResourceResolverException("The resolver did not answer " + request.Url.AbsoluteUri + " in time.");
                 }
-                Interlocked.Decrement(ref _inFlight);
-            }, null);
-            _wake.Release();
+                return new ValueTask<ResourceResponse>(task.GetAwaiter().GetResult());
+            }
+            finally
+            {
+                SynchronizationContext.SetSynchronizationContext(previous);
+            }
         }
 
         public ValueTask<IWebSocketChannel> ConnectWebSocketAsync(Uri url, IReadOnlyList<string> protocols, string? initiatorOrigin, CancellationToken cancellationToken) =>
             inner.ConnectWebSocketAsync(url, protocols, initiatorOrigin, cancellationToken);
-
-        // Blocks until an answer has been posted to the page's context (or the guard time passes). The answer sits in the context's
-        // queue when this returns true.
-        public bool WaitForAnswer(ManualSynchronizationContext context, int milliseconds, CancellationToken ct)
-        {
-            if (context.Pending > 0)
-            {
-                return true;
-            }
-            return _wake.Wait(milliseconds, ct);
-        }
-
-        public void Dispose() => _wake.Dispose();
     }
 }
