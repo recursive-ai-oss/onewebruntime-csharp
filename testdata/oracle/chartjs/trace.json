@@ -1,0 +1,154 @@
+{
+  "name": "chartjs",
+  "root": "fixture",
+  "page": "index.html",
+  "viewport": {
+    "width": 720,
+    "height": 1500,
+    "dpr": 1
+  },
+  "steps": [
+    {
+      "op": "wait",
+      "until": "window.__chartsReady === true && window.__idle()",
+      "timeoutMs": 8000
+    },
+    {
+      "op": "eval",
+      "label": "mounted",
+      "expr": "window.__facts()"
+    },
+    {
+      "op": "snapshot",
+      "label": "mounted",
+      "observe": {
+        "dom": false,
+        "events": false
+      },
+      "pixels": true
+    },
+    {
+      "op": "move",
+      "x": 105,
+      "y": 100
+    },
+    {
+      "op": "wait",
+      "until": "window.__idle()",
+      "timeoutMs": 8000
+    },
+    {
+      "op": "eval",
+      "label": "hover line",
+      "expr": "window.__facts()"
+    },
+    {
+      "op": "snapshot",
+      "label": "hover line",
+      "observe": {
+        "dom": false,
+        "events": false
+      },
+      "pixels": true
+    },
+    {
+      "op": "move",
+      "x": 700,
+      "y": 1400
+    },
+    {
+      "op": "wait",
+      "until": "window.__idle()",
+      "timeoutMs": 8000
+    },
+    {
+      "op": "eval",
+      "label": "hover away",
+      "expr": "window.__facts()"
+    },
+    {
+      "op": "click",
+      "x": 60,
+      "y": 32
+    },
+    {
+      "op": "wait",
+      "until": "window.__idle()",
+      "timeoutMs": 8000
+    },
+    {
+      "op": "eval",
+      "label": "legend click",
+      "expr": "window.__facts()"
+    },
+    {
+      "op": "eval",
+      "label": "ticker started",
+      "expr": "window.__startTicker()"
+    },
+    {
+      "op": "wait",
+      "until": "window.__ticks() === 3 && window.__idle()",
+      "timeoutMs": 8000
+    },
+    {
+      "op": "eval",
+      "label": "timer update",
+      "expr": "window.__facts()"
+    },
+    {
+      "op": "eval",
+      "label": "script data update",
+      "expr": "(() => { const c = window.__charts.bar; c.data.labels = [...c.data.labels, 'Purple']; c.data.datasets[0].data = [...c.data.datasets[0].data, 8]; c.update(); })()"
+    },
+    {
+      "op": "wait",
+      "until": "window.__idle()",
+      "timeoutMs": 8000
+    },
+    {
+      "op": "eval",
+      "label": "C# update",
+      "expr": "window.__facts()"
+    },
+    {
+      "op": "eval",
+      "label": "container resized",
+      "expr": "window.__setWidth('line', 250)"
+    },
+    {
+      "op": "wait",
+      "until": "window.__idle()",
+      "timeoutMs": 8000
+    },
+    {
+      "op": "eval",
+      "label": "resized",
+      "expr": "window.__facts()"
+    },
+    {
+      "op": "snapshot",
+      "label": "resized",
+      "observe": {
+        "dom": false,
+        "events": false
+      },
+      "pixels": true
+    },
+    {
+      "op": "move",
+      "x": 507,
+      "y": 375
+    },
+    {
+      "op": "wait",
+      "until": "window.__idle()",
+      "timeoutMs": 8000
+    },
+    {
+      "op": "eval",
+      "label": "hover scatter",
+      "expr": "window.__facts()"
+    }
+  ]
+}

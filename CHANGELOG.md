@@ -14,6 +14,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- `MouseEvent.offsetX`/`offsetY` read after dispatch stay relative to the event's target, measured at the first read (as Chrome does; the specification's text gives the page position), so a library that handles the event on the next animation frame (Chart.js) finds its legend and bars where the pointer was.
 - A fallback `WebContext` queues to the synchronization context current at the time, and a context scope disposed on another thread no longer overwrites that thread's context (an async method that entered a scope and resumed elsewhere left a manual context behind, which hung later tests).
 - `fetch-wpt.sh` always fetches `css/support`, which the `css/` tests need.
 - OneHtml 1.8.0: the form owner of built-in controls comes from the library (`form` attribute only while connected, reference targets), a declarative template on a host with a shadow root stays an ordinary template, parsed XML documents have the custom element registry, and `slot.assign()` accepts nodes of another document. Form controls compute with Chrome's user-agent style and `light-dark()` follows `color-scheme`.
@@ -22,6 +23,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- Sample `samples/ChartApp`: Chart.js 4 from npm in a OneApp window (line, bar, doughnut and scatter charts, tooltips and legend clicks from the window's own input, animations, data from a timer and from C#, a resize through `ResizeObserver`, a plugin), and a chart made from C# through the typed proxies generated from Chart.js's own declarations (typed configuration, `onClick` as a delegate). A trace against Chrome for Testing in `testdata/oracle/chartjs`.
+- OneApp adapter: canvas scripts run in a window (`OneAppWebRuntimeOptions.Canvas`, default a OneImage host; `WebPageOptions.Canvas` in the layout package) and `OneAppWebRuntime.PaintCanvases` puts the bitmaps into a captured frame until the renderer paints canvases itself.
+- Proxy generator: types computed from a type parameter map to one record with the members of every alternative (an entry of a registry chosen by the parameter, a mapped type indexed by it, `DeepPartial` wrappers, interfaces that extend a mapped alias such as `ScriptableAndArrayOptions`); nested unions are flattened; a method of a record is a delegate property; delegate arguments and setters register the classes, lists and dictionaries their parameters convert (`JsConversions.List`, `JsConversions.Dictionary`).
 - Material Web sample (`samples/MaterialApp`): @material/web 2.5.0 from npm in a OneApp window, typed proxies, a tour and a Chrome trace; the proxy generator takes a package's elements from its manifest when it has no root declaration and reads mixin-typed bases.
 
 - Workers: `Worker` and `SharedWorker` (classic and module) with their own realm, thread and event loop, `importScripts`, `terminate`/`close`, message passing with structured clone and transfer between workers, pages and nested workers, `MessageEvent.source` and `initMessageEvent`, and worker scripts loaded through the host resolver; `WebHost.WorkerScheduler`; `ScriptingContext.TerminateWorkers()`. The WPT runner takes `--workers`.

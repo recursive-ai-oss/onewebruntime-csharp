@@ -146,6 +146,10 @@ internal sealed partial class ProxyMapper
         if (parts.Count == 1) return parts[0];
         bool fb = parts.Any(p => p.Fallback);
         if (parts.Any(p => p.Text == JsValueText)) return new CsT { Text = JsValueText, Fallback = true };
+        // Rule: a member that is itself a union (an alias used inside a union) is spelled out in the outer one: C# does not chain the implicit
+        // conversions of nested unions, so a plain string could not be assigned to Union<Union<string, X>, Y>.
+        parts = FlattenUnionParts(parts);
+        if (parts.Count == 1) return parts[0];
         if (parts.Count > 8)
         {
             // Union<…> has at most eight members.
@@ -153,6 +157,37 @@ internal sealed partial class ProxyMapper
         }
         // Optional members that already carry '?' are fine inside Union; keep the text.
         return new CsT { Text = "global::RecursiveAI.OneWebRuntime.Union<" + Join(parts) + ">", Fallback = fb };
+    }
+
+    private const string UnionPrefix = "global::RecursiveAI.OneWebRuntime.Union<";
+
+    private static List<CsT> FlattenUnionParts(List<CsT> parts)
+    {
+        if (!parts.Any(p => p.Text.StartsWith(UnionPrefix, StringComparison.Ordinal) && p.Text.EndsWith(">", StringComparison.Ordinal))) return parts;
+        var flat = new List<CsT>();
+        foreach (var p in parts)
+        {
+            if (!p.Text.StartsWith(UnionPrefix, StringComparison.Ordinal) || !p.Text.EndsWith(">", StringComparison.Ordinal))
+            {
+                if (!flat.Any(f => f.Text == p.Text)) flat.Add(p);
+                continue;
+            }
+            string inner = p.Text.Substring(UnionPrefix.Length, p.Text.Length - UnionPrefix.Length - 1);
+            int depthCount = 0, start = 0;
+            for (int i = 0; i <= inner.Length; i++)
+            {
+                char c = i < inner.Length ? inner[i] : ',';
+                if (c == '<' || c == '(') depthCount++;
+                else if (c == '>' || c == ')') depthCount--;
+                else if (c == ',' && depthCount == 0)
+                {
+                    string piece = inner.Substring(start, i - start).Trim();
+                    start = i + 1;
+                    if (piece.Length > 0 && !flat.Any(f => f.Text == piece)) flat.Add(new CsT { Text = piece, Fallback = p.Fallback });
+                }
+            }
+        }
+        return flat;
     }
 
     private CsT EnumFromStrings(List<string> values, TypeCtx ctx)
@@ -259,31 +294,60 @@ internal sealed partial class ProxyMapper
     private bool CollectBranches(TsType t, TypeCtx ctx, TypeCtx captured, List<List<MemberSource>> leaves, int depth)
     {
         if (depth > 8) return false;
+        t = UnwrapOptionality(t, ctx);
         switch (t)
         {
             case ConditionalType c:
                 return CollectBranches(c.True, ctx, captured, leaves, depth + 1) && CollectBranches(c.False, ctx, captured, leaves, depth + 1);
-            case KeywordType k when k.Name == "never":
+            case KeywordType k when k.Name == "never" || k.Name == "unknown" || k.Name == "any" || k.Name == "undefined" || k.Name == "null" || k.Name == "void":
                 return true;
             case ObjectType o when !o.Members.Any(mm => mm.Kind == MemberKind.CallSignature || mm.Kind == MemberKind.Index || mm.Kind == MemberKind.Constructor):
                 leaves.Add(new List<MemberSource> { new MemberSource { Members = o.Members, Ctx = captured } });
                 return true;
             case IntersectionType x:
             {
+                // The parts of an intersection add up to one set of members, whatever alternatives each part stands for.
                 var leaf = new List<MemberSource>();
                 foreach (var part in x.Types)
                 {
                     var inner = new List<List<MemberSource>>();
-                    if (!CollectBranches(part, ctx, captured, inner, depth + 1) || inner.Count != 1) return false;
-                    leaf.AddRange(inner[0]);
+                    if (!CollectBranches(part, ctx, captured, inner, depth + 1)) return false;
+                    foreach (var l in inner) leaf.AddRange(l);
                 }
                 leaves.Add(leaf);
+                return true;
+            }
+            case UnionType un:
+            {
+                var flat = new List<TsType>();
+                Flatten(un, flat);
+                bool any = false;
+                foreach (var m in flat)
+                {
+                    if (m is KeywordType { Name: "undefined" or "null" or "void" }) continue;
+                    if (!CollectBranches(m, ctx, captured, leaves, depth + 1)) return false;
+                    any = true;
+                }
+                return any;
+            }
+            case IndexedAccessType ia:
+            {
+                var alts = ExpandAlternatives(ia, ctx, captured, 0);
+                if (alts == null) return false;
+                foreach (var alt in alts)
+                    if (!CollectBranches(alt, ctx, captured, leaves, depth + 1)) return false;
                 return true;
             }
             case TypeReference r when !(r.Name.Count == 1 && ctx.Env.ContainsKey(r.Name[0])):
             {
                 var sym = ResolveTypeEntity(ctx.Scope, r.Name);
-                if (sym == null || sym.Declarations.Count == 0 || !sym.Declarations.All(d => d.Node is InterfaceDeclaration || d.Node is ClassDeclaration || d.Node is TypeAliasDeclaration ta && ta.Type is ObjectType)) return false;
+                // Rule: Omit, Pick and the other shape-preserving utility types keep the full shape of their first argument (as in TryBuiltin).
+                if (sym == null && r.Name.Count == 1 && r.Arguments.Count > 0 && (r.Name[0] is "Omit" or "Pick" or "Partial" or "Required" or "Readonly"))
+                    return CollectBranches(r.Arguments[0], ctx, captured, leaves, depth + 1);
+                if (sym == null || sym.Declarations.Count == 0) return false;
+                if (sym.Declarations.Count == 1 && sym.Declarations[0].Node is TypeAliasDeclaration alias && alias.Type is not ObjectType)
+                    return CollectAliasBranches(alias, sym.Declarations[0], r.Arguments, ctx, captured, leaves, depth);
+                if (!sym.Declarations.All(d => d.Node is InterfaceDeclaration || d.Node is ClassDeclaration || d.Node is TypeAliasDeclaration ta && ta.Type is ObjectType)) return false;
                 var leaf = new List<MemberSource>();
                 GatherSources(sym, r.Arguments, captured, leaf, 0);
                 leaves.Add(leaf);
@@ -318,6 +382,7 @@ internal sealed partial class ProxyMapper
         // TypeScript's property lookup over the intersection would find the first. Any other part (a primitive, a type parameter, an
         // unresolved name, a mapped or conditional type) leaves the whole intersection as JsValue.
         var sources = new List<MemberSource>();
+        bool viaAlternatives = false;
         var used = new List<string>();
         foreach (var name in ctx.Env.Keys.OrderBy(n => n, StringComparer.Ordinal))
             if (UsesName(x, name)) used.Add(name);
@@ -327,8 +392,9 @@ internal sealed partial class ProxyMapper
         foreach (string n in used) captured.Env[n] = CsT.Of(n);
         if (!_declByKey.TryGetValue(x, out var decl))
         {
-            foreach (var part in real)
+            foreach (var part0 in real)
             {
+                var part = UnwrapOptionality(part0, ctx);
                 if (part is ObjectType ot)
                 {
                     if (ot.Members.Any(mm => mm.Kind == MemberKind.CallSignature || mm.Kind == MemberKind.Index || mm.Kind == MemberKind.Constructor)) return Fb("intersection type");
@@ -337,6 +403,13 @@ internal sealed partial class ProxyMapper
                 else if (part is TypeReference r && !(r.Name.Count == 1 && ctx.Env.ContainsKey(r.Name[0])))
                 {
                     var sym = ResolveTypeEntity(ctx.Scope, r.Name);
+                    if (sym != null && sym.Declarations.Count == 1 && sym.Declarations[0].Node is TypeAliasDeclaration { Type: not ObjectType })
+                    {
+                        // An alias of a computed type is read as its alternatives; one that cannot be read is left out.
+                        var more = new List<MemberSource>();
+                        if (GatherAlternativeSources(part, ctx, captured, more)) { sources.AddRange(more); viaAlternatives = true; } else Fb("intersection part left out");
+                        continue;
+                    }
                     if (sym == null || !sym.Declarations.All(d => d.Node is InterfaceDeclaration || d.Node is ClassDeclaration || d.Node is TypeAliasDeclaration ta && ta.Type is ObjectType) || sym.Declarations.Count == 0) return Fb("intersection type");
                     GatherSources(sym, r.Arguments, captured, sources, 0);
                 }
@@ -344,10 +417,18 @@ internal sealed partial class ProxyMapper
                 {
                     if (!GatherConditionalSources(cp, ctx, captured, sources)) return Fb("intersection type");
                 }
+                else if (part is IndexedAccessType or MappedType)
+                {
+                    // Rule: a part that depends on a type parameter (an entry of a registry, a mapped type) adds the members of every alternative;
+                    // one whose alternatives cannot be read (a mapped type whose property names are the keys) is left out and the rest stays typed.
+                    var more = new List<MemberSource>();
+                    if (GatherAlternativeSources(part, ctx, captured, more)) { sources.AddRange(more); viaAlternatives = true; } else Fb("intersection part left out");
+                }
                 else return Fb("intersection type");
             }
+            if (sources.Count == 0) return Fb("intersection type");
             if (_result.Types.Count >= _options.MaxTypes) return Fb("type limit reached");
-            decl = new CsDecl { Kind = CsKind.Record, Name = AllocateTypeName(ctx.Hint.Length > 0 ? ctx.Hint : "Options"), Doc = "The members of an intersection of object types." };
+            decl = new CsDecl { Kind = CsKind.Record, Name = AllocateTypeName(viaAlternatives ? OptionsName(ctx) : ctx.Hint.Length > 0 ? ctx.Hint : "Options"), Doc = "The members of an intersection of object types." };
             foreach (string n in used) decl.TypeParams.Add(n);
             _declByKey[x] = decl;
             _result.Types.Add(decl);
@@ -548,6 +629,7 @@ internal sealed partial class ProxyMapper
                 }
             }
         }
+        if (MapAlternativesRecord(ia, ctx) is { } alternatives) return alternatives;
         return Fb("indexed access type");
     }
 
@@ -600,6 +682,7 @@ internal sealed partial class ProxyMapper
     private CsT MapReference(TypeReference r, TypeCtx ctx, bool top)
     {
         if (r.Name.Count == 1 && ctx.Env.TryGetValue(r.Name[0], out var bound)) return bound;
+        if (UnwrapOptionality(r, ctx) is { } unwrapped && !ReferenceEquals(unwrapped, r)) return MapType(unwrapped, ctx, top);
         var sym = ResolveTypeEntity(ctx.Scope, r.Name);
         if (sym != null)
         {

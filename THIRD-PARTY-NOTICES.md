@@ -165,3 +165,10 @@ Fetched at build time from the npm registry at the versions and integrity values
 - **d3-scale-chromatic** also carries colour scheme data from ColorBrewer (Cynthia Brewer, Apache License 2.0) and other schemes under their own notices, which the package's LICENSE lists.
 - **rw** (1.3.3): Copyright Mike Bostock, BSD-3-Clause. **robust-predicates** (3.0.3): Vladimir Agafonkin, the Unlicense (public domain). **commander** (7.2.0): TJ Holowaychuk, MIT. **iconv-lite** (0.6.3): Alexander Shtuchkin, MIT. **safer-buffer** (2.1.2): Nikita Skovoroda, MIT.
 - **@types/d3**, the `@types/d3-*` packages and **@types/geojson** (declarations only, read by the proxy generator): MIT License (the text above), Copyright Microsoft Corporation and DefinitelyTyped contributors.
+
+## npm packages the Chart.js sample runs (`samples/ChartApp.Elements/`)
+
+Fetched at build time from the npm registry at the versions and integrity values in `samples/ChartApp.Elements/onewebruntime.lock.json`, converted and embedded in the sample's assembly; the proxy generator reads their declarations at build time. They are inputs to the sample and are not part of the library's packages. Each is under the MIT License (the text above), with these notices:
+
+- **chart.js** (4.6.2): Copyright (c) 2014-2024 Chart.js Contributors.
+- **@kurkle/color** (0.6.6): Copyright (c) 2018-2024 Jukka Kurkela.
