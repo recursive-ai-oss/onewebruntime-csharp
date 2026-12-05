@@ -1,4 +1,3 @@
-BlobCallback: callback not emitted, type Blob is outside the generated groups
 CanvasPattern.setTransform: type DOMMatrix2DInit is outside the generated groups
 CanvasRenderingContext2D.createPattern: type SVGImageElement is outside the generated groups
 CanvasRenderingContext2D.drawImage: type SVGImageElement is outside the generated groups
@@ -10,16 +9,10 @@ CanvasRenderingContext2D.setTransform: type DOMMatrix2DInit is outside the gener
 CharacterData.afterHTMLUnsafe: type TrustedHTML is outside the generated groups
 CharacterData.beforeHTMLUnsafe: type TrustedHTML is outside the generated groups
 CharacterData.replaceWithHTMLUnsafe: type TrustedHTML is outside the generated groups
-CharacterData.streamAfterHTML: type WritableStream is outside the generated groups
 CharacterData.streamAfterHTMLUnsafe: type TrustedHTMLParserOptions is outside the generated groups
-CharacterData.streamBeforeHTML: type WritableStream is outside the generated groups
 CharacterData.streamBeforeHTMLUnsafe: type TrustedHTMLParserOptions is outside the generated groups
-CharacterData.streamReplaceWithHTML: type WritableStream is outside the generated groups
 CharacterData.streamReplaceWithHTMLUnsafe: type TrustedHTMLParserOptions is outside the generated groups
 DOMParser.parseFromString: type TrustedHTML is outside the generated groups
-DataTransfer.files: type FileList is outside the generated groups
-DataTransferItem.getAsFile: type File is outside the generated groups
-DataTransferItemList.add: type File is outside the generated groups
 Document.currentScript: type SVGScriptElement is outside the generated groups
 Document.onerror: handler type OnErrorEventHandler has no C# event
 Document.parseHTMLUnsafe: type TrustedHTML is outside the generated groups
@@ -37,28 +30,17 @@ Element.replaceWithHTMLUnsafe: type TrustedHTML is outside the generated groups
 Element.setAttribute: type TrustedHTML is outside the generated groups
 Element.setAttributeNS: type TrustedHTML is outside the generated groups
 Element.setHTMLUnsafe: type TrustedHTML is outside the generated groups
-Element.streamAfterHTML: type WritableStream is outside the generated groups
 Element.streamAfterHTMLUnsafe: type TrustedHTMLParserOptions is outside the generated groups
-Element.streamAppendHTML: type WritableStream is outside the generated groups
 Element.streamAppendHTMLUnsafe: type TrustedHTMLParserOptions is outside the generated groups
-Element.streamBeforeHTML: type WritableStream is outside the generated groups
 Element.streamBeforeHTMLUnsafe: type TrustedHTMLParserOptions is outside the generated groups
-Element.streamHTML: type WritableStream is outside the generated groups
 Element.streamHTMLUnsafe: type TrustedHTMLParserOptions is outside the generated groups
-Element.streamPrependHTML: type WritableStream is outside the generated groups
 Element.streamPrependHTMLUnsafe: type TrustedHTMLParserOptions is outside the generated groups
-Element.streamReplaceWithHTML: type WritableStream is outside the generated groups
 Element.streamReplaceWithHTMLUnsafe: type TrustedHTMLParserOptions is outside the generated groups
-ElementInternals.setFormValue: type File is outside the generated groups
-FormDataEvent.formData: type FormData is outside the generated groups
-FormDataEventInit.formData: type FormData is outside the generated groups
 HTMLBodyElement.onbeforeunload: handler type OnBeforeUnloadEventHandler has no C# event
 HTMLCanvasElement.getContext: type WebGLRenderingContext is outside the generated groups
-HTMLCanvasElement.toBlob: type BlobCallback is outside the generated groups
 HTMLElement.onerror: handler type OnErrorEventHandler has no C# event
 HTMLFrameSetElement.onbeforeunload: handler type OnBeforeUnloadEventHandler has no C# event
 HTMLIFrameElement.srcdoc: type TrustedHTML is outside the generated groups
-HTMLInputElement.files: type FileList is outside the generated groups
 HTMLMediaElement.srcObject: type MediaStream is outside the generated groups
 HTMLScriptElement.innerText: type TrustedScript is outside the generated groups
 HTMLScriptElement.src: type TrustedScriptURL is outside the generated groups
@@ -67,9 +49,6 @@ HTMLScriptElement.textContent: type TrustedScript is outside the generated group
 MessageEvent.initMessageEvent: type ServiceWorker is outside the generated groups
 MessageEvent.source: type ServiceWorker is outside the generated groups
 MessageEventInit.source: type ServiceWorker is outside the generated groups
-NavigateEvent.formData: type FormData is outside the generated groups
-NavigateEventInit.formData: type FormData is outside the generated groups
-OffscreenCanvas.convertToBlob: type Blob is outside the generated groups
 OffscreenCanvas.getContext: type WebGLRenderingContext is outside the generated groups
 OffscreenCanvasRenderingContext2D.createPattern: type SVGImageElement is outside the generated groups
 OffscreenCanvasRenderingContext2D.drawImage: type SVGImageElement is outside the generated groups
@@ -89,14 +68,12 @@ ShadowRoot.appendHTMLUnsafe: type TrustedHTML is outside the generated groups
 ShadowRoot.innerHTML: type TrustedHTML is outside the generated groups
 ShadowRoot.prependHTMLUnsafe: type TrustedHTML is outside the generated groups
 ShadowRoot.setHTMLUnsafe: type TrustedHTML is outside the generated groups
-ShadowRoot.streamAppendHTML: type WritableStream is outside the generated groups
 ShadowRoot.streamAppendHTMLUnsafe: type TrustedHTMLParserOptions is outside the generated groups
-ShadowRoot.streamHTML: type WritableStream is outside the generated groups
 ShadowRoot.streamHTMLUnsafe: type TrustedHTMLParserOptions is outside the generated groups
-ShadowRoot.streamPrependHTML: type WritableStream is outside the generated groups
 ShadowRoot.streamPrependHTMLUnsafe: type TrustedHTMLParserOptions is outside the generated groups
 SharedWorker.constructor: type TrustedScriptURL is outside the generated groups
 SharedWorkerOptions.sameSiteCookies: type SameSiteCookiesType is outside the generated groups
+URL.createObjectURL: type MediaSource is outside the generated groups
 VisibilityStateEntry: parent PerformanceEntry is outside the generated groups; the class derives from PlatformObject
 Window.createImageBitmap: type SVGImageElement is outside the generated groups
 Window.createImageBitmap: type SVGImageElement is outside the generated groups

@@ -175,7 +175,7 @@ internal static class PercentEncoding
     /// <summary>Percent-decodes a string to bytes: its UTF-8 bytes with each %XX sequence replaced by the byte.</summary>
     internal static byte[] Decode(string input)
     {
-        byte[] bytes = Encoding.UTF8.GetBytes(input);
+        byte[] bytes = System.Text.Encoding.UTF8.GetBytes(input);
         return DecodeBytes(bytes);
     }
 

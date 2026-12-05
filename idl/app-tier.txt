@@ -2,3 +2,8 @@
 dom.idl
 html.idl
 webidl.idl
+url.idl
+encoding.idl
+streams.idl
+FileAPI.idl
+xhr.idl

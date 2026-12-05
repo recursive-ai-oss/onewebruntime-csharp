@@ -42,6 +42,10 @@ public partial class NavigateEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.AbortSignal Signal { get; }
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.AbortSignal Signal => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigateEvent.Signal");
 
+    /// <summary>The IDL attribute <c>formData</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Fetch.FormData? FormData { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.Fetch.FormData? FormData => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigateEvent.FormData");
+
     /// <summary>The IDL attribute <c>downloadRequest</c> (read-only).</summary>
     public virtual partial string? DownloadRequest { get; }
     public virtual partial string? DownloadRequest => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigateEvent.DownloadRequest");

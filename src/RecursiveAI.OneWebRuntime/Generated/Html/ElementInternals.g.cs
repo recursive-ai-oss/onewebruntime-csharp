@@ -46,6 +46,10 @@ public partial class ElementInternals : RecursiveAI.OneWebRuntime.PlatformObject
     public virtual partial CustomStateSet States { get; }
     public virtual partial CustomStateSet States => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ElementInternals.States");
 
+    /// <summary>The IDL operation <c>setFormValue</c>.</summary>
+    public virtual partial void SetFormValue(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.File, string, global::RecursiveAI.OneWebRuntime.Fetch.FormData>? value, RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.File, string, global::RecursiveAI.OneWebRuntime.Fetch.FormData>? state);
+    public virtual partial void SetFormValue(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.File, string, global::RecursiveAI.OneWebRuntime.Fetch.FormData>? value, RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.File, string, global::RecursiveAI.OneWebRuntime.Fetch.FormData>? state) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ElementInternals.SetFormValue");
+
     /// <summary>The IDL operation <c>setValidity</c>.</summary>
     public virtual partial void SetValidity(ValidityStateFlags? flags, string? message, HTMLElement? anchor);
     public virtual partial void SetValidity(ValidityStateFlags? flags, string? message, HTMLElement? anchor) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ElementInternals.SetValidity");
@@ -57,6 +61,9 @@ public partial class ElementInternals : RecursiveAI.OneWebRuntime.PlatformObject
     /// <summary>The IDL operation <c>reportValidity</c>.</summary>
     public virtual partial bool ReportValidity();
     public virtual partial bool ReportValidity() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ElementInternals.ReportValidity");
+
+    /// <summary>Overload of <c>setFormValue</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public void SetFormValue(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.File, string, global::RecursiveAI.OneWebRuntime.Fetch.FormData>? value) => SetFormValue(value, default(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.File, string, global::RecursiveAI.OneWebRuntime.Fetch.FormData>?));
 
     /// <summary>Overload of <c>setValidity</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void SetValidity() => SetValidity(default(ValidityStateFlags?), default(string?), default(HTMLElement?));

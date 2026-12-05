@@ -34,7 +34,7 @@ internal static class FormUrlEncoded
     }
 
     /// <summary>Parses a string (UTF-8 encoded first).</summary>
-    internal static List<KeyValuePair<string, string>> Parse(string input) => Parse(Encoding.UTF8.GetBytes(PercentEncoding.ScrubSurrogates(input)));
+    internal static List<KeyValuePair<string, string>> Parse(string input) => Parse(System.Text.Encoding.UTF8.GetBytes(PercentEncoding.ScrubSurrogates(input)));
 
     private static string DecodePart(ReadOnlySpan<byte> part)
     {
@@ -54,7 +54,7 @@ internal static class FormUrlEncoded
     internal static string SerializeString(string s)
     {
         StringBuilder sb = new(s.Length + 8);
-        byte[] bytes = Encoding.UTF8.GetBytes(PercentEncoding.ScrubSurrogates(s));
+        byte[] bytes = System.Text.Encoding.UTF8.GetBytes(PercentEncoding.ScrubSurrogates(s));
         foreach (byte b in bytes)
         {
             if (b == ' ')
