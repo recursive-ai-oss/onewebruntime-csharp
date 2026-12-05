@@ -27,10 +27,3 @@ Packages named by `<JsPackage>` in the project are resolved at build time; their
 What a proxy supports at runtime: property get and set, method calls (`Task` results are promises), C# events for the element's DOM events (`CustomEvent<T>` with typed `Detail`), record-typed arguments and results. Module-level members (constructing a class from C#, statics, module exports) throw `NotSupportedException`; so do delegate-typed members.
 
 Generated metadata a host can read without reflection over names: `JsName(name)` on every generated property, method and event (the script name or the DOM event type), `JsSlot(name)` once per named slot on element classes, `JsElement(tag)` on element classes, and `IJsTextProperties.TrySetPropertyFromText(name, text)` which sets a property from its text form (strings as is, `true`/`false`, invariant-culture numbers, enum member names).
-
-## OneApp seams still needed for OneUI markup
-
-OneUI markup compiles custom elements and matches proxies by the `JsElement` attribute's metadata name. Two seams are missing for the native host to supply them, so the sample creates its elements from the document's HTML:
-
-1. `UiContext.ElementProxies` cannot be set by the host before the root component builds (no hook gives the host the context first).
-2. `IElementProxyHost.GetProxy(node, tag)` is asked for before the host has made the element for `node`, and the element is made by OneApp's host, so the proxy cannot be the element that ends up in the document. The host needs to supply the element for a node (or be told when it is made).
