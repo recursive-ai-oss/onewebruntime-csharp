@@ -320,6 +320,11 @@ public sealed class ScriptingContext
         JsRealm js = Realm.Js;
         js.DefineData(js.Global, "document", Realm.Wrap(dom.Wrap(dom.Document.Root)), JsAttributes.Method);
         js.DefineData(js.Global, "customElements", Realm.Wrap(dom.CustomElements!.Registry), JsAttributes.Method);
+
+        // Workaround: OneEcma host global. The global object is not yet a Window platform object, so the EventTarget operations that script calls on
+        // the global (addEventListener and friends) are forwarded to the Window object that stands for it.
+        var forward = js.Evaluate("(function (w) { const p = EventTarget.prototype; for (const n of ['addEventListener', 'removeEventListener', 'dispatchEvent']) { Object.defineProperty(globalThis, n, { value: function (...a) { return p[n].apply(w, a); }, writable: true, configurable: true }); } })", "window forwarding");
+        js.Call(forward, JsValue.Undefined, Realm.Wrap(WindowObject));
     }
 
     private void InstallGlobals()

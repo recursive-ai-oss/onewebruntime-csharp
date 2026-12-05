@@ -149,7 +149,9 @@ internal static class Program
         WptDiscoveryResult found = WptDiscovery.Discover(checkout, roots);
         if (a.Opt("--filter") is string flt) { found.Tests.RemoveAll(t => !t.Id.Contains(flt, StringComparison.Ordinal)); }
         if (a.Opt("--limit") is string lim) { int n = int.Parse(lim, System.Globalization.CultureInfo.InvariantCulture); if (found.Tests.Count > n) { found.Tests.RemoveRange(n, found.Tests.Count - n); } }
-        await using ChromeAdapter chrome = await StartChrome(a, ct).ConfigureAwait(false);
+        // --engine owr runs the files on our engine instead of Chrome for Testing.
+        IEngineAdapter chrome = a.Opt("--engine") == "owr" ? new OwrEngineAdapter() : await StartChrome(a, ct).ConfigureAwait(false);
+        await using IEngineAdapter engineAdapter = chrome;
         WptRunOptions options = new() { OnResult = r => Console.Error.WriteLine($"{r.Status,-8} {r.Passed}/{r.Subtests.Count} {r.Id}") };
         WptReport report = await WptRunner.RunAsync(chrome, checkout, Path.GetFileName(checkout.TrimEnd('/')), roots, found, options, ct).ConfigureAwait(false);
         report.Save(a.Req("--out"));
