@@ -261,6 +261,41 @@ internal sealed class BrowserProxyHost : JsProxyHost
         {
             return (T)(object)(byte)Js.ToDouble(raw);
         }
+        if (core.IsAssignableTo(typeof(Task)))
+        {
+            // A page promise reaches C# as a Task<object?> when the runtime marshals it as a value, or as a page object when it was read as one.
+            Task<object?> pending = raw switch
+            {
+                Task<object?> task => task,
+                JSObject promise => Interop.AsTask(promise),
+                _ => throw new InvalidCastException("The page value is not a promise and cannot be a " + t.Name + "."),
+            };
+            if (t == typeof(Task))
+            {
+                return (T)(object)AwaitVoid(pending);
+            }
+            if (t == typeof(Task<bool>))
+            {
+                return (T)(object)Await<bool>(pending);
+            }
+            if (t == typeof(Task<double>))
+            {
+                return (T)(object)Await<double>(pending);
+            }
+            if (t == typeof(Task<string>))
+            {
+                return (T)(object)Await<string>(pending);
+            }
+            if (t == typeof(Task<JsValue>))
+            {
+                return (T)(object)Await<JsValue>(pending);
+            }
+            if (t == typeof(Task<object>))
+            {
+                return (T)(object)Await<object>(pending);
+            }
+            throw new NotSupportedException("A promise cannot be converted to " + t.Name + " by the browser backend.");
+        }
         if (raw is not JSObject page)
         {
             if (raw is null && !core.IsValueType)
@@ -268,31 +303,6 @@ internal sealed class BrowserProxyHost : JsProxyHost
                 return default!;
             }
             throw new InvalidCastException("The page value is not an object and cannot be a " + t.Name + ".");
-        }
-        // A promise-valued property or result: the types a proxy member can declare (the same set the engine's host supports).
-        if (t == typeof(Task))
-        {
-            return (T)(object)AwaitVoid(page);
-        }
-        if (t == typeof(Task<bool>))
-        {
-            return (T)(object)Await<bool>(page);
-        }
-        if (t == typeof(Task<double>))
-        {
-            return (T)(object)Await<double>(page);
-        }
-        if (t == typeof(Task<string>))
-        {
-            return (T)(object)Await<string>(page);
-        }
-        if (t == typeof(Task<JsValue>))
-        {
-            return (T)(object)Await<JsValue>(page);
-        }
-        if (t == typeof(Task<object>))
-        {
-            return (T)(object)Await<object>(page);
         }
         if (typeof(PlatformObject).IsAssignableFrom(core))
         {
@@ -335,7 +345,7 @@ internal sealed class BrowserProxyHost : JsProxyHost
         throw new NotSupportedException("A page value cannot be converted to " + t.Name + " by the browser backend.");
     }
 
-    private static async Task AwaitVoid(JSObject promise) => _ = await Interop.AsTask(promise).ConfigureAwait(true);
+    private static async Task AwaitVoid(Task<object?> pending) => _ = await pending.ConfigureAwait(true);
 
-    private async Task<TResult> Await<TResult>(JSObject promise) => Convert<TResult>(await Interop.AsTask(promise).ConfigureAwait(true));
+    private async Task<TResult> Await<TResult>(Task<object?> pending) => Convert<TResult>(await pending.ConfigureAwait(true));
 }

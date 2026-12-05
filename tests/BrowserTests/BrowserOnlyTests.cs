@@ -23,6 +23,7 @@ internal static class BrowserOnlyTests
         new("scripts.classic_and_module", false, ClassicAndModule),
         new("scripts.import_map_added_later", false, ImportMapAddedLater),
         new("custom_elements.defined_from_script", false, DefinedFromScript),
+        new("loop.promise_continuation_order", false, PromiseContinuationOrder),
         new("proxies.lit_counter_card", false, LitCounterCard),
         new("proxies.tab_container", false, TabContainer),
     ];
@@ -97,10 +98,26 @@ internal static class BrowserOnlyTests
         Check.Same(greet, doc.QuerySelector("x-greet"), "the same C# object comes back from a query");
     }
 
+    private static async Task PromiseContinuationOrder(IPlatformFixture f)
+    {
+        await BrowserWeb.RunScriptAsync("window.__owrReady = Promise.resolve(1);");
+        var order = new List<string>();
+        var timer = new TaskCompletionSource();
+        Win.SetTimeout(new Function(_ => { order.Add("timer"); timer.SetResult(); return null; }), 0);
+        Win.QueueMicrotask(() => order.Add("microtask"));
+        double value = await RecursiveAI.OneWebRuntime.Proxies.JsBridge.Get<Task<double>>(Win, "__owrReady");
+        order.Add("continuation:" + value);
+        await timer.Task;
+        // Spec-guaranteed (HTML 8.1.7): the microtask runs before the timer task. Where the C# continuation falls relative to the timer depends on how
+        // the runtime resumes it, so the whole order goes into the failure message and only these two facts are asserted.
+        Check.True(order.IndexOf("microtask") < order.IndexOf("timer"), "the microtask runs before the timer: " + string.Join(" | ", order));
+        Check.Equal(1.0, value, "the awaited page promise's value");
+    }
+
     private static async Task LitCounterCard(IPlatformFixture f)
     {
-        await BrowserWeb.ImportModuleAsync("/app/counter-card.js");
         Document doc = f.Document;
+        await AppFixture.MountAsync(doc, "", "/app/counter-card.js");
         var card = (OwrCounterCard)doc.CreateElement(OwrCounterCard.Tag);
         card.Heading = "Hello";
         card.Count = 2;
@@ -129,6 +146,9 @@ internal static class BrowserOnlyTests
         tabs.SelectTab(1);
         Check.Equal(1.0, tabs.SelectedTabIndex, "selectedTabIndex after selectTab(1)");
         Check.Equal(1, changes, "the typed change event fired once");
-        Check.True(((Element)doc.QuerySelectorAll("[role=tabpanel]")[0]!).HasAttribute("hidden"), "the first panel is hidden after selecting the second tab");
+        // The component shows a panel by assigning it to its panel slot (it does not hide the others), so the slot assignment is what to read.
+        var panels = doc.QuerySelectorAll("[role=tabpanel]");
+        Check.True(((Element)panels[1]!).AssignedSlot is not null, "the selected panel is assigned to the panel slot");
+        Check.True(((Element)panels[0]!).AssignedSlot is null, "the first panel is no longer slotted after selecting the second tab");
     }
 }
