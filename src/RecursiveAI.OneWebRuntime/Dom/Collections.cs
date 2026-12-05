@@ -622,17 +622,17 @@ internal sealed class AttrObject : PlatformObject
     internal void Detach(string lastValue) => _detachedValue = lastValue;
 }
 
-/// <summary><c>Element.attributes</c> (DOM §4.9.1): a live <c>NamedNodeMap</c> over the element's attributes.</summary>
-internal sealed class NamedNodeMap : IReadOnlyList<AttrObject>
+/// <summary><c>Element.attributes</c> (DOM §4.9.1): a live <c>AttributeMapObject</c> over the element's attributes.</summary>
+internal sealed class AttributeMapObject : IReadOnlyList<AttrObject>
 {
     private readonly NodeObject _element;
 
-    internal NamedNodeMap(NodeObject element) => _element = element;
+    internal AttributeMapObject(NodeObject element) => _element = element;
 
-    /// <summary><c>NamedNodeMap.length</c>.</summary>
+    /// <summary><c>AttributeMapObject.length</c>.</summary>
     public int Count => _element.Node.Attributes.Count;
 
-    /// <summary><c>NamedNodeMap.item(index)</c>: null past the end.</summary>
+    /// <summary><c>AttributeMapObject.item(index)</c>: null past the end.</summary>
     public AttrObject? Item(int index)
     {
         var attrs = _element.Node.Attributes;
@@ -648,10 +648,10 @@ internal sealed class NamedNodeMap : IReadOnlyList<AttrObject>
     [System.Runtime.CompilerServices.IndexerName("Indexer")]
     public AttrObject this[int index] => Item(index) ?? throw new ArgumentOutOfRangeException(nameof(index));
 
-    /// <summary><c>NamedNodeMap.getNamedItem(qualifiedName)</c>.</summary>
+    /// <summary><c>AttributeMapObject.getNamedItem(qualifiedName)</c>.</summary>
     public AttrObject? GetNamedItem(string qualifiedName) => _element.GetAttributeNode(qualifiedName);
 
-    /// <summary><c>NamedNodeMap.removeNamedItem(qualifiedName)</c>.</summary>
+    /// <summary><c>AttributeMapObject.removeNamedItem(qualifiedName)</c>.</summary>
     /// <exception cref="WebDomException"><c>NotFoundError</c> when there is no such attribute.</exception>
     public AttrObject RemoveNamedItem(string qualifiedName)
     {

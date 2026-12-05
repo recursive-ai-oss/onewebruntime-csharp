@@ -1,3 +1,6 @@
+using OneMutationObserverInit = RecursiveAI.OneHtml.Mutation.MutationObserverInit;
+using OneShadowRootInit = RecursiveAI.OneHtml.Mutation.ShadowRootInit;
+using OneShadowRootMode = RecursiveAI.OneHtml.ShadowRootMode;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -62,8 +65,8 @@ public sealed class DomTreeTests
         Assert.Equal("IndexSizeError", new Action(() => text.SubstringData(9, 1)).Name());
         Assert.Equal("IndexSizeError", new Action(() => text.SplitText(9)).Name());
         // NotSupportedError (9): a second attachShadow
-        a.AttachShadow(new ShadowRootInit(ShadowRootMode.Open));
-        Assert.Equal("NotSupportedError", new Action(() => a.AttachShadow(new ShadowRootInit(ShadowRootMode.Open))).Name());
+        a.AttachShadow(new OneShadowRootInit(OneShadowRootMode.Open));
+        Assert.Equal("NotSupportedError", new Action(() => a.AttachShadow(new OneShadowRootInit(OneShadowRootMode.Open))).Name());
         // SyntaxError (12)
         Assert.Equal("SyntaxError", new Action(() => doc.QuerySelector("div[")).Name());
         Assert.Equal("SyntaxError", new Action(() => a.ClassList.Add("")).Name());
@@ -246,7 +249,7 @@ public sealed class DomTreeTests
         var a = doc.Id("a");
         var batches = new List<IReadOnlyList<MutationRecordObject>>();
         var observer = new MutationObserverObject(doc.Host, (records, _) => batches.Add(records));
-        observer.Observe(a, new MutationObserverInit { ChildList = true, Attributes = true, AttributeOldValue = true, Subtree = true });
+        observer.Observe(a, new OneMutationObserverInit { ChildList = true, Attributes = true, AttributeOldValue = true, Subtree = true });
         a.SetAttribute("title", "t");
         a.SetAttribute("title", "u");
         var span = doc.CreateElement("span");
@@ -260,6 +263,6 @@ public sealed class DomTreeTests
         Assert.Same(span, records[2].AddedNodes[0]);
         Assert.Equal("P", records[3].RemovedNodes[0].NodeName);
         Assert.Same(a, records[2].Target);
-        Assert.Throws<ArgumentException>(() => observer.Observe(a, new MutationObserverInit()));
+        Assert.Throws<ArgumentException>(() => observer.Observe(a, new OneMutationObserverInit()));
     }
 }

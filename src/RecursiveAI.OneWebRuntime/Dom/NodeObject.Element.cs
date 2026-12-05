@@ -1,3 +1,7 @@
+using OneNode = RecursiveAI.OneHtml.Node;
+using OneShadowRootInit = RecursiveAI.OneHtml.Mutation.ShadowRootInit;
+using OneShadowRootMode = RecursiveAI.OneHtml.ShadowRootMode;
+using OneSlotAssignmentMode = RecursiveAI.OneHtml.SlotAssignmentMode;
 using System;
 using System.Collections.Generic;
 using RecursiveAI.OneHtml;
@@ -63,9 +67,9 @@ internal sealed partial class NodeObject
     private DomStringMap? _dataset;
 
     /// <summary><c>Element.attributes</c>: one live map per element.</summary>
-    public NamedNodeMap Attributes => _attributes ??= new NamedNodeMap(this);
+    public AttributeMapObject Attributes => _attributes ??= new AttributeMapObject(this);
 
-    private NamedNodeMap? _attributes;
+    private AttributeMapObject? _attributes;
 
     internal Dictionary<(AttributeNamespace, string), AttrObject>? AttrObjects;
 
@@ -361,7 +365,7 @@ internal sealed partial class NodeObject
 
     // Workaround: OneHtml live selector matching on the mutable tree. Selectors run on the committed snapshot, so pending edits are
     // committed first; a detached tree is not in any snapshot and cannot be queried until OneHtml matches on the mutable tree.
-    private (WorkingSnapshot Snapshot, Node Scope) QueryScope()
+    private (WorkingSnapshot Snapshot, OneNode Scope) QueryScope()
     {
         var snap = Host.Snapshot();
         var scope = snap.ToNode(Node);
@@ -390,7 +394,7 @@ internal sealed partial class NodeObject
 
     /// <summary><c>Element.attachShadow(init)</c>.</summary>
     /// <exception cref="WebDomException"><c>NotSupportedError</c> when the element cannot host a root or already has one.</exception>
-    public NodeObject AttachShadow(ShadowRootInit init)
+    public NodeObject AttachShadow(OneShadowRootInit init)
     {
         ArgumentNullException.ThrowIfNull(init);
         return Run(() => Host.Wrap(Node.AttachShadow(init))!);
@@ -402,7 +406,7 @@ internal sealed partial class NodeObject
         get
         {
             var root = Node.ShadowRoot;
-            return root.IsNull || root.ShadowRootMode == ShadowRootMode.Closed ? null : Host.Wrap(root);
+            return root.IsNull || root.ShadowRootMode == OneShadowRootMode.Closed ? null : Host.Wrap(root);
         }
     }
 
@@ -410,7 +414,7 @@ internal sealed partial class NodeObject
     public NodeObject? ShadowRootInternal => Host.Wrap(Node.ShadowRoot);
 
     /// <summary><c>ShadowRoot.mode</c>.</summary>
-    public ShadowRootMode Mode => Node.ShadowRootMode;
+    public OneShadowRootMode Mode => Node.ShadowRootMode;
 
     /// <summary><c>ShadowRoot.host</c>.</summary>
     public NodeObject? ShadowHost => Host.Wrap(Node.Host);
@@ -419,7 +423,7 @@ internal sealed partial class NodeObject
     public bool DelegatesFocus => Node.DelegatesFocus;
 
     /// <summary><c>ShadowRoot.slotAssignment</c>.</summary>
-    public SlotAssignmentMode SlotAssignment => Node.SlotAssignment;
+    public OneSlotAssignmentMode SlotAssignment => Node.SlotAssignment;
 
     /// <summary><c>ShadowRoot.clonable</c>.</summary>
     public bool Clonable => Node.Clonable;

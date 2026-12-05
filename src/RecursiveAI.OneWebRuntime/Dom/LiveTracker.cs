@@ -1,3 +1,5 @@
+using OneMutationObserverInit = RecursiveAI.OneHtml.Mutation.MutationObserverInit;
+using OneMutationObserver = RecursiveAI.OneHtml.Mutation.MutationObserver;
 using System;
 using System.Collections.Generic;
 using RecursiveAI.OneHtml;
@@ -18,7 +20,7 @@ namespace RecursiveAI.OneWebRuntime.Dom;
 /// </remarks>
 internal sealed class LiveTracker
 {
-    private readonly MutationObserver _observer = new((_, _) => { });
+    private readonly OneMutationObserver _observer = new((_, _) => { });
     private readonly HashSet<ulong> _roots = [];
     private readonly List<WeakReference<RangeObject>> _ranges = [];
     private readonly List<WeakReference<NodeIteratorObject>> _iterators = [];
@@ -33,7 +35,7 @@ internal sealed class LiveTracker
         var root = DomAlgorithms.Root(node);
         if (_roots.Add(root.Key))
         {
-            _observer.Observe(root, new MutationObserverInit { ChildList = true, Subtree = true });
+            _observer.Observe(root, new OneMutationObserverInit { ChildList = true, Subtree = true });
         }
     }
 

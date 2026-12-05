@@ -1,3 +1,6 @@
+using OneShadowRootInit = RecursiveAI.OneHtml.Mutation.ShadowRootInit;
+using OneShadowRootMode = RecursiveAI.OneHtml.ShadowRootMode;
+using OneSlotAssignmentMode = RecursiveAI.OneHtml.SlotAssignmentMode;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -14,9 +17,9 @@ public sealed class DomShadowTests
 {
     private const string Page = "<!doctype html><html><body><div id=h><p slot=a id=pa>1</p><i id=pi>2</i></div></body></html>";
 
-    private static NodeObject Attach(NodeObject host, ShadowRootMode mode, string html, SlotAssignmentMode assignment = SlotAssignmentMode.Named)
+    private static NodeObject Attach(NodeObject host, OneShadowRootMode mode, string html, OneSlotAssignmentMode assignment = OneSlotAssignmentMode.Named)
     {
-        var root = host.AttachShadow(new ShadowRootInit(mode) { SlotAssignment = assignment });
+        var root = host.AttachShadow(new OneShadowRootInit(mode) { SlotAssignment = assignment });
         root.InnerHtml = html;
         return root;
     }
@@ -27,10 +30,10 @@ public sealed class DomShadowTests
         var (_, doc, _, _) = DomFixture.Make(Page);
         var h = doc.Id("h");
         Assert.Null(h.ShadowRoot);
-        var root = Attach(h, ShadowRootMode.Open, "<span id=in></span>");
+        var root = Attach(h, OneShadowRootMode.Open, "<span id=in></span>");
         Assert.Same(root, h.ShadowRoot);
         Assert.Same(h, root.ShadowHost);
-        Assert.Equal(ShadowRootMode.Open, root.Mode);
+        Assert.Equal(OneShadowRootMode.Open, root.Mode);
         Assert.Equal(11, root.NodeType);
         Assert.Null(root.ParentNode);
         Assert.Same(root, root.GetElementById("in")!.GetRootNode());
@@ -38,12 +41,12 @@ public sealed class DomShadowTests
 
         var (_, doc2, _, _) = DomFixture.Make(Page);
         var h2 = doc2.Id("h");
-        var closed = Attach(h2, ShadowRootMode.Closed, "<slot id=s></slot>");
+        var closed = Attach(h2, OneShadowRootMode.Closed, "<slot id=s></slot>");
         Assert.Null(h2.ShadowRoot);
         Assert.Same(closed, h2.ShadowRootInternal);
         // A slot in a closed root is not reported as assignedSlot to script.
         Assert.Null(doc2.Id("pi").AssignedSlot);
-        Assert.Equal("NotSupportedError", new Action(() => h2.AttachShadow(new ShadowRootInit(ShadowRootMode.Open))).Name());
+        Assert.Equal("NotSupportedError", new Action(() => h2.AttachShadow(new OneShadowRootInit(OneShadowRootMode.Open))).Name());
     }
 
     [Fact]
@@ -51,7 +54,7 @@ public sealed class DomShadowTests
     {
         var (_, doc, _, _) = DomFixture.Make(Page);
         var h = doc.Id("h");
-        var root = Attach(h, ShadowRootMode.Open, "<slot name=a id=sa></slot><slot id=sd><u>fallback</u></slot>");
+        var root = Attach(h, OneShadowRootMode.Open, "<slot name=a id=sa></slot><slot id=sd><u>fallback</u></slot>");
         var sa = root.GetElementById("sa")!;
         var sd = root.GetElementById("sd")!;
         Assert.Equal(["pa"], sa.AssignedNodes().Select(n => n.Id));
@@ -62,7 +65,7 @@ public sealed class DomShadowTests
 
         var (_, doc2, _, _) = DomFixture.Make(Page);
         var h2 = doc2.Id("h");
-        var root2 = Attach(h2, ShadowRootMode.Open, "<slot id=m></slot>", SlotAssignmentMode.Manual);
+        var root2 = Attach(h2, OneShadowRootMode.Open, "<slot id=m></slot>", OneSlotAssignmentMode.Manual);
         var m = root2.GetElementById("m")!;
         Assert.Empty(m.AssignedNodes());
         m.Assign(doc2.Id("pi"));
@@ -73,7 +76,7 @@ public sealed class DomShadowTests
     [Fact]
     public void Events_retarget_across_open_roots_and_hide_closed_internals()
     {
-        foreach (var mode in new[] { ShadowRootMode.Open, ShadowRootMode.Closed })
+        foreach (var mode in new[] { OneShadowRootMode.Open, OneShadowRootMode.Closed })
         {
             var (_, doc, _, _) = DomFixture.Make(Page);
             var h = doc.Id("h");
@@ -91,8 +94,8 @@ public sealed class DomShadowTests
             Assert.Contains(h, pathAtBody!);
             Assert.Contains(doc.Body, pathAtBody!);
             // Observed in DOM 2.9 terms: an open root's internals are visible from outside, a closed root's are hidden.
-            Assert.Equal(mode == ShadowRootMode.Open, pathAtBody!.Contains(b));
-            Assert.Equal(mode == ShadowRootMode.Open, pathAtBody!.Contains(root));
+            Assert.Equal(mode == OneShadowRootMode.Open, pathAtBody!.Contains(b));
+            Assert.Equal(mode == OneShadowRootMode.Open, pathAtBody!.Contains(root));
             Assert.Contains(b, pathAtInner!);
             Assert.Contains(root, pathAtInner!);
             // The composed path is empty outside dispatch (DOM 2.2).
@@ -111,7 +114,7 @@ public sealed class DomShadowTests
     {
         var (_, doc, _, _) = DomFixture.Make(Page);
         var h = doc.Id("h");
-        var root = Attach(h, ShadowRootMode.Open, "<slot id=sd></slot>");
+        var root = Attach(h, OneShadowRootMode.Open, "<slot id=sd></slot>");
         var sd = root.GetElementById("sd")!;
         var seen = new List<string>();
         sd.AddEventListener("slotchange", e => seen.Add(e.Type + ":" + ReferenceEquals(e.Target, sd) + ":" + e.Bubbles + ":" + e.Composed));
@@ -128,7 +131,7 @@ public sealed class DomShadowTests
     {
         var (_, doc, _, _) = DomFixture.Make(Page);
         var h = doc.Id("h");
-        var root = h.AttachShadow(new ShadowRootInit(ShadowRootMode.Open) { Serializable = true });
+        var root = h.AttachShadow(new OneShadowRootInit(OneShadowRootMode.Open) { Serializable = true });
         root.InnerHtml = "<slot></slot>";
         Assert.DoesNotContain("template", h.InnerHtml, StringComparison.Ordinal);
         Assert.StartsWith("<template shadowrootmode=\"open\" shadowrootserializable=\"\"><slot></slot></template>", h.GetHtml(serializableShadowRoots: true), StringComparison.Ordinal);
@@ -142,7 +145,7 @@ public sealed class DomShadowTests
     {
         var (_, doc, _, _) = DomFixture.Make(Page);
         var h = doc.Id("h");
-        var root = Attach(h, ShadowRootMode.Open, "<div class=c><span class=c></span></div>");
+        var root = Attach(h, OneShadowRootMode.Open, "<div class=c><span class=c></span></div>");
         Assert.Equal(2, root.QuerySelectorAll(".c").Count);
         Assert.Null(doc.QuerySelector(".c"));
     }

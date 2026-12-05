@@ -5,11 +5,11 @@ using RecursiveAI.OneHtml.Mutation;
 
 namespace RecursiveAI.OneWebRuntime.Dom;
 
-/// <summary>A <c>NodeFilter</c> callback (DOM §6.3): returns <see cref="NodeFilter.FilterAccept"/>, <see cref="NodeFilter.FilterReject"/> or <see cref="NodeFilter.FilterSkip"/>.</summary>
+/// <summary>A <c>NodeFilter</c> callback (DOM §6.3): returns <see cref="NodeFilterConstants.FilterAccept"/>, <see cref="NodeFilterConstants.FilterReject"/> or <see cref="NodeFilterConstants.FilterSkip"/>.</summary>
 internal delegate int NodeFilterCallback(NodeObject node);
 
 /// <summary>The constants of <c>NodeFilter</c> (DOM §6.3).</summary>
-internal static class NodeFilter
+internal static class NodeFilterConstants
 {
     /// <summary><c>FILTER_ACCEPT</c>.</summary>
     public const int FilterAccept = 1;
@@ -61,11 +61,11 @@ internal abstract class TraversalBase : PlatformObject
         int n = NodeTypeOf(node) - 1;
         if ((WhatToShow & (1u << n)) == 0)
         {
-            return NodeFilter.FilterSkip;
+            return NodeFilterConstants.FilterSkip;
         }
         if (Filter is null)
         {
-            return NodeFilter.FilterAccept;
+            return NodeFilterConstants.FilterAccept;
         }
         _active = true;
         try
@@ -122,7 +122,7 @@ internal sealed class TreeWalkerObject : TraversalBase
         while (!node.IsNull && node != Root)
         {
             node = node.Parent;
-            if (!node.IsNull && FilterNode(node) == NodeFilter.FilterAccept)
+            if (!node.IsNull && FilterNode(node) == NodeFilterConstants.FilterAccept)
             {
                 _current = node;
                 return Host.Wrap(node);
@@ -150,12 +150,12 @@ internal sealed class TreeWalkerObject : TraversalBase
         while (!node.IsNull)
         {
             int result = FilterNode(node);
-            if (result == NodeFilter.FilterAccept)
+            if (result == NodeFilterConstants.FilterAccept)
             {
                 _current = node;
                 return Host.Wrap(node);
             }
-            if (result == NodeFilter.FilterSkip)
+            if (result == NodeFilterConstants.FilterSkip)
             {
                 var child = first ? node.FirstChild : node.LastChild;
                 if (!child.IsNull)
@@ -198,13 +198,13 @@ internal sealed class TreeWalkerObject : TraversalBase
             {
                 node = sibling;
                 int result = FilterNode(node);
-                if (result == NodeFilter.FilterAccept)
+                if (result == NodeFilterConstants.FilterAccept)
                 {
                     _current = node;
                     return Host.Wrap(node);
                 }
                 sibling = next ? node.FirstChild : node.LastChild;
-                if (result == NodeFilter.FilterReject || sibling.IsNull)
+                if (result == NodeFilterConstants.FilterReject || sibling.IsNull)
                 {
                     sibling = next ? node.NextSibling : node.PreviousSibling;
                 }
@@ -214,7 +214,7 @@ internal sealed class TreeWalkerObject : TraversalBase
             {
                 return null;
             }
-            if (FilterNode(node) == NodeFilter.FilterAccept)
+            if (FilterNode(node) == NodeFilterConstants.FilterAccept)
             {
                 return null;
             }
@@ -232,12 +232,12 @@ internal sealed class TreeWalkerObject : TraversalBase
             {
                 node = sibling;
                 int result = FilterNode(node);
-                while (result != NodeFilter.FilterReject && !node.LastChild.IsNull)
+                while (result != NodeFilterConstants.FilterReject && !node.LastChild.IsNull)
                 {
                     node = node.LastChild;
                     result = FilterNode(node);
                 }
-                if (result == NodeFilter.FilterAccept)
+                if (result == NodeFilterConstants.FilterAccept)
                 {
                     _current = node;
                     return Host.Wrap(node);
@@ -249,7 +249,7 @@ internal sealed class TreeWalkerObject : TraversalBase
                 return null;
             }
             node = node.Parent;
-            if (FilterNode(node) == NodeFilter.FilterAccept)
+            if (FilterNode(node) == NodeFilterConstants.FilterAccept)
             {
                 _current = node;
                 return Host.Wrap(node);
@@ -262,14 +262,14 @@ internal sealed class TreeWalkerObject : TraversalBase
     public NodeObject? NextNode()
     {
         var node = _current;
-        int result = NodeFilter.FilterAccept;
+        int result = NodeFilterConstants.FilterAccept;
         while (true)
         {
-            while (result != NodeFilter.FilterReject && !node.FirstChild.IsNull)
+            while (result != NodeFilterConstants.FilterReject && !node.FirstChild.IsNull)
             {
                 node = node.FirstChild;
                 result = FilterNode(node);
-                if (result == NodeFilter.FilterAccept)
+                if (result == NodeFilterConstants.FilterAccept)
                 {
                     _current = node;
                     return Host.Wrap(node);
@@ -296,7 +296,7 @@ internal sealed class TreeWalkerObject : TraversalBase
                 return null;
             }
             result = FilterNode(node);
-            if (result == NodeFilter.FilterAccept)
+            if (result == NodeFilterConstants.FilterAccept)
             {
                 _current = node;
                 return Host.Wrap(node);
@@ -376,7 +376,7 @@ internal sealed class NodeIteratorObject : TraversalBase
             {
                 before = true;
             }
-            if (FilterNode(node) == NodeFilter.FilterAccept)
+            if (FilterNode(node) == NodeFilterConstants.FilterAccept)
             {
                 break;
             }
@@ -426,11 +426,11 @@ internal sealed class NodeIteratorObject : TraversalBase
 internal sealed partial class NodeObject
 {
     /// <summary><c>Document.createTreeWalker(root, whatToShow, filter)</c>.</summary>
-    public static TreeWalkerObject CreateTreeWalker(NodeObject root, uint whatToShow = NodeFilter.ShowAll, NodeFilterCallback? filter = null) =>
+    public static TreeWalkerObject CreateTreeWalker(NodeObject root, uint whatToShow = NodeFilterConstants.ShowAll, NodeFilterCallback? filter = null) =>
         new(root, whatToShow, filter);
 
     /// <summary><c>Document.createNodeIterator(root, whatToShow, filter)</c>.</summary>
-    public static NodeIteratorObject CreateNodeIterator(NodeObject root, uint whatToShow = NodeFilter.ShowAll, NodeFilterCallback? filter = null) =>
+    public static NodeIteratorObject CreateNodeIterator(NodeObject root, uint whatToShow = NodeFilterConstants.ShowAll, NodeFilterCallback? filter = null) =>
         new(root, whatToShow, filter);
 
     /// <summary><c>Document.createRange()</c>: a range collapsed at the start of the document.</summary>

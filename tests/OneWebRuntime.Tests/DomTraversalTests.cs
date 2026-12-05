@@ -35,11 +35,11 @@ public sealed class DomTraversalTests
 
         var elements = NodeObject.CreateNodeIterator(a, 1);
         Assert.Equal(["DIV#a", "P#p1", "P#p2"], Walk(elements.NextNode));
-        var skipP1 = NodeObject.CreateNodeIterator(a, 1, n => n.Id == "p1" ? NodeFilter.FilterSkip : NodeFilter.FilterAccept);
+        var skipP1 = NodeObject.CreateNodeIterator(a, 1, n => n.Id == "p1" ? NodeFilterConstants.FilterSkip : NodeFilterConstants.FilterAccept);
         Assert.Equal(["DIV#a", "P#p2"], Walk(skipP1.NextNode));
 
         NodeIteratorObject? reentrant = null;
-        reentrant = NodeObject.CreateNodeIterator(a, NodeFilter.ShowAll, _ => { reentrant!.NextNode(); return 1; });
+        reentrant = NodeObject.CreateNodeIterator(a, NodeFilterConstants.ShowAll, _ => { reentrant!.NextNode(); return 1; });
         Assert.Equal("InvalidStateError", new Action(() => reentrant.NextNode()).Name());
     }
 
@@ -89,9 +89,9 @@ public sealed class DomTraversalTests
         Assert.Equal("P#p2", Describe(w.NextNode()));
         Assert.Null(w.NextNode());
 
-        var rejecting = NodeObject.CreateTreeWalker(a, NodeFilter.ShowAll, n => n.Id == "p1" ? NodeFilter.FilterReject : NodeFilter.FilterAccept);
+        var rejecting = NodeObject.CreateTreeWalker(a, NodeFilterConstants.ShowAll, n => n.Id == "p1" ? NodeFilterConstants.FilterReject : NodeFilterConstants.FilterAccept);
         Assert.Equal("P#p2", Describe(rejecting.NextNode()));
-        var skipping = NodeObject.CreateTreeWalker(a, NodeFilter.ShowAll, n => n.Id == "p1" ? NodeFilter.FilterSkip : NodeFilter.FilterAccept);
+        var skipping = NodeObject.CreateTreeWalker(a, NodeFilterConstants.ShowAll, n => n.Id == "p1" ? NodeFilterConstants.FilterSkip : NodeFilterConstants.FilterAccept);
         Assert.Equal("#text", Describe(skipping.NextNode()));
     }
 }
