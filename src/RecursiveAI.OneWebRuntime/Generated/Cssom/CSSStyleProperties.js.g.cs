@@ -12,7 +12,7 @@ internal static class CSSStylePropertiesJs
 {
     internal static readonly JsBrand Brand = new("CSSStyleProperties", CSSStyleDeclarationJs.Brand);
 
-    internal static readonly InterfaceBinding Binding = new(typeof(CSSStyleProperties), "CSSStyleProperties", Brand, CSSStyleDeclarationJs.Binding, Exposure.Window, Install);
+    internal static readonly InterfaceBinding Binding = new(typeof(CSSStyleProperties), "CSSStyleProperties", Brand, CSSStyleDeclarationJs.Binding, Exposure.Window, Install) { OnFirstInstance = static realm => global::RecursiveAI.OneWebRuntime.Cssom.CssStyleAccessors.Define(realm) };
 
     private static JsInterface Install(WebRealm realm, JsInterface? parent)
     {

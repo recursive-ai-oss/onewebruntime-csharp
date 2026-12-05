@@ -24,7 +24,7 @@ internal static class HTMLAudioElementJs
             Constructor = (args, newTarget) => Binder.HtmlConstructor(realm, created!, newTarget),
         });
         created = iface;
-        iface.LegacyFactoryFunction("Audio", 0, (args, newTarget) => Factory(realm, iface, args, newTarget));
+        iface.LegacyFactoryFunction("Audio", 0, (args, newTarget) => Binder.Construct(realm, iface, args, newTarget, Factory));
         return iface;
     }
 

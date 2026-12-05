@@ -94,7 +94,7 @@ internal sealed class DocumentStorage
                 try
                 {
                     var backend = IdbBackend.For(_host.Storage, Origin);
-                    _idb = new IdbContext(_context.Loop, backend, new LoopHooks(_context.Loop));
+                    _idb = new IdbContext(_context.Loop, backend, new LoopHooks(_context.Loop), _context.Environment.IdbValueModel);
                     _indexedDb = new IDBFactory(_idb);
                 }
                 catch (DomError e)

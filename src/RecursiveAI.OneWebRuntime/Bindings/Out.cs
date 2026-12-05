@@ -21,28 +21,140 @@ internal static class Out
 
     public static JsValue Platform(WebRealm realm, PlatformObject? o) => realm.Wrap(o);
 
-    /// <summary>any / object: the inverse of <see cref="Conv.Any"/>.</summary>
-    public static JsValue Any(WebRealm realm, object? o) => o switch
+    /// <summary>
+    /// any / object: the inverse of <see cref="Conv.Any"/>. Besides primitives and platform objects, plain C# data converts the way the structured
+    /// clone would deliver it: lists to arrays, string-keyed dictionaries to objects, other dictionaries to <c>Map</c>, sets to <c>Set</c>,
+    /// dates to <c>Date</c>, byte arrays to <c>ArrayBuffer</c>; shared references and cycles stay shared.
+    /// </summary>
+    public static JsValue Any(WebRealm realm, object? o) => Any(realm, o, null, 0);
+
+    private const int MaxDepth = 1000;
+
+    private static JsValue Any(WebRealm realm, object? o, Dictionary<object, JsValue>? seen, int depth)
     {
-        null => JsValue.Null,
-        JsValue v => v,
-        JsObject js => JsValue.FromObject(js),
-        bool b => JsValue.FromBoolean(b),
-        string s => JsValue.FromString(s),
-        double d => JsValue.FromNumber(d),
-        float f => JsValue.FromNumber(f),
-        int i => JsValue.FromNumber(i),
-        uint u => JsValue.FromNumber(u),
-        long l => JsValue.FromNumber(l),
-        ulong ul => JsValue.FromNumber(ul),
-        short sh => JsValue.FromNumber(sh),
-        ushort us => JsValue.FromNumber(us),
-        byte by => JsValue.FromNumber(by),
-        sbyte sb => JsValue.FromNumber(sb),
-        BigInteger big => JsValue.FromBigInt(big),
-        PlatformObject p => realm.Wrap(p),
-        _ => throw new InvalidOperationException("A value of type " + o.GetType().FullName + " has no script representation."),
-    };
+        switch (o)
+        {
+            case null:
+                return JsValue.Null;
+            case JsValue v:
+                return v;
+            case JsObject js:
+                return JsValue.FromObject(js);
+            case Html.UndefinedValue:
+                return JsValue.Undefined;
+            case Html.NullKey:
+                return JsValue.Null;
+            case bool b:
+                return JsValue.FromBoolean(b);
+            case string s:
+                return JsValue.FromString(s);
+            case double d:
+                return JsValue.FromNumber(d);
+            case float f:
+                return JsValue.FromNumber(f);
+            case int i:
+                return JsValue.FromNumber(i);
+            case uint u:
+                return JsValue.FromNumber(u);
+            case long l:
+                return JsValue.FromNumber(l);
+            case ulong ul:
+                return JsValue.FromNumber(ul);
+            case short sh:
+                return JsValue.FromNumber(sh);
+            case ushort us:
+                return JsValue.FromNumber(us);
+            case byte by:
+                return JsValue.FromNumber(by);
+            case sbyte sb:
+                return JsValue.FromNumber(sb);
+            case BigInteger big:
+                return JsValue.FromBigInt(big);
+            case PlatformObject p:
+                return realm.Wrap(p);
+            case DateTime dt:
+                return ScriptValues.NewDate(realm, new DateTimeOffset(dt.ToUniversalTime()).ToUnixTimeMilliseconds());
+            case DateTimeOffset dto:
+                return ScriptValues.NewDate(realm, dto.ToUnixTimeMilliseconds());
+            case byte[] bytes:
+                return Buffers.FromBytes(realm, bytes, false);
+            case Memory<byte> mem:
+                return Buffers.FromBytes(realm, mem, false);
+            case System.Collections.IEnumerable:
+                return Container(realm, o, seen, depth);
+            default:
+                throw new InvalidOperationException("A value of type " + o.GetType().FullName + " has no script representation.");
+        }
+    }
+
+    // Lists, dictionaries and sets of plain C# values; an object met twice is converted once.
+    private static JsValue Container(WebRealm realm, object o, Dictionary<object, JsValue>? seen, int depth)
+    {
+        if (depth > MaxDepth)
+        {
+            throw new InvalidOperationException("The value is nested too deeply to convert to a script value.");
+        }
+        seen ??= new Dictionary<object, JsValue>(ReferenceEqualityComparer.Instance);
+        if (seen.TryGetValue(o, out JsValue existing))
+        {
+            return existing;
+        }
+        var js = realm.Js;
+        switch (o)
+        {
+            case System.Collections.IDictionary dict:
+                {
+                    bool stringKeys = true;
+                    foreach (object key in dict.Keys)
+                    {
+                        if (key is not string)
+                        {
+                            stringKeys = false;
+                            break;
+                        }
+                    }
+                    if (stringKeys)
+                    {
+                        JsObject obj = js.NewObject();
+                        var result = JsValue.FromObject(obj);
+                        seen[o] = result;
+                        foreach (System.Collections.DictionaryEntry e in dict)
+                        {
+                            js.DefineData(obj, (string)e.Key, Any(realm, e.Value, seen, depth + 1));
+                        }
+                        return result;
+                    }
+                    JsValue map = ScriptValues.NewMap(realm);
+                    seen[o] = map;
+                    foreach (System.Collections.DictionaryEntry e in dict)
+                    {
+                        ScriptValues.MapSet(realm, map, Any(realm, e.Key, seen, depth + 1), Any(realm, e.Value, seen, depth + 1));
+                    }
+                    return map;
+                }
+            case System.Collections.IList list:
+                {
+                    JsObject array = js.NewArray([]);
+                    var result = JsValue.FromObject(array);
+                    seen[o] = result;
+                    for (int i = 0; i < list.Count; i++)
+                    {
+                        js.Set(array, i.ToString(System.Globalization.CultureInfo.InvariantCulture), Any(realm, list[i], seen, depth + 1));
+                    }
+                    return result;
+                }
+            default:
+                {
+                    JsValue set = ScriptValues.NewSet(realm);
+                    seen[o] = set;
+                    foreach (object? item in (System.Collections.IEnumerable)o)
+                    {
+                        ScriptValues.SetAdd(realm, set, Any(realm, item, seen, depth + 1));
+                    }
+                    return set;
+                }
+        }
+    }
 
     public static JsValue Array<T>(WebRealm realm, IEnumerable<T>? items, Func<WebRealm, T, JsValue> convert)
     {
@@ -54,6 +166,18 @@ internal static class Out
         foreach (T item in items)
         {
             list.Add(convert(realm, item));
+        }
+        return JsValue.FromObject(realm.Js.NewArray(list));
+    }
+
+    /// <summary>A script array of alternating keys and values, <c>[k0, v0, k1, v1, …]</c>, for the iterators of a <c>maplike</c> interface.</summary>
+    public static JsValue Pairs<TKey, TValue>(WebRealm realm, IEnumerable<KeyValuePair<TKey, TValue>> items, Func<WebRealm, TKey, JsValue> key, Func<WebRealm, TValue, JsValue> value)
+    {
+        var list = new List<JsValue>();
+        foreach (var pair in items)
+        {
+            list.Add(key(realm, pair.Key));
+            list.Add(value(realm, pair.Value));
         }
         return JsValue.FromObject(realm.Js.NewArray(list));
     }

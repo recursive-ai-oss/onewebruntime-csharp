@@ -135,6 +135,26 @@ internal static class Binder
         }
     }
 
+    /// <summary>The generated steps of one interface constructor: converts the arguments and makes the object.</summary>
+    public delegate JsValue ConstructBody(WebRealm realm, JsInterface iface, ReadOnlySpan<JsValue> args, JsObject newTarget);
+
+    /// <summary>
+    /// Runs the constructor steps of an interface (Web IDL 3.7.1) inside the host's ambient scope, so a platform constructor such as <c>new Text()</c>
+    /// or <c>new Range()</c> finds the document that is running, with the same exception mapping as every other member.
+    /// </summary>
+    public static JsValue Construct(WebRealm realm, JsInterface iface, ReadOnlySpan<JsValue> args, JsObject newTarget, ConstructBody body)
+    {
+        using var scope = new CallScope(realm, false);
+        try
+        {
+            return body(realm, iface, args, newTarget);
+        }
+        catch (Exception e) when (e is not JsException)
+        {
+            throw ErrorMap.Map(realm, e) ?? Rethrow(e);
+        }
+    }
+
     /// <summary>Runs a constructor body with the same exception mapping.</summary>
     public static JsValue Construct(WebRealm realm, Func<JsValue> body)
     {

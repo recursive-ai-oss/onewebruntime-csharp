@@ -416,6 +416,8 @@ public sealed partial class ScriptingContext
     private void InstallWebPlatform()
     {
         Realm.Promises = Bridge;
+        ForeignCloneHost = new ScriptCloneHost(this);
+        Environment.IdbValueModel = new ScriptIdbValueModel(this);
         if (Dom is not { } dom)
         {
             return;
