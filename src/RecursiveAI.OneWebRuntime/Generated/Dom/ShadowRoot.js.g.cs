@@ -42,6 +42,12 @@ internal static class ShadowRootJs
         Binder.Operation(realm, iface, "streamHTML", 0, (self, args) => Op_streamHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "streamAppendHTML", 0, (self, args) => Op_streamAppendHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "streamPrependHTML", 0, (self, args) => Op_streamPrependHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "setHTMLUnsafe", 1, (self, args) => Op_setHTMLUnsafe(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "appendHTMLUnsafe", 1, (self, args) => Op_appendHTMLUnsafe(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "prependHTMLUnsafe", 1, (self, args) => Op_prependHTMLUnsafe(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "streamHTMLUnsafe", 0, (self, args) => Op_streamHTMLUnsafe(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "streamAppendHTMLUnsafe", 0, (self, args) => Op_streamAppendHTMLUnsafe(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "streamPrependHTMLUnsafe", 0, (self, args) => Op_streamPrependHTMLUnsafe(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getHTML", 0, (self, args) => Op_getHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getAnimations", 0, (self, args) => Op_getAnimations(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
@@ -185,6 +191,147 @@ internal static class ShadowRootJs
             }
             default:
                 throw Binder.TooFew("ShadowRoot.StreamPrependHTML", "StreamPrependHTML(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", 0, n);
+        }
+    }
+
+    private static JsValue Op_setHTMLUnsafe(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (ShadowRoot)self!.Target;
+        int n = args.Length;
+        if (n > 2) { n = 2; }
+        if (n < 1) { throw Binder.TooFew("ShadowRoot.SetHTMLUnsafe", "SetHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "ShadowRoot.SetHTMLUnsafe", "SetHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", "html");
+            target.SetHTMLUnsafe(Conv.DomString(a0, args[0]));
+            return JsValue.Undefined;
+            }
+            case 2:
+            {
+            var a0 = new Arg(realm, "ShadowRoot.SetHTMLUnsafe", "SetHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", "html");
+            var a1 = new Arg(realm, "ShadowRoot.SetHTMLUnsafe", "SetHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", "options");
+            target.SetHTMLUnsafe(Conv.DomString(a0, args[0]), (args[1].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?) : global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptionsJs.FromJs(a1, args[1])));
+            return JsValue.Undefined;
+            }
+            default:
+                throw Binder.TooFew("ShadowRoot.SetHTMLUnsafe", "SetHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", 1, n);
+        }
+    }
+
+    private static JsValue Op_appendHTMLUnsafe(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (ShadowRoot)self!.Target;
+        int n = args.Length;
+        if (n > 2) { n = 2; }
+        if (n < 1) { throw Binder.TooFew("ShadowRoot.AppendHTMLUnsafe", "AppendHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "ShadowRoot.AppendHTMLUnsafe", "AppendHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", "html");
+            target.AppendHTMLUnsafe(Conv.DomString(a0, args[0]));
+            return JsValue.Undefined;
+            }
+            case 2:
+            {
+            var a0 = new Arg(realm, "ShadowRoot.AppendHTMLUnsafe", "AppendHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", "html");
+            var a1 = new Arg(realm, "ShadowRoot.AppendHTMLUnsafe", "AppendHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", "options");
+            target.AppendHTMLUnsafe(Conv.DomString(a0, args[0]), (args[1].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?) : global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptionsJs.FromJs(a1, args[1])));
+            return JsValue.Undefined;
+            }
+            default:
+                throw Binder.TooFew("ShadowRoot.AppendHTMLUnsafe", "AppendHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", 1, n);
+        }
+    }
+
+    private static JsValue Op_prependHTMLUnsafe(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (ShadowRoot)self!.Target;
+        int n = args.Length;
+        if (n > 2) { n = 2; }
+        if (n < 1) { throw Binder.TooFew("ShadowRoot.PrependHTMLUnsafe", "PrependHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "ShadowRoot.PrependHTMLUnsafe", "PrependHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", "html");
+            target.PrependHTMLUnsafe(Conv.DomString(a0, args[0]));
+            return JsValue.Undefined;
+            }
+            case 2:
+            {
+            var a0 = new Arg(realm, "ShadowRoot.PrependHTMLUnsafe", "PrependHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", "html");
+            var a1 = new Arg(realm, "ShadowRoot.PrependHTMLUnsafe", "PrependHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", "options");
+            target.PrependHTMLUnsafe(Conv.DomString(a0, args[0]), (args[1].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?) : global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptionsJs.FromJs(a1, args[1])));
+            return JsValue.Undefined;
+            }
+            default:
+                throw Binder.TooFew("ShadowRoot.PrependHTMLUnsafe", "PrependHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", 1, n);
+        }
+    }
+
+    private static JsValue Op_streamHTMLUnsafe(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (ShadowRoot)self!.Target;
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        switch (n)
+        {
+            case 0:
+            {
+            return Out.Platform(realm, target.StreamHTMLUnsafe());
+            }
+            case 1:
+            {
+            var a0 = new Arg(realm, "ShadowRoot.StreamHTMLUnsafe", "StreamHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", "options");
+            return Out.Platform(realm, target.StreamHTMLUnsafe((args[0].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?) : global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptionsJs.FromJs(a0, args[0]))));
+            }
+            default:
+                throw Binder.TooFew("ShadowRoot.StreamHTMLUnsafe", "StreamHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", 0, n);
+        }
+    }
+
+    private static JsValue Op_streamAppendHTMLUnsafe(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (ShadowRoot)self!.Target;
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        switch (n)
+        {
+            case 0:
+            {
+            return Out.Platform(realm, target.StreamAppendHTMLUnsafe());
+            }
+            case 1:
+            {
+            var a0 = new Arg(realm, "ShadowRoot.StreamAppendHTMLUnsafe", "StreamAppendHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", "options");
+            return Out.Platform(realm, target.StreamAppendHTMLUnsafe((args[0].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?) : global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptionsJs.FromJs(a0, args[0]))));
+            }
+            default:
+                throw Binder.TooFew("ShadowRoot.StreamAppendHTMLUnsafe", "StreamAppendHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", 0, n);
+        }
+    }
+
+    private static JsValue Op_streamPrependHTMLUnsafe(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (ShadowRoot)self!.Target;
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        switch (n)
+        {
+            case 0:
+            {
+            return Out.Platform(realm, target.StreamPrependHTMLUnsafe());
+            }
+            case 1:
+            {
+            var a0 = new Arg(realm, "ShadowRoot.StreamPrependHTMLUnsafe", "StreamPrependHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", "options");
+            return Out.Platform(realm, target.StreamPrependHTMLUnsafe((args[0].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?) : global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptionsJs.FromJs(a0, args[0]))));
+            }
+            default:
+                throw Binder.TooFew("ShadowRoot.StreamPrependHTMLUnsafe", "StreamPrependHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", 0, n);
         }
     }
 

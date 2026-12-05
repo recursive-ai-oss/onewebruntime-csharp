@@ -37,8 +37,17 @@ internal static class DOMStringMapJs
         public override bool OverrideBuiltIns => true;
         public override bool TryGetNamed(JsHostObject self, string name, out JsValue value)
         {
-            var item = ((DOMStringMap)self.Target)[name];
-            value = Out.Str(item);
+            // A getter with a non-nullable result reports an unsupported name by throwing; script sees no property.
+            try
+            {
+                var item = ((DOMStringMap)self.Target)[name];
+                value = Out.Str(item);
+            }
+            catch (System.Collections.Generic.KeyNotFoundException)
+            {
+                value = default;
+                return false;
+            }
             if (value.IsNull)
             {
                 value = default;

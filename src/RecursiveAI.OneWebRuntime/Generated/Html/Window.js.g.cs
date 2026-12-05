@@ -234,8 +234,17 @@ internal static class WindowJs
         public override bool UnenumerableNamed => true;
         public override bool TryGetNamed(JsHostObject self, string name, out JsValue value)
         {
-            var item = ((Window)self.Target)[name];
-            value = Out.Any(realm, item);
+            // A getter with a non-nullable result reports an unsupported name by throwing; script sees no property.
+            try
+            {
+                var item = ((Window)self.Target)[name];
+                value = Out.Any(realm, item);
+            }
+            catch (System.Collections.Generic.KeyNotFoundException)
+            {
+                value = default;
+                return false;
+            }
             if (value.IsNull)
             {
                 value = default;

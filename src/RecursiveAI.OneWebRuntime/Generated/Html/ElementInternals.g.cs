@@ -39,9 +39,1152 @@ public partial class ElementInternals : RecursiveAI.OneWebRuntime.PlatformObject
     /// <summary>The IDL attribute <c>states</c> (read-only).</summary>
     public virtual partial CustomStateSet States { get; }
 
+    /// <summary>The IDL attribute <c>role</c>.</summary>
+    public string? Role
+    {
+        get => RoleCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                RoleCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>Role</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? RoleCore { get; set; }
+    protected virtual partial string? RoleCore { get => GetDefaultAria("role"); set => SetDefaultAria("role", value); }
+
+    /// <summary>The IDL attribute <c>ariaActiveDescendantElement</c>.</summary>
+    public global::RecursiveAI.OneWebRuntime.Dom.Element? AriaActiveDescendantElement
+    {
+        get => AriaActiveDescendantElementCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaActiveDescendantElementCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaActiveDescendantElement</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial global::RecursiveAI.OneWebRuntime.Dom.Element? AriaActiveDescendantElementCore { get; set; }
+    protected virtual partial global::RecursiveAI.OneWebRuntime.Dom.Element? AriaActiveDescendantElementCore { get => GetDefaultAriaElement("aria-activedescendant"); set => SetDefaultAriaElement("aria-activedescendant", value); }
+
+    /// <summary>The IDL attribute <c>ariaAtomic</c>.</summary>
+    public string? AriaAtomic
+    {
+        get => AriaAtomicCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaAtomicCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaAtomic</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaAtomicCore { get; set; }
+    protected virtual partial string? AriaAtomicCore { get => GetDefaultAria("aria-atomic"); set => SetDefaultAria("aria-atomic", value); }
+
+    /// <summary>The IDL attribute <c>ariaAutoComplete</c>.</summary>
+    public string? AriaAutoComplete
+    {
+        get => AriaAutoCompleteCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaAutoCompleteCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaAutoComplete</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaAutoCompleteCore { get; set; }
+    protected virtual partial string? AriaAutoCompleteCore { get => GetDefaultAria("aria-autocomplete"); set => SetDefaultAria("aria-autocomplete", value); }
+
+    /// <summary>The IDL attribute <c>ariaBrailleLabel</c>.</summary>
+    public string? AriaBrailleLabel
+    {
+        get => AriaBrailleLabelCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaBrailleLabelCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaBrailleLabel</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaBrailleLabelCore { get; set; }
+    protected virtual partial string? AriaBrailleLabelCore { get => GetDefaultAria("aria-braillelabel"); set => SetDefaultAria("aria-braillelabel", value); }
+
+    /// <summary>The IDL attribute <c>ariaBrailleRoleDescription</c>.</summary>
+    public string? AriaBrailleRoleDescription
+    {
+        get => AriaBrailleRoleDescriptionCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaBrailleRoleDescriptionCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaBrailleRoleDescription</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaBrailleRoleDescriptionCore { get; set; }
+    protected virtual partial string? AriaBrailleRoleDescriptionCore { get => GetDefaultAria("aria-brailleroledescription"); set => SetDefaultAria("aria-brailleroledescription", value); }
+
+    /// <summary>The IDL attribute <c>ariaBusy</c>.</summary>
+    public string? AriaBusy
+    {
+        get => AriaBusyCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaBusyCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaBusy</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaBusyCore { get; set; }
+    protected virtual partial string? AriaBusyCore { get => GetDefaultAria("aria-busy"); set => SetDefaultAria("aria-busy", value); }
+
+    /// <summary>The IDL attribute <c>ariaChecked</c>.</summary>
+    public string? AriaChecked
+    {
+        get => AriaCheckedCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaCheckedCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaChecked</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaCheckedCore { get; set; }
+    protected virtual partial string? AriaCheckedCore { get => GetDefaultAria("aria-checked"); set => SetDefaultAria("aria-checked", value); }
+
+    /// <summary>The IDL attribute <c>ariaColCount</c>.</summary>
+    public string? AriaColCount
+    {
+        get => AriaColCountCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaColCountCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaColCount</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaColCountCore { get; set; }
+    protected virtual partial string? AriaColCountCore { get => GetDefaultAria("aria-colcount"); set => SetDefaultAria("aria-colcount", value); }
+
+    /// <summary>The IDL attribute <c>ariaColIndex</c>.</summary>
+    public string? AriaColIndex
+    {
+        get => AriaColIndexCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaColIndexCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaColIndex</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaColIndexCore { get; set; }
+    protected virtual partial string? AriaColIndexCore { get => GetDefaultAria("aria-colindex"); set => SetDefaultAria("aria-colindex", value); }
+
+    /// <summary>The IDL attribute <c>ariaColIndexText</c>.</summary>
+    public string? AriaColIndexText
+    {
+        get => AriaColIndexTextCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaColIndexTextCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaColIndexText</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaColIndexTextCore { get; set; }
+    protected virtual partial string? AriaColIndexTextCore { get => GetDefaultAria("aria-colindextext"); set => SetDefaultAria("aria-colindextext", value); }
+
+    /// <summary>The IDL attribute <c>ariaColSpan</c>.</summary>
+    public string? AriaColSpan
+    {
+        get => AriaColSpanCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaColSpanCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaColSpan</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaColSpanCore { get; set; }
+    protected virtual partial string? AriaColSpanCore { get => GetDefaultAria("aria-colspan"); set => SetDefaultAria("aria-colspan", value); }
+
+    /// <summary>The IDL attribute <c>ariaControlsElements</c>.</summary>
+    public System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Dom.Element>? AriaControlsElements
+    {
+        get => AriaControlsElementsCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaControlsElementsCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaControlsElements</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Dom.Element>? AriaControlsElementsCore { get; set; }
+    protected virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Dom.Element>? AriaControlsElementsCore { get => GetDefaultAriaElements("aria-controls"); set => SetDefaultAriaElements("aria-controls", value); }
+
+    /// <summary>The IDL attribute <c>ariaCurrent</c>.</summary>
+    public string? AriaCurrent
+    {
+        get => AriaCurrentCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaCurrentCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaCurrent</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaCurrentCore { get; set; }
+    protected virtual partial string? AriaCurrentCore { get => GetDefaultAria("aria-current"); set => SetDefaultAria("aria-current", value); }
+
+    /// <summary>The IDL attribute <c>ariaDescribedByElements</c>.</summary>
+    public System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Dom.Element>? AriaDescribedByElements
+    {
+        get => AriaDescribedByElementsCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaDescribedByElementsCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaDescribedByElements</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Dom.Element>? AriaDescribedByElementsCore { get; set; }
+    protected virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Dom.Element>? AriaDescribedByElementsCore { get => GetDefaultAriaElements("aria-describedby"); set => SetDefaultAriaElements("aria-describedby", value); }
+
+    /// <summary>The IDL attribute <c>ariaDescription</c>.</summary>
+    public string? AriaDescription
+    {
+        get => AriaDescriptionCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaDescriptionCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaDescription</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaDescriptionCore { get; set; }
+    protected virtual partial string? AriaDescriptionCore { get => GetDefaultAria("aria-description"); set => SetDefaultAria("aria-description", value); }
+
+    /// <summary>The IDL attribute <c>ariaDetailsElements</c>.</summary>
+    public System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Dom.Element>? AriaDetailsElements
+    {
+        get => AriaDetailsElementsCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaDetailsElementsCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaDetailsElements</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Dom.Element>? AriaDetailsElementsCore { get; set; }
+    protected virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Dom.Element>? AriaDetailsElementsCore { get => GetDefaultAriaElements("aria-details"); set => SetDefaultAriaElements("aria-details", value); }
+
+    /// <summary>The IDL attribute <c>ariaDisabled</c>.</summary>
+    public string? AriaDisabled
+    {
+        get => AriaDisabledCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaDisabledCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaDisabled</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaDisabledCore { get; set; }
+    protected virtual partial string? AriaDisabledCore { get => GetDefaultAria("aria-disabled"); set => SetDefaultAria("aria-disabled", value); }
+
+    /// <summary>The IDL attribute <c>ariaErrorMessageElements</c>.</summary>
+    public System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Dom.Element>? AriaErrorMessageElements
+    {
+        get => AriaErrorMessageElementsCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaErrorMessageElementsCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaErrorMessageElements</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Dom.Element>? AriaErrorMessageElementsCore { get; set; }
+    protected virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Dom.Element>? AriaErrorMessageElementsCore { get => GetDefaultAriaElements("aria-errormessage"); set => SetDefaultAriaElements("aria-errormessage", value); }
+
+    /// <summary>The IDL attribute <c>ariaExpanded</c>.</summary>
+    public string? AriaExpanded
+    {
+        get => AriaExpandedCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaExpandedCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaExpanded</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaExpandedCore { get; set; }
+    protected virtual partial string? AriaExpandedCore { get => GetDefaultAria("aria-expanded"); set => SetDefaultAria("aria-expanded", value); }
+
+    /// <summary>The IDL attribute <c>ariaFlowToElements</c>.</summary>
+    public System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Dom.Element>? AriaFlowToElements
+    {
+        get => AriaFlowToElementsCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaFlowToElementsCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaFlowToElements</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Dom.Element>? AriaFlowToElementsCore { get; set; }
+    protected virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Dom.Element>? AriaFlowToElementsCore { get => GetDefaultAriaElements("aria-flowto"); set => SetDefaultAriaElements("aria-flowto", value); }
+
+    /// <summary>The IDL attribute <c>ariaHasPopup</c>.</summary>
+    public string? AriaHasPopup
+    {
+        get => AriaHasPopupCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaHasPopupCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaHasPopup</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaHasPopupCore { get; set; }
+    protected virtual partial string? AriaHasPopupCore { get => GetDefaultAria("aria-haspopup"); set => SetDefaultAria("aria-haspopup", value); }
+
+    /// <summary>The IDL attribute <c>ariaHidden</c>.</summary>
+    public string? AriaHidden
+    {
+        get => AriaHiddenCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaHiddenCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaHidden</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaHiddenCore { get; set; }
+    protected virtual partial string? AriaHiddenCore { get => GetDefaultAria("aria-hidden"); set => SetDefaultAria("aria-hidden", value); }
+
+    /// <summary>The IDL attribute <c>ariaInvalid</c>.</summary>
+    public string? AriaInvalid
+    {
+        get => AriaInvalidCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaInvalidCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaInvalid</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaInvalidCore { get; set; }
+    protected virtual partial string? AriaInvalidCore { get => GetDefaultAria("aria-invalid"); set => SetDefaultAria("aria-invalid", value); }
+
+    /// <summary>The IDL attribute <c>ariaKeyShortcuts</c>.</summary>
+    public string? AriaKeyShortcuts
+    {
+        get => AriaKeyShortcutsCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaKeyShortcutsCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaKeyShortcuts</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaKeyShortcutsCore { get; set; }
+    protected virtual partial string? AriaKeyShortcutsCore { get => GetDefaultAria("aria-keyshortcuts"); set => SetDefaultAria("aria-keyshortcuts", value); }
+
+    /// <summary>The IDL attribute <c>ariaLabel</c>.</summary>
+    public string? AriaLabel
+    {
+        get => AriaLabelCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaLabelCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaLabel</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaLabelCore { get; set; }
+    protected virtual partial string? AriaLabelCore { get => GetDefaultAria("aria-label"); set => SetDefaultAria("aria-label", value); }
+
+    /// <summary>The IDL attribute <c>ariaLabelledByElements</c>.</summary>
+    public System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Dom.Element>? AriaLabelledByElements
+    {
+        get => AriaLabelledByElementsCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaLabelledByElementsCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaLabelledByElements</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Dom.Element>? AriaLabelledByElementsCore { get; set; }
+    protected virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Dom.Element>? AriaLabelledByElementsCore { get => GetDefaultAriaElements("aria-labelledby"); set => SetDefaultAriaElements("aria-labelledby", value); }
+
+    /// <summary>The IDL attribute <c>ariaLevel</c>.</summary>
+    public string? AriaLevel
+    {
+        get => AriaLevelCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaLevelCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaLevel</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaLevelCore { get; set; }
+    protected virtual partial string? AriaLevelCore { get => GetDefaultAria("aria-level"); set => SetDefaultAria("aria-level", value); }
+
+    /// <summary>The IDL attribute <c>ariaLive</c>.</summary>
+    public string? AriaLive
+    {
+        get => AriaLiveCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaLiveCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaLive</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaLiveCore { get; set; }
+    protected virtual partial string? AriaLiveCore { get => GetDefaultAria("aria-live"); set => SetDefaultAria("aria-live", value); }
+
+    /// <summary>The IDL attribute <c>ariaModal</c>.</summary>
+    public string? AriaModal
+    {
+        get => AriaModalCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaModalCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaModal</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaModalCore { get; set; }
+    protected virtual partial string? AriaModalCore { get => GetDefaultAria("aria-modal"); set => SetDefaultAria("aria-modal", value); }
+
+    /// <summary>The IDL attribute <c>ariaMultiLine</c>.</summary>
+    public string? AriaMultiLine
+    {
+        get => AriaMultiLineCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaMultiLineCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaMultiLine</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaMultiLineCore { get; set; }
+    protected virtual partial string? AriaMultiLineCore { get => GetDefaultAria("aria-multiline"); set => SetDefaultAria("aria-multiline", value); }
+
+    /// <summary>The IDL attribute <c>ariaMultiSelectable</c>.</summary>
+    public string? AriaMultiSelectable
+    {
+        get => AriaMultiSelectableCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaMultiSelectableCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaMultiSelectable</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaMultiSelectableCore { get; set; }
+    protected virtual partial string? AriaMultiSelectableCore { get => GetDefaultAria("aria-multiselectable"); set => SetDefaultAria("aria-multiselectable", value); }
+
+    /// <summary>The IDL attribute <c>ariaOrientation</c>.</summary>
+    public string? AriaOrientation
+    {
+        get => AriaOrientationCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaOrientationCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaOrientation</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaOrientationCore { get; set; }
+    protected virtual partial string? AriaOrientationCore { get => GetDefaultAria("aria-orientation"); set => SetDefaultAria("aria-orientation", value); }
+
+    /// <summary>The IDL attribute <c>ariaOwnsElements</c>.</summary>
+    public System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Dom.Element>? AriaOwnsElements
+    {
+        get => AriaOwnsElementsCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaOwnsElementsCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaOwnsElements</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Dom.Element>? AriaOwnsElementsCore { get; set; }
+    protected virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Dom.Element>? AriaOwnsElementsCore { get => GetDefaultAriaElements("aria-owns"); set => SetDefaultAriaElements("aria-owns", value); }
+
+    /// <summary>The IDL attribute <c>ariaPlaceholder</c>.</summary>
+    public string? AriaPlaceholder
+    {
+        get => AriaPlaceholderCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaPlaceholderCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaPlaceholder</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaPlaceholderCore { get; set; }
+    protected virtual partial string? AriaPlaceholderCore { get => GetDefaultAria("aria-placeholder"); set => SetDefaultAria("aria-placeholder", value); }
+
+    /// <summary>The IDL attribute <c>ariaPosInSet</c>.</summary>
+    public string? AriaPosInSet
+    {
+        get => AriaPosInSetCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaPosInSetCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaPosInSet</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaPosInSetCore { get; set; }
+    protected virtual partial string? AriaPosInSetCore { get => GetDefaultAria("aria-posinset"); set => SetDefaultAria("aria-posinset", value); }
+
+    /// <summary>The IDL attribute <c>ariaPressed</c>.</summary>
+    public string? AriaPressed
+    {
+        get => AriaPressedCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaPressedCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaPressed</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaPressedCore { get; set; }
+    protected virtual partial string? AriaPressedCore { get => GetDefaultAria("aria-pressed"); set => SetDefaultAria("aria-pressed", value); }
+
+    /// <summary>The IDL attribute <c>ariaReadOnly</c>.</summary>
+    public string? AriaReadOnly
+    {
+        get => AriaReadOnlyCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaReadOnlyCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaReadOnly</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaReadOnlyCore { get; set; }
+    protected virtual partial string? AriaReadOnlyCore { get => GetDefaultAria("aria-readonly"); set => SetDefaultAria("aria-readonly", value); }
+
+    /// <summary>The IDL attribute <c>ariaRelevant</c>.</summary>
+    public string? AriaRelevant
+    {
+        get => AriaRelevantCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaRelevantCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaRelevant</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaRelevantCore { get; set; }
+    protected virtual partial string? AriaRelevantCore { get => GetDefaultAria("aria-relevant"); set => SetDefaultAria("aria-relevant", value); }
+
+    /// <summary>The IDL attribute <c>ariaRequired</c>.</summary>
+    public string? AriaRequired
+    {
+        get => AriaRequiredCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaRequiredCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaRequired</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaRequiredCore { get; set; }
+    protected virtual partial string? AriaRequiredCore { get => GetDefaultAria("aria-required"); set => SetDefaultAria("aria-required", value); }
+
+    /// <summary>The IDL attribute <c>ariaRoleDescription</c>.</summary>
+    public string? AriaRoleDescription
+    {
+        get => AriaRoleDescriptionCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaRoleDescriptionCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaRoleDescription</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaRoleDescriptionCore { get; set; }
+    protected virtual partial string? AriaRoleDescriptionCore { get => GetDefaultAria("aria-roledescription"); set => SetDefaultAria("aria-roledescription", value); }
+
+    /// <summary>The IDL attribute <c>ariaRowCount</c>.</summary>
+    public string? AriaRowCount
+    {
+        get => AriaRowCountCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaRowCountCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaRowCount</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaRowCountCore { get; set; }
+    protected virtual partial string? AriaRowCountCore { get => GetDefaultAria("aria-rowcount"); set => SetDefaultAria("aria-rowcount", value); }
+
+    /// <summary>The IDL attribute <c>ariaRowIndex</c>.</summary>
+    public string? AriaRowIndex
+    {
+        get => AriaRowIndexCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaRowIndexCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaRowIndex</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaRowIndexCore { get; set; }
+    protected virtual partial string? AriaRowIndexCore { get => GetDefaultAria("aria-rowindex"); set => SetDefaultAria("aria-rowindex", value); }
+
+    /// <summary>The IDL attribute <c>ariaRowIndexText</c>.</summary>
+    public string? AriaRowIndexText
+    {
+        get => AriaRowIndexTextCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaRowIndexTextCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaRowIndexText</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaRowIndexTextCore { get; set; }
+    protected virtual partial string? AriaRowIndexTextCore { get => GetDefaultAria("aria-rowindextext"); set => SetDefaultAria("aria-rowindextext", value); }
+
+    /// <summary>The IDL attribute <c>ariaRowSpan</c>.</summary>
+    public string? AriaRowSpan
+    {
+        get => AriaRowSpanCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaRowSpanCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaRowSpan</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaRowSpanCore { get; set; }
+    protected virtual partial string? AriaRowSpanCore { get => GetDefaultAria("aria-rowspan"); set => SetDefaultAria("aria-rowspan", value); }
+
+    /// <summary>The IDL attribute <c>ariaSelected</c>.</summary>
+    public string? AriaSelected
+    {
+        get => AriaSelectedCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaSelectedCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaSelected</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaSelectedCore { get; set; }
+    protected virtual partial string? AriaSelectedCore { get => GetDefaultAria("aria-selected"); set => SetDefaultAria("aria-selected", value); }
+
+    /// <summary>The IDL attribute <c>ariaSetSize</c>.</summary>
+    public string? AriaSetSize
+    {
+        get => AriaSetSizeCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaSetSizeCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaSetSize</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaSetSizeCore { get; set; }
+    protected virtual partial string? AriaSetSizeCore { get => GetDefaultAria("aria-setsize"); set => SetDefaultAria("aria-setsize", value); }
+
+    /// <summary>The IDL attribute <c>ariaSort</c>.</summary>
+    public string? AriaSort
+    {
+        get => AriaSortCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaSortCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaSort</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaSortCore { get; set; }
+    protected virtual partial string? AriaSortCore { get => GetDefaultAria("aria-sort"); set => SetDefaultAria("aria-sort", value); }
+
+    /// <summary>The IDL attribute <c>ariaValueMax</c>.</summary>
+    public string? AriaValueMax
+    {
+        get => AriaValueMaxCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaValueMaxCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaValueMax</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaValueMaxCore { get; set; }
+    protected virtual partial string? AriaValueMaxCore { get => GetDefaultAria("aria-valuemax"); set => SetDefaultAria("aria-valuemax", value); }
+
+    /// <summary>The IDL attribute <c>ariaValueMin</c>.</summary>
+    public string? AriaValueMin
+    {
+        get => AriaValueMinCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaValueMinCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaValueMin</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaValueMinCore { get; set; }
+    protected virtual partial string? AriaValueMinCore { get => GetDefaultAria("aria-valuemin"); set => SetDefaultAria("aria-valuemin", value); }
+
+    /// <summary>The IDL attribute <c>ariaValueNow</c>.</summary>
+    public string? AriaValueNow
+    {
+        get => AriaValueNowCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaValueNowCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaValueNow</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaValueNowCore { get; set; }
+    protected virtual partial string? AriaValueNowCore { get => GetDefaultAria("aria-valuenow"); set => SetDefaultAria("aria-valuenow", value); }
+
+    /// <summary>The IDL attribute <c>ariaValueText</c>.</summary>
+    public string? AriaValueText
+    {
+        get => AriaValueTextCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                AriaValueTextCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>AriaValueText</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? AriaValueTextCore { get; set; }
+    protected virtual partial string? AriaValueTextCore { get => GetDefaultAria("aria-valuetext"); set => SetDefaultAria("aria-valuetext", value); }
+
     /// <summary>The IDL operation <c>setFormValue</c>.</summary>
     public virtual partial void SetFormValue(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.File, string, global::RecursiveAI.OneWebRuntime.Fetch.FormData>? value, RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.File, string, global::RecursiveAI.OneWebRuntime.Fetch.FormData>? state);
-    public virtual partial void SetFormValue(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.File, string, global::RecursiveAI.OneWebRuntime.Fetch.FormData>? value, RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.File, string, global::RecursiveAI.OneWebRuntime.Fetch.FormData>? state) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ElementInternals.SetFormValue");
 
     /// <summary>The IDL operation <c>setValidity</c>.</summary>
     public virtual partial void SetValidity(ValidityStateFlags? flags, string? message, HTMLElement? anchor);

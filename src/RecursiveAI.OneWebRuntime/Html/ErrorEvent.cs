@@ -36,12 +36,16 @@ public partial class ErrorEvent
         e._filename = report.Source;
         e._lineno = (uint)Math.Max(0, report.Line);
         e._colno = (uint)Math.Max(0, report.Column);
-        e._error = report.Value is { } thrown ? thrown : null;
+        e._typeErrorMessage = (report.Exception as RecursiveAI.OneHtml.Mutation.DomException) is { Kind: RecursiveAI.OneHtml.Mutation.DomExceptionKind.TypeError } te ? te.Message : null;
+        e._error = report.Value is { } thrown ? thrown : (report.Exception as Dom.DomException)?.Value;
         return e;
     }
 
     /// <summary>The thrown script value, or null; what script reads as <c>error</c>.</summary>
-    internal JsValue ErrorValue => _error is JsValue v ? v : JsValue.Null;
+    private string? _typeErrorMessage;
+
+    /// <summary>The error as a script value in <paramref name="realm"/>: a thrown value as is, a DOM exception wrapped, and a TypeError the mutable layer raised made in the realm.</summary>
+    internal JsValue ErrorValueIn(Hosting.WebRealm realm) => _typeErrorMessage is { } m && _error is null ? realm.Js.NewException("TypeError", m).Value : _error switch { JsValue v => v, null => JsValue.Null, PlatformObject p => realm.Wrap(p), _ => JsValue.Null };
 
     /// <summary>Implements <c>message</c>.</summary>
     public virtual partial string Message => _message;

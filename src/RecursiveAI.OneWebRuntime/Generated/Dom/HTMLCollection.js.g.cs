@@ -39,8 +39,17 @@ internal static class HTMLCollectionJs
         public override uint IndexedLength(JsHostObject self) => ((HTMLCollection)self.Target).Length;
         public override bool TryGetIndexed(JsHostObject self, uint index, out JsValue value)
         {
-            var item = ((HTMLCollection)self.Target)[index];
-            value = (item is { } x1 ? Out.Platform(realm, x1) : JsValue.Null);
+            // A getter with a non-nullable result reports a missing index by throwing; script sees no property.
+            try
+            {
+                var item = ((HTMLCollection)self.Target)[index];
+                value = (item is { } x1 ? Out.Platform(realm, x1) : JsValue.Null);
+            }
+            catch (System.ArgumentOutOfRangeException)
+            {
+                value = default;
+                return false;
+            }
             if (value.IsNull)
             {
                 value = default;
@@ -52,8 +61,17 @@ internal static class HTMLCollectionJs
         public override bool UnenumerableNamed => true;
         public override bool TryGetNamed(JsHostObject self, string name, out JsValue value)
         {
-            var item = ((HTMLCollection)self.Target)[name];
-            value = (item is { } x2 ? Out.Platform(realm, x2) : JsValue.Null);
+            // A getter with a non-nullable result reports an unsupported name by throwing; script sees no property.
+            try
+            {
+                var item = ((HTMLCollection)self.Target)[name];
+                value = (item is { } x2 ? Out.Platform(realm, x2) : JsValue.Null);
+            }
+            catch (System.Collections.Generic.KeyNotFoundException)
+            {
+                value = default;
+                return false;
+            }
             if (value.IsNull)
             {
                 value = default;

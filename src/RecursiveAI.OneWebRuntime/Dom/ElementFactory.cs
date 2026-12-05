@@ -95,13 +95,17 @@ internal static class ElementFactory
             "track" => Html.HTMLTrackElement.NewHTMLTrackElement(),
             "ul" => Html.HTMLUListElement.NewHTMLUListElement(),
             "video" => Html.HTMLVideoElement.NewHTMLVideoElement(),
-            _ when n.LocalName.Contains('-', StringComparison.Ordinal) => Html.HTMLElement.NewHTMLElement(),
+            // HTML §4.13.5: an element whose custom element creation failed ("failed" state) is an HTMLUnknownElement.
+            _ when n.LocalName.Contains('-', StringComparison.Ordinal) => IsFailedCustomElement(n) ? Html.HTMLUnknownElement.NewHTMLUnknownElement() : Html.HTMLElement.NewHTMLElement(),
             _ when KnownHtml.Contains(n.LocalName) => Html.HTMLElement.NewHTMLElement(),
             _ => Html.HTMLUnknownElement.NewHTMLUnknownElement(),
         };
     }
 
-    private static readonly System.Collections.Generic.HashSet<string> KnownHtml = new(StringComparer.Ordinal)
+    private static bool IsFailedCustomElement(MutableNode n) =>
+        n.Document?.CustomElements is { } registry && registry.GetState(n) == CustomElementState.Failed;
+
+    internal static readonly System.Collections.Generic.HashSet<string> KnownHtml = new(StringComparer.Ordinal)
     {
         "abbr", "acronym", "address", "article", "aside", "b", "bdi", "bdo", "big", "center", "cite", "code", "dd", "dfn", "dt", "em", "figcaption", "figure", "footer", "header", "hgroup", "i", "kbd", "main", "mark", "nav", "noscript", "rp", "rt", "ruby", "s", "samp", "section", "small", "strike", "strong", "sub", "summary", "sup", "tt", "u", "var", "wbr", "search", "nobr", "noembed", "noframes", "plaintext", "rb", "rtc", "xmp",
     };

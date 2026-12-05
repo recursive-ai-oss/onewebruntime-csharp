@@ -42,8 +42,17 @@ internal static class MediaListJs
         public override uint IndexedLength(JsHostObject self) => ((MediaList)self.Target).Length;
         public override bool TryGetIndexed(JsHostObject self, uint index, out JsValue value)
         {
-            var item = ((MediaList)self.Target)[index];
-            value = (item is { } x1 ? Out.Str(x1) : JsValue.Null);
+            // A getter with a non-nullable result reports a missing index by throwing; script sees no property.
+            try
+            {
+                var item = ((MediaList)self.Target)[index];
+                value = (item is { } x1 ? Out.Str(x1) : JsValue.Null);
+            }
+            catch (System.ArgumentOutOfRangeException)
+            {
+                value = default;
+                return false;
+            }
             if (value.IsNull)
             {
                 value = default;
