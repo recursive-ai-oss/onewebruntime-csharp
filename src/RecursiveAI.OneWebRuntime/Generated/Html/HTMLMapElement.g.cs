@@ -20,7 +20,7 @@ public partial class HTMLMapElement : HTMLElement
 
     /// <summary>The IDL attribute <c>name</c>.</summary>
     public virtual partial string Name { get; set; }
-    public virtual partial string Name { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMapElement.Name"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMapElement.Name"); }
+    public virtual partial string Name { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "name"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "name", value); }
 
     /// <summary>The IDL attribute <c>areas</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.HTMLCollection Areas { get; }

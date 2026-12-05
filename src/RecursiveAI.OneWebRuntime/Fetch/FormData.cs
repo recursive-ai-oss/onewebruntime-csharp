@@ -12,12 +12,43 @@ public partial class FormData
     private partial void Construct(Html.HTMLFormElement? form, Html.HTMLElement? submitter)
     {
         _entries = [];
-        if (form is not null)
+        if (form is null)
         {
-            // TODO: constructing from a form needs the form's "constructing the entry list" algorithm (HTML §4.10.21.4), which arrives with the
-            // HTML form elements. Until then a form argument is rejected instead of silently producing an empty list.
-            _ = submitter;
-            throw new PlatformMemberNotImplementedException("FormData constructor with a form element needs the HTML form elements.");
+            return;
+        }
+        // XMLHttpRequest §5 FormData constructor, steps 1.1-1.3: the submitter must be a submit button owned by the form.
+        if (submitter is not null)
+        {
+            if (!Html.HTMLFormElement.IsSubmitButton(submitter))
+            {
+                throw new ArgumentException("The submitter is not a submit button.", nameof(submitter));
+            }
+            if (!ReferenceEquals(Html.Forms.FormOwner(submitter), form))
+            {
+                throw new Dom.WebDomException("The submitter is not owned by the form.", "NotFoundError");
+            }
+        }
+        // Step 1.4: construct the entry list; null means the list is already being constructed (a formdata listener), an InvalidStateError.
+        var built = form.ConstructEntryList(submitter) ?? throw new Dom.WebDomException("The form's entry list is being constructed.", "InvalidStateError");
+        _entries = built._entries;
+    }
+
+    /// <summary>The entries as they stand, for the host's submission. A copy: later edits do not show through.</summary>
+    internal IReadOnlyList<KeyValuePair<string, Union<File, string>>> Snapshot() => [.. _entries];
+
+    /// <summary>Appends a string entry without script-visible checks (HTML §4.10.21.4 "append an entry").</summary>
+    internal void AppendEntry(string name, string value) => Append(name, value);
+
+    /// <summary>Appends a file entry.</summary>
+    internal void AppendEntry(string name, File file) => _entries.Add(new(Scrub(name), new Union<File, string>(file)));
+
+    /// <summary>Replaces every name and string value with <paramref name="map"/> of it (the newline normalization of the entry list).</summary>
+    internal void MapStrings(Func<string, string> map)
+    {
+        for (int i = 0; i < _entries.Count; i++)
+        {
+            var e = _entries[i];
+            _entries[i] = new(map(e.Key), e.Value.Is2 ? new Union<File, string>(map(e.Value.As2())) : e.Value);
         }
     }
 

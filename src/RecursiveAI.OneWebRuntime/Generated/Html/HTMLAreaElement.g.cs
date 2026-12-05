@@ -20,96 +20,85 @@ public partial class HTMLAreaElement : HTMLElement
 
     /// <summary>The IDL attribute <c>alt</c>.</summary>
     public virtual partial string Alt { get; set; }
-    public virtual partial string Alt { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.Alt"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.Alt"); }
+    public virtual partial string Alt { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "alt"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "alt", value); }
 
     /// <summary>The IDL attribute <c>coords</c>.</summary>
     public virtual partial string Coords { get; set; }
-    public virtual partial string Coords { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.Coords"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.Coords"); }
+    public virtual partial string Coords { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "coords"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "coords", value); }
 
     /// <summary>The IDL attribute <c>shape</c>.</summary>
     public virtual partial string Shape { get; set; }
-    public virtual partial string Shape { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.Shape"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.Shape"); }
+    public virtual partial string Shape { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "shape"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "shape", value); }
 
     /// <summary>The IDL attribute <c>download</c>.</summary>
     public virtual partial string Download { get; set; }
-    public virtual partial string Download { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.Download"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.Download"); }
+    public virtual partial string Download { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "download"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "download", value); }
 
     /// <summary>The IDL attribute <c>ping</c>.</summary>
     public virtual partial string Ping { get; set; }
-    public virtual partial string Ping { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.Ping"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.Ping"); }
+    public virtual partial string Ping { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "ping"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "ping", value); }
 
     /// <summary>The IDL attribute <c>rel</c>.</summary>
     public virtual partial string Rel { get; set; }
-    public virtual partial string Rel { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.Rel"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.Rel"); }
+    public virtual partial string Rel { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "rel"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "rel", value); }
 
     /// <summary>The IDL attribute <c>relList</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.DOMTokenList RelList { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.DOMTokenList RelList => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.RelList");
+    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.DOMTokenList RelList => global::RecursiveAI.OneWebRuntime.Html.Reflect.TokenList(this, "rel");
 
     /// <summary>The IDL attribute <c>referrerPolicy</c>.</summary>
     public virtual partial string ReferrerPolicy { get; set; }
-    public virtual partial string ReferrerPolicy { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.ReferrerPolicy"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.ReferrerPolicy"); }
+    public virtual partial string ReferrerPolicy { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetEnumerated(this, "referrerpolicy", ["", "no-referrer", "no-referrer-when-downgrade", "same-origin", "origin", "strict-origin", "origin-when-cross-origin", "strict-origin-when-cross-origin", "unsafe-url"], null, "", "")!; set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "referrerpolicy", value); }
 
     /// <summary>The IDL attribute <c>noHref</c>.</summary>
     public virtual partial bool NoHref { get; set; }
-    public virtual partial bool NoHref { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.NoHref"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.NoHref"); }
+    public virtual partial bool NoHref { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "nohref"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "nohref", value); }
 
     /// <summary>The IDL attribute <c>origin</c> (read-only).</summary>
     public virtual partial string Origin { get; }
-    public virtual partial string Origin => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.Origin");
 
     /// <summary>The IDL attribute <c>protocol</c>.</summary>
     public virtual partial string Protocol { get; set; }
-    public virtual partial string Protocol { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.Protocol"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.Protocol"); }
 
     /// <summary>The IDL attribute <c>username</c>.</summary>
     public virtual partial string Username { get; set; }
-    public virtual partial string Username { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.Username"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.Username"); }
 
     /// <summary>The IDL attribute <c>password</c>.</summary>
     public virtual partial string Password { get; set; }
-    public virtual partial string Password { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.Password"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.Password"); }
 
     /// <summary>The IDL attribute <c>host</c>.</summary>
     public virtual partial string Host { get; set; }
-    public virtual partial string Host { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.Host"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.Host"); }
 
     /// <summary>The IDL attribute <c>hostname</c>.</summary>
     public virtual partial string Hostname { get; set; }
-    public virtual partial string Hostname { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.Hostname"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.Hostname"); }
 
     /// <summary>The IDL attribute <c>port</c>.</summary>
     public virtual partial string Port { get; set; }
-    public virtual partial string Port { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.Port"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.Port"); }
 
     /// <summary>The IDL attribute <c>pathname</c>.</summary>
     public virtual partial string Pathname { get; set; }
-    public virtual partial string Pathname { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.Pathname"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.Pathname"); }
 
     /// <summary>The IDL attribute <c>search</c>.</summary>
     public virtual partial string Search { get; set; }
-    public virtual partial string Search { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.Search"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.Search"); }
 
     /// <summary>The IDL attribute <c>hash</c>.</summary>
     public virtual partial string Hash { get; set; }
-    public virtual partial string Hash { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.Hash"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.Hash"); }
 
     /// <summary>The IDL attribute <c>hreflang</c>.</summary>
     public virtual partial string Hreflang { get; set; }
-    public virtual partial string Hreflang { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.Hreflang"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.Hreflang"); }
+    public virtual partial string Hreflang { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "hreflang"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "hreflang", value); }
 
     /// <summary>The IDL attribute <c>type</c>.</summary>
     public virtual partial string Type { get; set; }
-    public virtual partial string Type { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.Type"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.Type"); }
+    public virtual partial string Type { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "type"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "type", value); }
 
     /// <summary>The IDL attribute <c>href</c>.</summary>
     public virtual partial string Href { get; set; }
-    public virtual partial string Href { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.Href"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.Href"); }
 
     /// <summary>The stringifier: the value of <see cref="Href"/>.</summary>
     public override string ToString() => Href ?? string.Empty;
 
     /// <summary>The IDL attribute <c>target</c>.</summary>
     public virtual partial string Target { get; set; }
-    public virtual partial string Target { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.Target"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAreaElement.Target"); }
+    public virtual partial string Target { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "target"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "target", value); }
 }

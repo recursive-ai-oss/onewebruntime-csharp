@@ -220,6 +220,9 @@ public partial class File
     private long _lastModified;
 
     /// <summary>Creates a file over bytes (internal factory, for FormData and form submission).</summary>
+    /// <summary>The empty, nameless file of type <c>application/octet-stream</c> that stands for an empty file selection.</summary>
+    internal static File CreateEmpty() => new(BlobBytes.Empty, string.Empty, "application/octet-stream", 0);
+
     internal File(BlobBytes bytes, string name, string type, long lastModified)
         : this()
     {

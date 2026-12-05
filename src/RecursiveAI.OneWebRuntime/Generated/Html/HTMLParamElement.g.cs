@@ -20,17 +20,17 @@ public partial class HTMLParamElement : HTMLElement
 
     /// <summary>The IDL attribute <c>name</c>.</summary>
     public virtual partial string Name { get; set; }
-    public virtual partial string Name { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLParamElement.Name"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLParamElement.Name"); }
+    public virtual partial string Name { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "name"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "name", value); }
 
     /// <summary>The IDL attribute <c>value</c>.</summary>
     public virtual partial string Value { get; set; }
-    public virtual partial string Value { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLParamElement.Value"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLParamElement.Value"); }
+    public virtual partial string Value { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "value"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "value", value); }
 
     /// <summary>The IDL attribute <c>type</c>.</summary>
     public virtual partial string Type { get; set; }
-    public virtual partial string Type { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLParamElement.Type"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLParamElement.Type"); }
+    public virtual partial string Type { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "type"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "type", value); }
 
     /// <summary>The IDL attribute <c>valueType</c>.</summary>
     public virtual partial string ValueType { get; set; }
-    public virtual partial string ValueType { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLParamElement.ValueType"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLParamElement.ValueType"); }
+    public virtual partial string ValueType { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "valuetype"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "valuetype", value); }
 }

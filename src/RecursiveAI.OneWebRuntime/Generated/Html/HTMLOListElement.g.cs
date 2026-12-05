@@ -20,17 +20,17 @@ public partial class HTMLOListElement : HTMLElement
 
     /// <summary>The IDL attribute <c>reversed</c>.</summary>
     public virtual partial bool Reversed { get; set; }
-    public virtual partial bool Reversed { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOListElement.Reversed"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOListElement.Reversed"); }
+    public virtual partial bool Reversed { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "reversed"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "reversed", value); }
 
     /// <summary>The IDL attribute <c>start</c>.</summary>
     public virtual partial int Start { get; set; }
-    public virtual partial int Start { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOListElement.Start"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOListElement.Start"); }
+    public virtual partial int Start { get => (int)global::RecursiveAI.OneWebRuntime.Html.Reflect.GetInteger(this, "start", 1L, -2147483648L, 2147483647L, global::RecursiveAI.OneWebRuntime.Html.Limit.Signed); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetInteger(this, "start", value, 1L, -2147483648L, 2147483647L, global::RecursiveAI.OneWebRuntime.Html.Limit.Signed); }
 
     /// <summary>The IDL attribute <c>type</c>.</summary>
     public virtual partial string Type { get; set; }
-    public virtual partial string Type { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOListElement.Type"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOListElement.Type"); }
+    public virtual partial string Type { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetEnumerated(this, "type", ["1", "a", "A", "i", "I"], null, "", "")!; set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "type", value); }
 
     /// <summary>The IDL attribute <c>compact</c>.</summary>
     public virtual partial bool Compact { get; set; }
-    public virtual partial bool Compact { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOListElement.Compact"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOListElement.Compact"); }
+    public virtual partial bool Compact { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "compact"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "compact", value); }
 }

@@ -1,0 +1,315 @@
+using System;
+using System.Collections.Generic;
+using RecursiveAI.OneHtml;
+using RecursiveAI.OneHtml.Events;
+using OneFocus = RecursiveAI.OneHtml.Events.Focus;
+using RecursiveAI.OneHtml.Mutation;
+using RecursiveAI.OneWebRuntime.Hosting;
+using RecursiveAI.OneWebRuntime.Html;
+
+namespace RecursiveAI.OneWebRuntime.Dom;
+
+/// <summary>The HTML Standard's additions to <c>Document</c>: collections, focus, readiness, visibility and the top layer.</summary>
+public partial class Document
+{
+    private IEventLoop? _loop;
+    private DocumentReadyState _readyState = DocumentReadyState.Complete;
+    private DocumentVisibilityState? _lastVisibility;
+    private string _designMode = "off";
+    private bool _autofocusProcessed;
+    private long _autofocusScanVersion = -1;
+
+    /// <summary>Elements in the top layer, bottom first (HTML §6.12.1 and §4.11.4.1): open modal dialogs and showing popovers.</summary>
+    internal bool LastFocusVisible;
+
+    /// <summary>The default target (the <c>target</c> of the first <c>base</c> that has one), empty when none.</summary>
+    internal string BaseTarget
+    {
+        get
+        {
+            var doc = Ctx.Document;
+            for (var n = doc.Root; !n.IsNull; n = DomHost.NextInTree(n, doc.Root))
+            {
+                if (n.Kind == NodeKind.Element && n.Namespace == ElementNamespace.Html && n.LocalName == "base" && n.GetAttribute("target") is { } t)
+                {
+                    return t;
+                }
+            }
+            return string.Empty;
+        }
+    }
+
+    internal readonly List<Element> TopLayer = [];
+
+    /// <summary>Showing popovers whose state is <c>auto</c> or <c>hint</c>, oldest first (the "auto popover list").</summary>
+    internal readonly List<HTMLElement> ShowingAutoPopovers = [];
+
+    /// <summary>
+    /// Connects the document to the event loop that runs its tasks and rendering steps: popover and dialog <c>toggle</c> events are queued
+    /// as tasks on it and "flush autofocus candidates" runs at the start of each rendering update. Without a loop those tasks run at once.
+    /// </summary>
+    /// <param name="loop">The loop; call once per document, on the event-loop thread.</param>
+    public void AttachEventLoop(IEventLoop loop)
+    {
+        ArgumentNullException.ThrowIfNull(loop);
+        if (_loop is not null)
+        {
+            throw new InvalidOperationException("The document already has an event loop.");
+        }
+        _loop = loop;
+        loop.AddRenderingStep(new AutofocusStep(this));
+    }
+
+    /// <summary>Queues an element task on the DOM manipulation task source (HTML "queue an element task"); runs it at once without a loop.</summary>
+    internal void QueueElementTask(Action steps)
+    {
+        if (_loop is null)
+        {
+            steps();
+        }
+        else
+        {
+            _loop.QueueTask(TaskSource.DomManipulation, steps);
+        }
+    }
+
+    /// <summary>
+    /// Sets <c>readyState</c> and fires <c>readystatechange</c> (HTML §7.4.1 "update the current document readiness"). The host or the
+    /// parser driver calls it as loading progresses; nothing happens when the state does not change.
+    /// </summary>
+    /// <param name="state">The new state.</param>
+    public void UpdateReadiness(DocumentReadyState state)
+    {
+        if (_readyState == state)
+        {
+            return;
+        }
+        _readyState = state;
+        Fire.Simple(this, "readystatechange");
+    }
+
+    /// <summary>Implements <c>readyState</c>: <c>complete</c> unless the host reports loading through <see cref="UpdateReadiness"/>.</summary>
+    public virtual partial DocumentReadyState ReadyState => _readyState;
+
+    /// <summary>
+    /// Tells the document the page's visibility may have changed; fires <c>visibilitychange</c> (at the document, bubbling) when
+    /// <see cref="VisibilityState"/> differs from the last observed value (HTML §6.? "update the visibility state"). The host calls it.
+    /// </summary>
+    public void NotifyVisibilityChanged()
+    {
+        var now = VisibilityState;
+        if (_lastVisibility is { } last && last != now)
+        {
+            Fire.Simple(this, "visibilitychange", bubbles: true);
+        }
+        _lastVisibility = now;
+    }
+
+    /// <summary>Implements <c>visibilityState</c>: the page host's answer.</summary>
+    public virtual partial DocumentVisibilityState VisibilityState => Ctx.Seams.Page.Visibility;
+
+    /// <summary>Implements <c>hidden</c>.</summary>
+    public virtual partial bool Hidden => Ctx.Seams.Page.Visibility == DocumentVisibilityState.Hidden;
+
+    /// <summary>Implements <c>referrer</c>: the page host's answer.</summary>
+    public virtual partial string Referrer => Ctx.Seams.Page.Referrer;
+
+    /// <summary>Implements <c>cookie</c>: cookies belong to the origin model, which this library does not have yet, so reads give the empty string and writes are ignored.</summary>
+    public virtual partial string Cookie
+    {
+        get => string.Empty;
+        set => ArgumentNullException.ThrowIfNull(value);
+    }
+
+    /// <summary>Implements <c>lastModified</c>: the document has no header, so the current time is not available to it; the epoch string in the specification's format.</summary>
+    public virtual partial string LastModified => "01/01/1970 00:00:00";
+
+    /// <summary>Implements <c>designMode</c> (HTML §6.8.? "making entire documents editable"): <c>on</c> or <c>off</c>.</summary>
+    public virtual partial string DesignMode
+    {
+        get => _designMode;
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            if (Reflect.AsciiEqualsIgnoreCase(value, "on"))
+            {
+                _designMode = "on";
+            }
+            else if (Reflect.AsciiEqualsIgnoreCase(value, "off"))
+            {
+                _designMode = "off";
+            }
+        }
+    }
+
+    /// <summary>Implements <c>dir</c>: the <c>dir</c> attribute of the root element, limited to <c>ltr</c> and <c>rtl</c>.</summary>
+    public virtual partial string Dir
+    {
+        get
+        {
+            var root = DocumentElement as HTMLElement;
+            var v = root?.GetAttribute("dir");
+            return v is not null && Reflect.AsciiEqualsIgnoreCase(v, "ltr") ? "ltr" : v is not null && Reflect.AsciiEqualsIgnoreCase(v, "rtl") ? "rtl" : string.Empty;
+        }
+        set
+        {
+            if (DocumentElement is { } root && root.LocalName == "html")
+            {
+                root.SetAttribute("dir", value);
+            }
+        }
+    }
+
+    private static bool IsHtml(MutableNode n, string local) => n.Namespace == ElementNamespace.Html && n.LocalName == local;
+
+    private HTMLCollection? _images, _links, _forms, _scripts, _embeds, _anchors, _applets;
+
+    /// <summary>Implements <c>images</c>.</summary>
+    public virtual partial HTMLCollection Images => _images ??= LiveHtmlCollection.ForFilter(this, static n => IsHtml(n, "img"));
+
+    /// <summary>Implements <c>embeds</c>.</summary>
+    public virtual partial HTMLCollection Embeds => _embeds ??= LiveHtmlCollection.ForFilter(this, static n => IsHtml(n, "embed"));
+
+    /// <summary>Implements <c>plugins</c>: the same collection as <see cref="Embeds"/>.</summary>
+    public virtual partial HTMLCollection Plugins => Embeds;
+
+    /// <summary>Implements <c>links</c>: <c>a</c> and <c>area</c> elements with an <c>href</c>.</summary>
+    public virtual partial HTMLCollection Links => _links ??= LiveHtmlCollection.ForFilter(this, static n => (IsHtml(n, "a") || IsHtml(n, "area")) && n.HasAttribute("href"));
+
+    /// <summary>Implements <c>forms</c>.</summary>
+    public virtual partial HTMLCollection Forms => _forms ??= LiveHtmlCollection.ForFilter(this, static n => IsHtml(n, "form"));
+
+    /// <summary>Implements <c>scripts</c>.</summary>
+    public virtual partial HTMLCollection Scripts => _scripts ??= LiveHtmlCollection.ForFilter(this, static n => IsHtml(n, "script"));
+
+    /// <summary>Implements <c>anchors</c>: <c>a</c> elements with a <c>name</c>.</summary>
+    public virtual partial HTMLCollection Anchors => _anchors ??= LiveHtmlCollection.ForFilter(this, static n => IsHtml(n, "a") && n.HasAttribute("name"));
+
+    /// <summary>Implements <c>applets</c>: always empty.</summary>
+    public virtual partial HTMLCollection Applets => _applets ??= LiveHtmlCollection.ForFilter(this, static _ => false);
+
+    // ---- focus (HTML §6.6) ----
+
+    /// <summary>Implements <c>activeElement</c> (HTML §6.6.6): the focused element retargeted against the document, else the body, else the root element.</summary>
+    public virtual partial Element? ActiveElement
+    {
+        get
+        {
+            var focused = OneFocus.ActiveElement(MNode);
+            if (!focused.IsNull)
+            {
+                return (Element?)Ctx.Wrap(focused);
+            }
+            return Body ?? DocumentElement;
+        }
+    }
+
+    /// <summary>Implements <c>hasFocus()</c>: whether the page host says the document has system focus.</summary>
+    public virtual partial bool HasFocus() => Ctx.Seams.Page.HasSystemFocus;
+
+    internal bool IsFocusableForHost(MutableNode element)
+    {
+        var page = Ctx.Seams.Page;
+        return ReferenceEquals(page, RecursiveAI.OneWebRuntime.Host.DefaultPageHost.Instance) || page.IsBeingRendered((Element)Ctx.Wrap(element)!);
+    }
+
+    /// <summary>Whether a node is inert (HTML §6.6.3): under an element with <c>inert</c>, or outside the topmost open modal dialog.</summary>
+    internal bool IsInertNode(MutableNode node)
+    {
+        PruneTopLayer();
+        HTMLElement? modal = null;
+        for (int i = TopLayer.Count - 1; i >= 0; i--)
+        {
+            if (TopLayer[i] is HTMLDialogElement { IsModal: true } d)
+            {
+                modal = d;
+                break;
+            }
+        }
+        bool insideModal = modal is null;
+        int guard = 0;
+        for (var n = node; !n.IsNull && guard++ < 100_000; n = FlatParent(n))
+        {
+            if (n.Kind == NodeKind.Element && n.HasAttribute("inert"))
+            {
+                return true;
+            }
+            if (modal is not null && n == modal.MNode)
+            {
+                insideModal = true;
+            }
+        }
+        return !insideModal;
+    }
+
+    private static MutableNode FlatParent(MutableNode n)
+    {
+        var p = n.Parent;
+        if (p.IsNull)
+        {
+            return default;
+        }
+        if (p.Kind == NodeKind.ShadowRoot)
+        {
+            return p.Host;
+        }
+        return p;
+    }
+
+    /// <summary>Removes top-layer entries that are no longer valid: disconnected, or a dialog that is not open.</summary>
+    internal void PruneTopLayer()
+    {
+        for (int i = TopLayer.Count - 1; i >= 0; i--)
+        {
+            var e = TopLayer[i];
+            bool valid = e.IsConnected && (e is not HTMLDialogElement d || d.IsModal);
+            if (!valid)
+            {
+                TopLayer.RemoveAt(i);
+            }
+        }
+    }
+
+    /// <summary>
+    /// HTML §6.6.? "flush autofocus candidates": when no element has been autofocused yet, focuses the first element with the <c>autofocus</c>
+    /// attribute (tree order) that can take focus. Called at the start of each rendering update; callable by a host too.
+    /// </summary>
+    public void FlushAutofocusCandidates()
+    {
+        if (_autofocusProcessed)
+        {
+            return;
+        }
+        long version = Ctx.Document.TreeVersion;
+        if (version == _autofocusScanVersion)
+        {
+            return;
+        }
+        _autofocusScanVersion = version;
+        for (var n = Ctx.Document.Root; !n.IsNull; n = DomHost.NextInTree(n, Ctx.Document.Root))
+        {
+            if (n.Kind != NodeKind.Element || !n.HasAttribute("autofocus") || n.Namespace != ElementNamespace.Html)
+            {
+                continue;
+            }
+            if (Ctx.Wrap(n) is HTMLElement el && el.FocusingSteps(preventScroll: false, focusVisible: null, autofocus: true))
+            {
+                _autofocusProcessed = true;
+                return;
+            }
+        }
+    }
+
+    private sealed class AutofocusStep(Document document) : IRenderingStep
+    {
+        public RenderingStepKind Kind => RenderingStepKind.Resize;
+
+        public void Run(double timestamp) => document.FlushAutofocusCandidates();
+    }
+}
+
+public partial class ShadowRoot
+{
+    /// <summary>Implements <c>activeElement</c> (HTML §6.6.6): the focused element retargeted against this root, null when focus is elsewhere.</summary>
+    public virtual partial Element? ActiveElement => (Element?)Ctx.Wrap(OneFocus.ActiveElement(MNode));
+}

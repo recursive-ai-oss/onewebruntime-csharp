@@ -20,5 +20,5 @@ public partial class HTMLQuoteElement : HTMLElement
 
     /// <summary>The IDL attribute <c>cite</c>.</summary>
     public virtual partial string Cite { get; set; }
-    public virtual partial string Cite { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLQuoteElement.Cite"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLQuoteElement.Cite"); }
+    public virtual partial string Cite { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetUrl(this, "cite"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "cite", value); }
 }

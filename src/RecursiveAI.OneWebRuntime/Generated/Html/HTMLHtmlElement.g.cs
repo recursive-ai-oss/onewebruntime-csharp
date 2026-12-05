@@ -20,5 +20,5 @@ public partial class HTMLHtmlElement : HTMLElement
 
     /// <summary>The IDL attribute <c>version</c>.</summary>
     public virtual partial string Version { get; set; }
-    public virtual partial string Version { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLHtmlElement.Version"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLHtmlElement.Version"); }
+    public virtual partial string Version { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "version"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "version", value); }
 }

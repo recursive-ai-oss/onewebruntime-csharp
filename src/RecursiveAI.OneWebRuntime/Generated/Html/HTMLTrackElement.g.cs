@@ -32,23 +32,23 @@ public partial class HTMLTrackElement : HTMLElement
 
     /// <summary>The IDL attribute <c>kind</c>.</summary>
     public virtual partial string Kind { get; set; }
-    public virtual partial string Kind { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTrackElement.Kind"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTrackElement.Kind"); }
+    public virtual partial string Kind { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetEnumerated(this, "kind", ["subtitles", "captions", "descriptions", "chapters", "metadata"], null, "subtitles", "metadata")!; set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "kind", value); }
 
     /// <summary>The IDL attribute <c>src</c>.</summary>
     public virtual partial string Src { get; set; }
-    public virtual partial string Src { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTrackElement.Src"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTrackElement.Src"); }
+    public virtual partial string Src { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetUrl(this, "src"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "src", value); }
 
     /// <summary>The IDL attribute <c>srclang</c>.</summary>
     public virtual partial string Srclang { get; set; }
-    public virtual partial string Srclang { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTrackElement.Srclang"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTrackElement.Srclang"); }
+    public virtual partial string Srclang { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "srclang"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "srclang", value); }
 
     /// <summary>The IDL attribute <c>label</c>.</summary>
     public virtual partial string Label { get; set; }
-    public virtual partial string Label { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTrackElement.Label"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTrackElement.Label"); }
+    public virtual partial string Label { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "label"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "label", value); }
 
     /// <summary>The IDL attribute <c>default</c>.</summary>
     public virtual partial bool Default { get; set; }
-    public virtual partial bool Default { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTrackElement.Default"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTrackElement.Default"); }
+    public virtual partial bool Default { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "default"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "default", value); }
 
     /// <summary>The IDL attribute <c>readyState</c> (read-only).</summary>
     public virtual partial ushort ReadyState { get; }

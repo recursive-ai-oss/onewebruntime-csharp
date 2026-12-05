@@ -23,29 +23,29 @@ public partial class HTMLTemplateElement : HTMLElement
 
     /// <summary>The IDL attribute <c>htmlFor</c>.</summary>
     public virtual partial string HtmlFor { get; set; }
-    public virtual partial string HtmlFor { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.HtmlFor"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.HtmlFor"); }
+    public virtual partial string HtmlFor { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "for"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "for", value); }
 
     /// <summary>The IDL attribute <c>shadowRootMode</c>.</summary>
     public virtual partial string ShadowRootMode { get; set; }
-    public virtual partial string ShadowRootMode { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.ShadowRootMode"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.ShadowRootMode"); }
+    public virtual partial string ShadowRootMode { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetEnumerated(this, "shadowrootmode", ["open", "closed"], null, "", "")!; set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "shadowrootmode", value); }
 
     /// <summary>The IDL attribute <c>shadowRootDelegatesFocus</c>.</summary>
     public virtual partial bool ShadowRootDelegatesFocus { get; set; }
-    public virtual partial bool ShadowRootDelegatesFocus { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.ShadowRootDelegatesFocus"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.ShadowRootDelegatesFocus"); }
+    public virtual partial bool ShadowRootDelegatesFocus { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "shadowrootdelegatesfocus"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "shadowrootdelegatesfocus", value); }
 
     /// <summary>The IDL attribute <c>shadowRootSerializable</c>.</summary>
     public virtual partial bool ShadowRootSerializable { get; set; }
-    public virtual partial bool ShadowRootSerializable { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.ShadowRootSerializable"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.ShadowRootSerializable"); }
+    public virtual partial bool ShadowRootSerializable { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "shadowrootserializable"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "shadowrootserializable", value); }
 
     /// <summary>The IDL attribute <c>shadowRootSlotAssignment</c>.</summary>
     public virtual partial string ShadowRootSlotAssignment { get; set; }
-    public virtual partial string ShadowRootSlotAssignment { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.ShadowRootSlotAssignment"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.ShadowRootSlotAssignment"); }
+    public virtual partial string ShadowRootSlotAssignment { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetEnumerated(this, "shadowrootslotassignment", ["named", "manual"], null, "named", "named")!; set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "shadowrootslotassignment", value); }
 
     /// <summary>The IDL attribute <c>shadowRootClonable</c>.</summary>
     public virtual partial bool ShadowRootClonable { get; set; }
-    public virtual partial bool ShadowRootClonable { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.ShadowRootClonable"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.ShadowRootClonable"); }
+    public virtual partial bool ShadowRootClonable { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "shadowrootclonable"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "shadowrootclonable", value); }
 
     /// <summary>The IDL attribute <c>shadowRootCustomElementRegistry</c>.</summary>
     public virtual partial string ShadowRootCustomElementRegistry { get; set; }
-    public virtual partial string ShadowRootCustomElementRegistry { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.ShadowRootCustomElementRegistry"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTemplateElement.ShadowRootCustomElementRegistry"); }
+    public virtual partial string ShadowRootCustomElementRegistry { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "shadowrootcustomelementregistry"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "shadowrootcustomelementregistry", value); }
 }

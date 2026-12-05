@@ -20,61 +20,60 @@ public partial class HTMLTableCellElement : HTMLElement
 
     /// <summary>The IDL attribute <c>colSpan</c>.</summary>
     public virtual partial uint ColSpan { get; set; }
-    public virtual partial uint ColSpan { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableCellElement.ColSpan"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableCellElement.ColSpan"); }
+    public virtual partial uint ColSpan { get => (uint)global::RecursiveAI.OneWebRuntime.Html.Reflect.GetInteger(this, "colspan", 1L, 1L, 1000L, global::RecursiveAI.OneWebRuntime.Html.Limit.Clamped); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetInteger(this, "colspan", value, 1L, 1L, 1000L, global::RecursiveAI.OneWebRuntime.Html.Limit.Clamped); }
 
     /// <summary>The IDL attribute <c>rowSpan</c>.</summary>
     public virtual partial uint RowSpan { get; set; }
-    public virtual partial uint RowSpan { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableCellElement.RowSpan"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableCellElement.RowSpan"); }
+    public virtual partial uint RowSpan { get => (uint)global::RecursiveAI.OneWebRuntime.Html.Reflect.GetInteger(this, "rowspan", 1L, 0L, 65534L, global::RecursiveAI.OneWebRuntime.Html.Limit.Clamped); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetInteger(this, "rowspan", value, 1L, 0L, 65534L, global::RecursiveAI.OneWebRuntime.Html.Limit.Clamped); }
 
     /// <summary>The IDL attribute <c>headers</c>.</summary>
     public virtual partial string Headers { get; set; }
-    public virtual partial string Headers { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableCellElement.Headers"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableCellElement.Headers"); }
+    public virtual partial string Headers { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "headers"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "headers", value); }
 
     /// <summary>The IDL attribute <c>cellIndex</c> (read-only).</summary>
     public virtual partial int CellIndex { get; }
-    public virtual partial int CellIndex => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableCellElement.CellIndex");
 
     /// <summary>The IDL attribute <c>scope</c>.</summary>
     public virtual partial string Scope { get; set; }
-    public virtual partial string Scope { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableCellElement.Scope"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableCellElement.Scope"); }
+    public virtual partial string Scope { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetEnumerated(this, "scope", ["row", "col", "rowgroup", "colgroup"], null, "", "")!; set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "scope", value); }
 
     /// <summary>The IDL attribute <c>abbr</c>.</summary>
     public virtual partial string Abbr { get; set; }
-    public virtual partial string Abbr { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableCellElement.Abbr"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableCellElement.Abbr"); }
+    public virtual partial string Abbr { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "abbr"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "abbr", value); }
 
     /// <summary>The IDL attribute <c>align</c>.</summary>
     public virtual partial string Align { get; set; }
-    public virtual partial string Align { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableCellElement.Align"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableCellElement.Align"); }
+    public virtual partial string Align { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "align"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "align", value); }
 
     /// <summary>The IDL attribute <c>axis</c>.</summary>
     public virtual partial string Axis { get; set; }
-    public virtual partial string Axis { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableCellElement.Axis"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableCellElement.Axis"); }
+    public virtual partial string Axis { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "axis"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "axis", value); }
 
     /// <summary>The IDL attribute <c>height</c>.</summary>
     public virtual partial string Height { get; set; }
-    public virtual partial string Height { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableCellElement.Height"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableCellElement.Height"); }
+    public virtual partial string Height { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "height"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "height", value); }
 
     /// <summary>The IDL attribute <c>width</c>.</summary>
     public virtual partial string Width { get; set; }
-    public virtual partial string Width { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableCellElement.Width"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableCellElement.Width"); }
+    public virtual partial string Width { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "width"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "width", value); }
 
     /// <summary>The IDL attribute <c>ch</c>.</summary>
     public virtual partial string Ch { get; set; }
-    public virtual partial string Ch { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableCellElement.Ch"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableCellElement.Ch"); }
+    public virtual partial string Ch { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "char"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "char", value); }
 
     /// <summary>The IDL attribute <c>chOff</c>.</summary>
     public virtual partial string ChOff { get; set; }
-    public virtual partial string ChOff { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableCellElement.ChOff"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableCellElement.ChOff"); }
+    public virtual partial string ChOff { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "charoff"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "charoff", value); }
 
     /// <summary>The IDL attribute <c>noWrap</c>.</summary>
     public virtual partial bool NoWrap { get; set; }
-    public virtual partial bool NoWrap { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableCellElement.NoWrap"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableCellElement.NoWrap"); }
+    public virtual partial bool NoWrap { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "nowrap"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "nowrap", value); }
 
     /// <summary>The IDL attribute <c>vAlign</c>.</summary>
     public virtual partial string VAlign { get; set; }
-    public virtual partial string VAlign { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableCellElement.VAlign"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableCellElement.VAlign"); }
+    public virtual partial string VAlign { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "valign"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "valign", value); }
 
     /// <summary>The IDL attribute <c>bgColor</c>.</summary>
     public virtual partial string BgColor { get; set; }
-    public virtual partial string BgColor { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableCellElement.BgColor"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableCellElement.BgColor"); }
+    public virtual partial string BgColor { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "bgcolor"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "bgcolor", value); }
 }

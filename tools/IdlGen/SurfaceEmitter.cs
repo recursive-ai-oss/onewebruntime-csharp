@@ -713,9 +713,17 @@ internal sealed class SurfaceEmitter
         c.Body.Append("    ").Append(Mod(c, a.IsStatic)).Append(type).Append(' ').Append(name).Append(' ').Append(accessors).Append('\n');
         if (!Implemented(c, name, "-"))
         {
-            c.Stubs++;
-            string t = Throw + CsString(c.Type + "." + name) + ")";
-            c.Body.Append("    ").Append(Mod(c, a.IsStatic)).Append(type).Append(' ').Append(name).Append(a.IsReadonly ? " => " + t + ";\n" : " { get => " + t + "; set => " + t + "; }\n");
+            string? reflected = Reflection.Accessors(c.Type, a, type);
+            if (reflected is not null)
+            {
+                c.Body.Append("    ").Append(Mod(c, a.IsStatic)).Append(type).Append(' ').Append(name).Append(reflected).Append('\n');
+            }
+            else
+            {
+                c.Stubs++;
+                string t = Throw + CsString(c.Type + "." + name) + ")";
+                c.Body.Append("    ").Append(Mod(c, a.IsStatic)).Append(type).Append(' ').Append(name).Append(a.IsReadonly ? " => " + t + ";\n" : " { get => " + t + "; set => " + t + "; }\n");
+            }
         }
         c.Body.Append('\n');
         if (a.IsStringifier && type.TrimEnd('?') == "string")

@@ -20,11 +20,11 @@ public partial class HTMLFrameSetElement : HTMLElement
 
     /// <summary>The IDL attribute <c>cols</c>.</summary>
     public virtual partial string Cols { get; set; }
-    public virtual partial string Cols { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFrameSetElement.Cols"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFrameSetElement.Cols"); }
+    public virtual partial string Cols { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "cols"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "cols", value); }
 
     /// <summary>The IDL attribute <c>rows</c>.</summary>
     public virtual partial string Rows { get; set; }
-    public virtual partial string Rows { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFrameSetElement.Rows"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFrameSetElement.Rows"); }
+    public virtual partial string Rows { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "rows"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "rows", value); }
 
     /// <summary>Raised for the <c>afterprint</c> event (the IDL attribute <c>onafterprint</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? AfterPrint

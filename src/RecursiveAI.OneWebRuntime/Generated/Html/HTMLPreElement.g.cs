@@ -20,5 +20,5 @@ public partial class HTMLPreElement : HTMLElement
 
     /// <summary>The IDL attribute <c>width</c>.</summary>
     public virtual partial int Width { get; set; }
-    public virtual partial int Width { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLPreElement.Width"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLPreElement.Width"); }
+    public virtual partial int Width { get => (int)global::RecursiveAI.OneWebRuntime.Html.Reflect.GetInteger(this, "width", 0L, -2147483648L, 2147483647L, global::RecursiveAI.OneWebRuntime.Html.Limit.Signed); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetInteger(this, "width", value, 0L, -2147483648L, 2147483647L, global::RecursiveAI.OneWebRuntime.Html.Limit.Signed); }
 }

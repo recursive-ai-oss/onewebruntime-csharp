@@ -20,15 +20,12 @@ public partial class ToggleEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
 
     /// <summary>The IDL attribute <c>oldState</c> (read-only).</summary>
     public virtual partial string OldState { get; }
-    public virtual partial string OldState => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ToggleEvent.OldState");
 
     /// <summary>The IDL attribute <c>newState</c> (read-only).</summary>
     public virtual partial string NewState { get; }
-    public virtual partial string NewState => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ToggleEvent.NewState");
 
     /// <summary>The IDL attribute <c>source</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Element? Source { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Element? Source => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ToggleEvent.Source");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public ToggleEvent(string type, ToggleEventInit? eventInitDict) : this()
@@ -37,8 +34,4 @@ public partial class ToggleEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
     }
 
     private partial void Construct(string type, ToggleEventInit? eventInitDict);
-    private partial void Construct(string type, ToggleEventInit? eventInitDict)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ToggleEvent constructor");
-    }
 }
