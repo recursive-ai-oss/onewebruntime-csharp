@@ -24,7 +24,6 @@ internal static class XMLDocumentJs
             LegacyHandler = new global::RecursiveAI.OneWebRuntime.Dom.DocumentJs.Handler(realm),
         });
         created = iface;
-        DocumentJs.InstallUnforgeable(realm, iface);
         return iface;
     }
 }

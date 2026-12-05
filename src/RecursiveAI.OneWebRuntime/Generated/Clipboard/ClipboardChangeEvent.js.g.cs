@@ -27,7 +27,6 @@ internal static class ClipboardChangeEventJs
         created = iface;
         Binder.Attribute(realm, iface, "types", self => Out.Array(realm, ((ClipboardChangeEvent)self.Target).Types, static (WebRealm r, string x) => Out.Str(x)), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "changeId", self => JsValue.FromBigInt(((ClipboardChangeEvent)self.Target).ChangeId), null, JsExtendedAttributes.None);
-        global::RecursiveAI.OneWebRuntime.Dom.EventJs.InstallUnforgeable(realm, iface);
         return iface;
     }
 

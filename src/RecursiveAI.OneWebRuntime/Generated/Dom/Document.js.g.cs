@@ -72,6 +72,7 @@ internal static class DocumentJs
         Binder.Attribute(realm, iface, "onpointerlockchange", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "pointerlockchange"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "pointerlockchange", value));
         Binder.Attribute(realm, iface, "onpointerlockerror", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "pointerlockerror"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "pointerlockerror", value));
         Binder.Attribute(realm, iface, "timeline", self => Out.Platform(realm, ((Document)self.Target).Timeline), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "fonts", self => Out.Platform(realm, ((Document)self.Target).Fonts), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "customElementRegistry", self => (((Document)self.Target).CustomElementRegistry is { } x10 ? Out.Platform(realm, x10) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "styleSheets", self => Out.Platform(realm, ((Document)self.Target).StyleSheets), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "adoptedStyleSheets", self => Out.Array(realm, ((Document)self.Target).AdoptedStyleSheets, static (WebRealm r, global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheet x) => Out.Platform(r, x)), (self, value) => ((Document)self.Target).AdoptedStyleSheets = Conv.Sequence(new Arg(realm, "Document.AdoptedStyleSheets", "AdoptedStyleSheets { set; }", "adoptedStyleSheets"), value, static (Arg ea, JsValue ev) => Conv.Interface<global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheet>(ea, ev, global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheetJs.Brand)), JsExtendedAttributes.None);
@@ -1422,10 +1423,5 @@ internal static class DocumentJs
             default:
                 throw Binder.TooFew("Document.AriaNotify", "AriaNotify(string announcement, global::RecursiveAI.OneWebRuntime.WaiAria.AriaNotificationOptions? options)", 1, n);
         }
-    }
-
-    internal static void InstallUnforgeable(WebRealm realm, JsInterface iface)
-    {
-        Binder.Attribute(realm, iface, "location", self => (((Document)self.Target).Location is { } x22 ? Out.Platform(realm, x22) : JsValue.Null), (self, value) => { var target = (((Document)self.Target).Location is { } x22 ? Out.Platform(realm, x22) : JsValue.Null); if (target.AsObject is { } forwardTo) { realm.Js.Set(forwardTo, "href", value); } }, JsExtendedAttributes.Unforgeable);
     }
 }

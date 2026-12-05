@@ -80,6 +80,7 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(documentUrl);
+        IFontProvider fonts = Fonts ?? FontProviders.CreateDefault();
         if (AwaitExistingPage && ExistingPage is null)
         {
             throw new InvalidOperationException("The host has not made the page for this document yet, so layout is not available.");
@@ -90,12 +91,12 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
             {
                 throw new ArgumentException("The existing page does not follow this document: make it with InteractivePage.Create(MutableDocument, ...) over the document the web page is attached to.", nameof(document));
             }
-            var adopted = new OneRenderLayoutProvider(existing, Media);
+            var adopted = new OneRenderLayoutProvider(existing, Media, fonts);
             Current = adopted;
             Created?.Invoke(adopted);
             return adopted;
         }
-        var options = new HtmlPageOptions(Fonts ?? FontProviders.CreateDefault())
+        var options = new HtmlPageOptions(fonts)
         {
             ViewportWidth = ViewportWidth,
             ViewportHeight = ViewportHeight,
@@ -106,7 +107,7 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
             Images = Images,
             Replaced = Images,
         };
-        var provider = new OneRenderLayoutProvider(InteractivePage.Create(document, options), Media);
+        var provider = new OneRenderLayoutProvider(InteractivePage.Create(document, options), Media, fonts);
         provider.ScreenOffsetX = ScreenOffsetX;
         provider.ScreenOffsetY = ScreenOffsetY;
         Current = provider;
@@ -119,16 +120,20 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
 /// The layout of one document on OneRender's <see cref="InteractivePage"/>. Every query commits the document's pending edits and
 /// brings the page up to date first (CSSOM View §6 "update style and layout"); the page itself stays available for painting and input.
 /// </summary>
-public sealed class OneRenderLayoutProvider : ILayoutProvider, IInputLayout
+public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLayout
 {
     private readonly InteractivePage _page;
     private readonly MediaEnvironment? _media;
     private readonly List<LayoutRect> _scratch = [];
     private long _version;
 
-    internal OneRenderLayoutProvider(InteractivePage page, MediaEnvironment? media)
+    private readonly IFontProvider _fonts;
+
+    internal OneRenderLayoutProvider(InteractivePage page, MediaEnvironment? media, IFontProvider fonts)
     {
         _page = page;
+        _fonts = fonts;
+        _page.FontFacesChanged += (_, _) => FontFacesChangedCore?.Invoke();
         _media = media;
         // Scrolling queues its scroll and scrollend events; the document fires them in the rendering update's scroll steps (CSSOM View §13).
         _page.DeferScrollEvents = true;

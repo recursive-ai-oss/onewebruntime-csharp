@@ -5,6 +5,7 @@ using RecursiveAI.OneHtml.Dom;
 using RecursiveAI.OneHtml.Events;
 using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneWebRuntime.Host;
+using RecursiveAI.OneWebRuntime.Hosting;
 using OneHtmlDomException = RecursiveAI.OneHtml.Mutation.DomException;
 
 namespace RecursiveAI.OneWebRuntime.Dom;
@@ -114,6 +115,9 @@ internal sealed partial class DomHost : IDisposable
 
     /// <summary>The document context ambient on this thread, set by whoever runs script or a task for the document; null outside.</summary>
     internal static DomHost? Current => s_current;
+
+    /// <summary>The ambient document, or the one of the environment a C# caller made current with <see cref="Hosting.ScriptingContext.MakeCurrent"/>.</summary>
+    internal static DomHost? Ambient => s_current ?? Hosting.ScriptingContext.Current?.Dom;
 
     /// <summary>Makes this document the ambient context on the current thread until the result is disposed.</summary>
     internal IDisposable MakeCurrent()
@@ -380,24 +384,7 @@ internal sealed partial class DomHost : IDisposable
             {
                 return;
             }
-            if (!oldHost._table.TryGet(oldNode, out var obj) || obj is null)
-            {
-                return;
-            }
-            oldHost._table.Forget(oldNode);
-            Unlink(obj);
-            obj.KeptChildren = null;
-            obj.Attach(owner, newNode);
-            owner._table.Add(newNode, obj);
-            var parent = newNode.Parent;
-            if (!parent.IsNull && !newNode.IsConnected)
-            {
-                Link(owner.Wrap(parent)!, obj);
-            }
-            else if (!newNode.IsConnected)
-            {
-                owner.Candidate(newNode);
-            }
+            owner.MoveObjectFrom(oldHost, oldNode, newNode);
         }
 
         public override void AttributeAdopted(MutableAttrNode oldNode, MutableAttrNode newNode, MutableDocument oldDocument)
@@ -452,6 +439,12 @@ internal sealed partial class DomHost : IDisposable
 
         public override void ReportException(Exception exception, DomEvent e, EventTargetRef currentTarget)
         {
+            // A script the watchdog stopped is not an error script can see: the loop clears what the stopped run queued and reports it once.
+            if (owner.Loop is { } loop && exception is RecursiveAI.OneEcma.JsLimitException)
+            {
+                loop.ReportException(ErrorReport.FromException(exception));
+                return;
+            }
             // HTML "report the exception": the host console is the sink; a script runtime adds the script location.
             owner.Seams.Console.Write(new ConsoleMessage(
                 ConsoleLevel.Error,

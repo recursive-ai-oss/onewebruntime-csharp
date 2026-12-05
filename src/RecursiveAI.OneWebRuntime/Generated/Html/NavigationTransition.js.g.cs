@@ -26,8 +26,8 @@ internal static class NavigationTransitionJs
         Binder.Attribute(realm, iface, "navigationType", self => Out.Str(NavigationTypeExtensions.ToIdlString(((NavigationTransition)self.Target).NavigationType)), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "from", self => Out.Platform(realm, ((NavigationTransition)self.Target).From), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "to", self => Out.Platform(realm, ((NavigationTransition)self.Target).To), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "committed", self => Out.Promise(realm, ((NavigationTransition)self.Target).Committed), null, JsExtendedAttributes.None, promise: true);
-        Binder.Attribute(realm, iface, "finished", self => Out.Promise(realm, ((NavigationTransition)self.Target).Finished), null, JsExtendedAttributes.None, promise: true);
+        Binder.Attribute(realm, iface, "committed", self => Out.CachedPromise(realm, self.Target, "committed", ((NavigationTransition)self.Target).Committed), null, JsExtendedAttributes.None, promise: true);
+        Binder.Attribute(realm, iface, "finished", self => Out.CachedPromise(realm, self.Target, "finished", ((NavigationTransition)self.Target).Finished), null, JsExtendedAttributes.None, promise: true);
         return iface;
     }
 }

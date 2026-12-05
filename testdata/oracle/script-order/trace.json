@@ -1,0 +1,11 @@
+{
+  "name": "script-order",
+  "page": "index.html",
+  "viewport": { "width": 320, "height": 200, "dpr": 1 },
+  "steps": [
+    { "op": "wait", "until": "window.done === true", "timeoutMs": 20000 },
+    { "op": "eval", "label": "order without the async script", "expr": "window.order.filter(s => s !== 'async')" },
+    { "op": "eval", "label": "async ran once", "expr": "window.order.filter(s => s === 'async').length" },
+    { "op": "eval", "label": "body ids", "expr": "Array.from(document.body.children).map(e => e.id || e.localName).join('|')" }
+  ]
+}

@@ -14,6 +14,34 @@ internal sealed partial class DomHost
     internal static DomHost ForConstructor() =>
         Current ?? ScriptingContext.Current?.Dom ?? throw new InvalidOperationException("No document is active on this thread. Create the object inside a task of the page's event loop, or call ScriptingContext.MakeCurrent().");
 
+    /// <summary>
+    /// Moves the object of <paramref name="oldNode"/> (in <paramref name="oldHost"/>'s document) to <paramref name="newNode"/>, its copy in this
+    /// document, so one node keeps one object across an adoption (DOM §4.5 "adopt"). The adoption hook uses it, and so does an operation that
+    /// adopts before this document's hooks exist (<c>createDocument</c> with a doctype).
+    /// </summary>
+    internal void MoveObjectFrom(DomHost oldHost, MutableNode oldNode, MutableNode newNode)
+    {
+        var owner = this;
+        if (!oldHost._table.TryGet(oldNode, out var obj) || obj is null)
+        {
+            return;
+        }
+        oldHost._table.Forget(oldNode);
+        Unlink(obj);
+        obj.KeptChildren = null;
+        obj.Attach(owner, newNode);
+        owner._table.Add(newNode, obj);
+        var parent = newNode.Parent;
+        if (!parent.IsNull && !newNode.IsConnected)
+        {
+            Link(owner.Wrap(parent)!, obj);
+        }
+        else if (!newNode.IsConnected)
+        {
+            owner.Candidate(newNode);
+        }
+    }
+
     /// <summary>The parser driver of the document, for <c>document.write</c>; null for a document that has no script environment.</summary>
     internal Func<Html.DocumentParser>? ParserSource { get; set; }
 
@@ -38,6 +66,9 @@ internal sealed partial class DomHost
             document.MutationObserverMicrotaskRequested = () => loop.QueueMicrotask(document.NotifyMutationObservers);
             document.MutationObserverExceptionReporter = e => loop.ReportException(ErrorReport.FromException(e));
             loop.AddCommitParticipant(new CommitParticipant(document));
+            // DOM adopt step 4: a custom element adopted into this document gets its adoptedCallback from this document's reaction queue, whose
+            // backup microtask needs the machinery to exist before the first adoption.
+            _ = sibling.CustomElements;
         }
         return sibling;
     }

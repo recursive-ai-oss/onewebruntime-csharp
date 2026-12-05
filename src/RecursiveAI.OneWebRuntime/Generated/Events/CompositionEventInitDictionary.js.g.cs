@@ -43,6 +43,10 @@ internal static class CompositionEventInitJs
         {
             realm.Js.DefineData(obj, "view", Out.Platform(realm, m0));
         }
+        else
+        {
+            realm.Js.DefineData(obj, "view", JsValue.Null);
+        }
         realm.Js.DefineData(obj, "which", Out.Number(value.Which));
         realm.Js.DefineData(obj, "data", Out.Str(value.Data));
         return JsValue.FromObject(obj);

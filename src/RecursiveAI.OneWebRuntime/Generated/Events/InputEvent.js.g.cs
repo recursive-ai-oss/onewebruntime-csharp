@@ -30,7 +30,6 @@ internal static class InputEventJs
         Binder.Attribute(realm, iface, "inputType", self => Out.Str(((InputEvent)self.Target).InputType), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "dataTransfer", self => (((InputEvent)self.Target).DataTransfer is { } x2 ? Out.Platform(realm, x2) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getTargetRanges", 0, (self, args) => Op_getTargetRanges(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        global::RecursiveAI.OneWebRuntime.Dom.EventJs.InstallUnforgeable(realm, iface);
         return iface;
     }
 

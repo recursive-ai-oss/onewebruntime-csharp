@@ -23,7 +23,6 @@ internal static class BeforeUnloadEventJs
             Parent = parent,
         });
         created = iface;
-        global::RecursiveAI.OneWebRuntime.Dom.EventJs.InstallUnforgeable(realm, iface);
         return iface;
     }
 }

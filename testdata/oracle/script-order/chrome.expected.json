@@ -1,0 +1,46 @@
+{
+  "format": "onewebruntime-trace-log/1",
+  "trace": "script-order",
+  "engine": "chrome 156.0.8078.47",
+  "entries": [
+    {
+      "op": "wait",
+      "satisfied": true,
+      "step": 0
+    },
+    {
+      "label": "order without the async script",
+      "op": "eval",
+      "step": 1,
+      "value": [
+        "head-inline loading links=0 p=0 current=head-inline",
+        "after-sheet sheet=true loading links=1 p=0",
+        "blocking loading current=blocking p=1",
+        "blocking-wrote i=1",
+        "writer-start loading links=1 p=2",
+        "written current=written loading links=1 p=3",
+        "writer-end p=4",
+        "last loading links=1 p=5",
+        "readystatechange interactive",
+        "defer-1 interactive current=defer-1",
+        "module interactive",
+        "defer-2 interactive",
+        "DOMContentLoaded interactive",
+        "readystatechange complete",
+        "load complete"
+      ]
+    },
+    {
+      "label": "async ran once",
+      "op": "eval",
+      "step": 2,
+      "value": 1
+    },
+    {
+      "label": "body ids",
+      "op": "eval",
+      "step": 3,
+      "value": "one|blocking|from-blocking|two|writer|w1|written|w2|three|last"
+    }
+  ]
+}

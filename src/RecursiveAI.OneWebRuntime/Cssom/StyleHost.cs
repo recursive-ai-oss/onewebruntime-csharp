@@ -510,7 +510,44 @@ internal sealed class StyleHost : MutationHooks, IDisposable
             TaskScheduler.Default);
     }
 
+    /// <summary>
+    /// HTML §4.2.4 "a style sheet that is blocking scripts": a <c>link</c> to a style sheet that is connected, not alternate or disabled, applies to
+    /// all media (an empty, <c>all</c> or <c>screen</c> <c>media</c> attribute) and is still being fetched. A parser-inserted script waits for it.
+    /// Other media queries are not evaluated here: a link with one does not block (a known difference).
+    /// </summary>
+    internal bool HasScriptBlockingStyleSheet
+    {
+        get
+        {
+            foreach (Entry e in _entries.Values)
+            {
+                if (e.IsLink && e.Loading && !e.Failed && !e.Node.IsStale && e.Node.IsConnected && !e.Node.HasAttribute("disabled")
+                    && (e.Node.GetAttribute("media") ?? string.Empty).Trim().ToLowerInvariant() is "" or "all" or "screen")
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+
+    /// <summary>Raised on the event loop after a linked style sheet finished loading or failed (the point where it stops blocking scripts).</summary>
+    internal event Action? ScriptBlockingChanged;
+
     private void LinkFetched(MutableNode link, string url, Task<FetchedText> task)
+    {
+        try
+        {
+            LinkFetchedCore(link, url, task);
+        }
+        finally
+        {
+            ScriptBlockingChanged?.Invoke();
+        }
+    }
+
+    private void LinkFetchedCore(MutableNode link, string url, Task<FetchedText> task)
     {
         if (_entries.TryGetValue(link.Key, out Entry? e) && e.Url == url)
         {

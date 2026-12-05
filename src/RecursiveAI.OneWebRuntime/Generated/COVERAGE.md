@@ -4,17 +4,18 @@ Counts per spec group namespace. Members are the generated members (attributes, 
 
 | Namespace | Interfaces | Dictionaries | Enums | Callbacks | Namespaces | Members | Stubs |
 |---|---|---|---|---|---|---|---|
-| RecursiveAI.OneWebRuntime.Animations | 5 | 10 | 6 | 0 | 0 | 78 | 29 |
+| RecursiveAI.OneWebRuntime.Animations | 9 | 12 | 7 | 0 | 0 | 122 | 18 |
 | RecursiveAI.OneWebRuntime.Clipboard | 4 | 5 | 1 | 0 | 0 | 24 | 14 |
 | RecursiveAI.OneWebRuntime.Crypto | 3 | 41 | 3 | 0 | 0 | 118 | 7 |
-| RecursiveAI.OneWebRuntime.Cssom | 75 | 15 | 6 | 0 | 1 | 449 | 8 |
-| RecursiveAI.OneWebRuntime.Dom | 41 | 12 | 2 | 3 | 0 | 946 | 177 |
+| RecursiveAI.OneWebRuntime.Cssom | 76 | 15 | 6 | 0 | 1 | 452 | 8 |
+| RecursiveAI.OneWebRuntime.Dom | 41 | 12 | 2 | 3 | 0 | 947 | 170 |
 | RecursiveAI.OneWebRuntime.Encoding | 4 | 3 | 0 | 0 | 0 | 31 | 0 |
 | RecursiveAI.OneWebRuntime.Events | 12 | 11 | 1 | 0 | 0 | 236 | 2 |
 | RecursiveAI.OneWebRuntime.Fetch | 11 | 5 | 10 | 0 | 0 | 174 | 3 |
 | RecursiveAI.OneWebRuntime.Files | 5 | 2 | 1 | 0 | 0 | 49 | 5 |
+| RecursiveAI.OneWebRuntime.Fonts | 8 | 2 | 2 | 0 | 0 | 82 | 19 |
 | RecursiveAI.OneWebRuntime.Geometry | 8 | 5 | 0 | 0 | 0 | 239 | 0 |
-| RecursiveAI.OneWebRuntime.Html | 163 | 52 | 34 | 10 | 0 | 1974 | 521 |
+| RecursiveAI.OneWebRuntime.Html | 163 | 52 | 34 | 10 | 0 | 1975 | 520 |
 | RecursiveAI.OneWebRuntime.IndexedDb | 12 | 6 | 4 | 0 | 0 | 139 | 0 |
 | RecursiveAI.OneWebRuntime.Observers | 5 | 3 | 1 | 2 | 0 | 48 | 0 |
 | RecursiveAI.OneWebRuntime.Permissions | 2 | 2 | 1 | 0 | 0 | 7 | 3 |

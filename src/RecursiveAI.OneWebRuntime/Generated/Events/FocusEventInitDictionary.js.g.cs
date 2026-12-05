@@ -43,10 +43,18 @@ internal static class FocusEventInitJs
         {
             realm.Js.DefineData(obj, "view", Out.Platform(realm, m0));
         }
+        else
+        {
+            realm.Js.DefineData(obj, "view", JsValue.Null);
+        }
         realm.Js.DefineData(obj, "which", Out.Number(value.Which));
         if (value.RelatedTarget is { } m1)
         {
             realm.Js.DefineData(obj, "relatedTarget", Out.Platform(realm, m1));
+        }
+        else
+        {
+            realm.Js.DefineData(obj, "relatedTarget", JsValue.Null);
         }
         return JsValue.FromObject(obj);
     }

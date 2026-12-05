@@ -61,9 +61,17 @@ internal static class NavigateEventInitJs
         {
             realm.Js.DefineData(obj, "downloadRequest", Out.Str(m1));
         }
+        else
+        {
+            realm.Js.DefineData(obj, "downloadRequest", JsValue.Null);
+        }
         if (value.FormData is { } m2)
         {
             realm.Js.DefineData(obj, "formData", Out.Platform(realm, m2));
+        }
+        else
+        {
+            realm.Js.DefineData(obj, "formData", JsValue.Null);
         }
         realm.Js.DefineData(obj, "hasUAVisualTransition", Out.Bool(value.HasUAVisualTransition));
         realm.Js.DefineData(obj, "hashChange", Out.Bool(value.HashChange));
@@ -79,6 +87,10 @@ internal static class NavigateEventInitJs
         if (value.SourceElement is { } m5)
         {
             realm.Js.DefineData(obj, "sourceElement", Out.Platform(realm, m5));
+        }
+        else
+        {
+            realm.Js.DefineData(obj, "sourceElement", JsValue.Null);
         }
         realm.Js.DefineData(obj, "userInitiated", Out.Bool(value.UserInitiated));
         return JsValue.FromObject(obj);

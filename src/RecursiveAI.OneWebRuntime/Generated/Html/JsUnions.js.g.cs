@@ -241,18 +241,18 @@ internal static class JsUnions
 
     internal static RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, System.Memory<System.Half>> U14(in Arg a, JsValue v)
     {
-        switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Object, null, false), new TypeTest(TypeKind.Object, null, false)))
+        switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Buffer, null, false), new TypeTest(TypeKind.Buffer, null, false)))
         {
-            case 0: return new RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, System.Memory<System.Half>>((System.Memory<byte>)Conv.Unsupported<System.Memory<byte>>(a, v, "Uint8ClampedArray"));
-            case 1: return new RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, System.Memory<System.Half>>((System.Memory<System.Half>)Conv.Unsupported<System.Memory<System.Half>>(a, v, "Float16Array"));
+            case 0: return new RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, System.Memory<System.Half>>((System.Memory<byte>)Buffers.ToTyped<byte>(a, v, JsTypedArrayKind.Uint8ClampedArray));
+            case 1: return new RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, System.Memory<System.Half>>((System.Memory<System.Half>)Buffers.ToTyped<System.Half>(a, v, JsTypedArrayKind.Float16Array));
             default: throw a.Fail("one of: Uint8ClampedArray, Float16Array", v);
         }
     }
 
     internal static JsValue O14(WebRealm realm, RecursiveAI.OneWebRuntime.Union<System.Memory<byte>, System.Memory<System.Half>> u)
     {
-        if (u.Is1) { return Out.Unsupported("Uint8ClampedArray"); }
-        if (u.Is2) { return Out.Unsupported("Float16Array"); }
+        if (u.Is1) { return Buffers.FromTyped<byte>(realm, u.As1(), JsTypedArrayKind.Uint8ClampedArray); }
+        if (u.Is2) { return Buffers.FromTyped<System.Half>(realm, u.As2(), JsTypedArrayKind.Float16Array); }
         return JsValue.Undefined;
     }
 

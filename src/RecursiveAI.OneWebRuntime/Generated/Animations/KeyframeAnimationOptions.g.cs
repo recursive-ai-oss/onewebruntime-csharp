@@ -12,4 +12,8 @@ public partial class KeyframeAnimationOptions : KeyframeEffectOptions
     public string Id { get; init; } = "";
     /// <summary>The dictionary member <c>timeline</c>.</summary>
     public AnimationTimeline? Timeline { get; init; }
+    /// <summary>The dictionary member <c>rangeStart</c>.</summary>
+    public RecursiveAI.OneWebRuntime.Union<TimelineRangeOffset, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue, global::RecursiveAI.OneWebRuntime.Cssom.CSSKeywordValue, string> RangeStart { get; init; } = new RecursiveAI.OneWebRuntime.Union<TimelineRangeOffset, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue, global::RecursiveAI.OneWebRuntime.Cssom.CSSKeywordValue, string>("normal");
+    /// <summary>The dictionary member <c>rangeEnd</c>.</summary>
+    public RecursiveAI.OneWebRuntime.Union<TimelineRangeOffset, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue, global::RecursiveAI.OneWebRuntime.Cssom.CSSKeywordValue, string> RangeEnd { get; init; } = new RecursiveAI.OneWebRuntime.Union<TimelineRangeOffset, global::RecursiveAI.OneWebRuntime.Cssom.CSSNumericValue, global::RecursiveAI.OneWebRuntime.Cssom.CSSKeywordValue, string>("normal");
 }

@@ -411,6 +411,10 @@ public partial class Element
             Serializable = init.Serializable,
             Clonable = init.Clonable,
             SlotAssignment = init.SlotAssignment == SlotAssignmentMode.Manual ? OneSlotAssignmentMode.Manual : OneSlotAssignmentMode.Named,
+            // DOM attachShadow: a given registry becomes the root's; absent, the root has the document's. The binding cannot tell an explicit
+            // null (a null registry) from an absent member, so null counts as absent.
+            CustomElementRegistry = init.CustomElementRegistry?.Core,
+            CustomElementRegistryIsSet = init.CustomElementRegistry is not null,
         };
         return Run(() => (ShadowRoot)Ctx.Wrap(MNode.AttachShadow(inner))!);
     }
