@@ -101,7 +101,7 @@ public sealed class EmbeddedAssetArchive : IDisposable
     public int Count => _index.Count;
 
     /// <summary>The import map JSON (Import Maps: <c>imports</c> and <c>scopes</c>), with URLs that are root-relative paths under <see cref="BasePath"/>.</summary>
-    public string ImportMapJson => Encoding.UTF8.GetString(Read(NormalizeKey(BasePath + ImportMapEntry)!));
+    public string ImportMapJson => System.Text.Encoding.UTF8.GetString(Read(NormalizeKey(BasePath + ImportMapEntry)!));
 
     /// <summary>All file paths, as URL paths with a leading slash, in ordinal order.</summary>
     public IEnumerable<string> Paths

@@ -53,7 +53,7 @@ public sealed class MutationSmokeTests
         {
             foreach (var (path, content) in new[] { ("package/package.json", "{}"), ("package/a/b.js", "export default 1;"), ("package/c.js", "x") })
             {
-                tar.WriteEntry(new UstarTarEntry(TarEntryType.RegularFile, path) { DataStream = new MemoryStream(Encoding.UTF8.GetBytes(content)) });
+                tar.WriteEntry(new UstarTarEntry(TarEntryType.RegularFile, path) { DataStream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(content)) });
             }
 
             tar.WriteEntry(new UstarTarEntry(TarEntryType.SymbolicLink, "package/l") { LinkName = "c.js" });
@@ -108,16 +108,16 @@ public sealed class MutationSmokeTests
         var lf = new Lockfile();
         lf.Roots["a"] = ("^1", "1.0.0");
         lf.Packages["a@1.0.0"] = new LockPackage { Name = "a", Version = "1.0.0", Resolved = "https://r/a.tgz", Integrity = "sha512-AAAA" };
-        byte[] valid = Encoding.UTF8.GetBytes(lf.ToJson());
+        byte[] valid = System.Text.Encoding.UTF8.GetBytes(lf.ToJson());
         var rng = new Random(11);
         for (int i = 0; i < Rounds; i++)
         {
-            string text = Encoding.UTF8.GetString(Mutate(rng, valid));
+            string text = System.Text.Encoding.UTF8.GetString(Mutate(rng, valid));
             Lockfile? parsed = Lockfile.TryParse(text, out _);
             _ = parsed?.IsClosed();
             try
             {
-                using PackageManifest m = PackageManifest.Parse(Encoding.UTF8.GetBytes(text));
+                using PackageManifest m = PackageManifest.Parse(System.Text.Encoding.UTF8.GetBytes(text));
                 _ = m.Exports;
                 _ = m.BrowserMap;
             }
@@ -126,7 +126,7 @@ public sealed class MutationSmokeTests
             }
         }
 
-        byte[] exports = Encoding.UTF8.GetBytes("{\".\":{\"import\":\"./a.js\",\"default\":[\"./b.js\",null]},\"./f/*\":\"./g/*.js\",\"./p\":null}");
+        byte[] exports = System.Text.Encoding.UTF8.GetBytes("{\".\":{\"import\":\"./a.js\",\"default\":[\"./b.js\",null]},\"./f/*\":\"./g/*.js\",\"./p\":null}");
         var conditions = new HashSet<string> { "import", "browser" };
         for (int i = 0; i < Rounds; i++)
         {
@@ -163,7 +163,7 @@ public sealed class MutationSmokeTests
         {
             for (int i = 0; i < 120; i++)
             {
-                string src = Encoding.UTF8.GetString(Mutate(rng, Encoding.UTF8.GetBytes(seeds[i % seeds.Length])));
+                string src = System.Text.Encoding.UTF8.GetString(Mutate(rng, System.Text.Encoding.UTF8.GetBytes(seeds[i % seeds.Length])));
                 var reg = new FakeRegistry();
                 reg.Add("fz", "1.0.0", new Dictionary<string, string> { ["index.js"] = src, ["a.js"] = "exports.q = 1;" }, deps: new Dictionary<string, string> { ["b"] = "1" });
                 reg.Add("b", "1.0.0", new Dictionary<string, string> { ["index.js"] = "exports.b = 1;" });

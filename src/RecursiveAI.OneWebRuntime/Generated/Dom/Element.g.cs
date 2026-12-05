@@ -219,6 +219,18 @@ public partial class Element : Node
     public virtual partial void PrependHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options);
     public virtual partial void PrependHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.PrependHTML");
 
+    /// <summary>The IDL operation <c>streamHTML</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamHTML(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options);
+    public virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamHTML(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.StreamHTML");
+
+    /// <summary>The IDL operation <c>streamAppendHTML</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamAppendHTML(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options);
+    public virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamAppendHTML(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.StreamAppendHTML");
+
+    /// <summary>The IDL operation <c>streamPrependHTML</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamPrependHTML(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options);
+    public virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamPrependHTML(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.StreamPrependHTML");
+
     /// <summary>The IDL operation <c>getHTML</c>.</summary>
     public virtual partial string GetHTML(global::RecursiveAI.OneWebRuntime.Html.GetHTMLOptions? options);
 
@@ -256,6 +268,18 @@ public partial class Element : Node
     /// <summary>The IDL operation <c>replaceWithHTML</c>.</summary>
     public virtual partial void ReplaceWithHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options);
     public virtual partial void ReplaceWithHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.ReplaceWithHTML");
+
+    /// <summary>The IDL operation <c>streamBeforeHTML</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamBeforeHTML(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options);
+    public virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamBeforeHTML(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.StreamBeforeHTML");
+
+    /// <summary>The IDL operation <c>streamAfterHTML</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamAfterHTML(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options);
+    public virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamAfterHTML(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.StreamAfterHTML");
+
+    /// <summary>The IDL operation <c>streamReplaceWithHTML</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamReplaceWithHTML(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options);
+    public virtual partial global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamReplaceWithHTML(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.StreamReplaceWithHTML");
 
     /// <summary>The IDL operation <c>before</c>.</summary>
     public virtual partial void Before(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<Node, string>> nodes);
@@ -296,6 +320,15 @@ public partial class Element : Node
     /// <summary>Overload of <c>prependHTML</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void PrependHTML(string html) => PrependHTML(html, default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions?));
 
+    /// <summary>Overload of <c>streamHTML</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamHTML() => StreamHTML(default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions?));
+
+    /// <summary>Overload of <c>streamAppendHTML</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamAppendHTML() => StreamAppendHTML(default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions?));
+
+    /// <summary>Overload of <c>streamPrependHTML</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamPrependHTML() => StreamPrependHTML(default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions?));
+
     /// <summary>Overload of <c>getHTML</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public string GetHTML() => GetHTML(default(global::RecursiveAI.OneWebRuntime.Html.GetHTMLOptions?));
 
@@ -319,6 +352,15 @@ public partial class Element : Node
 
     /// <summary>Overload of <c>replaceWithHTML</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void ReplaceWithHTML(string html) => ReplaceWithHTML(html, default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions?));
+
+    /// <summary>Overload of <c>streamBeforeHTML</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamBeforeHTML() => StreamBeforeHTML(default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions?));
+
+    /// <summary>Overload of <c>streamAfterHTML</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamAfterHTML() => StreamAfterHTML(default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions?));
+
+    /// <summary>Overload of <c>streamReplaceWithHTML</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public global::RecursiveAI.OneWebRuntime.Streams.WritableStream StreamReplaceWithHTML() => StreamReplaceWithHTML(default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions?));
 
     /// <summary>Overload of <c>before</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void Before() => Before([]);

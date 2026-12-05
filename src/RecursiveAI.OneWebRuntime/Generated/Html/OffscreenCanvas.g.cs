@@ -44,6 +44,13 @@ public partial class OffscreenCanvas : global::RecursiveAI.OneWebRuntime.Dom.Eve
     public virtual partial ImageBitmap TransferToImageBitmap();
     public virtual partial ImageBitmap TransferToImageBitmap() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("OffscreenCanvas.TransferToImageBitmap");
 
+    /// <summary>The IDL operation <c>convertToBlob</c>.</summary>
+    public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Files.Blob> ConvertToBlob(ImageEncodeOptions? options);
+    public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Files.Blob> ConvertToBlob(ImageEncodeOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("OffscreenCanvas.ConvertToBlob");
+
+    /// <summary>Overload of <c>convertToBlob</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Files.Blob> ConvertToBlob() => ConvertToBlob(default(ImageEncodeOptions?));
+
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public OffscreenCanvas(ulong width, ulong height) : this()
     {

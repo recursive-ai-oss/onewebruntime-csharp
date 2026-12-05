@@ -63,6 +63,7 @@ internal sealed partial class LayoutServices
                     _provider.Changed += OnProviderChanged;
                     _lastWidth = _provider.ViewportWidth;
                     _lastHeight = _provider.ViewportHeight;
+                    EnsureSteps();
                 }
                 else if (_host.Seams.Layout is not null)
                 {
@@ -101,6 +102,10 @@ internal sealed partial class LayoutServices
         loop.AddRenderingStep(new Step(RenderingStepKind.StyleAndLayout, _ => RunResizeObserverSteps()));
         loop.AddRenderingStep(new Step(RenderingStepKind.IntersectionObservers, RunIntersectionSteps));
         loop.AddCommitParticipant(new CommitHook(this));
+        // The layout engine raises scroll events itself, at once, when a position changes. They are taken as the notice that a target
+        // scrolled and swallowed: the event the page sees is the one fired in the scroll steps of the rendering update.
+        Doc.EventWindow?.AddEventListener("scroll", OnEngineScroll, new ListenerOptions { Capture = true });
+        Doc.EventWindow?.AddEventListener("scrollend", OnEngineScroll, new ListenerOptions { Capture = true });
     }
 
     /// <summary>Asks the host for a rendering opportunity, once until it comes.</summary>
@@ -121,6 +126,21 @@ internal sealed partial class LayoutServices
     }
 
     private void OnProviderChanged() => RequestFrame();
+
+    private bool _firing;
+
+    private void OnEngineScroll(DomEvent e)
+    {
+        if (_firing)
+        {
+            return;
+        }
+        e.StopImmediatePropagation();
+        if (e.Type == "scroll" && e.Target.Node is { IsNull: false } target)
+        {
+            QueueScroll(target);
+        }
+    }
 
     // After each task's commit: observers have something to look at when layout can answer differently than it did at the last update.
     private void AfterCommit()
@@ -303,7 +323,15 @@ internal sealed partial class LayoutServices
             return;
         }
         Node? node = _host.Wrap(target);
-        node?.DispatchWithHooks(Event.CreatePlain(type, bubbles, false), _host.EventHooks);
+        _firing = true;
+        try
+        {
+            node?.DispatchWithHooks(Event.CreatePlain(type, bubbles, false), _host.EventHooks);
+        }
+        finally
+        {
+            _firing = false;
+        }
     }
 
     // ---- shared by the observers ----

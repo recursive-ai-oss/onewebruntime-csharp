@@ -959,11 +959,9 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
 
     /// <summary>The IDL operation <c>btoa</c>.</summary>
     public virtual partial string Btoa(string data);
-    public virtual partial string Btoa(string data) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Btoa");
 
     /// <summary>The IDL operation <c>atob</c>.</summary>
     public virtual partial string Atob(string data);
-    public virtual partial string Atob(string data) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Atob");
 
     /// <summary>The IDL operation <c>clearTimeout</c>.</summary>
     public virtual partial void ClearTimeout(int id);
@@ -976,7 +974,6 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
 
     /// <summary>The IDL operation <c>structuredClone</c>.</summary>
     public virtual partial object? StructuredClone(object? value, StructuredSerializeOptions? options);
-    public virtual partial object? StructuredClone(object? value, StructuredSerializeOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.StructuredClone");
 
     /// <summary>The IDL operation <c>requestAnimationFrame</c>.</summary>
     public virtual partial uint RequestAnimationFrame(FrameRequestCallback callback);

@@ -18,3 +18,8 @@ cssom-view.idl
 geometry.idl
 resize-observer.idl
 intersection-observer.idl
+url.idl
+encoding.idl
+streams.idl
+FileAPI.idl
+xhr.idl

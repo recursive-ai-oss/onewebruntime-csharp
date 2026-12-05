@@ -116,7 +116,7 @@ public sealed class OwrEnginePage : IEnginePage
         {
             throw new PageScriptException("The page " + _spec.PathAndQuery + " was not found.");
         }
-        _document = MutableDocument.Parse(Encoding.UTF8.GetString(first.Body));
+        _document = MutableDocument.Parse(System.Text.Encoding.UTF8.GetString(first.Body));
         _context = new ScriptingContext(host, new Uri(OwrEngineAdapter.Origin + _spec.PathAndQuery), _document);
         ScriptingContext context = _context;
         int n = 0;

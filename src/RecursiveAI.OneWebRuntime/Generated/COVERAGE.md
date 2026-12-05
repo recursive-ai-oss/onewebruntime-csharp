@@ -4,12 +4,17 @@ Counts per spec group namespace. Members are the generated members (attributes, 
 
 | Namespace | Interfaces | Dictionaries | Enums | Callbacks | Namespaces | Members | Stubs |
 |---|---|---|---|---|---|---|---|
-| RecursiveAI.OneWebRuntime.Cssom | 38 | 13 | 4 | 0 | 1 | 203 | 38 |
-| RecursiveAI.OneWebRuntime.Dom | 40 | 11 | 2 | 3 | 0 | 726 | 227 |
+| RecursiveAI.OneWebRuntime.Cssom | 38 | 13 | 4 | 0 | 1 | 203 | 8 |
+| RecursiveAI.OneWebRuntime.Dom | 40 | 11 | 2 | 3 | 0 | 750 | 239 |
+| RecursiveAI.OneWebRuntime.Encoding | 4 | 3 | 0 | 0 | 0 | 31 | 0 |
+| RecursiveAI.OneWebRuntime.Fetch | 5 | 1 | 1 | 0 | 0 | 59 | 22 |
+| RecursiveAI.OneWebRuntime.Files | 5 | 2 | 1 | 0 | 0 | 48 | 6 |
 | RecursiveAI.OneWebRuntime.Geometry | 8 | 5 | 0 | 0 | 0 | 197 | 75 |
-| RecursiveAI.OneWebRuntime.Html | 162 | 51 | 34 | 8 | 0 | 1805 | 1183 |
+| RecursiveAI.OneWebRuntime.Html | 162 | 51 | 34 | 9 | 0 | 1820 | 1186 |
 | RecursiveAI.OneWebRuntime.IndexedDb | 12 | 6 | 4 | 0 | 0 | 138 | 0 |
 | RecursiveAI.OneWebRuntime.Observers | 5 | 3 | 1 | 2 | 0 | 48 | 0 |
 | RecursiveAI.OneWebRuntime.Storage | 1 | 1 | 0 | 0 | 0 | 5 | 0 |
+| RecursiveAI.OneWebRuntime.Streams | 13 | 11 | 2 | 12 | 0 | 112 | 0 |
+| RecursiveAI.OneWebRuntime.Url | 2 | 0 | 0 | 0 | 0 | 38 | 0 |
 
 Default values the generator could not express (the parameter or member is nullable instead): 0.

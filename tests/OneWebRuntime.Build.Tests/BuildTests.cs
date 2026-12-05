@@ -157,7 +157,7 @@ public sealed class BuildTests : IDisposable
         NpmBuildOptions o = Options(reg, packages: ("a", "1.0.0"));
         await NpmBuild.RunAsync(o);
         string tgz = Directory.GetFiles(Path.Combine(o.CacheDirectory, "tarballs")).Single();
-        File.WriteAllBytes(tgz, Encoding.UTF8.GetBytes("corrupt"));
+        File.WriteAllBytes(tgz, System.Text.Encoding.UTF8.GetBytes("corrupt"));
         NpmBuildException e = await Assert.ThrowsAsync<NpmBuildException>(() => NpmBuild.RunAsync(o));
         Assert.Equal("OWRN020", e.Code);
         Assert.False(File.Exists(tgz));
@@ -168,7 +168,7 @@ public sealed class BuildTests : IDisposable
     public async Task A_hostile_tarball_is_rejected_whole()
     {
         var reg = new FakeRegistry();
-        reg.AddRaw("evil", "1.0.0", FakeRegistry.MakeTarball([("package.json", Encoding.UTF8.GetBytes("{\"name\":\"evil\",\"version\":\"1.0.0\"}")), ("../../escape.js", [1])]));
+        reg.AddRaw("evil", "1.0.0", FakeRegistry.MakeTarball([("package.json", System.Text.Encoding.UTF8.GetBytes("{\"name\":\"evil\",\"version\":\"1.0.0\"}")), ("../../escape.js", [1])]));
         NpmBuildException e = await Assert.ThrowsAsync<NpmBuildException>(() => NpmBuild.RunAsync(Options(reg, packages: ("evil", "1.0.0"))));
         Assert.Equal("OWRN030", e.Code);
     }
@@ -472,7 +472,7 @@ public sealed class BuildTests : IDisposable
         Assert.Equal(r.ImportMapJson, a.ImportMapJson);
         Assert.True(a.TryGet("/_npm/lib@1.2.3/index.js?v=1#x", out EmbeddedAsset js));
         Assert.Equal("text/javascript", js.ContentType);
-        Assert.Equal("export const x = 1;", Encoding.UTF8.GetString(js.Content.Span));
+        Assert.Equal("export const x = 1;", System.Text.Encoding.UTF8.GetString(js.Content.Span));
         Assert.True(a.TryGet(new Uri("app://host/_npm/lib@1.2.3/style.css"), out EmbeddedAsset css));
         Assert.Equal("text/css", css.ContentType);
         Assert.True(a.TryGet("/_npm/lib@1.2.3/font.woff2", out EmbeddedAsset font));
@@ -488,12 +488,12 @@ public sealed class BuildTests : IDisposable
     [Fact]
     public void Integrity_helper_uses_the_strongest_hash_and_rejects_unknown_ones()
     {
-        byte[] data = Encoding.UTF8.GetBytes("hello");
+        byte[] data = System.Text.Encoding.UTF8.GetBytes("hello");
         string good512 = "sha512-" + Convert.ToBase64String(SHA512.HashData(data));
         string good256 = "sha256-" + Convert.ToBase64String(SHA256.HashData(data));
         Assert.True(Integrity.Verify(data, good512));
         Assert.True(Integrity.Verify(data, good256));
-        Assert.False(Integrity.Verify(data, "sha512-" + Convert.ToBase64String(SHA512.HashData(Encoding.UTF8.GetBytes("other")))));
+        Assert.False(Integrity.Verify(data, "sha512-" + Convert.ToBase64String(SHA512.HashData(System.Text.Encoding.UTF8.GetBytes("other")))));
         Assert.False(Integrity.Verify(data, good256 + " sha512-AAAA"), "the strongest algorithm decides");
         Assert.False(Integrity.Verify(data, "md5-AAAA"));
         Assert.False(Integrity.Verify(data, "sha1-" + Convert.ToBase64String(SHA256.HashData(data)[..20])), "sha1 is not accepted");
