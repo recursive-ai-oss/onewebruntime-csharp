@@ -1,0 +1,48 @@
+using System;
+using OneRender.Layout;
+using RecursiveAI.OneWebRuntime.Host;
+
+namespace RecursiveAI.OneWebRuntime.Headless;
+
+/// <summary>How a <see cref="HeadlessPage"/> is made. Everything has a deterministic default except <see cref="Resolver"/>.</summary>
+public sealed class HeadlessOptions
+{
+    /// <summary>Where every request goes: the document itself, scripts, style sheets, <c>fetch()</c>. Required. Nothing else reaches the network or the disk.</summary>
+    public required IResourceResolver Resolver { get; init; }
+
+    /// <summary>The clock and scheduler. Time moves only when the page runs (<see cref="HeadlessPage.RunUntilIdle"/>, <see cref="HeadlessPage.AdvanceTime"/>). Default: a new clock at 2000-01-01T00:00:00Z, monotonic zero.</summary>
+    public ManualClock? Clock { get; init; }
+
+    /// <summary>Viewport width in CSS pixels. Default 800.</summary>
+    public int Width { get; init; } = 800;
+
+    /// <summary>Viewport height in CSS pixels. Default 600.</summary>
+    public int Height { get; init; } = 600;
+
+    /// <summary>Device pixels per CSS pixel. Default 1.</summary>
+    public double DevicePixelRatio { get; init; } = 1;
+
+    /// <summary>Where the page's console output goes. Default: a <see cref="RecordingConsole"/> reachable as <see cref="HeadlessPage.Console"/>.</summary>
+    public IConsoleSink? Console { get; init; }
+
+    /// <summary>Fonts for text layout. Default: onerender's default provider.</summary>
+    public IFontProvider? Fonts { get; init; }
+
+    /// <summary>
+    /// The most steps one run may take before it stops with <see cref="StopReason.StepBudget"/>: a step is one event-loop task, one timer
+    /// advance or one frame. Default 200000.
+    /// </summary>
+    public long StepBudget { get; init; } = 200_000;
+
+    /// <summary>
+    /// How long, in real milliseconds, a run waits for the resolver to answer a request while the page has nothing else to do, before it
+    /// stops with <see cref="StopReason.Stalled"/>. A guard against a resolver that never answers, not a time source. Default 30000.
+    /// </summary>
+    public int ResolverWaitMilliseconds { get; init; } = 30_000;
+
+    /// <summary>Scripts run before any script of the document, each on the page's event loop, in order, as classic scripts. Default none.</summary>
+    public System.Collections.Generic.IReadOnlyList<string> InitScripts { get; init; } = [];
+
+    /// <summary>The refresh interval, in virtual milliseconds, between rendering opportunities. Default 1000/60.</summary>
+    public double FrameIntervalMilliseconds { get; init; } = 1000.0 / 60;
+}

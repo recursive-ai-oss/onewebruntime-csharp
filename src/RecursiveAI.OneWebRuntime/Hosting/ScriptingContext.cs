@@ -130,6 +130,9 @@ public sealed class ScriptingContext
     /// <summary>The document's realm.</summary>
     public WebRealm Realm { get; }
 
+    /// <summary>The C# <c>Document</c> object of the page, the same instance script sees as <c>document</c>; null for a script environment with no DOM. Event-loop thread only.</summary>
+    public Dom.Document? DocumentObject => Dom?.DocumentObject;
+
     /// <summary>The document's mutable tree, when it has one.</summary>
     public MutableDocument? Document { get; }
 

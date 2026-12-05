@@ -1,12 +1,14 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/RecursiveAI.OneWebRuntime/RecursiveAI.OneWebRuntime.csproj" />
+    <Project Path="src/RecursiveAI.OneWebRuntime.Headless/RecursiveAI.OneWebRuntime.Headless.csproj" />
     <Project Path="src/RecursiveAI.OneWebRuntime.Browser/RecursiveAI.OneWebRuntime.Browser.csproj" />
     <Project Path="src/RecursiveAI.OneWebRuntime.Generators/RecursiveAI.OneWebRuntime.Generators.csproj" />
     <Project Path="src/RecursiveAI.OneWebRuntime.Build/RecursiveAI.OneWebRuntime.Build.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/OneWebRuntime.Tests/OneWebRuntime.Tests.csproj" />
+    <Project Path="tests/OneWebRuntime.Headless.Tests/OneWebRuntime.Headless.Tests.csproj" />
     <Project Path="tests/OneWebRuntime.Generators.Tests/OneWebRuntime.Generators.Tests.csproj" />
     <Project Path="tests/OneWebRuntime.Generators.Sample/OneWebRuntime.Generators.Sample.csproj" />
     <Project Path="tests/OneWebRuntime.Build.Tests/OneWebRuntime.Build.Tests.csproj" />

@@ -1,0 +1,129 @@
+using System.Linq;
+using System.Threading.Tasks;
+using Xunit;
+
+namespace RecursiveAI.OneWebRuntime.Headless.Tests;
+
+public sealed class HeadlessPageTests
+{
+    private static string Log(HeadlessPage page) => string.Join(",", page.Console.Select(m => m.Text));
+
+    [Fact]
+    public void A_script_page_loads_and_runs_to_idle()
+    {
+        using HeadlessPage page = Pages.Open("<!doctype html><body><script>console.log('a'); setTimeout(() => console.log('t'), 50);</script>");
+        Assert.Equal("a", Log(page));
+        RunResult r = page.RunUntilIdle();
+        Assert.Equal(StopReason.Idle, r.Reason);
+        Assert.Equal("a,t", Log(page));
+        Assert.True(r.ElapsedMilliseconds >= 50);
+    }
+
+    [Fact]
+    public void A_runaway_page_ends_on_the_step_budget()
+    {
+        using HeadlessPage page = Pages.Open("<script>function f(){ queueMicrotask(f); setTimeout(f, 0); } f();</script>", stepBudget: 500);
+        RunResult r = page.RunUntilIdle();
+        Assert.Equal(StopReason.StepBudget, r.Reason);
+    }
+
+    [Fact]
+    public void An_endless_interval_ends_on_the_time_limit()
+    {
+        using HeadlessPage page = Pages.Open("<script>setInterval(() => {}, 100);</script>");
+        RunResult r = page.RunUntilIdle(1000);
+        Assert.Equal(StopReason.TimeLimit, r.Reason);
+    }
+
+    [Fact]
+    public void Load_events_come_in_order()
+    {
+        const string html = "<script>var l=[];" +
+            "document.addEventListener('readystatechange',()=>l.push('rsc:'+document.readyState));" +
+            "document.addEventListener('DOMContentLoaded',()=>l.push('dcl'));" +
+            "window.addEventListener('load',()=>l.push('load'));" +
+            "l.push('script:'+document.readyState);</script><script defer>l.push('defer')</script>";
+        using HeadlessPage page = Pages.Open(html);
+        page.Script.Realm.Js.Evaluate("console.log(l.join(','))", "t.js");
+        page.RunUntilIdle();
+        Assert.Equal("script:loading,rsc:interactive,defer,dcl,rsc:complete,load", Log(page));
+    }
+
+    [Fact]
+    public void Animation_frames_run_after_timers_and_microtasks_on_the_clock()
+    {
+        const string html = "<script>" +
+            "requestAnimationFrame(t => console.log('raf'));" +
+            "setTimeout(() => console.log('timeout0'), 0);" +
+            "setTimeout(() => { console.log('t10'); Promise.resolve().then(() => console.log('m10')); }, 10);" +
+            "setTimeout(() => console.log('t30'), 30);" +
+            "Promise.resolve().then(() => console.log('micro'));" +
+            "</script>";
+        using HeadlessPage page = Pages.Open(html);
+        page.RunUntilIdle();
+        Assert.Equal("micro,timeout0,t10,m10,raf,t30", Log(page));
+    }
+
+    [Fact]
+    public void A_frame_callback_gets_the_frame_time_and_the_next_frame_is_one_interval_later()
+    {
+        using HeadlessPage page = Pages.Open("<script>var ts=[];function f(t){ts.push(Math.round(t)); if(ts.length<3) requestAnimationFrame(f);} requestAnimationFrame(f);</script>");
+        page.RunUntilIdle();
+        page.Script.Realm.Js.Evaluate("console.log(ts.join(','))", "t.js");
+        Assert.Equal("17,33,50", Log(page));
+    }
+
+    [Fact]
+    public void Reftest_wait_holds_until_the_class_is_removed()
+    {
+        const string html = "<html class=\"reftest-wait\"><body><div id=a>x</div><script>setTimeout(() => document.documentElement.classList.remove('reftest-wait'), 200);</script>";
+        using HeadlessPage page = Pages.Open(html);
+        Assert.True(page.ReftestWaiting);
+        RunResult r = page.RunUntilReftestReady();
+        Assert.Equal(StopReason.Condition, r.Reason);
+        Assert.False(page.ReftestWaiting);
+        Assert.True(page.Clock.MonotonicMilliseconds >= 200);
+    }
+
+    [Fact]
+    public void A_parser_blocking_script_is_fetched_through_the_resolver()
+    {
+        var files = new MapResolver().Add("/a.js", "console.log('external')", "text/javascript");
+        using HeadlessPage page = Pages.Open(files, "<script src=a.js></script><script>console.log('inline')</script>");
+        Assert.Equal("external,inline", Log(page));
+    }
+
+    [Fact]
+    public async Task Load_waits_for_an_async_script_the_resolver_holds()
+    {
+        var files = new MapResolver().Add("/a.js", "console.log('async')", "text/javascript");
+        System.Threading.Tasks.TaskCompletionSource gate = files.Hold("/a.js");
+        files.Add("/index.html", "<script async src=a.js></script><script>window.addEventListener('load', () => console.log('load'))</script>");
+        var loading = System.Threading.Tasks.Task.Run(() => HeadlessPage.Load(new System.Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = files }));
+        await Task.Delay(50);
+        Assert.False(loading.IsCompleted);
+        gate.SetResult();
+        using HeadlessPage page = await loading;
+        Assert.Equal("async,load", Log(page));
+    }
+
+    [Fact]
+    public async Task FontFaceSet_ready_completes_after_the_first_rendering_update()
+    {
+        using HeadlessPage page = Pages.Open("<p>hi</p>");
+        Assert.Equal(FontFaceSetStatus.Loading, page.Fonts.Status);
+        Assert.False(page.Fonts.Check("12px serif"));
+        page.RunUntilIdle();
+        await page.Fonts.Ready;
+        Assert.Equal(FontFaceSetStatus.Loaded, page.Fonts.Status);
+        Assert.True(page.Fonts.Check("12px serif"));
+    }
+
+    [Fact]
+    public void A_missing_document_is_an_error()
+    {
+        var files = new MapResolver();
+        Assert.Throws<RecursiveAI.OneWebRuntime.Host.ResourceResolverException>(() =>
+            HeadlessPage.Load(new System.Uri(Pages.Root, "nope.html"), new HeadlessOptions { Resolver = files }));
+    }
+}
