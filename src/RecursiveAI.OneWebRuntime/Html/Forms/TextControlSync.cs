@@ -58,7 +58,7 @@ internal static class TextControlSync
             }
             return;
         }
-        if (control.Ctx.CreatedInputLayout is not { } layout || layout.GetTextValue(control.MNode) is not { } value)
+        if (control.Ctx.CreatedInputLayout is not { } layout || layout.IsComposing || layout.GetTextValue(control.MNode) is not { } value)
         {
             return;
         }

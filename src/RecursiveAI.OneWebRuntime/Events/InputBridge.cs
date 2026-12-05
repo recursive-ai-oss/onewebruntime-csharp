@@ -39,19 +39,9 @@ internal sealed partial class InputBridge
         "compositionstart", "compositionupdate", "compositionend",
     ];
 
+    // Touch Events: the renderer fires these after the pointer event of the same contact, native to the page. The platform object of each is made
+    // here, before any page listener, so its touches name the elements they started on.
     private static readonly string[] s_touchTypes = ["touchstart", "touchmove", "touchend", "touchcancel"];
-
-    // Workaround: OneRender raises TouchEvent itself from 1.7.0-preview.8, without the touch lists this bridge builds from the pointer events.
-    // Until the bridge reads the renderer's own touch events, the page sees only the bridge's: the renderer's trusted ones stop at the window.
-    private bool _sendingTouch;
-
-    private void OnNativeTouch(H.DomEvent e)
-    {
-        if (e.IsTrusted && !_sendingTouch)
-        {
-            e.StopImmediatePropagation();
-        }
-    }
 
     internal InputBridge(DomHost host)
     {
@@ -60,7 +50,8 @@ internal sealed partial class InputBridge
         {
             return;
         }
-        var options = new H.ListenerOptions { Capture = true, Passive = false };
+        // Passive: these only observe, so a wheel or touch listener of the bridge must not make the renderer hold scrolling for a page that has none (DOM §2.7).
+        var options = new H.ListenerOptions { Capture = true, Passive = true };
         foreach (string type in s_pointerTypes)
         {
             window.AddEventListener(type, OnPointerOrMouse, options);
@@ -71,10 +62,10 @@ internal sealed partial class InputBridge
         }
         foreach (string type in s_touchTypes)
         {
-            window.AddEventListener(type, OnNativeTouch, options);
+            window.AddEventListener(type, OnTouch, options);
         }
         window.AddEventListener("input", OnInput, options);
-        window.AddEventListener("keydown", OnKeyDownDefaultAction, new H.ListenerOptions { Capture = false, Passive = false });
+        window.AddEventListener("keydown", OnKeyDownDefaultAction, new H.ListenerOptions { Capture = false, Passive = true });
     }
 
     // The renderer reuses one event object per kind of input. A listener that keeps an event must not see it change when the next input
@@ -100,9 +91,9 @@ internal sealed partial class InputBridge
         }
         Fresh(e);
         string type = e.Type;
-        if (TouchSequence(e, type))
+        if (e is H.PointerEvent pointer)
         {
-            return;
+            NoteContact(pointer);
         }
         if (type is "pointerdown" or "pointerup")
         {
@@ -123,6 +114,43 @@ internal sealed partial class InputBridge
         {
             wrapper.SetMovement(_moveX, _moveY);
         }
+    }
+
+    private void OnTouch(H.DomEvent e)
+    {
+        if (e.IsTrusted && e is H.TouchEvent)
+        {
+            Fresh(e);
+            ((TouchEvent)Event.For(e, _host)).AdoptPoints(_host, _contacts);
+        }
+    }
+
+    // The renderer's touch points carry an identifier and a position; the size and pressure of the contact are on the pointer event it fires
+    // just before, so the last one of each touch pointer is kept for the touches of the event that follows (Touch Events §5: radiusX, radiusY, force).
+    private readonly Dictionary<int, TouchContact> _contacts = [];
+
+    // The most contacts one page tracks; a host reporting more (a stuck contact that never lifted) loses the oldest.
+    private const int MaxContacts = 32;
+
+    private void NoteContact(H.PointerEvent pe)
+    {
+        if (pe.PointerType != "touch")
+        {
+            return;
+        }
+
+        if (pe.Type is "pointerup" or "pointercancel")
+        {
+            // Kept until the touch event after it has been made; the next pointerdown of the same id replaces it.
+            return;
+        }
+
+        if (_contacts.Count >= MaxContacts && !_contacts.ContainsKey(pe.PointerId))
+        {
+            _contacts.Clear();
+        }
+
+        _contacts[pe.PointerId] = new TouchContact(pe.Width / 2, pe.Height / 2, pe.Pressure);
     }
 
     // ---- close requests ----

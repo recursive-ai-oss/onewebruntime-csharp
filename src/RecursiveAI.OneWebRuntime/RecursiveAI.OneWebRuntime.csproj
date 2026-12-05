@@ -23,6 +23,7 @@
     <InternalsVisibleTo Include="OneWebRuntime.Fuzz" />
     <InternalsVisibleTo Include="AotSmoke" />
     <InternalsVisibleTo Include="RecursiveAI.OneWebRuntime.Browser" />
+    <InternalsVisibleTo Include="RecursiveAI.OneWebRuntime.Layout" />
   </ItemGroup>
 
 </Project>

@@ -70,7 +70,7 @@ public sealed class HeadlessPage : IDisposable
     private readonly ScriptingContext _context;
     private readonly OneRenderLayoutFactory _layout;
     private readonly ImageStore _images;
-    private readonly CanvasOverlay _canvases = new();
+    private readonly CanvasBitmaps _canvases;
     private readonly IncrementalParser? _parser;
     private readonly string _html;
     private readonly RecordingConsole? _recording;
@@ -87,6 +87,7 @@ public sealed class HeadlessPage : IDisposable
         _resolver = new SyncResolver(options.Resolver, options.ResolverWaitMilliseconds);
         // Images are looked up while painting, by the address as written; the store reads their bytes through the resolver when first asked.
         _images = new ImageStore(u => LoadSync(u, ResourceKind.Image), url.AbsoluteUri);
+        _canvases = new CanvasBitmaps(_images);
         var media = new MediaEnvironment();
         _layout = new OneRenderLayoutFactory
         {
@@ -94,7 +95,7 @@ public sealed class HeadlessPage : IDisposable
             ViewportHeight = options.Height,
             DevicePixelRatio = options.DevicePixelRatio,
             StylesheetBytes = u => LoadSync(u, ResourceKind.Style),
-            Images = _images,
+            Canvases = _canvases,
             Fonts = options.Fonts,
             Media = media,
         };
@@ -102,6 +103,7 @@ public sealed class HeadlessPage : IDisposable
         if (canvasHost is OneImageCanvasHost oneImage)
         {
             oneImage.CanvasChanged += _canvases.Changed;
+            oneImage.CanvasCleared += _canvases.Cleared;
             _layout.Created += oneImage.UseFontsOf;
         }
 
@@ -642,8 +644,7 @@ public sealed class HeadlessPage : IDisposable
         double dpr = View.DevicePixelRatio;
         int w = (int)Math.Ceiling(View.ViewportWidth * dpr);
         int h = (int)Math.Ceiling(View.ViewportHeight * dpr);
-        RgbaImage image = DisplayListRasterizer.Render(list, w, h, new RasterOptions { DevicePixelRatio = (float)dpr, Background = PaintColor.White, Images = _images }, cancellationToken);
-        _canvases.Apply(image, dpr); // Workaround: onerender canvas hook
+        RgbaImage image = DisplayListRasterizer.Render(list, w, h, new RasterOptions { DevicePixelRatio = (float)dpr, Background = PaintColor.White, Images = _canvases }, cancellationToken);
         return image;
     }
 
