@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The JavaScript the app uses, as a library: d3 from npm (resolved at build time, no Node), the app's own modules, and the C# proxies generated
+       from d3's declarations (the @types packages) and the app's own. The proxies live in a library because OneUI's markup compiler reads typed
+       elements from referenced assemblies, not from code another generator writes into the same project. -->
+  <PropertyGroup>
+    <RootNamespace>D3App</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsAotCompatible>true</IsAotCompatible>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+    <NoWarn>$(NoWarn);CS1591;OWR005</NoWarn>
+    <OwrBuildTasksAssembly>$(ArtifactsPath)bin/RecursiveAI.OneWebRuntime.Build/$(Configuration.ToLowerInvariant())/RecursiveAI.OneWebRuntime.Build.dll</OwrBuildTasksAssembly>
+  </PropertyGroup>
+
+  <Import Project="../../src/RecursiveAI.OneWebRuntime.Build/build/RecursiveAI.OneWebRuntime.Build.props" />
+  <Import Project="../../src/RecursiveAI.OneWebRuntime.Generators/build/RecursiveAI.OneWebRuntime.Generators.props" />
+
+  <ItemGroup>
+    <!-- From the npm registry, at build time. d3 is a bundle of 30 small packages; the @types packages give the proxies their types. -->
+    <JsPackage Include="d3" Version="7.9.2" ProxyNamespace="D3App.D3" ProxyFacade="D3Exports" />
+    <JsPackage Include="@types/d3" Version="7.4.3" ProxyGenerate="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The app's own module is not on npm: its declarations go to the proxy generator the same way a resolved package's do. -->
+    <JsPackageDeclaration Include="js/owr/types/**/*.d.ts" />
+    <JsPackageIndex Include="js/owr/packages.json" />
+    <JsPackageOptions Include="owr-d3-app" ProxyNamespace="D3App.D3" ProxyFacade="AppModule" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime/RecursiveAI.OneWebRuntime.csproj" />
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.Build/RecursiveAI.OneWebRuntime.Build.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.Generators/RecursiveAI.OneWebRuntime.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The files the page serves from the assembly. -->
+    <EmbeddedResource Include="js/app/*.js;js/app/*.json;js/app/*.csv" LogicalName="app/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <Import Project="../../src/RecursiveAI.OneWebRuntime.Build/build/RecursiveAI.OneWebRuntime.Build.targets" />
+  <Import Project="../../src/RecursiveAI.OneWebRuntime.Generators/build/RecursiveAI.OneWebRuntime.Generators.targets" />
+</Project>

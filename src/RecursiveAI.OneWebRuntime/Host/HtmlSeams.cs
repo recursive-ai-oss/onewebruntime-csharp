@@ -51,6 +51,41 @@ public interface IImageSource
     Task Decode(HTMLImageElement image, CancellationToken cancellationToken);
 }
 
+/// <summary>
+/// Implemented by an <see cref="IImageDecoder"/> that also needs to know which image each <c>img</c> element shows, such as the layout, which sizes and
+/// paints the element from the chosen candidate of its <c>srcset</c> or <c>picture</c> instead of its <c>src</c>.
+/// </summary>
+/// <remarks>Called on the event-loop thread, when an element's current request becomes available or broken, or its density changes.</remarks>
+public interface IImageElementSink
+{
+    /// <summary>The current image of <paramref name="element"/> changed.</summary>
+    /// <param name="element">The <c>img</c> element.</param>
+    /// <param name="address">The absolute URL of the available image, or null when the element shows none (broken, or nothing to load).</param>
+    /// <param name="density">The pixel density of the chosen candidate (1 for <c>1x</c>, <c>src</c> and <c>w</c> candidates resolved to a density); the natural size is the decoded size divided by it.</param>
+    void ImageChanged(RecursiveAI.OneHtml.Mutation.MutableNode element, string? address, double density);
+}
+
+/// <summary>What a decoder reports about an image it accepted.</summary>
+/// <param name="Width">The intrinsic width in CSS pixels, 0 when the image has none (an SVG with no width).</param>
+/// <param name="Height">The intrinsic height in CSS pixels, 0 when the image has none.</param>
+public readonly record struct DecodedImage(uint Width, uint Height);
+
+/// <summary>
+/// Decodes fetched image bytes. The engine fetches an <c>img</c> element's resource through <see cref="WebHost.Resolver"/> and hands the bytes
+/// here; whether they are a decodable image decides between the <c>load</c> and <c>error</c> events (HTML §4.8.4.3, "update the image data").
+/// A host without a decoder keeps the behaviour of <see cref="IImageSource"/>: no image is ever loaded.
+/// </summary>
+/// <remarks>Called on the event-loop thread, once per fetched resource. Implementations should reject, not throw, on malformed input.</remarks>
+public interface IImageDecoder
+{
+    /// <summary>Decodes an image.</summary>
+    /// <param name="url">The final URL the bytes came from.</param>
+    /// <param name="bytes">The response body, at most 64 MiB.</param>
+    /// <param name="image">Its intrinsic size.</param>
+    /// <returns>False when the bytes are not an image the decoder supports.</returns>
+    bool TryDecode(Uri url, ReadOnlyMemory<byte> bytes, out DecodedImage image);
+}
+
 internal sealed class NoImages : IImageSource
 {
     public static readonly NoImages Instance = new();

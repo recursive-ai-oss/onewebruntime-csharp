@@ -376,6 +376,9 @@ public sealed class WebScriptHost : DefaultHost, IJsJobQueueHost
     public override double MonotonicMs() => _host.Clock.MonotonicMilliseconds;
 
     /// <inheritdoc />
+    public override string TimeZoneId => _host.Clock.TimeZoneId;
+
+    /// <inheritdoc />
     public override void Print(string text) => PrintSink?.Invoke(text);
 
     // The engine's host-owned job queue (ECMA-262 9.5): promise jobs share the loop's microtask queue.

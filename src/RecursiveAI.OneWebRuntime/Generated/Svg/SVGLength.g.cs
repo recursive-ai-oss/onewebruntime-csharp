@@ -53,25 +53,19 @@ public partial class SVGLength : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>unitType</c> (read-only).</summary>
     public virtual partial ushort UnitType { get; }
-    public virtual partial ushort UnitType => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGLength.UnitType");
 
     /// <summary>The IDL attribute <c>value</c>.</summary>
     public virtual partial float Value { get; set; }
-    public virtual partial float Value { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGLength.Value"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGLength.Value"); }
 
     /// <summary>The IDL attribute <c>valueInSpecifiedUnits</c>.</summary>
     public virtual partial float ValueInSpecifiedUnits { get; set; }
-    public virtual partial float ValueInSpecifiedUnits { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGLength.ValueInSpecifiedUnits"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGLength.ValueInSpecifiedUnits"); }
 
     /// <summary>The IDL attribute <c>valueAsString</c>.</summary>
     public virtual partial string ValueAsString { get; set; }
-    public virtual partial string ValueAsString { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGLength.ValueAsString"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGLength.ValueAsString"); }
 
     /// <summary>The IDL operation <c>newValueSpecifiedUnits</c>.</summary>
     public virtual partial void NewValueSpecifiedUnits(ushort unitType, float valueInSpecifiedUnits);
-    public virtual partial void NewValueSpecifiedUnits(ushort unitType, float valueInSpecifiedUnits) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGLength.NewValueSpecifiedUnits");
 
     /// <summary>The IDL operation <c>convertToSpecifiedUnits</c>.</summary>
     public virtual partial void ConvertToSpecifiedUnits(ushort unitType);
-    public virtual partial void ConvertToSpecifiedUnits(ushort unitType) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGLength.ConvertToSpecifiedUnits");
 }

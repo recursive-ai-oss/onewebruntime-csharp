@@ -20,9 +20,7 @@ public partial class SVGAnimatedLengthList : RecursiveAI.OneWebRuntime.PlatformO
 
     /// <summary>The IDL attribute <c>baseVal</c> (read-only).</summary>
     public virtual partial SVGLengthList BaseVal { get; }
-    public virtual partial SVGLengthList BaseVal => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGAnimatedLengthList.BaseVal");
 
     /// <summary>The IDL attribute <c>animVal</c> (read-only).</summary>
     public virtual partial SVGLengthList AnimVal { get; }
-    public virtual partial SVGLengthList AnimVal => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGAnimatedLengthList.AnimVal");
 }

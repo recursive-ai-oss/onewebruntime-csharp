@@ -20,31 +20,27 @@ public partial class SVGSVGElement : SVGGraphicsElement
 
     /// <summary>The IDL attribute <c>x</c> (read-only).</summary>
     public virtual partial SVGAnimatedLength X { get; }
-    public virtual partial SVGAnimatedLength X => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGSVGElement.X");
 
     /// <summary>The IDL attribute <c>y</c> (read-only).</summary>
     public virtual partial SVGAnimatedLength Y { get; }
-    public virtual partial SVGAnimatedLength Y => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGSVGElement.Y");
 
     /// <summary>The IDL attribute <c>width</c> (read-only).</summary>
     public virtual partial SVGAnimatedLength Width { get; }
-    public virtual partial SVGAnimatedLength Width => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGSVGElement.Width");
 
     /// <summary>The IDL attribute <c>height</c> (read-only).</summary>
     public virtual partial SVGAnimatedLength Height { get; }
-    public virtual partial SVGAnimatedLength Height => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGSVGElement.Height");
 
     /// <summary>The IDL attribute <c>currentScale</c>.</summary>
     public virtual partial float CurrentScale { get; set; }
-    public virtual partial float CurrentScale { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGSVGElement.CurrentScale"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGSVGElement.CurrentScale"); }
+
+    /// <summary>The IDL attribute <c>currentTranslate</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMPoint CurrentTranslate { get; }
 
     /// <summary>The IDL attribute <c>viewBox</c> (read-only).</summary>
     public virtual partial SVGAnimatedRect ViewBox { get; }
-    public virtual partial SVGAnimatedRect ViewBox => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGSVGElement.ViewBox");
 
     /// <summary>The IDL attribute <c>preserveAspectRatio</c> (read-only).</summary>
     public virtual partial SVGAnimatedPreserveAspectRatio PreserveAspectRatio { get; }
-    public virtual partial SVGAnimatedPreserveAspectRatio PreserveAspectRatio => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGSVGElement.PreserveAspectRatio");
 
     /// <summary>Raised for the <c>afterprint</c> event (the IDL attribute <c>onafterprint</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? AfterPrint
@@ -165,49 +161,59 @@ public partial class SVGSVGElement : SVGGraphicsElement
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "unload", value);
     }
 
+    /// <summary>The IDL operation <c>getIntersectionList</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.NodeList GetIntersectionList(global::RecursiveAI.OneWebRuntime.Geometry.DOMRect rect, SVGElement? referenceElement);
+
+    /// <summary>The IDL operation <c>getEnclosureList</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.NodeList GetEnclosureList(global::RecursiveAI.OneWebRuntime.Geometry.DOMRect rect, SVGElement? referenceElement);
+
+    /// <summary>The IDL operation <c>checkIntersection</c>.</summary>
+    public virtual partial bool CheckIntersection(SVGElement element, global::RecursiveAI.OneWebRuntime.Geometry.DOMRect rect);
+
+    /// <summary>The IDL operation <c>checkEnclosure</c>.</summary>
+    public virtual partial bool CheckEnclosure(SVGElement element, global::RecursiveAI.OneWebRuntime.Geometry.DOMRect rect);
+
     /// <summary>The IDL operation <c>deselectAll</c>.</summary>
     public virtual partial void DeselectAll();
-    public virtual partial void DeselectAll() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGSVGElement.DeselectAll");
 
     /// <summary>The IDL operation <c>createSVGNumber</c>.</summary>
     public virtual partial SVGNumber CreateSVGNumber();
-    public virtual partial SVGNumber CreateSVGNumber() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGSVGElement.CreateSVGNumber");
 
     /// <summary>The IDL operation <c>createSVGLength</c>.</summary>
     public virtual partial SVGLength CreateSVGLength();
-    public virtual partial SVGLength CreateSVGLength() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGSVGElement.CreateSVGLength");
 
     /// <summary>The IDL operation <c>createSVGAngle</c>.</summary>
     public virtual partial SVGAngle CreateSVGAngle();
-    public virtual partial SVGAngle CreateSVGAngle() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGSVGElement.CreateSVGAngle");
+
+    /// <summary>The IDL operation <c>createSVGPoint</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMPoint CreateSVGPoint();
+
+    /// <summary>The IDL operation <c>createSVGMatrix</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix CreateSVGMatrix();
+
+    /// <summary>The IDL operation <c>createSVGRect</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMRect CreateSVGRect();
 
     /// <summary>The IDL operation <c>createSVGTransform</c>.</summary>
     public virtual partial SVGTransform CreateSVGTransform();
-    public virtual partial SVGTransform CreateSVGTransform() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGSVGElement.CreateSVGTransform");
 
     /// <summary>The IDL operation <c>createSVGTransformFromMatrix</c>.</summary>
     public virtual partial SVGTransform CreateSVGTransformFromMatrix(global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix2DInit? matrix);
-    public virtual partial SVGTransform CreateSVGTransformFromMatrix(global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix2DInit? matrix) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGSVGElement.CreateSVGTransformFromMatrix");
 
     /// <summary>The IDL operation <c>getElementById</c>.</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Element? GetElementById(string elementId);
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Element? GetElementById(string elementId) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGSVGElement.GetElementById");
 
     /// <summary>The IDL operation <c>suspendRedraw</c>.</summary>
     public virtual partial uint SuspendRedraw(uint maxWaitMilliseconds);
-    public virtual partial uint SuspendRedraw(uint maxWaitMilliseconds) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGSVGElement.SuspendRedraw");
 
     /// <summary>The IDL operation <c>unsuspendRedraw</c>.</summary>
     public virtual partial void UnsuspendRedraw(uint suspendHandleID);
-    public virtual partial void UnsuspendRedraw(uint suspendHandleID) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGSVGElement.UnsuspendRedraw");
 
     /// <summary>The IDL operation <c>unsuspendRedrawAll</c>.</summary>
     public virtual partial void UnsuspendRedrawAll();
-    public virtual partial void UnsuspendRedrawAll() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGSVGElement.UnsuspendRedrawAll");
 
     /// <summary>The IDL operation <c>forceRedraw</c>.</summary>
     public virtual partial void ForceRedraw();
-    public virtual partial void ForceRedraw() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGSVGElement.ForceRedraw");
 
     /// <summary>Overload of <c>createSVGTransformFromMatrix</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public SVGTransform CreateSVGTransformFromMatrix() => CreateSVGTransformFromMatrix(default(global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix2DInit?));

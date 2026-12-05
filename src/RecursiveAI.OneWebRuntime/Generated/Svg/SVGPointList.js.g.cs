@@ -21,13 +21,48 @@ internal static class SVGPointListJs
         var iface = js.DefineInterface(new JsInterfaceDefinition("SVGPointList", Brand)
         {
             Parent = parent,
+            LegacyHandler = new global::RecursiveAI.OneWebRuntime.Svg.SVGPointListJs.Handler(realm),
         });
         created = iface;
         Binder.Attribute(realm, iface, "length", self => Out.Number(((SVGPointList)self.Target).Length), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "numberOfItems", self => Out.Number(((SVGPointList)self.Target).NumberOfItems), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "clear", 0, (self, args) => Op_clear(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "initialize", 1, (self, args) => Op_initialize(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "getItem", 1, (self, args) => Op_getItem(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "insertItemBefore", 2, (self, args) => Op_insertItemBefore(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "replaceItem", 2, (self, args) => Op_replaceItem(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "removeItem", 1, (self, args) => Op_removeItem(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "appendItem", 1, (self, args) => Op_appendItem(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         ScriptValues.ArrayIterator(realm, iface.Prototype);
         return iface;
+    }
+
+    internal sealed class Handler(WebRealm realm) : JsLegacyPlatformHandler
+    {
+        internal WebRealm Realm => realm;
+
+        public override bool SupportsIndexed => true;
+        public override uint IndexedLength(JsHostObject self) => ((SVGPointList)self.Target).Length;
+        public override bool TryGetIndexed(JsHostObject self, uint index, out JsValue value)
+        {
+            // A getter with a non-nullable result reports a missing index by throwing; script sees no property.
+            try
+            {
+                var item = ((SVGPointList)self.Target)[index];
+                value = Out.Platform(realm, item);
+            }
+            catch (System.ArgumentOutOfRangeException)
+            {
+                value = default;
+                return false;
+            }
+            if (value.IsNull)
+            {
+                value = default;
+                return false;
+            }
+            return true;
+        }
     }
 
     private static JsValue Op_clear(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
@@ -44,6 +79,116 @@ internal static class SVGPointListJs
             }
             default:
                 throw Binder.TooFew("SVGPointList.Clear", "Clear()", 0, n);
+        }
+    }
+
+    private static JsValue Op_initialize(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (SVGPointList)self!.Target;
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("SVGPointList.Initialize", "Initialize(global::RecursiveAI.OneWebRuntime.Geometry.DOMPoint newItem)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "SVGPointList.Initialize", "Initialize(global::RecursiveAI.OneWebRuntime.Geometry.DOMPoint newItem)", "newItem");
+            return Out.Platform(realm, target.Initialize(Conv.Interface<global::RecursiveAI.OneWebRuntime.Geometry.DOMPoint>(a0, args[0], global::RecursiveAI.OneWebRuntime.Geometry.DOMPointJs.Brand)));
+            }
+            default:
+                throw Binder.TooFew("SVGPointList.Initialize", "Initialize(global::RecursiveAI.OneWebRuntime.Geometry.DOMPoint newItem)", 1, n);
+        }
+    }
+
+    private static JsValue Op_getItem(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (SVGPointList)self!.Target;
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("SVGPointList.GetItem", "GetItem(uint index)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "SVGPointList.GetItem", "GetItem(uint index)", "index");
+            return Out.Platform(realm, target.GetItem(Conv.ULong(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("SVGPointList.GetItem", "GetItem(uint index)", 1, n);
+        }
+    }
+
+    private static JsValue Op_insertItemBefore(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (SVGPointList)self!.Target;
+        int n = args.Length;
+        if (n > 2) { n = 2; }
+        if (n < 2) { throw Binder.TooFew("SVGPointList.InsertItemBefore", "InsertItemBefore(global::RecursiveAI.OneWebRuntime.Geometry.DOMPoint newItem, uint index)", 2, n); }
+        switch (n)
+        {
+            case 2:
+            {
+            var a0 = new Arg(realm, "SVGPointList.InsertItemBefore", "InsertItemBefore(global::RecursiveAI.OneWebRuntime.Geometry.DOMPoint newItem, uint index)", "newItem");
+            var a1 = new Arg(realm, "SVGPointList.InsertItemBefore", "InsertItemBefore(global::RecursiveAI.OneWebRuntime.Geometry.DOMPoint newItem, uint index)", "index");
+            return Out.Platform(realm, target.InsertItemBefore(Conv.Interface<global::RecursiveAI.OneWebRuntime.Geometry.DOMPoint>(a0, args[0], global::RecursiveAI.OneWebRuntime.Geometry.DOMPointJs.Brand), Conv.ULong(a1, args[1])));
+            }
+            default:
+                throw Binder.TooFew("SVGPointList.InsertItemBefore", "InsertItemBefore(global::RecursiveAI.OneWebRuntime.Geometry.DOMPoint newItem, uint index)", 2, n);
+        }
+    }
+
+    private static JsValue Op_replaceItem(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (SVGPointList)self!.Target;
+        int n = args.Length;
+        if (n > 2) { n = 2; }
+        if (n < 2) { throw Binder.TooFew("SVGPointList.ReplaceItem", "ReplaceItem(global::RecursiveAI.OneWebRuntime.Geometry.DOMPoint newItem, uint index)", 2, n); }
+        switch (n)
+        {
+            case 2:
+            {
+            var a0 = new Arg(realm, "SVGPointList.ReplaceItem", "ReplaceItem(global::RecursiveAI.OneWebRuntime.Geometry.DOMPoint newItem, uint index)", "newItem");
+            var a1 = new Arg(realm, "SVGPointList.ReplaceItem", "ReplaceItem(global::RecursiveAI.OneWebRuntime.Geometry.DOMPoint newItem, uint index)", "index");
+            return Out.Platform(realm, target.ReplaceItem(Conv.Interface<global::RecursiveAI.OneWebRuntime.Geometry.DOMPoint>(a0, args[0], global::RecursiveAI.OneWebRuntime.Geometry.DOMPointJs.Brand), Conv.ULong(a1, args[1])));
+            }
+            default:
+                throw Binder.TooFew("SVGPointList.ReplaceItem", "ReplaceItem(global::RecursiveAI.OneWebRuntime.Geometry.DOMPoint newItem, uint index)", 2, n);
+        }
+    }
+
+    private static JsValue Op_removeItem(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (SVGPointList)self!.Target;
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("SVGPointList.RemoveItem", "RemoveItem(uint index)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "SVGPointList.RemoveItem", "RemoveItem(uint index)", "index");
+            return Out.Platform(realm, target.RemoveItem(Conv.ULong(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("SVGPointList.RemoveItem", "RemoveItem(uint index)", 1, n);
+        }
+    }
+
+    private static JsValue Op_appendItem(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (SVGPointList)self!.Target;
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("SVGPointList.AppendItem", "AppendItem(global::RecursiveAI.OneWebRuntime.Geometry.DOMPoint newItem)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "SVGPointList.AppendItem", "AppendItem(global::RecursiveAI.OneWebRuntime.Geometry.DOMPoint newItem)", "newItem");
+            return Out.Platform(realm, target.AppendItem(Conv.Interface<global::RecursiveAI.OneWebRuntime.Geometry.DOMPoint>(a0, args[0], global::RecursiveAI.OneWebRuntime.Geometry.DOMPointJs.Brand)));
+            }
+            default:
+                throw Binder.TooFew("SVGPointList.AppendItem", "AppendItem(global::RecursiveAI.OneWebRuntime.Geometry.DOMPoint newItem)", 1, n);
         }
     }
 }

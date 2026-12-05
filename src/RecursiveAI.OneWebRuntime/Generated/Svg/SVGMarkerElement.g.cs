@@ -41,23 +41,18 @@ public partial class SVGMarkerElement : SVGElement
 
     /// <summary>The IDL attribute <c>refX</c> (read-only).</summary>
     public virtual partial SVGAnimatedLength RefX { get; }
-    public virtual partial SVGAnimatedLength RefX => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGMarkerElement.RefX");
 
     /// <summary>The IDL attribute <c>refY</c> (read-only).</summary>
     public virtual partial SVGAnimatedLength RefY { get; }
-    public virtual partial SVGAnimatedLength RefY => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGMarkerElement.RefY");
 
     /// <summary>The IDL attribute <c>markerUnits</c> (read-only).</summary>
     public virtual partial SVGAnimatedEnumeration MarkerUnits { get; }
-    public virtual partial SVGAnimatedEnumeration MarkerUnits => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGMarkerElement.MarkerUnits");
 
     /// <summary>The IDL attribute <c>markerWidth</c> (read-only).</summary>
     public virtual partial SVGAnimatedLength MarkerWidth { get; }
-    public virtual partial SVGAnimatedLength MarkerWidth => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGMarkerElement.MarkerWidth");
 
     /// <summary>The IDL attribute <c>markerHeight</c> (read-only).</summary>
     public virtual partial SVGAnimatedLength MarkerHeight { get; }
-    public virtual partial SVGAnimatedLength MarkerHeight => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGMarkerElement.MarkerHeight");
 
     /// <summary>The IDL attribute <c>orientType</c> (read-only).</summary>
     public virtual partial SVGAnimatedEnumeration OrientType { get; }
@@ -65,25 +60,19 @@ public partial class SVGMarkerElement : SVGElement
 
     /// <summary>The IDL attribute <c>orientAngle</c> (read-only).</summary>
     public virtual partial SVGAnimatedAngle OrientAngle { get; }
-    public virtual partial SVGAnimatedAngle OrientAngle => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGMarkerElement.OrientAngle");
 
     /// <summary>The IDL attribute <c>orient</c>.</summary>
     public virtual partial string Orient { get; set; }
-    public virtual partial string Orient { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGMarkerElement.Orient"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGMarkerElement.Orient"); }
 
     /// <summary>The IDL attribute <c>viewBox</c> (read-only).</summary>
     public virtual partial SVGAnimatedRect ViewBox { get; }
-    public virtual partial SVGAnimatedRect ViewBox => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGMarkerElement.ViewBox");
 
     /// <summary>The IDL attribute <c>preserveAspectRatio</c> (read-only).</summary>
     public virtual partial SVGAnimatedPreserveAspectRatio PreserveAspectRatio { get; }
-    public virtual partial SVGAnimatedPreserveAspectRatio PreserveAspectRatio => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGMarkerElement.PreserveAspectRatio");
 
     /// <summary>The IDL operation <c>setOrientToAuto</c>.</summary>
     public virtual partial void SetOrientToAuto();
-    public virtual partial void SetOrientToAuto() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGMarkerElement.SetOrientToAuto");
 
     /// <summary>The IDL operation <c>setOrientToAngle</c>.</summary>
     public virtual partial void SetOrientToAngle(SVGAngle angle);
-    public virtual partial void SetOrientToAngle(SVGAngle angle) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGMarkerElement.SetOrientToAngle");
 }

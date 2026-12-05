@@ -7,6 +7,25 @@ public interface IUnionValue
 {
     /// <summary>The held value as an object (null for a default union or a null member).</summary>
     object? Value { get; }
+
+    /// <summary>
+    /// Makes a union of this type from a script value: the first member type the converter accepts holds it. Called on the default value of the
+    /// union type, so a host can convert into a union type it only knows as a type argument, without reflection.
+    /// </summary>
+    /// <param name="converter">Converts the script value to one member type.</param>
+    /// <param name="raw">The script value.</param>
+    /// <returns>The union as a boxed value, or null when no member accepts the value.</returns>
+    object? FromScript(IUnionConverter converter, object? raw);
+}
+
+/// <summary>Converts a script value to a C# type, for <see cref="IUnionValue.FromScript"/>.</summary>
+public interface IUnionConverter
+{
+    /// <summary>Converts <paramref name="raw"/> to <typeparamref name="T"/>; false when it cannot be.</summary>
+    /// <typeparam name="T">The member type.</typeparam>
+    /// <param name="raw">The script value.</param>
+    /// <param name="value">The converted value.</param>
+    bool TryConvert<T>(object? raw, out T value);
 }
 
 /// <summary>
@@ -58,6 +77,22 @@ public readonly struct Union<T1, T2> : IEquatable<Union<T1, T2>>, IUnionValue
     /// <summary>Returns the held <typeparamref name="T2"/>.</summary>
     /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
     public T2 As2() => _index == 2 ? (T2)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 2.");
+
+    /// <inheritdoc />
+    object? IUnionValue.FromScript(IUnionConverter converter, object? raw)
+    {
+        if (converter.TryConvert<T1>(raw, out T1 v1))
+        {
+            return new Union<T1, T2>(v1);
+        }
+
+        if (converter.TryConvert<T2>(raw, out T2 v2))
+        {
+            return new Union<T1, T2>(v2);
+        }
+
+        return null;
+    }
 
     /// <inheritdoc />
     public bool Equals(Union<T1, T2> other) => _index == other._index && Equals(_value, other._value);
@@ -141,6 +176,27 @@ public readonly struct Union<T1, T2, T3> : IEquatable<Union<T1, T2, T3>>, IUnion
     /// <summary>Returns the held <typeparamref name="T3"/>.</summary>
     /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
     public T3 As3() => _index == 3 ? (T3)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 3.");
+
+    /// <inheritdoc />
+    object? IUnionValue.FromScript(IUnionConverter converter, object? raw)
+    {
+        if (converter.TryConvert<T1>(raw, out T1 v1))
+        {
+            return new Union<T1, T2, T3>(v1);
+        }
+
+        if (converter.TryConvert<T2>(raw, out T2 v2))
+        {
+            return new Union<T1, T2, T3>(v2);
+        }
+
+        if (converter.TryConvert<T3>(raw, out T3 v3))
+        {
+            return new Union<T1, T2, T3>(v3);
+        }
+
+        return null;
+    }
 
     /// <inheritdoc />
     public bool Equals(Union<T1, T2, T3> other) => _index == other._index && Equals(_value, other._value);
@@ -241,6 +297,32 @@ public readonly struct Union<T1, T2, T3, T4> : IEquatable<Union<T1, T2, T3, T4>>
     /// <summary>Returns the held <typeparamref name="T4"/>.</summary>
     /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
     public T4 As4() => _index == 4 ? (T4)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 4.");
+
+    /// <inheritdoc />
+    object? IUnionValue.FromScript(IUnionConverter converter, object? raw)
+    {
+        if (converter.TryConvert<T1>(raw, out T1 v1))
+        {
+            return new Union<T1, T2, T3, T4>(v1);
+        }
+
+        if (converter.TryConvert<T2>(raw, out T2 v2))
+        {
+            return new Union<T1, T2, T3, T4>(v2);
+        }
+
+        if (converter.TryConvert<T3>(raw, out T3 v3))
+        {
+            return new Union<T1, T2, T3, T4>(v3);
+        }
+
+        if (converter.TryConvert<T4>(raw, out T4 v4))
+        {
+            return new Union<T1, T2, T3, T4>(v4);
+        }
+
+        return null;
+    }
 
     /// <inheritdoc />
     public bool Equals(Union<T1, T2, T3, T4> other) => _index == other._index && Equals(_value, other._value);
@@ -358,6 +440,37 @@ public readonly struct Union<T1, T2, T3, T4, T5> : IEquatable<Union<T1, T2, T3, 
     /// <summary>Returns the held <typeparamref name="T5"/>.</summary>
     /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
     public T5 As5() => _index == 5 ? (T5)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 5.");
+
+    /// <inheritdoc />
+    object? IUnionValue.FromScript(IUnionConverter converter, object? raw)
+    {
+        if (converter.TryConvert<T1>(raw, out T1 v1))
+        {
+            return new Union<T1, T2, T3, T4, T5>(v1);
+        }
+
+        if (converter.TryConvert<T2>(raw, out T2 v2))
+        {
+            return new Union<T1, T2, T3, T4, T5>(v2);
+        }
+
+        if (converter.TryConvert<T3>(raw, out T3 v3))
+        {
+            return new Union<T1, T2, T3, T4, T5>(v3);
+        }
+
+        if (converter.TryConvert<T4>(raw, out T4 v4))
+        {
+            return new Union<T1, T2, T3, T4, T5>(v4);
+        }
+
+        if (converter.TryConvert<T5>(raw, out T5 v5))
+        {
+            return new Union<T1, T2, T3, T4, T5>(v5);
+        }
+
+        return null;
+    }
 
     /// <inheritdoc />
     public bool Equals(Union<T1, T2, T3, T4, T5> other) => _index == other._index && Equals(_value, other._value);
@@ -492,6 +605,42 @@ public readonly struct Union<T1, T2, T3, T4, T5, T6> : IEquatable<Union<T1, T2, 
     /// <summary>Returns the held <typeparamref name="T6"/>.</summary>
     /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
     public T6 As6() => _index == 6 ? (T6)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 6.");
+
+    /// <inheritdoc />
+    object? IUnionValue.FromScript(IUnionConverter converter, object? raw)
+    {
+        if (converter.TryConvert<T1>(raw, out T1 v1))
+        {
+            return new Union<T1, T2, T3, T4, T5, T6>(v1);
+        }
+
+        if (converter.TryConvert<T2>(raw, out T2 v2))
+        {
+            return new Union<T1, T2, T3, T4, T5, T6>(v2);
+        }
+
+        if (converter.TryConvert<T3>(raw, out T3 v3))
+        {
+            return new Union<T1, T2, T3, T4, T5, T6>(v3);
+        }
+
+        if (converter.TryConvert<T4>(raw, out T4 v4))
+        {
+            return new Union<T1, T2, T3, T4, T5, T6>(v4);
+        }
+
+        if (converter.TryConvert<T5>(raw, out T5 v5))
+        {
+            return new Union<T1, T2, T3, T4, T5, T6>(v5);
+        }
+
+        if (converter.TryConvert<T6>(raw, out T6 v6))
+        {
+            return new Union<T1, T2, T3, T4, T5, T6>(v6);
+        }
+
+        return null;
+    }
 
     /// <inheritdoc />
     public bool Equals(Union<T1, T2, T3, T4, T5, T6> other) => _index == other._index && Equals(_value, other._value);
@@ -643,6 +792,47 @@ public readonly struct Union<T1, T2, T3, T4, T5, T6, T7> : IEquatable<Union<T1, 
     /// <summary>Returns the held <typeparamref name="T7"/>.</summary>
     /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
     public T7 As7() => _index == 7 ? (T7)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 7.");
+
+    /// <inheritdoc />
+    object? IUnionValue.FromScript(IUnionConverter converter, object? raw)
+    {
+        if (converter.TryConvert<T1>(raw, out T1 v1))
+        {
+            return new Union<T1, T2, T3, T4, T5, T6, T7>(v1);
+        }
+
+        if (converter.TryConvert<T2>(raw, out T2 v2))
+        {
+            return new Union<T1, T2, T3, T4, T5, T6, T7>(v2);
+        }
+
+        if (converter.TryConvert<T3>(raw, out T3 v3))
+        {
+            return new Union<T1, T2, T3, T4, T5, T6, T7>(v3);
+        }
+
+        if (converter.TryConvert<T4>(raw, out T4 v4))
+        {
+            return new Union<T1, T2, T3, T4, T5, T6, T7>(v4);
+        }
+
+        if (converter.TryConvert<T5>(raw, out T5 v5))
+        {
+            return new Union<T1, T2, T3, T4, T5, T6, T7>(v5);
+        }
+
+        if (converter.TryConvert<T6>(raw, out T6 v6))
+        {
+            return new Union<T1, T2, T3, T4, T5, T6, T7>(v6);
+        }
+
+        if (converter.TryConvert<T7>(raw, out T7 v7))
+        {
+            return new Union<T1, T2, T3, T4, T5, T6, T7>(v7);
+        }
+
+        return null;
+    }
 
     /// <inheritdoc />
     public bool Equals(Union<T1, T2, T3, T4, T5, T6, T7> other) => _index == other._index && Equals(_value, other._value);
@@ -811,6 +1001,52 @@ public readonly struct Union<T1, T2, T3, T4, T5, T6, T7, T8> : IEquatable<Union<
     /// <summary>Returns the held <typeparamref name="T8"/>.</summary>
     /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
     public T8 As8() => _index == 8 ? (T8)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 8.");
+
+    /// <inheritdoc />
+    object? IUnionValue.FromScript(IUnionConverter converter, object? raw)
+    {
+        if (converter.TryConvert<T1>(raw, out T1 v1))
+        {
+            return new Union<T1, T2, T3, T4, T5, T6, T7, T8>(v1);
+        }
+
+        if (converter.TryConvert<T2>(raw, out T2 v2))
+        {
+            return new Union<T1, T2, T3, T4, T5, T6, T7, T8>(v2);
+        }
+
+        if (converter.TryConvert<T3>(raw, out T3 v3))
+        {
+            return new Union<T1, T2, T3, T4, T5, T6, T7, T8>(v3);
+        }
+
+        if (converter.TryConvert<T4>(raw, out T4 v4))
+        {
+            return new Union<T1, T2, T3, T4, T5, T6, T7, T8>(v4);
+        }
+
+        if (converter.TryConvert<T5>(raw, out T5 v5))
+        {
+            return new Union<T1, T2, T3, T4, T5, T6, T7, T8>(v5);
+        }
+
+        if (converter.TryConvert<T6>(raw, out T6 v6))
+        {
+            return new Union<T1, T2, T3, T4, T5, T6, T7, T8>(v6);
+        }
+
+        if (converter.TryConvert<T7>(raw, out T7 v7))
+        {
+            return new Union<T1, T2, T3, T4, T5, T6, T7, T8>(v7);
+        }
+
+        if (converter.TryConvert<T8>(raw, out T8 v8))
+        {
+            return new Union<T1, T2, T3, T4, T5, T6, T7, T8>(v8);
+        }
+
+        return null;
+    }
 
     /// <inheritdoc />
     public bool Equals(Union<T1, T2, T3, T4, T5, T6, T7, T8> other) => _index == other._index && Equals(_value, other._value);

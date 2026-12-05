@@ -36,10 +36,14 @@
     <Project Path="samples/ChartApp/ChartApp.csproj" />
     <Project Path="samples/EditorApp.Elements/EditorApp.Elements.csproj" />
     <Project Path="samples/EditorApp/EditorApp.csproj" />
+    <Project Path="samples/UtilitiesApp.Elements/UtilitiesApp.Elements.csproj" />
+    <Project Path="samples/UtilitiesApp/UtilitiesApp.csproj" />
     <Project Path="samples/ReactApp.Elements/ReactApp.Elements.csproj" />
     <Project Path="samples/ReactApp/ReactApp.csproj" />
     <Project Path="samples/SolidApp.Elements/SolidApp.Elements.csproj" />
     <Project Path="samples/SolidApp/SolidApp.csproj" />
+    <Project Path="samples/D3App.Elements/D3App.Elements.csproj" />
+    <Project Path="samples/D3App/D3App.csproj" />
     <Project Path="samples/SvelteApp.Elements/SvelteApp.Elements.csproj" />
     <Project Path="samples/SvelteApp/SvelteApp.csproj" />
     <Project Path="samples/VueApp.Elements/VueApp.Elements.csproj" />

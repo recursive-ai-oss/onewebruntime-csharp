@@ -23,6 +23,8 @@ user-timing.idl
 webcrypto.idl
 clipboard-apis.idl
 SVG.idl
+svg-paths.idl
+css-masking.idl
 selection-api.idl
 resize-observer.idl
 intersection-observer.idl

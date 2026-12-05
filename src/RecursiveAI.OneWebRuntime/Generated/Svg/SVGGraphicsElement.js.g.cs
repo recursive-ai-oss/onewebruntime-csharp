@@ -26,6 +26,62 @@ internal static class SVGGraphicsElementJs
         Binder.Attribute(realm, iface, "transform", self => Out.Platform(realm, ((SVGGraphicsElement)self.Target).Transform), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "requiredExtensions", self => Out.Platform(realm, ((SVGGraphicsElement)self.Target).RequiredExtensions), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "systemLanguage", self => Out.Platform(realm, ((SVGGraphicsElement)self.Target).SystemLanguage), null, JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "getBBox", 0, (self, args) => Op_getBBox(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "getCTM", 0, (self, args) => Op_getCTM(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "getScreenCTM", 0, (self, args) => Op_getScreenCTM(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
+    }
+
+    private static JsValue Op_getBBox(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (SVGGraphicsElement)self!.Target;
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        switch (n)
+        {
+            case 0:
+            {
+            return Out.Platform(realm, target.GetBBox());
+            }
+            case 1:
+            {
+            var a0 = new Arg(realm, "SVGGraphicsElement.GetBBox", "GetBBox(SVGBoundingBoxOptions? options)", "options");
+            return Out.Platform(realm, target.GetBBox((args[0].IsUndefined ? default(SVGBoundingBoxOptions?) : SVGBoundingBoxOptionsJs.FromJs(a0, args[0]))));
+            }
+            default:
+                throw Binder.TooFew("SVGGraphicsElement.GetBBox", "GetBBox(SVGBoundingBoxOptions? options)", 0, n);
+        }
+    }
+
+    private static JsValue Op_getCTM(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (SVGGraphicsElement)self!.Target;
+        int n = args.Length;
+        if (n > 0) { n = 0; }
+        switch (n)
+        {
+            case 0:
+            {
+            return (target.GetCTM() is { } x1 ? Out.Platform(realm, x1) : JsValue.Null);
+            }
+            default:
+                throw Binder.TooFew("SVGGraphicsElement.GetCTM", "GetCTM()", 0, n);
+        }
+    }
+
+    private static JsValue Op_getScreenCTM(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (SVGGraphicsElement)self!.Target;
+        int n = args.Length;
+        if (n > 0) { n = 0; }
+        switch (n)
+        {
+            case 0:
+            {
+            return (target.GetScreenCTM() is { } x2 ? Out.Platform(realm, x2) : JsValue.Null);
+            }
+            default:
+                throw Binder.TooFew("SVGGraphicsElement.GetScreenCTM", "GetScreenCTM()", 0, n);
+        }
     }
 }

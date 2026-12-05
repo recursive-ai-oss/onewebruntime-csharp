@@ -379,6 +379,11 @@ public interface IInputLayout
     /// <param name="control">An <c>input</c> element.</param>
     string? GetRangeValue(MutableNode control) => null;
 
+    /// <summary>Gives an <c>input type=range</c> the value script or a form reset set, so a key or click steps from it (HTML §4.10.5.1.13). Default: nothing.</summary>
+    /// <param name="control">An <c>input type=range</c>.</param>
+    /// <param name="value">The value as the DOM holds it, a valid floating-point number.</param>
+    void SetRangeValue(MutableNode control, string value) { }
+
     /// <summary>Sets the value of a text control as a script does: no events, the caret goes to the end.</summary>
     /// <param name="control">An <c>input</c> or <c>textarea</c>.</param>
     /// <param name="value">The new value.</param>

@@ -311,6 +311,19 @@ internal static class Conv
         return UsvString(a, v);
     }
 
+    /// <summary>
+    /// A <c>Promise&lt;T&gt;</c> argument (Web IDL "converting an ECMAScript value to a Promise"): the value is resolved as a promise (PromiseResolve), and when it
+    /// is fulfilled its result is converted as a <typeparamref name="T"/>; a result that does not convert rejects the task with the TypeError the conversion throws.
+    /// </summary>
+    public static System.Threading.Tasks.Task<T> Promise<T>(in Arg a, JsValue v, Func<Arg, JsValue, T> convert)
+    {
+        IPromiseBridge bridge = a.Realm.Promises ?? throw a.Fail("a promise bridge", v);
+        return Settle(bridge.ToTask(a.Realm, v), a, convert);
+    }
+
+    private static async System.Threading.Tasks.Task<T> Settle<T>(System.Threading.Tasks.Task<JsValue> pending, Arg a, Func<Arg, JsValue, T> convert) =>
+        convert(a, await pending.ConfigureAwait(true));
+
     public static T Unsupported<T>(in Arg a, JsValue v, string what) => throw a.Fail(what + " (not supported by the bindings yet)", v);
 
     // ---- collections ----

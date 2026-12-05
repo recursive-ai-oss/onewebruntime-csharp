@@ -151,6 +151,9 @@ internal sealed partial class SurfaceEmitter
                     return "Conv.Sequence(" + a + ", " + v + ", static (Arg ea, JsValue ev) => " + C(t.Arguments[0], "ev", "ea") + ")";
                 case "record":
                     return "Conv.Record(" + a + ", " + v + ", static (Arg ea, JsValue ev) => " + C(t.Arguments[1], "ev", "ea") + ")";
+                case "Promise" when t.Arguments.Count == 1 && t.Arguments[0].Name is not ("undefined" or "void"):
+                    // Web IDL "converting an ECMAScript value to a Promise<T>": the value is resolved as a promise, and its result converted.
+                    return "Conv.Promise(" + a + ", " + v + ", static (Arg ea, JsValue ev) => " + C(t.Arguments[0], "ev", "ea") + ")";
                 default:
                     return "Conv.Unsupported<" + _types.Map(t) + ">(" + a + ", " + v + ", " + CsString(t.Name) + ")";
             }

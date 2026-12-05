@@ -1,0 +1,10 @@
+{
+  "name": "images",
+  "page": "index.html",
+  "viewport": { "width": 120, "height": 160, "dpr": 1 },
+  "steps": [
+    { "op": "eval", "label": "facts", "expr": "window.facts" },
+    { "op": "eval", "label": "layout", "expr": "[...document.images].map(i => [i.id, i.offsetWidth, i.offsetHeight])" },
+    { "op": "snapshot", "label": "loaded images", "observe": { "rects": ["#plain", "#srcset1x", "#srcsetw", "#picimg", "#broken"] }, "pixels": true }
+  ]
+}

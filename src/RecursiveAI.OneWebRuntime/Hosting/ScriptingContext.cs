@@ -66,7 +66,7 @@ public sealed partial class ScriptingContext
         Document = document;
         if (document is not null)
         {
-            Dom = new Dom.DomHost(document, host) { DocumentUrl = documentUrl, DefaultView = WindowObject };
+            Dom = new Dom.DomHost(document, host) { DocumentUrl = documentUrl, DefaultView = WindowObject, Scripting = this };
             Dom.AttachLoop(Loop, () => _scriptDepth == 0);
             // Toggle events and "close" are tasks, and autofocus candidates are flushed in the rendering steps, of this document's loop.
             Dom.DocumentObject.AttachEventLoop(Loop);

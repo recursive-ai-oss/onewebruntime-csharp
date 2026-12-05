@@ -20,13 +20,22 @@ public partial class SVGGraphicsElement : SVGElement
 
     /// <summary>The IDL attribute <c>transform</c> (read-only).</summary>
     public virtual partial SVGAnimatedTransformList Transform { get; }
-    public virtual partial SVGAnimatedTransformList Transform => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGGraphicsElement.Transform");
 
     /// <summary>The IDL attribute <c>requiredExtensions</c> (read-only).</summary>
     public virtual partial SVGStringList RequiredExtensions { get; }
-    public virtual partial SVGStringList RequiredExtensions => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGGraphicsElement.RequiredExtensions");
 
     /// <summary>The IDL attribute <c>systemLanguage</c> (read-only).</summary>
     public virtual partial SVGStringList SystemLanguage { get; }
-    public virtual partial SVGStringList SystemLanguage => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGGraphicsElement.SystemLanguage");
+
+    /// <summary>The IDL operation <c>getBBox</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMRect GetBBox(SVGBoundingBoxOptions? options);
+
+    /// <summary>The IDL operation <c>getCTM</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix? GetCTM();
+
+    /// <summary>The IDL operation <c>getScreenCTM</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMMatrix? GetScreenCTM();
+
+    /// <summary>Overload of <c>getBBox</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public global::RecursiveAI.OneWebRuntime.Geometry.DOMRect GetBBox() => GetBBox(default(SVGBoundingBoxOptions?));
 }

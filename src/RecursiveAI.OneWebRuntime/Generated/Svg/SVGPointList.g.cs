@@ -20,13 +20,31 @@ public partial class SVGPointList : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>length</c> (read-only).</summary>
     public virtual partial uint Length { get; }
-    public virtual partial uint Length => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGPointList.Length");
 
     /// <summary>The IDL attribute <c>numberOfItems</c> (read-only).</summary>
     public virtual partial uint NumberOfItems { get; }
-    public virtual partial uint NumberOfItems => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGPointList.NumberOfItems");
 
     /// <summary>The IDL operation <c>clear</c>.</summary>
     public virtual partial void Clear();
-    public virtual partial void Clear() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGPointList.Clear");
+
+    /// <summary>The IDL operation <c>initialize</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMPoint Initialize(global::RecursiveAI.OneWebRuntime.Geometry.DOMPoint newItem);
+
+    /// <summary>The IDL operation <c>getItem</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMPoint GetItem(uint index);
+
+    /// <summary>The IDL operation <c>insertItemBefore</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMPoint InsertItemBefore(global::RecursiveAI.OneWebRuntime.Geometry.DOMPoint newItem, uint index);
+
+    /// <summary>The IDL operation <c>replaceItem</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMPoint ReplaceItem(global::RecursiveAI.OneWebRuntime.Geometry.DOMPoint newItem, uint index);
+
+    /// <summary>The IDL operation <c>removeItem</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMPoint RemoveItem(uint index);
+
+    /// <summary>The IDL operation <c>appendItem</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMPoint AppendItem(global::RecursiveAI.OneWebRuntime.Geometry.DOMPoint newItem);
+
+    /// <summary>The indexed property accessor.</summary>
+    public global::RecursiveAI.OneWebRuntime.Geometry.DOMPoint this[uint index] { get => GetItem(index); }
 }

@@ -363,13 +363,30 @@ public sealed class MappingTests
         var p = new TestPackage()
             .Package("lib", "export interface Shared { a: string; } export declare function make(): Shared;")
             .Package("app", "import { Shared } from 'lib'; export declare function use(s: Shared): void;");
-        var emitted = new System.Collections.Generic.HashSet<string>();
+        var emitted = new RecursiveAI.OneWebRuntime.Generators.Mapping.SharedTypeNames();
         PackageRequest Req(string n) { var r = p.Request(n); r.Namespace = "T.Both"; return r; }
         ProxyBuilder.Build(p.Files, Req("app"), out string first, out _, null, emitted);
         ProxyBuilder.Build(p.Files, Req("lib"), out string second, out _, null, emitted);
         Assert.Contains("class Shared", first);
         Assert.DoesNotContain("class Shared", second);
         Assert.Contains("Shared Make()", second);
+    }
+
+    [Fact]
+    public void Packages_that_share_a_namespace_keep_one_name_per_declaration_when_two_declarations_read_alike()
+    {
+        // `_Thing` and `Thing` both read as `Thing` in C#. The package that meets them in a different order must not swap them.
+        var p = new TestPackage()
+            .Package("lib", "export interface Thing<A = unknown> { a: A; } export interface _Thing<B = string> extends Thing<B> { b: B; } export declare function make(): _Thing<string>;")
+            .Package("app", "import { Thing } from 'lib'; export declare function use(t: Thing<number>): void;");
+        var shared = new RecursiveAI.OneWebRuntime.Generators.Mapping.SharedTypeNames();
+        PackageRequest Req(string n) { var r = p.Request(n); r.Namespace = "T.Both"; return r; }
+        ProxyBuilder.Build(p.Files, Req("app"), out string first, out _, null, shared);
+        ProxyBuilder.Build(p.Files, Req("lib"), out string second, out _, null, shared);
+        Assert.Contains("class Thing<AArg>", first);
+        Assert.DoesNotContain("class Thing<AArg>", second);
+        Assert.Contains("class Thing2<BArg> : Thing<BArg>", second);
+        Assert.Contains("Thing2<string> Make()", second);
     }
 
     [Fact]

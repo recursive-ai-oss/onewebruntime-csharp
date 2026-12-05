@@ -67,7 +67,7 @@ When the run ends in time, the loop withdraws a request the timer made too late 
 
 ## Host seams used
 
-Clock and scheduler (`ManualClock` in tests, `SystemScheduler` by default), console sink, resolver, and `ManualSynchronizationContext` for a headless host.
+Clock and scheduler (`ManualClock` in tests, `SystemScheduler` by default; the clock also names the time zone local time is read in, `IClock.TimeZoneId`, default `UTC`), console sink, resolver, and `ManualSynchronizationContext` for a headless host.
 
 ## The rule for engine async code: resume on the loop
 

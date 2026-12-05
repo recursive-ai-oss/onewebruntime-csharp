@@ -20,39 +20,30 @@ public partial class SVGLengthList : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>length</c> (read-only).</summary>
     public virtual partial uint Length { get; }
-    public virtual partial uint Length => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGLengthList.Length");
 
     /// <summary>The IDL attribute <c>numberOfItems</c> (read-only).</summary>
     public virtual partial uint NumberOfItems { get; }
-    public virtual partial uint NumberOfItems => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGLengthList.NumberOfItems");
 
     /// <summary>The IDL operation <c>clear</c>.</summary>
     public virtual partial void Clear();
-    public virtual partial void Clear() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGLengthList.Clear");
 
     /// <summary>The IDL operation <c>initialize</c>.</summary>
     public virtual partial SVGLength Initialize(SVGLength newItem);
-    public virtual partial SVGLength Initialize(SVGLength newItem) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGLengthList.Initialize");
 
     /// <summary>The IDL operation <c>getItem</c>.</summary>
     public virtual partial SVGLength GetItem(uint index);
-    public virtual partial SVGLength GetItem(uint index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGLengthList.GetItem");
 
     /// <summary>The IDL operation <c>insertItemBefore</c>.</summary>
     public virtual partial SVGLength InsertItemBefore(SVGLength newItem, uint index);
-    public virtual partial SVGLength InsertItemBefore(SVGLength newItem, uint index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGLengthList.InsertItemBefore");
 
     /// <summary>The IDL operation <c>replaceItem</c>.</summary>
     public virtual partial SVGLength ReplaceItem(SVGLength newItem, uint index);
-    public virtual partial SVGLength ReplaceItem(SVGLength newItem, uint index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGLengthList.ReplaceItem");
 
     /// <summary>The IDL operation <c>removeItem</c>.</summary>
     public virtual partial SVGLength RemoveItem(uint index);
-    public virtual partial SVGLength RemoveItem(uint index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGLengthList.RemoveItem");
 
     /// <summary>The IDL operation <c>appendItem</c>.</summary>
     public virtual partial SVGLength AppendItem(SVGLength newItem);
-    public virtual partial SVGLength AppendItem(SVGLength newItem) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGLengthList.AppendItem");
 
     /// <summary>The indexed property accessor.</summary>
     public SVGLength this[uint index] { get => GetItem(index); }

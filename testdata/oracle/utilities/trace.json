@@ -1,0 +1,168 @@
+{
+  "name": "utilities",
+  "root": "fixture",
+  "page": "index.html",
+  "viewport": {
+    "width": 720,
+    "height": 900,
+    "dpr": 1
+  },
+  "steps": [
+    {
+      "op": "wait",
+      "until": "window.__ready === true",
+      "timeoutMs": 8000
+    },
+    {
+      "op": "eval",
+      "label": "mounted",
+      "expr": "window.__facts()"
+    },
+    {
+      "op": "click",
+      "target": "#name"
+    },
+    {
+      "op": "type",
+      "text": "A"
+    },
+    {
+      "op": "eval",
+      "label": "short name",
+      "expr": "window.__facts()"
+    },
+    {
+      "op": "type",
+      "text": "da"
+    },
+    {
+      "op": "eval",
+      "label": "name",
+      "expr": "window.__facts()"
+    },
+    {
+      "op": "eval",
+      "label": "set start",
+      "expr": "(() => { const e = document.getElementById('start'); e.value = '2026-12-11'; e.dispatchEvent(new Event('input', { bubbles: true })); })()"
+    },
+    {
+      "op": "eval",
+      "label": "set end",
+      "expr": "(() => { const e = document.getElementById('end'); e.value = '2026-12-14'; e.dispatchEvent(new Event('input', { bubbles: true })); })()"
+    },
+    {
+      "op": "eval",
+      "label": "dates",
+      "expr": "window.__facts()"
+    },
+    {
+      "op": "snapshot",
+      "label": "dates",
+      "observe": {
+        "dom": false,
+        "events": false
+      },
+      "pixels": true
+    },
+    {
+      "op": "click",
+      "target": "#guests"
+    },
+    {
+      "op": "type",
+      "text": "2"
+    },
+    {
+      "op": "eval",
+      "label": "guests",
+      "expr": "window.__facts()"
+    },
+    {
+      "op": "eval",
+      "label": "set de",
+      "expr": "(() => { const e = document.getElementById('locale'); e.value = 'de'; e.dispatchEvent(new Event('change', { bubbles: true })); })()"
+    },
+    {
+      "op": "eval",
+      "label": "german",
+      "expr": "window.__facts()"
+    },
+    {
+      "op": "eval",
+      "label": "set fr",
+      "expr": "(() => { const e = document.getElementById('locale'); e.value = 'fr'; e.dispatchEvent(new Event('change', { bubbles: true })); })()"
+    },
+    {
+      "op": "eval",
+      "label": "french",
+      "expr": "window.__facts()"
+    },
+    {
+      "op": "eval",
+      "label": "set en",
+      "expr": "(() => { const e = document.getElementById('locale'); e.value = 'en'; e.dispatchEvent(new Event('change', { bubbles: true })); })()"
+    },
+    {
+      "op": "eval",
+      "label": "set end early",
+      "expr": "(() => { const e = document.getElementById('end'); e.value = '2026-12-10'; e.dispatchEvent(new Event('input', { bubbles: true })); })()"
+    },
+    {
+      "op": "eval",
+      "label": "end before start",
+      "expr": "window.__facts()"
+    },
+    {
+      "op": "eval",
+      "label": "set end",
+      "expr": "(() => { const e = document.getElementById('end'); e.value = '2026-12-14'; e.dispatchEvent(new Event('input', { bubbles: true })); })()"
+    },
+    {
+      "op": "eval",
+      "label": "set past start",
+      "expr": "(() => { const e = document.getElementById('start'); e.value = '2026-11-30'; e.dispatchEvent(new Event('input', { bubbles: true })); })()"
+    },
+    {
+      "op": "eval",
+      "label": "past arrival",
+      "expr": "window.__facts()"
+    },
+    {
+      "op": "eval",
+      "label": "set start",
+      "expr": "(() => { const e = document.getElementById('start'); e.value = '2026-12-11'; e.dispatchEvent(new Event('input', { bubbles: true })); })()"
+    },
+    {
+      "op": "click",
+      "target": "#submit"
+    },
+    {
+      "op": "eval",
+      "label": "submitted",
+      "expr": "window.__facts()"
+    },
+    {
+      "op": "eval",
+      "label": "set guests",
+      "expr": "(() => { const e = document.getElementById('guests'); e.value = '9'; e.dispatchEvent(new Event('input', { bubbles: true })); })()"
+    },
+    {
+      "op": "click",
+      "target": "#submit"
+    },
+    {
+      "op": "eval",
+      "label": "submitted invalid",
+      "expr": "window.__facts()"
+    },
+    {
+      "op": "snapshot",
+      "label": "submitted invalid",
+      "observe": {
+        "dom": false,
+        "events": false
+      },
+      "pixels": true
+    }
+  ]
+}

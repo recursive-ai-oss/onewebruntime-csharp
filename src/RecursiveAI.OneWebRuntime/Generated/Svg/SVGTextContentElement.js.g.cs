@@ -31,6 +31,9 @@ internal static class SVGTextContentElementJs
         Binder.Operation(realm, iface, "getNumberOfChars", 0, (self, args) => Op_getNumberOfChars(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getComputedTextLength", 0, (self, args) => Op_getComputedTextLength(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getSubStringLength", 2, (self, args) => Op_getSubStringLength(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "getStartPositionOfChar", 1, (self, args) => Op_getStartPositionOfChar(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "getEndPositionOfChar", 1, (self, args) => Op_getEndPositionOfChar(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "getExtentOfChar", 1, (self, args) => Op_getExtentOfChar(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getRotationOfChar", 1, (self, args) => Op_getRotationOfChar(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getCharNumAtPosition", 0, (self, args) => Op_getCharNumAtPosition(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "selectSubString", 2, (self, args) => Op_selectSubString(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
@@ -85,6 +88,60 @@ internal static class SVGTextContentElementJs
             }
             default:
                 throw Binder.TooFew("SVGTextContentElement.GetSubStringLength", "GetSubStringLength(uint charnum, uint nchars)", 2, n);
+        }
+    }
+
+    private static JsValue Op_getStartPositionOfChar(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (SVGTextContentElement)self!.Target;
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("SVGTextContentElement.GetStartPositionOfChar", "GetStartPositionOfChar(uint charnum)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "SVGTextContentElement.GetStartPositionOfChar", "GetStartPositionOfChar(uint charnum)", "charnum");
+            return Out.Platform(realm, target.GetStartPositionOfChar(Conv.ULong(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("SVGTextContentElement.GetStartPositionOfChar", "GetStartPositionOfChar(uint charnum)", 1, n);
+        }
+    }
+
+    private static JsValue Op_getEndPositionOfChar(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (SVGTextContentElement)self!.Target;
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("SVGTextContentElement.GetEndPositionOfChar", "GetEndPositionOfChar(uint charnum)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "SVGTextContentElement.GetEndPositionOfChar", "GetEndPositionOfChar(uint charnum)", "charnum");
+            return Out.Platform(realm, target.GetEndPositionOfChar(Conv.ULong(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("SVGTextContentElement.GetEndPositionOfChar", "GetEndPositionOfChar(uint charnum)", 1, n);
+        }
+    }
+
+    private static JsValue Op_getExtentOfChar(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (SVGTextContentElement)self!.Target;
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("SVGTextContentElement.GetExtentOfChar", "GetExtentOfChar(uint charnum)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "SVGTextContentElement.GetExtentOfChar", "GetExtentOfChar(uint charnum)", "charnum");
+            return Out.Platform(realm, target.GetExtentOfChar(Conv.ULong(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("SVGTextContentElement.GetExtentOfChar", "GetExtentOfChar(uint charnum)", 1, n);
         }
     }
 

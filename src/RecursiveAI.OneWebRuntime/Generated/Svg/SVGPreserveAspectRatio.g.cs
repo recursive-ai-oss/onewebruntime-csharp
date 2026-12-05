@@ -62,9 +62,7 @@ public partial class SVGPreserveAspectRatio : RecursiveAI.OneWebRuntime.Platform
 
     /// <summary>The IDL attribute <c>align</c>.</summary>
     public virtual partial ushort Align { get; set; }
-    public virtual partial ushort Align { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGPreserveAspectRatio.Align"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGPreserveAspectRatio.Align"); }
 
     /// <summary>The IDL attribute <c>meetOrSlice</c>.</summary>
     public virtual partial ushort MeetOrSlice { get; set; }
-    public virtual partial ushort MeetOrSlice { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGPreserveAspectRatio.MeetOrSlice"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGPreserveAspectRatio.MeetOrSlice"); }
 }

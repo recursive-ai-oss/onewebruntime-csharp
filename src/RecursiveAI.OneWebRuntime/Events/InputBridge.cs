@@ -79,6 +79,38 @@ internal sealed partial class InputBridge
         if (e.IsTrusted)
         {
             Fresh(e);
+            if (e is H.KeyboardEvent { Type: "keydown" } key)
+            {
+                // HTML §6.4.3 activation triggering input event: a keydown of any key but Escape.
+                if (key.Key != "Escape")
+                {
+                    _host.Activation.Activate();
+                }
+
+                _host.DragDrop.KeyDown(key.Key);
+            }
+        }
+    }
+
+    // Activation triggering input events (HTML §6.4.3: mousedown, a touch's pointerup) and the mouse events that drive drag and drop (HTML §6.11.5).
+    private void UserGestureAndDrag(H.DomEvent e, H.MouseEvent mouse, string type)
+    {
+        switch (type)
+        {
+            case "mousedown":
+                _host.Activation.Activate();
+                H.EventTargetRef[] path = e.ComposedPath();
+                _host.DragDrop.MouseDown(path.Length > 0 && path[0].IsNode ? _host.Wrap(path[0].Node) as Element : null, mouse.ClientX, mouse.ClientY, mouse.Button);
+                break;
+            case "pointerup" when e is H.PointerEvent { PointerType: "touch" }:
+                _host.Activation.Activate();
+                break;
+            case "mousemove":
+                _host.DragDrop.MouseMove(mouse.ClientX, mouse.ClientY, (int)mouse.Buttons);
+                break;
+            case "mouseup":
+                _host.DragDrop.MouseUp(mouse.ClientX, mouse.ClientY);
+                break;
         }
     }
 
@@ -96,6 +128,7 @@ internal sealed partial class InputBridge
         {
             NoteContact(pointer);
         }
+        UserGestureAndDrag(e, mouse, type);
         if (type is "pointerdown" or "pointerup")
         {
             // HTML §6.12.? "light dismiss open popovers": runs as the event reaches the window, before any listener of the page.

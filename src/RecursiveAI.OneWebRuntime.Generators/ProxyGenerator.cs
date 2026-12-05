@@ -81,7 +81,7 @@ public sealed class ProxyGenerator : IIncrementalGenerator
         var used = new HashSet<string>(StringComparer.Ordinal);
         // Every index contributes its packages to one module tree, so a package of the app's own (declared next to the project) can import the
         // npm packages the build resolved, and the other way round.
-        var emitted = new HashSet<string>(StringComparer.Ordinal);
+        var emitted = new Mapping.SharedTypeNames();
         var packages = new List<PackageEntry>();
         foreach (var index in indexes)
         {

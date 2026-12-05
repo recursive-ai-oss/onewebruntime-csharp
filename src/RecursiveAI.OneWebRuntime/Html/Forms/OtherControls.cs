@@ -531,7 +531,7 @@ public partial class HTMLProgressElement
 /// <summary>The <c>img</c> element's script-facing state (HTML §4.8.3); loading and decoding are the host's.</summary>
 public partial class HTMLImageElement
 {
-    private ImageStateSnapshot Image => new(Ctx.Seams.Images.Query(this));
+    private ImageStateSnapshot Image => new(Ctx.Images is { } host ? host.Query(MNode) : Ctx.Seams.Images.Query(this));
 
     private readonly record struct ImageStateSnapshot(Host.ImageState State);
 
@@ -562,7 +562,7 @@ public partial class HTMLImageElement
     public virtual partial string CurrentSrc => Image.State.CurrentSrc;
 
     /// <summary>Implements <c>decode()</c>: the image source decodes; the task faults with <c>EncodingError</c> when it cannot.</summary>
-    public virtual partial Task Decode() => Ctx.Seams.Images.Decode(this, CancellationToken.None);
+    public virtual partial Task Decode() => Ctx.Images is { } host ? host.Decode(MNode, CancellationToken.None) : Ctx.Seams.Images.Decode(this, CancellationToken.None);
 }
 
 /// <summary>The <c>template</c> element's declarative shadow root settings reflect enumerated attributes through the generator.</summary>

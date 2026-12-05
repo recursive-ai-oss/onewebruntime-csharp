@@ -43,13 +43,13 @@ internal static class ClipboardItemJs
             case 1:
             {
             var a0 = new Arg(realm, "ClipboardItem constructor", "ClipboardItem(System.Collections.Generic.IReadOnlyDictionary<string, System.Threading.Tasks.Task<RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Files.Blob>>> items, ClipboardItemOptions? options)", "items");
-            return JsValue.FromObject(iface.NewObject(new ClipboardItem(Conv.Record(a0, args[0], static (Arg ea, JsValue ev) => Conv.Unsupported<System.Threading.Tasks.Task<RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Files.Blob>>>(ea, ev, "Promise"))), newTarget));
+            return JsValue.FromObject(iface.NewObject(new ClipboardItem(Conv.Record(a0, args[0], static (Arg ea, JsValue ev) => Conv.Promise(ea, ev, static (Arg ea, JsValue ev) => JsUnions.U1(ea, ev)))), newTarget));
             }
             case 2:
             {
             var a0 = new Arg(realm, "ClipboardItem constructor", "ClipboardItem(System.Collections.Generic.IReadOnlyDictionary<string, System.Threading.Tasks.Task<RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Files.Blob>>> items, ClipboardItemOptions? options)", "items");
             var a1 = new Arg(realm, "ClipboardItem constructor", "ClipboardItem(System.Collections.Generic.IReadOnlyDictionary<string, System.Threading.Tasks.Task<RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Files.Blob>>> items, ClipboardItemOptions? options)", "options");
-            return JsValue.FromObject(iface.NewObject(new ClipboardItem(Conv.Record(a0, args[0], static (Arg ea, JsValue ev) => Conv.Unsupported<System.Threading.Tasks.Task<RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Files.Blob>>>(ea, ev, "Promise")), (args[1].IsUndefined ? default(ClipboardItemOptions?) : ClipboardItemOptionsJs.FromJs(a1, args[1]))), newTarget));
+            return JsValue.FromObject(iface.NewObject(new ClipboardItem(Conv.Record(a0, args[0], static (Arg ea, JsValue ev) => Conv.Promise(ea, ev, static (Arg ea, JsValue ev) => JsUnions.U1(ea, ev))), (args[1].IsUndefined ? default(ClipboardItemOptions?) : ClipboardItemOptionsJs.FromJs(a1, args[1]))), newTarget));
             }
             default:
                 throw Binder.TooFew("ClipboardItem constructor", "ClipboardItem(System.Collections.Generic.IReadOnlyDictionary<string, System.Threading.Tasks.Task<RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Files.Blob>>> items, ClipboardItemOptions? options)", 1, n);

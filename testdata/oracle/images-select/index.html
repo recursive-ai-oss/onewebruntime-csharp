@@ -1,0 +1,28 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>images-select</title>
+<!-- Which candidate of an x-descriptor srcset does the browser choose at device pixel ratio 1? Each variant has its own pair of files. -->
+<!-- v6: the 1x file was loaded by an earlier element; v7: the 2x file was; v8: both pairs of the images fixture (src user of the 1x file first, size attributes equal to the 2x file). -->
+<img id="v6-earlier-1x" src="a6.png">
+<img id="v6" srcset="a6.png 1x, b6.png 2x">
+<img id="v7-earlier-2x" src="b7.png">
+<img id="v7" srcset="a7.png 1x, b7.png 2x">
+<img id="v8-earlier-1x" src="a8.png">
+<img id="v8" srcset="a8.png 1x, b8.png 2x" width="16" height="8">
+<img id="v1-plain" srcset="a1.png 1x, b1.png 2x">
+<img id="v2-size-attrs" srcset="a2.png 1x, b2.png 2x" width="16" height="8">
+<img id="v3-plain-before-w" srcset="a3.png 1x, b3.png 2x">
+<img id="v3-w" srcset="a3.png 100w, b3.png 200w" sizes="200px">
+<img id="v4-src-too" src="a4.png" srcset="a4.png 1x, b4.png 2x">
+<script>
+const base = s => s.split('/').pop();
+window.addEventListener('load', () => {
+  const late = document.createElement('img');
+  late.id = 'v5-script';
+  late.srcset = 'a5.png 1x, b5.png 2x';
+  document.body.appendChild(late);
+  late.decode().then(() => {
+    window.facts = [...document.images].map(i => ({ id: i.id, currentSrc: base(i.currentSrc), naturalWidth: i.naturalWidth, dpr: devicePixelRatio }));
+  });
+});
+</script>
