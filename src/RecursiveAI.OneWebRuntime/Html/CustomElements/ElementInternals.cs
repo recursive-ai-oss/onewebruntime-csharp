@@ -51,8 +51,7 @@ public partial class ElementInternals
     /// Implements <c>shadowRoot</c>: the element's shadow root, open or closed, when it was attached by the element's own class (while the
     /// element was being constructed or after); null otherwise.
     /// </summary>
-    public virtual partial ShadowRoot? ShadowRoot =>
-        _host.ShadowIsAvailableToInternals(Node) ? _host.Bridge.Wrap(Node.ShadowRoot) as ShadowRoot : null;
+    public virtual partial ShadowRoot? ShadowRoot => _host.Bridge.Wrap(_inner.ShadowRoot) as ShadowRoot;
 
     /// <summary>Implements <c>form</c>: the form owner, or null.</summary>
     public virtual partial HTMLFormElement? Form => Translate(() => _host.Bridge.Wrap(_inner.Form) as HTMLFormElement);

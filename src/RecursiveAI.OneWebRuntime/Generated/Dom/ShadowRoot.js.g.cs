@@ -31,11 +31,12 @@ internal static class ShadowRootJs
         Binder.Attribute(realm, iface, "host", self => Out.Platform(realm, ((ShadowRoot)self.Target).Host), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "onslotchange", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "slotchange"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "slotchange", value));
         Binder.Attribute(realm, iface, "innerHTML", self => Out.Str(((ShadowRoot)self.Target).InnerHTML), (self, value) => ((ShadowRoot)self.Target).InnerHTML = Conv.NullToEmptyString(new Arg(realm, "ShadowRoot.InnerHTML", "InnerHTML { set; }", "innerHTML"), value), JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "customElementRegistry", self => (((ShadowRoot)self.Target).CustomElementRegistry is { } x1 ? Out.Platform(realm, x1) : JsValue.Null), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "referenceTarget", self => (((ShadowRoot)self.Target).ReferenceTarget is { } x1 ? Out.Str(x1) : JsValue.Null), (self, value) => ((ShadowRoot)self.Target).ReferenceTarget = (value.IsNullish ? default(string?) : (string?)Conv.DomString(new Arg(realm, "ShadowRoot.ReferenceTarget", "ReferenceTarget { set; }", "referenceTarget"), value)), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "customElementRegistry", self => (((ShadowRoot)self.Target).CustomElementRegistry is { } x2 ? Out.Platform(realm, x2) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "styleSheets", self => Out.Platform(realm, ((ShadowRoot)self.Target).StyleSheets), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "adoptedStyleSheets", self => Out.Array(realm, ((ShadowRoot)self.Target).AdoptedStyleSheets, static (WebRealm r, global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheet x) => Out.Platform(r, x)), (self, value) => ((ShadowRoot)self.Target).AdoptedStyleSheets = Conv.Sequence(new Arg(realm, "ShadowRoot.AdoptedStyleSheets", "AdoptedStyleSheets { set; }", "adoptedStyleSheets"), value, static (Arg ea, JsValue ev) => Conv.Interface<global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheet>(ea, ev, global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheetJs.Brand)), JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "activeElement", self => (((ShadowRoot)self.Target).ActiveElement is { } x2 ? Out.Platform(realm, x2) : JsValue.Null), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "pointerLockElement", self => (((ShadowRoot)self.Target).PointerLockElement is { } x3 ? Out.Platform(realm, x3) : JsValue.Null), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "activeElement", self => (((ShadowRoot)self.Target).ActiveElement is { } x3 ? Out.Platform(realm, x3) : JsValue.Null), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "pointerLockElement", self => (((ShadowRoot)self.Target).PointerLockElement is { } x4 ? Out.Platform(realm, x4) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "setHTML", 1, (self, args) => Op_setHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "appendHTML", 1, (self, args) => Op_appendHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "prependHTML", 1, (self, args) => Op_prependHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
@@ -49,6 +50,8 @@ internal static class ShadowRootJs
         Binder.Operation(realm, iface, "streamAppendHTMLUnsafe", 0, (self, args) => Op_streamAppendHTMLUnsafe(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "streamPrependHTMLUnsafe", 0, (self, args) => Op_streamPrependHTMLUnsafe(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getHTML", 0, (self, args) => Op_getHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "elementFromPoint", 2, (self, args) => Op_elementFromPoint(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "elementsFromPoint", 2, (self, args) => Op_elementsFromPoint(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getAnimations", 0, (self, args) => Op_getAnimations(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
     }
@@ -353,6 +356,44 @@ internal static class ShadowRootJs
             }
             default:
                 throw Binder.TooFew("ShadowRoot.GetHTML", "GetHTML(global::RecursiveAI.OneWebRuntime.Html.GetHTMLOptions? options)", 0, n);
+        }
+    }
+
+    private static JsValue Op_elementFromPoint(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (ShadowRoot)self!.Target;
+        int n = args.Length;
+        if (n > 2) { n = 2; }
+        if (n < 2) { throw Binder.TooFew("ShadowRoot.ElementFromPoint", "ElementFromPoint(double x, double y)", 2, n); }
+        switch (n)
+        {
+            case 2:
+            {
+            var a0 = new Arg(realm, "ShadowRoot.ElementFromPoint", "ElementFromPoint(double x, double y)", "x");
+            var a1 = new Arg(realm, "ShadowRoot.ElementFromPoint", "ElementFromPoint(double x, double y)", "y");
+            return (target.ElementFromPoint(Conv.Double(a0, args[0]), Conv.Double(a1, args[1])) is { } x5 ? Out.Platform(realm, x5) : JsValue.Null);
+            }
+            default:
+                throw Binder.TooFew("ShadowRoot.ElementFromPoint", "ElementFromPoint(double x, double y)", 2, n);
+        }
+    }
+
+    private static JsValue Op_elementsFromPoint(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (ShadowRoot)self!.Target;
+        int n = args.Length;
+        if (n > 2) { n = 2; }
+        if (n < 2) { throw Binder.TooFew("ShadowRoot.ElementsFromPoint", "ElementsFromPoint(double x, double y)", 2, n); }
+        switch (n)
+        {
+            case 2:
+            {
+            var a0 = new Arg(realm, "ShadowRoot.ElementsFromPoint", "ElementsFromPoint(double x, double y)", "x");
+            var a1 = new Arg(realm, "ShadowRoot.ElementsFromPoint", "ElementsFromPoint(double x, double y)", "y");
+            return Out.Array(realm, target.ElementsFromPoint(Conv.Double(a0, args[0]), Conv.Double(a1, args[1])), static (WebRealm r, Element x) => Out.Platform(r, x));
+            }
+            default:
+                throw Binder.TooFew("ShadowRoot.ElementsFromPoint", "ElementsFromPoint(double x, double y)", 2, n);
         }
     }
 

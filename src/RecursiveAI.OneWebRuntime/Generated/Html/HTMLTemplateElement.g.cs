@@ -174,4 +174,26 @@ public partial class HTMLTemplateElement : HTMLElement
     /// <summary>The behaviour of <c>ShadowRootCustomElementRegistry</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string ShadowRootCustomElementRegistryCore { get; set; }
     protected virtual partial string ShadowRootCustomElementRegistryCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "shadowrootcustomelementregistry"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "shadowrootcustomelementregistry", value); }
+
+    /// <summary>The IDL attribute <c>shadowRootReferenceTarget</c>.</summary>
+    public string? ShadowRootReferenceTarget
+    {
+        get => ShadowRootReferenceTargetCore;
+        set
+        {
+            var scope = ReactionHost?.EnterReactions();
+            try
+            {
+                ShadowRootReferenceTargetCore = value;
+            }
+            finally
+            {
+                scope?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The behaviour of <c>ShadowRootReferenceTarget</c>; its setter is called inside the custom element reactions bracket.</summary>
+    protected virtual partial string? ShadowRootReferenceTargetCore { get; set; }
+    protected virtual partial string? ShadowRootReferenceTargetCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetStringOrNull(this, "shadowrootreferencetarget"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetStringOrNull(this, "shadowrootreferencetarget", value); }
 }

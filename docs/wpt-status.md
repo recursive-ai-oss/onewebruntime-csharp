@@ -202,3 +202,28 @@ The directories named for the public testharness run: `dom/nodes`, `dom/ranges`,
 ### C#-data-driven tests
 
 url 896/896, URL setters 278/278 and toascii 87/87 (see `docs/url-streams-files.md`).
+
+## `shadow-dom` and `css/css-shadow` script behaviour
+
+Run with `oracle wpt run --engine owr --dir shadow-dom --dir css/css-shadow` on the headless host (virtual time). The checkout needs `shadow-dom`, `css/css-shadow` and `css/support` (`fetch-wpt.sh shadow-dom css/css-shadow css/support`).
+
+| Root | files fully passing | subtests passed | before |
+|---|---|---|---|
+| shadow-dom | 142 of 313 | 14528 of 15332 | 130 / 14467 |
+| css/css-shadow | 67 of 91 | 321 of 366 | 62 / 306 |
+
+What the rest needs, by cause:
+
+| Cause | Where it sits |
+|---|---|
+| `iframe.contentWindow`, `srcdoc` (about 31 files) | browsing contexts, not in the app tier |
+| `shadowrootadoptedstylesheets`, CSS module scripts for adopted sheets, `modulepreload` (about 36 files) | needs the mutable layer's adopted-sheet resolver (OneHtml 1.8.0) |
+| a declarative `<template shadowrootmode>` whose host already has an imperative root keeps the page from finishing (`declarative-after-attachshadow`, `innerhtml-on-ordinary-template`) | the tree builder tries the attach and the mutable layer throws; the parser should leave an ordinary template |
+| custom elements in a parsed XML window document are never created or upgraded (`innerHTML-setter.xhtml`) | `MutableDocument.ParseXml` makes a document with a null custom element registry |
+| `slot.assign()` across documents (`imperative-slot-api`, 2 subtests) | the mutable layer rejects nodes of another document |
+| `::details-content`, `::backdrop` computed style | `PseudoElementKind.DetailsContent` arrives with OneHtml 1.8.0; there is no kind for `::backdrop` |
+| `elementFromPoint` on a text node assigned to a slot (11 subtests) | the layout host answers with the flat-tree parent; CSSOM View wants the text node's parent in the DOM tree |
+| `offsetTop`/`offsetLeft` across shadow boundaries, `offsetParent` of fixed boxes | layout |
+| `:hover` is set after `mouseover` is dispatched (`part/invalidation-part-pseudo`, `hover-invalidates-slotted-descendant`) | input in the renderer; the test driver itself works |
+| `test_driver_internal.get_computed_label`, reftests, `Highlight`/`highlightsFromPoint`, `caretPositionFromPoint` options, `Document.all`, `execCommand`, `WebIDLParser.js` for `idlharness` | not implemented |
+| `property-reflection*` of reference-target element properties, `popovertarget`/`commandfor`/`interestfor` through a reference target | element-reflecting properties do not resolve a host's reference target yet |

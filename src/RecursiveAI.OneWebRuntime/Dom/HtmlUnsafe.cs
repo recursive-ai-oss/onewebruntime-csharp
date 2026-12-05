@@ -127,3 +127,24 @@ public partial class ShadowRoot
         return MNode.GetHtml(options?.SerializableShadowRoots ?? false, roots);
     }
 }
+
+public partial class Document
+{
+    /// <summary>
+    /// Implements <c>Document.parseHTMLUnsafe(html)</c> (HTML §13.4.1): a new document without a browsing context, parsed with scripting
+    /// disabled and declarative shadow roots allowed. Nothing is sanitized: the sanitizer API is outside this library's app tier.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">No document is active on this thread.</exception>
+    public static partial Document ParseHTMLUnsafe(string html, ParseHTMLUnsafeOptions? options)
+    {
+        ArgumentNullException.ThrowIfNull(html);
+        var host = DomHost.ForConstructor();
+        return Node.Run(() =>
+        {
+            var mutable = MutableDocument.ParseFromString(html, "text/html", declarativeShadowRoots: true);
+            var sibling = host.CreateSibling(mutable, NewDocument());
+            sibling.DocumentUrl = host.DocumentUrl;
+            return sibling.DocumentObject;
+        });
+    }
+}

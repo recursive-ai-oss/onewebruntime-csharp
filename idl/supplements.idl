@@ -4,3 +4,23 @@
 partial interface FontFace {
   attribute CSSOMString stretch;
 };
+
+// Reference targets (HTML, shadow root reference target; shipped by browsers, not yet in the extracts). A shadow root names the element
+// of its tree that stands for the host when something refers to the host by id.
+partial interface ShadowRoot {
+  [CEReactions] attribute DOMString? referenceTarget;
+};
+
+partial dictionary ShadowRootInit {
+  DOMString? referenceTarget = null;
+};
+
+partial interface HTMLTemplateElement {
+  [CEReactions, Reflect="shadowrootreferencetarget"] attribute DOMString? shadowRootReferenceTarget;
+};
+
+// CSSOM View: elementFromPoint and elementsFromPoint are members of DocumentOrShadowRoot, so a shadow root has them too (the extract lists them on Document only).
+partial interface ShadowRoot {
+  Element? elementFromPoint(double x, double y);
+  sequence<Element> elementsFromPoint(double x, double y);
+};
