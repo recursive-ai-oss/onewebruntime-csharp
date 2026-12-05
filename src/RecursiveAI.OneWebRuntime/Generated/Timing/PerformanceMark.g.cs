@@ -20,7 +20,6 @@ public partial class PerformanceMark : PerformanceEntry
 
     /// <summary>The IDL attribute <c>detail</c> (read-only).</summary>
     public virtual partial object? Detail { get; }
-    public virtual partial object? Detail => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PerformanceMark.Detail");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public PerformanceMark(string markName, PerformanceMarkOptions? markOptions) : this()
@@ -29,10 +28,6 @@ public partial class PerformanceMark : PerformanceEntry
     }
 
     private partial void Construct(string markName, PerformanceMarkOptions? markOptions);
-    private partial void Construct(string markName, PerformanceMarkOptions? markOptions)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PerformanceMark constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public PerformanceMark(string markName) : this(markName, default(PerformanceMarkOptions?))

@@ -868,7 +868,6 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
 
     /// <summary>The IDL attribute <c>performance</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Timing.Performance Performance { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Timing.Performance Performance => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Performance");
 
     /// <summary>The IDL attribute <c>crypto</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Crypto.Crypto Crypto { get; }

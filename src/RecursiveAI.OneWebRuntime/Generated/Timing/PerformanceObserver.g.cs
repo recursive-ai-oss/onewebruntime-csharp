@@ -20,19 +20,15 @@ public partial class PerformanceObserver : RecursiveAI.OneWebRuntime.PlatformObj
 
     /// <summary>The IDL attribute <c>supportedEntryTypes</c> (read-only).</summary>
     public static partial System.Collections.Generic.IReadOnlyList<string> SupportedEntryTypes { get; }
-    public static partial System.Collections.Generic.IReadOnlyList<string> SupportedEntryTypes => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PerformanceObserver.SupportedEntryTypes");
 
     /// <summary>The IDL operation <c>observe</c>.</summary>
     public virtual partial void Observe(PerformanceObserverInit? options);
-    public virtual partial void Observe(PerformanceObserverInit? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PerformanceObserver.Observe");
 
     /// <summary>The IDL operation <c>disconnect</c>.</summary>
     public virtual partial void Disconnect();
-    public virtual partial void Disconnect() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PerformanceObserver.Disconnect");
 
     /// <summary>The IDL operation <c>takeRecords</c>.</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<PerformanceEntry> TakeRecords();
-    public virtual partial System.Collections.Generic.IReadOnlyList<PerformanceEntry> TakeRecords() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PerformanceObserver.TakeRecords");
 
     /// <summary>Overload of <c>observe</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void Observe() => Observe(default(PerformanceObserverInit?));
@@ -44,8 +40,4 @@ public partial class PerformanceObserver : RecursiveAI.OneWebRuntime.PlatformObj
     }
 
     private partial void Construct(PerformanceObserverCallback callback);
-    private partial void Construct(PerformanceObserverCallback callback)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PerformanceObserver constructor");
-    }
 }

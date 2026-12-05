@@ -10,11 +10,11 @@ Counts per spec group namespace. Members are the generated members (attributes, 
 | RecursiveAI.OneWebRuntime.Encoding | 4 | 3 | 0 | 0 | 0 | 31 | 0 |
 | RecursiveAI.OneWebRuntime.Fetch | 5 | 1 | 1 | 0 | 0 | 59 | 22 |
 | RecursiveAI.OneWebRuntime.Files | 5 | 2 | 1 | 0 | 0 | 48 | 5 |
-| RecursiveAI.OneWebRuntime.Html | 163 | 52 | 34 | 10 | 0 | 1810 | 1139 |
+| RecursiveAI.OneWebRuntime.Html | 163 | 52 | 34 | 10 | 0 | 1810 | 1138 |
 | RecursiveAI.OneWebRuntime.IndexedDb | 12 | 6 | 4 | 0 | 0 | 138 | 0 |
 | RecursiveAI.OneWebRuntime.Storage | 1 | 1 | 0 | 0 | 0 | 5 | 0 |
 | RecursiveAI.OneWebRuntime.Streams | 13 | 11 | 2 | 12 | 0 | 112 | 0 |
-| RecursiveAI.OneWebRuntime.Timing | 7 | 4 | 0 | 1 | 0 | 48 | 28 |
+| RecursiveAI.OneWebRuntime.Timing | 7 | 4 | 0 | 1 | 0 | 48 | 1 |
 | RecursiveAI.OneWebRuntime.Url | 2 | 0 | 0 | 0 | 0 | 38 | 0 |
 
 Default values the generator could not express (the parameter or member is nullable instead): 0.

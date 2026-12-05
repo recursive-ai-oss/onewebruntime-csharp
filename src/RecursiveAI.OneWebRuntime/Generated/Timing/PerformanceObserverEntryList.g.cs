@@ -20,15 +20,12 @@ public partial class PerformanceObserverEntryList : RecursiveAI.OneWebRuntime.Pl
 
     /// <summary>The IDL operation <c>getEntries</c>.</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<PerformanceEntry> GetEntries();
-    public virtual partial System.Collections.Generic.IReadOnlyList<PerformanceEntry> GetEntries() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PerformanceObserverEntryList.GetEntries");
 
     /// <summary>The IDL operation <c>getEntriesByType</c>.</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<PerformanceEntry> GetEntriesByType(string type);
-    public virtual partial System.Collections.Generic.IReadOnlyList<PerformanceEntry> GetEntriesByType(string type) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PerformanceObserverEntryList.GetEntriesByType");
 
     /// <summary>The IDL operation <c>getEntriesByName</c>.</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<PerformanceEntry> GetEntriesByName(string name, string? type);
-    public virtual partial System.Collections.Generic.IReadOnlyList<PerformanceEntry> GetEntriesByName(string name, string? type) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PerformanceObserverEntryList.GetEntriesByName");
 
     /// <summary>Overload of <c>getEntriesByName</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public System.Collections.Generic.IReadOnlyList<PerformanceEntry> GetEntriesByName(string name) => GetEntriesByName(name, default(string?));

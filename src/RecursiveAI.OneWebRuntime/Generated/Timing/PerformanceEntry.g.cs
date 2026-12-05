@@ -20,25 +20,19 @@ public partial class PerformanceEntry : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>name</c> (read-only).</summary>
     public virtual partial string Name { get; }
-    public virtual partial string Name => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PerformanceEntry.Name");
 
     /// <summary>The IDL attribute <c>entryType</c> (read-only).</summary>
     public virtual partial string EntryType { get; }
-    public virtual partial string EntryType => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PerformanceEntry.EntryType");
 
     /// <summary>The IDL attribute <c>startTime</c> (read-only).</summary>
     public virtual partial double StartTime { get; }
-    public virtual partial double StartTime => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PerformanceEntry.StartTime");
 
     /// <summary>The IDL attribute <c>duration</c> (read-only).</summary>
     public virtual partial double Duration { get; }
-    public virtual partial double Duration => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PerformanceEntry.Duration");
 
     /// <summary>The IDL attribute <c>navigationId</c> (read-only).</summary>
     public virtual partial ulong NavigationId { get; }
-    public virtual partial ulong NavigationId => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PerformanceEntry.NavigationId");
 
     /// <summary>The IDL operation <c>toJSON</c>.</summary>
     public virtual partial object ToJSON();
-    public virtual partial object ToJSON() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PerformanceEntry.ToJSON");
 }

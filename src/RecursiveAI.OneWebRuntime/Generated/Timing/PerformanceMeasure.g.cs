@@ -20,5 +20,4 @@ public partial class PerformanceMeasure : PerformanceEntry
 
     /// <summary>The IDL attribute <c>detail</c> (read-only).</summary>
     public virtual partial object? Detail { get; }
-    public virtual partial object? Detail => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PerformanceMeasure.Detail");
 }

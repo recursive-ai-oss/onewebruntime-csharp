@@ -20,43 +20,33 @@ public partial class Performance : global::RecursiveAI.OneWebRuntime.Dom.EventTa
 
     /// <summary>The IDL attribute <c>timeOrigin</c> (read-only).</summary>
     public virtual partial double TimeOrigin { get; }
-    public virtual partial double TimeOrigin => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Performance.TimeOrigin");
 
     /// <summary>The IDL operation <c>now</c>.</summary>
     public virtual partial double Now();
-    public virtual partial double Now() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Performance.Now");
 
     /// <summary>The IDL operation <c>toJSON</c>.</summary>
     public virtual partial object ToJSON();
-    public virtual partial object ToJSON() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Performance.ToJSON");
 
     /// <summary>The IDL operation <c>getEntries</c>.</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<PerformanceEntry> GetEntries();
-    public virtual partial System.Collections.Generic.IReadOnlyList<PerformanceEntry> GetEntries() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Performance.GetEntries");
 
     /// <summary>The IDL operation <c>getEntriesByType</c>.</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<PerformanceEntry> GetEntriesByType(string type);
-    public virtual partial System.Collections.Generic.IReadOnlyList<PerformanceEntry> GetEntriesByType(string type) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Performance.GetEntriesByType");
 
     /// <summary>The IDL operation <c>getEntriesByName</c>.</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<PerformanceEntry> GetEntriesByName(string name, string? type);
-    public virtual partial System.Collections.Generic.IReadOnlyList<PerformanceEntry> GetEntriesByName(string name, string? type) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Performance.GetEntriesByName");
 
     /// <summary>The IDL operation <c>mark</c>.</summary>
     public virtual partial PerformanceMark Mark(string markName, PerformanceMarkOptions? markOptions);
-    public virtual partial PerformanceMark Mark(string markName, PerformanceMarkOptions? markOptions) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Performance.Mark");
 
     /// <summary>The IDL operation <c>clearMarks</c>.</summary>
     public virtual partial void ClearMarks(string? markName);
-    public virtual partial void ClearMarks(string? markName) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Performance.ClearMarks");
 
     /// <summary>The IDL operation <c>measure</c>.</summary>
     public virtual partial PerformanceMeasure Measure(string measureName, RecursiveAI.OneWebRuntime.Union<string, PerformanceMeasureOptions>? startOrMeasureOptions, string? endMark);
-    public virtual partial PerformanceMeasure Measure(string measureName, RecursiveAI.OneWebRuntime.Union<string, PerformanceMeasureOptions>? startOrMeasureOptions, string? endMark) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Performance.Measure");
 
     /// <summary>The IDL operation <c>clearMeasures</c>.</summary>
     public virtual partial void ClearMeasures(string? measureName);
-    public virtual partial void ClearMeasures(string? measureName) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Performance.ClearMeasures");
 
     /// <summary>Overload of <c>getEntriesByName</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public System.Collections.Generic.IReadOnlyList<PerformanceEntry> GetEntriesByName(string name) => GetEntriesByName(name, default(string?));
