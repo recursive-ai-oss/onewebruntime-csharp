@@ -19,6 +19,28 @@ public static class JsConversions
     /// <summary>Registers a generated proxy or record class so a result of that type converts (see <see cref="IJsRegistered{TSelf}"/>).</summary>
     /// <typeparam name="T">The class.</typeparam>
     public static void Class<T>() where T : class, IJsRegistered<T> => T.RegisterSelf();
+    /// <summary>Registers <c>IReadOnlyList&lt;TItem&gt;</c> as a conversion target of script arrays whose elements convert to <typeparamref name="TItem"/> (a generated proxy or record class, say).</summary>
+    /// <typeparam name="TItem">The element type.</typeparam>
+    public static void List<TItem>() => ListMaker<IReadOnlyList<TItem>>.Create ??= static (host, items) =>
+    {
+        var list = new TItem[items.Count];
+        for (int i = 0; i < list.Length; i++)
+        {
+            list[i] = host.Convert<TItem>(items[i]);
+        }
+        return list;
+    };
+    /// <summary>Registers <c>IReadOnlyDictionary&lt;string, TValue&gt;</c> as a conversion target of script objects used as records (<c>Record&lt;string, T&gt;</c>): the own enumerable string-keyed properties, each converted to <typeparamref name="TValue"/>.</summary>
+    /// <typeparam name="TValue">The value type.</typeparam>
+    public static void Dictionary<TValue>() => DictionaryMaker<IReadOnlyDictionary<string, TValue>>.Create ??= static (host, entries) =>
+    {
+        var map = new Dictionary<string, TValue>(entries.Count, StringComparer.Ordinal);
+        foreach (KeyValuePair<string, JsValue> entry in entries)
+        {
+            map[entry.Key] = host.Convert<TValue>(entry.Value);
+        }
+        return map;
+    };
     /// <summary>Registers <c>Func&lt;…&gt;</c> with 0 parameters as a conversion target of script functions.</summary>
     public static void Func<TR>() => DelegateMaker<global::System.Func<TR>>.Create ??= static handle => () => JsBridge.Call<TR>(handle, global::System.Array.Empty<object?>());
     /// <summary>Registers <c>Action&lt;…&gt;</c> with 0 parameters as a conversion target of script functions.</summary>
@@ -67,6 +89,16 @@ public static class JsConversions
     public static void Tuple<T1, T2, T3, T4, T5, T6>() => TupleMaker<(T1, T2, T3, T4, T5, T6)>.Create ??= static (host, items) => items.Count < 6 ? throw new InvalidCastException("A script array of " + items.Count + " elements cannot convert to a tuple of 6.") : (host.Convert<T1>(items[0]), host.Convert<T2>(items[1]), host.Convert<T3>(items[2]), host.Convert<T4>(items[3]), host.Convert<T5>(items[4]), host.Convert<T6>(items[5]));
     /// <summary>Registers the value tuple of 7 elements as a conversion target of script arrays.</summary>
     public static void Tuple<T1, T2, T3, T4, T5, T6, T7>() => TupleMaker<(T1, T2, T3, T4, T5, T6, T7)>.Create ??= static (host, items) => items.Count < 7 ? throw new InvalidCastException("A script array of " + items.Count + " elements cannot convert to a tuple of 7.") : (host.Convert<T1>(items[0]), host.Convert<T2>(items[1]), host.Convert<T3>(items[2]), host.Convert<T4>(items[3]), host.Convert<T5>(items[4]), host.Convert<T6>(items[5]), host.Convert<T7>(items[6]));
+}
+
+internal static class DictionaryMaker<T>
+{
+    public static Func<JsProxyHost, IReadOnlyList<KeyValuePair<string, JsValue>>, T>? Create;
+}
+
+internal static class ListMaker<T>
+{
+    public static Func<JsProxyHost, IReadOnlyList<JsValue>, T>? Create;
 }
 
 internal static class DelegateMaker<T>

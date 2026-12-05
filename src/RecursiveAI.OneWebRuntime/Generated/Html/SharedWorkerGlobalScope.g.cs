@@ -20,7 +20,6 @@ public partial class SharedWorkerGlobalScope : WorkerGlobalScope
 
     /// <summary>The IDL attribute <c>name</c> (read-only).</summary>
     public virtual partial string Name { get; }
-    public virtual partial string Name => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SharedWorkerGlobalScope.Name");
 
     /// <summary>Raised for the <c>connect</c> event (the IDL attribute <c>onconnect</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Connect
@@ -31,5 +30,4 @@ public partial class SharedWorkerGlobalScope : WorkerGlobalScope
 
     /// <summary>The IDL operation <c>close</c>.</summary>
     public virtual partial void Close();
-    public virtual partial void Close() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SharedWorkerGlobalScope.Close");
 }

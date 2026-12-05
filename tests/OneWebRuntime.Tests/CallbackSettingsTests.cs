@@ -39,4 +39,18 @@ public sealed class CallbackSettingsTests
 
         Assert.Equal(["true", "got hello"], env.Log);
     }
+
+    [Fact]
+    public void A_relative_URL_given_to_Request_in_a_listener_called_from_C_sharp_resolves_against_the_document()
+    {
+        var env = new Env(MutableDocument.Parse("<div id=d></div>"));
+        env.Script("document.getElementById('d').addEventListener('go', () => { try { log(new Request('data.txt').url); } catch (e) { log('error ' + e.message); } });");
+        DomHost host = env.Page.Dom!;
+        host.MakeCurrent();
+        var d = ((Document)host.Wrap(host.Document.Root)!).GetElementById("d")!;
+
+        d.DispatchEvent(new Event("go"));
+
+        Assert.Equal(["https://app.test/data.txt"], env.Log);
+    }
 }

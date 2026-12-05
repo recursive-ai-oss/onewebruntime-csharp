@@ -33,6 +33,12 @@ public partial class MessagePort
         }
     }
 
+    /// <summary>
+    /// Where <c>message</c> events fire instead of at the port itself: the implicit ports of a worker (HTML §10.2.6.4) deliver to the
+    /// <see cref="Worker"/> object and to the worker's global scope, which is where script listens.
+    /// </summary>
+    internal EventTarget? DeliveryTarget { get; set; }
+
     /// <summary>The state, or null once the port was transferred or closed.</summary>
     internal PortState? State => _state;
 

@@ -54,7 +54,7 @@ internal static class SanitizerJs
             case 1:
             {
             var a0 = new Arg(realm, "Sanitizer constructor", "Sanitizer(RecursiveAI.OneWebRuntime.Union<SanitizerConfig, SanitizerPresets> configuration)", "configuration");
-            return JsValue.FromObject(iface.NewObject(new Sanitizer((args[0].IsUndefined ? new RecursiveAI.OneWebRuntime.Union<SanitizerConfig, SanitizerPresets>(SanitizerPresets.Default) : JsUnions.U20(a0, args[0]))), newTarget));
+            return JsValue.FromObject(iface.NewObject(new Sanitizer((args[0].IsUndefined ? new RecursiveAI.OneWebRuntime.Union<SanitizerConfig, SanitizerPresets>(SanitizerPresets.Default) : JsUnions.U21(a0, args[0]))), newTarget));
             }
             default:
                 throw Binder.TooFew("Sanitizer constructor", "Sanitizer(RecursiveAI.OneWebRuntime.Union<SanitizerConfig, SanitizerPresets> configuration)", 0, n);
@@ -88,7 +88,7 @@ internal static class SanitizerJs
             case 1:
             {
             var a0 = new Arg(realm, "Sanitizer.AllowElement", "AllowElement(RecursiveAI.OneWebRuntime.Union<string, SanitizerElementNamespaceWithAttributes> element)", "element");
-            return Out.Bool(target.AllowElement(JsUnions.U21(a0, args[0])));
+            return Out.Bool(target.AllowElement(JsUnions.U22(a0, args[0])));
             }
             default:
                 throw Binder.TooFew("Sanitizer.AllowElement", "AllowElement(RecursiveAI.OneWebRuntime.Union<string, SanitizerElementNamespaceWithAttributes> element)", 1, n);
@@ -106,7 +106,7 @@ internal static class SanitizerJs
             case 1:
             {
             var a0 = new Arg(realm, "Sanitizer.RemoveElement", "RemoveElement(RecursiveAI.OneWebRuntime.Union<string, SanitizerElementNamespace> element)", "element");
-            return Out.Bool(target.RemoveElement(JsUnions.U22(a0, args[0])));
+            return Out.Bool(target.RemoveElement(JsUnions.U23(a0, args[0])));
             }
             default:
                 throw Binder.TooFew("Sanitizer.RemoveElement", "RemoveElement(RecursiveAI.OneWebRuntime.Union<string, SanitizerElementNamespace> element)", 1, n);
@@ -124,7 +124,7 @@ internal static class SanitizerJs
             case 1:
             {
             var a0 = new Arg(realm, "Sanitizer.ReplaceElementWithChildren", "ReplaceElementWithChildren(RecursiveAI.OneWebRuntime.Union<string, SanitizerElementNamespace> element)", "element");
-            return Out.Bool(target.ReplaceElementWithChildren(JsUnions.U22(a0, args[0])));
+            return Out.Bool(target.ReplaceElementWithChildren(JsUnions.U23(a0, args[0])));
             }
             default:
                 throw Binder.TooFew("Sanitizer.ReplaceElementWithChildren", "ReplaceElementWithChildren(RecursiveAI.OneWebRuntime.Union<string, SanitizerElementNamespace> element)", 1, n);
@@ -142,7 +142,7 @@ internal static class SanitizerJs
             case 1:
             {
             var a0 = new Arg(realm, "Sanitizer.AllowProcessingInstruction", "AllowProcessingInstruction(RecursiveAI.OneWebRuntime.Union<string, SanitizerProcessingInstruction> pi)", "pi");
-            return Out.Bool(target.AllowProcessingInstruction(JsUnions.U23(a0, args[0])));
+            return Out.Bool(target.AllowProcessingInstruction(JsUnions.U24(a0, args[0])));
             }
             default:
                 throw Binder.TooFew("Sanitizer.AllowProcessingInstruction", "AllowProcessingInstruction(RecursiveAI.OneWebRuntime.Union<string, SanitizerProcessingInstruction> pi)", 1, n);
@@ -160,7 +160,7 @@ internal static class SanitizerJs
             case 1:
             {
             var a0 = new Arg(realm, "Sanitizer.RemoveProcessingInstruction", "RemoveProcessingInstruction(RecursiveAI.OneWebRuntime.Union<string, SanitizerProcessingInstruction> pi)", "pi");
-            return Out.Bool(target.RemoveProcessingInstruction(JsUnions.U23(a0, args[0])));
+            return Out.Bool(target.RemoveProcessingInstruction(JsUnions.U24(a0, args[0])));
             }
             default:
                 throw Binder.TooFew("Sanitizer.RemoveProcessingInstruction", "RemoveProcessingInstruction(RecursiveAI.OneWebRuntime.Union<string, SanitizerProcessingInstruction> pi)", 1, n);
@@ -178,7 +178,7 @@ internal static class SanitizerJs
             case 1:
             {
             var a0 = new Arg(realm, "Sanitizer.AllowAttribute", "AllowAttribute(RecursiveAI.OneWebRuntime.Union<string, SanitizerAttributeNamespace> attribute)", "attribute");
-            return Out.Bool(target.AllowAttribute(JsUnions.U24(a0, args[0])));
+            return Out.Bool(target.AllowAttribute(JsUnions.U25(a0, args[0])));
             }
             default:
                 throw Binder.TooFew("Sanitizer.AllowAttribute", "AllowAttribute(RecursiveAI.OneWebRuntime.Union<string, SanitizerAttributeNamespace> attribute)", 1, n);
@@ -196,7 +196,7 @@ internal static class SanitizerJs
             case 1:
             {
             var a0 = new Arg(realm, "Sanitizer.RemoveAttribute", "RemoveAttribute(RecursiveAI.OneWebRuntime.Union<string, SanitizerAttributeNamespace> attribute)", "attribute");
-            return Out.Bool(target.RemoveAttribute(JsUnions.U24(a0, args[0])));
+            return Out.Bool(target.RemoveAttribute(JsUnions.U25(a0, args[0])));
             }
             default:
                 throw Binder.TooFew("Sanitizer.RemoveAttribute", "RemoveAttribute(RecursiveAI.OneWebRuntime.Union<string, SanitizerAttributeNamespace> attribute)", 1, n);

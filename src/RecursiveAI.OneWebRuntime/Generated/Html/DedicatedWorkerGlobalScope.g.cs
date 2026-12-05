@@ -20,7 +20,6 @@ public partial class DedicatedWorkerGlobalScope : WorkerGlobalScope
 
     /// <summary>The IDL attribute <c>name</c> (read-only).</summary>
     public virtual partial string Name { get; }
-    public virtual partial string Name => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DedicatedWorkerGlobalScope.Name");
 
     /// <summary>Raised for the <c>message</c> event (the IDL attribute <c>onmessage</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Message
@@ -38,23 +37,18 @@ public partial class DedicatedWorkerGlobalScope : WorkerGlobalScope
 
     /// <summary>The IDL operation <c>postMessage</c>.</summary>
     public virtual partial void PostMessage(object? message, System.Collections.Generic.IReadOnlyList<object> transfer);
-    public virtual partial void PostMessage(object? message, System.Collections.Generic.IReadOnlyList<object> transfer) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DedicatedWorkerGlobalScope.PostMessage");
 
     /// <summary>The IDL operation <c>postMessage</c>.</summary>
     public virtual partial void PostMessage(object? message, StructuredSerializeOptions? options);
-    public virtual partial void PostMessage(object? message, StructuredSerializeOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DedicatedWorkerGlobalScope.PostMessage");
 
     /// <summary>The IDL operation <c>close</c>.</summary>
     public virtual partial void Close();
-    public virtual partial void Close() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DedicatedWorkerGlobalScope.Close");
 
     /// <summary>The IDL operation <c>requestAnimationFrame</c>.</summary>
     public virtual partial uint RequestAnimationFrame(FrameRequestCallback callback);
-    public virtual partial uint RequestAnimationFrame(FrameRequestCallback callback) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DedicatedWorkerGlobalScope.RequestAnimationFrame");
 
     /// <summary>The IDL operation <c>cancelAnimationFrame</c>.</summary>
     public virtual partial void CancelAnimationFrame(uint handle);
-    public virtual partial void CancelAnimationFrame(uint handle) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DedicatedWorkerGlobalScope.CancelAnimationFrame");
 
     /// <summary>Overload of <c>postMessage</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void PostMessage(object? message) => PostMessage(message, default(StructuredSerializeOptions?));

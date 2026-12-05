@@ -14,6 +14,8 @@ public partial class MessageEventInit : global::RecursiveAI.OneWebRuntime.Dom.Ev
     public string Origin { get; init; } = "";
     /// <summary>The dictionary member <c>lastEventId</c>.</summary>
     public string LastEventId { get; init; } = "";
+    /// <summary>The dictionary member <c>source</c>.</summary>
+    public RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? Source { get; init; } = null;
     /// <summary>The dictionary member <c>ports</c>.</summary>
     public System.Collections.Generic.IReadOnlyList<MessagePort> Ports { get; init; } = [];
 }

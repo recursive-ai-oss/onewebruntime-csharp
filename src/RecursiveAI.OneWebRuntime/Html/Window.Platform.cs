@@ -87,11 +87,11 @@ public partial class Window
             try
             {
                 object? data = target.Messaging.Deserialize(serialized, out IReadOnlyList<MessagePort> ports);
-                ev = new MessageEvent("message", new MessageEventInit { Data = data, Origin = senderOrigin, Ports = ports });
+                ev = new MessageEvent("message", new MessageEventInit { Data = data, Origin = senderOrigin, Ports = ports }).Trust();
             }
             catch (Exception e) when (e is DomException or InvalidOperationException)
             {
-                ev = new MessageEvent("messageerror", new MessageEventInit { Origin = senderOrigin });
+                ev = new MessageEvent("messageerror", new MessageEventInit { Origin = senderOrigin }).Trust();
             }
 
             this.DispatchEventReportingErrors(ev, target.Loop);
