@@ -1,0 +1,9 @@
+{
+  "name": "owr-sample-counter",
+  "version": "1.0.0",
+  "description": "A Lit-style counter element written for this repository's tests.",
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "types": "index.d.ts",
+  "customElements": "custom-elements.json"
+}

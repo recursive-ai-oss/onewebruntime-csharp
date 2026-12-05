@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "1.0.0",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "index.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "OwrCounter",
+          "tagName": "owr-counter",
+          "customElement": true,
+          "description": "A counter with a label and an increment button.",
+          "superclass": { "name": "LitElement", "package": "lit" },
+          "attributes": [
+            { "name": "count", "fieldName": "count", "type": { "text": "number" } },
+            { "name": "label", "fieldName": "label", "type": { "text": "string" } },
+            { "name": "theme", "fieldName": "theme", "type": { "text": "'light' | 'dark'" } }
+          ],
+          "members": [
+            { "kind": "field", "name": "count", "type": { "text": "number" }, "attribute": "count" },
+            { "kind": "method", "name": "increment", "parameters": [{ "name": "by", "optional": true, "type": { "text": "number" } }], "return": { "type": { "text": "number" } } }
+          ],
+          "events": [{ "name": "counter-change", "type": { "text": "CustomEvent<CounterChangeDetail>" }, "description": "Fired when the value changes." }],
+          "slots": [{ "name": "", "description": "The label content." }, { "name": "icon", "description": "An icon shown before the label." }],
+          "cssParts": [{ "name": "value", "description": "The element showing the value." }],
+          "cssProperties": [{ "name": "--counter-color", "description": "The value's colour." }]
+        }
+      ],
+      "exports": [
+        { "kind": "js", "name": "OwrCounter", "declaration": { "name": "OwrCounter", "module": "index.js" } },
+        { "kind": "custom-element-definition", "name": "owr-counter", "declaration": { "name": "OwrCounter", "module": "index.js" } }
+      ]
+    }
+  ]
+}

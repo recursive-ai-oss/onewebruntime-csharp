@@ -1,0 +1,7 @@
+{
+  "name": "lit",
+  "version": "0.0.0-fixture",
+  "description": "A reduced stand-in for the lit package's declarations, written for this repository's tests.",
+  "license": "MIT OR Apache-2.0",
+  "types": "index.d.ts"
+}

@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Consumes the proxy generator the way an application does, with the build step's outputs written by hand: the same items and the
+       same layout (owr-npm/packages.json and owr-npm/types/<name>@<version>/...) the npm build step produces, over small fixtures: a real
+       excerpt of Shoelace's sl-button, a Lit-style stand-in and a counter element of our own. -->
+  <PropertyGroup>
+    <RootNamespace>RecursiveAI.OneWebRuntime.Generators.Sample</RootNamespace>
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+    <NoWarn>$(NoWarn);CA1822;CA1716;CA1720;CA1000;CA1040;CA1062;CA1707</NoWarn>
+    <OwrNpmOutputDirectory>$(MSBuildProjectDirectory)/npm/owr-npm/</OwrNpmOutputDirectory>
+    <OwrProxyInputsDependsOn>OwrSampleItems</OwrProxyInputsDependsOn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime/RecursiveAI.OneWebRuntime.csproj" />
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.Generators/RecursiveAI.OneWebRuntime.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <!-- A package reference would bring these two files; here they come from the source tree. -->
+    <JsPackage Include="@shoelace-style/shoelace" Version="2.20.1" ProxyNamespace="Sample.Shoelace" />
+    <JsPackage Include="owr-sample-counter" Version="1.0.0" ProxyNamespace="Sample.Counter" />
+  </ItemGroup>
+  <Import Project="../../src/RecursiveAI.OneWebRuntime.Generators/build/RecursiveAI.OneWebRuntime.Generators.props" />
+  <Import Project="../../src/RecursiveAI.OneWebRuntime.Generators/build/RecursiveAI.OneWebRuntime.Generators.targets" />
+  <Target Name="OwrSampleItems">
+    <ItemGroup>
+      <JsPackageDeclaration Include="$(OwrNpmOutputDirectory)types/**/*.d.ts" />
+      <JsPackageManifest Include="$(OwrNpmOutputDirectory)types/**/custom-elements.json" />
+      <JsPackageIndex Include="$(OwrNpmOutputDirectory)packages.json" />
+    </ItemGroup>
+  </Target>
+</Project>
