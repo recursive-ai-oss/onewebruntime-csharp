@@ -155,11 +155,13 @@ internal sealed class DeclarationProgram
 
     // ---- Binding ----
 
+    // In a declaration file a declaration without the export modifier is still exported (a namespace or module body with an
+    // "export function" next to a plain "function" exports both) until the body holds an export declaration or an export assignment.
     private static bool HasExportSyntax(List<Statement> body)
     {
         foreach (var s in body)
         {
-            if (s.Exported || s is ExportNamedDeclaration || s is ExportStarDeclaration || s is ExportAssignment) return true;
+            if (s is ExportNamedDeclaration || s is ExportStarDeclaration || s is ExportAssignment) return true;
         }
         return false;
     }

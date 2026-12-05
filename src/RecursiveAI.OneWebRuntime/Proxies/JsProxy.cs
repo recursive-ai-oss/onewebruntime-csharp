@@ -21,6 +21,15 @@ public abstract class JsProxy : IEquatable<JsProxy>
     /// <summary>The script object this proxy forwards to.</summary>
     public JsHandle Handle { get; }
 
+    /// <summary>The proxy as a script value, for a member typed as a script value (<c>ReactNode</c>, <c>any</c>).</summary>
+    /// <param name="proxy">The proxy.</param>
+    /// <returns>The script object the proxy forwards to.</returns>
+    public static implicit operator RecursiveAI.OneEcma.JsValue(JsProxy proxy)
+    {
+        ArgumentNullException.ThrowIfNull(proxy);
+        return proxy.Handle.Value;
+    }
+
     /// <inheritdoc />
     public bool Equals(JsProxy? other) => other is not null && Handle == other.Handle;
 

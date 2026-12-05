@@ -25,6 +25,16 @@ Every `JsPackage` that the build step resolves as a root gets one generated file
 
 `<JsGenerateProxies>false</JsGenerateProxies>` turns the step off for a project.
 
+A package that is not resolved from npm (the app's own module) is declared with `JsPackageDeclaration` and `JsPackageIndex` items and takes the same metadata on a `JsPackageOptions` item:
+
+```xml
+<JsPackageDeclaration Include="js/owr/types/**/*.d.ts" />
+<JsPackageIndex Include="js/owr/packages.json" />
+<JsPackageOptions Include="my-app" ProxyNamespace="MyApp.React" ProxyFacade="AppModule" />
+```
+
+Every index (the build's and your own) contributes to one module tree, so your package's declarations can import the npm packages. **Packages that generate into one namespace share their types**: the first package (in name order) to write a type owns it and the others refer to it, so a `FunctionComponent<P>` from your module passes to `React.createElement` from react's proxies. Give two packages one namespace only when types of one name mean the same thing in both.
+
 ## Input
 
 The generator package's `build/` files turn the npm build step's items (`docs/npm-build.md`) into `AdditionalFiles`, tagged with `OwrKind`:
@@ -136,9 +146,21 @@ Each diagnostic says what was skipped or changed and why. The generator never fa
 
 ## Limits worth knowing
 
+- `Attributes & P` (an intersection of object types with one type parameter) is `P`; other intersections with a type parameter are `JsValue`.
+- A type alias that contains itself (`ReactNode`) is `JsValue` as a whole.
+- An indexed access `X[keyof X]` over an interface with no members is `never` (dropped from a union).
+- A declaration file's namespace or module exports every declaration unless it holds an export declaration or assignment, as in TypeScript: `export function a(); function b();` exports both.
+
 - `typesVersions` is not read.
 - The mapper does no type evaluation: a type that depends on the type arguments at the call (`z.infer<typeof schema>`, `T["_zod"]["output"]`) is `JsValue`.
 - Members that differ only in the nullability of a reference-type parameter are one C# signature; the generator treats them as such when it decides whether a member hides an inherited one.
+
+## Delegates, module exports and results
+
+- **Delegates to script.** A `Func`/`Action` argument (up to eight parameters) or record property is wrapped by the generated code with `ProxyCallback.From`, which fixes the parameter types at compile time: script gets a function, and calling it converts the arguments with the proxy converters and runs the delegate on the event-loop thread. A delegate inside a union is not wrapped yet.
+- **Module-level members** (`ReactDomExports.CreateRoot`, an export of the app's module, constructors and statics) call into the module's namespace. The specifier resolves through the page's import map. A module the page has not loaded is loaded on first use: from C# code outside script and outside a task the call runs the event loop until the module has evaluated; from inside script or a task it throws `InvalidOperationException` naming the module. The namespace is cached per host. These calls use the one installed script host (`JsBridge.Host`), so one realm per process at a time.
+- **Results that are generated classes** (proxies and records, generic ones included) register themselves before the result is converted (`IJsRegistered`), so no reflection is needed to make `FunctionComponentElement<P>` for a `P` the runtime has not seen. A class that appears only inside a list, a task or a union is converted only if its package registered it at startup (non-generic records are).
+- **Script values.** A member typed as a script value (`ReactNode`, `any`) takes a proxy or record directly: `JsProxy` and `JsRecord` convert implicitly to `JsValue`.
 
 ## Registration and metadata at run time
 

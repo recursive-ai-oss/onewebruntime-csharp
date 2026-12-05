@@ -376,6 +376,14 @@ public interface IInputLayout
     /// <param name="end">The larger offset.</param>
     void SetTextSelection(MutableNode control, int start, int end);
 
+    /// <summary>
+    /// Script changed which option of a single-selection <c>select</c> is selected (HTML §4.10.7 selectedness): the provider draws the control
+    /// with the new option. Default: nothing to draw.
+    /// </summary>
+    /// <param name="select">The <c>select</c> element.</param>
+    /// <param name="selectedIndex">The index of the selected option among its options in tree order, -1 for none.</param>
+    void SetSelectedIndex(MutableNode select, int selectedIndex) { }
+
     /// <summary>Asks for a pointer to be captured by an element (Pointer Events §10.1). Capture takes effect before the pointer's next event. A provider with no pointer model reports no effect.</summary>
     /// <param name="pointerId">The pointer's id; 1 is the mouse.</param>
     /// <param name="element">The element that will capture.</param>
