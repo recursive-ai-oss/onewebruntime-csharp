@@ -3,8 +3,12 @@
   "revision": "ffc4686d117de150daf1287809302e3edea82dc6",
   "areas": {
     "FileAPI": {
-      "filesFullyPassing": 29,
-      "subtestsPassed": 457
+      "filesFullyPassing": 32,
+      "subtestsPassed": 518
+    },
+    "IndexedDB": {
+      "filesFullyPassing": 172,
+      "subtestsPassed": 1166
     },
     "css/css-conditional": {
       "filesFullyPassing": 13,
@@ -71,8 +75,8 @@
       "subtestsPassed": 622
     },
     "dom/nodes": {
-      "filesFullyPassing": 226,
-      "subtestsPassed": 8298
+      "filesFullyPassing": 227,
+      "subtestsPassed": 8306
     },
     "dom/ranges": {
       "filesFullyPassing": 37,
@@ -87,16 +91,16 @@
       "subtestsPassed": 428
     },
     "encoding": {
-      "filesFullyPassing": 26,
-      "subtestsPassed": 8448
+      "filesFullyPassing": 37,
+      "subtestsPassed": 11492
     },
     "html/infrastructure/safe-passing-of-structured-data": {
       "filesFullyPassing": 0,
       "subtestsPassed": 15
     },
     "html/semantics/forms": {
-      "filesFullyPassing": 234,
-      "subtestsPassed": 3566
+      "filesFullyPassing": 236,
+      "subtestsPassed": 3569
     },
     "html/semantics/scripting-1/the-template-element": {
       "filesFullyPassing": 11,
@@ -123,8 +127,8 @@
       "subtestsPassed": 14467
     },
     "streams": {
-      "filesFullyPassing": 3,
-      "subtestsPassed": 170
+      "filesFullyPassing": 47,
+      "subtestsPassed": 990
     },
     "touch-events": {
       "filesFullyPassing": 6,
@@ -133,6 +137,10 @@
     "uievents": {
       "filesFullyPassing": 37,
       "subtestsPassed": 111
+    },
+    "url": {
+      "filesFullyPassing": 43,
+      "subtestsPassed": 10192
     },
     "web-animations/interfaces": {
       "filesFullyPassing": 14,
@@ -145,6 +153,10 @@
     "webidl": {
       "filesFullyPassing": 20,
       "subtestsPassed": 224
+    },
+    "webstorage": {
+      "filesFullyPassing": 21,
+      "subtestsPassed": 1247
     }
   },
   "known": {}

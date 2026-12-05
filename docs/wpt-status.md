@@ -207,3 +207,51 @@ url 896/896, URL setters 278/278 and toascii 87/87 (see `docs/url-streams-files.
 
 Same revision and runner. `encoding`: 26 files fully passing, 8448 subtests (was 5, 666: typed-array and `ArrayBuffer` arguments, `encodeInto`,
 `Uint8Array` results). `FileAPI`: 29 files, 457 subtests (was 21, 298). `streams`: 3 files, 170 subtests. `webidl`: 20 files, 224 subtests. Not diagnosed yet: about 980 `encoding` files (the `legacy-mb-*` decoder pages and the unsupported-encoding pages) end in a harness timeout, and `FileAPI/url` and most of `streams` fail or time out; none of these changed with this work.
+
+## Data APIs: url, encoding, streams, FileAPI, webstorage, IndexedDB
+
+Revision `ffc4686d`, headless runner, local runs. Before is the main branch before this work; after is the final run. Passed / total subtests, files
+fully passing in brackets.
+
+| Directory | Files | Before | After |
+|---|---|---|---|
+| url | 49 | 469 / 604 (16) | 10192 / 10598 (43) |
+| encoding (without `legacy-mb-*`) | 59 | 3939 / 12005 | 11492 / 12116 (37) |
+| streams | 89 | 164 / 1273 | 990 / 1277 (47) |
+| FileAPI | 66 | 286 / 671 (20) | 518 / 686 (32) |
+| webstorage | 52 | 1247 / 1279 (21) | 1247 / 1279 (21) |
+| IndexedDB | 231 | 1141 / 1365 | 1166 / 1366 (172) |
+| dom/nodes (re-run) | 389 | floor 226 / 8298 | 227 / 8306 |
+| html/semantics/forms (re-run) | 529 | 236 / 3566 | 236 / 3569 |
+
+`encoding/legacy-mb-*` (about 1200 files) are skipped: every file builds an iframe per index, which needs browsing contexts (1.x). Floors for all six
+directories are in `tests/wpt/floors.json`.
+
+### Why the rest fails
+
+- **url:** `javascript-urls.window` (navigation), `percent-encoding.window` and `data-uri-fragment` (iframes and document encodings), two
+  `urlsearchparams-constructor` cases with unpaired surrogates, form-data cases of `urlencoded-parser` (Fetch), `idlharness` (needs the WebIDL
+  parser script served).
+- **encoding:** `single-byte-decoder` XMLHttpRequest variants and `unsupported-*` (need the `.py` server and iframes); `encodeInto` with a
+  `SharedArrayBuffer` (no shared buffers yet); `big5-encoder` (3 subtests, index data); `streams/` text decoder/encoder streams (chunk conversions, backpressure).
+- **streams:** `ReadableStream.from` of async sequences (32), transferable streams (68, structured clone of streams), byte streams that need
+  BYOB views over script buffers (the remaining `readable-byte-streams` cases), `owning` type, `VideoFrame` and `WebAssembly` cases, per-global
+  size checks through `HTMLIFrameElement.contentWindow` (1.x), `values()` on a locked stream.
+- **FileAPI:** iframes, workers, `DataTransfer`, `input.files`, form submission through the `.py` server, `Blob` streams reading detached buffers, fetch- and
+  XHR-backed URL tests (Fetch).
+- **webstorage:** iframes, `window.open` and cross-window `StorageEvent` (1.x).
+- **IndexedDB:** iframes and cross-realm cases, `ImageData`/`DOMMatrix`/`bigint` structured clones, origin handling of hosts the BCL `Uri` rejects
+  (`UriFormatException`, 3 files), and four files (`event-dispatch-active-flag`, `idb-explicit-commit`, `transaction-deactivation-timing`,
+  `upgrade-transaction-deactivation-timing`) whose test code keeps a transaction alive by chaining requests while waiting for a `setTimeout(0)`: the page
+  runs the whole chain in one go before the timer, and the script watchdog (allocation limit) ends it. A timer-versus-database-task fairness question to settle against Chrome.
+- **dom/nodes:** `NodeList-static-length-getter-tampered-*` (6 files crash the page: the external script is not ready when the parser needs it; not
+  caused by this work, floor unchanged).
+
+### Seams added for these runs
+
+`HtmlEventLoop.ExternalOperations` counts work that has finished or is about to finish on another thread and will queue a task (every task handed to
+script through the promise bridge, plus other pool continuations). `TaskPromiseBridge.InFlight` reads the same counter. A host whose clock moves on
+whenever nothing is queued waits for it first: `HeadlessPage` waits in real time, at most 250 ms per run (and per load), until the counter is zero and
+the thread pool is idle. Without the wait, timers overtook settlements and results depended on machine load.
+
+Two fixes found by the runs: an omitted IndexedDB `key` argument is absent (not the key `undefined`), and the WPT fetch script now also fetches `dom/constants.js` and `dom/common.js`.
