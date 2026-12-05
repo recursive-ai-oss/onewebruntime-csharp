@@ -28,8 +28,10 @@ public enum TaskSource
     FileReading,
     /// <summary>The idle task source: <c>requestIdleCallback</c>.</summary>
     Idle,
-    /// <summary>Anything an API defines without a source of its own.</summary>
+    /// <summary>Anything an API defines without a source of its own, including continuations of C# <c>await</c>s on the loop's context.</summary>
     Miscellaneous,
+    /// <summary>The rendering task source: the update-the-rendering task.</summary>
+    Rendering,
 }
 
 /// <summary>
@@ -127,6 +129,12 @@ public interface IEventLoop
 
     /// <summary>Registers a rendering step. Steps of one kind run in registration order.</summary>
     void AddRenderingStep(IRenderingStep renderingStep);
+
+    /// <summary>
+    /// Reports an exception (HTML §8.1.4.6 "report an exception"): fires <c>error</c> at the global object, and when nothing cancels it
+    /// writes the error to the console sink.
+    /// </summary>
+    void ReportException(ErrorReport report);
 
     /// <summary>Tells the loop a rendering opportunity exists (the display is ready for a frame); the update runs as its own task.</summary>
     void RenderingOpportunity(double timestamp);

@@ -65,8 +65,15 @@ public interface IPromiseBridge
     /// <param name="task">The operation.</param>
     /// <param name="convert">Converts the result to a script value.</param>
     /// <param name="source">The task source the settling is queued on.</param>
-    JsValue ToPromise<T>(WebRealm realm, Task<T> task, Func<WebRealm, T, JsValue> convert, TaskSource source);
+    /// <param name="signal">The abort signal the operation was started with, so a cancellation rejects with the signal's reason.</param>
+    JsValue ToPromise<T>(WebRealm realm, Task<T> task, Func<WebRealm, T, JsValue> convert, TaskSource source, IAbortSignalSource? signal = null);
+
+    /// <summary>Returns a script promise that settles with a task that has no result: fulfilled with <c>undefined</c>.</summary>
+    JsValue ToPromise(WebRealm realm, Task task, TaskSource source, IAbortSignalSource? signal = null);
 
     /// <summary>Returns a task that completes with the script promise's outcome; a non-promise value completes it at once.</summary>
-    Task<JsValue> ToTask(WebRealm realm, JsValue promiseOrValue);
+    /// <param name="realm">The realm the promise belongs to.</param>
+    /// <param name="promiseOrValue">A promise, a thenable or any value.</param>
+    /// <param name="cancellationToken">Cancels the wait (the promise itself keeps going); the task then ends cancelled.</param>
+    Task<JsValue> ToTask(WebRealm realm, JsValue promiseOrValue, CancellationToken cancellationToken = default);
 }

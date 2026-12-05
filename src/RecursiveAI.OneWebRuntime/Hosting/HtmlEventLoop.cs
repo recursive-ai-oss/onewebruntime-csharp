@@ -1,0 +1,511 @@
+using System;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using System.Threading;
+using System.Threading.Tasks;
+using RecursiveAI.OneEcma;
+using RecursiveAI.OneHtml.Events;
+using RecursiveAI.OneWebRuntime.Host;
+
+namespace RecursiveAI.OneWebRuntime.Hosting;
+
+/// <summary>
+/// The HTML event loop (HTML §8.1.7) on a host <see cref="SynchronizationContext"/>. See <see cref="IEventLoop"/> for the model.
+/// </summary>
+/// <remarks>
+/// <para><b>Picking a task.</b> Each task source has its own first-in-first-out queue. The loop takes the user-interaction queue first;
+/// otherwise the task that was queued earliest across all other queues (so no source starves another and tasks of different sources keep
+/// their queuing order); idle-source tasks run only when nothing else waits.</para>
+/// <para><b>One turn.</b> The host context is asked to run one turn at a time: a turn runs one task, performs a microtask checkpoint and
+/// commits once. Between turns the host runs whatever else it has, so a C# continuation interleaves with the loop's tasks.</para>
+/// <para><b>Commits.</b> Every task commits exactly once, after its steps and its microtask checkpoint. A checkpoint outside a task (a
+/// promise settled from C# on the host thread) commits once, and only when it had work. Rendering updates commit once before style and
+/// layout when animation frame callbacks changed the tree, and once at the end of the task.</para>
+/// <para><b>Threading.</b> <see cref="QueueTask(TaskSource, Action)"/> is safe from any thread. Everything else runs on the loop thread.</para>
+/// </remarks>
+public sealed class HtmlEventLoop : IEventLoop
+{
+    private const int SourceCount = (int)TaskSource.Rendering + 1;
+
+    private readonly SynchronizationContext _host;
+    private readonly LoopContext _context;
+    private readonly MicrotaskQueue _microtasks;
+    private readonly object _gate = new();
+    private readonly Queue<(long Sequence, Action Steps, int Nesting)>[] _queues = new Queue<(long, Action, int)>[SourceCount];
+    private readonly List<ICommitParticipant> _participants = [];
+    private readonly List<IRenderingStep> _steps = [];
+    private readonly List<RejectionRecord> _aboutToNotify = [];
+    private readonly ConditionalWeakTable<JsObject, RejectionRecord> _outstanding = new();
+    private long _sequence;
+    private bool _pumpPosted;
+    private bool _checkpointPosted;
+    private bool _commitDue;
+    private bool _reporting;
+    private int _commits;
+
+    /// <summary>Creates a loop that runs on <paramref name="host"/>.</summary>
+    /// <param name="host">The host's context: where the loop's turns are posted. Its thread is the loop thread.</param>
+    /// <param name="console">Where reported errors are written; null discards them.</param>
+    public HtmlEventLoop(SynchronizationContext host, IConsoleSink? console = null)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        _host = host;
+        Console = console ?? DiscardConsole.Instance;
+        _context = new LoopContext(this);
+        _microtasks = new MicrotaskQueue(this);
+        for (int i = 0; i < _queues.Length; i++)
+        {
+            _queues[i] = new Queue<(long, Action, int)>();
+        }
+    }
+
+    /// <summary>Where reported errors and unhandled rejections are written.</summary>
+    public IConsoleSink Console { get; set; }
+
+    /// <summary>
+    /// The global object's event target: <c>error</c>, <c>unhandledrejection</c> and <c>rejectionhandled</c> events are fired at it. Null
+    /// until a window exists; reports then go straight to the console.
+    /// </summary>
+    public HostEventTarget? GlobalTarget { get; set; }
+
+    /// <summary>
+    /// Called when a task, microtask or callback ends with an exception that nothing else handles, after the <c>error</c> event and
+    /// console. For tests and hosts that want to fail fast; null by default.
+    /// </summary>
+    public Action<ErrorReport>? ExceptionObserver { get; set; }
+
+    /// <summary>
+    /// The context that C# <c>await</c> continuations should resume on: posting to it queues a task of source
+    /// <see cref="TaskSource.Miscellaneous"/>, so the continuation runs with a microtask checkpoint and a commit after it. It is current
+    /// while a task runs, so an <c>await</c> inside a task captures it.
+    /// </summary>
+    public SynchronizationContext Context => _context;
+
+    /// <summary>The host context the loop's turns are posted to.</summary>
+    public SynchronizationContext HostContext => _host;
+
+    /// <inheritdoc />
+    public IMicrotasks Microtasks => _microtasks;
+
+    /// <inheritdoc />
+    public bool IsRunningTask { get; private set; }
+
+    /// <summary>The timer nesting level of the task that is running (zero when it is not a timer task or nothing runs).</summary>
+    public int CurrentTimerNestingLevel { get; private set; }
+
+    /// <summary>The number of times the commit participants have been called: once per task, once per checkpoint that had work.</summary>
+    public int CommitCount => _commits;
+
+    /// <summary>The number of tasks that have started running; a task and the checkpoint after it share one value.</summary>
+    public long TasksRun { get; private set; }
+
+    /// <summary>The number of tasks waiting in all queues.</summary>
+    public int PendingTasks
+    {
+        get
+        {
+            lock (_gate)
+            {
+                int n = 0;
+                foreach (Queue<(long, Action, int)> q in _queues)
+                {
+                    n += q.Count;
+                }
+                return n;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Gives the loop the script engine whose jobs share the microtask queue: the engine hands its promise jobs to the loop (the engine's
+    /// host-owned job queue), and the loop clears the engine's kept objects when each checkpoint ends. Called once, when the document gets
+    /// script.
+    /// </summary>
+    /// <param name="engine">The engine.</param>
+    public void AttachEngine(ScriptEngine engine)
+    {
+        ArgumentNullException.ThrowIfNull(engine);
+        _microtasks.Attach(engine);
+    }
+
+    /// <summary>HostEnqueuePromiseJob: appends an engine job to the microtask queue, behind everything queued before it.</summary>
+    /// <param name="job">The job; run exactly once, on the loop thread.</param>
+    internal void EnqueueJob(HostJob job)
+    {
+        _microtasks.EnqueueJob(job);
+    }
+
+    /// <inheritdoc />
+    public void QueueTask(TaskSource source, Action steps) => QueueTask(source, steps, 0);
+
+    /// <summary>
+    /// Queues a task that carries a timer nesting level (HTML §8.6 timer initialization steps): while the task runs,
+    /// <see cref="CurrentTimerNestingLevel"/> is that level, so a timer set from it nests one deeper.
+    /// </summary>
+    /// <param name="source">The task source.</param>
+    /// <param name="steps">The steps.</param>
+    /// <param name="timerNestingLevel">The task's timer nesting level; zero for tasks that are not timer tasks.</param>
+    public void QueueTask(TaskSource source, Action steps, int timerNestingLevel)
+    {
+        ArgumentNullException.ThrowIfNull(steps);
+        if ((uint)source >= SourceCount)
+        {
+            throw new ArgumentOutOfRangeException(nameof(source));
+        }
+        lock (_gate)
+        {
+            _queues[(int)source].Enqueue((_sequence++, steps, timerNestingLevel));
+        }
+        PostTurn();
+    }
+
+    /// <inheritdoc />
+    public void QueueMicrotask(Action steps) => _microtasks.Enqueue(steps);
+
+    /// <inheritdoc />
+    public void AddCommitParticipant(ICommitParticipant participant)
+    {
+        ArgumentNullException.ThrowIfNull(participant);
+        _participants.Add(participant);
+    }
+
+    /// <inheritdoc />
+    public void AddRenderingStep(IRenderingStep renderingStep)
+    {
+        ArgumentNullException.ThrowIfNull(renderingStep);
+        // Stable insertion by kind keeps registration order within a kind.
+        int i = _steps.Count;
+        while (i > 0 && _steps[i - 1].Kind > renderingStep.Kind)
+        {
+            i--;
+        }
+        _steps.Insert(i, renderingStep);
+    }
+
+    /// <inheritdoc />
+    public void RenderingOpportunity(double timestamp) => QueueTask(TaskSource.Rendering, () => UpdateTheRendering(timestamp));
+
+    /// <inheritdoc />
+    public async Task RunUntilIdleAsync(CancellationToken cancellationToken = default)
+    {
+        while (!cancellationToken.IsCancellationRequested && (PendingTasks > 0 || _commitDue))
+        {
+            var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            _host.Post(static s => ((TaskCompletionSource)s!).TrySetResult(), done);
+            await done.Task.ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Runs the next task, if any, on the calling thread, with its checkpoint and commit. For hosts that drive turns themselves.</summary>
+    /// <returns>False when no task was waiting.</returns>
+    public bool RunNextTask()
+    {
+        if (TakeNext() is not { } next)
+        {
+            return false;
+        }
+        RunTask(next.Steps, next.Nesting);
+        return true;
+    }
+
+    /// <inheritdoc />
+    public void ReportException(ErrorReport report)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        // HTML §8.1.4.6 step 3: an error while reporting an error is not fired again ("in error reporting mode").
+        bool handled = false;
+        if (!_reporting && GlobalTarget is { } target)
+        {
+            _reporting = true;
+            try
+            {
+                handled = !target.DispatchEvent(new ErrorEvent(report));
+            }
+            catch (Exception)
+            {
+                // A throwing listener is reported by the dispatcher's own hook; the original report still reaches the console below.
+            }
+            finally
+            {
+                _reporting = false;
+            }
+        }
+        if (!handled)
+        {
+            string text = "Uncaught " + report.Message;
+            Console.Write(new ConsoleMessage(ConsoleLevel.Error, text, [report.Message], report.Source, report.Line, report.Column, report.Stack ?? report.Exception?.StackTrace));
+        }
+        ExceptionObserver?.Invoke(report);
+    }
+
+    // ---- turns, tasks, checkpoints ----
+
+    private void PostTurn()
+    {
+        lock (_gate)
+        {
+            if (_pumpPosted)
+            {
+                return;
+            }
+            _pumpPosted = true;
+        }
+        _host.Post(static s => ((HtmlEventLoop)s!).Turn(), this);
+    }
+
+    private void Turn()
+    {
+        lock (_gate)
+        {
+            _pumpPosted = false;
+        }
+        if (TakeNext() is { } next)
+        {
+            RunTask(next.Steps, next.Nesting);
+        }
+        bool more;
+        lock (_gate)
+        {
+            more = false;
+            foreach (Queue<(long, Action, int)> q in _queues)
+            {
+                more |= q.Count > 0;
+            }
+        }
+        if (more)
+        {
+            PostTurn();
+        }
+    }
+
+    // The documented order: user interaction, then the earliest queued task of the other sources, then idle.
+    private (Action Steps, int Nesting)? TakeNext()
+    {
+        lock (_gate)
+        {
+            Queue<(long, Action, int)> ui = _queues[(int)TaskSource.UserInteraction];
+            if (ui.Count > 0)
+            {
+                (long _, Action uiSteps, int uiNesting) = ui.Dequeue();
+                return (uiSteps, uiNesting);
+            }
+            int best = -1;
+            long bestSeq = long.MaxValue;
+            for (int i = 0; i < _queues.Length; i++)
+            {
+                if (i == (int)TaskSource.Idle || _queues[i].Count == 0)
+                {
+                    continue;
+                }
+                long seq = _queues[i].Peek().Item1;
+                if (seq < bestSeq)
+                {
+                    bestSeq = seq;
+                    best = i;
+                }
+            }
+            if (best < 0 && _queues[(int)TaskSource.Idle].Count > 0)
+            {
+                best = (int)TaskSource.Idle;
+            }
+            if (best < 0)
+            {
+                return null;
+            }
+            (long _, Action steps, int nesting) = _queues[best].Dequeue();
+            return (steps, nesting);
+        }
+    }
+
+    private void RunTask(Action steps, int nesting)
+    {
+        CurrentTimerNestingLevel = nesting;
+        TasksRun++;
+        SynchronizationContext? previous = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(_context);
+        IsRunningTask = true;
+        try
+        {
+            try
+            {
+                steps();
+            }
+            catch (Exception e)
+            {
+                ReportException(ErrorReport.FromException(e));
+            }
+            _microtasks.PerformCheckpoint();
+            Commit();
+        }
+        finally
+        {
+            IsRunningTask = false;
+            CurrentTimerNestingLevel = 0;
+            SynchronizationContext.SetSynchronizationContext(previous);
+        }
+    }
+
+    /// <summary>Records that something happened that a commit should cover.</summary>
+    internal void NoteWork() => _commitDue = true;
+
+    /// <summary>Schedules a standalone microtask checkpoint when work was queued outside a task (HTML "queue a microtask" with an empty stack).</summary>
+    internal void RequestCheckpoint()
+    {
+        if (IsRunningTask || _microtasks.IsPerformingCheckpoint)
+        {
+            return;
+        }
+        lock (_gate)
+        {
+            if (_checkpointPosted)
+            {
+                return;
+            }
+            _checkpointPosted = true;
+        }
+        _host.Post(static s => ((HtmlEventLoop)s!).StandaloneCheckpoint(), this);
+    }
+
+    private void StandaloneCheckpoint()
+    {
+        lock (_gate)
+        {
+            _checkpointPosted = false;
+        }
+        if (IsRunningTask)
+        {
+            return;
+        }
+        bool had = _commitDue;
+        _microtasks.PerformCheckpoint();
+        if (had || _commitDue)
+        {
+            Commit();
+        }
+    }
+
+    private void Commit()
+    {
+        _commitDue = false;
+        _commits++;
+        foreach (ICommitParticipant p in _participants)
+        {
+            try
+            {
+                p.Commit();
+            }
+            catch (Exception e)
+            {
+                ReportException(ErrorReport.FromException(e));
+            }
+        }
+    }
+
+    private void UpdateTheRendering(double timestamp)
+    {
+        bool committedBeforeLayout = false;
+        foreach (IRenderingStep step in _steps.ToArray())
+        {
+            if (step.Kind >= RenderingStepKind.StyleAndLayout && !committedBeforeLayout)
+            {
+                committedBeforeLayout = true;
+                if (_commitDue)
+                {
+                    Commit();
+                }
+            }
+            try
+            {
+                step.Run(timestamp);
+            }
+            catch (Exception e)
+            {
+                ReportException(ErrorReport.FromException(e));
+            }
+            _commitDue = true;
+        }
+    }
+
+    // ---- unhandled rejections (HTML §8.1.7.3) ----
+
+    private sealed class RejectionRecord(JsObject promise, JsValue reason, Func<string> describe)
+    {
+        public JsObject Promise { get; } = promise;
+
+        public JsValue Reason { get; } = reason;
+
+        public Func<string> Describe { get; } = describe;
+    }
+
+    /// <summary>
+    /// The engine's promise rejection tracker (HostPromiseRejectionTracker). A rejection nobody handles by the end of the microtask
+    /// checkpoint becomes an <c>unhandledrejection</c> event; a handler added after that fires <c>rejectionhandled</c>.
+    /// </summary>
+    /// <param name="promise">The promise.</param>
+    /// <param name="handled">False when it was rejected with no handler, true when a handler was added later.</param>
+    /// <param name="reason">The rejection reason; only read when <paramref name="handled"/> is false.</param>
+    /// <param name="describe">Text for the console, evaluated only when the rejection is reported.</param>
+    public void TrackRejection(JsObject promise, bool handled, JsValue reason, Func<string> describe)
+    {
+        ArgumentNullException.ThrowIfNull(promise);
+        ArgumentNullException.ThrowIfNull(describe);
+        if (!handled)
+        {
+            _aboutToNotify.Add(new RejectionRecord(promise, reason, describe));
+            return;
+        }
+        for (int i = 0; i < _aboutToNotify.Count; i++)
+        {
+            if (ReferenceEquals(_aboutToNotify[i].Promise, promise))
+            {
+                _aboutToNotify.RemoveAt(i);
+                return;
+            }
+        }
+        if (_outstanding.TryGetValue(promise, out RejectionRecord? record))
+        {
+            _outstanding.Remove(promise);
+            QueueTask(TaskSource.DomManipulation, () => GlobalTarget?.DispatchEvent(new PromiseRejectionEvent("rejectionhandled", record.Promise, record.Reason)));
+        }
+    }
+
+    internal void AfterMicrotaskCheckpoint()
+    {
+        if (_aboutToNotify.Count == 0)
+        {
+            return;
+        }
+        RejectionRecord[] list = _aboutToNotify.ToArray();
+        _aboutToNotify.Clear();
+        QueueTask(TaskSource.DomManipulation, () =>
+        {
+            foreach (RejectionRecord r in list)
+            {
+                bool notHandled = GlobalTarget?.DispatchEvent(new PromiseRejectionEvent("unhandledrejection", r.Promise, r.Reason)) ?? true;
+                _outstanding.AddOrUpdate(r.Promise, r);
+                if (notHandled)
+                {
+                    string text = "Uncaught (in promise) " + r.Describe();
+                    Console.Write(new ConsoleMessage(ConsoleLevel.Error, text, [text]));
+                }
+            }
+        });
+    }
+
+    private sealed class LoopContext(HtmlEventLoop loop) : SynchronizationContext
+    {
+        public override void Post(SendOrPostCallback d, object? state)
+        {
+            ArgumentNullException.ThrowIfNull(d);
+            loop.QueueTask(TaskSource.Miscellaneous, () => d(state));
+        }
+
+        public override void Send(SendOrPostCallback d, object? state)
+        {
+            ArgumentNullException.ThrowIfNull(d);
+            d(state);
+        }
+
+        public override SynchronizationContext CreateCopy() => this;
+    }
+}
