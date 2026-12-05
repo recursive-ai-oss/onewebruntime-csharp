@@ -30,6 +30,12 @@ public sealed class WebHost
     public IPermissionPrompt Permissions { get; init; } = DenyPermissions.Instance;
 
     /// <summary>
+    /// Makes the layout provider of each document, which answers the layout queries (<c>getBoundingClientRect</c>, <c>offsetWidth</c>, <c>elementFromPoint</c>, scrolling) and
+    /// feeds the resize and intersection observers. Default none: documents answer as documents that are not rendered (everything zero).
+    /// </summary>
+    public ILayoutProviderFactory? Layout { get; init; }
+
+    /// <summary>
     /// The context the HTML event loop runs on: tasks, microtask checkpoints and rendering steps are posted to it, so C# continuations and
     /// script interleave on one thread. Default: the current context when the host is used, or null for a loop the caller pumps itself.
     /// </summary>
