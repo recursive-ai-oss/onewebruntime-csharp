@@ -131,6 +131,8 @@ public sealed class ImageTests
             "document.getElementById('g').decode().then(() => console.log('ok'), e => console.log('g', e.name));" +
             "document.getElementById('x').decode().then(() => console.log('wrong'), e => console.log('x', e.name));</script>";
         using HeadlessPage page = Open(Files(), html);
+        // The wall-clock grace of the idle wait can end before the first decode when other tests keep the pool busy, so wait for the outcome.
+        page.RunUntil(() => page.Console.Count >= 2);
         Assert.Equal("ok,x EncodingError", Log(page));
     }
 
@@ -153,5 +155,14 @@ public sealed class ImageTests
         MapResolver files = Files().Add("/index.html", "<img src=a.png onload=\"console.log('load')\"><script>console.log(document.images[0].complete)</script>");
         using HeadlessPage page = HeadlessPage.Load(new Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = files, LoadImages = false });
         Assert.Equal("false", Log(page));
+    }
+
+    [Fact]
+    public void An_unsized_image_takes_its_natural_size_in_layout()
+    {
+        const string html = "<img id=i src=a.png onload=\"var i = this; setTimeout(() => console.log(i.offsetWidth, i.offsetHeight), 0)\">";
+        using HeadlessPage page = Open(Files(), html);
+        page.RunUntil(() => page.Console.Count >= 1);
+        Assert.Equal("4 2", Log(page));
     }
 }

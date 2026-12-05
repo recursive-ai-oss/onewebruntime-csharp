@@ -34,4 +34,5 @@ page wires it (`HeadlessOptions.LoadImages`, default true).
 - OneRender sizes and paints an `img` from its `src` attribute only, so layout does not follow a `srcset` or `<picture>` choice (script sees
   the right `currentSrc` and natural size).
 - A store answers a missed lookup forever, so a host whose store cannot read the bytes at layout time shows the image only after the next rebuild.
-- `blob:` URLs and `image-set()` are not handled yet.
+- `blob:` URLs, `image-set()`, `referrerpolicy`, `fetchpriority` and `HTMLImageElement.x/y` are not handled yet.
+- Waiting on OneRender: per-element image address (so layout follows `srcset`/`<picture>`) and a late-arrival invalidate (an image decoded after layout asked the store).

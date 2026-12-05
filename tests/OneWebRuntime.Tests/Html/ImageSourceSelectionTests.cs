@@ -14,7 +14,7 @@ public sealed class ImageSourceSelectionTests
     public void Candidates_are_split_on_commas_and_whitespace_and_trailing_commas_are_dropped_from_urls()
     {
         Assert.Equal(["a.png", "b.png", "c,d.png"], Urls("a.png, b.png 2x ,,c,d.png 3x"));
-        Assert.Equal(["a.png", "b.png"], Urls("a.png,b.png,"));
+        Assert.Equal(["a.png,b.png"], Urls("a.png,b.png,")); // no whitespace: one URL, trailing commas stripped
         Assert.Empty(Urls(" , ,"));
     }
 

@@ -601,24 +601,14 @@ internal static class ImageSourceSelection
     {
         chosen = default;
         density = 1;
-        bool anyWidth = false;
-        foreach (ImageCandidate c in candidates)
-        {
-            anyWidth |= c.Width > 0;
-        }
-
         bool found = false, haveAtOrAbove = false;
         double best = 0;
         foreach (ImageCandidate c in candidates)
         {
             double d;
-            if (anyWidth)
+            if (c.Width > 0)
             {
-                if (c.Width <= 0)
-                {
-                    continue; // mixed descriptors: the width candidates decide
-                }
-
+                // "Update the source set": a width descriptor becomes a density against the slot size; an x candidate keeps its own.
                 d = sourceSize > 0 ? c.Width / sourceSize : double.PositiveInfinity;
             }
             else

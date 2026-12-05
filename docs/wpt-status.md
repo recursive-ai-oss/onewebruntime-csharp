@@ -325,3 +325,15 @@ whenever nothing is queued waits for it first: `HeadlessPage` waits in real time
 the thread pool is idle. Without the wait, timers overtook settlements and results depended on machine load.
 
 Two fixes found by the runs: an omitted IndexedDB `key` argument is absent (not the key `undefined`), and the WPT fetch script now also fetches `dom/constants.js` and `dom/common.js`.
+
+## `<img>`: html/semantics/embedded-content/the-img-element
+
+Revision `ffc4686d`, headless runner, local run (82 files in the directory, 117 with sub-directories). Final run: **48 files fully passing, 724 / 1183 subtests**
+(floor in `tests/wpt/floors.json`). Before this work images never loaded, so every test waiting for `load`/`error` timed out; the run was not repeated on the old code.
+
+Why the rest fails:
+
+- Layout does not follow `srcset`/`<picture>` (`current-pixel-density`, `sizes/*`, 20 + 95 subtests): OneRender sizes an `img` from its `src` attribute only.
+- SVG images have no natural size from the decoder (`naturalWidth-naturalHeight-width-height`, `image-decode-svg`, about 200 subtests).
+- `sizes="auto"` needs the laid-out width of a lazy image; `display: none` and lazy-loading `load`-never-fires tests need the lazy gate to consult layout visibility.
+- `<canvas>` `drawImage` (canvas not built yet), `adoption.html` (second document with its own loader), `list-of-available-images-matching.https.html` (needs the server).

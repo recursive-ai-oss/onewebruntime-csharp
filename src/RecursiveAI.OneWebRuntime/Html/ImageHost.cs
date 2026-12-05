@@ -126,6 +126,17 @@ internal sealed class ImageHost : MutationHooks
         {
             Schedule(removed, restart: false);
         }
+        else if (removed.LocalName == "source" && removed.Namespace == ElementNamespace.Html && IsPicture(oldParent))
+        {
+            // A source removed from a picture: the images of that picture select again.
+            for (MutableNode n = oldParent.FirstChild; !n.IsNull; n = n.NextSibling)
+            {
+                if (IsImg(n) && _entries.TryGetValue(n.Key, out Entry? e) && e.Started)
+                {
+                    Schedule(n, restart: false);
+                }
+            }
+        }
     }
 
     public override void CloningSteps(MutableNode copy, MutableNode source, bool subtree)
@@ -150,8 +161,15 @@ internal sealed class ImageHost : MutationHooks
                 case "src":
                 case "srcset":
                 case "sizes":
-                case "crossorigin":
                     Schedule(element, restart: true);
+                    break;
+                case "crossorigin":
+                    // HTML §2.5.4 CORS settings attributes: only a change of state (none, anonymous, use credentials) is a relevant mutation.
+                    if (CorsState(oldValue) != CorsState(value))
+                    {
+                        Schedule(element, restart: true);
+                    }
+
                     break;
                 case "loading" when !string.Equals(value, "lazy", StringComparison.OrdinalIgnoreCase):
                     // HTML §4.8.4.3: a lazy image whose loading attribute changes to eager starts at once.
@@ -191,6 +209,9 @@ internal sealed class ImageHost : MutationHooks
             }
         }
     }
+
+    private static int CorsState(string? value) =>
+        value is null ? 0 : string.Equals(value, "use-credentials", StringComparison.OrdinalIgnoreCase) ? 2 : 1;
 
     private static bool IsImg(MutableNode n) => n.Namespace == ElementNamespace.Html && n.LocalName == "img";
 
@@ -338,7 +359,8 @@ internal sealed class ImageHost : MutationHooks
         _ = _host.Layout;
         Uri? baseUrl = TryBase();
         string? selected = SelectSource(img, out double density);
-        bool mentioned = img.HasAttribute("src") || img.HasAttribute("srcset") || InPicture(img);
+        // WPT null-image-source expects no error for an empty srcset or a bare picture child, only for a src attribute or a non-empty srcset.
+        bool mentioned = img.HasAttribute("src") || !string.IsNullOrWhiteSpace(img.GetAttribute("srcset"));
         Uri? resolved = null;
         if (selected is not null && baseUrl is not null)
         {
@@ -431,7 +453,10 @@ internal sealed class ImageHost : MutationHooks
     {
         try
         {
-            return new Uri(baseUrl, text.Trim());
+            // URL Standard basic URL parser, so a leading C0 control or a no-break space behaves as in a browser (System.Uri trims and escapes differently).
+            Url.UrlRecord? baseRecord = Url.UrlParser.Parse(baseUrl.AbsoluteUri, null);
+            Url.UrlRecord? record = baseRecord is null ? null : Url.UrlParser.Parse(text, baseRecord);
+            return record is null ? null : new Uri(record.Serialize(), UriKind.Absolute);
         }
         catch (UriFormatException)
         {
@@ -525,6 +550,11 @@ internal sealed class ImageHost : MutationHooks
     private static bool IsSupportedType(string type)
     {
         string essence = type.Split(';')[0].Trim().ToLowerInvariant();
+        if (essence.Length == 0)
+        {
+            return true; // an empty type filters nothing
+        }
+
         return essence is "image/jpeg" or "image/jpg" or "image/pjpeg" or "image/png" or "image/apng" or "image/gif" or "image/webp"
             or "image/svg+xml" or "image/bmp" or "image/x-icon" or "image/vnd.microsoft.icon";
     }
