@@ -37,11 +37,14 @@ public static class Tour
         // A text field: typing, then the constraint (minlength and required) as the field reports it.
         app.Click(El("#name"));
         app.Type("Al");
+        // Wait for the state the step reports (the field's value and its validity), not for a time: typing is delivered turn by turn and a loaded machine takes longer.
+        app.WaitFor("document.querySelector('#name').value === 'Al' && document.querySelector('#name').validity.valid === false");
         Note("typed a short name");
         app.Press(Key.Tab);
         Note("Tab leaves the name");
         app.Click(El("#name"));
         app.Type("a");
+        app.WaitFor("document.querySelector('#name').value === 'Ala' && document.querySelector('#name').validity.valid === true");
         Note("typed a valid name");
         app.Click(El("#email"));
         app.Type("not-an-address");

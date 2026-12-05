@@ -82,6 +82,8 @@ public static class Tour
         Note("search open");
         app.Type("item7");
         app.Press(Key.Enter);
+        // The find scrolls the match into view: wait for that state, not for a time.
+        app.Pump(() => ScrollTop(app) > 0, 10_000);
         app.WaitIdle();
         Note("search found");
         app.Press(Key.Escape);
@@ -89,7 +91,9 @@ public static class Tour
         Note("search closed");
 
         // Far down by the wheel.
+        double before = ScrollTop(app);
         app.Wheel(At.WheelX, At.WheelY, 40);
+        app.Pump(() => ScrollTop(app) > before, 10_000);
         app.WaitIdle();
         Note("scrolled");
 
@@ -98,4 +102,7 @@ public static class Tour
         Note("caret placed");
         return seen;
     }
+
+    private static double ScrollTop(EditorAppHost app) =>
+        double.Parse(app.Web.Script.Engine.ToDisplayString(app.Web.Script.Engine.Evaluate("window.__facts().main.scrollTop")), System.Globalization.CultureInfo.InvariantCulture);
 }
