@@ -274,8 +274,21 @@ public sealed class InputEventTests
         Assert.Equal((30, 35), (seen.X, seen.Y));
         Assert.True(seen.ShiftKey && seen.CtrlKey && !seen.AltKey && !seen.MetaKey);
         Assert.True(seen.GetModifierState("Shift") && seen.GetModifierState("Control") && !seen.GetModifierState("Alt") && !seen.GetModifierState("Nonsense"));
-        // Once dispatch is over the offset is the page position (CSSOM View).
-        Assert.Equal((30, 35), (seen.OffsetX, seen.OffsetY));
+        // Read after dispatch, the offset is still relative to the target, as the first read found it.
+        Assert.Equal((20, 25), (seen.OffsetX, seen.OffsetY));
+    }
+
+    [Fact]
+    public void An_event_kept_and_read_after_dispatch_reports_the_offset_from_its_target()
+    {
+        // A chart library handles mouse events on the next animation frame and reads offsetX then: the position must still be relative to the canvas.
+        var env = new InputEnv(Page);
+        MouseEvent? kept = null;
+        env.Id("a").On("mousedown", e => kept = (MouseEvent)e);
+        env.Do(i => i.ClickAt(30, 35));
+        Assert.NotNull(kept);
+        Assert.Equal((20, 25), (kept.OffsetX, kept.OffsetY));
+        Assert.Equal((30, 35), (kept.PageX, kept.PageY));
     }
 
     [Fact]
@@ -612,9 +625,9 @@ public sealed class InputEventTests
         Assert.Equal(
             [
                 "compositionstart data= value=",
-                "beforeinput insertCompositionText data=ni composing=True value=", "compositionupdate data=ni value=", "input insertCompositionText data=ni composing=True value=",
-                "beforeinput insertCompositionText data=你 composing=True value=", "compositionupdate data=你 value=", "input insertCompositionText data=你 composing=True value=",
-                "beforeinput insertCompositionText data=你 composing=True value=", "compositionupdate data=你 value=", "input insertCompositionText data=你 composing=True value=你",
+                "compositionupdate data=ni value=", "beforeinput insertCompositionText data=ni composing=True value=", "input insertCompositionText data=ni composing=True value=",
+                "compositionupdate data=你 value=", "beforeinput insertCompositionText data=你 composing=True value=", "input insertCompositionText data=你 composing=True value=",
+                "compositionupdate data=你 value=", "beforeinput insertCompositionText data=你 composing=True value=", "input insertCompositionText data=你 composing=True value=你",
                 "compositionend data=你 value=你",
             ],
             log);

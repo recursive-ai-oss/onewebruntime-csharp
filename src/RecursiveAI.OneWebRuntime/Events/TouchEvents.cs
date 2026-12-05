@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using RecursiveAI.OneWebRuntime.Dom;
+using RecursiveAI.OneWebRuntime.Host;
 using H = RecursiveAI.OneHtml.Events;
 
 namespace RecursiveAI.OneWebRuntime.Events;
@@ -25,7 +26,7 @@ public partial class Touch
     private TouchType _touchType;
 
     /// <summary>The dispatcher's view of the touch: its identifier, client position and the target it retargets per listener.</summary>
-    internal H.TouchPoint Point { get; } = new();
+    internal H.TouchPoint Point { get; private set; } = new();
 
     private partial void Construct(TouchInit touchInitDict)
     {
@@ -49,24 +50,34 @@ public partial class Touch
         _touchType = touchInitDict.TouchType;
     }
 
-    /// <summary>A touch the platform makes for a trusted touch event: a contact of a touch pointer as it was when the pointer event fired.</summary>
-    internal static Touch Make(DomHost host, int identifier, EventTarget target, double clientX, double clientY, double screenX, double screenY,
-        double pageX, double pageY, double width, double height, double force)
+    /// <summary>
+    /// A touch for a point of a trusted touch event the renderer fired. The point stays the dispatcher's own object, so it keeps retargeting the touch
+    /// for each listener; null when the point's target is not in the document. The renderer's touch points carry the identifier and the client
+    /// position; page and screen positions follow from the viewport's scroll and the window's place on the screen.
+    /// </summary>
+    internal static Touch? FromPoint(DomHost host, H.TouchPoint point, TouchContact contact)
     {
-        var t = new Touch { _host = host, _target = target };
-        t.Point.Identifier = identifier;
-        t.Point.Target = Event.RefOf(target);
-        t.Point.ClientX = clientX;
-        t.Point.ClientY = clientY;
-        t._screenX = screenX;
-        t._screenY = screenY;
-        t._pageX = pageX;
-        t._pageY = pageY;
-        // Touch Events: the radius is half the contact's width and height.
-        t._radiusX = (float)(width / 2);
-        t._radiusY = (float)(height / 2);
-        t._force = (float)force;
-        return t;
+        if (Event.Resolve(point.Target, host) is not { } target)
+        {
+            return null;
+        }
+
+        ILayoutProvider? layout = host.Services.Provider;
+        IInputLayout? input = host.InputLayout;
+        return new Touch
+        {
+            _host = host,
+            _target = target,
+            Point = point,
+            _pageX = point.ClientX + (layout?.ViewportScrollX ?? 0),
+            _pageY = point.ClientY + (layout?.ViewportScrollY ?? 0),
+            _screenX = point.ClientX + (input?.ScreenOffsetX ?? 0),
+            _screenY = point.ClientY + (input?.ScreenOffsetY ?? 0),
+            // Touch Events: the radius is half the contact's width and height.
+            _radiusX = (float)contact.RadiusX,
+            _radiusY = (float)contact.RadiusY,
+            _force = (float)contact.Force,
+        };
     }
 
     /// <summary>Remembers the event this touch was made for, so <see cref="Target"/> follows the dispatcher's per-listener retargeting while it runs.</summary>
@@ -134,6 +145,9 @@ public partial class Touch
     public virtual partial TouchType TouchType => _touchType;
 }
 
+/// <summary>The size and pressure of a touch contact as its pointer event reported them: half the width and height in CSS pixels, and the pressure.</summary>
+internal readonly record struct TouchContact(double RadiusX, double RadiusY, double Force);
+
 /// <summary>The behaviour of <c>TouchList</c> (Touch Events §6): a fixed list of touches.</summary>
 public partial class TouchList
 {
@@ -160,6 +174,40 @@ public partial class TouchEvent
     internal H.TouchEvent Touch => (H.TouchEvent)Payload;
 
     internal static TouchEvent NewTouch() => new();
+
+    /// <summary>
+    /// Gives a touch event the renderer fired its three lists, made from the points it carries. Called before any listener runs, while the
+    /// points still name the targets the touches started on (DOM §2.9 retargets them per listener after that).
+    /// </summary>
+    internal void AdoptPoints(DomHost host, Dictionary<int, TouchContact> contacts)
+    {
+        H.TouchEvent payload = Touch;
+        _touches = TouchList.Of(Convert(host, payload.Touches, contacts));
+        _targetTouches = TouchList.Of(Convert(host, payload.TargetTouches, contacts));
+        _changedTouches = TouchList.Of(Convert(host, payload.ChangedTouches, contacts));
+        foreach (Touch[] list in new[] { _touches.Items, _targetTouches.Items, _changedTouches.Items })
+        {
+            foreach (Touch t in list)
+            {
+                t.Own(payload, host);
+            }
+        }
+    }
+
+    private static Touch[] Convert(DomHost host, H.TouchPoint[] points, Dictionary<int, TouchContact> contacts)
+    {
+        var list = new List<Touch>(points.Length);
+        foreach (H.TouchPoint p in points)
+        {
+            contacts.TryGetValue(p.Identifier, out TouchContact contact);
+            if (Events.Touch.FromPoint(host, p, contact) is { } t)
+            {
+                list.Add(t);
+            }
+        }
+
+        return list.ToArray();
+    }
 
     internal static TouchEvent NewTouch(H.TouchEvent uninitialized)
     {

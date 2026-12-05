@@ -29,7 +29,10 @@ internal sealed class ScriptCloneHost(ScriptingContext context) : IForeignCloneH
     private WebRealm Realm => context.Realm;
 
     /// <inheritdoc />
-    public bool IsTransferable(object value) => value is JsValue { IsObject: true };
+    public bool IsTransferable(object value) =>
+        // HTML §2.7.1 "structured serialize with transfer" step 2.1: an object that is neither an ArrayBuffer nor a [Transferable] platform object
+        // is a DataCloneError.
+        value is JsValue { IsObject: true } v && (JsRealm.IsArrayBuffer(v.AsObject!) || (v.AsObject is JsHostObject { Target: MessagePort }));
 
     /// <inheritdoc />
     public SerializedValue? Serialize(object value, StructuredSerializer serializer)

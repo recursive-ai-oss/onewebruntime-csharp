@@ -24,65 +24,49 @@ public partial class WorkerNavigator : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>appCodeName</c> (read-only).</summary>
     public virtual partial string AppCodeName { get; }
-    public virtual partial string AppCodeName => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerNavigator.AppCodeName");
 
     /// <summary>The IDL attribute <c>appName</c> (read-only).</summary>
     public virtual partial string AppName { get; }
-    public virtual partial string AppName => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerNavigator.AppName");
 
     /// <summary>The IDL attribute <c>appVersion</c> (read-only).</summary>
     public virtual partial string AppVersion { get; }
-    public virtual partial string AppVersion => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerNavigator.AppVersion");
 
     /// <summary>The IDL attribute <c>platform</c> (read-only).</summary>
     public virtual partial string Platform { get; }
-    public virtual partial string Platform => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerNavigator.Platform");
 
     /// <summary>The IDL attribute <c>product</c> (read-only).</summary>
     public virtual partial string Product { get; }
-    public virtual partial string Product => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerNavigator.Product");
 
     /// <summary>The IDL attribute <c>productSub</c> (read-only).</summary>
     public virtual partial string ProductSub { get; }
-    public virtual partial string ProductSub => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerNavigator.ProductSub");
 
     /// <summary>The IDL attribute <c>userAgent</c> (read-only).</summary>
     public virtual partial string UserAgent { get; }
-    public virtual partial string UserAgent => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerNavigator.UserAgent");
 
     /// <summary>The IDL attribute <c>vendor</c> (read-only).</summary>
     public virtual partial string Vendor { get; }
-    public virtual partial string Vendor => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerNavigator.Vendor");
 
     /// <summary>The IDL attribute <c>vendorSub</c> (read-only).</summary>
     public virtual partial string VendorSub { get; }
-    public virtual partial string VendorSub => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerNavigator.VendorSub");
 
     /// <summary>The IDL attribute <c>oscpu</c> (read-only).</summary>
     public virtual partial string Oscpu { get; }
-    public virtual partial string Oscpu => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerNavigator.Oscpu");
 
     /// <summary>The IDL attribute <c>language</c> (read-only).</summary>
     public virtual partial string Language { get; }
-    public virtual partial string Language => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerNavigator.Language");
 
     /// <summary>The IDL attribute <c>languages</c> (read-only).</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<string> Languages { get; }
-    public virtual partial System.Collections.Generic.IReadOnlyList<string> Languages => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerNavigator.Languages");
 
     /// <summary>The IDL attribute <c>onLine</c> (read-only).</summary>
     public virtual partial bool OnLine { get; }
-    public virtual partial bool OnLine => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerNavigator.OnLine");
 
     /// <summary>The IDL attribute <c>hardwareConcurrency</c> (read-only).</summary>
     public virtual partial ulong HardwareConcurrency { get; }
-    public virtual partial ulong HardwareConcurrency => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerNavigator.HardwareConcurrency");
 
     /// <summary>The IDL attribute <c>storage</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Storage.StorageManager Storage { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Storage.StorageManager Storage => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerNavigator.Storage");
 
     /// <summary>The IDL operation <c>taintEnabled</c>.</summary>
     public virtual partial bool TaintEnabled();
-    public virtual partial bool TaintEnabled() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerNavigator.TaintEnabled");
 }

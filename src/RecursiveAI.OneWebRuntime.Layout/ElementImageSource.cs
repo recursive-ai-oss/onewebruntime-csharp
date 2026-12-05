@@ -17,7 +17,7 @@ namespace RecursiveAI.OneWebRuntime.Layout;
 /// OneRender looks images up by address, so the density of the chosen candidate travels in the address (<c>url</c>, a separator, the density) and
 /// is divided out of the natural size here (HTML §4.8.4.3 "density-corrected natural width"). Event-loop thread only.
 /// </remarks>
-internal sealed class ElementImageSource(ImageStore store, OneRenderImageDecoder choices, MutableDocument document) : IImageSource, IResourceResolver
+internal sealed class ElementImageSource(IImageSource inner, ImageStore store, OneRenderImageDecoder choices, MutableDocument document) : IImageSource, IResourceResolver
 {
     private const char Separator = '\u0001';
 
@@ -46,12 +46,14 @@ internal sealed class ElementImageSource(ImageStore store, OneRenderImageDecoder
         }
     }
 
+    public bool TryGetCanvas(OneHtml.Node element, out ImageInfo image) => inner.TryGetCanvas(element, out image);
+
     public bool TryGetImage(string address, out ImageInfo image) => TryGetImage(address, false, out image);
 
     public bool TryGetImage(string address, bool storedOrientation, out ImageInfo image)
     {
         (string url, double density) = Split(address);
-        if (!store.TryGetImage(url, storedOrientation, out image))
+        if (!inner.TryGetImage(url, storedOrientation, out image))
         {
             return false;
         }

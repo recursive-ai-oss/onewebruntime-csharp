@@ -27,8 +27,35 @@ public partial class MessageEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
     /// <summary>The IDL attribute <c>lastEventId</c> (read-only).</summary>
     public virtual partial string LastEventId { get; }
 
+    /// <summary>The IDL attribute <c>source</c> (read-only).</summary>
+    public virtual partial RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? Source { get; }
+
     /// <summary>The IDL attribute <c>ports</c> (read-only).</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<MessagePort> Ports { get; }
+
+    /// <summary>The IDL operation <c>initMessageEvent</c>.</summary>
+    public virtual partial void InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? source, System.Collections.Generic.IReadOnlyList<MessagePort> ports);
+
+    /// <summary>Overload of <c>initMessageEvent</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public void InitMessageEvent(string type) => InitMessageEvent(type, false, false, null, "", "", null, []);
+
+    /// <summary>Overload of <c>initMessageEvent</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public void InitMessageEvent(string type, bool bubbles) => InitMessageEvent(type, bubbles, false, null, "", "", null, []);
+
+    /// <summary>Overload of <c>initMessageEvent</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public void InitMessageEvent(string type, bool bubbles, bool cancelable) => InitMessageEvent(type, bubbles, cancelable, null, "", "", null, []);
+
+    /// <summary>Overload of <c>initMessageEvent</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public void InitMessageEvent(string type, bool bubbles, bool cancelable, object? data) => InitMessageEvent(type, bubbles, cancelable, data, "", "", null, []);
+
+    /// <summary>Overload of <c>initMessageEvent</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public void InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin) => InitMessageEvent(type, bubbles, cancelable, data, origin, "", null, []);
+
+    /// <summary>Overload of <c>initMessageEvent</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public void InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId) => InitMessageEvent(type, bubbles, cancelable, data, origin, lastEventId, null, []);
+
+    /// <summary>Overload of <c>initMessageEvent</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public void InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? source) => InitMessageEvent(type, bubbles, cancelable, data, origin, lastEventId, source, []);
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public MessageEvent(string type, MessageEventInit? eventInitDict) : this()

@@ -352,3 +352,32 @@ failure reason is listed in `canvas.md`.
 | canvas-host | 36/52 | 35/35 |
 | drawing-images-to-the-canvas | 32/37 | 26/28 |
 | filters, layers | 1/12, 4/20 | 1/12, 4/20 |
+
+## Workers and web messaging
+
+Run with `--workers` (WPT `ffc4686d`, our headless engine). Before the worker implementation `workers/` ran 99 files (worker globals were
+skipped); now the worker globals run too.
+
+| Area | Files | Fully passing | Subtests passed / total |
+|---|---|---|---|
+| `workers` | 280 | 183 (first worker run: 146) | 481 / 923 |
+| `webmessaging` | 140 | 95 | 207 / 264 |
+
+Floors are in `floors.json` (`workers`, `webmessaging`); a run without `--workers` does not reach them.
+
+Why the rest fails:
+
+- **Server-side files** (`.py` scripts and handlers, `nosniff`, `.sub.` substitutions, redirects, `importscripts_mime`): served raw by the
+  runner (the `.py` source arrives as script, `Unexpected identifier 'main'`). Needs the server-backed resolver.
+- **Documents and frames**: tests that need `<iframe>` (`ContentWindow`), `with_iframe`, navigation, cross-origin hosts
+  (`{{host}}` substitutions), `extendedLifetime`, `data:`/blob shared-worker lifetimes across documents, CSP, cookies and
+  `sameSiteCookies`: website tier.
+- **Virtual clock**: `WorkerPerformanceNow`/`SharedWorkerPerformanceNow` (`performance.now()` is 0), `terminate.html` (`Date.now`),
+  `WorkerGlobalScope-close` (pending timer while a loop spins on `Date`), and a few nested-worker timing tests that are flaky under load
+  (`no-start.any.worker`).
+- **Cloning**: `ImageData` and `OffscreenCanvas` across threads (`structured-clone-imagedata`, `imagedata-cloned-canvas-in-array`).
+- **Smaller gaps**: `WorkerNavigator.permissions`, `userAgentData`, frozen `ports` arrays (`FrozenArray` is not frozen),
+  `setting-port-members` (an `EventHandler` set to a non-callable object is kept), the "Uncaught " prefix of `ErrorEvent.message`,
+  `JsLimitException` for the recursive-construction test, the UTF-16 BOM scripts, module `import.meta.url` with a fragment, blob/data
+  module imports in a worker.
+

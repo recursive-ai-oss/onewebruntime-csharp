@@ -28,7 +28,9 @@ internal static class MessageEventJs
         Binder.Attribute(realm, iface, "data", self => Out.Any(realm, ((MessageEvent)self.Target).Data), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "origin", self => Out.Str(((MessageEvent)self.Target).Origin), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "lastEventId", self => Out.Str(((MessageEvent)self.Target).LastEventId), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "source", self => (((MessageEvent)self.Target).Source is { } x1 ? JsUnions.O18(realm, x1) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "ports", self => Out.Array(realm, ((MessageEvent)self.Target).Ports, static (WebRealm r, MessagePort x) => Out.Platform(r, x)), null, JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "initMessageEvent", 1, (self, args) => Op_initMessageEvent(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
     }
 
@@ -53,6 +55,95 @@ internal static class MessageEventJs
             }
             default:
                 throw Binder.TooFew("MessageEvent constructor", "MessageEvent(string type, MessageEventInit? eventInitDict)", 1, n);
+        }
+    }
+
+    private static JsValue Op_initMessageEvent(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (MessageEvent)self!.Target;
+        int n = args.Length;
+        if (n > 8) { n = 8; }
+        if (n < 1) { throw Binder.TooFew("MessageEvent.InitMessageEvent", "InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? source, System.Collections.Generic.IReadOnlyList<MessagePort> ports)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "MessageEvent.InitMessageEvent", "InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? source, System.Collections.Generic.IReadOnlyList<MessagePort> ports)", "type");
+            target.InitMessageEvent(Conv.DomString(a0, args[0]));
+            return JsValue.Undefined;
+            }
+            case 2:
+            {
+            var a0 = new Arg(realm, "MessageEvent.InitMessageEvent", "InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? source, System.Collections.Generic.IReadOnlyList<MessagePort> ports)", "type");
+            var a1 = new Arg(realm, "MessageEvent.InitMessageEvent", "InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? source, System.Collections.Generic.IReadOnlyList<MessagePort> ports)", "bubbles");
+            target.InitMessageEvent(Conv.DomString(a0, args[0]), (args[1].IsUndefined ? false : Conv.Boolean(args[1])));
+            return JsValue.Undefined;
+            }
+            case 3:
+            {
+            var a0 = new Arg(realm, "MessageEvent.InitMessageEvent", "InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? source, System.Collections.Generic.IReadOnlyList<MessagePort> ports)", "type");
+            var a1 = new Arg(realm, "MessageEvent.InitMessageEvent", "InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? source, System.Collections.Generic.IReadOnlyList<MessagePort> ports)", "bubbles");
+            var a2 = new Arg(realm, "MessageEvent.InitMessageEvent", "InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? source, System.Collections.Generic.IReadOnlyList<MessagePort> ports)", "cancelable");
+            target.InitMessageEvent(Conv.DomString(a0, args[0]), (args[1].IsUndefined ? false : Conv.Boolean(args[1])), (args[2].IsUndefined ? false : Conv.Boolean(args[2])));
+            return JsValue.Undefined;
+            }
+            case 4:
+            {
+            var a0 = new Arg(realm, "MessageEvent.InitMessageEvent", "InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? source, System.Collections.Generic.IReadOnlyList<MessagePort> ports)", "type");
+            var a1 = new Arg(realm, "MessageEvent.InitMessageEvent", "InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? source, System.Collections.Generic.IReadOnlyList<MessagePort> ports)", "bubbles");
+            var a2 = new Arg(realm, "MessageEvent.InitMessageEvent", "InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? source, System.Collections.Generic.IReadOnlyList<MessagePort> ports)", "cancelable");
+            var a3 = new Arg(realm, "MessageEvent.InitMessageEvent", "InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? source, System.Collections.Generic.IReadOnlyList<MessagePort> ports)", "data");
+            target.InitMessageEvent(Conv.DomString(a0, args[0]), (args[1].IsUndefined ? false : Conv.Boolean(args[1])), (args[2].IsUndefined ? false : Conv.Boolean(args[2])), (args[3].IsUndefined ? null : Conv.Any(a3, args[3])));
+            return JsValue.Undefined;
+            }
+            case 5:
+            {
+            var a0 = new Arg(realm, "MessageEvent.InitMessageEvent", "InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? source, System.Collections.Generic.IReadOnlyList<MessagePort> ports)", "type");
+            var a1 = new Arg(realm, "MessageEvent.InitMessageEvent", "InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? source, System.Collections.Generic.IReadOnlyList<MessagePort> ports)", "bubbles");
+            var a2 = new Arg(realm, "MessageEvent.InitMessageEvent", "InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? source, System.Collections.Generic.IReadOnlyList<MessagePort> ports)", "cancelable");
+            var a3 = new Arg(realm, "MessageEvent.InitMessageEvent", "InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? source, System.Collections.Generic.IReadOnlyList<MessagePort> ports)", "data");
+            var a4 = new Arg(realm, "MessageEvent.InitMessageEvent", "InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? source, System.Collections.Generic.IReadOnlyList<MessagePort> ports)", "origin");
+            target.InitMessageEvent(Conv.DomString(a0, args[0]), (args[1].IsUndefined ? false : Conv.Boolean(args[1])), (args[2].IsUndefined ? false : Conv.Boolean(args[2])), (args[3].IsUndefined ? null : Conv.Any(a3, args[3])), (args[4].IsUndefined ? "" : Conv.UsvString(a4, args[4])));
+            return JsValue.Undefined;
+            }
+            case 6:
+            {
+            var a0 = new Arg(realm, "MessageEvent.InitMessageEvent", "InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? source, System.Collections.Generic.IReadOnlyList<MessagePort> ports)", "type");
+            var a1 = new Arg(realm, "MessageEvent.InitMessageEvent", "InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? source, System.Collections.Generic.IReadOnlyList<MessagePort> ports)", "bubbles");
+            var a2 = new Arg(realm, "MessageEvent.InitMessageEvent", "InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? source, System.Collections.Generic.IReadOnlyList<MessagePort> ports)", "cancelable");
+            var a3 = new Arg(realm, "MessageEvent.InitMessageEvent", "InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? source, System.Collections.Generic.IReadOnlyList<MessagePort> ports)", "data");
+            var a4 = new Arg(realm, "MessageEvent.InitMessageEvent", "InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? source, System.Collections.Generic.IReadOnlyList<MessagePort> ports)", "origin");
+            var a5 = new Arg(realm, "MessageEvent.InitMessageEvent", "InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? source, System.Collections.Generic.IReadOnlyList<MessagePort> ports)", "lastEventId");
+            target.InitMessageEvent(Conv.DomString(a0, args[0]), (args[1].IsUndefined ? false : Conv.Boolean(args[1])), (args[2].IsUndefined ? false : Conv.Boolean(args[2])), (args[3].IsUndefined ? null : Conv.Any(a3, args[3])), (args[4].IsUndefined ? "" : Conv.UsvString(a4, args[4])), (args[5].IsUndefined ? "" : Conv.DomString(a5, args[5])));
+            return JsValue.Undefined;
+            }
+            case 7:
+            {
+            var a0 = new Arg(realm, "MessageEvent.InitMessageEvent", "InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? source, System.Collections.Generic.IReadOnlyList<MessagePort> ports)", "type");
+            var a1 = new Arg(realm, "MessageEvent.InitMessageEvent", "InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? source, System.Collections.Generic.IReadOnlyList<MessagePort> ports)", "bubbles");
+            var a2 = new Arg(realm, "MessageEvent.InitMessageEvent", "InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? source, System.Collections.Generic.IReadOnlyList<MessagePort> ports)", "cancelable");
+            var a3 = new Arg(realm, "MessageEvent.InitMessageEvent", "InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? source, System.Collections.Generic.IReadOnlyList<MessagePort> ports)", "data");
+            var a4 = new Arg(realm, "MessageEvent.InitMessageEvent", "InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? source, System.Collections.Generic.IReadOnlyList<MessagePort> ports)", "origin");
+            var a5 = new Arg(realm, "MessageEvent.InitMessageEvent", "InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? source, System.Collections.Generic.IReadOnlyList<MessagePort> ports)", "lastEventId");
+            var a6 = new Arg(realm, "MessageEvent.InitMessageEvent", "InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? source, System.Collections.Generic.IReadOnlyList<MessagePort> ports)", "source");
+            target.InitMessageEvent(Conv.DomString(a0, args[0]), (args[1].IsUndefined ? false : Conv.Boolean(args[1])), (args[2].IsUndefined ? false : Conv.Boolean(args[2])), (args[3].IsUndefined ? null : Conv.Any(a3, args[3])), (args[4].IsUndefined ? "" : Conv.UsvString(a4, args[4])), (args[5].IsUndefined ? "" : Conv.DomString(a5, args[5])), (args[6].IsUndefined ? null : (args[6].IsNullish ? default(RecursiveAI.OneWebRuntime.Union<Window, MessagePort>?) : (RecursiveAI.OneWebRuntime.Union<Window, MessagePort>?)JsUnions.U18(a6, args[6]))));
+            return JsValue.Undefined;
+            }
+            case 8:
+            {
+            var a0 = new Arg(realm, "MessageEvent.InitMessageEvent", "InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? source, System.Collections.Generic.IReadOnlyList<MessagePort> ports)", "type");
+            var a1 = new Arg(realm, "MessageEvent.InitMessageEvent", "InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? source, System.Collections.Generic.IReadOnlyList<MessagePort> ports)", "bubbles");
+            var a2 = new Arg(realm, "MessageEvent.InitMessageEvent", "InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? source, System.Collections.Generic.IReadOnlyList<MessagePort> ports)", "cancelable");
+            var a3 = new Arg(realm, "MessageEvent.InitMessageEvent", "InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? source, System.Collections.Generic.IReadOnlyList<MessagePort> ports)", "data");
+            var a4 = new Arg(realm, "MessageEvent.InitMessageEvent", "InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? source, System.Collections.Generic.IReadOnlyList<MessagePort> ports)", "origin");
+            var a5 = new Arg(realm, "MessageEvent.InitMessageEvent", "InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? source, System.Collections.Generic.IReadOnlyList<MessagePort> ports)", "lastEventId");
+            var a6 = new Arg(realm, "MessageEvent.InitMessageEvent", "InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? source, System.Collections.Generic.IReadOnlyList<MessagePort> ports)", "source");
+            var a7 = new Arg(realm, "MessageEvent.InitMessageEvent", "InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? source, System.Collections.Generic.IReadOnlyList<MessagePort> ports)", "ports");
+            target.InitMessageEvent(Conv.DomString(a0, args[0]), (args[1].IsUndefined ? false : Conv.Boolean(args[1])), (args[2].IsUndefined ? false : Conv.Boolean(args[2])), (args[3].IsUndefined ? null : Conv.Any(a3, args[3])), (args[4].IsUndefined ? "" : Conv.UsvString(a4, args[4])), (args[5].IsUndefined ? "" : Conv.DomString(a5, args[5])), (args[6].IsUndefined ? null : (args[6].IsNullish ? default(RecursiveAI.OneWebRuntime.Union<Window, MessagePort>?) : (RecursiveAI.OneWebRuntime.Union<Window, MessagePort>?)JsUnions.U18(a6, args[6]))), (args[7].IsUndefined ? [] : Conv.Sequence(a7, args[7], static (Arg ea, JsValue ev) => Conv.Interface<MessagePort>(ea, ev, MessagePortJs.Brand))));
+            return JsValue.Undefined;
+            }
+            default:
+                throw Binder.TooFew("MessageEvent.InitMessageEvent", "InitMessageEvent(string type, bool bubbles, bool cancelable, object? data, string origin, string lastEventId, RecursiveAI.OneWebRuntime.Union<Window, MessagePort>? source, System.Collections.Generic.IReadOnlyList<MessagePort> ports)", 1, n);
         }
     }
 }

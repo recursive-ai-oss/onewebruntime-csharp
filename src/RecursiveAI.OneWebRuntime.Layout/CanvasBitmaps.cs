@@ -1,0 +1,270 @@
+using System;
+using System.Collections.Generic;
+using OneRender.Image;
+using OneRender.Interaction;
+using OneRender.Painting;
+using RecursiveAI.OneHtml;
+using RecursiveAI.OneHtml.Mutation;
+using RecursiveAI.OneWebRuntime.Host;
+using RecursiveAI.OneWebRuntime.Html;
+using ImageInfo = OneRender.Painting.ImageInfo;
+using IImageSource = OneRender.Painting.IImageSource;
+
+namespace RecursiveAI.OneWebRuntime.Layout;
+
+/// <summary>
+/// The images of a OneRender page: an <see cref="ImageStore"/> for the pictures the document refers to, and the bitmaps of its
+/// <c>canvas</c> elements (HTML §4.12.5), which OneRender draws in the content box like an <c>img</c> through
+/// <see cref="IImageSource.TryGetCanvas"/>. Use the same instance as the page's image source and as the rasterizer's image resolver.
+/// </summary>
+/// <remarks>
+/// <para>Wire <see cref="Changed"/> and <see cref="Cleared"/> to <see cref="OneImageCanvasHost.CanvasChanged"/> and
+/// <see cref="OneImageCanvasHost.CanvasCleared"/>. A change only marks the bitmap stale and raises <see cref="Invalidated"/>
+/// (no style or layout runs); pixels are copied out of the surface when the rasterizer asks
+/// for them, so a script drawing a hundred times between frames costs one copy.</para>
+/// <para>Every canvas the page is built over gets a handle, whether or not a script has drawn yet, so a later <c>getContext</c> and draw
+/// needs no rebuild; a canvas inserted after the page was built asks the page to rebuild once, at its first drawing.</para>
+/// <para>Threading: event-loop thread only.</para>
+/// </remarks>
+public sealed class CanvasBitmaps : IImageSource, IImageResolver
+{
+    // Handles of canvases start here, far from the small indexes the image store hands out for pictures.
+    private const int FirstHandle = 0x4000_0000;
+
+    private readonly ImageStore _images;
+    private readonly Dictionary<MutableNode, Entry> _byNode = [];
+    private readonly Dictionary<int, Entry> _byHandle = [];
+    private readonly List<(Node Element, Entry Entry)> _unmapped = [];
+    private InteractivePage? _page;
+    private int _nextHandle = FirstHandle;
+
+    private sealed class Entry(int handle)
+    {
+        public readonly ImageHandle Handle = new(handle);
+        public ICanvasSurface? Surface;
+        public RgbaImage? Image;
+        public bool Stale;
+        public bool InPage;
+    }
+
+    /// <summary>
+    /// Raised after the pixels behind a canvas handle changed and kept their place in the page. A host that keeps a retained display list passes the
+    /// handle to <see cref="OneRender.LivePage.InvalidateImage(ImageHandle)"/>; a host that paints the page afresh each time (<c>HtmlPage.Paint</c>) needs nothing, because the next
+    /// rasterization asks for the pixels again.
+    /// </summary>
+    public event Action<ImageHandle>? Invalidated;
+
+    /// <summary>Creates the source over an image store.</summary>
+    /// <param name="images">The store that answers for every address that is not a canvas.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="images"/> is null.</exception>
+    public CanvasBitmaps(ImageStore images)
+    {
+        ArgumentNullException.ThrowIfNull(images);
+        _images = images;
+    }
+
+    /// <summary>The store behind the pictures of the document; the natural-size lookups of the page read it too.</summary>
+    public ImageStore Images => _images;
+
+    /// <summary>Tells the source which page it serves, so canvases the page asked about while it was being made are matched to their elements and drawing can repaint. Set once.</summary>
+    /// <param name="page">The page made over the document.</param>
+    public void Attach(InteractivePage page)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        _page = page;
+        foreach ((Node element, Entry entry) in _unmapped)
+        {
+            MutableNode node = page.MutableNodeOf(element);
+            if (node.IsNull)
+            {
+                continue;
+            }
+
+            // A script that drew before the page existed has an entry of its own; the page's handle takes over its bitmap.
+            if (_byNode.TryGetValue(node, out Entry? drawn) && !ReferenceEquals(drawn, entry))
+            {
+                entry.Surface = drawn.Surface;
+                entry.Stale = drawn.Stale;
+                _ = _byHandle.Remove(drawn.Handle.Value);
+            }
+
+            _byNode[node] = entry;
+        }
+
+        _unmapped.Clear();
+    }
+
+    /// <inheritdoc/>
+    public bool TryGetImage(string address, out ImageInfo image) => _images.TryGetImage(address, out image);
+
+    /// <inheritdoc/>
+    public bool TryGetImage(string address, bool storedOrientation, out ImageInfo image) => _images.TryGetImage(address, storedOrientation, out image);
+
+    /// <inheritdoc/>
+    public bool TryGetCanvas(Node element, out ImageInfo image)
+    {
+        Entry entry;
+        if (_page is { } page)
+        {
+            MutableNode node = page.MutableNodeOf(element);
+            if (node.IsNull)
+            {
+                image = default;
+                return false;
+            }
+
+            if (!_byNode.TryGetValue(node, out Entry? known))
+            {
+                known = New();
+                _byNode[node] = known;
+            }
+
+            entry = known;
+        }
+        else
+        {
+            // The page is still being made: remember the element until Attach can name its mutable node.
+            entry = New();
+            _unmapped.Add((element, entry));
+        }
+
+        entry.InPage = true;
+        // The natural size comes from the width and height attributes; the size given here only matters to a host without them.
+        image = new ImageInfo(entry.Handle, entry.Surface?.Width ?? 300, entry.Surface?.Height ?? 150);
+        return true;
+    }
+
+    private Entry New()
+    {
+        var entry = new Entry(_nextHandle++);
+        _byHandle[entry.Handle.Value] = entry;
+        return entry;
+    }
+
+    /// <inheritdoc/>
+    public RgbaImage? Resolve(ImageHandle handle)
+    {
+        if (!_byHandle.TryGetValue(handle.Value, out Entry? entry))
+        {
+            return _images.Resolve(handle);
+        }
+
+        if (entry.Surface is not { } surface || surface.Width <= 0 || surface.Height <= 0)
+        {
+            return null;
+        }
+
+        if (entry.Stale || entry.Image is null)
+        {
+            if (entry.Image is null || entry.Image.Width != surface.Width || entry.Image.Height != surface.Height)
+            {
+                entry.Image = new RgbaImage(surface.Width, surface.Height, new byte[checked(surface.Width * surface.Height * 4)]);
+            }
+
+            surface.GetPixels(0, 0, surface.Width, surface.Height, entry.Image.Pixels);
+            entry.Stale = false;
+        }
+
+        return entry.Image;
+    }
+
+    /// <summary>Records that the bitmap of a canvas changed and has the page repaint the items that draw it.</summary>
+    /// <param name="canvas">The canvas element.</param>
+    /// <param name="surface">Its bitmap.</param>
+    public void Changed(HTMLCanvasElement canvas, ICanvasSurface surface)
+    {
+        ArgumentNullException.ThrowIfNull(canvas);
+        ArgumentNullException.ThrowIfNull(surface);
+        Entry? entry = EntryOf(canvas);
+        if (entry is null)
+        {
+            return;
+        }
+
+        entry.Surface = surface;
+        entry.Stale = true;
+        Show(canvas, entry);
+    }
+
+    /// <summary>Records that a canvas's bitmap was replaced by a transparent one of another size (HTML §4.12.5 "set bitmap dimensions"), so it shows nothing until the next draw.</summary>
+    /// <param name="canvas">The canvas element.</param>
+    public void Cleared(HTMLCanvasElement canvas)
+    {
+        ArgumentNullException.ThrowIfNull(canvas);
+        if (EntryOf(canvas) is { } entry)
+        {
+            entry.Surface = null;
+            entry.Image = null;
+            Show(canvas, entry);
+        }
+    }
+
+    private Entry? EntryOf(HTMLCanvasElement canvas)
+    {
+        MutableNode node = canvas.MNode;
+        if (_byNode.TryGetValue(node, out Entry? entry))
+        {
+            return entry;
+        }
+
+        if (!canvas.IsConnected)
+        {
+            // A canvas outside the document is not drawn; its bitmap is asked for when it is inserted and the page is built again.
+            return null;
+        }
+
+        if (_byNode.Count >= SweepAt)
+        {
+            Sweep();
+        }
+
+        // Drawn before the page exists, or inserted after the page was built: the page asks again for every canvas when it is laid out from the document.
+        entry = New();
+        _byNode[node] = entry;
+        return entry;
+    }
+
+    // Canvases that left the document no longer need their bitmaps.
+    private const int SweepAt = 256;
+
+    private void Sweep()
+    {
+        List<MutableNode>? gone = null;
+        foreach (KeyValuePair<MutableNode, Entry> pair in _byNode)
+        {
+            if (!pair.Key.IsConnected)
+            {
+                (gone ??= []).Add(pair.Key);
+            }
+        }
+
+        if (gone is null)
+        {
+            return;
+        }
+
+        foreach (MutableNode node in gone)
+        {
+            _ = _byHandle.Remove(_byNode[node].Handle.Value);
+            _ = _byNode.Remove(node);
+        }
+    }
+
+    private void Show(HTMLCanvasElement canvas, Entry entry)
+    {
+        if (_page is not { } page)
+        {
+            return;
+        }
+
+        if (entry.InPage)
+        {
+            Invalidated?.Invoke(entry.Handle);
+        }
+        else if (canvas.IsConnected)
+        {
+            // The page has not asked for this canvas yet: it learns of it when it is laid out again from the document.
+            _ = page.ImageAvailable();
+        }
+    }
+}

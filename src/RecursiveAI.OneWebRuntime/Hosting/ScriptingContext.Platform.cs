@@ -39,6 +39,12 @@ public sealed partial class ScriptingContext
 
     internal WebHost Host => _host;
 
+    /// <summary>The global object as an event target: the window, or the worker global scope of a worker's environment.</summary>
+    internal Dom.EventTarget GlobalObject => (Dom.EventTarget?)_window ?? _workerGlobal!;
+
+    /// <summary><c>performance</c> of the global object (the window's or the worker global scope's).</summary>
+    internal Timing.Performance GlobalPerformance => _window is { } w ? w.Performance : _workerGlobal!.Performance;
+
     /// <summary>Where navigations that leave the document go (<see cref="WebHost.Navigation"/>).</summary>
     internal INavigationHost NavigationHost => _host.Navigation;
 
@@ -88,7 +94,7 @@ public sealed partial class ScriptingContext
 
         _onLine = online;
         Loop.QueueTask(TaskSource.DomManipulation, () =>
-            WindowObject.DispatchEventReportingErrors(new Dom.Event(online ? "online" : "offline"), Loop));
+            GlobalObject.DispatchEventReportingErrors(new Dom.Event(online ? "online" : "offline"), Loop));
     }
 
     private bool? _onLineState;

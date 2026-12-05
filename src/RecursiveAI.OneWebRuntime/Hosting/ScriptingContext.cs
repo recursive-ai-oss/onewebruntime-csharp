@@ -27,6 +27,7 @@ namespace RecursiveAI.OneWebRuntime.Hosting;
 public sealed partial class ScriptingContext
 {
     private readonly WebHost _host;
+    private readonly Window? _window;
     private readonly WebScriptHost _scriptHost;
     private Uri _documentUrl;
     private DocumentStorage? _documentStorage;
@@ -46,7 +47,8 @@ public sealed partial class ScriptingContext
             ?? SynchronizationContext.Current
             ?? throw new InvalidOperationException("A document with script needs a SynchronizationContext: set WebHost.SynchronizationContext or create the environment on a thread that has one.");
         IScheduler scheduler = host.Scheduler ?? new SystemScheduler(host.Clock);
-        Loop = new HtmlEventLoop(context, host.Console) { Owner = this, ScriptTimeout = host.ScriptTimeout };
+        var sink = new SerializedConsoleSink(host.Console);
+        Loop = new HtmlEventLoop(context, sink) { Owner = this, ScriptTimeout = host.ScriptTimeout };
         Environment = new WebContext(Loop, WebContext.OriginOf(documentUrl))
         {
             BaseUrl = documentUrl,
@@ -58,8 +60,8 @@ public sealed partial class ScriptingContext
         Loop.Environment = Environment;
         using IDisposable environmentScope = WebContext.Enter(Environment);
         GlobalEventTarget = new WindowTarget();
-        WindowObject = new Window(this);
-        WindowObject.AdoptHostTarget(GlobalEventTarget);
+        _window = new Window(this);
+        _window.AdoptHostTarget(GlobalEventTarget);
         Loop.GlobalTarget = GlobalEventTarget;
         Document = document;
         if (document is not null)
@@ -95,10 +97,11 @@ public sealed partial class ScriptingContext
         Timers = new TimerService(Loop, scheduler);
         Frames = new AnimationFrameService(Loop, scheduler);
         Idle = new IdleCallbackService(Loop, host.Clock, scheduler);
-        Console = new WebConsole(host.Console, host.Clock);
+        Console = new WebConsole(sink, host.Clock);
         InstallConsoleHooks();
         _scriptHost.PrintSink = text => Console.Log(text);
         InstallGlobals();
+        InstallConsole();
         InstallWebPlatform();
         // Generated typed proxies reach script through this; the most recently created environment is the one they use.
         var proxyHost = new ScriptProxyHost(this);
@@ -209,7 +212,8 @@ public sealed partial class ScriptingContext
     public HostEventTarget GlobalEventTarget { get; }
 
     /// <summary>The <c>Window</c> platform object of the document: timers, microtasks, animation frames and error reporting.</summary>
-    public Window WindowObject { get; }
+    /// <exception cref="InvalidOperationException">The environment is a worker's, which has no window (see <see cref="WorkerGlobal"/>).</exception>
+    public Window WindowObject => _window ?? throw new InvalidOperationException("A worker environment has no Window; its global object is WorkerGlobal.");
 
     /// <summary>The script engine of the document.</summary>
     public ScriptEngine Engine { get; }
@@ -565,6 +569,13 @@ public sealed partial class ScriptingContext
             Idle.Cancel(a.Length > 0 ? (int)js.ToNumber(a[0]) : 0);
             return JsValue.Undefined;
         });
+    }
+
+    // The console namespace (Console Standard §2), installed in every kind of global.
+    private void InstallConsole()
+    {
+        JsRealm js = Realm.Js;
+        JsObject global = js.Global;
         JsObject console = js.NewObject();
         void Method(string name, Action<object?[]> body) => js.DefineData(console, name, JsValue.FromObject(js.NewFunction(name, 0, (_, a) =>
         {

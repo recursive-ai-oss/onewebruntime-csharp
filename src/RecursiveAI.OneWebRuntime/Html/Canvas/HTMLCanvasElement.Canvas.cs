@@ -80,6 +80,7 @@ public partial class HTMLCanvasElement : ICanvasBitmapOwner
         _surface = null;
         _surfaceFailed = false;
         _engine?.ResetState();
+        Ctx.Seams.Canvas?.Cleared(this);
     }
 
     /// <summary>Replaces the output bitmap (for <c>ImageBitmapRenderingContext</c>); the bitmap is then the canvas's pixels.</summary>

@@ -235,7 +235,7 @@ public static class EventHandlerAdapter
             }
             // HTML 8.1.8.1 "the event handler processing algorithm": an error thrown by the handler propagates to the dispatch, which reports it.
             var thisValue = Realm.Wrap(@event.CurrentTarget);
-            if (kind == EventHandlerKind.Error && @event is Html.ErrorEvent error && @event.CurrentTarget is Html.Window)
+            if (kind == EventHandlerKind.Error && @event is Html.ErrorEvent error && @event.CurrentTarget is Html.Window or Html.WorkerGlobalScope)
             {
                 // Step 3: at a global object an ErrorEvent calls the handler with five arguments, and a true result cancels the event.
                 JsValue[] args = [JsValue.FromString(error.Message), JsValue.FromString(error.Filename), JsValue.FromNumber(error.Lineno), JsValue.FromNumber(error.Colno), error.ErrorValueIn(Realm)];

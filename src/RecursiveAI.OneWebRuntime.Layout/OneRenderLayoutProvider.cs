@@ -54,6 +54,13 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
     /// </summary>
     public OneRenderImageDecoder? ImageDecoder { get; init; }
 
+    /// <summary>
+    /// The images of the page including the bitmaps of its canvases; it replaces <see cref="Images"/> (set neither, or the same store) and the page asks it for
+    /// every <c>canvas</c> it lays out. Paint with the same instance as the rasterizer's image resolver. Ignored for <see cref="ExistingPage"/>: a page the host
+    /// made has the host's own image source. Default: canvases show nothing.
+    /// </summary>
+    public CanvasBitmaps? Canvases { get; init; }
+
     /// <summary>The fonts text is measured and drawn with. Default: the faces packaged with OneRender.</summary>
     public IFontProvider? Fonts { get; init; }
 
@@ -103,7 +110,11 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
             Created?.Invoke(adopted);
             return adopted;
         }
-        ElementImageSource? elementImages = Images is not null && ImageDecoder is { } decoder ? new ElementImageSource(Images, decoder, document) : null;
+        // One image source chain: element choices first, then the canvases' source (which falls through to the store).
+        OneRender.Image.ImageStore? store = Canvases?.Images ?? Images;
+        ElementImageSource? elementImages = store is not null && ImageDecoder is { } decoder
+            ? new ElementImageSource((OneRender.Painting.IImageSource?)Canvases ?? store, store, decoder, document)
+            : null;
         var options = new HtmlPageOptions(fonts)
         {
             ViewportWidth = ViewportWidth,
@@ -112,10 +123,12 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
             BaseUrl = documentUrl.IsAbsoluteUri && documentUrl.Scheme != "about" ? documentUrl.AbsoluteUri : null,
             StylesheetBytes = StylesheetBytes,
             Scrollbars = Scrollbars,
-            Images = (OneRender.Painting.IImageSource?)elementImages ?? Images,
-            Replaced = (OneRender.Tree.IResourceResolver?)elementImages ?? Images,
+            Images = (OneRender.Painting.IImageSource?)elementImages ?? Canvases ?? (OneRender.Painting.IImageSource?)Images,
+            Replaced = (OneRender.Tree.IResourceResolver?)elementImages ?? Canvases?.Images ?? Images,
         };
-        var provider = new OneRenderLayoutProvider(InteractivePage.Create(document, options), Media, fonts);
+        InteractivePage page = InteractivePage.Create(document, options);
+        Canvases?.Attach(page);
+        var provider = new OneRenderLayoutProvider(page, Media, fonts);
         if (ImageDecoder is { } choices)
         {
             choices.ChoicesChanged += provider.ImagesChanged;
@@ -315,8 +328,23 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     /// <inheritdoc/>
     public void SetSelectedIndex(MutableNode select, int selectedIndex) => _selectedIndexes[select] = selectedIndex;
 
+    private readonly Dictionary<MutableNode, bool> _optionSelectedness = [];
+
+    /// <inheritdoc/>
+    public void SetOptionSelected(MutableNode option, bool selected) => _optionSelectedness[option] = selected;
+
     private void ApplySelectedIndexes()
     {
+        if (_optionSelectedness.Count > 0)
+        {
+            foreach (KeyValuePair<MutableNode, bool> pair in _optionSelectedness)
+            {
+                _page.SetOptionSelected(_page.NodeOf(pair.Key), pair.Value);
+            }
+
+            _optionSelectedness.Clear();
+        }
+
         if (_selectedIndexes.Count == 0)
         {
             return;
@@ -576,7 +604,11 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     public MutableNode ElementFromPoint(double x, double y)
     {
         Sync();
-        return _page.MutableElementFromPoint(x, y);
+        // Workaround: onerender. In 1.7.0-preview.8 InteractivePage.MutableElementFromPoint stops at a shadow host (it answers for the document).
+        // The page's own elementFromPoint answers for the document, stopping at a shadow host; the platform retargets per root (CSSOM View §6.2),
+        // so it needs the deepest topmost element as it is, which the page's list of hits starts with.
+        var top = new MutableNode[1];
+        return _page.MutableElementsFromPoint(x, y, top) > 0 ? top[0] : default;
     }
 
     /// <inheritdoc/>
@@ -656,6 +688,9 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
         _page.Blur();
         Touched();
     }
+
+    /// <inheritdoc/>
+    public bool IsComposing => _page.IsComposing;
 
     /// <inheritdoc/>
     public string? GetTextValue(MutableNode control)

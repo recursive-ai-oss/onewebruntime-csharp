@@ -79,10 +79,16 @@ internal sealed class CSharpWriter
         foreach (var a in args) WalkConversions(a, calls);
         if (name == "global::System.Func" && args.Count <= 9) calls.Add(P + ".JsConversions.Func<" + string.Join(", ", args) + ">();");
         else if (name == "global::System.Action" && args.Count <= 8) calls.Add(P + ".JsConversions.Action<" + string.Join(", ", args) + ">();");
-        else if (name == "global::System.Collections.Generic.IReadOnlyList" && args.Count == 1 && MadeClass(args[0]) is { } item) calls.Add(P + ".JsConversions.List<" + item + ">();");
-        else if (name == "global::System.Collections.Generic.IReadOnlyDictionary" && args.Count == 2 && args[0] == "string") calls.Add(P + ".JsConversions.Dictionary<" + args[1] + ">();");
+        else if (name == "global::System.Collections.Generic.IReadOnlyDictionary" && args.Count == 2 && args[0] == "string" && args[1] != "global::RecursiveAI.OneEcma.JsValue") calls.Add(P + ".JsConversions.Dictionary<" + args[1] + ">();");
+        else if (name == "global::System.Collections.Generic.IReadOnlyList" && args.Count == 1 && !s_builtinListItems.Contains(args[0])) calls.Add(P + ".JsConversions.List<" + args[0] + ">();");
         else if (MadeClass(t) is { } made) calls.Add(P + ".JsConversions.Class<" + made + ">();");
     }
+
+    // The item types the proxy host converts lists of without a registration.
+    private static readonly HashSet<string> s_builtinListItems = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "string", "double", "bool", "global::RecursiveAI.OneEcma.JsValue", "global::RecursiveAI.OneWebRuntime.Dom.Element", "global::RecursiveAI.OneWebRuntime.Html.HTMLElement", "global::RecursiveAI.OneWebRuntime.Dom.Node",
+    };
 
     private static List<string> SplitTopLevel(string text)
     {
@@ -516,7 +522,9 @@ internal sealed class CSharpWriter
                 {
                     string prep = ConversionCalls(type);
                     Line(prep.Length == 0 ? "get => " + GetCall(type) + ";" : "get { " + prep + "return " + GetCall(type) + "; }");
-                    if (!m.ReadOnly) Line("set => " + SetCall("value", type) + ";");
+                    // A callback script calls back gets its arguments converted: the classes and lists they use are registered before it is handed over.
+                    string setPrep = IsDelegateText(type) ? ConversionCalls(type) : "";
+                    if (!m.ReadOnly) Line(setPrep.Length == 0 ? "set => " + SetCall("value", type) + ";" : "set { " + setPrep + SetCall("value", type) + "; }");
                 }
                 else
                 {
@@ -548,8 +556,9 @@ internal sealed class CSharpWriter
                 else if (m.Type.IsVoid) call = P + ".JsBridge." + verb + "(" + where + ", " + argArray + ")";
                 else if (MadeClass(ret) is { } madeRet) call = P + ".JsBridge." + verb + "R<" + madeRet + ">(" + where + ", " + argArray + ")";
                 else call = P + ".JsBridge." + verb + "<" + ret + ">(" + where + ", " + argArray + ")";
-                string prepare = m.Type.IsVoid ? "" : ConversionCalls(ret);
-                Line(sb + ret + " " + m.Name + generics + "(" + ParamList(m) + ")" + (prepare.Length == 0 ? " => " + call + ";" : " { " + prepare + "return " + call + "; }"));
+                string prepare = (m.Type.IsVoid ? "" : ConversionCalls(ret)) + string.Concat(m.Params.Where(p => IsDelegateText(p.Type.Text)).Select(p => ConversionCalls(p.Type.Text)));
+                string returns = m.Type.IsVoid ? "" : "return ";
+                Line(sb + ret + " " + m.Name + generics + "(" + ParamList(m) + ")" + (prepare.Length == 0 ? " => " + call + ";" : " { " + prepare + returns + call + "; }"));
                 break;
             }
             case CsMemberKind.Constructor:

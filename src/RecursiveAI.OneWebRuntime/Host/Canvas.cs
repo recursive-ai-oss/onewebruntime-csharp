@@ -373,4 +373,7 @@ public interface ICanvasHost
 
     /// <summary>Called when a canvas element's bitmap changed, so the page can show it (the element and its surface).</summary>
     void Changed(HTMLCanvasElement canvas, ICanvasSurface surface) { }
+
+    /// <summary>Called when a canvas element's bitmap was dropped because its <c>width</c> or <c>height</c> attribute was set (HTML §4.12.5 "set bitmap dimensions"): until the next draw it is a transparent bitmap of the new size.</summary>
+    void Cleared(HTMLCanvasElement canvas) { }
 }

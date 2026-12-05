@@ -33,6 +33,12 @@ public sealed class WebPageOptions
     public SynchronizationContext? SynchronizationContext { get; init; }
 
     /// <summary>
+    /// Draws and encodes canvas bitmaps (HTML §4.12.5). Default: none, so <c>getContext('2d')</c> returns null and a canvas stays an empty replaced
+    /// element. <see cref="OneImageCanvasHost"/> is the host that uses OneImage; its text uses the page's fonts.
+    /// </summary>
+    public ICanvasHost? Canvas { get; init; }
+
+    /// <summary>
     /// Called on the event-loop thread after a task's commit when the document has edits the host has not drawn yet (a timer callback or a
     /// promise job changed the DOM): ask the host to draw a frame. Default: none.
     /// </summary>
@@ -192,8 +198,13 @@ public sealed class WebPage : IDisposable
             AwaitExistingPage = _page is null,
             Media = media,
         };
+        if (_options.Canvas is OneImageCanvasHost oneImage)
+        {
+            _layout.Created += oneImage.UseFontsOf;
+        }
         var host = new WebHost
         {
+            Canvas = _options.Canvas,
             Resolver = _options.Resolver,
             Clock = _clock = _options.Clock ?? SystemClock.Instance,
             Scheduler = _options.Scheduler,
