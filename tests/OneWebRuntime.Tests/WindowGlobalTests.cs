@@ -47,4 +47,14 @@ public sealed class WindowGlobalTests
         Assert.Equal("function", w.Eval("typeof window.onerror"));
         Assert.Equal("null", w.Eval("String(window.onbeforeunload)"));
     }
+
+    [Fact]
+    public void A_timer_callback_runs()
+    {
+        var env = new Env();
+        env.Script("setTimeout(() => log('t'), 0); setTimeout('log(\"s\")', 0); setTimeout((a, b) => log('args', a, b), 0, 1, 2);");
+        env.Tick(1);
+        Assert.Equal(["t", "s", "args 1 2"], env.Log);
+        Assert.Empty(env.Console.Messages);
+    }
 }

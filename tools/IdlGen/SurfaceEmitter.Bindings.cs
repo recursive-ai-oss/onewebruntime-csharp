@@ -638,6 +638,20 @@ internal sealed partial class SurfaceEmitter
         return sb.ToString();
     }
 
+    // The script arguments of a callback call: a variadic last parameter is spread, one script argument per element.
+    private string OutArgs(IReadOnlyList<IdlArgument> ps)
+    {
+        string Out1(IdlArgument p) => OutExpr(p.Optional ? p.Type with { Nullable = true } : p.Type, Naming.ParameterName(p.Name), "realm");
+        if (ps.Count > 0 && ps[^1].Variadic)
+        {
+            var last = ps[^1];
+            string element = OutExpr(last.Type, "element", "realm");
+            string spread = "..System.Linq.Enumerable.Select(" + Naming.ParameterName(last.Name) + ", element => " + element + ")";
+            return "[" + string.Join(", ", ps.Take(ps.Count - 1).Select(Out1).Append(spread)) + "]";
+        }
+        return string.Join(", ", ps.Select(Out1));
+    }
+
     private static string HandlerKind(IdlAttribute a) => a.Type.Name switch
     {
         "OnErrorEventHandler" => ", global::RecursiveAI.OneWebRuntime.Dom.EventHandlerKind.Error",
@@ -947,7 +961,7 @@ internal sealed partial class SurfaceEmitter
         string opName = c.Names[op];
         var ps = op.Arguments;
         string paramDecl = string.Join(", ", ps.Select(p => _types.Map(p.Type) + " " + Naming.ParameterName(p.Name)));
-        string outs = string.Join(", ", ps.Select(p => OutExpr(p.Optional ? p.Type with { Nullable = true } : p.Type, Naming.ParameterName(p.Name), "realm")));
+        string outs = OutArgs(ps);
         var ret = _model.ResolveTypedefs(op.ReturnType);
         string call = "callback.Invoke(JsValue.Undefined" + (ps.Count > 0 ? ", " + outs : "") + ")";
         sb.Append("    internal static ").Append(T).Append("? FromJs(in Arg a, JsValue v, bool nullable)\n    {\n        var callback = Conv.CallbackInterface(a, v, ").Append(CsString(op.Name!)).Append(", nullable);\n        if (callback is null)\n        {\n            return null;\n        }\n        var realm = a.Realm;\n        return realm.CallbackAdapter(callback.ScriptObject, ").Append(CsString(T)).Append(", () => new Adapter(realm, callback));\n    }\n\n");
@@ -976,7 +990,7 @@ internal sealed partial class SurfaceEmitter
         string name = cb.Name;
         var ps = cb.Arguments;
         string paramDecl = string.Join(", ", ps.Select(p => ParamDecl(p, true, out _)));
-        string outs = string.Join(", ", ps.Select(p => OutExpr(p.Optional ? p.Type with { Nullable = true } : p.Type, Naming.ParameterName(p.Name), "realm")));
+        string outs = OutArgs(ps);
         var ret = _model.ResolveTypedefs(cb.ReturnType);
         string call = "callback.Invoke(JsValue.Undefined" + (ps.Count > 0 ? ", " + outs : "") + ")";
         var sb = new StringBuilder();
