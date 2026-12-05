@@ -1,0 +1,18 @@
+/* The application's styles, loaded as a CSS module script and adopted by the document (main.js): the page's own component styles do not reach elements Solid creates. */
+#root h1 { margin: 0 0 6px; font-size: 20px; }
+#root h2 { margin: 12px 0 6px; font-size: 15px; }
+#root header { display: flex; gap: 12px; align-items: center; }
+#root ul { margin: 0; padding: 0; list-style: none; }
+#root li { display: flex; gap: 6px; align-items: center; height: 24px; }
+#root li.done .text { color: #71717a; text-decoration: line-through; }
+#root button { height: 24px; padding: 0 8px; border: 1px solid #d4d4d8; border-radius: 4px; background: #f4f4f5; font-size: 12px; }
+#root button[aria-pressed="true"] { background: #e4e4e7; font-weight: 700; }
+#root input[type="text"], #root select, #root textarea { box-sizing: border-box; width: 220px; border: 1px solid #d4d4d8; font-size: 13px; }
+#root label { display: block; margin-top: 6px; }
+#root .error { display: block; color: #b91c1c; font-size: 12px; }
+#root #app.dark { background: #27272a; color: #fafafa; }
+#modal { position: relative; margin: 8px 0; padding: 8px; border: 1px solid #a1a1aa; background: #ffffff; }
+#csharp-root { margin-top: 12px; }
+.counter { display: flex; gap: 8px; align-items: center; }
+#root .filters, #root .tab-buttons { display: flex; gap: 4px; margin: 6px 0; }
+#root section { margin-bottom: 8px; }
