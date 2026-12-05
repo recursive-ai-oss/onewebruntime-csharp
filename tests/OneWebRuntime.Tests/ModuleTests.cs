@@ -61,16 +61,16 @@ public sealed class ImportMapTests
     [Fact]
     public void Bad_maps_warn_and_hostile_text_is_bounded()
     {
-        Assert.True(Parse("not json", out var w1).IsEmpty);
-        Assert.Single(w1);
-        Assert.True(Parse("[1]", out var w2).IsEmpty);
-        Assert.Single(w2);
+        Assert.True(Parse("not json", out var warnA).IsEmpty);
+        Assert.Single(warnA);
+        Assert.True(Parse("[1]", out var warnB).IsEmpty);
+        Assert.Single(warnB);
         Assert.True(Parse("""{"imports": []}""", out _).IsEmpty);
-        Parse("""{"imports": {"": "/x"}, "weird": 1}""", out var w3);
-        Assert.Equal(2, w3.Count);
+        Parse("""{"imports": {"": "/x"}, "weird": 1}""", out var warnC);
+        Assert.Equal(2, warnC.Count);
         string deep = new string('[', 100_000) + new string(']', 100_000);
-        Assert.True(Parse(deep, out var w4).IsEmpty);
-        Assert.Single(w4);
+        Assert.True(Parse(deep, out var warnD).IsEmpty);
+        Assert.Single(warnD);
         var huge = new List<string>();
         Assert.True(ImportMap.Parse(new string(' ', ImportMap.MaxLength + 1), Base, huge).IsEmpty);
         Assert.Single(huge);

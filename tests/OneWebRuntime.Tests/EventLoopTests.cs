@@ -32,13 +32,13 @@ public sealed class EventLoopTests
             log('start');
             Promise.resolve().then(() => log('p1'));
             mutate();
-            queueMicrotask(() => log('q1'));
+            queueMicrotask(() => log('qm'));
             Promise.resolve().then(() => log('p2'));
             setTimeout(() => log('timeout'), 0);
             log('end');
             """);
         env.Tick(1);
-        Assert.Equal(["start", "end", "p1", "observer", "q1", "p2", "timeout"], env.Log);
+        Assert.Equal(["start", "end", "p1", "observer", "qm", "p2", "timeout"], env.Log);
     }
 
     [Fact]

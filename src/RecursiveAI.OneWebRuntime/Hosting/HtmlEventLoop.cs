@@ -96,6 +96,9 @@ public sealed class HtmlEventLoop : IEventLoop
     /// <summary>The number of times the commit participants have been called: once per task, once per checkpoint that had work.</summary>
     public int CommitCount => _commits;
 
+    /// <summary>The number of tasks that have started running; a task and the checkpoint after it share one value.</summary>
+    public long TasksRun { get; private set; }
+
     /// <summary>The number of tasks waiting in all queues.</summary>
     public int PendingTasks
     {
@@ -317,6 +320,7 @@ public sealed class HtmlEventLoop : IEventLoop
     private void RunTask(Action steps, int nesting)
     {
         CurrentTimerNestingLevel = nesting;
+        TasksRun++;
         SynchronizationContext? previous = SynchronizationContext.Current;
         SynchronizationContext.SetSynchronizationContext(_context);
         IsRunningTask = true;
