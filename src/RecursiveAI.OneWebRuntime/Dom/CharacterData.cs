@@ -95,27 +95,15 @@ public partial class Text
     /// <summary>Implements <c>assignedSlot</c> (Slottable): the slot in an open shadow root this node is assigned to.</summary>
     public virtual partial HTMLSlotElement? AssignedSlot => (HTMLSlotElement?)Ctx.Wrap(MNode.GetAssignedSlot(openOnly: true));
 
-    /// <summary>Implements <c>splitText(offset)</c> (DOM §4.11 "split a Text node"). Live ranges are adjusted by the document's live tracker only for insertions and removals.</summary>
+    /// <summary>Implements <c>splitText(offset)</c> (DOM §4.11 "split a Text node"); live range points and node iterators are adjusted inside the mutable layer.</summary>
     /// <exception cref="DomException"><c>IndexSizeError</c> when <paramref name="offset"/> is past the end.</exception>
     public virtual partial Text SplitText(uint offset)
     {
-        var data = MNode.Data;
-        if (offset > data.Length)
+        if (offset > MNode.Data.Length)
         {
             throw new DomException("The offset is past the end of the data.", "IndexSizeError");
         }
-        int at = (int)offset;
-        return Run(() =>
-        {
-            var tail = Doc.CreateTextNode(data.Substring(at));
-            var parent = MNode.Parent;
-            if (!parent.IsNull)
-            {
-                parent.InsertBefore(tail, MNode.NextSibling);
-            }
-            MNode.ReplaceData(at, data.Length - at, string.Empty);
-            return (Text)Ctx.Wrap(tail)!;
-        });
+        return Run(() => (Text)Ctx.Wrap(MNode.SplitText((int)offset))!);
     }
 }
 

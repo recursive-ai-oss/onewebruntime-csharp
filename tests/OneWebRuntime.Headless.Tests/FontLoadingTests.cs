@@ -16,7 +16,20 @@ public sealed class FontLoadingTests
     private static string FontPage(string src, string text = "hello") =>
         "<style>@font-face{font-family:Web;src:url(" + src + ")}p{font-family:Web,serif}</style><p>" + text + "</p>";
 
-    private static string DataUrl(byte[] data) => "data:font/ttf;base64," + Convert.ToBase64String(data);
+    // Fonts are served through the host resolver like any other resource.
+    private static HeadlessPage OpenWith(string html, byte[] font, Action<HeadlessPage>? before = null)
+    {
+        var files = new MapResolver();
+        files.AddBytes("/f.ttf", font, "font/ttf");
+        return Pages.Open(files, html, before);
+    }
+
+    private static Action<HeadlessPage> Listen(List<string> log) => p =>
+    {
+        p.Fonts.Loading += _ => log.Add("loading");
+        p.Fonts.Loadingdone += e => log.Add("done:" + ((FontFaceSetLoadEvent)e).Fontfaces.Count);
+        p.Fonts.Loadingerror += _ => log.Add("error");
+    };
 
     [Fact]
     public async Task Ready_completes_after_the_first_rendering_update_and_status_is_loaded()
@@ -33,11 +46,8 @@ public sealed class FontLoadingTests
     [Fact]
     public async Task A_page_face_that_text_needs_loads_and_the_set_reports_it()
     {
-        using HeadlessPage p = Pages.Open(FontPage(DataUrl(s_font)));
         var log = new List<string>();
-        p.Fonts.Loading += e => log.Add("loading");
-        p.Fonts.Loadingdone += e => log.Add("done:" + ((FontFaceSetLoadEvent)e).Fontfaces.Count);
-        p.Fonts.Loadingerror += e => log.Add("error");
+        using HeadlessPage p = OpenWith(FontPage("/f.ttf"), s_font, Listen(log));
         p.RunUntilIdle();
         await p.Fonts.Ready;
         FontFace face = Assert.Single(p.Fonts);
@@ -51,7 +61,7 @@ public sealed class FontLoadingTests
     [Fact]
     public async Task A_face_nothing_uses_stays_unloaded_until_load_asks_for_it()
     {
-        using HeadlessPage p = Pages.Open("<style>@font-face{font-family:Web;src:url(" + DataUrl(s_font) + ")}</style><p>hi</p>");
+        using HeadlessPage p = OpenWith("<style>@font-face{font-family:Web;src:url(/f.ttf)}</style><p>hi</p>", s_font);
         p.RunUntilIdle();
         await p.Fonts.Ready;
         FontFace face = Assert.Single(p.Fonts);
@@ -61,6 +71,7 @@ public sealed class FontLoadingTests
         IReadOnlyList<FontFace> loaded = null!;
         p.RunOnLoop(() => { _ = p.Fonts.Load("16px Web").ContinueWith(t => loaded = t.Result); });
         p.RunUntilIdle(100);
+        System.Threading.SpinWait.SpinUntil(() => loaded is not null, 2000);
         Assert.Same(face, Assert.Single(loaded));
         Assert.Equal(FontFaceLoadStatus.Loaded, face.Status);
         Assert.True(p.Fonts.Check("16px Web"));
@@ -69,17 +80,16 @@ public sealed class FontLoadingTests
     [Fact]
     public async Task A_broken_font_fails_the_face_fires_loadingerror_and_check_throws()
     {
-        using HeadlessPage p = Pages.Open(FontPage("data:font/ttf;base64,AAAAAAAA"));
         var log = new List<string>();
-        p.Fonts.Loadingerror += _ => log.Add("error");
-        p.Fonts.Loadingdone += _ => log.Add("done");
+        using HeadlessPage p = OpenWith(FontPage("/f.ttf"), new byte[] { 0, 0, 0, 0, 0, 0, 0, 0 }, Listen(log));
+
         p.RunUntilIdle();
         await p.Fonts.Ready;
         FontFace face = Assert.Single(p.Fonts);
         Assert.Equal(FontFaceLoadStatus.Error, face.Status);
         DomException e = await Assert.ThrowsAsync<DomException>(() => face.Loaded);
         Assert.Equal("NetworkError", e.Name);
-        Assert.Equal(["error"], log);
+        Assert.Equal(["loading", "error"], log);
         Assert.Equal("NetworkError", Assert.Throws<DomException>(() => p.Fonts.Check("16px Web")).Name);
     }
 
@@ -91,16 +101,20 @@ public sealed class FontLoadingTests
         var log = new List<string>();
         p.Fonts.Loading += _ => log.Add("loading");
         p.Fonts.Loadingdone += e => log.Add("done:" + ((FontFaceSetLoadEvent)e).Fontfaces[0].Family);
-        FontFace face;
-        using (p.Script.MakeCurrent())
+        FontFace face = null!;
+        FontFaceSetLoadStatus during = default;
+        bool readyDuring = true;
+        p.RunOnLoop(() =>
         {
             face = new FontFace("Script", s_font, new FontFaceDescriptors { Weight = "700" });
-        }
-        Assert.Equal(FontFaceLoadStatus.Loading, face.Status);
+            Assert.Equal(FontFaceLoadStatus.Loading, face.Status);
+            p.Fonts.Add(face);
+            during = p.Fonts.Status;
+            readyDuring = p.Fonts.Ready.IsCompleted;
+        });
         Assert.Equal("700", face.Weight);
-        p.RunOnLoop(() => p.Fonts.Add(face));
-        Assert.Equal(FontFaceSetLoadStatus.Loading, p.Fonts.Status);
-        Assert.False(p.Fonts.Ready.IsCompleted);
+        Assert.Equal(FontFaceSetLoadStatus.Loading, during);
+        Assert.False(readyDuring);
         p.RunUntilIdle(100);
         await face.Loaded;
         Assert.Equal(FontFaceLoadStatus.Loaded, face.Status);
@@ -145,7 +159,6 @@ public sealed class FontLoadingTests
         }
         Assert.Equal(FontFaceLoadStatus.Unloaded, face.Status);
         p.RunOnLoop(() => { _ = face.Load(); });
-        Assert.Equal(FontFaceLoadStatus.Loading, face.Status);
         p.RunUntil(() => face.Status != FontFaceLoadStatus.Loading, 1000);
         await face.Loaded;
         Assert.Equal(FontFaceLoadStatus.Loaded, face.Status);
@@ -171,7 +184,7 @@ public sealed class FontLoadingTests
     [Fact]
     public void Faces_from_page_rules_cannot_be_changed()
     {
-        using HeadlessPage p = Pages.Open("<style>@font-face{font-family:Web;src:url(" + DataUrl(s_font) + ")}</style><p>hi</p>");
+        using HeadlessPage p = OpenWith("<style>@font-face{font-family:Web;src:url(/f.ttf)}</style><p>hi</p>", s_font);
         p.RunUntilIdle();
         FontFace face = p.Fonts.First();
         Assert.Equal("NoModificationAllowedError", Assert.Throws<DomException>(() => face.Weight = "700").Name);

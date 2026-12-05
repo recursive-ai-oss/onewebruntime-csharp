@@ -26,6 +26,9 @@ internal sealed partial class DomHost
     private global::RecursiveAI.OneWebRuntime.Animations.AnimationHost? _animations;
     private global::RecursiveAI.OneWebRuntime.Fonts.FontHost? _fonts;
 
+    /// <summary>The number of rendering updates this document has run.</summary>
+    internal int FramesRendered { get; set; }
+
     /// <summary>The Web Animations side of this document, made when script or C# first asks for an animation.</summary>
     internal global::RecursiveAI.OneWebRuntime.Animations.AnimationHost Animations => _animations ??= new(this);
 
@@ -145,7 +148,11 @@ internal sealed partial class LayoutServices
                 layout.Advance(t);
             }
         }));
-        loop.AddRenderingStep(new Step(RenderingStepKind.Paint, _ => _host.FontsIfCreated?.AfterFrame()));
+        loop.AddRenderingStep(new Step(RenderingStepKind.Paint, _ =>
+        {
+            _host.FramesRendered++;
+            _host.FontsIfCreated?.AfterFrame();
+        }));
         loop.AddRenderingStep(new Step(RenderingStepKind.StyleAndLayout, _ => RunResizeObserverSteps()));
         loop.AddRenderingStep(new Step(RenderingStepKind.IntersectionObservers, RunIntersectionSteps));
         loop.AddCommitParticipant(new CommitHook(this));

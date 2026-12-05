@@ -126,13 +126,20 @@ public sealed class TaskPromiseBridge : IPromiseBridge
                 }
                 catch (Exception e) when (e is not OutOfMemoryException)
                 {
-                    promise.Reject(ToScriptError(realm.Js, e, signal));
+                    promise.Reject(Rejection(realm, e, signal));
                     return;
                 }
             }
             Exception failure = task.IsCanceled ? new OperationCanceledException() : task.Exception!;
-            promise.Reject(ToScriptError(realm.Js, failure, signal));
+            promise.Reject(Rejection(realm, failure, signal));
         }
+    }
+
+    // A DOMException a platform member rejects with reaches script as the DOMException object (Web IDL 3.2.23 "a promise rejected with"), not a generic Error.
+    private static JsValue Rejection(WebRealm realm, Exception failure, IAbortSignalSource? signal)
+    {
+        Exception inner = failure is AggregateException { InnerExceptions.Count: 1 } agg ? agg.InnerExceptions[0] : failure;
+        return inner is Dom.DomException ? Bindings.ErrorMap.RejectionValue(realm, inner) : ToScriptError(realm.Js, failure, signal);
     }
 
     /// <summary>

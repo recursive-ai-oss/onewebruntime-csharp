@@ -108,7 +108,7 @@ internal static class Keyframes
         {
             return null;
         }
-        WebRealm realm = DomHost.Current?.ScriptRealm ?? throw new InvalidOperationException("Script keyframes need the document's script realm.");
+        WebRealm realm = DomHost.Ambient?.ScriptRealm ?? throw new InvalidOperationException("Script keyframes need the document's script realm.");
         JsRealm js = realm.Js;
         if (v.AsObject is not { } obj)
         {

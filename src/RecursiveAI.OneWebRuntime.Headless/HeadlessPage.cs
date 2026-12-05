@@ -12,6 +12,7 @@ using RecursiveAI.OneHtml.Events;
 using DomEvent = RecursiveAI.OneHtml.Events.DomEvent;
 using EventDispatcher = RecursiveAI.OneHtml.Events.EventDispatcher;
 using RecursiveAI.OneHtml.Mutation;
+using RecursiveAI.OneHtml.Parsing;
 using WebDocument = RecursiveAI.OneWebRuntime.Dom.Document;
 using RecursiveAI.OneWebRuntime.Host;
 using RecursiveAI.OneWebRuntime.Hosting;
@@ -63,6 +64,8 @@ public sealed class HeadlessPage : IDisposable
     private readonly ScriptingContext _context;
     private readonly OneRenderLayoutFactory _layout;
     private readonly ImageStore _images;
+    private readonly IncrementalParser _parser;
+    private readonly string _html;
     private readonly RecordingConsole? _recording;
     private double _lastFrameAt;
     private bool _frameOwed;
@@ -98,10 +101,11 @@ public sealed class HeadlessPage : IDisposable
             Media = media,
             Layout = _layout,
         };
-        Document = MutableDocument.Parse(html);
+        // The document is built by the incremental parser as the page loads, so scripts see it grow (HTML §13.2).
+        _parser = new IncrementalParser(new IncrementalParserOptions { ContentType = "text/html; charset=utf-8" });
+        _html = html;
+        Document = _parser.Document;
         _context = new ScriptingContext(host, url, Document);
-        // The layout provider is made on first use; the live page is the point of this host, so ask for it now.
-        _ = _context.DocumentObject!.DocumentElement!.GetBoundingClientRect();
         // The layout seam adds every rendering step of the document: resize, scroll, animations on the host clock, observers, layout and the fonts checkpoint.
     }
 
@@ -211,25 +215,26 @@ public sealed class HeadlessPage : IDisposable
             string name = "init-" + (++n).ToString(System.Globalization.CultureInfo.InvariantCulture) + ".js";
             OnLoop(() => context.RunClassicScript(source, name));
         }
-        // The whole document is parsed before its first script runs (the incremental parser is not wired in yet), so each script
-        // is prepared in tree order as the parser would at its end tag (HTML §13.2.6.4.7).
-        ScriptElements scripts = context.Scripts!;
-        var list = new List<MutableNode>();
-        CollectScripts(Document.Root, list);
-        bool ready = false;
-        scripts.ParsingBlockingScriptReady += _ => ready = true;
-        foreach (MutableNode script in list)
+        // The parser reads the document on the loop and stops at each script (HTML §13.2.6.4.8); an external parsing-blocking script holds it
+        // until the resolver has answered. Nothing else of the page runs a clock tick meanwhile.
+        DocumentParser parser = context.Parser!;
+        bool parsed = false;
+        parser.Finished = () =>
         {
-            scripts.MarkParserInserted(script);
-            ready = false;
-            OnLoop(() => scripts.Prepare(script));
-            if (!scripts.PendingParsingBlockingScript.IsNull)
-            {
-                // The parser is blocked until the script is fetched; nothing else of the page runs a clock tick meanwhile.
-                Drain(() => ready);
-                OnLoop(scripts.ExecutePendingParsingBlockingScript);
-            }
-        }
+            // Only the navigation's parser is finished by this tail; a document opened later by script ends with the default steps.
+            parsed = true;
+            parser.Finished = null;
+        };
+        parser.Attach(_parser);
+        OnLoop(() =>
+        {
+            parser.Feed(_html);
+            parser.End();
+        });
+        Drain(() => parsed);
+        ScriptElements scripts = context.Scripts!;
+        // The live page is the point of this host; ask for it once the document has its elements.
+        OnLoop(() => _ = context.DocumentObject!.DocumentElement?.GetBoundingClientRect());
         WebDocument doc = context.DocumentObject!;
         OnLoop(() => doc.UpdateReadiness(DocumentReadyState.Interactive));
         OnLoop(scripts.DocumentFinishedParsing);
@@ -244,18 +249,6 @@ public sealed class HeadlessPage : IDisposable
         Drain(null);
         _loaded = true;
         _frameOwed = true;
-    }
-
-    private static void CollectScripts(MutableNode node, List<MutableNode> into)
-    {
-        for (MutableNode c = node.FirstChild; !c.IsNull; c = c.NextSibling)
-        {
-            if (c.Kind == NodeKind.Element && c.LocalName == "script" && c.Namespace == ElementNamespace.Html)
-            {
-                into.Add(c);
-            }
-            CollectScripts(c, into);
-        }
     }
 
     // Style sheets and images are read while the renderer builds and paints its page, synchronous steps; the answer comes from the resolver.
@@ -301,13 +294,15 @@ public sealed class HeadlessPage : IDisposable
     }
 
     /// <summary>
-    /// Runs until the root element has no <c>reftest-wait</c> class, then through one more rendering update, as the reftest convention
-    /// asks; the page is then ready to <see cref="Capture"/>. A page that never had the class gets the one rendering update only.
+    /// Runs until the root element has no <c>reftest-wait</c> class and <c>document.fonts.ready</c> has completed, then through one more
+    /// rendering update, as the reftest convention asks; the page is then ready to <see cref="Capture"/>. A page that never had the class
+    /// gets the font wait and the one rendering update only.
     /// </summary>
     /// <param name="maxVirtualMilliseconds">The most virtual time the run may pass; default 30 seconds.</param>
     public RunResult RunUntilReftestReady(double maxVirtualMilliseconds = 30_000)
     {
-        RunResult result = Run(() => !ReftestWaiting, maxVirtualMilliseconds);
+        // TODO: fonts.Status follows the first rendering update after load until per-face loading state is reported for this page.
+        RunResult result = Run(() => !ReftestWaiting && Fonts.Status == RecursiveAI.OneWebRuntime.Fonts.FontFaceSetLoadStatus.Loaded && Fonts.Ready.IsCompleted, maxVirtualMilliseconds);
         if (result.Reason is StopReason.Condition or StopReason.Idle && !ReftestWaiting)
         {
             RenderingUpdate();
@@ -352,7 +347,7 @@ public sealed class HeadlessPage : IDisposable
         _frameOwed = true;
     }
 
-    private bool NeedsFrame() => _loaded && (_frameOwed || View.IsAnimating || View.HasPendingChanges);
+    private bool NeedsFrame() => _loaded && _layout.Current is not null && (_frameOwed || View.IsAnimating || View.HasPendingChanges);
 
     private RunResult Run(Func<bool>? condition, double maxMs, bool exactTime = false)
     {

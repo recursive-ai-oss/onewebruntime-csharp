@@ -1,0 +1,94 @@
+using System.Linq;
+using System.Threading.Tasks;
+using Xunit;
+
+namespace RecursiveAI.OneWebRuntime.Headless.Tests;
+
+// HTML §13.2 (parsing with scripts) and §8.4 (document.write, open and close) on the real event loop.
+public sealed class ParserScriptTests
+{
+    private static string Log(HeadlessPage page) => string.Join(",", page.Console.Select(m => m.Text));
+
+    [Fact]
+    public void A_script_sees_only_what_the_parser_has_read_and_its_own_element()
+    {
+        const string html = "<!doctype html><p id=a>1</p><script id=s>" +
+            "console.log(document.readyState, document.getElementById('a') !== null, document.getElementById('b') === null, document.currentScript.id, document.body.lastElementChild.id)" +
+            "</script><p id=b>2</p><script>console.log(document.currentScript.id === '', document.getElementById('b') !== null)</script>";
+        using HeadlessPage page = Pages.Open(html);
+        Assert.Equal("loading true true s s,true true", Log(page));
+    }
+
+    [Fact]
+    public void Write_inside_a_blocking_script_goes_in_before_the_rest_of_the_input()
+    {
+        const string html = "<body><div id=out></div><script>document.write('<i id=w>w</i>');</script><b id=after></b>" +
+            "<script>console.log(Array.from(document.body.children).map(e => e.id || e.localName).join('|'))</script>";
+        using HeadlessPage page = Pages.Open(html);
+        Assert.Equal("out|script|w|after|script", Log(page));
+    }
+
+    [Fact]
+    public void A_written_script_runs_inside_the_write_and_can_write_in_turn()
+    {
+        const string html = "<script>console.log('1'); document.write('<script>console.log(\"2\"); document.write(\"<b id=deep></b>\")<\\/script>x'); console.log('3', !!document.getElementById('deep'));</script><script>console.log('4')</script>";
+        using HeadlessPage page = Pages.Open(html);
+        Assert.Equal("1,2,3 true,4", Log(page));
+    }
+
+    [Fact]
+    public async Task A_written_external_script_blocks_until_it_arrives_then_the_rest_follows()
+    {
+        var files = new MapResolver().Add("/w.js", "console.log('w')", "text/javascript");
+        TaskCompletionSource gate = files.Hold("/w.js");
+        files.Add("/index.html", "<script>document.write('<script src=w.js><\\/script>'); console.log('after write')</script><script>console.log('next')</script>");
+        var loading = Task.Run(() => HeadlessPage.Load(new System.Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = files }));
+        await Task.Delay(50);
+        Assert.False(loading.IsCompleted);
+        gate.SetResult();
+        using HeadlessPage page = await loading;
+        Assert.Equal("after write,w,next", Log(page));
+    }
+
+    [Fact]
+    public void Write_after_load_opens_the_document_and_replaces_it()
+    {
+        using HeadlessPage page = Pages.Open("<p id=old>old</p>");
+        page.RunOnLoop(() =>
+        {
+            page.DomDocument.Write("<h1 id=new>new</h1><script>console.log('in written', document.readyState)</script>");
+        });
+        Assert.Equal("in written loading", Log(page));
+        page.RunOnLoop(() => page.DomDocument.Close());
+        page.RunUntilIdle();
+        Assert.Null(page.DomDocument.GetElementById("old"));
+        Assert.NotNull(page.DomDocument.GetElementById("new"));
+        Assert.Equal(RecursiveAI.OneWebRuntime.Html.DocumentReadyState.Complete, page.DomDocument.ReadyState);
+    }
+
+    [Fact]
+    public void Open_close_events_and_throw_on_xml_documents()
+    {
+        using HeadlessPage page = Pages.Open("<p>x</p>");
+        var xml = page.RunOnLoop(() => page.DomDocument.Implementation.CreateDocument(null, "r", null));
+        // A document with no browsing context has no parser here, and an XML document refuses write in any case (HTML §8.4.3 step 1).
+        var e = Assert.Throws<RecursiveAI.OneWebRuntime.Dom.DomException>(() => xml.Write("x"));
+        Assert.Equal("InvalidStateError", e.Name);
+    }
+
+    [Fact]
+    public void Defer_async_and_load_events_follow_the_spec_order()
+    {
+        var files = new MapResolver()
+            .Add("/block.js", "console.log('block-src')", "text/javascript")
+            .Add("/defer.js", "console.log('defer-src', document.readyState)", "text/javascript")
+            .Add("/async.js", "console.log('async-src')", "text/javascript");
+        const string html = "<script async src=async.js></script><script defer src=defer.js></script><script src=block.js></script>" +
+            "<script>console.log('inline', document.readyState)</script><script>document.addEventListener('DOMContentLoaded', () => console.log('dcl', document.readyState)); window.addEventListener('load', () => console.log('load')); document.addEventListener('readystatechange', () => console.log('rsc', document.readyState));</script>";
+        using HeadlessPage page = Pages.Open(files, html);
+        string log = Log(page);
+        // An async script runs whenever its bytes arrive (here, before the parser's own script), so it is left out of the comparison.
+        Assert.Contains("async-src", log);
+        Assert.Equal("block-src,inline loading,rsc interactive,defer-src interactive,dcl interactive,rsc complete,load", log.Replace("async-src,", ""));
+    }
+}

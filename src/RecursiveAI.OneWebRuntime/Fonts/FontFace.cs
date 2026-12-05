@@ -32,7 +32,11 @@ internal sealed class FontHost
     private int _loading;
     private IFontLayout? _wired;
 
-    internal FontHost(DomHost host) => _host = host;
+    internal FontHost(DomHost host)
+    {
+        _host = host;
+        _framed = host.FramesRendered > 0;
+    }
 
     internal DomHost Host => _host;
 
@@ -73,6 +77,10 @@ internal sealed class FontHost
             if (f is null)
             {
                 f = FontFace.FromPage(this, data);
+                if (f.Status is FontFaceLoadStatus.Loaded or FontFaceLoadStatus.Error)
+                {
+                    changed.Add(f);
+                }
             }
             else if (f.ApplyState(data.State))
             {
@@ -278,7 +286,7 @@ public partial class FontFace
     private string _variant = "normal", _feature = "normal", _variation = "normal", _display = "auto";
     private string _ascent = "normal", _descent = "normal", _lineGap = "normal", _sizeAdjust = "100%";
     private FontFaceLoadStatus _status = FontFaceLoadStatus.Unloaded;
-    private TaskCompletionSource<FontFace> _loaded = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private TaskCompletionSource<FontFace> _loaded = new();
     private byte[]? _data;
     private List<(bool IsUrl, string Value)>? _sources;
     private bool _registered;

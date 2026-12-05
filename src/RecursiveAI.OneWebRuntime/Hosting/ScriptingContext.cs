@@ -104,6 +104,8 @@ public sealed partial class ScriptingContext
             document.MutationObserverMicrotaskRequested = () => Loop.QueueMicrotask(document.NotifyMutationObservers);
             document.MutationObserverExceptionReporter = e => Loop.ReportException(ErrorReport.FromException(e));
             Scripts = new ScriptElements(this, document);
+            Dom!.CurrentScriptSource = () => Scripts.CurrentScript;
+            Dom.ParserSource = () => Parser!;
         }
     }
 
@@ -215,6 +217,20 @@ public sealed partial class ScriptingContext
 
     /// <summary>The <c>console</c> namespace.</summary>
     public WebConsole Console { get; }
+
+    private Html.DocumentParser? _parser;
+
+    /// <summary>The parser driver of the document: feeds input on the loop, runs parser-inserted scripts and takes <c>document.write</c>; null when there is no document tree.</summary>
+    public Html.DocumentParser? Parser => Scripts is null ? null : _parser ??= new Html.DocumentParser(this);
+
+    // HTML §13.2.6.4.8: when the JavaScript execution context stack is empty, perform a microtask checkpoint before preparing a script.
+    internal void PerformParserCheckpoint()
+    {
+        if (_scriptDepth == 0)
+        {
+            Loop.Microtasks.PerformCheckpoint();
+        }
+    }
 
     /// <summary>Script element behaviour (prepare and execute the script element), or null when there is no document tree.</summary>
     public ScriptElements? Scripts { get; }

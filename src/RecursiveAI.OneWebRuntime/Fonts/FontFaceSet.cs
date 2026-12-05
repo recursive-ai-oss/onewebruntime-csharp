@@ -16,14 +16,14 @@ public partial class FontFaceSet
 {
     private FontHost? _fonts;
     private FontFaceSetLoadStatus _status = FontFaceSetLoadStatus.Loaded;
-    private TaskCompletionSource<FontFaceSet> _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private TaskCompletionSource<FontFaceSet> _ready = new();
 
     internal static FontFaceSet Make(FontHost fonts)
     {
         var set = new FontFaceSet { _fonts = fonts };
-        if (fonts.Layout is null)
+        if (fonts.Layout is null || fonts.Host.FramesRendered > 0)
         {
-            // A document nobody lays out has no text waiting for fonts.
+            // A document nobody lays out has no text waiting for fonts; one that has rendered already has had its text laid out.
             set._ready.SetResult(set);
         }
         return set;
@@ -36,7 +36,7 @@ public partial class FontFaceSet
         _status = FontFaceSetLoadStatus.Loading;
         if (_ready.Task.IsCompleted)
         {
-            _ready = new TaskCompletionSource<FontFaceSet>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _ready = new TaskCompletionSource<FontFaceSet>();
         }
     }
 

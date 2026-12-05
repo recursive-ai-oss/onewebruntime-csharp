@@ -24,13 +24,13 @@ public partial class Animation
     private string _id = string.Empty;
     private double _rate = 1;
     private TaskCompletionSource<Animation> _ready = null!;
-    private TaskCompletionSource<Animation> _finished = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private TaskCompletionSource<Animation> _finished = new();
 
     internal static Animation Make() => new(default(InheritanceToken));
 
     private TaskCompletionSource<Animation> Completed()
     {
-        var t = new TaskCompletionSource<Animation>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var t = new TaskCompletionSource<Animation>();
         t.SetResult(this);
         return t;
     }
@@ -45,14 +45,14 @@ public partial class Animation
         _animations = animations;
         _handle = handle;
         _ready = Completed();
-        _finished = new TaskCompletionSource<Animation>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _finished = new TaskCompletionSource<Animation>();
         if (handle.PlayState == AnimationPlayState.Finished)
         {
             _finished.SetResult(this);
         }
         else if (handle.Pending)
         {
-            _ready = new TaskCompletionSource<Animation>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _ready = new TaskCompletionSource<Animation>();
         }
     }
 
@@ -95,7 +95,7 @@ public partial class Animation
     {
         if (_ready.Task.IsCompleted)
         {
-            _ready = new TaskCompletionSource<Animation>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _ready = new TaskCompletionSource<Animation>();
         }
     }
 
@@ -106,7 +106,7 @@ public partial class Animation
         {
             if (_finished.Task.IsCompletedSuccessfully && h.PlayState != AnimationPlayState.Finished)
             {
-                _finished = new TaskCompletionSource<Animation>(TaskCreationOptions.RunContinuationsAsynchronously);
+                _finished = new TaskCompletionSource<Animation>();
             }
             _animations?.Changed();
             _animations?.Pump();
@@ -139,7 +139,7 @@ public partial class Animation
         if (rejected)
         {
             Reject(_finished);
-            _finished = new TaskCompletionSource<Animation>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _finished = new TaskCompletionSource<Animation>();
         }
         else
         {
