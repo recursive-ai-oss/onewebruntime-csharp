@@ -341,11 +341,12 @@ public partial class Document : Node
 
     /// <summary>The IDL attribute <c>timeline</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Animations.DocumentTimeline Timeline { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Animations.DocumentTimeline Timeline => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Timeline");
+
+    /// <summary>The IDL attribute <c>fonts</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Fonts.FontFaceSet Fonts { get; }
 
     /// <summary>The IDL attribute <c>customElementRegistry</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.CustomElementRegistry? CustomElementRegistry { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Html.CustomElementRegistry? CustomElementRegistry => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.CustomElementRegistry");
 
     /// <summary>The IDL attribute <c>styleSheets</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.StyleSheetList StyleSheets { get; }
@@ -1314,7 +1315,6 @@ public partial class Document : Node
 
     /// <summary>The IDL operation <c>getAnimations</c>.</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Animations.Animation> GetAnimations();
-    public virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Animations.Animation> GetAnimations() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.GetAnimations");
 
     /// <summary>The IDL operation <c>prepend</c>.</summary>
     public void Prepend(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<Node, string>> nodes)

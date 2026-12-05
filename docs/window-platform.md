@@ -41,7 +41,7 @@ are the document URL and the line within the attribute value. No script realm is
 ## The `CSS` namespace
 
 `CSS.escape`, `CSS.supports` (both forms) and `CSS.registerProperty` are bound. The CSS Typed OM numeric factories (`CSS.px`, `CSS.deg`, ...) are
-not implemented, so they are `undefined` and feature-detectable; Typed OM is a separate piece of work.
+bound too; see `typed-om.md`.
 
 ## Selection, DOMParser, geometry
 

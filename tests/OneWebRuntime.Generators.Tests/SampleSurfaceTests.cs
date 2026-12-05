@@ -62,6 +62,10 @@ public sealed class SampleSurfaceTests
         Assert.Equal("primary", js.GetMethod("ToJs")!.Invoke(null, new[] { Enum.Parse(variant, "Primary") }));
         Assert.Equal(Enum.Parse(variant, "Danger"), js.GetMethod("FromJs")!.Invoke(null, new object?[] { "danger" }));
         Assert.Null(js.GetMethod("FromJs")!.Invoke(null, new object?[] { "nope" }));
+        // A text form (markup, hosts that only have strings) is a script value or a member name in any case.
+        Assert.Equal(Enum.Parse(variant, "Danger"), js.GetMethod("FromText")!.Invoke(null, new object?[] { "danger" }));
+        Assert.Equal(Enum.Parse(variant, "Danger"), js.GetMethod("FromText")!.Invoke(null, new object?[] { "Danger" }));
+        Assert.Null(js.GetMethod("FromText")!.Invoke(null, new object?[] { "nope" }));
     }
 
     [Fact]

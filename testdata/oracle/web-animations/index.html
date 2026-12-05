@@ -1,0 +1,98 @@
+<!doctype html>
+<meta charset=utf-8>
+<style>
+  body { margin: 0; background: #fff }
+  #box { position: absolute; left: 20px; top: 20px; width: 80px; height: 80px; background: #36c; opacity: 1 }
+  #other { position: absolute; left: 20px; top: 120px; width: 80px; height: 40px; background: #c33 }
+</style>
+<div id=box></div><div id=other></div>
+<script>
+// Web Animations 1: play, pause, seek, reverse, finish, cancel and replace on a document whose frames come from the host clock.
+// Only values that do not depend on how long a step took are logged: states at a paused animation, comparisons, and the order of events and
+// promise reactions.
+window.animLog = [];
+window.animDone = false;
+const log = s => window.animLog.push(s);
+const box = document.getElementById('box');
+const other = document.getElementById('other');
+const state = a => [a.playState, 'pending=' + a.pending, 'rate=' + a.playbackRate, 'replace=' + a.replaceState].join(' ');
+const style = () => getComputedStyle(box).getPropertyValue('opacity');
+const rounded = t => t === null ? 'null' : String(Math.round(t));
+
+(async () => {
+  const a = box.animate([{ opacity: 0, transform: 'translateX(0px)' }, { opacity: 1, transform: 'translateX(100px)' }], { duration: 1000, fill: 'both', id: 'main' });
+  a.onfinish = e => log('event finish ' + e.type + ' ' + rounded(e.currentTime) + ' ' + (e.target === a));
+  a.oncancel = e => log('event cancel ' + rounded(e.currentTime));
+  a.onremove = e => log('event remove');
+  log('created ' + state(a) + ' same=' + (box.getAnimations()[0] === a) + ' id=' + a.id + ' timeline=' + (a.timeline === document.timeline));
+  log('start ct=' + rounded(a.currentTime) + ' startTime=' + a.startTime);
+  a.ready.then(() => log('ready resolved pending=' + a.pending));
+  await a.ready;
+  log('after ready ' + state(a) + ' startTime set=' + (a.startTime !== null));
+
+  a.pause();
+  log('pause called ' + state(a));
+  await a.ready;
+  log('pause done ' + state(a));
+  a.currentTime = 250;
+  log('seek ' + state(a) + ' ct=' + a.currentTime + ' startTime=' + a.startTime);
+  const t = a.effect.getComputedTiming();
+  log('computed ' + [t.progress, t.currentIteration, t.endTime, t.activeDuration, t.localTime, t.fill, t.duration].join(' '));
+  log('opacity at 250 ' + style());
+  a.currentTime = 500;
+  log('opacity at 500 ' + style() + ' ct=' + a.currentTime);
+
+  a.reverse();
+  log('reverse called ' + state(a));
+  await a.ready;
+  log('reverse ready ' + state(a));
+  a.pause();
+  await a.ready;
+  log('paused again ' + state(a) + ' moved back=' + (a.currentTime < 500));
+
+  a.updatePlaybackRate(2);
+  log('updatePlaybackRate called rate=' + a.playbackRate + ' pending=' + a.pending);
+  await a.ready;
+  log('updatePlaybackRate done rate=' + a.playbackRate);
+  a.pause();
+  await a.ready;
+
+  a.finished.then(() => log('finished resolved ' + a.playState));
+  a.finish();
+  log('finish called ' + state(a) + ' ct=' + a.currentTime);
+  await a.finished;
+  log('after await finished');
+  await new Promise(r => setTimeout(r, 100));
+  log('after 100ms timeout');
+
+  const keyframes = a.effect.getKeyframes();
+  log('keyframes ' + keyframes.length + ' ' + JSON.stringify(keyframes.map(k => [k.offset, k.computedOffset, k.easing, k.composite, k.opacity])));
+  a.effect.updateTiming({ duration: 2000, delay: 100 });
+  log('timing ' + JSON.stringify(a.effect.getTiming()));
+  try { a.effect.updateTiming({ iterations: -1 }); } catch (e) { log('bad timing ' + e.name); }
+  try { box.animate([{ opacity: 0, offset: 0.8 }, { opacity: 1, offset: 0.2 }], 100); } catch (e) { log('bad keyframes ' + e.name); }
+
+  a.currentTime = 100; // leaves the finished state: finished is a new promise
+  log('left finished ' + state(a));
+  const fin = a.finished.then(() => log('unexpected'), e => log('finished rejected ' + e.name));
+  a.cancel();
+  log('cancel called ' + state(a) + ' ct=' + a.currentTime);
+  await fin;
+  await new Promise(r => setTimeout(r, 100));
+  log('after cancel ' + box.getAnimations().length);
+
+  const first = other.animate({ opacity: ['0', '1'] }, { duration: 50, fill: 'forwards' });
+  const second = other.animate({ opacity: ['0', '1'] }, { duration: 50, fill: 'forwards' });
+  first.onremove = () => log('first removed');
+  await second.finished;
+  await new Promise(r => setTimeout(r, 200));
+  log('replace first=' + first.replaceState + ' second=' + second.replaceState + ' count=' + other.getAnimations().length);
+  first.persist();
+  log('persisted ' + first.replaceState + ' count=' + other.getAnimations().length);
+  log('document animations ' + document.getAnimations().length);
+
+  const c = new Animation(new KeyframeEffect(box, { opacity: [0, 1] }, 100), document.timeline);
+  log('idle ' + state(c) + ' ct=' + c.currentTime);
+  window.animDone = true;
+})().catch(e => { log('ERROR ' + e); window.animDone = true; });
+</script>

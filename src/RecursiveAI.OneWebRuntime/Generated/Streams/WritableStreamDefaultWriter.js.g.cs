@@ -25,9 +25,9 @@ internal static class WritableStreamDefaultWriterJs
             ConstructorLength = 1,
         });
         created = iface;
-        Binder.Attribute(realm, iface, "closed", self => Out.Promise(realm, ((WritableStreamDefaultWriter)self.Target).Closed), null, JsExtendedAttributes.None, promise: true);
+        Binder.Attribute(realm, iface, "closed", self => Out.CachedPromise(realm, self.Target, "closed", ((WritableStreamDefaultWriter)self.Target).Closed), null, JsExtendedAttributes.None, promise: true);
         Binder.Attribute(realm, iface, "desiredSize", self => (((WritableStreamDefaultWriter)self.Target).DesiredSize is { } x1 ? Out.Number(x1) : JsValue.Null), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "ready", self => Out.Promise(realm, ((WritableStreamDefaultWriter)self.Target).Ready), null, JsExtendedAttributes.None, promise: true);
+        Binder.Attribute(realm, iface, "ready", self => Out.CachedPromise(realm, self.Target, "ready", ((WritableStreamDefaultWriter)self.Target).Ready), null, JsExtendedAttributes.None, promise: true);
         Binder.Operation(realm, iface, "abort", 0, (self, args) => Op_abort(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, promise: true);
         Binder.Operation(realm, iface, "close", 0, (self, args) => Op_close(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, promise: true);
         Binder.Operation(realm, iface, "releaseLock", 0, (self, args) => Op_releaseLock(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);

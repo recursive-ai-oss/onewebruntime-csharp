@@ -25,7 +25,7 @@ internal static class ReadableStreamDefaultReaderJs
             ConstructorLength = 1,
         });
         created = iface;
-        Binder.Attribute(realm, iface, "closed", self => Out.Promise(realm, ((ReadableStreamDefaultReader)self.Target).Closed), null, JsExtendedAttributes.None, promise: true);
+        Binder.Attribute(realm, iface, "closed", self => Out.CachedPromise(realm, self.Target, "closed", ((ReadableStreamDefaultReader)self.Target).Closed), null, JsExtendedAttributes.None, promise: true);
         Binder.Operation(realm, iface, "read", 0, (self, args) => Op_read(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, promise: true);
         Binder.Operation(realm, iface, "releaseLock", 0, (self, args) => Op_releaseLock(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "cancel", 0, (self, args) => Op_cancel(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, promise: true);

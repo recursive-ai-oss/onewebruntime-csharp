@@ -33,6 +33,10 @@ internal static class BaseKeyframeJs
         {
             realm.Js.DefineData(obj, "offset", Out.Number(m0));
         }
+        else
+        {
+            realm.Js.DefineData(obj, "offset", JsValue.Null);
+        }
         return JsValue.FromObject(obj);
     }
 }

@@ -253,6 +253,23 @@ internal sealed class ScriptDefinition : Mut.CustomElementDefinition, IConstruct
 
     public override void Disconnected(MutableNode element) => Invoke(_disconnected, element);
 
+    // DOM adopt step 4: the callback gets the old and the new document; the element and both documents are looked up in the document that
+    // owns each (the element's object moved with it).
+    public override void Adopted(MutableNode element, MutableDocument oldDocument, MutableDocument newDocument)
+    {
+        if (_adopted.IsUndefined || DomHost.For(newDocument) is not { } target)
+        {
+            return;
+        }
+
+        var oldHost = DomHost.For(oldDocument);
+        Js.Call(
+            _adopted,
+            _realm.Wrap(target.Wrap(element)!),
+            oldHost is null ? JsValue.Null : _realm.Wrap(oldHost.DocumentObject),
+            _realm.Wrap(target.DocumentObject));
+    }
+
     public override void AttributeChanged(MutableNode element, string localName, string? oldValue, string? newValue, AttributeNamespace ns) =>
         Invoke(
             _attributeChanged,

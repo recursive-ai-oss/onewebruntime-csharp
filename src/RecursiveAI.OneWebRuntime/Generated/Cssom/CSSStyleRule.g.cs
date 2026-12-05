@@ -23,4 +23,7 @@ public partial class CSSStyleRule : CSSGroupingRule
 
     /// <summary>The IDL attribute <c>style</c> (read-only).</summary>
     public virtual partial CSSStyleProperties Style { get; }
+
+    /// <summary>The IDL attribute <c>styleMap</c> (read-only).</summary>
+    public virtual partial StylePropertyMap StyleMap { get; }
 }

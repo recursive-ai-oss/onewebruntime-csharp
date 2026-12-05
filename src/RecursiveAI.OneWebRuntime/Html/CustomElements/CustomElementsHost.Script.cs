@@ -14,11 +14,12 @@ internal sealed partial class CustomElementsHost
     /// definition reads the class's own properties and the generic conversion to a C# delegate would lose them. The binding brackets the
     /// call with <see cref="EnterReactions"/> itself, as for every <c>[CEReactions]</c> operation.
     /// </summary>
+    /// <param name="registry">The registry to define in.</param>
     /// <param name="realm">The realm of the registry's window.</param>
     /// <param name="name">The tag name, or the <c>is</c> value of a customized built-in.</param>
     /// <param name="constructor">The class.</param>
     /// <param name="extends"><c>options.extends</c>, or null.</param>
-    public void DefineFromScript(WebRealm realm, string name, JsValue constructor, string? extends)
+    public void DefineFromScript(Mut.CustomElementRegistry registry, WebRealm realm, string name, JsValue constructor, string? extends)
     {
         ArgumentNullException.ThrowIfNull(realm);
         ArgumentNullException.ThrowIfNull(name);
@@ -33,7 +34,7 @@ internal sealed partial class CustomElementsHost
         var definition = new ScriptDefinition(this, realm, name, classObject, extends);
         try
         {
-            Core.Define(definition);
+            registry.Define(definition);
         }
         catch (Mut.DomException e)
         {

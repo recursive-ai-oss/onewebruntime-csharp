@@ -39,6 +39,10 @@ internal static class CommandEventInitJs
         {
             realm.Js.DefineData(obj, "source", Out.Platform(realm, m0));
         }
+        else
+        {
+            realm.Js.DefineData(obj, "source", JsValue.Null);
+        }
         return JsValue.FromObject(obj);
     }
 }

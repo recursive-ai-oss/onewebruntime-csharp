@@ -11,7 +11,7 @@ using RecursiveAI.OneWebRuntime.Html;
 
 namespace RecursiveAI.OneWebRuntime.Layout;
 
-/// <summary>What a host gives <see cref="WebPage.Attach"/>.</summary>
+/// <summary>What a host gives <see cref="WebPage.Attach(InteractivePage, WebPageOptions)"/>.</summary>
 public sealed class WebPageOptions
 {
     /// <summary>The document's address: the base of relative URLs, the origin of its storage and requests. Required.</summary>
@@ -46,7 +46,7 @@ public sealed class WebPageOptions
 /// and layout queries answered from the host's page.
 /// </summary>
 /// <remarks>
-/// <para><b>Pay for what you use.</b> <see cref="Attach"/> only records the page: no engine, realm, bindings or DOM objects exist until
+/// <para><b>Pay for what you use.</b> <see cref="Attach(InteractivePage, WebPageOptions)"/> only records the page: no engine, realm, bindings or DOM objects exist until
 /// <see cref="Script"/>, <see cref="Document"/>, <see cref="Window"/>, <see cref="RunScript"/> or <see cref="ImportModuleAsync"/> is first
 /// used. <see cref="HasScript"/> says whether that happened.</para>
 /// <para><b>Input.</b> The host keeps giving pointer, key and wheel input to its page; the page's events reach script listeners and C#
@@ -59,15 +59,17 @@ public sealed class WebPageOptions
 /// </remarks>
 public sealed class WebPage : IDisposable
 {
-    private readonly InteractivePage _page;
+    private readonly RecursiveAI.OneHtml.Mutation.MutableDocument _document;
     private readonly WebPageOptions _options;
+    private InteractivePage? _page;
     private ScriptingContext? _context;
     private OneRenderLayoutFactory? _layout;
     private IClock _clock = SystemClock.Instance;
     private bool _disposed;
 
-    private WebPage(InteractivePage page, WebPageOptions options)
+    private WebPage(RecursiveAI.OneHtml.Mutation.MutableDocument document, InteractivePage? page, WebPageOptions options)
     {
+        _document = document;
         _page = page;
         _options = options;
     }
@@ -93,14 +95,73 @@ public sealed class WebPage : IDisposable
         {
             throw new InvalidOperationException("Attach the page on the host's UI thread (it has a SynchronizationContext) or give WebPageOptions.SynchronizationContext.");
         }
-        return new WebPage(page, options);
+        return new WebPage(page.MutableDocument, page, options);
+    }
+
+    /// <summary>
+    /// Attaches the web platform to a document whose page the host has not made yet (a host that builds the document first and makes the page
+    /// over it a moment later). The script environment, DOM objects and event loop work at once; layout queries and drawing wait for
+    /// <see cref="AttachPage"/>, and a layout query before it throws <see cref="InvalidOperationException"/>.
+    /// </summary>
+    /// <param name="document">The host's mutable document.</param>
+    /// <param name="options">The document's address and the host seams.</param>
+    /// <returns>The attachment; dispose it to stop the event loop's work for the document.</returns>
+    /// <exception cref="ArgumentNullException">An argument is null.</exception>
+    /// <exception cref="InvalidOperationException">No <see cref="WebPageOptions.SynchronizationContext"/> was given and the calling thread has none.</exception>
+    public static WebPage Attach(RecursiveAI.OneHtml.Mutation.MutableDocument document, WebPageOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(options);
+        if (options.SynchronizationContext is null && SynchronizationContext.Current is null)
+        {
+            throw new InvalidOperationException("Attach the document on the host's UI thread (it has a SynchronizationContext) or give WebPageOptions.SynchronizationContext.");
+        }
+        return new WebPage(document, null, options);
+    }
+
+    /// <summary>
+    /// Gives a page-less attachment its page: layout, geometry and trusted input from the host's page start to work, and
+    /// <see cref="WebPageOptions.Changed"/> reports edits the page has not drawn.
+    /// </summary>
+    /// <param name="page">The host's page over the same document. The host keeps owning it.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="page"/> is null.</exception>
+    /// <exception cref="ArgumentException"><paramref name="page"/> follows another document.</exception>
+    /// <exception cref="InvalidOperationException">The attachment already has a page.</exception>
+    public void AttachPage(InteractivePage page)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        if (_page is not null)
+        {
+            throw new InvalidOperationException("The attachment already has a page.");
+        }
+        if (!ReferenceEquals(page.MutableDocument, _document))
+        {
+            throw new ArgumentException("The page follows another document.", nameof(page));
+        }
+        _page = page;
+        if (_layout is not null)
+        {
+            _layout.ExistingPage = page;
+        }
+        if (_context is { } context)
+        {
+            _ = context.DocumentObject!.DocumentElement!.GetBoundingClientRect();
+            if (_options.Changed is { } changed)
+            {
+                context.Loop.AddCommitParticipant(new ChangeNotifier(page, changed));
+            }
+        }
     }
 
     /// <summary>The host's page.</summary>
-    public InteractivePage Page => _page;
+    /// <exception cref="InvalidOperationException">The page was attached without one and <see cref="AttachPage"/> has not run.</exception>
+    public InteractivePage Page => _page ?? throw new InvalidOperationException("The host has not made the page for this document yet.");
+
+    /// <summary>True once the host's page is attached.</summary>
+    public bool HasPage => _page is not null;
 
     /// <summary>The host's mutable document, the tree <see cref="Document"/> stands over.</summary>
-    public RecursiveAI.OneHtml.Mutation.MutableDocument MutableDocument => _page.MutableDocument!;
+    public RecursiveAI.OneHtml.Mutation.MutableDocument MutableDocument => _document;
 
     /// <summary>True once the script environment exists (the realm is created by the first use of a member that needs it).</summary>
     public bool HasScript => _context is not null;
@@ -124,10 +185,11 @@ public sealed class WebPage : IDisposable
         var media = new MediaEnvironment();
         _layout = new OneRenderLayoutFactory
         {
-            ViewportWidth = _page.ViewportWidth,
-            ViewportHeight = _page.ViewportHeight,
-            DevicePixelRatio = _page.DevicePixelRatio,
+            ViewportWidth = _page?.ViewportWidth ?? 800,
+            ViewportHeight = _page?.ViewportHeight ?? 600,
+            DevicePixelRatio = _page?.DevicePixelRatio ?? 1,
             ExistingPage = _page,
+            AwaitExistingPage = _page is null,
             Media = media,
         };
         var host = new WebHost
@@ -140,13 +202,16 @@ public sealed class WebPage : IDisposable
             Media = media,
             Layout = _layout,
         };
-        var context = new ScriptingContext(host, _options.Url, _page.MutableDocument);
+        var context = new ScriptingContext(host, _options.Url, _document);
         _context = context;
-        // The layout provider is made on first use; make it now so trusted input from the host's page reaches script listeners from the start.
-        _ = context.DocumentObject!.DocumentElement!.GetBoundingClientRect();
-        if (_options.Changed is { } changed)
+        if (_page is not null)
         {
-            context.Loop.AddCommitParticipant(new ChangeNotifier(_page, changed));
+            // The layout provider is made on first use; make it now so trusted input from the host's page reaches script listeners from the start.
+            _ = context.DocumentObject!.DocumentElement!.GetBoundingClientRect();
+        }
+        if (_page is { } existing && _options.Changed is { } changed)
+        {
+            context.Loop.AddCommitParticipant(new ChangeNotifier(existing, changed));
         }
         return context;
     }

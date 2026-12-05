@@ -23,6 +23,28 @@ internal sealed partial class DomHost
     internal IInputLayout? InputLayout => Services.Provider as IInputLayout;
 
     /// <summary>As <see cref="InputLayout"/>, but only when the provider exists already: a change script makes to a value does not start layout for it.</summary>
+    private global::RecursiveAI.OneWebRuntime.Animations.AnimationHost? _animations;
+    private global::RecursiveAI.OneWebRuntime.Fonts.FontHost? _fonts;
+
+    /// <summary>The number of rendering updates this document has run.</summary>
+    internal int FramesRendered { get; set; }
+
+    /// <summary>The Web Animations side of this document, made when script or C# first asks for an animation.</summary>
+    internal global::RecursiveAI.OneWebRuntime.Animations.AnimationHost Animations => _animations ??= new(this);
+
+    /// <summary>The animations side if it was made already; never makes it.</summary>
+    internal global::RecursiveAI.OneWebRuntime.Animations.AnimationHost? AnimationsIfCreated => _animations;
+
+    /// <summary>The CSS Font Loading side of this document (<c>document.fonts</c>), made on first use.</summary>
+    internal global::RecursiveAI.OneWebRuntime.Fonts.FontHost Fonts => _fonts ??= new(this);
+
+    /// <summary>The font set if it was made already; never makes it.</summary>
+    internal global::RecursiveAI.OneWebRuntime.Fonts.FontHost? FontsIfCreated => _fonts;
+
+    /// <summary>The realm of the document's window, set by the host that runs its script; null when the document has none. Lets platform code read script arguments (keyframes, font data).</summary>
+    internal global::RecursiveAI.OneWebRuntime.Hosting.WebRealm? ScriptRealm { get; set; }
+
+    /// <summary>As <see cref="InputLayout"/>, but only when the provider exists already: a change script makes to a value does not start layout for it.</summary>
     internal IInputLayout? CreatedInputLayout => _services?.CreatedProvider as IInputLayout;
 }
 
@@ -65,7 +87,17 @@ internal sealed partial class LayoutServices
                 _providerMade = true;
                 if (_host.Seams.Layout is { } factory && !Doc.DocumentElement.IsNull)
                 {
-                    _provider = factory.Create(Doc, _host.DocumentUrl ?? new Uri("about:blank"));
+                    try
+                    {
+                        _provider = factory.Create(Doc, _host.DocumentUrl ?? new Uri("about:blank"));
+                    }
+                    catch
+                    {
+                        // A host whose layout is not ready (its page is not made yet) says so by throwing: ask again on the next query.
+                        _providerMade = false;
+                        throw;
+                    }
+
                     _provider.Changed += OnProviderChanged;
                     _lastWidth = _provider.ViewportWidth;
                     _lastHeight = _provider.ViewportHeight;
@@ -111,6 +143,23 @@ internal sealed partial class LayoutServices
         _stepsAdded = true;
         loop.AddRenderingStep(new Step(RenderingStepKind.Resize, _ => RunResizeSteps()));
         loop.AddRenderingStep(new Step(RenderingStepKind.Scroll, _ => RunScrollSteps()));
+        // HTML 8.1.7.3 "update animations and send events": the model moves to the frame; the script side settles promises and sends events.
+        loop.AddRenderingStep(new Step(RenderingStepKind.Animations, t =>
+        {
+            if (_host.AnimationsIfCreated is { } animations)
+            {
+                animations.RunStep(t);
+            }
+            else if (_provider is IAnimationLayout layout)
+            {
+                layout.Advance(t);
+            }
+        }));
+        loop.AddRenderingStep(new Step(RenderingStepKind.Paint, _ =>
+        {
+            _host.FramesRendered++;
+            _host.FontsIfCreated?.AfterFrame();
+        }));
         loop.AddRenderingStep(new Step(RenderingStepKind.StyleAndLayout, _ => RunResizeObserverSteps()));
         loop.AddRenderingStep(new Step(RenderingStepKind.IntersectionObservers, RunIntersectionSteps));
         loop.AddCommitParticipant(new CommitHook(this));

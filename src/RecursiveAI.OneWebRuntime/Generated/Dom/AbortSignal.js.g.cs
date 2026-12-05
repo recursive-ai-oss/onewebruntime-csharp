@@ -63,7 +63,7 @@ internal static class AbortSignalJs
             case 1:
             {
             var a0 = new Arg(realm, "AbortSignal.Timeout", "Timeout(ulong milliseconds)", "milliseconds");
-            return Out.Platform(realm, AbortSignal.Timeout(Conv.ULongLong(a0, args[0])));
+            return Out.Platform(realm, AbortSignal.Timeout(Conv.ULongLong(a0, args[0], IntFlags.EnforceRange)));
             }
             default:
                 throw Binder.TooFew("AbortSignal.Timeout", "Timeout(ulong milliseconds)", 1, n);

@@ -19,6 +19,14 @@ internal sealed class MapResolver : IResourceResolver
         return this;
     }
 
+    private readonly Dictionary<string, (byte[] Body, string Type)> _binary = [];
+
+    public MapResolver AddBytes(string path, byte[] body, string type)
+    {
+        _binary[path] = (body, type);
+        return this;
+    }
+
     public TaskCompletionSource Hold(string path)
     {
         var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -32,6 +40,10 @@ internal sealed class MapResolver : IResourceResolver
         if (_gates.TryGetValue(path, out TaskCompletionSource? gate))
         {
             await gate.Task.ConfigureAwait(false);
+        }
+        if (_binary.TryGetValue(path, out var bin))
+        {
+            return new ResourceResponse(200, new MemoryStream(bin.Body)) { FinalUrl = request.Url, Headers = [new KeyValuePair<string, string>("Content-Type", bin.Type)] };
         }
         if (!_files.TryGetValue(path, out var file))
         {

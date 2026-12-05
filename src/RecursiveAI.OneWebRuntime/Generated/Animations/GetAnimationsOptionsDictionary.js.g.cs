@@ -29,6 +29,10 @@ internal static class GetAnimationsOptionsJs
         {
             realm.Js.DefineData(obj, "pseudoElement", Out.Str(m0));
         }
+        else
+        {
+            realm.Js.DefineData(obj, "pseudoElement", JsValue.Null);
+        }
         realm.Js.DefineData(obj, "subtree", Out.Bool(value.Subtree));
         return JsValue.FromObject(obj);
     }

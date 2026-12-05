@@ -510,7 +510,44 @@ internal sealed class StyleHost : MutationHooks, IDisposable
             TaskScheduler.Default);
     }
 
+    /// <summary>
+    /// HTML §4.2.4 "a style sheet that is blocking scripts": a <c>link</c> to a style sheet that is connected, not alternate or disabled, applies to
+    /// all media (an empty, <c>all</c> or <c>screen</c> <c>media</c> attribute) and is still being fetched. A parser-inserted script waits for it.
+    /// Other media queries are not evaluated here: a link with one does not block (a known difference).
+    /// </summary>
+    internal bool HasScriptBlockingStyleSheet
+    {
+        get
+        {
+            foreach (Entry e in _entries.Values)
+            {
+                if (e.IsLink && e.Loading && !e.Failed && !e.Node.IsStale && e.Node.IsConnected && !e.Node.HasAttribute("disabled")
+                    && (e.Node.GetAttribute("media") ?? string.Empty).Trim().ToLowerInvariant() is "" or "all" or "screen")
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+
+    /// <summary>Raised on the event loop after a linked style sheet finished loading or failed (the point where it stops blocking scripts).</summary>
+    internal event Action? ScriptBlockingChanged;
+
     private void LinkFetched(MutableNode link, string url, Task<FetchedText> task)
+    {
+        try
+        {
+            LinkFetchedCore(link, url, task);
+        }
+        finally
+        {
+            ScriptBlockingChanged?.Invoke();
+        }
+    }
+
+    private void LinkFetchedCore(MutableNode link, string url, Task<FetchedText> task)
     {
         if (_entries.TryGetValue(link.Key, out Entry? e) && e.Url == url)
         {
@@ -784,8 +821,25 @@ internal sealed class StyleHost : MutationHooks, IDisposable
         "padding-block-start", "padding-block-end", "padding-inline-start", "padding-inline-end", "transform-origin", "perspective-origin",
     };
 
+    private static bool IsInset(string name) => name is "top" or "right" or "bottom" or "left" or "inset-block-start" or "inset-block-end" or "inset-inline-start" or "inset-inline-end";
+
+    private string ComputedInset(ComputedStyle style, string name)
+    {
+        double root = 16;
+        if (_snapshot is not null && !_snapshot.Document.DocumentElement.IsNull && _styles is not null)
+        {
+            root = _styles.GetStyle(_snapshot.Document.DocumentElement).FontSizePx;
+        }
+
+        MediaFeatures f = Features;
+        return CssStrings.Normalize(CssStrings.ResolveLengths(style.GetComputedValue(name), style.FontSizePx, root, f.Width, f.Height), zeroToPx: true);
+    }
+
+    // A number and "px" only: no percentage, auto, calc() or other function.
+    private static bool IsPlainPixels(string v) => v.Length > 2 && v.EndsWith("px", StringComparison.Ordinal) && double.TryParse(v.AsSpan(0, v.Length - 2), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _);
+
     /// <summary>The resolved value of a property (CSSOM §9): from the layout seam for layout-dependent properties, else the computed value; shorthands are rebuilt from their longhands.</summary>
-    public string ResolvedValue(Element element, string? pseudo, string name, ComputedStyle style)
+    public string ResolvedValue(Element element, string? pseudo, string name, ComputedStyle style, bool computedOnly = false)
     {
         if (name.StartsWith("--", StringComparison.Ordinal))
         {
@@ -810,8 +864,8 @@ internal sealed class StyleHost : MutationHooks, IDisposable
             string? joined = null;
             foreach (string side in sides)
             {
-                string one = ResolvedValue(element, pseudo, "border-" + side + "-width", style) + " " + ResolvedValue(element, pseudo, "border-" + side + "-style", style)
-                    + " " + ResolvedValue(element, pseudo, "border-" + side + "-color", style);
+                string one = ResolvedValue(element, pseudo, "border-" + side + "-width", style, computedOnly) + " " + ResolvedValue(element, pseudo, "border-" + side + "-style", style, computedOnly)
+                    + " " + ResolvedValue(element, pseudo, "border-" + side + "-color", style, computedOnly);
                 if (joined is not null && joined != one)
                 {
                     return string.Empty;
@@ -828,13 +882,21 @@ internal sealed class StyleHost : MutationHooks, IDisposable
             var block = new DeclarationBlock();
             foreach (string longhand in info.Longhands)
             {
-                block.Put(new Declaration(longhand, ResolvedValue(element, pseudo, longhand, style), false));
+                block.Put(new Declaration(longhand, ResolvedValue(element, pseudo, longhand, style, computedOnly), false));
             }
 
             return block.GetValue(info.Name);
         }
 
-        if (s_layoutDependent.Contains(info.Name)
+        // computedOnly: the computed value (CSS Typed OM §3.1), which keeps percentages and auto where the resolved value is the used pixels.
+        // CSSOM §9: an inset that is a definite length resolves to itself: the used value of a positioned box equals it unless the box is
+        // over-constrained, and then the computed value stands. Layout is asked only for auto, percentages and calc(), whose used values are pixels.
+        if (!computedOnly && s_layoutDependent.Contains(info.Name) && IsInset(info.Name) && IsPlainPixels(ComputedInset(style, info.Name)))
+        {
+            return ComputedInset(style, info.Name);
+        }
+
+        if (!computedOnly && s_layoutDependent.Contains(info.Name)
             && (_host.Seams.ResolvedStyles?.GetResolvedValue(element, pseudo, info.Name) ?? (element.MNode.IsConnected ? _host.Layout?.GetResolvedValue(element.MNode, pseudo, info.Name) : null)) is { } used)
         {
             return used;
@@ -865,7 +927,7 @@ internal sealed class StyleHost : MutationHooks, IDisposable
             computed = CssStrings.Normalize(CssStrings.ResolveLengths(computed, style.FontSizePx, root, f.Width, f.Height), zeroToPx: true);
         }
 
-        if (computed.Equals("currentcolor", StringComparison.OrdinalIgnoreCase) && info.Name != "color")
+        if (!computedOnly && computed.Equals("currentcolor", StringComparison.OrdinalIgnoreCase) && info.Name != "color")
         {
             // CSS Color 4 §9.2: currentcolor computes to itself but resolves, for getComputedStyle, to the used colour.
             return ResolvedValue(element, pseudo, "color", style);

@@ -27,7 +27,7 @@ public interface ICustomElement
     {
     }
 
-    /// <summary><c>adoptedCallback</c>: the element moved to another document. Not called until nodes can be adopted between documents.</summary>
+    /// <summary><c>adoptedCallback</c>: the element moved to another document. Called when <c>adoptNode</c> or an insertion moves the element into another document (DOM adopt, step 4).</summary>
     /// <param name="oldDocument">The document the element came from.</param>
     /// <param name="newDocument">The document it is in now.</param>
     void AdoptedCallback(Document oldDocument, Document newDocument)

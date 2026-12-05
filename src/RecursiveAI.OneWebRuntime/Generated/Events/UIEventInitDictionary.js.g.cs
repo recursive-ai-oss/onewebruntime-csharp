@@ -41,6 +41,10 @@ internal static class UIEventInitJs
         {
             realm.Js.DefineData(obj, "view", Out.Platform(realm, m0));
         }
+        else
+        {
+            realm.Js.DefineData(obj, "view", JsValue.Null);
+        }
         realm.Js.DefineData(obj, "which", Out.Number(value.Which));
         return JsValue.FromObject(obj);
     }

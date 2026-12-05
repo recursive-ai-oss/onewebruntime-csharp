@@ -20,7 +20,7 @@ internal static class CSSStyleSheetInitJs
         {
             BaseURL = m0.IsUndefined ? null : (m0.IsNullish ? default(string?) : (string?)Conv.DomString(a.Sub("baseURL"), m0)),
             Disabled = m1.IsUndefined ? false : Conv.Boolean(m1),
-            Media = m2.IsUndefined ? new RecursiveAI.OneWebRuntime.Union<MediaList, string>("") : JsUnions.U2(a.Sub("media"), m2),
+            Media = m2.IsUndefined ? new RecursiveAI.OneWebRuntime.Union<MediaList, string>("") : JsUnions.U9(a.Sub("media"), m2),
         };
     }
 
@@ -31,8 +31,12 @@ internal static class CSSStyleSheetInitJs
         {
             realm.Js.DefineData(obj, "baseURL", Out.Str(m0));
         }
+        else
+        {
+            realm.Js.DefineData(obj, "baseURL", JsValue.Null);
+        }
         realm.Js.DefineData(obj, "disabled", Out.Bool(value.Disabled));
-        realm.Js.DefineData(obj, "media", JsUnions.O2(realm, value.Media));
+        realm.Js.DefineData(obj, "media", JsUnions.O9(realm, value.Media));
         return JsValue.FromObject(obj);
     }
 }

@@ -473,6 +473,11 @@ internal sealed class IdlParser
             {
                 def = ParseValue();
             }
+            // Web IDL 2.x: [Clamp], [EnforceRange], [LegacyNullToEmptyString] and the like written before an argument apply to its type.
+            if (ext.Count > 0)
+            {
+                type = type with { ExtAttrs = [.. type.ExtAttrs, .. ext] };
+            }
             args.Add(new IdlArgument(name, type, optional, variadic, def, ext));
             if (TryPunct(","))
             {

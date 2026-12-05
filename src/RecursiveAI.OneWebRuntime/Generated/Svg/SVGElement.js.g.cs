@@ -127,6 +127,7 @@ internal static class SVGElementJs
         Binder.Attribute(realm, iface, "autofocus", self => Out.Bool(((SVGElement)self.Target).Autofocus), (self, value) => ((SVGElement)self.Target).Autofocus = Conv.Boolean(value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "tabIndex", self => Out.Number(((SVGElement)self.Target).TabIndex), (self, value) => ((SVGElement)self.Target).TabIndex = Conv.Long(new Arg(realm, "SVGElement.TabIndex", "TabIndex { set; }", "tabIndex"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "style", self => Out.Platform(realm, ((SVGElement)self.Target).Style), (self, value) => { var target = Out.Platform(realm, ((SVGElement)self.Target).Style); if (target.AsObject is { } forwardTo) { realm.Js.Set(forwardTo, "cssText", value); } }, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "attributeStyleMap", self => Out.Platform(realm, ((SVGElement)self.Target).AttributeStyleMap), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "focus", 0, (self, args) => Op_focus(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "blur", 0, (self, args) => Op_blur(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;

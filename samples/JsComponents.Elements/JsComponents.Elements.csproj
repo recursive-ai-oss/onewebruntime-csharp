@@ -1,0 +1,54 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The JavaScript the app uses, as a library: the npm packages (resolved at build time, no Node), the app's own modules, and the C# proxies generated
+       from their declarations. The proxies live in a library because OneUI's markup compiler reads typed elements from referenced assemblies, not from
+       code another generator writes into the same project. -->
+  <PropertyGroup>
+    <RootNamespace>JsComponents</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsAotCompatible>true</IsAotCompatible>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <!-- Writes the generated proxies under obj/ so they can be read. -->
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+    <!-- The proxies the generator writes carry the declarations' comments, not an XML doc for every member. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <OwrBuildTasksAssembly>$(ArtifactsPath)bin/RecursiveAI.OneWebRuntime.Build/$(Configuration.ToLowerInvariant())/RecursiveAI.OneWebRuntime.Build.dll</OwrBuildTasksAssembly>
+  </PropertyGroup>
+
+  <Import Project="../../src/RecursiveAI.OneWebRuntime.Build/build/RecursiveAI.OneWebRuntime.Build.props" />
+  <Import Project="../../src/RecursiveAI.OneWebRuntime.Generators/build/RecursiveAI.OneWebRuntime.Generators.props" />
+
+  <ItemGroup>
+    <!-- From the npm registry, at build time. -->
+    <JsPackage Include="lit" Version="3.3.3" ProxyGenerate="false" />
+    <JsPackage Include="@github/tab-container-element" Version="4.9.0" ProxyNamespace="JsComponents.TabContainer" ProxyFacade="TabContainerExports" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- A package of our own that is not on npm: its declarations and manifest go to the proxy generator the same way a resolved package's do. -->
+    <JsPackageDeclaration Include="js/owr/types/**/*.d.ts" />
+    <JsPackageManifest Include="js/owr/types/**/custom-elements.json" />
+    <JsPackageIndex Include="js/owr/packages.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime/RecursiveAI.OneWebRuntime.csproj" />
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.Build/RecursiveAI.OneWebRuntime.Build.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.Generators/RecursiveAI.OneWebRuntime.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The files the page serves from the assembly. -->
+    <EmbeddedResource Include="js/main.js" LogicalName="app/main.js" />
+    <EmbeddedResource Include="js/counter-card.js" LogicalName="app/counter-card.js" />
+    <EmbeddedResource Include="js/facts.js" LogicalName="app/facts.js" />
+  </ItemGroup>
+
+  <Import Project="../../src/RecursiveAI.OneWebRuntime.Build/build/RecursiveAI.OneWebRuntime.Build.targets" />
+
+  <!-- The tab container's package names a custom-elements.json in its package.json but does not ship it. This one describes the element the way
+       its README does; it is put where the build step would have extracted the package's own, before the manifests are collected. -->
+  <Target Name="AddTabContainerManifest" AfterTargets="_OwrRunNpm" BeforeTargets="OwrResolveJsPackages">
+    <Copy SourceFiles="js/tab-container.custom-elements.json" DestinationFiles="$(OwrNpmOutputDirectory)types/@github/tab-container-element@4.9.0/custom-elements.json" />
+  </Target>
+  <Import Project="../../src/RecursiveAI.OneWebRuntime.Generators/build/RecursiveAI.OneWebRuntime.Generators.targets" />
+</Project>

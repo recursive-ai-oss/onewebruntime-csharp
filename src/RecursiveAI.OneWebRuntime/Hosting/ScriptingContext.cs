@@ -130,6 +130,7 @@ public sealed partial class ScriptingContext
         global::RecursiveAI.OneWebRuntime.Timing.TimingBindings.Group,
         global::RecursiveAI.OneWebRuntime.Geometry.GeometryBindings.Group,
         global::RecursiveAI.OneWebRuntime.Animations.AnimationsBindings.Group,
+        global::RecursiveAI.OneWebRuntime.Fonts.FontsBindings.Group,
         global::RecursiveAI.OneWebRuntime.Cssom.CssomBindings.Group,
         global::RecursiveAI.OneWebRuntime.Observers.ObserversBindings.Group,
         global::RecursiveAI.OneWebRuntime.Svg.SvgBindings.Group,
@@ -207,6 +208,21 @@ public sealed partial class ScriptingContext
 
     /// <summary>The <c>Document</c> platform object of the tree, or null when there is none: the C# face of <c>document</c>, with the same identity script sees.</summary>
     public Dom.Document? DocumentObject => Dom?.Wrap(Document!.Root) as Dom.Document;
+
+    /// <summary>The platform object of a node of the document's tree: the same object every time, and the one script sees (DOM §4.4).</summary>
+    /// <param name="node">A node of <see cref="Document"/>'s tree.</param>
+    /// <returns>The node's object, a typed element class when one is registered for its tag; null when the node is the null node or there is no tree.</returns>
+    public Dom.Node? Wrap(MutableNode node) => Dom?.Wrap(node);
+
+    /// <summary>The node of the document's tree that a platform object stands over.</summary>
+    /// <param name="node">A platform node object.</param>
+    /// <returns>The mutable node.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="node"/> is null.</exception>
+    public static MutableNode MutableNodeOf(Dom.Node node)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        return node.MNode;
+    }
 
     /// <summary>The DOM behaviour of the document (node objects, custom elements), or null when there is no document tree.</summary>
     internal Dom.DomHost? Dom { get; }
@@ -483,6 +499,7 @@ public sealed partial class ScriptingContext
         }
 
         Realm.EnterCall = _ => dom.MakeCurrent();
+        dom.ScriptRealm = Realm;
         Realm.HtmlConstructor = (realm, iface, newTarget) =>
             (dom.CustomElements ?? throw new InvalidOperationException("The document has no event loop."))
                 .ConstructForScript(realm, newTarget, iface.Constructor, global::RecursiveAI.OneWebRuntime.Dom.HtmlInterfaceNames.LocalNamesOf(iface.Name));

@@ -1,0 +1,10 @@
+{
+  "name": "web-animations",
+  "page": "index.html",
+  "viewport": { "width": 320, "height": 200, "dpr": 1 },
+  "steps": [
+    { "op": "wait", "until": "window.animDone === true", "timeoutMs": 20000 },
+    { "op": "eval", "label": "log", "expr": "window.animLog" },
+    { "op": "snapshot", "label": "end", "observe": { "dom": false, "events": false, "styles": [ { "target": "#box", "props": ["opacity", "transform"] } ] }, "pixels": true }
+  ]
+}

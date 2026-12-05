@@ -38,6 +38,10 @@ internal static class IDBVersionChangeEventInitJs
         {
             realm.Js.DefineData(obj, "newVersion", Out.Number(m0));
         }
+        else
+        {
+            realm.Js.DefineData(obj, "newVersion", JsValue.Null);
+        }
         realm.Js.DefineData(obj, "oldVersion", Out.Number(value.OldVersion));
         return JsValue.FromObject(obj);
     }

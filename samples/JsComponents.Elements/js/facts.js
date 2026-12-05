@@ -1,4 +1,10 @@
 // Facts a trace reads (and the sample's tests compare with what C# sees through the proxies).
+const greetingFacts = () => {
+  const greeting = document.getElementById("greeting");
+  if (!greeting || !greeting.shadowRoot) return null;
+  return { who: greeting.shadowRoot.querySelector(".who").textContent, count: greeting.shadowRoot.querySelector(".count").textContent };
+};
+
 window.__facts = () => {
   const card = document.getElementById("card");
   const tabs = document.getElementById("tabs");
@@ -20,6 +26,7 @@ window.__facts = () => {
       hidden: [...tabs.querySelectorAll('[role="tabpanel"]')].map((p) => p.hidden),
       shadow: tabShadow ? [...tabShadow.querySelectorAll("slot")].map((s) => s.name + ":" + s.assignedNodes().length) : null,
     },
+    greeting: greetingFacts(),
     status: status.textContent,
     name: document.getElementById("name").value,
   };

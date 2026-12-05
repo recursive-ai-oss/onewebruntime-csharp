@@ -117,6 +117,10 @@ internal static class PointerEventInitJs
         {
             realm.Js.DefineData(obj, "view", Out.Platform(realm, m0));
         }
+        else
+        {
+            realm.Js.DefineData(obj, "view", JsValue.Null);
+        }
         realm.Js.DefineData(obj, "which", Out.Number(value.Which));
         realm.Js.DefineData(obj, "altKey", Out.Bool(value.AltKey));
         realm.Js.DefineData(obj, "ctrlKey", Out.Bool(value.CtrlKey));
@@ -141,6 +145,10 @@ internal static class PointerEventInitJs
         if (value.RelatedTarget is { } m1)
         {
             realm.Js.DefineData(obj, "relatedTarget", Out.Platform(realm, m1));
+        }
+        else
+        {
+            realm.Js.DefineData(obj, "relatedTarget", JsValue.Null);
         }
         realm.Js.DefineData(obj, "screenX", Out.Number(value.ScreenX));
         realm.Js.DefineData(obj, "screenY", Out.Number(value.ScreenY));

@@ -66,6 +66,9 @@ public sealed class ScriptElements : MutationHooks
 
         public ListKind List { get; set; }
 
+        /// <summary>The name an inline script that had to wait runs under.</summary>
+        public string? InlineName { get; set; }
+
         public bool HasSrc { get; set; }
 
         public bool HasAsync { get; set; }
@@ -158,7 +161,10 @@ public sealed class ScriptElements : MutationHooks
     internal int ParserDepth { get; set; }
 
     /// <summary>True when the pending parsing-blocking script has been fetched (or failed) and may be executed.</summary>
-    internal bool IsPendingParsingBlockingScriptReady => _parsingBlocking is { Ready: true };
+    internal bool IsPendingParsingBlockingScriptReady => _parsingBlocking is { Ready: true } && !HasBlockingStyleSheet();
+
+    /// <summary>HTML §4.2.4: whether a style sheet blocks scripts; a parser-inserted script waits for it. Set by the document's parser driver.</summary>
+    internal Func<bool> HasBlockingStyleSheet { get; set; } = static () => false;
 
     /// <inheritdoc />
     public override void InsertionSteps(MutableNode inserted)
@@ -273,6 +279,14 @@ public sealed class ScriptElements : MutationHooks
                 return;
             case ScriptKind.Classic when st.HasSrc:
                 PrepareFetchedClassic(st);
+                return;
+            case ScriptKind.Classic when parserInserted && HasBlockingStyleSheet():
+                // HTML prepare the script element: a parser-inserted inline classic script waits while a style sheet blocks scripts.
+                st.List = ListKind.ParsingBlocking;
+                st.Text = source;
+                st.InlineName = baseUrl.AbsoluteUri.Split('#')[0] + "#inline-script-" + (++_inlineCount);
+                st.Ready = true;
+                _parsingBlocking = st;
                 return;
             case ScriptKind.Classic:
                 ExecuteClassic(st, source, baseUrl.AbsoluteUri.Split('#')[0] + "#inline-script-" + (++_inlineCount));
@@ -400,7 +414,7 @@ public sealed class ScriptElements : MutationHooks
     public void ExecutePendingParsingBlockingScript()
     {
         Entry? st = _parsingBlocking;
-        if (st is null || !st.Ready)
+        if (st is null || !st.Ready || HasBlockingStyleSheet())
         {
             return;
         }
@@ -415,8 +429,11 @@ public sealed class ScriptElements : MutationHooks
             QueueEvent(st, "error");
             return;
         }
-        ExecuteClassic(st, st.Text, st.Url!.AbsoluteUri);
-        QueueEvent(st, "load");
+        ExecuteClassic(st, st.Text, st.Url?.AbsoluteUri ?? st.InlineName!);
+        if (st.HasSrc)
+        {
+            QueueEvent(st, "load");
+        }
     }
 
     // HTML "execute the script element" for a classic script: currentScript, the nesting level, "run a classic script".

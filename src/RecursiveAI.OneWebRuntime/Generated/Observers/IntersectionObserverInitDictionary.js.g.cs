@@ -38,6 +38,10 @@ internal static class IntersectionObserverInitJs
         {
             realm.Js.DefineData(obj, "root", JsUnions.O1(realm, m0));
         }
+        else
+        {
+            realm.Js.DefineData(obj, "root", JsValue.Null);
+        }
         realm.Js.DefineData(obj, "rootMargin", Out.Str(value.RootMargin));
         realm.Js.DefineData(obj, "scrollMargin", Out.Str(value.ScrollMargin));
         realm.Js.DefineData(obj, "threshold", JsUnions.O2(realm, value.Threshold));
