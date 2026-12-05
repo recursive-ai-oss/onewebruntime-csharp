@@ -203,6 +203,13 @@ internal sealed partial class ProxyMapper
         }
         if (real.Count == 1) return MapType(real[0], ctx);
         if (real.Count == 0) return Fb("intersection type");
+        // Rule: `Attributes & P` with P a type parameter is P: the other parts only add optional members (React's `key`, a ref) that the
+        // caller's own type for P carries when it wants them.
+        if (real.Count > 1)
+        {
+            var typeParams = real.Where(m => m is TypeReference tr && tr.Name.Count == 1 && ctx.Env.ContainsKey(tr.Name[0])).ToList();
+            if (typeParams.Count == 1 && real.All(m => ReferenceEquals(m, typeParams[0]) || m is ObjectType || m is TypeReference)) return MapType(typeParams[0], ctx);
+        }
         // Rule: an intersection of object-like parts (interfaces, classes, aliases of object types, inline object types) is one
         // C# type with the members of every part, in order; a later part's member of the same name replaces an earlier one's, as
         // TypeScript's property lookup over the intersection would find the first. Any other part (a primitive, a type parameter, an
@@ -391,6 +398,16 @@ internal sealed partial class ProxyMapper
 
     private CsT MapIndexedAccess(IndexedAccessType ia, TypeCtx ctx)
     {
+        // X[keyof X] where every declaration of X is an interface with no members is `never`: an extension point that renderers fill in by
+        // merging declarations (React's experimental node types). Nothing can be that type, so a union drops it.
+        if (ia.Index is TypeOperator { Operator: "keyof" } ko && IsSameRef(ia.Object, ko.Type) && ia.Object is TypeReference er && er.Name.Count > 0 && !ctx.Env.ContainsKey(er.Name[0]))
+        {
+            var empty = ResolveTypeEntity(ctx.Scope, er.Name);
+            if (empty != null && empty.Declarations.Count > 0 && empty.Declarations.All(d => d.Node is InterfaceDeclaration { Members.Count: 0, Extends.Count: 0 }))
+            {
+                return new CsT { Text = JsValueText, IsNullish = true };
+            }
+        }
         // X[number] on an array-like type is its element type; X["name"] on an object type is that member's type.
         if (ia.Index is KeywordType kn && kn.Name == "number")
         {
@@ -533,7 +550,11 @@ internal sealed partial class ProxyMapper
             // Used below the top of a member the enum collapses to its string.
             return top ? new CsT { Text = enumDecl.Name, StringEnum = enumDecl } : CsT.Of("string");
         }
-        if (!_aliasStack.Add(sym)) return Fb("recursive type alias '" + alias.Name + "'");
+        if (!_aliasStack.Add(sym))
+        {
+            _recursiveAliases.Add(sym);
+            return Fb("recursive type alias '" + alias.Name + "'");
+        }
         try
         {
             var local = new TypeCtx { Scope = decl.Scope, Hint = ctx.Hint, ThisType = ctx.ThisType, Depth = ctx.Depth };
@@ -544,7 +565,11 @@ internal sealed partial class ProxyMapper
                 else if (tp.Default != null) local.Env[tp.Name] = MapType(tp.Default, local);
                 else local.Env[tp.Name] = Fb("missing type argument for alias '" + alias.Name + "'");
             }
-            return MapType(alias.Type, local, top);
+            CsT body = MapType(alias.Type, local, top);
+            // Rule: an alias that contains itself (React's ReactNode holds an iterable of ReactNode) is JsValue as a whole: a union that
+            // is half spelled out and half JsValue accepts neither the derived record types a caller has nor a plain script value.
+            if (_recursiveAliases.Remove(sym)) return Fb("recursive type alias '" + alias.Name + "'");
+            return body;
         }
         finally { _aliasStack.Remove(sym); }
     }
