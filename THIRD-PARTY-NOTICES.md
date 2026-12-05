@@ -15,6 +15,47 @@ The `.idl` files in `idl/` are the contents of the npm package [`@webref/idl`](h
   - Other extracts (WebGL, WebGPU, WebXR and further Community Group or Working Group drafts) carry the licence stated by their publisher.
 - The files are used as data by the generator tool and are not modified.
 
+## Unicode and Encoding Standard data (`src/RecursiveAI.OneWebRuntime/Data/`)
+
+Two binary files are generated from published data by `tools/data/gen-data.py` and embedded in the library. `tools/data/manifest.json` records every source URL, licence and SHA-256, and the SHA-256 of each output; `tools/data/fetch-data.sh` re-fetches the sources and the generator rebuilds the files byte for byte.
+
+- **`unicode-idna.bin`**: tables derived from the Unicode Character Database and the UTS #46 IDNA mapping table (`IdnaMappingTable.txt`, `UnicodeData.txt`, `DerivedNormalizationProps.txt`, `DerivedJoiningType.txt`, `DerivedBidiClass.txt`, `DerivedCombiningClass.txt`), Unicode 18.0.0. Used for URL host processing (domain to ASCII) and normalization.
+  - Licence: Unicode License v3. Copyright © 1991-2026 Unicode, Inc. The licence is at https://www.unicode.org/license.txt and applies to the data files and to this derived data; its copyright and permission notice must accompany copies:
+
+    ```text
+    Copyright © 1991-2026 Unicode, Inc.
+
+    Permission is hereby granted, free of charge, to any person obtaining a
+    copy of data files and any associated documentation (the "Data Files") or
+    software and any associated documentation (the "Software") to deal in the
+    Data Files or Software without restriction, including without limitation
+    the rights to use, copy, modify, merge, publish, distribute, and/or sell
+    copies of the Data Files or Software, and to permit persons to whom the
+    Data Files or Software are furnished to do so, provided that either (a)
+    this copyright and permission notice appear with all copies of the Data
+    Files or Software, or (b) this copyright and permission notice appear in
+    associated Documentation.
+
+    THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+    KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+    MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF
+    THIRD PARTY RIGHTS.
+
+    IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS NOTICE
+    BE LIABLE FOR ANY CLAIM, OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL DAMAGES,
+    OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
+    WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+    ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THE DATA
+    FILES OR SOFTWARE.
+
+    Except as contained in this notice, the name of a copyright holder shall
+    not be used in advertising or otherwise to promote the sale, use or other
+    dealings in these Data Files or Software without prior written
+    authorization of the copyright holder.
+    ```
+- **`encoding-indexes.bin`**: the single-byte and multi-byte index tables of the WHATWG Encoding Standard (`indexes.json`), used by `TextDecoder` for the legacy encodings.
+  - Licence: Copyright © WHATWG (Apple, Google, Mozilla, Microsoft). Creative Commons Attribution 4.0 International License (https://creativecommons.org/licenses/by/4.0/); portions of the standard incorporated into source code are licensed under the BSD 3-Clause License instead. See https://encoding.spec.whatwg.org/ and https://whatwg.org/licensing.
+
 ## Shoelace excerpt (`tests/OneWebRuntime.Generators.Sample/npm/`)
 
 The proxy generator's sample project carries a small excerpt of the published declaration files and custom elements manifest of [`@shoelace-style/shoelace`](https://github.com/shoelace-style/shoelace) 2.20.1 (the `sl-button` element and the files it imports) under `owr-npm/types/@shoelace-style/shoelace@2.20.1/`, unmodified apart from the excerpting. The files are test input only and are not part of any shipped package.

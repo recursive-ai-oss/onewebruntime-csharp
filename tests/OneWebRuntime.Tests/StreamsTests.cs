@@ -187,6 +187,25 @@ public sealed class StreamsTests
     }
 
     [Fact]
+    public async Task Enqueue_and_byob_read_transfer_the_views_buffer()
+    {
+        ReadableStream s = new(new UnderlyingSource { Type = ReadableStreamType.Bytes });
+        var controller = (ReadableByteStreamController)s.Controller!;
+        ByteView chunk = new([1, 2, 3], 0, 3);
+        controller.Enqueue(chunk);
+        Assert.True(chunk.IsDetached);
+        Assert.Equal(0, chunk.ByteLength);
+        Assert.Throws<ArgumentException>(() => controller.Enqueue(chunk));
+
+        var reader = new ReadableStreamBYOBReader(s);
+        ByteView target = new(new byte[2], 0, 2);
+        var r = await reader.Read(target);
+        Assert.True(target.IsDetached);
+        Assert.Equal(new byte[] { 1, 2 }, ((Memory<byte>)r.Value!).ToArray());
+        await Assert.ThrowsAsync<ArgumentException>(() => reader.Read(target));
+    }
+
+    [Fact]
     public async Task Stream_adapters_round_trip_bytes()
     {
         byte[] data = new byte[200_000];

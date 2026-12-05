@@ -224,7 +224,11 @@ public partial class ReadableByteStreamController : IReadableController
             return;
         }
 
+        // §4.9.4 ReadableByteStreamControllerEnqueue step 8: TransferArrayBuffer(buffer).
         byte[] transferred = chunk.Buffer;
+        int chunkOffset = chunk.ByteOffset;
+        int chunkLength = chunk.ByteLength;
+        chunk.Detach();
         if (c._pendingPullIntos.Count > 0)
         {
             PullIntoDescriptor firstPending = c._pendingPullIntos[0];
@@ -240,7 +244,7 @@ public partial class ReadableByteStreamController : IReadableController
             ProcessReadRequestsUsingQueue(c);
             if (ReadableStream.NumReadRequests(stream) == 0)
             {
-                EnqueueChunkToQueue(c, transferred, chunk.ByteOffset, chunk.ByteLength);
+                EnqueueChunkToQueue(c, transferred, chunkOffset, chunkLength);
             }
             else
             {
@@ -249,17 +253,17 @@ public partial class ReadableByteStreamController : IReadableController
                     ShiftPendingPullInto(c);
                 }
 
-                ReadableStream.FulfillReadRequest(stream, new ByteView(transferred, chunk.ByteOffset, chunk.ByteLength), false);
+                ReadableStream.FulfillReadRequest(stream, new ByteView(transferred, chunkOffset, chunkLength), false);
             }
         }
         else if (ReadableStream.HasBYOBReader(stream))
         {
-            EnqueueChunkToQueue(c, transferred, chunk.ByteOffset, chunk.ByteLength);
+            EnqueueChunkToQueue(c, transferred, chunkOffset, chunkLength);
             ProcessPullIntoDescriptorsUsingQueue(c);
         }
         else
         {
-            EnqueueChunkToQueue(c, transferred, chunk.ByteOffset, chunk.ByteLength);
+            EnqueueChunkToQueue(c, transferred, chunkOffset, chunkLength);
         }
 
         CallPullIfNeeded(c);
@@ -422,6 +426,9 @@ public partial class ReadableByteStreamController : IReadableController
             ElementSize = elementSize,
             ReaderType = "byob",
         };
+
+        // §4.9.4 ReadableByteStreamControllerPullInto step 11: the view's buffer is transferred to the descriptor.
+        view.Detach();
         if (c._pendingPullIntos.Count > 0)
         {
             c._pendingPullIntos.Add(descriptor);
@@ -431,7 +438,7 @@ public partial class ReadableByteStreamController : IReadableController
 
         if (stream.State == ReadableState.Closed)
         {
-            request.CloseSteps(new ByteView(view.Buffer, view.ByteOffset, 0, elementSize));
+            request.CloseSteps(new ByteView(descriptor.Buffer, descriptor.ByteOffset, 0, elementSize));
             return;
         }
 

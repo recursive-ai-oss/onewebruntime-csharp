@@ -217,4 +217,43 @@ public sealed class EncodingAndFilesTests
 
         Assert.True(checkedLabels > 200);
     }
+
+    [Fact]
+    public async Task Blob_text_stream_decodes_utf8_and_drops_a_byte_order_mark_split_across_chunks()
+    {
+        byte[] bytes = [0xEF, 0xBB, 0xBF, 0x68, 0xC3, 0xA9, 0x21];
+        Blob blob = new([(object)bytes]);
+        var reader = new Streams.ReadableStreamDefaultReader(blob.TextStream());
+        System.Text.StringBuilder sb = new();
+        while (true)
+        {
+            var r = await reader.Read();
+            if (r.Done == true)
+            {
+                break;
+            }
+
+            sb.Append((string)r.Value!);
+        }
+
+        Assert.Equal("hé!", sb.ToString());
+    }
+
+    [Fact]
+    public void File_clone_state_round_trips_and_rejects_damaged_payloads()
+    {
+        File file = new([(object)new byte[] { 1, 2, 3 }], "näme.bin", new FilePropertyBag { Type = "application/x-test", LastModified = 1234 });
+        (string tag, byte[] payload) = RecursiveAI.OneWebRuntime.Html.FileCloneState.Serialize(file)!.Value;
+        File back = Assert.IsType<File>(RecursiveAI.OneWebRuntime.Html.FileCloneState.Deserialize(tag, payload));
+        Assert.Equal(("näme.bin", "application/x-test", 1234L, 3UL), (back.Name, back.Type, back.LastModified, back.Size));
+        Assert.Null(RecursiveAI.OneWebRuntime.Html.FileCloneState.Deserialize("Other", payload));
+        for (int cut = 0; cut < payload.Length; cut++)
+        {
+            byte[] truncated = payload[..cut];
+            Assert.Throws<RecursiveAI.OneWebRuntime.Dom.WebDomException>(() => RecursiveAI.OneWebRuntime.Html.FileCloneState.Deserialize(tag, truncated));
+        }
+
+        byte[] huge = [1, 0xFF, 0xFF, 0xFF, 0xFF];
+        Assert.Throws<RecursiveAI.OneWebRuntime.Dom.WebDomException>(() => RecursiveAI.OneWebRuntime.Html.FileCloneState.Deserialize("Blob", huge));
+    }
 }

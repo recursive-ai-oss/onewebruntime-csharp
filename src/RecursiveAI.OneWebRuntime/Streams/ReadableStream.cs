@@ -27,11 +27,30 @@ internal sealed class ByteView
         ElementSize = elementSize;
     }
 
-    internal byte[] Buffer { get; }
+    /// <summary>The backing array; empty once the view is detached.</summary>
+    internal byte[] Buffer { get; private set; }
 
-    internal int ByteOffset { get; }
+    /// <summary>The start of the window; 0 once detached.</summary>
+    internal int ByteOffset { get; private set; }
 
-    internal int ByteLength { get; }
+    /// <summary>The length of the window; 0 once detached.</summary>
+    internal int ByteLength { get; private set; }
+
+    /// <summary>
+    /// Whether the buffer was transferred away (ECMA-262 DetachArrayBuffer). A .NET array cannot be detached, so a transfer marks the
+    /// view instead: it reads as zero-length and a stream refuses it, as it would a detached buffer. A raw array the caller keeps is
+    /// not affected; bindings detach the script's own ArrayBuffer.
+    /// </summary>
+    internal bool IsDetached { get; private set; }
+
+    /// <summary>Marks the view detached (the buffer now belongs to whoever received it).</summary>
+    internal void Detach()
+    {
+        Buffer = [];
+        ByteOffset = 0;
+        ByteLength = 0;
+        IsDetached = true;
+    }
 
     internal int ElementSize { get; }
 
@@ -46,6 +65,11 @@ internal sealed class ByteView
         switch (value)
         {
             case ByteView v:
+                if (v.IsDetached)
+                {
+                    throw WebErrors.TypeError(member + ": the view's buffer is detached");
+                }
+
                 return v;
             case byte[] a:
                 return new ByteView(a, 0, a.Length);
