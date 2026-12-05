@@ -57,4 +57,14 @@ public sealed class WindowGlobalTests
         Assert.Equal(["t", "s", "args 1 2"], env.Log);
         Assert.Empty(env.Console.Messages);
     }
+
+    [Fact]
+    public void Location_named_access_and_event_view_resolve_through_the_global()
+    {
+        var w = new ScriptWorld("<p id=named></p>");
+        Assert.Equal("true|true|HTMLParagraphElement|undefined", w.Eval("""
+            [typeof location === 'object' && location === window.location, location.href.startsWith('https://example.test/'), named.constructor.name, typeof nothingByThisName].join('|')
+            """));
+        Assert.Equal("true", w.Eval("String(new UIEvent('x', { view: window }).view === window)"));
+    }
 }
