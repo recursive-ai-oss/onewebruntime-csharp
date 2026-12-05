@@ -20,11 +20,9 @@ public partial class CommandEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
 
     /// <summary>The IDL attribute <c>source</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Element? Source { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Element? Source => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CommandEvent.Source");
 
     /// <summary>The IDL attribute <c>command</c> (read-only).</summary>
     public virtual partial string Command { get; }
-    public virtual partial string Command => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CommandEvent.Command");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public CommandEvent(string type, CommandEventInit? eventInitDict) : this()
@@ -33,10 +31,6 @@ public partial class CommandEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
     }
 
     private partial void Construct(string type, CommandEventInit? eventInitDict);
-    private partial void Construct(string type, CommandEventInit? eventInitDict)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CommandEvent constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public CommandEvent(string type) : this(type, default(CommandEventInit?))

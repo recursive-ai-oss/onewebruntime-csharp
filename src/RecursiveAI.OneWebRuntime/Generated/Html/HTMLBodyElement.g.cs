@@ -38,7 +38,7 @@ public partial class HTMLBodyElement : HTMLElement
 
     /// <summary>The behaviour of <c>Text</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string TextCore { get; set; }
-    protected virtual partial string TextCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLBodyElement.Text"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLBodyElement.Text"); }
+    protected virtual partial string TextCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "text"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "text", value); }
 
     /// <summary>The IDL attribute <c>link</c>.</summary>
     public string Link
@@ -60,7 +60,7 @@ public partial class HTMLBodyElement : HTMLElement
 
     /// <summary>The behaviour of <c>Link</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string LinkCore { get; set; }
-    protected virtual partial string LinkCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLBodyElement.Link"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLBodyElement.Link"); }
+    protected virtual partial string LinkCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "link"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "link", value); }
 
     /// <summary>The IDL attribute <c>vLink</c>.</summary>
     public string VLink
@@ -82,7 +82,7 @@ public partial class HTMLBodyElement : HTMLElement
 
     /// <summary>The behaviour of <c>VLink</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string VLinkCore { get; set; }
-    protected virtual partial string VLinkCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLBodyElement.VLink"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLBodyElement.VLink"); }
+    protected virtual partial string VLinkCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "vlink"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "vlink", value); }
 
     /// <summary>The IDL attribute <c>aLink</c>.</summary>
     public string ALink
@@ -104,7 +104,7 @@ public partial class HTMLBodyElement : HTMLElement
 
     /// <summary>The behaviour of <c>ALink</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string ALinkCore { get; set; }
-    protected virtual partial string ALinkCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLBodyElement.ALink"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLBodyElement.ALink"); }
+    protected virtual partial string ALinkCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "alink"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "alink", value); }
 
     /// <summary>The IDL attribute <c>bgColor</c>.</summary>
     public string BgColor
@@ -126,7 +126,7 @@ public partial class HTMLBodyElement : HTMLElement
 
     /// <summary>The behaviour of <c>BgColor</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string BgColorCore { get; set; }
-    protected virtual partial string BgColorCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLBodyElement.BgColor"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLBodyElement.BgColor"); }
+    protected virtual partial string BgColorCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "bgcolor"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "bgcolor", value); }
 
     /// <summary>The IDL attribute <c>background</c>.</summary>
     public string Background
@@ -148,7 +148,7 @@ public partial class HTMLBodyElement : HTMLElement
 
     /// <summary>The behaviour of <c>Background</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string BackgroundCore { get; set; }
-    protected virtual partial string BackgroundCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLBodyElement.Background"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLBodyElement.Background"); }
+    protected virtual partial string BackgroundCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "background"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "background", value); }
 
     /// <summary>Raised for the <c>afterprint</c> event (the IDL attribute <c>onafterprint</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? AfterPrint

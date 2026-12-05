@@ -60,5 +60,5 @@ public partial class HTMLBaseElement : HTMLElement
 
     /// <summary>The behaviour of <c>Target</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string TargetCore { get; set; }
-    protected virtual partial string TargetCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLBaseElement.Target"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLBaseElement.Target"); }
+    protected virtual partial string TargetCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "target"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "target", value); }
 }

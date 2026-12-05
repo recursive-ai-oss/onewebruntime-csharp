@@ -20,7 +20,6 @@ public partial class HTMLLegendElement : HTMLElement
 
     /// <summary>The IDL attribute <c>form</c> (read-only).</summary>
     public virtual partial HTMLFormElement? Form { get; }
-    public virtual partial HTMLFormElement? Form => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLLegendElement.Form");
 
     /// <summary>The IDL attribute <c>align</c>.</summary>
     public string Align
@@ -42,5 +41,5 @@ public partial class HTMLLegendElement : HTMLElement
 
     /// <summary>The behaviour of <c>Align</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string AlignCore { get; set; }
-    protected virtual partial string AlignCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLLegendElement.Align"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLLegendElement.Align"); }
+    protected virtual partial string AlignCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "align"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "align", value); }
 }

@@ -38,11 +38,10 @@ public partial class HTMLOptionElement : HTMLElement
 
     /// <summary>The behaviour of <c>Disabled</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial bool DisabledCore { get; set; }
-    protected virtual partial bool DisabledCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptionElement.Disabled"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptionElement.Disabled"); }
+    protected virtual partial bool DisabledCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "disabled"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "disabled", value); }
 
     /// <summary>The IDL attribute <c>form</c> (read-only).</summary>
     public virtual partial HTMLFormElement? Form { get; }
-    public virtual partial HTMLFormElement? Form => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptionElement.Form");
 
     /// <summary>The IDL attribute <c>label</c>.</summary>
     public string Label
@@ -64,7 +63,6 @@ public partial class HTMLOptionElement : HTMLElement
 
     /// <summary>The behaviour of <c>Label</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string LabelCore { get; set; }
-    protected virtual partial string LabelCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptionElement.Label"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptionElement.Label"); }
 
     /// <summary>The IDL attribute <c>defaultSelected</c>.</summary>
     public bool DefaultSelected
@@ -86,7 +84,7 @@ public partial class HTMLOptionElement : HTMLElement
 
     /// <summary>The behaviour of <c>DefaultSelected</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial bool DefaultSelectedCore { get; set; }
-    protected virtual partial bool DefaultSelectedCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptionElement.DefaultSelected"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptionElement.DefaultSelected"); }
+    protected virtual partial bool DefaultSelectedCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "selected"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "selected", value); }
 
     /// <summary>The IDL attribute <c>selected</c>.</summary>
     public bool Selected
@@ -108,7 +106,6 @@ public partial class HTMLOptionElement : HTMLElement
 
     /// <summary>The behaviour of <c>Selected</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial bool SelectedCore { get; set; }
-    protected virtual partial bool SelectedCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptionElement.Selected"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptionElement.Selected"); }
 
     /// <summary>The IDL attribute <c>value</c>.</summary>
     public string Value
@@ -130,7 +127,6 @@ public partial class HTMLOptionElement : HTMLElement
 
     /// <summary>The behaviour of <c>Value</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string ValueCore { get; set; }
-    protected virtual partial string ValueCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptionElement.Value"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptionElement.Value"); }
 
     /// <summary>The IDL attribute <c>text</c>.</summary>
     public string Text
@@ -152,11 +148,9 @@ public partial class HTMLOptionElement : HTMLElement
 
     /// <summary>The behaviour of <c>Text</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string TextCore { get; set; }
-    protected virtual partial string TextCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptionElement.Text"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptionElement.Text"); }
 
     /// <summary>The IDL attribute <c>index</c> (read-only).</summary>
     public virtual partial int Index { get; }
-    public virtual partial int Index => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptionElement.Index");
 
     /// <summary>The legacy factory function <c>Option</c>: creates the object the way script's <c>Option(...)</c> does.</summary>
     public static partial HTMLOptionElement NewOption(string text, string? value, bool defaultSelected, bool selected);

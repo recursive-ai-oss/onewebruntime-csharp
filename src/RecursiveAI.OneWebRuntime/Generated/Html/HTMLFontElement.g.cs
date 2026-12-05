@@ -38,7 +38,7 @@ public partial class HTMLFontElement : HTMLElement
 
     /// <summary>The behaviour of <c>Color</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string ColorCore { get; set; }
-    protected virtual partial string ColorCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFontElement.Color"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFontElement.Color"); }
+    protected virtual partial string ColorCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "color"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "color", value); }
 
     /// <summary>The IDL attribute <c>face</c>.</summary>
     public string Face
@@ -60,7 +60,7 @@ public partial class HTMLFontElement : HTMLElement
 
     /// <summary>The behaviour of <c>Face</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string FaceCore { get; set; }
-    protected virtual partial string FaceCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFontElement.Face"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFontElement.Face"); }
+    protected virtual partial string FaceCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "face"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "face", value); }
 
     /// <summary>The IDL attribute <c>size</c>.</summary>
     public string Size
@@ -82,5 +82,5 @@ public partial class HTMLFontElement : HTMLElement
 
     /// <summary>The behaviour of <c>Size</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string SizeCore { get; set; }
-    protected virtual partial string SizeCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFontElement.Size"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFontElement.Size"); }
+    protected virtual partial string SizeCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "size"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "size", value); }
 }

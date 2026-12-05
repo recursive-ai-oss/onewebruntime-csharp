@@ -20,9 +20,7 @@ public partial class ResizeObserverSize : RecursiveAI.OneWebRuntime.PlatformObje
 
     /// <summary>The IDL attribute <c>inlineSize</c> (read-only).</summary>
     public virtual partial double InlineSize { get; }
-    public virtual partial double InlineSize => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ResizeObserverSize.InlineSize");
 
     /// <summary>The IDL attribute <c>blockSize</c> (read-only).</summary>
     public virtual partial double BlockSize { get; }
-    public virtual partial double BlockSize => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ResizeObserverSize.BlockSize");
 }

@@ -32,15 +32,12 @@ public partial class WebSocket : global::RecursiveAI.OneWebRuntime.Dom.EventTarg
 
     /// <summary>The IDL attribute <c>url</c> (read-only).</summary>
     public virtual partial string Url { get; }
-    public virtual partial string Url => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WebSocket.Url");
 
     /// <summary>The IDL attribute <c>readyState</c> (read-only).</summary>
     public virtual partial ushort ReadyState { get; }
-    public virtual partial ushort ReadyState => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WebSocket.ReadyState");
 
     /// <summary>The IDL attribute <c>bufferedAmount</c> (read-only).</summary>
     public virtual partial ulong BufferedAmount { get; }
-    public virtual partial ulong BufferedAmount => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WebSocket.BufferedAmount");
 
     /// <summary>Raised for the <c>open</c> event (the IDL attribute <c>onopen</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? OpenEvent
@@ -65,11 +62,9 @@ public partial class WebSocket : global::RecursiveAI.OneWebRuntime.Dom.EventTarg
 
     /// <summary>The IDL attribute <c>extensions</c> (read-only).</summary>
     public virtual partial string Extensions { get; }
-    public virtual partial string Extensions => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WebSocket.Extensions");
 
     /// <summary>The IDL attribute <c>protocol</c> (read-only).</summary>
     public virtual partial string Protocol { get; }
-    public virtual partial string Protocol => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WebSocket.Protocol");
 
     /// <summary>Raised for the <c>message</c> event (the IDL attribute <c>onmessage</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Message
@@ -80,15 +75,12 @@ public partial class WebSocket : global::RecursiveAI.OneWebRuntime.Dom.EventTarg
 
     /// <summary>The IDL attribute <c>binaryType</c>.</summary>
     public virtual partial BinaryType BinaryType { get; set; }
-    public virtual partial BinaryType BinaryType { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WebSocket.BinaryType"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WebSocket.BinaryType"); }
 
     /// <summary>The IDL operation <c>close</c>.</summary>
     public virtual partial void Close(ushort? code, string? reason);
-    public virtual partial void Close(ushort? code, string? reason) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WebSocket.Close");
 
     /// <summary>The IDL operation <c>send</c>.</summary>
     public virtual partial void Send(object data);
-    public virtual partial void Send(object data) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WebSocket.Send");
 
     /// <summary>Overload of <c>close</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void Close() => Close(default(ushort?), default(string?));
@@ -103,10 +95,6 @@ public partial class WebSocket : global::RecursiveAI.OneWebRuntime.Dom.EventTarg
     }
 
     private partial void Construct(string url, RecursiveAI.OneWebRuntime.Union<string, System.Collections.Generic.IReadOnlyList<string>>? protocols);
-    private partial void Construct(string url, RecursiveAI.OneWebRuntime.Union<string, System.Collections.Generic.IReadOnlyList<string>>? protocols)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WebSocket constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public WebSocket(string url) : this(url, default(RecursiveAI.OneWebRuntime.Union<string, System.Collections.Generic.IReadOnlyList<string>>?))

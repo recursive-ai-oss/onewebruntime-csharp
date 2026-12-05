@@ -110,6 +110,30 @@ public sealed class EngineAdapterTests
         Assert.Equal(["red:pointermove", "red:mousemove", "red:pointerdown", "red:mousedown", "red:pointerup", "red:mouseup", "red:click", "green:pointerdown", "green:mousedown"], log);
     }
 
+    private const string ShadowPage = "<!doctype html><html><head><style>html,body{margin:0}click-counter{display:block}</style></head><body><click-counter id=h><template shadowrootmode=open><style>button{display:block;width:100px;height:40px}</style><button>go</button></template></click-counter></body></html>";
+
+    [Fact]
+    public async Task A_click_inside_a_shadow_root_is_retargeted_for_listeners_outside_it()
+    {
+        await using var raw = await Open(new Files().Add("/page.html", ShadowPage));
+        var page = (OwrEnginePage)raw;
+        MutableNode host = ById(page, "h");
+        MutableNode button = default;
+        for (MutableNode c = host.ShadowRoot.FirstChild; !c.IsNull; c = c.NextSibling)
+        {
+            if (c.Kind == NodeKind.Element && c.LocalName == "button")
+            {
+                button = c;
+            }
+        }
+        var seen = new List<string>();
+        host.AddEventListener("click", e => seen.Add("host sees " + (e.Target.Node == host ? "host" : "inner")));
+        button.AddEventListener("click", e => seen.Add("button sees " + (e.Target.Node == button ? "button" : "other")));
+        await page.DispatchAsync(new MouseInput(MouseKind.Down, 20, 20, 0, 1, 1, Modifiers.None), CancellationToken.None);
+        await page.DispatchAsync(new MouseInput(MouseKind.Up, 20, 20, 0, 0, 1, Modifiers.None), CancellationToken.None);
+        Assert.Equal(["button sees button", "host sees host"], seen);
+    }
+
     [Fact]
     public async Task A_missing_page_is_reported()
     {

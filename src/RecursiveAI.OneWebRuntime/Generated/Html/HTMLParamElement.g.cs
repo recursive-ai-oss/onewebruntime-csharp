@@ -38,7 +38,7 @@ public partial class HTMLParamElement : HTMLElement
 
     /// <summary>The behaviour of <c>Name</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string NameCore { get; set; }
-    protected virtual partial string NameCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLParamElement.Name"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLParamElement.Name"); }
+    protected virtual partial string NameCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "name"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "name", value); }
 
     /// <summary>The IDL attribute <c>value</c>.</summary>
     public string Value
@@ -60,7 +60,7 @@ public partial class HTMLParamElement : HTMLElement
 
     /// <summary>The behaviour of <c>Value</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string ValueCore { get; set; }
-    protected virtual partial string ValueCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLParamElement.Value"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLParamElement.Value"); }
+    protected virtual partial string ValueCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "value"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "value", value); }
 
     /// <summary>The IDL attribute <c>type</c>.</summary>
     public string Type
@@ -82,7 +82,7 @@ public partial class HTMLParamElement : HTMLElement
 
     /// <summary>The behaviour of <c>Type</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string TypeCore { get; set; }
-    protected virtual partial string TypeCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLParamElement.Type"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLParamElement.Type"); }
+    protected virtual partial string TypeCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "type"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "type", value); }
 
     /// <summary>The IDL attribute <c>valueType</c>.</summary>
     public string ValueType
@@ -104,5 +104,5 @@ public partial class HTMLParamElement : HTMLElement
 
     /// <summary>The behaviour of <c>ValueType</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string ValueTypeCore { get; set; }
-    protected virtual partial string ValueTypeCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLParamElement.ValueType"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLParamElement.ValueType"); }
+    protected virtual partial string ValueTypeCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "valuetype"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "valuetype", value); }
 }

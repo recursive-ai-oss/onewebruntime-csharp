@@ -127,6 +127,7 @@ internal sealed class LiveHtmlCollection : HTMLCollection
     private readonly Node _root;
     private readonly bool _childrenOnly;
     private readonly Func<MutableNode, bool> _filter;
+    private Func<List<MutableNode>>? _compute;
     private readonly List<MutableNode> _items = [];
     private long _version = -1;
 
@@ -138,6 +139,12 @@ internal sealed class LiveHtmlCollection : HTMLCollection
     }
 
     internal static LiveHtmlCollection ForChildren(Node parent) => new(parent, true, static _ => true);
+
+    /// <summary>The element children of <paramref name="parent"/> that pass <paramref name="filter"/>.</summary>
+    internal static LiveHtmlCollection ForChildFilter(Node parent, Func<MutableNode, bool> filter) => new(parent, true, filter);
+
+    /// <summary>A collection whose members and order come from <paramref name="compute"/>, re-run when the tree changes (the table <c>rows</c> order is not tree order).</summary>
+    internal static LiveHtmlCollection ForComputed(Node root, Func<List<MutableNode>> compute) => new(root, false, static _ => true) { _compute = compute };
 
     internal static LiveHtmlCollection ForTagName(Node root, string qualifiedName)
     {
@@ -172,6 +179,9 @@ internal sealed class LiveHtmlCollection : HTMLCollection
         });
     }
 
+    /// <summary>A live collection of the descendant elements of <paramref name="root"/> that satisfy <paramref name="filter"/>.</summary>
+    internal static LiveHtmlCollection ForFilter(Node root, Func<MutableNode, bool> filter) => new(root, false, filter);
+
     internal static LiveHtmlCollection ForName(Node root, string name) =>
         new(root, false, n => n.Namespace == ElementNamespace.Html && n.GetAttribute("name") == name);
 
@@ -184,7 +194,11 @@ internal sealed class LiveHtmlCollection : HTMLCollection
             {
                 _items.Clear();
                 var scope = _root.MNode;
-                if (_childrenOnly)
+                if (_compute is not null)
+                {
+                    _items.AddRange(_compute());
+                }
+                else if (_childrenOnly)
                 {
                     for (var c = scope.FirstChild; !c.IsNull; c = c.NextSibling)
                     {

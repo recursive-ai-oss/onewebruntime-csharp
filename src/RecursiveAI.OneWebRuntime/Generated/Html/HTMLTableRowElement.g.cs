@@ -20,15 +20,12 @@ public partial class HTMLTableRowElement : HTMLElement
 
     /// <summary>The IDL attribute <c>rowIndex</c> (read-only).</summary>
     public virtual partial int RowIndex { get; }
-    public virtual partial int RowIndex => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableRowElement.RowIndex");
 
     /// <summary>The IDL attribute <c>sectionRowIndex</c> (read-only).</summary>
     public virtual partial int SectionRowIndex { get; }
-    public virtual partial int SectionRowIndex => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableRowElement.SectionRowIndex");
 
     /// <summary>The IDL attribute <c>cells</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.HTMLCollection Cells { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.HTMLCollection Cells => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableRowElement.Cells");
 
     /// <summary>The IDL attribute <c>align</c>.</summary>
     public string Align
@@ -50,7 +47,7 @@ public partial class HTMLTableRowElement : HTMLElement
 
     /// <summary>The behaviour of <c>Align</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string AlignCore { get; set; }
-    protected virtual partial string AlignCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableRowElement.Align"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableRowElement.Align"); }
+    protected virtual partial string AlignCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "align"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "align", value); }
 
     /// <summary>The IDL attribute <c>ch</c>.</summary>
     public string Ch
@@ -72,7 +69,7 @@ public partial class HTMLTableRowElement : HTMLElement
 
     /// <summary>The behaviour of <c>Ch</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string ChCore { get; set; }
-    protected virtual partial string ChCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableRowElement.Ch"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableRowElement.Ch"); }
+    protected virtual partial string ChCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "char"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "char", value); }
 
     /// <summary>The IDL attribute <c>chOff</c>.</summary>
     public string ChOff
@@ -94,7 +91,7 @@ public partial class HTMLTableRowElement : HTMLElement
 
     /// <summary>The behaviour of <c>ChOff</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string ChOffCore { get; set; }
-    protected virtual partial string ChOffCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableRowElement.ChOff"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableRowElement.ChOff"); }
+    protected virtual partial string ChOffCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "charoff"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "charoff", value); }
 
     /// <summary>The IDL attribute <c>vAlign</c>.</summary>
     public string VAlign
@@ -116,7 +113,7 @@ public partial class HTMLTableRowElement : HTMLElement
 
     /// <summary>The behaviour of <c>VAlign</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string VAlignCore { get; set; }
-    protected virtual partial string VAlignCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableRowElement.VAlign"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableRowElement.VAlign"); }
+    protected virtual partial string VAlignCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "valign"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "valign", value); }
 
     /// <summary>The IDL attribute <c>bgColor</c>.</summary>
     public string BgColor
@@ -138,11 +135,10 @@ public partial class HTMLTableRowElement : HTMLElement
 
     /// <summary>The behaviour of <c>BgColor</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string BgColorCore { get; set; }
-    protected virtual partial string BgColorCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableRowElement.BgColor"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableRowElement.BgColor"); }
+    protected virtual partial string BgColorCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "bgcolor"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "bgcolor", value); }
 
     /// <summary>The IDL operation <c>insertCell</c>.</summary>
     public virtual partial HTMLTableCellElement InsertCell(int index);
-    public virtual partial HTMLTableCellElement InsertCell(int index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableRowElement.InsertCell");
 
     /// <summary>The IDL operation <c>deleteCell</c>.</summary>
     public void DeleteCell(int index)
@@ -160,7 +156,6 @@ public partial class HTMLTableRowElement : HTMLElement
 
     /// <summary>The behaviour of <c>DeleteCell</c>, called inside the custom element reactions bracket.</summary>
     protected virtual partial void DeleteCellCore(int index);
-    protected virtual partial void DeleteCellCore(int index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTableRowElement.DeleteCell");
 
     /// <summary>Overload of <c>insertCell</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public HTMLTableCellElement InsertCell() => InsertCell((int)-1);

@@ -38,11 +38,10 @@ public partial class HTMLFieldSetElement : HTMLElement
 
     /// <summary>The behaviour of <c>Disabled</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial bool DisabledCore { get; set; }
-    protected virtual partial bool DisabledCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFieldSetElement.Disabled"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFieldSetElement.Disabled"); }
+    protected virtual partial bool DisabledCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "disabled"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "disabled", value); }
 
     /// <summary>The IDL attribute <c>form</c> (read-only).</summary>
     public virtual partial HTMLFormElement? Form { get; }
-    public virtual partial HTMLFormElement? Form => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFieldSetElement.Form");
 
     /// <summary>The IDL attribute <c>name</c>.</summary>
     public string Name
@@ -64,37 +63,29 @@ public partial class HTMLFieldSetElement : HTMLElement
 
     /// <summary>The behaviour of <c>Name</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string NameCore { get; set; }
-    protected virtual partial string NameCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFieldSetElement.Name"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFieldSetElement.Name"); }
+    protected virtual partial string NameCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "name"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "name", value); }
 
     /// <summary>The IDL attribute <c>type</c> (read-only).</summary>
     public virtual partial string Type { get; }
-    public virtual partial string Type => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFieldSetElement.Type");
 
     /// <summary>The IDL attribute <c>elements</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.HTMLCollection Elements { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.HTMLCollection Elements => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFieldSetElement.Elements");
 
     /// <summary>The IDL attribute <c>willValidate</c> (read-only).</summary>
     public virtual partial bool WillValidate { get; }
-    public virtual partial bool WillValidate => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFieldSetElement.WillValidate");
 
     /// <summary>The IDL attribute <c>validity</c> (read-only).</summary>
     public virtual partial ValidityState Validity { get; }
-    public virtual partial ValidityState Validity => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFieldSetElement.Validity");
 
     /// <summary>The IDL attribute <c>validationMessage</c> (read-only).</summary>
     public virtual partial string ValidationMessage { get; }
-    public virtual partial string ValidationMessage => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFieldSetElement.ValidationMessage");
 
     /// <summary>The IDL operation <c>checkValidity</c>.</summary>
     public virtual partial bool CheckValidity();
-    public virtual partial bool CheckValidity() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFieldSetElement.CheckValidity");
 
     /// <summary>The IDL operation <c>reportValidity</c>.</summary>
     public virtual partial bool ReportValidity();
-    public virtual partial bool ReportValidity() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFieldSetElement.ReportValidity");
 
     /// <summary>The IDL operation <c>setCustomValidity</c>.</summary>
     public virtual partial void SetCustomValidity(string error);
-    public virtual partial void SetCustomValidity(string error) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFieldSetElement.SetCustomValidity");
 }

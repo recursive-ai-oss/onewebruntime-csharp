@@ -332,6 +332,7 @@ public sealed class HtmlEventLoop : IEventLoop
         SynchronizationContext? previous = SynchronizationContext.Current;
         SynchronizationContext.SetSynchronizationContext(_context);
         IsRunningTask = true;
+        using IDisposable? scope = Environment is null ? null : WebContext.Enter(Environment);
         try
         {
             try
@@ -355,6 +356,9 @@ public sealed class HtmlEventLoop : IEventLoop
 
     /// <summary>Records that something happened that a commit should cover.</summary>
     internal void NoteWork() => _commitDue = true;
+
+    /// <summary>The settings object the loop's tasks run in: made current around every task and standalone checkpoint so platform objects find the resolver, base URL and clock of their document.</summary>
+    internal WebContext? Environment { get; set; }
 
     /// <summary>Schedules a standalone microtask checkpoint when work was queued outside a task (HTML "queue a microtask" with an empty stack).</summary>
     internal void RequestCheckpoint()
@@ -385,6 +389,7 @@ public sealed class HtmlEventLoop : IEventLoop
             return;
         }
         bool had = _commitDue;
+        using IDisposable? scope = Environment is null ? null : WebContext.Enter(Environment);
         _microtasks.PerformCheckpoint();
         if (had || _commitDue)
         {

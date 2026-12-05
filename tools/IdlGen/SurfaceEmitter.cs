@@ -774,6 +774,25 @@ internal sealed partial class SurfaceEmitter
             EmitEventHandler(c, a);
             return;
         }
+        if (a.IsInherit && !a.IsReadonly && !a.IsStatic && !c.Callback && c.Occupied.ContainsKey(Naming.MemberName(a.Name)))
+        {
+            // Web IDL "inherit attribute": the interface makes an inherited read-only attribute writable. C# cannot add a setter to an inherited
+            // get-only property, so the member hides it, reads through the base and writes through the hand-written partial Set<Name>.
+            string inheritedName = Naming.MemberName(a.Name);
+            c.Names[a] = inheritedName;
+            string inheritedType = _types.Map(a.Type);
+            Doc(c.Body, "    ", "The IDL attribute <c>" + a.Name + "</c> (inherit attribute: writable here, read-only on the parent interface).");
+            c.Members++;
+            c.Body.Append("    public new ").Append(inheritedType).Append(' ').Append(inheritedName).Append(" { get => base.").Append(inheritedName).Append("; set => Set").Append(inheritedName).Append("(value); }\n\n");
+            c.Body.Append("    /// <summary>The behaviour of the <c>").Append(a.Name).Append("</c> setter.</summary>\n    private partial void Set").Append(inheritedName).Append('(').Append(inheritedType).Append(" value);\n");
+            if (!Implemented(c, "Set" + inheritedName, ImplementedScanner.Normalize(inheritedType)))
+            {
+                c.Stubs++;
+                c.Body.Append("    private partial void Set").Append(inheritedName).Append('(').Append(inheritedType).Append(" value) => ").Append(Throw).Append(CsString(c.Type + "." + a.Name)).Append(");\n");
+            }
+            c.Body.Append('\n');
+            return;
+        }
         string? name = Claim(c, Naming.MemberName(a.Name), false, "", "attribute");
         if (name is null)
         {
@@ -799,9 +818,17 @@ internal sealed partial class SurfaceEmitter
             c.Body.Append("    protected virtual partial ").Append(type).Append(' ').Append(coreName).Append(" { get; set; }\n");
             if (!Implemented(c, coreName, "-"))
             {
-                c.Stubs++;
-                string t = Throw + CsString(c.Type + "." + name) + ")";
-                c.Body.Append("    protected virtual partial ").Append(type).Append(' ').Append(coreName).Append(" { get => ").Append(t).Append("; set => ").Append(t).Append("; }\n");
+                string? reflected = Reflection.Accessors(c.Type, a, type);
+                if (reflected is not null)
+                {
+                    c.Body.Append("    protected virtual partial ").Append(type).Append(' ').Append(coreName).Append(reflected).Append('\n');
+                }
+                else
+                {
+                    c.Stubs++;
+                    string t = Throw + CsString(c.Type + "." + name) + ")";
+                    c.Body.Append("    protected virtual partial ").Append(type).Append(' ').Append(coreName).Append(" { get => ").Append(t).Append("; set => ").Append(t).Append("; }\n");
+                }
             }
             c.Body.Append('\n');
         }
@@ -810,9 +837,17 @@ internal sealed partial class SurfaceEmitter
             c.Body.Append("    ").Append(Mod(c, a.IsStatic)).Append(type).Append(' ').Append(name).Append(' ').Append(accessors).Append('\n');
             if (!Implemented(c, name, "-"))
             {
-                c.Stubs++;
-                string t = Throw + CsString(c.Type + "." + name) + ")";
-                c.Body.Append("    ").Append(Mod(c, a.IsStatic)).Append(type).Append(' ').Append(name).Append(a.IsReadonly ? " => " + t + ";\n" : " { get => " + t + "; set => " + t + "; }\n");
+                string? reflected = Reflection.Accessors(c.Type, a, type);
+                if (reflected is not null)
+                {
+                    c.Body.Append("    ").Append(Mod(c, a.IsStatic)).Append(type).Append(' ').Append(name).Append(reflected).Append('\n');
+                }
+                else
+                {
+                    c.Stubs++;
+                    string t = Throw + CsString(c.Type + "." + name) + ")";
+                    c.Body.Append("    ").Append(Mod(c, a.IsStatic)).Append(type).Append(' ').Append(name).Append(a.IsReadonly ? " => " + t + ";\n" : " { get => " + t + "; set => " + t + "; }\n");
+                }
             }
             c.Body.Append('\n');
         }

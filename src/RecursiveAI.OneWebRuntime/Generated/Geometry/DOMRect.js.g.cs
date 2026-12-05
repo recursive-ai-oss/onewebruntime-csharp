@@ -25,6 +25,10 @@ internal static class DOMRectJs
             ConstructorLength = 0,
         });
         created = iface;
+        Binder.Attribute(realm, iface, "x", self => Out.Number(((DOMRect)self.Target).X), (self, value) => ((DOMRect)self.Target).X = Conv.UnrestrictedDouble(new Arg(realm, "DOMRect.X", "X { set; }", "x"), value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "y", self => Out.Number(((DOMRect)self.Target).Y), (self, value) => ((DOMRect)self.Target).Y = Conv.UnrestrictedDouble(new Arg(realm, "DOMRect.Y", "Y { set; }", "y"), value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "width", self => Out.Number(((DOMRect)self.Target).Width), (self, value) => ((DOMRect)self.Target).Width = Conv.UnrestrictedDouble(new Arg(realm, "DOMRect.Width", "Width { set; }", "width"), value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "height", self => Out.Number(((DOMRect)self.Target).Height), (self, value) => ((DOMRect)self.Target).Height = Conv.UnrestrictedDouble(new Arg(realm, "DOMRect.Height", "Height { set; }", "height"), value), JsExtendedAttributes.None);
         return iface;
     }
 

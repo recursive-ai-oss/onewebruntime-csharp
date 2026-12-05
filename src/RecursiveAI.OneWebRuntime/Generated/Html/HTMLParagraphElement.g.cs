@@ -38,5 +38,5 @@ public partial class HTMLParagraphElement : HTMLElement
 
     /// <summary>The behaviour of <c>Align</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string AlignCore { get; set; }
-    protected virtual partial string AlignCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLParagraphElement.Align"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLParagraphElement.Align"); }
+    protected virtual partial string AlignCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "align"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "align", value); }
 }

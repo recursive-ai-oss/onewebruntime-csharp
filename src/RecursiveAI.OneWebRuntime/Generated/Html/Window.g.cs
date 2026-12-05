@@ -118,63 +118,48 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
 
     /// <summary>The IDL attribute <c>screen</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.Screen Screen { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.Screen Screen => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Screen");
 
     /// <summary>The IDL attribute <c>visualViewport</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.VisualViewport? VisualViewport { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.VisualViewport? VisualViewport => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.VisualViewport");
 
     /// <summary>The IDL attribute <c>innerWidth</c> (read-only).</summary>
     public virtual partial int InnerWidth { get; }
-    public virtual partial int InnerWidth => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.InnerWidth");
 
     /// <summary>The IDL attribute <c>innerHeight</c> (read-only).</summary>
     public virtual partial int InnerHeight { get; }
-    public virtual partial int InnerHeight => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.InnerHeight");
 
     /// <summary>The IDL attribute <c>scrollX</c> (read-only).</summary>
     public virtual partial double ScrollX { get; }
-    public virtual partial double ScrollX => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.ScrollX");
 
     /// <summary>The IDL attribute <c>pageXOffset</c> (read-only).</summary>
     public virtual partial double PageXOffset { get; }
-    public virtual partial double PageXOffset => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.PageXOffset");
 
     /// <summary>The IDL attribute <c>scrollY</c> (read-only).</summary>
     public virtual partial double ScrollY { get; }
-    public virtual partial double ScrollY => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.ScrollY");
 
     /// <summary>The IDL attribute <c>pageYOffset</c> (read-only).</summary>
     public virtual partial double PageYOffset { get; }
-    public virtual partial double PageYOffset => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.PageYOffset");
 
     /// <summary>The IDL attribute <c>screenX</c> (read-only).</summary>
     public virtual partial int ScreenX { get; }
-    public virtual partial int ScreenX => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.ScreenX");
 
     /// <summary>The IDL attribute <c>screenLeft</c> (read-only).</summary>
     public virtual partial int ScreenLeft { get; }
-    public virtual partial int ScreenLeft => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.ScreenLeft");
 
     /// <summary>The IDL attribute <c>screenY</c> (read-only).</summary>
     public virtual partial int ScreenY { get; }
-    public virtual partial int ScreenY => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.ScreenY");
 
     /// <summary>The IDL attribute <c>screenTop</c> (read-only).</summary>
     public virtual partial int ScreenTop { get; }
-    public virtual partial int ScreenTop => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.ScreenTop");
 
     /// <summary>The IDL attribute <c>outerWidth</c> (read-only).</summary>
     public virtual partial int OuterWidth { get; }
-    public virtual partial int OuterWidth => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.OuterWidth");
 
     /// <summary>The IDL attribute <c>outerHeight</c> (read-only).</summary>
     public virtual partial int OuterHeight { get; }
-    public virtual partial int OuterHeight => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.OuterHeight");
 
     /// <summary>The IDL attribute <c>devicePixelRatio</c> (read-only).</summary>
     public virtual partial double DevicePixelRatio { get; }
-    public virtual partial double DevicePixelRatio => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.DevicePixelRatio");
 
     /// <summary>The IDL attribute <c>event</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Event? Event { get; }
@@ -1029,43 +1014,33 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
 
     /// <summary>The IDL operation <c>moveTo</c>.</summary>
     public virtual partial void MoveTo(int x, int y);
-    public virtual partial void MoveTo(int x, int y) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.MoveTo");
 
     /// <summary>The IDL operation <c>moveBy</c>.</summary>
     public virtual partial void MoveBy(int x, int y);
-    public virtual partial void MoveBy(int x, int y) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.MoveBy");
 
     /// <summary>The IDL operation <c>resizeTo</c>.</summary>
     public virtual partial void ResizeTo(int width, int height);
-    public virtual partial void ResizeTo(int width, int height) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.ResizeTo");
 
     /// <summary>The IDL operation <c>resizeBy</c>.</summary>
     public virtual partial void ResizeBy(int x, int y);
-    public virtual partial void ResizeBy(int x, int y) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.ResizeBy");
 
     /// <summary>The IDL operation <c>scroll</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> Scroll(global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptions? options);
-    public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> Scroll(global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Scroll");
 
     /// <summary>The IDL operation <c>scroll</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> Scroll(double x, double y);
-    public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> Scroll(double x, double y) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Scroll");
 
     /// <summary>The IDL operation <c>scrollTo</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> ScrollTo(global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptions? options);
-    public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> ScrollTo(global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.ScrollTo");
 
     /// <summary>The IDL operation <c>scrollTo</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> ScrollTo(double x, double y);
-    public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> ScrollTo(double x, double y) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.ScrollTo");
 
     /// <summary>The IDL operation <c>scrollBy</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> ScrollBy(global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptions? options);
-    public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> ScrollBy(global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.ScrollBy");
 
     /// <summary>The IDL operation <c>scrollBy</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> ScrollBy(double x, double y);
-    public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> ScrollBy(double x, double y) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.ScrollBy");
 
     /// <summary>The IDL operation <c>getComputedStyle</c>.</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleProperties GetComputedStyle(global::RecursiveAI.OneWebRuntime.Dom.Element elt, string? pseudoElt);
@@ -1117,7 +1092,6 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
 
     /// <summary>The IDL operation <c>fetch</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Fetch.Response> Fetch(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input, global::RecursiveAI.OneWebRuntime.Fetch.RequestInit? init);
-    public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Fetch.Response> Fetch(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input, global::RecursiveAI.OneWebRuntime.Fetch.RequestInit? init) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Fetch");
 
     /// <summary>The IDL operation <c>requestAnimationFrame</c>.</summary>
     public virtual partial uint RequestAnimationFrame(FrameRequestCallback callback);

@@ -21,43 +21,33 @@ public partial class DOMRectReadOnly : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>x</c> (read-only).</summary>
     public virtual partial double X { get; }
-    public virtual partial double X => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMRectReadOnly.X");
 
     /// <summary>The IDL attribute <c>y</c> (read-only).</summary>
     public virtual partial double Y { get; }
-    public virtual partial double Y => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMRectReadOnly.Y");
 
     /// <summary>The IDL attribute <c>width</c> (read-only).</summary>
     public virtual partial double Width { get; }
-    public virtual partial double Width => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMRectReadOnly.Width");
 
     /// <summary>The IDL attribute <c>height</c> (read-only).</summary>
     public virtual partial double Height { get; }
-    public virtual partial double Height => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMRectReadOnly.Height");
 
     /// <summary>The IDL attribute <c>top</c> (read-only).</summary>
     public virtual partial double Top { get; }
-    public virtual partial double Top => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMRectReadOnly.Top");
 
     /// <summary>The IDL attribute <c>right</c> (read-only).</summary>
     public virtual partial double Right { get; }
-    public virtual partial double Right => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMRectReadOnly.Right");
 
     /// <summary>The IDL attribute <c>bottom</c> (read-only).</summary>
     public virtual partial double Bottom { get; }
-    public virtual partial double Bottom => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMRectReadOnly.Bottom");
 
     /// <summary>The IDL attribute <c>left</c> (read-only).</summary>
     public virtual partial double Left { get; }
-    public virtual partial double Left => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMRectReadOnly.Left");
 
     /// <summary>The IDL operation <c>fromRect</c> (static).</summary>
     public static partial DOMRectReadOnly FromRect(DOMRectInit? other);
-    public static partial DOMRectReadOnly FromRect(DOMRectInit? other) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMRectReadOnly.FromRect");
 
     /// <summary>The IDL operation <c>toJSON</c>.</summary>
     public virtual partial object ToJSON();
-    public virtual partial object ToJSON() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMRectReadOnly.ToJSON");
 
     /// <summary>Overload of <c>fromRect</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public static DOMRectReadOnly FromRect() => FromRect(default(DOMRectInit?));
@@ -69,10 +59,6 @@ public partial class DOMRectReadOnly : RecursiveAI.OneWebRuntime.PlatformObject
     }
 
     private partial void Construct(double x, double y, double width, double height);
-    private partial void Construct(double x, double y, double width, double height)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMRectReadOnly constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public DOMRectReadOnly() : this((double)0, (double)0, (double)0, (double)0)

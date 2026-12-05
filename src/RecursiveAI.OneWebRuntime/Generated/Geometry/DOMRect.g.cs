@@ -19,6 +19,30 @@ public partial class DOMRect : DOMRectReadOnly
         _ = token;
     }
 
+    /// <summary>The IDL attribute <c>x</c> (inherit attribute: writable here, read-only on the parent interface).</summary>
+    public new double X { get => base.X; set => SetX(value); }
+
+    /// <summary>The behaviour of the <c>x</c> setter.</summary>
+    private partial void SetX(double value);
+
+    /// <summary>The IDL attribute <c>y</c> (inherit attribute: writable here, read-only on the parent interface).</summary>
+    public new double Y { get => base.Y; set => SetY(value); }
+
+    /// <summary>The behaviour of the <c>y</c> setter.</summary>
+    private partial void SetY(double value);
+
+    /// <summary>The IDL attribute <c>width</c> (inherit attribute: writable here, read-only on the parent interface).</summary>
+    public new double Width { get => base.Width; set => SetWidth(value); }
+
+    /// <summary>The behaviour of the <c>width</c> setter.</summary>
+    private partial void SetWidth(double value);
+
+    /// <summary>The IDL attribute <c>height</c> (inherit attribute: writable here, read-only on the parent interface).</summary>
+    public new double Height { get => base.Height; set => SetHeight(value); }
+
+    /// <summary>The behaviour of the <c>height</c> setter.</summary>
+    private partial void SetHeight(double value);
+
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public DOMRect(double x, double y, double width, double height) : this(default(RecursiveAI.OneWebRuntime.InheritanceToken))
     {
@@ -26,10 +50,6 @@ public partial class DOMRect : DOMRectReadOnly
     }
 
     private partial void Construct(double x, double y, double width, double height);
-    private partial void Construct(double x, double y, double width, double height)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMRect constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public DOMRect() : this((double)0, (double)0, (double)0, (double)0)

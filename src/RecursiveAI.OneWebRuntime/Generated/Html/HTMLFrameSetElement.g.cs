@@ -38,7 +38,7 @@ public partial class HTMLFrameSetElement : HTMLElement
 
     /// <summary>The behaviour of <c>Cols</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string ColsCore { get; set; }
-    protected virtual partial string ColsCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFrameSetElement.Cols"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFrameSetElement.Cols"); }
+    protected virtual partial string ColsCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "cols"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "cols", value); }
 
     /// <summary>The IDL attribute <c>rows</c>.</summary>
     public string Rows
@@ -60,7 +60,7 @@ public partial class HTMLFrameSetElement : HTMLElement
 
     /// <summary>The behaviour of <c>Rows</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string RowsCore { get; set; }
-    protected virtual partial string RowsCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFrameSetElement.Rows"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFrameSetElement.Rows"); }
+    protected virtual partial string RowsCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "rows"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "rows", value); }
 
     /// <summary>Raised for the <c>afterprint</c> event (the IDL attribute <c>onafterprint</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? AfterPrint

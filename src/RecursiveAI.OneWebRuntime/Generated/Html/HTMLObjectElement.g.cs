@@ -38,7 +38,7 @@ public partial class HTMLObjectElement : HTMLElement
 
     /// <summary>The behaviour of <c>Data</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string DataCore { get; set; }
-    protected virtual partial string DataCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.Data"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.Data"); }
+    protected virtual partial string DataCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetUrl(this, "data"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "data", value); }
 
     /// <summary>The IDL attribute <c>type</c>.</summary>
     public string Type
@@ -60,7 +60,7 @@ public partial class HTMLObjectElement : HTMLElement
 
     /// <summary>The behaviour of <c>Type</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string TypeCore { get; set; }
-    protected virtual partial string TypeCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.Type"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.Type"); }
+    protected virtual partial string TypeCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "type"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "type", value); }
 
     /// <summary>The IDL attribute <c>name</c>.</summary>
     public string Name
@@ -82,11 +82,10 @@ public partial class HTMLObjectElement : HTMLElement
 
     /// <summary>The behaviour of <c>Name</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string NameCore { get; set; }
-    protected virtual partial string NameCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.Name"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.Name"); }
+    protected virtual partial string NameCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "name"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "name", value); }
 
     /// <summary>The IDL attribute <c>form</c> (read-only).</summary>
     public virtual partial HTMLFormElement? Form { get; }
-    public virtual partial HTMLFormElement? Form => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.Form");
 
     /// <summary>The IDL attribute <c>width</c>.</summary>
     public string Width
@@ -108,7 +107,7 @@ public partial class HTMLObjectElement : HTMLElement
 
     /// <summary>The behaviour of <c>Width</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string WidthCore { get; set; }
-    protected virtual partial string WidthCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.Width"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.Width"); }
+    protected virtual partial string WidthCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "width"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "width", value); }
 
     /// <summary>The IDL attribute <c>height</c>.</summary>
     public string Height
@@ -130,27 +129,22 @@ public partial class HTMLObjectElement : HTMLElement
 
     /// <summary>The behaviour of <c>Height</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string HeightCore { get; set; }
-    protected virtual partial string HeightCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.Height"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.Height"); }
+    protected virtual partial string HeightCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "height"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "height", value); }
 
     /// <summary>The IDL attribute <c>contentDocument</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Document? ContentDocument { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Document? ContentDocument => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.ContentDocument");
 
     /// <summary>The IDL attribute <c>contentWindow</c> (read-only).</summary>
     public virtual partial Window? ContentWindow { get; }
-    public virtual partial Window? ContentWindow => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.ContentWindow");
 
     /// <summary>The IDL attribute <c>willValidate</c> (read-only).</summary>
     public virtual partial bool WillValidate { get; }
-    public virtual partial bool WillValidate => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.WillValidate");
 
     /// <summary>The IDL attribute <c>validity</c> (read-only).</summary>
     public virtual partial ValidityState Validity { get; }
-    public virtual partial ValidityState Validity => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.Validity");
 
     /// <summary>The IDL attribute <c>validationMessage</c> (read-only).</summary>
     public virtual partial string ValidationMessage { get; }
-    public virtual partial string ValidationMessage => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.ValidationMessage");
 
     /// <summary>The IDL attribute <c>align</c>.</summary>
     public string Align
@@ -172,7 +166,7 @@ public partial class HTMLObjectElement : HTMLElement
 
     /// <summary>The behaviour of <c>Align</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string AlignCore { get; set; }
-    protected virtual partial string AlignCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.Align"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.Align"); }
+    protected virtual partial string AlignCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "align"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "align", value); }
 
     /// <summary>The IDL attribute <c>archive</c>.</summary>
     public string Archive
@@ -194,7 +188,7 @@ public partial class HTMLObjectElement : HTMLElement
 
     /// <summary>The behaviour of <c>Archive</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string ArchiveCore { get; set; }
-    protected virtual partial string ArchiveCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.Archive"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.Archive"); }
+    protected virtual partial string ArchiveCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "archive"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "archive", value); }
 
     /// <summary>The IDL attribute <c>code</c>.</summary>
     public string Code
@@ -216,7 +210,7 @@ public partial class HTMLObjectElement : HTMLElement
 
     /// <summary>The behaviour of <c>Code</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string CodeCore { get; set; }
-    protected virtual partial string CodeCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.Code"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.Code"); }
+    protected virtual partial string CodeCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "code"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "code", value); }
 
     /// <summary>The IDL attribute <c>declare</c>.</summary>
     public bool Declare
@@ -238,7 +232,7 @@ public partial class HTMLObjectElement : HTMLElement
 
     /// <summary>The behaviour of <c>Declare</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial bool DeclareCore { get; set; }
-    protected virtual partial bool DeclareCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.Declare"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.Declare"); }
+    protected virtual partial bool DeclareCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "declare"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "declare", value); }
 
     /// <summary>The IDL attribute <c>hspace</c>.</summary>
     public uint Hspace
@@ -260,7 +254,7 @@ public partial class HTMLObjectElement : HTMLElement
 
     /// <summary>The behaviour of <c>Hspace</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial uint HspaceCore { get; set; }
-    protected virtual partial uint HspaceCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.Hspace"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.Hspace"); }
+    protected virtual partial uint HspaceCore { get => (uint)global::RecursiveAI.OneWebRuntime.Html.Reflect.GetInteger(this, "hspace", 0L, 0L, 2147483647L, global::RecursiveAI.OneWebRuntime.Html.Limit.Unsigned); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetInteger(this, "hspace", value, 0L, 0L, 2147483647L, global::RecursiveAI.OneWebRuntime.Html.Limit.Unsigned); }
 
     /// <summary>The IDL attribute <c>standby</c>.</summary>
     public string Standby
@@ -282,7 +276,7 @@ public partial class HTMLObjectElement : HTMLElement
 
     /// <summary>The behaviour of <c>Standby</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string StandbyCore { get; set; }
-    protected virtual partial string StandbyCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.Standby"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.Standby"); }
+    protected virtual partial string StandbyCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "standby"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "standby", value); }
 
     /// <summary>The IDL attribute <c>vspace</c>.</summary>
     public uint Vspace
@@ -304,7 +298,7 @@ public partial class HTMLObjectElement : HTMLElement
 
     /// <summary>The behaviour of <c>Vspace</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial uint VspaceCore { get; set; }
-    protected virtual partial uint VspaceCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.Vspace"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.Vspace"); }
+    protected virtual partial uint VspaceCore { get => (uint)global::RecursiveAI.OneWebRuntime.Html.Reflect.GetInteger(this, "vspace", 0L, 0L, 2147483647L, global::RecursiveAI.OneWebRuntime.Html.Limit.Unsigned); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetInteger(this, "vspace", value, 0L, 0L, 2147483647L, global::RecursiveAI.OneWebRuntime.Html.Limit.Unsigned); }
 
     /// <summary>The IDL attribute <c>codeBase</c>.</summary>
     public string CodeBase
@@ -326,7 +320,7 @@ public partial class HTMLObjectElement : HTMLElement
 
     /// <summary>The behaviour of <c>CodeBase</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string CodeBaseCore { get; set; }
-    protected virtual partial string CodeBaseCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.CodeBase"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.CodeBase"); }
+    protected virtual partial string CodeBaseCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetUrl(this, "codebase"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "codebase", value); }
 
     /// <summary>The IDL attribute <c>codeType</c>.</summary>
     public string CodeType
@@ -348,7 +342,7 @@ public partial class HTMLObjectElement : HTMLElement
 
     /// <summary>The behaviour of <c>CodeType</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string CodeTypeCore { get; set; }
-    protected virtual partial string CodeTypeCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.CodeType"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.CodeType"); }
+    protected virtual partial string CodeTypeCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "codetype"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "codetype", value); }
 
     /// <summary>The IDL attribute <c>useMap</c>.</summary>
     public string UseMap
@@ -370,7 +364,7 @@ public partial class HTMLObjectElement : HTMLElement
 
     /// <summary>The behaviour of <c>UseMap</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string UseMapCore { get; set; }
-    protected virtual partial string UseMapCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.UseMap"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.UseMap"); }
+    protected virtual partial string UseMapCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "usemap"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "usemap", value); }
 
     /// <summary>The IDL attribute <c>border</c>.</summary>
     public string Border
@@ -392,21 +386,17 @@ public partial class HTMLObjectElement : HTMLElement
 
     /// <summary>The behaviour of <c>Border</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string BorderCore { get; set; }
-    protected virtual partial string BorderCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.Border"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.Border"); }
+    protected virtual partial string BorderCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "border"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "border", value); }
 
     /// <summary>The IDL operation <c>getSVGDocument</c>.</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Document? GetSVGDocument();
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Document? GetSVGDocument() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.GetSVGDocument");
 
     /// <summary>The IDL operation <c>checkValidity</c>.</summary>
     public virtual partial bool CheckValidity();
-    public virtual partial bool CheckValidity() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.CheckValidity");
 
     /// <summary>The IDL operation <c>reportValidity</c>.</summary>
     public virtual partial bool ReportValidity();
-    public virtual partial bool ReportValidity() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.ReportValidity");
 
     /// <summary>The IDL operation <c>setCustomValidity</c>.</summary>
     public virtual partial void SetCustomValidity(string error);
-    public virtual partial void SetCustomValidity(string error) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLObjectElement.SetCustomValidity");
 }

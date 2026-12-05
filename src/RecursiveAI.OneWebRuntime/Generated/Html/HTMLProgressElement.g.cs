@@ -38,7 +38,6 @@ public partial class HTMLProgressElement : HTMLElement
 
     /// <summary>The behaviour of <c>Value</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial double ValueCore { get; set; }
-    protected virtual partial double ValueCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLProgressElement.Value"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLProgressElement.Value"); }
 
     /// <summary>The IDL attribute <c>max</c>.</summary>
     public double Max
@@ -60,13 +59,11 @@ public partial class HTMLProgressElement : HTMLElement
 
     /// <summary>The behaviour of <c>Max</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial double MaxCore { get; set; }
-    protected virtual partial double MaxCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLProgressElement.Max"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLProgressElement.Max"); }
+    protected virtual partial double MaxCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetDouble(this, "max", 1.0, global::RecursiveAI.OneWebRuntime.Html.Limit.Positive); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetDouble(this, "max", value, global::RecursiveAI.OneWebRuntime.Html.Limit.Positive); }
 
     /// <summary>The IDL attribute <c>position</c> (read-only).</summary>
     public virtual partial double Position { get; }
-    public virtual partial double Position => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLProgressElement.Position");
 
     /// <summary>The IDL attribute <c>labels</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.NodeList Labels { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.NodeList Labels => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLProgressElement.Labels");
 }

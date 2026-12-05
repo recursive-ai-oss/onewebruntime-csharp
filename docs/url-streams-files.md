@@ -27,9 +27,11 @@ Our record tree stays the in-memory form for C#-only values, where no engine exi
 
 ## Errors
 
-Behaviour code raises the platform's own exception types through `WebErrors`: a script `TypeError` is an `ArgumentException`, a `RangeError` an `ArgumentOutOfRangeException`, a `DOMException` the DOM unit's `WebDomException`. `WebErrors.Dom` is the one place that constructs the DOM exception, so the public exception type changes there. Rejected stream promises carry the reason in `StreamRejectedException` when the reason is not an exception.
+Behaviour code raises the platform's own exception types through `WebErrors`: a script `TypeError` is an `ArgumentException`, a `RangeError` an `ArgumentOutOfRangeException`, a `DOMException` `Dom.DomException`. `WebErrors.Dom` is the one place that constructs the DOM exception, so the public exception type changes there. Rejected stream promises carry the reason in `StreamRejectedException` when the reason is not an exception.
 
 ## Threading
+
+`StreamAdapters.ToStream` reads hop to the loop (`WebContext.SwitchToLoopAsync` and `LoopTask`) before they touch the reader, because `Stream.CopyToAsync` and a task completing under the loop's synchronization context resume on pool threads. A `WebContext` without an event loop posts its tasks to the synchronization context that was current when it was created, not to whichever thread queues them.
 
 Stream, reader and writer objects are event-loop-thread objects, like the DOM. Two readers over one stream (a `tee`) must continue on the same thread; a test that awaits two readers on the default scheduler would race (`tests/.../EventLoopThread.cs` runs such a test on one loop thread). `Blob`, `File` and the serialized records are immutable and can be shared across threads.
 

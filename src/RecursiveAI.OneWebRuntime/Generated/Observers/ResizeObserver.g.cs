@@ -20,15 +20,12 @@ public partial class ResizeObserver : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL operation <c>observe</c>.</summary>
     public virtual partial void Observe(global::RecursiveAI.OneWebRuntime.Dom.Element target, ResizeObserverOptions? options);
-    public virtual partial void Observe(global::RecursiveAI.OneWebRuntime.Dom.Element target, ResizeObserverOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ResizeObserver.Observe");
 
     /// <summary>The IDL operation <c>unobserve</c>.</summary>
     public virtual partial void Unobserve(global::RecursiveAI.OneWebRuntime.Dom.Element target);
-    public virtual partial void Unobserve(global::RecursiveAI.OneWebRuntime.Dom.Element target) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ResizeObserver.Unobserve");
 
     /// <summary>The IDL operation <c>disconnect</c>.</summary>
     public virtual partial void Disconnect();
-    public virtual partial void Disconnect() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ResizeObserver.Disconnect");
 
     /// <summary>Overload of <c>observe</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void Observe(global::RecursiveAI.OneWebRuntime.Dom.Element target) => Observe(target, default(ResizeObserverOptions?));
@@ -40,8 +37,4 @@ public partial class ResizeObserver : RecursiveAI.OneWebRuntime.PlatformObject
     }
 
     private partial void Construct(ResizeObserverCallback callback);
-    private partial void Construct(ResizeObserverCallback callback)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ResizeObserver constructor");
-    }
 }

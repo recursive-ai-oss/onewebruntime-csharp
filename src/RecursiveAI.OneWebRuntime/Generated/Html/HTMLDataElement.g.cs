@@ -38,5 +38,5 @@ public partial class HTMLDataElement : HTMLElement
 
     /// <summary>The behaviour of <c>Value</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string ValueCore { get; set; }
-    protected virtual partial string ValueCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDataElement.Value"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDataElement.Value"); }
+    protected virtual partial string ValueCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "value"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "value", value); }
 }

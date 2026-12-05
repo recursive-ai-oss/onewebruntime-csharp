@@ -128,7 +128,6 @@ public partial class WorkerGlobalScope : global::RecursiveAI.OneWebRuntime.Dom.E
 
     /// <summary>The IDL operation <c>fetch</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Fetch.Response> Fetch(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input, global::RecursiveAI.OneWebRuntime.Fetch.RequestInit? init);
-    public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Fetch.Response> Fetch(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input, global::RecursiveAI.OneWebRuntime.Fetch.RequestInit? init) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.Fetch");
 
     /// <summary>Overload of <c>importScripts</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void ImportScripts() => ImportScripts([]);

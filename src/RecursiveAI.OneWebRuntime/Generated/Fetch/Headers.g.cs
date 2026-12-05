@@ -21,31 +21,24 @@ public partial class Headers : RecursiveAI.OneWebRuntime.PlatformObject, System.
 
     /// <summary>The IDL operation <c>append</c>.</summary>
     public virtual partial void Append(string name, string value);
-    public virtual partial void Append(string name, string value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Headers.Append");
 
     /// <summary>The IDL operation <c>delete</c>.</summary>
     public virtual partial void Delete(string name);
-    public virtual partial void Delete(string name) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Headers.Delete");
 
     /// <summary>The IDL operation <c>get</c>.</summary>
     public virtual partial string? Get(string name);
-    public virtual partial string? Get(string name) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Headers.Get");
 
     /// <summary>The IDL operation <c>getSetCookie</c>.</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<string> GetSetCookie();
-    public virtual partial System.Collections.Generic.IReadOnlyList<string> GetSetCookie() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Headers.GetSetCookie");
 
     /// <summary>The IDL operation <c>has</c>.</summary>
     public virtual partial bool Has(string name);
-    public virtual partial bool Has(string name) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Headers.Has");
 
     /// <summary>The IDL operation <c>set</c>.</summary>
     public virtual partial void Set(string name, string value);
-    public virtual partial void Set(string name, string value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Headers.Set");
 
     /// <summary>Returns an enumerator over the key and value pairs (the IDL pair iterator).</summary>
     public virtual partial System.Collections.Generic.IEnumerator<System.Collections.Generic.KeyValuePair<string, string>> GetEnumerator();
-    public virtual partial System.Collections.Generic.IEnumerator<System.Collections.Generic.KeyValuePair<string, string>> GetEnumerator() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Headers.GetEnumerator");
 
     System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
 
@@ -87,10 +80,6 @@ public partial class Headers : RecursiveAI.OneWebRuntime.PlatformObject, System.
     }
 
     private partial void Construct(RecursiveAI.OneWebRuntime.Union<System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string>>, System.Collections.Generic.IReadOnlyDictionary<string, string>>? init);
-    private partial void Construct(RecursiveAI.OneWebRuntime.Union<System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string>>, System.Collections.Generic.IReadOnlyDictionary<string, string>>? init)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Headers constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public Headers() : this(default(RecursiveAI.OneWebRuntime.Union<System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string>>, System.Collections.Generic.IReadOnlyDictionary<string, string>>?))

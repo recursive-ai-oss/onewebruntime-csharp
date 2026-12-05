@@ -42,11 +42,11 @@ public partial class HTMLStyleElement : HTMLElement
 
     /// <summary>The behaviour of <c>Media</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string MediaCore { get; set; }
-    protected virtual partial string MediaCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLStyleElement.Media"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLStyleElement.Media"); }
+    protected virtual partial string MediaCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "media"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "media", value); }
 
     /// <summary>The IDL attribute <c>blocking</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.DOMTokenList Blocking { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.DOMTokenList Blocking => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLStyleElement.Blocking");
+    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.DOMTokenList Blocking => global::RecursiveAI.OneWebRuntime.Html.Reflect.TokenList(this, "blocking");
 
     /// <summary>The IDL attribute <c>type</c>.</summary>
     public string Type
@@ -68,7 +68,7 @@ public partial class HTMLStyleElement : HTMLElement
 
     /// <summary>The behaviour of <c>Type</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string TypeCore { get; set; }
-    protected virtual partial string TypeCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLStyleElement.Type"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLStyleElement.Type"); }
+    protected virtual partial string TypeCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "type"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "type", value); }
 
     /// <summary>The IDL attribute <c>sheet</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheet? Sheet { get; }

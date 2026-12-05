@@ -38,7 +38,7 @@ public partial class HTMLModElement : HTMLElement
 
     /// <summary>The behaviour of <c>Cite</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string CiteCore { get; set; }
-    protected virtual partial string CiteCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLModElement.Cite"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLModElement.Cite"); }
+    protected virtual partial string CiteCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetUrl(this, "cite"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "cite", value); }
 
     /// <summary>The IDL attribute <c>dateTime</c>.</summary>
     public string DateTime
@@ -60,5 +60,5 @@ public partial class HTMLModElement : HTMLElement
 
     /// <summary>The behaviour of <c>DateTime</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string DateTimeCore { get; set; }
-    protected virtual partial string DateTimeCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLModElement.DateTime"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLModElement.DateTime"); }
+    protected virtual partial string DateTimeCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "datetime"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "datetime", value); }
 }

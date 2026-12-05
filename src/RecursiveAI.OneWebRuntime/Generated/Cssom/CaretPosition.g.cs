@@ -20,13 +20,10 @@ public partial class CaretPosition : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>offsetNode</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Node OffsetNode { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Node OffsetNode => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CaretPosition.OffsetNode");
 
     /// <summary>The IDL attribute <c>offset</c> (read-only).</summary>
     public virtual partial uint Offset { get; }
-    public virtual partial uint Offset => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CaretPosition.Offset");
 
     /// <summary>The IDL operation <c>getClientRect</c>.</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMRect? GetClientRect();
-    public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMRect? GetClientRect() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CaretPosition.GetClientRect");
 }

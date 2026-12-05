@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using RecursiveAI.OneHtml;
 using RecursiveAI.OneHtml.Mutation;
+using RecursiveAI.OneWebRuntime.Html;
 using OneHtmlDomException = RecursiveAI.OneHtml.Mutation.DomException;
 
 namespace RecursiveAI.OneWebRuntime.Dom;
@@ -62,7 +63,7 @@ public partial class Node
     };
 
     /// <summary>Implements <c>baseURI</c>: <c>about:blank</c> until the document has a URL.</summary>
-    public virtual partial string BaseURI => "about:blank";
+    public virtual partial string BaseURI => ((Document)Ctx.Wrap(Doc.Root)!).BaseUrl;
 
     /// <summary>Implements <c>isConnected</c> (shadow-including).</summary>
     public virtual partial bool IsConnected => MNode.IsConnected;
@@ -605,6 +606,7 @@ public partial class Node
 
     internal static void Run(Action action)
     {
+        HtmlHooks.ScriptWriteDepth++;
         try
         {
             action();
@@ -613,10 +615,15 @@ public partial class Node
         {
             throw DomException.Translate(e);
         }
+        finally
+        {
+            HtmlHooks.ScriptWriteDepth--;
+        }
     }
 
     internal static T Run<T>(Func<T> func)
     {
+        HtmlHooks.ScriptWriteDepth++;
         try
         {
             return func();
@@ -624,6 +631,10 @@ public partial class Node
         catch (OneHtmlDomException e)
         {
             throw DomException.Translate(e);
+        }
+        finally
+        {
+            HtmlHooks.ScriptWriteDepth--;
         }
     }
 }

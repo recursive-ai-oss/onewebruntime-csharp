@@ -20,15 +20,12 @@ public partial class CloseEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
 
     /// <summary>The IDL attribute <c>wasClean</c> (read-only).</summary>
     public virtual partial bool WasClean { get; }
-    public virtual partial bool WasClean => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CloseEvent.WasClean");
 
     /// <summary>The IDL attribute <c>code</c> (read-only).</summary>
     public virtual partial ushort Code { get; }
-    public virtual partial ushort Code => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CloseEvent.Code");
 
     /// <summary>The IDL attribute <c>reason</c> (read-only).</summary>
     public virtual partial string Reason { get; }
-    public virtual partial string Reason => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CloseEvent.Reason");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public CloseEvent(string type, CloseEventInit? eventInitDict) : this()
@@ -37,10 +34,6 @@ public partial class CloseEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
     }
 
     private partial void Construct(string type, CloseEventInit? eventInitDict);
-    private partial void Construct(string type, CloseEventInit? eventInitDict)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CloseEvent constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public CloseEvent(string type) : this(type, default(CloseEventInit?))

@@ -38,7 +38,7 @@ public partial class HTMLDetailsElement : HTMLElement
 
     /// <summary>The behaviour of <c>Name</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string NameCore { get; set; }
-    protected virtual partial string NameCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDetailsElement.Name"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDetailsElement.Name"); }
+    protected virtual partial string NameCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "name"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "name", value); }
 
     /// <summary>The IDL attribute <c>open</c>.</summary>
     public bool Open
@@ -60,5 +60,5 @@ public partial class HTMLDetailsElement : HTMLElement
 
     /// <summary>The behaviour of <c>Open</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial bool OpenCore { get; set; }
-    protected virtual partial bool OpenCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDetailsElement.Open"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDetailsElement.Open"); }
+    protected virtual partial bool OpenCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "open"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "open", value); }
 }

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Description>Layout for RecursiveAI.OneWebRuntime documents on OneRender: getBoundingClientRect, offset, client and scroll metrics, hit testing, scrolling, and the geometry the resize and intersection observers read.</Description>
+    <PackageTags>web;dom;layout;cssom-view;resizeobserver;intersectionobserver;nativeaot;trimmable</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../RecursiveAI.OneWebRuntime/RecursiveAI.OneWebRuntime.csproj" />
+    <PackageReference Include="RecursiveAI.OneRender" />
+    <PackageReference Include="RecursiveAI.OneRender.Image" />
+  </ItemGroup>
+
+</Project>

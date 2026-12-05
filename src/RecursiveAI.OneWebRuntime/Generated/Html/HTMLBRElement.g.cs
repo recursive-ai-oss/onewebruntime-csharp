@@ -38,5 +38,5 @@ public partial class HTMLBRElement : HTMLElement
 
     /// <summary>The behaviour of <c>Clear</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string ClearCore { get; set; }
-    protected virtual partial string ClearCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLBRElement.Clear"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLBRElement.Clear"); }
+    protected virtual partial string ClearCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "clear"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "clear", value); }
 }

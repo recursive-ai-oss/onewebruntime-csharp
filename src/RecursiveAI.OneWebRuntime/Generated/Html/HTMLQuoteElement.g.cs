@@ -38,5 +38,5 @@ public partial class HTMLQuoteElement : HTMLElement
 
     /// <summary>The behaviour of <c>Cite</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string CiteCore { get; set; }
-    protected virtual partial string CiteCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLQuoteElement.Cite"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLQuoteElement.Cite"); }
+    protected virtual partial string CiteCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetUrl(this, "cite"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "cite", value); }
 }

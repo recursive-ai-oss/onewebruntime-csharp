@@ -38,7 +38,7 @@ public partial class HTMLUListElement : HTMLElement
 
     /// <summary>The behaviour of <c>Compact</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial bool CompactCore { get; set; }
-    protected virtual partial bool CompactCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLUListElement.Compact"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLUListElement.Compact"); }
+    protected virtual partial bool CompactCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "compact"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "compact", value); }
 
     /// <summary>The IDL attribute <c>type</c>.</summary>
     public string Type
@@ -60,5 +60,5 @@ public partial class HTMLUListElement : HTMLElement
 
     /// <summary>The behaviour of <c>Type</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string TypeCore { get; set; }
-    protected virtual partial string TypeCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLUListElement.Type"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLUListElement.Type"); }
+    protected virtual partial string TypeCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "type"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "type", value); }
 }

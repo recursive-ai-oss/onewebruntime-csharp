@@ -199,3 +199,17 @@ public static class ContentTypes
         _ => "application/octet-stream",
     };
 }
+
+/// <summary>A page whose clock the runner may move: it runs on virtual time, so a test's own timeouts pass without waiting.</summary>
+public interface IVirtualTimePage
+{
+    /// <summary>
+    /// Runs the page until the global <paramref name="name"/> is set, the page has nothing left to do, or <paramref name="limit"/> of
+    /// virtual time has passed.
+    /// </summary>
+    /// <param name="name">The global property to wait for.</param>
+    /// <param name="limit">The most virtual time to run.</param>
+    /// <param name="reason">Why the run stopped, when the global was not set.</param>
+    /// <returns>True when the global was set.</returns>
+    bool RunUntilGlobal(string name, TimeSpan limit, out string reason);
+}

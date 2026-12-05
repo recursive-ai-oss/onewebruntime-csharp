@@ -25,11 +25,9 @@ public partial class Document : Node
 
     /// <summary>The IDL attribute <c>URL</c> (read-only).</summary>
     public virtual partial string URL { get; }
-    public virtual partial string URL => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.URL");
 
     /// <summary>The IDL attribute <c>documentURI</c> (read-only).</summary>
     public virtual partial string DocumentURI { get; }
-    public virtual partial string DocumentURI => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.DocumentURI");
 
     /// <summary>The IDL attribute <c>compatMode</c> (read-only).</summary>
     public virtual partial string CompatMode { get; }
@@ -62,7 +60,6 @@ public partial class Document : Node
 
     /// <summary>The IDL attribute <c>scrollingElement</c> (read-only).</summary>
     public virtual partial Element? ScrollingElement { get; }
-    public virtual partial Element? ScrollingElement => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.ScrollingElement");
 
     /// <summary>The IDL attribute <c>location</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.Location? Location { get; }
@@ -74,19 +71,15 @@ public partial class Document : Node
 
     /// <summary>The IDL attribute <c>referrer</c> (read-only).</summary>
     public virtual partial string Referrer { get; }
-    public virtual partial string Referrer => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Referrer");
 
     /// <summary>The IDL attribute <c>cookie</c>.</summary>
     public virtual partial string Cookie { get; set; }
-    public virtual partial string Cookie { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Cookie"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Cookie"); }
 
     /// <summary>The IDL attribute <c>lastModified</c> (read-only).</summary>
     public virtual partial string LastModified { get; }
-    public virtual partial string LastModified => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.LastModified");
 
     /// <summary>The IDL attribute <c>readyState</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.DocumentReadyState ReadyState { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Html.DocumentReadyState ReadyState => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.ReadyState");
 
     /// <summary>The IDL attribute <c>title</c>.</summary>
     public string Title
@@ -129,7 +122,6 @@ public partial class Document : Node
 
     /// <summary>The behaviour of <c>Dir</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string DirCore { get; set; }
-    protected virtual partial string DirCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Dir"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Dir"); }
 
     /// <summary>The IDL attribute <c>body</c>.</summary>
     public global::RecursiveAI.OneWebRuntime.Html.HTMLElement? Body
@@ -157,27 +149,21 @@ public partial class Document : Node
 
     /// <summary>The IDL attribute <c>images</c> (read-only).</summary>
     public virtual partial HTMLCollection Images { get; }
-    public virtual partial HTMLCollection Images => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Images");
 
     /// <summary>The IDL attribute <c>embeds</c> (read-only).</summary>
     public virtual partial HTMLCollection Embeds { get; }
-    public virtual partial HTMLCollection Embeds => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Embeds");
 
     /// <summary>The IDL attribute <c>plugins</c> (read-only).</summary>
     public virtual partial HTMLCollection Plugins { get; }
-    public virtual partial HTMLCollection Plugins => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Plugins");
 
     /// <summary>The IDL attribute <c>links</c> (read-only).</summary>
     public virtual partial HTMLCollection Links { get; }
-    public virtual partial HTMLCollection Links => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Links");
 
     /// <summary>The IDL attribute <c>forms</c> (read-only).</summary>
     public virtual partial HTMLCollection Forms { get; }
-    public virtual partial HTMLCollection Forms => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Forms");
 
     /// <summary>The IDL attribute <c>scripts</c> (read-only).</summary>
     public virtual partial HTMLCollection Scripts { get; }
-    public virtual partial HTMLCollection Scripts => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Scripts");
 
     /// <summary>The IDL attribute <c>currentScript</c> (read-only).</summary>
     public virtual partial RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Html.HTMLScriptElement, global::RecursiveAI.OneWebRuntime.Svg.SVGScriptElement>? CurrentScript { get; }
@@ -207,15 +193,12 @@ public partial class Document : Node
 
     /// <summary>The behaviour of <c>DesignMode</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string DesignModeCore { get; set; }
-    protected virtual partial string DesignModeCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.DesignMode"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.DesignMode"); }
 
     /// <summary>The IDL attribute <c>hidden</c> (read-only).</summary>
     public virtual partial bool Hidden { get; }
-    public virtual partial bool Hidden => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Hidden");
 
     /// <summary>The IDL attribute <c>visibilityState</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.DocumentVisibilityState VisibilityState { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Html.DocumentVisibilityState VisibilityState => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.VisibilityState");
 
     /// <summary>Raised for the <c>readystatechange</c> event (the IDL attribute <c>onreadystatechange</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<Event>? ReadyStateChange
@@ -343,11 +326,9 @@ public partial class Document : Node
 
     /// <summary>The IDL attribute <c>anchors</c> (read-only).</summary>
     public virtual partial HTMLCollection Anchors { get; }
-    public virtual partial HTMLCollection Anchors => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Anchors");
 
     /// <summary>The IDL attribute <c>applets</c> (read-only).</summary>
     public virtual partial HTMLCollection Applets { get; }
-    public virtual partial HTMLCollection Applets => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Applets");
 
     /// <summary>The IDL attribute <c>all</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.HTMLAllCollection All { get; }
@@ -369,7 +350,6 @@ public partial class Document : Node
 
     /// <summary>The IDL attribute <c>activeElement</c> (read-only).</summary>
     public virtual partial Element? ActiveElement { get; }
-    public virtual partial Element? ActiveElement => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.ActiveElement");
 
     /// <summary>The IDL attribute <c>children</c> (read-only).</summary>
     public virtual partial HTMLCollection Children { get; }
@@ -1145,15 +1125,12 @@ public partial class Document : Node
 
     /// <summary>The IDL operation <c>elementFromPoint</c>.</summary>
     public virtual partial Element? ElementFromPoint(double x, double y);
-    public virtual partial Element? ElementFromPoint(double x, double y) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.ElementFromPoint");
 
     /// <summary>The IDL operation <c>elementsFromPoint</c>.</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<Element> ElementsFromPoint(double x, double y);
-    public virtual partial System.Collections.Generic.IReadOnlyList<Element> ElementsFromPoint(double x, double y) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.ElementsFromPoint");
 
     /// <summary>The IDL operation <c>caretPositionFromPoint</c>.</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.CaretPosition? CaretPositionFromPoint(double x, double y, global::RecursiveAI.OneWebRuntime.Cssom.CaretPositionFromPointOptions? options);
-    public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.CaretPosition? CaretPositionFromPoint(double x, double y, global::RecursiveAI.OneWebRuntime.Cssom.CaretPositionFromPointOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.CaretPositionFromPoint");
 
     /// <summary>The IDL operation <c>parseHTML</c> (static).</summary>
     public static partial Document ParseHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options);
@@ -1240,7 +1217,6 @@ public partial class Document : Node
 
     /// <summary>The IDL operation <c>hasFocus</c>.</summary>
     public virtual partial bool HasFocus();
-    public virtual partial bool HasFocus() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.HasFocus");
 
     /// <summary>The IDL operation <c>execCommand</c>.</summary>
     public bool ExecCommand(string commandId, bool showUI, string value)

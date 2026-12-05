@@ -25,6 +25,10 @@ internal static class DOMPointJs
             ConstructorLength = 0,
         });
         created = iface;
+        Binder.Attribute(realm, iface, "x", self => Out.Number(((DOMPoint)self.Target).X), (self, value) => ((DOMPoint)self.Target).X = Conv.UnrestrictedDouble(new Arg(realm, "DOMPoint.X", "X { set; }", "x"), value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "y", self => Out.Number(((DOMPoint)self.Target).Y), (self, value) => ((DOMPoint)self.Target).Y = Conv.UnrestrictedDouble(new Arg(realm, "DOMPoint.Y", "Y { set; }", "y"), value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "z", self => Out.Number(((DOMPoint)self.Target).Z), (self, value) => ((DOMPoint)self.Target).Z = Conv.UnrestrictedDouble(new Arg(realm, "DOMPoint.Z", "Z { set; }", "z"), value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "w", self => Out.Number(((DOMPoint)self.Target).W), (self, value) => ((DOMPoint)self.Target).W = Conv.UnrestrictedDouble(new Arg(realm, "DOMPoint.W", "W { set; }", "w"), value), JsExtendedAttributes.None);
         return iface;
     }
 

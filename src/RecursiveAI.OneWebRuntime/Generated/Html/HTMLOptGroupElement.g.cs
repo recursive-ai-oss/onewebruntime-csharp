@@ -38,7 +38,7 @@ public partial class HTMLOptGroupElement : HTMLElement
 
     /// <summary>The behaviour of <c>Disabled</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial bool DisabledCore { get; set; }
-    protected virtual partial bool DisabledCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptGroupElement.Disabled"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptGroupElement.Disabled"); }
+    protected virtual partial bool DisabledCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "disabled"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "disabled", value); }
 
     /// <summary>The IDL attribute <c>label</c>.</summary>
     public string Label
@@ -60,5 +60,5 @@ public partial class HTMLOptGroupElement : HTMLElement
 
     /// <summary>The behaviour of <c>Label</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string LabelCore { get; set; }
-    protected virtual partial string LabelCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptGroupElement.Label"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOptGroupElement.Label"); }
+    protected virtual partial string LabelCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "label"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "label", value); }
 }

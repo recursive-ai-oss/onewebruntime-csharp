@@ -21,79 +21,60 @@ public partial class Response : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>type</c> (read-only).</summary>
     public virtual partial ResponseType Type { get; }
-    public virtual partial ResponseType Type => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Response.Type");
 
     /// <summary>The IDL attribute <c>url</c> (read-only).</summary>
     public virtual partial string Url { get; }
-    public virtual partial string Url => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Response.Url");
 
     /// <summary>The IDL attribute <c>redirected</c> (read-only).</summary>
     public virtual partial bool Redirected { get; }
-    public virtual partial bool Redirected => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Response.Redirected");
 
     /// <summary>The IDL attribute <c>status</c> (read-only).</summary>
     public virtual partial ushort Status { get; }
-    public virtual partial ushort Status => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Response.Status");
 
     /// <summary>The IDL attribute <c>ok</c> (read-only).</summary>
     public virtual partial bool Ok { get; }
-    public virtual partial bool Ok => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Response.Ok");
 
     /// <summary>The IDL attribute <c>statusText</c> (read-only).</summary>
     public virtual partial string StatusText { get; }
-    public virtual partial string StatusText => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Response.StatusText");
 
     /// <summary>The IDL attribute <c>headers</c> (read-only).</summary>
     public virtual partial Headers Headers { get; }
-    public virtual partial Headers Headers => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Response.Headers");
 
     /// <summary>The IDL attribute <c>body</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Streams.ReadableStream? Body { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Streams.ReadableStream? Body => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Response.Body");
 
     /// <summary>The IDL attribute <c>bodyUsed</c> (read-only).</summary>
     public virtual partial bool BodyUsed { get; }
-    public virtual partial bool BodyUsed => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Response.BodyUsed");
 
     /// <summary>The IDL operation <c>error</c> (static).</summary>
     public static partial Response Error();
-    public static partial Response Error() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Response.Error");
 
     /// <summary>The IDL operation <c>redirect</c> (static).</summary>
     public static partial Response Redirect(string url, ushort status);
-    public static partial Response Redirect(string url, ushort status) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Response.Redirect");
 
     /// <summary>The IDL operation <c>json</c> (static).</summary>
     public static partial Response Json(object? data, ResponseInit? init);
-    public static partial Response Json(object? data, ResponseInit? init) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Response.Json");
 
     /// <summary>The IDL operation <c>clone</c>.</summary>
     public virtual partial Response Clone();
-    public virtual partial Response Clone() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Response.Clone");
 
     /// <summary>The IDL operation <c>arrayBuffer</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<System.Memory<byte>> ArrayBuffer();
-    public virtual partial System.Threading.Tasks.Task<System.Memory<byte>> ArrayBuffer() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Response.ArrayBuffer");
 
     /// <summary>The IDL operation <c>blob</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Files.Blob> Blob();
-    public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Files.Blob> Blob() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Response.Blob");
 
     /// <summary>The IDL operation <c>bytes</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<System.Memory<byte>> Bytes();
-    public virtual partial System.Threading.Tasks.Task<System.Memory<byte>> Bytes() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Response.Bytes");
 
     /// <summary>The IDL operation <c>formData</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<FormData> FormData();
-    public virtual partial System.Threading.Tasks.Task<FormData> FormData() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Response.FormData");
 
     /// <summary>The IDL operation <c>json</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<object?> Json();
-    public virtual partial System.Threading.Tasks.Task<object?> Json() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Response.Json");
 
     /// <summary>The IDL operation <c>text</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<string> Text();
-    public virtual partial System.Threading.Tasks.Task<string> Text() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Response.Text");
 
     /// <summary>The IDL operation <c>textStream</c>.</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Streams.ReadableStream TextStream();
@@ -112,10 +93,6 @@ public partial class Response : RecursiveAI.OneWebRuntime.PlatformObject
     }
 
     private partial void Construct(object? body, ResponseInit? init);
-    private partial void Construct(object? body, ResponseInit? init)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Response constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public Response() : this(null, default(ResponseInit?))

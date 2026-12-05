@@ -20,7 +20,6 @@ public partial class FormDataEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
 
     /// <summary>The IDL attribute <c>formData</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Fetch.FormData FormData { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Fetch.FormData FormData => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("FormDataEvent.FormData");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public FormDataEvent(string type, FormDataEventInit eventInitDict) : this()
@@ -29,8 +28,4 @@ public partial class FormDataEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
     }
 
     private partial void Construct(string type, FormDataEventInit eventInitDict);
-    private partial void Construct(string type, FormDataEventInit eventInitDict)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("FormDataEvent constructor");
-    }
 }

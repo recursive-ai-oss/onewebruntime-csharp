@@ -210,12 +210,17 @@ public sealed class StreamsTests
     {
         byte[] data = new byte[200_000];
         new Random(1).NextBytes(data);
-        ReadableStream rs = StreamAdapters.FromStream(new MemoryStream(data), 4096);
-        using Stream back = StreamAdapters.ToStream(rs);
-        using MemoryStream ms = new();
-        await back.CopyToAsync(ms);
-        // SequenceEqual: xUnit's array assertion is far too slow for 200 kB.
-        Assert.True(data.AsSpan().SequenceEqual(ms.ToArray()));
+        // The adapters hand work back to the loop; the test body is the loop thread.
+        bool same = await EventLoopThread.Run(async () =>
+        {
+            ReadableStream rs = StreamAdapters.FromStream(new MemoryStream(data), 4096);
+            using Stream back = StreamAdapters.ToStream(rs);
+            using MemoryStream ms = new();
+            await back.CopyToAsync(ms);
+            // SequenceEqual: xUnit's array assertion is far too slow for 200 kB.
+            return data.AsSpan().SequenceEqual(ms.ToArray());
+        });
+        Assert.True(same);
     }
 
     [Fact]

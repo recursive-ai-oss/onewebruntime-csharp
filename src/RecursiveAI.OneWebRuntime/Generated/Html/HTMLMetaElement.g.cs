@@ -38,7 +38,7 @@ public partial class HTMLMetaElement : HTMLElement
 
     /// <summary>The behaviour of <c>Name</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string NameCore { get; set; }
-    protected virtual partial string NameCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMetaElement.Name"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMetaElement.Name"); }
+    protected virtual partial string NameCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "name"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "name", value); }
 
     /// <summary>The IDL attribute <c>httpEquiv</c>.</summary>
     public string HttpEquiv
@@ -60,7 +60,7 @@ public partial class HTMLMetaElement : HTMLElement
 
     /// <summary>The behaviour of <c>HttpEquiv</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string HttpEquivCore { get; set; }
-    protected virtual partial string HttpEquivCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMetaElement.HttpEquiv"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMetaElement.HttpEquiv"); }
+    protected virtual partial string HttpEquivCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "http-equiv"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "http-equiv", value); }
 
     /// <summary>The IDL attribute <c>content</c>.</summary>
     public string Content
@@ -82,7 +82,7 @@ public partial class HTMLMetaElement : HTMLElement
 
     /// <summary>The behaviour of <c>Content</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string ContentCore { get; set; }
-    protected virtual partial string ContentCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMetaElement.Content"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMetaElement.Content"); }
+    protected virtual partial string ContentCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "content"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "content", value); }
 
     /// <summary>The IDL attribute <c>media</c>.</summary>
     public string Media
@@ -104,7 +104,7 @@ public partial class HTMLMetaElement : HTMLElement
 
     /// <summary>The behaviour of <c>Media</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string MediaCore { get; set; }
-    protected virtual partial string MediaCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMetaElement.Media"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMetaElement.Media"); }
+    protected virtual partial string MediaCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "media"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "media", value); }
 
     /// <summary>The IDL attribute <c>scheme</c>.</summary>
     public string Scheme
@@ -126,5 +126,5 @@ public partial class HTMLMetaElement : HTMLElement
 
     /// <summary>The behaviour of <c>Scheme</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string SchemeCore { get; set; }
-    protected virtual partial string SchemeCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMetaElement.Scheme"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMetaElement.Scheme"); }
+    protected virtual partial string SchemeCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "scheme"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "scheme", value); }
 }

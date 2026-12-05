@@ -38,7 +38,6 @@ public partial class HTMLSelectElement : HTMLElement
 
     /// <summary>The behaviour of <c>Autocomplete</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string AutocompleteCore { get; set; }
-    protected virtual partial string AutocompleteCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSelectElement.Autocomplete"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSelectElement.Autocomplete"); }
 
     /// <summary>The IDL attribute <c>disabled</c>.</summary>
     public bool Disabled
@@ -60,11 +59,10 @@ public partial class HTMLSelectElement : HTMLElement
 
     /// <summary>The behaviour of <c>Disabled</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial bool DisabledCore { get; set; }
-    protected virtual partial bool DisabledCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSelectElement.Disabled"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSelectElement.Disabled"); }
+    protected virtual partial bool DisabledCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "disabled"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "disabled", value); }
 
     /// <summary>The IDL attribute <c>form</c> (read-only).</summary>
     public virtual partial HTMLFormElement? Form { get; }
-    public virtual partial HTMLFormElement? Form => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSelectElement.Form");
 
     /// <summary>The IDL attribute <c>multiple</c>.</summary>
     public bool Multiple
@@ -86,7 +84,7 @@ public partial class HTMLSelectElement : HTMLElement
 
     /// <summary>The behaviour of <c>Multiple</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial bool MultipleCore { get; set; }
-    protected virtual partial bool MultipleCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSelectElement.Multiple"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSelectElement.Multiple"); }
+    protected virtual partial bool MultipleCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "multiple"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "multiple", value); }
 
     /// <summary>The IDL attribute <c>name</c>.</summary>
     public string Name
@@ -108,7 +106,7 @@ public partial class HTMLSelectElement : HTMLElement
 
     /// <summary>The behaviour of <c>Name</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string NameCore { get; set; }
-    protected virtual partial string NameCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSelectElement.Name"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSelectElement.Name"); }
+    protected virtual partial string NameCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "name"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "name", value); }
 
     /// <summary>The IDL attribute <c>required</c>.</summary>
     public bool Required
@@ -130,7 +128,7 @@ public partial class HTMLSelectElement : HTMLElement
 
     /// <summary>The behaviour of <c>Required</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial bool RequiredCore { get; set; }
-    protected virtual partial bool RequiredCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSelectElement.Required"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSelectElement.Required"); }
+    protected virtual partial bool RequiredCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "required"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "required", value); }
 
     /// <summary>The IDL attribute <c>size</c>.</summary>
     public uint Size
@@ -152,15 +150,13 @@ public partial class HTMLSelectElement : HTMLElement
 
     /// <summary>The behaviour of <c>Size</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial uint SizeCore { get; set; }
-    protected virtual partial uint SizeCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSelectElement.Size"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSelectElement.Size"); }
+    protected virtual partial uint SizeCore { get => (uint)global::RecursiveAI.OneWebRuntime.Html.Reflect.GetInteger(this, "size", 0L, 0L, 2147483647L, global::RecursiveAI.OneWebRuntime.Html.Limit.Unsigned); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetInteger(this, "size", value, 0L, 0L, 2147483647L, global::RecursiveAI.OneWebRuntime.Html.Limit.Unsigned); }
 
     /// <summary>The IDL attribute <c>type</c> (read-only).</summary>
     public virtual partial string Type { get; }
-    public virtual partial string Type => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSelectElement.Type");
 
     /// <summary>The IDL attribute <c>options</c> (read-only).</summary>
     public virtual partial HTMLOptionsCollection Options { get; }
-    public virtual partial HTMLOptionsCollection Options => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSelectElement.Options");
 
     /// <summary>The IDL attribute <c>length</c>.</summary>
     public uint Length
@@ -182,11 +178,9 @@ public partial class HTMLSelectElement : HTMLElement
 
     /// <summary>The behaviour of <c>Length</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial uint LengthCore { get; set; }
-    protected virtual partial uint LengthCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSelectElement.Length"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSelectElement.Length"); }
 
     /// <summary>The IDL attribute <c>selectedOptions</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.HTMLCollection SelectedOptions { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.HTMLCollection SelectedOptions => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSelectElement.SelectedOptions");
 
     /// <summary>The IDL attribute <c>selectedIndex</c>.</summary>
     public int SelectedIndex
@@ -208,7 +202,6 @@ public partial class HTMLSelectElement : HTMLElement
 
     /// <summary>The behaviour of <c>SelectedIndex</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial int SelectedIndexCore { get; set; }
-    protected virtual partial int SelectedIndexCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSelectElement.SelectedIndex"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSelectElement.SelectedIndex"); }
 
     /// <summary>The IDL attribute <c>value</c>.</summary>
     public string Value
@@ -230,31 +223,24 @@ public partial class HTMLSelectElement : HTMLElement
 
     /// <summary>The behaviour of <c>Value</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string ValueCore { get; set; }
-    protected virtual partial string ValueCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSelectElement.Value"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSelectElement.Value"); }
 
     /// <summary>The IDL attribute <c>willValidate</c> (read-only).</summary>
     public virtual partial bool WillValidate { get; }
-    public virtual partial bool WillValidate => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSelectElement.WillValidate");
 
     /// <summary>The IDL attribute <c>validity</c> (read-only).</summary>
     public virtual partial ValidityState Validity { get; }
-    public virtual partial ValidityState Validity => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSelectElement.Validity");
 
     /// <summary>The IDL attribute <c>validationMessage</c> (read-only).</summary>
     public virtual partial string ValidationMessage { get; }
-    public virtual partial string ValidationMessage => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSelectElement.ValidationMessage");
 
     /// <summary>The IDL attribute <c>labels</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.NodeList Labels { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.NodeList Labels => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSelectElement.Labels");
 
     /// <summary>The IDL operation <c>item</c>.</summary>
     public virtual partial HTMLOptionElement? Item(uint index);
-    public virtual partial HTMLOptionElement? Item(uint index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSelectElement.Item");
 
     /// <summary>The IDL operation <c>namedItem</c>.</summary>
     public virtual partial HTMLOptionElement? NamedItem(string name);
-    public virtual partial HTMLOptionElement? NamedItem(string name) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSelectElement.NamedItem");
 
     /// <summary>The IDL operation <c>add</c>.</summary>
     public void Add(RecursiveAI.OneWebRuntime.Union<HTMLOptionElement, HTMLOptGroupElement> element, RecursiveAI.OneWebRuntime.Union<HTMLElement, int>? before)
@@ -272,7 +258,6 @@ public partial class HTMLSelectElement : HTMLElement
 
     /// <summary>The behaviour of <c>Add</c>, called inside the custom element reactions bracket.</summary>
     protected virtual partial void AddCore(RecursiveAI.OneWebRuntime.Union<HTMLOptionElement, HTMLOptGroupElement> element, RecursiveAI.OneWebRuntime.Union<HTMLElement, int>? before);
-    protected virtual partial void AddCore(RecursiveAI.OneWebRuntime.Union<HTMLOptionElement, HTMLOptGroupElement> element, RecursiveAI.OneWebRuntime.Union<HTMLElement, int>? before) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSelectElement.Add");
 
     /// <summary>The IDL operation <c>remove</c>.</summary>
     public void Remove(int index)
@@ -290,23 +275,18 @@ public partial class HTMLSelectElement : HTMLElement
 
     /// <summary>The behaviour of <c>Remove</c>, called inside the custom element reactions bracket.</summary>
     protected virtual partial void RemoveCore(int index);
-    protected virtual partial void RemoveCore(int index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSelectElement.Remove");
 
     /// <summary>The IDL operation <c>checkValidity</c>.</summary>
     public virtual partial bool CheckValidity();
-    public virtual partial bool CheckValidity() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSelectElement.CheckValidity");
 
     /// <summary>The IDL operation <c>reportValidity</c>.</summary>
     public virtual partial bool ReportValidity();
-    public virtual partial bool ReportValidity() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSelectElement.ReportValidity");
 
     /// <summary>The IDL operation <c>setCustomValidity</c>.</summary>
     public virtual partial void SetCustomValidity(string error);
-    public virtual partial void SetCustomValidity(string error) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSelectElement.SetCustomValidity");
 
     /// <summary>The IDL operation <c>showPicker</c>.</summary>
     public virtual partial void ShowPicker();
-    public virtual partial void ShowPicker() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSelectElement.ShowPicker");
 
     /// <summary>Overload of <c>add</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void Add(RecursiveAI.OneWebRuntime.Union<HTMLOptionElement, HTMLOptGroupElement> element) => Add(element, null);

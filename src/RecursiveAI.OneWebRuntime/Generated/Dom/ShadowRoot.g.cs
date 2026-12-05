@@ -76,7 +76,6 @@ public partial class ShadowRoot : DocumentFragment
 
     /// <summary>The IDL attribute <c>activeElement</c> (read-only).</summary>
     public virtual partial Element? ActiveElement { get; }
-    public virtual partial Element? ActiveElement => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ShadowRoot.ActiveElement");
 
     /// <summary>The IDL operation <c>setHTML</c>.</summary>
     public void SetHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)

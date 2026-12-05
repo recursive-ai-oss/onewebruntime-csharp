@@ -20,43 +20,33 @@ public partial class IntersectionObserver : RecursiveAI.OneWebRuntime.PlatformOb
 
     /// <summary>The IDL attribute <c>root</c> (read-only).</summary>
     public virtual partial RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Element, global::RecursiveAI.OneWebRuntime.Dom.Document>? Root { get; }
-    public virtual partial RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Element, global::RecursiveAI.OneWebRuntime.Dom.Document>? Root => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IntersectionObserver.Root");
 
     /// <summary>The IDL attribute <c>rootMargin</c> (read-only).</summary>
     public virtual partial string RootMargin { get; }
-    public virtual partial string RootMargin => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IntersectionObserver.RootMargin");
 
     /// <summary>The IDL attribute <c>scrollMargin</c> (read-only).</summary>
     public virtual partial string ScrollMargin { get; }
-    public virtual partial string ScrollMargin => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IntersectionObserver.ScrollMargin");
 
     /// <summary>The IDL attribute <c>thresholds</c> (read-only).</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<double> Thresholds { get; }
-    public virtual partial System.Collections.Generic.IReadOnlyList<double> Thresholds => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IntersectionObserver.Thresholds");
 
     /// <summary>The IDL attribute <c>delay</c> (read-only).</summary>
     public virtual partial int Delay { get; }
-    public virtual partial int Delay => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IntersectionObserver.Delay");
 
     /// <summary>The IDL attribute <c>trackVisibility</c> (read-only).</summary>
     public virtual partial bool TrackVisibility { get; }
-    public virtual partial bool TrackVisibility => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IntersectionObserver.TrackVisibility");
 
     /// <summary>The IDL operation <c>observe</c>.</summary>
     public virtual partial void Observe(global::RecursiveAI.OneWebRuntime.Dom.Element target);
-    public virtual partial void Observe(global::RecursiveAI.OneWebRuntime.Dom.Element target) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IntersectionObserver.Observe");
 
     /// <summary>The IDL operation <c>unobserve</c>.</summary>
     public virtual partial void Unobserve(global::RecursiveAI.OneWebRuntime.Dom.Element target);
-    public virtual partial void Unobserve(global::RecursiveAI.OneWebRuntime.Dom.Element target) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IntersectionObserver.Unobserve");
 
     /// <summary>The IDL operation <c>disconnect</c>.</summary>
     public virtual partial void Disconnect();
-    public virtual partial void Disconnect() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IntersectionObserver.Disconnect");
 
     /// <summary>The IDL operation <c>takeRecords</c>.</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<IntersectionObserverEntry> TakeRecords();
-    public virtual partial System.Collections.Generic.IReadOnlyList<IntersectionObserverEntry> TakeRecords() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IntersectionObserver.TakeRecords");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public IntersectionObserver(IntersectionObserverCallback callback, IntersectionObserverInit? options) : this()
@@ -65,10 +55,6 @@ public partial class IntersectionObserver : RecursiveAI.OneWebRuntime.PlatformOb
     }
 
     private partial void Construct(IntersectionObserverCallback callback, IntersectionObserverInit? options);
-    private partial void Construct(IntersectionObserverCallback callback, IntersectionObserverInit? options)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IntersectionObserver constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public IntersectionObserver(IntersectionObserverCallback callback) : this(callback, default(IntersectionObserverInit?))

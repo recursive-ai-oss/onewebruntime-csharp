@@ -38,5 +38,5 @@ public partial class HTMLDirectoryElement : HTMLElement
 
     /// <summary>The behaviour of <c>Compact</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial bool CompactCore { get; set; }
-    protected virtual partial bool CompactCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDirectoryElement.Compact"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLDirectoryElement.Compact"); }
+    protected virtual partial bool CompactCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "compact"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "compact", value); }
 }

@@ -24,19 +24,19 @@ public partial class SVGAElement : SVGGraphicsElement
 
     /// <summary>The IDL attribute <c>download</c>.</summary>
     public virtual partial string Download { get; set; }
-    public virtual partial string Download { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGAElement.Download"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGAElement.Download"); }
+    public virtual partial string Download { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "download"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "download", value); }
 
     /// <summary>The IDL attribute <c>ping</c>.</summary>
     public virtual partial string Ping { get; set; }
-    public virtual partial string Ping { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGAElement.Ping"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGAElement.Ping"); }
+    public virtual partial string Ping { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "ping"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "ping", value); }
 
     /// <summary>The IDL attribute <c>rel</c>.</summary>
     public virtual partial string Rel { get; set; }
-    public virtual partial string Rel { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGAElement.Rel"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGAElement.Rel"); }
+    public virtual partial string Rel { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "rel"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "rel", value); }
 
     /// <summary>The IDL attribute <c>relList</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.DOMTokenList RelList { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.DOMTokenList RelList => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGAElement.RelList");
+    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.DOMTokenList RelList => global::RecursiveAI.OneWebRuntime.Html.Reflect.TokenList(this, "rel");
 
     /// <summary>The IDL attribute <c>referrerPolicy</c>.</summary>
     public virtual partial string ReferrerPolicy { get; set; }
@@ -268,7 +268,7 @@ public partial class SVGAElement : SVGGraphicsElement
 
     /// <summary>The behaviour of <c>Hreflang</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string HreflangCore { get; set; }
-    protected virtual partial string HreflangCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGAElement.Hreflang"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGAElement.Hreflang"); }
+    protected virtual partial string HreflangCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "hreflang"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "hreflang", value); }
 
     /// <summary>The IDL attribute <c>type</c>.</summary>
     public string Type
@@ -290,5 +290,5 @@ public partial class SVGAElement : SVGGraphicsElement
 
     /// <summary>The behaviour of <c>Type</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string TypeCore { get; set; }
-    protected virtual partial string TypeCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGAElement.Type"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGAElement.Type"); }
+    protected virtual partial string TypeCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "type"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "type", value); }
 }

@@ -698,7 +698,7 @@ public partial class SVGElement : global::RecursiveAI.OneWebRuntime.Dom.Element
 
     /// <summary>The behaviour of <c>Autofocus</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial bool AutofocusCore { get; set; }
-    protected virtual partial bool AutofocusCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGElement.Autofocus"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SVGElement.Autofocus"); }
+    protected virtual partial bool AutofocusCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "autofocus"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "autofocus", value); }
 
     /// <summary>The IDL attribute <c>tabIndex</c>.</summary>
     public int TabIndex

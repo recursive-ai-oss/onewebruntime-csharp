@@ -38,7 +38,7 @@ public partial class HTMLOListElement : HTMLElement
 
     /// <summary>The behaviour of <c>Reversed</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial bool ReversedCore { get; set; }
-    protected virtual partial bool ReversedCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOListElement.Reversed"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOListElement.Reversed"); }
+    protected virtual partial bool ReversedCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "reversed"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "reversed", value); }
 
     /// <summary>The IDL attribute <c>start</c>.</summary>
     public int Start
@@ -60,7 +60,7 @@ public partial class HTMLOListElement : HTMLElement
 
     /// <summary>The behaviour of <c>Start</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial int StartCore { get; set; }
-    protected virtual partial int StartCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOListElement.Start"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOListElement.Start"); }
+    protected virtual partial int StartCore { get => (int)global::RecursiveAI.OneWebRuntime.Html.Reflect.GetInteger(this, "start", 1L, -2147483648L, 2147483647L, global::RecursiveAI.OneWebRuntime.Html.Limit.Signed); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetInteger(this, "start", value, 1L, -2147483648L, 2147483647L, global::RecursiveAI.OneWebRuntime.Html.Limit.Signed); }
 
     /// <summary>The IDL attribute <c>type</c>.</summary>
     public string Type
@@ -82,7 +82,7 @@ public partial class HTMLOListElement : HTMLElement
 
     /// <summary>The behaviour of <c>Type</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string TypeCore { get; set; }
-    protected virtual partial string TypeCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOListElement.Type"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOListElement.Type"); }
+    protected virtual partial string TypeCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetEnumerated(this, "type", ["1", "a", "A", "i", "I"], null, "", "")!; set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "type", value); }
 
     /// <summary>The IDL attribute <c>compact</c>.</summary>
     public bool Compact
@@ -104,5 +104,5 @@ public partial class HTMLOListElement : HTMLElement
 
     /// <summary>The behaviour of <c>Compact</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial bool CompactCore { get; set; }
-    protected virtual partial bool CompactCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOListElement.Compact"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLOListElement.Compact"); }
+    protected virtual partial bool CompactCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "compact"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "compact", value); }
 }

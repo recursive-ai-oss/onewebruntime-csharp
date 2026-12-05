@@ -20,7 +20,6 @@ public partial class SubmitEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
 
     /// <summary>The IDL attribute <c>submitter</c> (read-only).</summary>
     public virtual partial HTMLElement? Submitter { get; }
-    public virtual partial HTMLElement? Submitter => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SubmitEvent.Submitter");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public SubmitEvent(string type, SubmitEventInit? eventInitDict) : this()
@@ -29,10 +28,6 @@ public partial class SubmitEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
     }
 
     private partial void Construct(string type, SubmitEventInit? eventInitDict);
-    private partial void Construct(string type, SubmitEventInit? eventInitDict)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("SubmitEvent constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public SubmitEvent(string type) : this(type, default(SubmitEventInit?))

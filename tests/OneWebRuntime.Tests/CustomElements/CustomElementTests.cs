@@ -19,6 +19,8 @@ internal sealed class Probe : CustomElement
     [ThreadStatic]
     public static TestDom? Dom;
 
+    // Per thread like the log: tests in other classes run in parallel and would otherwise renumber the probes.
+    [ThreadStatic]
     private static int s_next;
     private readonly string _name;
 
@@ -337,6 +339,37 @@ public sealed class CustomElementTests
         Assert.Equal("NotSupportedError", Assert.Throws<DomException>(() => field.AttachInternals()).Name);
         Assert.Equal("NotSupportedError", Assert.Throws<DomException>(() => field.Internals.Validity).Name);
         Assert.Equal("NotSupportedError", Assert.Throws<DomException>(() => field.Internals.CheckValidity()).Name);
+    }
+
+    [Fact]
+    public void A_form_associated_element_takes_part_in_form_elements_validation_and_entries()
+    {
+        var dom = NewDom("<form id=f><x-f id=a name=n></x-f><fieldset id=fs disabled><x-f id=b name=m></x-f></fieldset></form>");
+        dom.Reactions(() => dom.Registry.Define("x-f", () => new Field(), new CustomElementOptions { FormAssociated = true }));
+        _ = Probe.Take();
+        var form = (HTMLFormElement)dom.DocumentObject.GetElementById("f")!;
+        var a = Assert.IsType<Field>(dom.TryGetElement(dom.Find("a")));
+        var b = Assert.IsType<Field>(dom.TryGetElement(dom.Find("b")));
+        Assert.Equal(3u, form.Length); // a, the fieldset, b
+
+        a.Internals.SetFormValue("va");
+        b.Internals.SetFormValue("vb");
+        var entries = form.ConstructEntryList(null);
+        Assert.Equal(["n=va"], entries!.Snapshot().Select(e => e.Key + "=" + e.Value.As2()));
+
+        Assert.True(form.CheckValidity());
+        a.Internals.SetValidity(new ValidityStateFlags { ValueMissing = true }, "needed");
+        var invalid = new List<string>();
+        dom.DocumentObject.On("invalid", e => invalid.Add(((RecursiveAI.OneWebRuntime.Dom.Element)e.Target!).Id), new AddEventListenerOptions { Capture = true });
+        Assert.False(form.CheckValidity());
+        Assert.Equal(["a"], invalid);
+        Assert.Equal("needed", a.Internals.ValidationMessage);
+        // The disabled field is barred from validation even when invalid.
+        b.Internals.SetValidity(new ValidityStateFlags { ValueMissing = true }, "needed");
+        Assert.False(b.Internals.WillValidate);
+        invalid.Clear();
+        Assert.False(form.CheckValidity());
+        Assert.Equal(["a"], invalid);
     }
 
     [Fact]

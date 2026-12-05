@@ -297,6 +297,12 @@ public static class WptRunner
             IEnginePage page = await adapter.OpenPageAsync(spec, cancellationToken).ConfigureAwait(false);
             await using (page.ConfigureAwait(false))
             {
+                // A page on virtual time runs until the harness reports or its clock reaches the limit; no polling in real time.
+                if (page is IVirtualTimePage virtualPage && !virtualPage.RunUntilGlobal("__owrWpt", limit, out string stopped))
+                {
+                    JsonNode? last = await page.EvaluateAsync("window.__owrWpt || null", cancellationToken).ConfigureAwait(false);
+                    return last is JsonObject lo ? Parse(test, lo) : Fail(test, "TIMEOUT", "no completion callback: " + stopped);
+                }
                 for (;;)
                 {
                     JsonNode? v = await page.EvaluateAsync("window.__owrWpt || null", cancellationToken).ConfigureAwait(false);

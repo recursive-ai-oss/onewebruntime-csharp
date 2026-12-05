@@ -20,35 +20,27 @@ public partial class IntersectionObserverEntry : RecursiveAI.OneWebRuntime.Platf
 
     /// <summary>The IDL attribute <c>time</c> (read-only).</summary>
     public virtual partial double Time { get; }
-    public virtual partial double Time => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IntersectionObserverEntry.Time");
 
     /// <summary>The IDL attribute <c>rootBounds</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMRectReadOnly? RootBounds { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMRectReadOnly? RootBounds => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IntersectionObserverEntry.RootBounds");
 
     /// <summary>The IDL attribute <c>boundingClientRect</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMRectReadOnly BoundingClientRect { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMRectReadOnly BoundingClientRect => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IntersectionObserverEntry.BoundingClientRect");
 
     /// <summary>The IDL attribute <c>intersectionRect</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMRectReadOnly IntersectionRect { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMRectReadOnly IntersectionRect => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IntersectionObserverEntry.IntersectionRect");
 
     /// <summary>The IDL attribute <c>isIntersecting</c> (read-only).</summary>
     public virtual partial bool IsIntersecting { get; }
-    public virtual partial bool IsIntersecting => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IntersectionObserverEntry.IsIntersecting");
 
     /// <summary>The IDL attribute <c>isVisible</c> (read-only).</summary>
     public virtual partial bool IsVisible { get; }
-    public virtual partial bool IsVisible => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IntersectionObserverEntry.IsVisible");
 
     /// <summary>The IDL attribute <c>intersectionRatio</c> (read-only).</summary>
     public virtual partial double IntersectionRatio { get; }
-    public virtual partial double IntersectionRatio => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IntersectionObserverEntry.IntersectionRatio");
 
     /// <summary>The IDL attribute <c>target</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Element Target { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Element Target => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IntersectionObserverEntry.Target");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public IntersectionObserverEntry(IntersectionObserverEntryInit intersectionObserverEntryInit) : this()
@@ -57,8 +49,4 @@ public partial class IntersectionObserverEntry : RecursiveAI.OneWebRuntime.Platf
     }
 
     private partial void Construct(IntersectionObserverEntryInit intersectionObserverEntryInit);
-    private partial void Construct(IntersectionObserverEntryInit intersectionObserverEntryInit)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IntersectionObserverEntry constructor");
-    }
 }

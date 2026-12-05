@@ -38,5 +38,5 @@ public partial class HTMLHtmlElement : HTMLElement
 
     /// <summary>The behaviour of <c>Version</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string VersionCore { get; set; }
-    protected virtual partial string VersionCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLHtmlElement.Version"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLHtmlElement.Version"); }
+    protected virtual partial string VersionCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "version"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "version", value); }
 }

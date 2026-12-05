@@ -360,7 +360,6 @@ public partial class AbortSignal : IDisposable
     internal void AddAlgorithm(Action algorithm) => _algorithms.Add(algorithm);
 
     /// <summary>Implements <c>AbortSignal.abort(reason)</c>: a signal that is already aborted, with the reason as given.</summary>
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "The name comes from the IDL naming rules: abort() would collide with the Abort event.")]
     public static partial AbortSignal Abort(object? reason) => AbortedWith(reason ?? new DomException("signal is aborted without reason", "AbortError"), DomHost.Current);
 
     /// <summary>The already aborted signal with the default <c>AbortError</c> reason.</summary>

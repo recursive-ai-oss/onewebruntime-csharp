@@ -38,7 +38,7 @@ public partial class HTMLSourceElement : HTMLElement
 
     /// <summary>The behaviour of <c>Src</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string SrcCore { get; set; }
-    protected virtual partial string SrcCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Src"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Src"); }
+    protected virtual partial string SrcCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetUrl(this, "src"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "src", value); }
 
     /// <summary>The IDL attribute <c>type</c>.</summary>
     public string Type
@@ -60,7 +60,7 @@ public partial class HTMLSourceElement : HTMLElement
 
     /// <summary>The behaviour of <c>Type</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string TypeCore { get; set; }
-    protected virtual partial string TypeCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Type"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Type"); }
+    protected virtual partial string TypeCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "type"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "type", value); }
 
     /// <summary>The IDL attribute <c>srcset</c>.</summary>
     public string Srcset
@@ -82,7 +82,7 @@ public partial class HTMLSourceElement : HTMLElement
 
     /// <summary>The behaviour of <c>Srcset</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string SrcsetCore { get; set; }
-    protected virtual partial string SrcsetCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Srcset"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Srcset"); }
+    protected virtual partial string SrcsetCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "srcset"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "srcset", value); }
 
     /// <summary>The IDL attribute <c>sizes</c>.</summary>
     public string Sizes
@@ -104,7 +104,7 @@ public partial class HTMLSourceElement : HTMLElement
 
     /// <summary>The behaviour of <c>Sizes</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string SizesCore { get; set; }
-    protected virtual partial string SizesCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Sizes"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Sizes"); }
+    protected virtual partial string SizesCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "sizes"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "sizes", value); }
 
     /// <summary>The IDL attribute <c>media</c>.</summary>
     public string Media
@@ -126,7 +126,7 @@ public partial class HTMLSourceElement : HTMLElement
 
     /// <summary>The behaviour of <c>Media</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string MediaCore { get; set; }
-    protected virtual partial string MediaCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Media"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Media"); }
+    protected virtual partial string MediaCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "media"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "media", value); }
 
     /// <summary>The IDL attribute <c>width</c>.</summary>
     public uint Width
@@ -148,7 +148,7 @@ public partial class HTMLSourceElement : HTMLElement
 
     /// <summary>The behaviour of <c>Width</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial uint WidthCore { get; set; }
-    protected virtual partial uint WidthCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Width"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Width"); }
+    protected virtual partial uint WidthCore { get => (uint)global::RecursiveAI.OneWebRuntime.Html.Reflect.GetInteger(this, "width", 0L, 0L, 2147483647L, global::RecursiveAI.OneWebRuntime.Html.Limit.Unsigned); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetInteger(this, "width", value, 0L, 0L, 2147483647L, global::RecursiveAI.OneWebRuntime.Html.Limit.Unsigned); }
 
     /// <summary>The IDL attribute <c>height</c>.</summary>
     public uint Height
@@ -170,5 +170,5 @@ public partial class HTMLSourceElement : HTMLElement
 
     /// <summary>The behaviour of <c>Height</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial uint HeightCore { get; set; }
-    protected virtual partial uint HeightCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Height"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSourceElement.Height"); }
+    protected virtual partial uint HeightCore { get => (uint)global::RecursiveAI.OneWebRuntime.Html.Reflect.GetInteger(this, "height", 0L, 0L, 2147483647L, global::RecursiveAI.OneWebRuntime.Html.Limit.Unsigned); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetInteger(this, "height", value, 0L, 0L, 2147483647L, global::RecursiveAI.OneWebRuntime.Html.Limit.Unsigned); }
 }

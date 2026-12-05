@@ -38,5 +38,5 @@ public partial class HTMLTimeElement : HTMLElement
 
     /// <summary>The behaviour of <c>DateTime</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string DateTimeCore { get; set; }
-    protected virtual partial string DateTimeCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTimeElement.DateTime"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTimeElement.DateTime"); }
+    protected virtual partial string DateTimeCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "datetime"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "datetime", value); }
 }

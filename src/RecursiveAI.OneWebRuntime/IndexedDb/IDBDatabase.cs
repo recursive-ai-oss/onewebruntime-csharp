@@ -153,7 +153,6 @@ public partial class IDBDatabase
     }
 
     /// <summary>Closes the connection once its transactions have finished (IndexedDB §4.4 <c>close()</c>).</summary>
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "The name comes from the IDL naming rules: close() would collide with the Close event.")]
     public virtual partial void Close() => Engine.Close();
 
     /// <summary>Creates an object store; only inside a <c>versionchange</c> transaction.</summary>
@@ -272,7 +271,6 @@ public partial class IDBTransaction
 
     /// <summary>Aborts the transaction and rolls its changes back.</summary>
     /// <exception cref="DomException"><c>InvalidStateError</c> when it is already committing or finished.</exception>
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "The name comes from the IDL naming rules: abort() would collide with the Abort event.")]
     public virtual partial void Abort()
     {
         try

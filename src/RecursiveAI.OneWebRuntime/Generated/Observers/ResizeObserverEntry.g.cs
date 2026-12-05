@@ -20,21 +20,16 @@ public partial class ResizeObserverEntry : RecursiveAI.OneWebRuntime.PlatformObj
 
     /// <summary>The IDL attribute <c>target</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Element Target { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Element Target => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ResizeObserverEntry.Target");
 
     /// <summary>The IDL attribute <c>contentRect</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMRectReadOnly ContentRect { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Geometry.DOMRectReadOnly ContentRect => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ResizeObserverEntry.ContentRect");
 
     /// <summary>The IDL attribute <c>borderBoxSize</c> (read-only).</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<ResizeObserverSize> BorderBoxSize { get; }
-    public virtual partial System.Collections.Generic.IReadOnlyList<ResizeObserverSize> BorderBoxSize => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ResizeObserverEntry.BorderBoxSize");
 
     /// <summary>The IDL attribute <c>contentBoxSize</c> (read-only).</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<ResizeObserverSize> ContentBoxSize { get; }
-    public virtual partial System.Collections.Generic.IReadOnlyList<ResizeObserverSize> ContentBoxSize => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ResizeObserverEntry.ContentBoxSize");
 
     /// <summary>The IDL attribute <c>devicePixelContentBoxSize</c> (read-only).</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<ResizeObserverSize> DevicePixelContentBoxSize { get; }
-    public virtual partial System.Collections.Generic.IReadOnlyList<ResizeObserverSize> DevicePixelContentBoxSize => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ResizeObserverEntry.DevicePixelContentBoxSize");
 }

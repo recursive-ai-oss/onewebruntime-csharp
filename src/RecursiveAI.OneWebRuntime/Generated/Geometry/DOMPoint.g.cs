@@ -19,6 +19,34 @@ public partial class DOMPoint : DOMPointReadOnly
         _ = token;
     }
 
+    /// <summary>The IDL attribute <c>x</c> (inherit attribute: writable here, read-only on the parent interface).</summary>
+    public new double X { get => base.X; set => SetX(value); }
+
+    /// <summary>The behaviour of the <c>x</c> setter.</summary>
+    private partial void SetX(double value);
+    private partial void SetX(double value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMPoint.x");
+
+    /// <summary>The IDL attribute <c>y</c> (inherit attribute: writable here, read-only on the parent interface).</summary>
+    public new double Y { get => base.Y; set => SetY(value); }
+
+    /// <summary>The behaviour of the <c>y</c> setter.</summary>
+    private partial void SetY(double value);
+    private partial void SetY(double value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMPoint.y");
+
+    /// <summary>The IDL attribute <c>z</c> (inherit attribute: writable here, read-only on the parent interface).</summary>
+    public new double Z { get => base.Z; set => SetZ(value); }
+
+    /// <summary>The behaviour of the <c>z</c> setter.</summary>
+    private partial void SetZ(double value);
+    private partial void SetZ(double value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMPoint.z");
+
+    /// <summary>The IDL attribute <c>w</c> (inherit attribute: writable here, read-only on the parent interface).</summary>
+    public new double W { get => base.W; set => SetW(value); }
+
+    /// <summary>The behaviour of the <c>w</c> setter.</summary>
+    private partial void SetW(double value);
+    private partial void SetW(double value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DOMPoint.w");
+
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public DOMPoint(double x, double y, double z, double w) : this(default(RecursiveAI.OneWebRuntime.InheritanceToken))
     {

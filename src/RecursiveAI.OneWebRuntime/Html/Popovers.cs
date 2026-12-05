@@ -1,0 +1,286 @@
+using System;
+using System.Collections.Generic;
+using RecursiveAI.OneHtml.Events;
+using OneFocus = RecursiveAI.OneHtml.Events.Focus;
+using RecursiveAI.OneHtml;
+using Element = RecursiveAI.OneWebRuntime.Dom.Element;
+using Document = RecursiveAI.OneWebRuntime.Dom.Document;
+using RecursiveAI.OneHtml.Mutation;
+using RecursiveAI.OneWebRuntime.Dom;
+using DomException = RecursiveAI.OneWebRuntime.Dom.DomException;
+
+namespace RecursiveAI.OneWebRuntime.Html;
+
+/// <summary>The popover API (HTML §6.12): <c>popover</c>, <c>showPopover</c>, <c>hidePopover</c>, <c>togglePopover</c> and the top layer.</summary>
+public partial class HTMLElement
+{
+    private bool _popoverShowing;
+    private Element? _popoverInvoker;
+    private Element? _popoverPreviousFocus;
+    private int _toggleGeneration;
+    private string? _pendingToggleOldState;
+
+    /// <summary>The popover state keyword (<c>auto</c>, <c>hint</c>, <c>manual</c>), or null when the element has no popover attribute.</summary>
+    internal string? PopoverStateKeyword => Popover;
+
+    /// <summary>Whether the popover visibility state is <c>showing</c>.</summary>
+    internal bool IsPopoverShowing => _popoverShowing;
+
+    // HTML §6.12.3 "check popover validity".
+    private bool CheckPopoverValidity(bool expectedToBeShowing, bool throwExceptions)
+    {
+        if (PopoverStateKeyword is null)
+        {
+            return throwExceptions ? throw new DomException("The element does not have a popover attribute.", "NotSupportedError") : false;
+        }
+        if (_popoverShowing != expectedToBeShowing)
+        {
+            return false;
+        }
+        if (!IsConnected)
+        {
+            return throwExceptions ? throw new DomException("The element is not connected to a document.", "InvalidStateError") : false;
+        }
+        if (this is HTMLDialogElement { IsModal: true })
+        {
+            return throwExceptions ? throw new DomException("The element is a modal dialog.", "InvalidStateError") : false;
+        }
+        return true;
+    }
+
+    /// <summary>Implements <c>showPopover(options)</c>.</summary>
+    /// <exception cref="DomException"><c>NotSupportedError</c> without a popover attribute; <c>InvalidStateError</c> when disconnected or a modal dialog.</exception>
+    public virtual partial void ShowPopover(ShowPopoverOptions? options)
+    {
+        if (!CheckPopoverValidity(expectedToBeShowing: false, throwExceptions: true))
+        {
+            return;
+        }
+        ShowPopoverCore(options?.Source);
+    }
+
+    // HTML §6.12.3 "show popover".
+    internal void ShowPopoverCore(Element? source)
+    {
+        // Steps 1-3: the beforetoggle event is cancelable and fires before anything changes.
+        if (!FireToggle("beforetoggle", cancelable: true, "closed", "open", source))
+        {
+            return;
+        }
+        if (!CheckPopoverValidity(expectedToBeShowing: false, throwExceptions: false))
+        {
+            return;
+        }
+        var doc = NodeDocument;
+        string state = PopoverStateKeyword!;
+        Element? previousFocus = null;
+        if (state is "auto" or "hint")
+        {
+            // Step 9: close the auto popovers that are not ancestors of this one (the ones opened above its nearest showing ancestor).
+            var ancestor = TopmostPopoverAncestor(source);
+            HideAllPopoversUntil(doc, ancestor, state == "hint", focusPrevious: false, fireEvents: true);
+            if (!CheckPopoverValidity(expectedToBeShowing: false, throwExceptions: false))
+            {
+                return;
+            }
+            if (ancestor is null)
+            {
+                previousFocus = (Element?)Ctx.Wrap(OneFocus.FocusedElement(Ctx.Document));
+            }
+        }
+        _popoverInvoker = source;
+        doc.TopLayer.Add(this);
+        _popoverShowing = true;
+        if (state is "auto" or "hint")
+        {
+            doc.ShowingAutoPopovers.Add(this);
+        }
+        _popoverPreviousFocus = previousFocus;
+        PopoverFocusingSteps();
+        QueuePopoverToggle("closed", "open", source);
+    }
+
+    // HTML §6.12.3 "popover focusing steps": the autofocus descendant or a focus delegate; nothing otherwise.
+    private void PopoverFocusingSteps()
+    {
+        if (this is HTMLDialogElement)
+        {
+            return;
+        }
+        var control = MNode.ShadowRoot is { IsNull: false } r && r.DelegatesFocus ? OneFocus.FocusDelegate(MNode, FocusTrigger.Other, Ctx.EventHooks) : default;
+        if (control.IsNull)
+        {
+            control = FirstAutofocusDescendant(MNode);
+        }
+        if (!control.IsNull && Ctx.Wrap(control) is HTMLElement el)
+        {
+            el.FocusingSteps(preventScroll: false, focusVisible: null, autofocus: false);
+        }
+    }
+
+    internal MutableNode FirstAutofocusDescendant(MutableNode root)
+    {
+        for (var n = DomHost.NextInTree(root, root); !n.IsNull; n = DomHost.NextInTree(n, root))
+        {
+            if (n.Kind == NodeKind.Element && n.HasAttribute("autofocus") && Ctx.EventHooks.IsFocusable(n))
+            {
+                return n;
+            }
+        }
+        return default;
+    }
+
+    // HTML §6.12.2 "topmost popover ancestor": the nearest showing auto popover among the ancestors of this element and of its invoker.
+    private HTMLElement? TopmostPopoverAncestor(Element? source)
+    {
+        var doc = NodeDocument;
+        HTMLElement? best = null;
+        int bestIndex = -1;
+        void Consider(Element? start)
+        {
+            for (Element? e = start; e is not null; e = (e.ParentNode as ShadowRoot)?.Host ?? e.ParentElement)
+            {
+                int i = e is HTMLElement h ? doc.ShowingAutoPopovers.IndexOf(h) : -1;
+                if (i > bestIndex && !ReferenceEquals(e, this))
+                {
+                    best = (HTMLElement)e;
+                    bestIndex = i;
+                }
+            }
+        }
+        Consider(ParentElement);
+        Consider(source);
+        return best;
+    }
+
+    /// <summary>Implements <c>hidePopover()</c>.</summary>
+    public virtual partial void HidePopover()
+    {
+        if (!CheckPopoverValidity(expectedToBeShowing: true, throwExceptions: true))
+        {
+            return;
+        }
+        HidePopoverCore(focusPrevious: true, fireEvents: true);
+    }
+
+    /// <summary>Implements <c>togglePopover(options)</c>: <c>force</c> as a boolean or in the options; returns whether the popover is showing afterwards.</summary>
+    public virtual partial bool TogglePopover(Union<TogglePopoverOptions, bool>? options)
+    {
+        bool? force = options is { } o ? (o.Is2 ? o.As2() : o.As1().Force) : null;
+        Element? source = options is { } o2 && o2.Is1 ? o2.As1().Source : null;
+        if (_popoverShowing && force != true)
+        {
+            HidePopover();
+        }
+        else if (!_popoverShowing && force != false)
+        {
+            if (CheckPopoverValidity(expectedToBeShowing: false, throwExceptions: true))
+            {
+                ShowPopoverCore(source);
+            }
+        }
+        else
+        {
+            CheckPopoverValidity(!_popoverShowing, throwExceptions: true);
+        }
+        return _popoverShowing;
+    }
+
+    // HTML §6.12.3 "hide popover algorithm".
+    internal void HidePopoverCore(bool focusPrevious, bool fireEvents)
+    {
+        var doc = NodeDocument;
+        if (!_popoverShowing)
+        {
+            return;
+        }
+        bool autoLike = PopoverStateKeyword is "auto" or "hint";
+        if (autoLike)
+        {
+            // Step 4: popovers opened after this one (its descendants in the stack) close first.
+            HideAllPopoversUntil(doc, this, onlyHints: false, focusPrevious: false, fireEvents: fireEvents, endpointInclusive: false);
+            if (!_popoverShowing)
+            {
+                return;
+            }
+        }
+        if (fireEvents)
+        {
+            FireToggle("beforetoggle", cancelable: false, "open", "closed", null);
+            if (!_popoverShowing)
+            {
+                return;
+            }
+        }
+        doc.TopLayer.Remove(this);
+        doc.ShowingAutoPopovers.Remove(this);
+        _popoverShowing = false;
+        var invoker = _popoverInvoker;
+        _popoverInvoker = null;
+        var previous = _popoverPreviousFocus;
+        _popoverPreviousFocus = null;
+        if (focusPrevious && previous is HTMLElement p && p.IsConnected)
+        {
+            p.FocusingSteps(preventScroll: false, focusVisible: null, autofocus: false);
+        }
+        QueuePopoverToggle("open", "closed", invoker);
+    }
+
+    // HTML §6.12.3 "hide all popovers until": closes showing auto (or hint) popovers from the top of the stack down to the endpoint.
+    internal static void HideAllPopoversUntil(Document doc, HTMLElement? endpoint, bool onlyHints, bool focusPrevious, bool fireEvents, bool endpointInclusive = false)
+    {
+        var list = doc.ShowingAutoPopovers;
+        int guard = 0;
+        while (list.Count > 0 && guard++ < 10_000)
+        {
+            var top = list[^1];
+            if (onlyHints && top.PopoverStateKeyword != "hint")
+            {
+                break;
+            }
+            if (endpoint is not null && ReferenceEquals(top, endpoint) && !endpointInclusive)
+            {
+                break;
+            }
+            if (endpoint is not null && !list.Contains(endpoint))
+            {
+                endpoint = null;
+            }
+            top.HidePopoverCore(focusPrevious, fireEvents);
+            if (list.Count > 0 && ReferenceEquals(list[^1], top))
+            {
+                list.RemoveAt(list.Count - 1);
+            }
+            if (endpoint is not null && ReferenceEquals(top, endpoint))
+            {
+                break;
+            }
+        }
+    }
+
+    private bool FireToggle(string type, bool cancelable, string oldState, string newState, Element? source)
+    {
+        var e = new ToggleEvent(type, new ToggleEventInit { Cancelable = cancelable, OldState = oldState, NewState = newState, Source = source });
+        return Fire.Dispatch(this, e);
+    }
+
+    // HTML §6.12.3 "queue a popover toggle event task": a pending task is replaced and its old state kept.
+    private void QueuePopoverToggle(string oldState, string newState, Element? source)
+    {
+        if (_pendingToggleOldState is not null)
+        {
+            oldState = _pendingToggleOldState;
+        }
+        _pendingToggleOldState = oldState;
+        int generation = ++_toggleGeneration;
+        NodeDocument.QueueElementTask(() =>
+        {
+            if (generation != _toggleGeneration)
+            {
+                return;
+            }
+            _pendingToggleOldState = null;
+            FireToggle("toggle", cancelable: false, oldState, newState, source);
+        });
+    }
+}

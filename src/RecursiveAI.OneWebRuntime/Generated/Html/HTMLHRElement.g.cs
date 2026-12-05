@@ -38,7 +38,7 @@ public partial class HTMLHRElement : HTMLElement
 
     /// <summary>The behaviour of <c>Align</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string AlignCore { get; set; }
-    protected virtual partial string AlignCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLHRElement.Align"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLHRElement.Align"); }
+    protected virtual partial string AlignCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "align"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "align", value); }
 
     /// <summary>The IDL attribute <c>color</c>.</summary>
     public string Color
@@ -60,7 +60,7 @@ public partial class HTMLHRElement : HTMLElement
 
     /// <summary>The behaviour of <c>Color</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string ColorCore { get; set; }
-    protected virtual partial string ColorCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLHRElement.Color"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLHRElement.Color"); }
+    protected virtual partial string ColorCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "color"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "color", value); }
 
     /// <summary>The IDL attribute <c>noShade</c>.</summary>
     public bool NoShade
@@ -82,7 +82,7 @@ public partial class HTMLHRElement : HTMLElement
 
     /// <summary>The behaviour of <c>NoShade</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial bool NoShadeCore { get; set; }
-    protected virtual partial bool NoShadeCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLHRElement.NoShade"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLHRElement.NoShade"); }
+    protected virtual partial bool NoShadeCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "noshade"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "noshade", value); }
 
     /// <summary>The IDL attribute <c>size</c>.</summary>
     public string Size
@@ -104,7 +104,7 @@ public partial class HTMLHRElement : HTMLElement
 
     /// <summary>The behaviour of <c>Size</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string SizeCore { get; set; }
-    protected virtual partial string SizeCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLHRElement.Size"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLHRElement.Size"); }
+    protected virtual partial string SizeCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "size"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "size", value); }
 
     /// <summary>The IDL attribute <c>width</c>.</summary>
     public string Width
@@ -126,5 +126,5 @@ public partial class HTMLHRElement : HTMLElement
 
     /// <summary>The behaviour of <c>Width</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string WidthCore { get; set; }
-    protected virtual partial string WidthCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLHRElement.Width"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLHRElement.Width"); }
+    protected virtual partial string WidthCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "width"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "width", value); }
 }
