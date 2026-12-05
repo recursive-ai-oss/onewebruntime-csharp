@@ -39,6 +39,20 @@ internal sealed partial class InputBridge
         "compositionstart", "compositionupdate", "compositionend",
     ];
 
+    private static readonly string[] s_touchTypes = ["touchstart", "touchmove", "touchend", "touchcancel"];
+
+    // Workaround: OneRender raises TouchEvent itself from 1.7.0-preview.8, without the touch lists this bridge builds from the pointer events.
+    // Until the bridge reads the renderer's own touch events, the page sees only the bridge's: the renderer's trusted ones stop at the window.
+    private bool _sendingTouch;
+
+    private void OnNativeTouch(H.DomEvent e)
+    {
+        if (e.IsTrusted && !_sendingTouch)
+        {
+            e.StopImmediatePropagation();
+        }
+    }
+
     internal InputBridge(DomHost host)
     {
         _host = host;
@@ -54,6 +68,10 @@ internal sealed partial class InputBridge
         foreach (string type in s_otherTrusted)
         {
             window.AddEventListener(type, OnTrustedUi, options);
+        }
+        foreach (string type in s_touchTypes)
+        {
+            window.AddEventListener(type, OnNativeTouch, options);
         }
         window.AddEventListener("input", OnInput, options);
         window.AddEventListener("keydown", OnKeyDownDefaultAction, new H.ListenerOptions { Capture = false, Passive = false });

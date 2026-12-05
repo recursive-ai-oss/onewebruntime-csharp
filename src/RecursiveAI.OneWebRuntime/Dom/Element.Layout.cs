@@ -201,8 +201,25 @@ public partial class ShadowRoot
 /// <summary>The hit-testing queries shared by documents and shadow roots.</summary>
 internal static class PointQueries
 {
-    internal static Element? ElementFromPoint(DomHost ctx, RecursiveAI.OneHtml.Mutation.MutableNode scope, double x, double y) =>
-        ctx.Layout is { } p ? Retarget(ctx, p.ElementFromPoint(x, y), scope) : null;
+    internal static Element? ElementFromPoint(DomHost ctx, RecursiveAI.OneHtml.Mutation.MutableNode scope, double x, double y)
+    {
+        if (ctx.Layout is not { } p)
+        {
+            return null;
+        }
+        if (scope.Kind == RecursiveAI.OneHtml.NodeKind.ShadowRoot)
+        {
+            // Workaround: OneRender 1.7.0-preview.8 answers the single-element query with the host for text inside a shadow tree, while its list
+            // query names the element holding the text first; a shadow root's query wants that innermost element, so it takes the list's head.
+            var hits = new List<RecursiveAI.OneHtml.Mutation.MutableNode>();
+            p.ElementsFromPoint(x, y, hits);
+            if (hits.Count > 0)
+            {
+                return Retarget(ctx, hits[0], scope);
+            }
+        }
+        return Retarget(ctx, p.ElementFromPoint(x, y), scope);
+    }
 
     internal static IReadOnlyList<Element> ElementsFromPoint(DomHost ctx, RecursiveAI.OneHtml.Mutation.MutableNode scope, double x, double y)
     {

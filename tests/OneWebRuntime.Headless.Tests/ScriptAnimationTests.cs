@@ -169,7 +169,7 @@ Promise.all(anims.map(a => a.finished.catch(() => {}))).then(() => console.log('
         Assert.Equal("all finished finished,finished,finished", string.Join("|", p.Console.Select(m => m.Text)));
     }
 
-    [Fact(Skip = "Repro for the renderer: an animation on a ::before box loses its target and never finishes once the document changes after it started (OneRender animation keys).")]
+    [Fact]
     public void A_pseudo_element_animation_survives_document_changes_and_settles()
     {
         using HeadlessPage p = Pages.Open("<style>#a{position:relative}#a::before{content:'';position:absolute;inset:0}</style><div id=a>x</div><script>" + @"

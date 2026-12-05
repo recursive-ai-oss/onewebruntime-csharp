@@ -15,5 +15,4 @@
 
 ## Known differences
 
-- **Dialog animations.** `md-dialog.show()` and `close()` wait for every animation's `finished`. The two on the container's `::before` box never finish once the document changes after they start, because the renderer loses the animation's target (reproduced in `ScriptAnimationTests`, skipped until it is fixed there). The dialog opens and closes visually; `opened` and `closed` fire late (the tour sees them after Escape) and the C# `Show()`/`Close()` tasks do not complete in time.
-- **Slider keys.** `ArrowRight` on the inner native `input type=range` does not step its value in the window (HTML section 4.10.5.1.13: the value moves by `step`, `input` and `change` fire); Chrome steps it.
+None recorded yet; the Chrome comparison is the place to find them.

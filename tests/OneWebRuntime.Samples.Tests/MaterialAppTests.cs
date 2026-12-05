@@ -58,16 +58,11 @@ public sealed class MaterialAppTests
         // The dialog: show() and close(returnValue) are Tasks; the component's own state follows.
         var dialog = shell.Dialog.Proxy!;
         Assert.False(dialog.Open);
-        // Show() completes with the dialog's animations, which do not all finish yet (skipped repro in ScriptAnimationTests); the dialog is open at once.
-        Task shown = dialog.Show();
-        app.WaitFor("document.getElementById('dialog').open");
+        app.Await(dialog.Show());
         Assert.True(dialog.Open);
-        Task closing = dialog.Close("ok");
-        // The component stores the return value before its closing animation; the dialog itself closes with that animation (same repro).
-        app.WaitFor("document.getElementById('dialog').returnValue === 'ok'");
+        app.Await(dialog.Close("ok"));
+        Assert.False(dialog.Open);
         Assert.Equal("ok", dialog.ReturnValue);
-        _ = shown;
-        _ = closing;
     }
 
     [Fact]

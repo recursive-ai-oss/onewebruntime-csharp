@@ -50,6 +50,12 @@ internal sealed partial class InputBridge
             }
             return false;
         }
+        if (type == "lostpointercapture" && _pendingTouch.Count > 0)
+        {
+            // Chrome: touchend comes before the lostpointercapture that the end of the touch causes.
+            FlushTouch();
+            return false;
+        }
         if (type is "gotpointercapture" or "lostpointercapture" || (_pendingTouch.Count == 0 && !_suppressMouse))
         {
             return false;
@@ -154,7 +160,15 @@ internal sealed partial class InputBridge
         _pendingTouch.Clear();
         foreach ((TouchEvent e, EventTarget target) in pending)
         {
-            H.EventDispatcher.Dispatch(Event.RefOf(target), e.Inner, _host.EventHooks);
+            _sendingTouch = true;
+            try
+            {
+                H.EventDispatcher.Dispatch(Event.RefOf(target), e.Inner, _host.EventHooks);
+            }
+            finally
+            {
+                _sendingTouch = false;
+            }
             // Touch Events: a canceled touchstart or touchend means the gesture is not a click; no mouse events follow.
             if (e.Inner.DefaultPrevented && e.Inner.Type is "touchstart" or "touchend")
             {
