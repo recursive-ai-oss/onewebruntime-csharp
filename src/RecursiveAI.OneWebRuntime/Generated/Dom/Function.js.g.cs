@@ -39,7 +39,7 @@ internal static class FunctionJs
 
         public object? Invoke(params System.Collections.Generic.IReadOnlyList<object?> arguments)
         {
-            var result = callback.Invoke(JsValue.Undefined, Out.Any(realm, arguments));
+            var result = callback.Invoke(JsValue.Undefined, [..System.Linq.Enumerable.Select(arguments, element => Out.Any(realm, element))]);
             return Conv.Any(new Arg(realm, "Function", "", "return value"), result);
         }
     }

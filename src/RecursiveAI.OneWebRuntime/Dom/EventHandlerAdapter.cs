@@ -50,7 +50,8 @@ public static class EventHandlerAdapter
     /// <param name="realm">The realm of the call.</param>
     /// <param name="target">The event target.</param>
     /// <param name="type">The event type.</param>
-    public static JsValue GetAttribute(WebRealm realm, EventTarget target, string type)
+    /// <param name="kind">Which handler processing the attribute has.</param>
+    public static JsValue GetAttribute(WebRealm realm, EventTarget target, string type, EventHandlerKind kind = EventHandlerKind.Plain)
     {
         ArgumentNullException.ThrowIfNull(realm);
         ArgumentNullException.ThrowIfNull(target);
@@ -62,7 +63,8 @@ public static class EventHandlerAdapter
     /// <param name="target">The event target.</param>
     /// <param name="type">The event type.</param>
     /// <param name="value">The script value; anything that is not a function clears the handler.</param>
-    public static void SetAttribute(WebRealm realm, EventTarget target, string type, JsValue value)
+    /// <param name="kind">Which handler processing the attribute has; it is fixed by the first set.</param>
+    public static void SetAttribute(WebRealm realm, EventTarget target, string type, JsValue value, EventHandlerKind kind = EventHandlerKind.Plain)
     {
         ArgumentNullException.ThrowIfNull(realm);
         ArgumentNullException.ThrowIfNull(target);
@@ -74,7 +76,7 @@ public static class EventHandlerAdapter
             {
                 return;
             }
-            listener = new HandlerListener(realm);
+            listener = new HandlerListener(realm, kind);
             map[type] = listener;
             listener.Callback = callback;
             target.AddEventListener(type, listener);
@@ -88,7 +90,7 @@ public static class EventHandlerAdapter
         public void HandleEvent(Event @event) => handler(@event);
     }
 
-    private sealed class HandlerListener(WebRealm realm) : EventListener
+    private sealed class HandlerListener(WebRealm realm, EventHandlerKind kind) : EventListener
     {
         public JsCallback? Callback { get; set; }
 
@@ -99,11 +101,47 @@ public static class EventHandlerAdapter
             {
                 return;
             }
-            // HTML 8.1.8.1 "the event handler processing algorithm": a thrown error is reported, not propagated; a false result cancels the event.
-            if (callback.TryInvoke(realm.Wrap(@event.CurrentTarget), [realm.Wrap(@event)], out var result, out _) && result.IsBoolean && !result.AsBoolean)
+            // HTML 8.1.8.1 "the event handler processing algorithm": a thrown error is reported, not propagated.
+            var thisValue = realm.Wrap(@event.CurrentTarget);
+            if (kind == EventHandlerKind.Error && @event is Html.ErrorEvent error && @event.CurrentTarget is Html.Window)
+            {
+                // Step 3: at a global object an ErrorEvent calls the handler with five arguments, and a true result cancels the event.
+                JsValue[] args = [JsValue.FromString(error.Message), JsValue.FromString(error.Filename), JsValue.FromNumber(error.Lineno), JsValue.FromNumber(error.Colno), error.ErrorValue];
+                if (callback.TryInvoke(thisValue, args, out var errorResult, out _) && errorResult.IsBoolean && errorResult.AsBoolean)
+                {
+                    @event.PreventDefault();
+                }
+                return;
+            }
+            if (!callback.TryInvoke(thisValue, [realm.Wrap(@event)], out var result, out _))
+            {
+                return;
+            }
+            if (kind == EventHandlerKind.BeforeUnload)
+            {
+                // Step 5: a non-null result cancels the event (and becomes returnValue of a BeforeUnloadEvent).
+                if (!result.IsNull && !result.IsUndefined)
+                {
+                    @event.PreventDefault();
+                }
+            }
+            else if (result.IsBoolean && !result.AsBoolean)
             {
                 @event.PreventDefault();
             }
         }
     }
+}
+
+/// <summary>Which processing an event handler IDL attribute needs (HTML 8.1.8.1): the plain one, or the special <c>onerror</c> and <c>onbeforeunload</c> forms.</summary>
+public enum EventHandlerKind
+{
+    /// <summary><c>EventHandler</c>: called with the event; a false result cancels it.</summary>
+    Plain,
+
+    /// <summary><c>OnErrorEventHandler</c>: five arguments at a global object, a true result cancels.</summary>
+    Error,
+
+    /// <summary><c>OnBeforeUnloadEventHandler</c>: called with the event; a non-null result cancels.</summary>
+    BeforeUnload,
 }

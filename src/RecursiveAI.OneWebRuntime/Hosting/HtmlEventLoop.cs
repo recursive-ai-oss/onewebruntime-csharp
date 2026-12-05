@@ -222,7 +222,7 @@ public sealed class HtmlEventLoop : IEventLoop
             _reporting = true;
             try
             {
-                handled = !target.DispatchEvent(new ErrorEvent(report));
+                handled = !target.DispatchEvent(Html.ErrorEvent.FromReport(report).Inner);
             }
             catch (Exception)
             {

@@ -59,6 +59,7 @@ public sealed partial class ScriptingContext
         using IDisposable environmentScope = WebContext.Enter(Environment);
         GlobalEventTarget = new WindowTarget();
         WindowObject = new Window(this);
+        WindowObject.AdoptHostTarget(GlobalEventTarget);
         Loop.GlobalTarget = GlobalEventTarget;
         Document = document;
         if (document is not null)
@@ -68,9 +69,19 @@ public sealed partial class ScriptingContext
         }
         Modules = new WebModuleLoader(host.Resolver, Loop, documentUrl);
         _scriptHost = new WebScriptHost(host, Loop, Modules);
-        Engine = new ScriptEngine(new ScriptEngineOptions { Host = _scriptHost, ThrowOnUnhandledRejection = false });
+        // HTML 7.2.2 and ECMA-262 9.6: the realm's global object is the Window platform object, made by the engine's global factory; script sees
+        // it through a WindowProxy, which is also the realm's global this value.
+        WebRealm? created = null;
+        Engine = new ScriptEngine(new ScriptEngineOptions { Host = _scriptHost, ThrowOnUnhandledRejection = false, CreateGlobal = r => CreateWindowGlobal(r, host, out created) });
+        Realm = created!;
+        foreach (BindingGroup group in WindowGroups())
+        {
+            Realm.Install(group);
+        }
         Modules.Engine = Engine;
-        Realm = new WebRealm(Engine.MainRealm, Exposure.Window, host, this);
+        JsObject proxy = Engine.MainRealm.NewWindowProxy(Engine.MainRealm.Global);
+        Engine.MainRealm.SetGlobalThisValue(proxy);
+        Realm.GlobalProxy = proxy;
         if (Dom is not null)
         {
             Modules.CssModuleFactory = MakeCssModule;
@@ -94,6 +105,39 @@ public sealed partial class ScriptingContext
             document.MutationObserverExceptionReporter = e => Loop.ReportException(ErrorReport.FromException(e));
             Scripts = new ScriptElements(this, document);
         }
+    }
+
+    // Every app-tier group exposed to a Window ([Exposed=Window]); each interface installs only where its own exposure says so.
+    private static BindingGroup[] WindowGroups() =>
+    [
+        global::RecursiveAI.OneWebRuntime.Dom.DomBindings.Group,
+        global::RecursiveAI.OneWebRuntime.Events.EventsBindings.Group,
+        global::RecursiveAI.OneWebRuntime.Html.HtmlBindings.Group,
+        global::RecursiveAI.OneWebRuntime.Timing.TimingBindings.Group,
+        global::RecursiveAI.OneWebRuntime.Geometry.GeometryBindings.Group,
+        global::RecursiveAI.OneWebRuntime.Animations.AnimationsBindings.Group,
+        global::RecursiveAI.OneWebRuntime.Cssom.CssomBindings.Group,
+        global::RecursiveAI.OneWebRuntime.Observers.ObserversBindings.Group,
+        global::RecursiveAI.OneWebRuntime.Svg.SvgBindings.Group,
+        global::RecursiveAI.OneWebRuntime.Clipboard.ClipboardBindings.Group,
+        global::RecursiveAI.OneWebRuntime.Permissions.PermissionsBindings.Group,
+        global::RecursiveAI.OneWebRuntime.Url.UrlBindings.Group,
+        global::RecursiveAI.OneWebRuntime.Encoding.EncodingBindings.Group,
+        global::RecursiveAI.OneWebRuntime.Streams.StreamsBindings.Group,
+        global::RecursiveAI.OneWebRuntime.Files.FilesBindings.Group,
+        global::RecursiveAI.OneWebRuntime.Fetch.FetchBindings.Group,
+        global::RecursiveAI.OneWebRuntime.Storage.StorageBindings.Group,
+        global::RecursiveAI.OneWebRuntime.IndexedDb.IndexedDbBindings.Group,
+        global::RecursiveAI.OneWebRuntime.Crypto.CryptoBindings.Group,
+    ];
+
+    // The engine's global factory (ECMA-262 9.6 InitializeHostDefinedRealm): installs the DOM and HTML interfaces and returns the Window made for them.
+    // Only the three prototypes exist while it runs, so it makes the interfaces and the one object and nothing else.
+    private JsObject CreateWindowGlobal(JsRealm js, WebHost host, out WebRealm web)
+    {
+        web = new WebRealm(js, Exposure.Window, host, this);
+        web.InstallInterface(WindowJs.Binding);
+        return web.WrapGlobal(WindowObject);
     }
 
     /// <summary>The storage of the document (storage key, Web Storage, IndexedDB, <c>navigator.storage</c>), made on first use.</summary>
@@ -359,22 +403,10 @@ public sealed partial class ScriptingContext
             return;
         }
 
-        Realm.Install(global::RecursiveAI.OneWebRuntime.Dom.DomBindings.Group);
-        Realm.Install(HtmlBindings.Group);
-        // Layout queries (getBoundingClientRect, getClientRects, event offsets) hand script DOMRect objects.
-        Realm.Install(global::RecursiveAI.OneWebRuntime.Geometry.GeometryBindings.Group);
         Realm.EnterCall = _ => dom.MakeCurrent();
         Realm.HtmlConstructor = (realm, iface, newTarget) =>
             (dom.CustomElements ?? throw new InvalidOperationException("The document has no event loop."))
                 .ConstructForScript(realm, newTarget, iface.Constructor, global::RecursiveAI.OneWebRuntime.Dom.HtmlInterfaceNames.LocalNamesOf(iface.Name));
-        JsRealm js = Realm.Js;
-        js.DefineData(js.Global, "document", Realm.Wrap(dom.Wrap(dom.Document.Root)), JsAttributes.Method);
-        js.DefineData(js.Global, "customElements", Realm.Wrap(dom.CustomElements!.Registry), JsAttributes.Method);
-
-        // Workaround: OneEcma host global. The global object is not yet a Window platform object, so the EventTarget operations that script calls on
-        // the global (addEventListener and friends) are forwarded to the Window object that stands for it.
-        var forward = js.Evaluate("(function (w) { const p = EventTarget.prototype; for (const n of ['addEventListener', 'removeEventListener', 'dispatchEvent']) { Object.defineProperty(globalThis, n, { value: function (...a) { return p[n].apply(w, a); }, writable: true, configurable: true }); } })", "window forwarding");
-        js.Call(forward, JsValue.Undefined, Realm.Wrap(WindowObject));
     }
 
     private void InstallGlobals()
@@ -382,51 +414,9 @@ public sealed partial class ScriptingContext
         JsRealm js = Realm.Js;
         JsObject global = js.Global;
         JsValue globalValue = JsValue.FromObject(global);
-        js.DefineData(global, "window", globalValue, JsAttributes.Method);
-        js.DefineData(global, "self", globalValue, JsAttributes.Method);
 
         void Fn(string name, int length, HostFunction f) => js.DefineData(global, name, JsValue.FromObject(js.NewFunction(name, length, f)), JsAttributes.Method);
 
-        Action Callback(JsValue handler, ReadOnlySpan<JsValue> extra)
-        {
-            JsValue[] saved = extra.ToArray();
-            if (JsRealm.IsCallable(handler))
-            {
-                return () => js.Call(handler, globalValue, saved);
-            }
-            // A string handler is compiled as a script (HTML §8.6 step "if handler is a string": run as a classic script).
-            string text = js.ToDisplayString(handler);
-            return () => js.Evaluate(text, "timer handler");
-        }
-
-        Fn("setTimeout", 1, (_, a) => JsValue.FromNumber(Timers.SetTimeout(Callback(a.Length > 0 ? a[0] : default, a.Length > 2 ? a[2..] : []), a.Length > 1 ? js.ToNumber(a[1]) : 0)));
-        Fn("setInterval", 1, (_, a) => JsValue.FromNumber(Timers.SetInterval(Callback(a.Length > 0 ? a[0] : default, a.Length > 2 ? a[2..] : []), a.Length > 1 ? js.ToNumber(a[1]) : 0)));
-        Fn("clearTimeout", 1, (_, a) => ClearTimer(js, a));
-        Fn("clearInterval", 1, (_, a) => ClearTimer(js, a));
-        Fn("queueMicrotask", 1, (_, a) =>
-        {
-            JsValue cb = a.Length > 0 ? a[0] : default;
-            if (!JsRealm.IsCallable(cb))
-            {
-                throw js.NewException("TypeError", "Failed to execute 'queueMicrotask' on 'Window': parameter 1 is not of type 'Function'.");
-            }
-            Loop.QueueMicrotask(() => js.Call(cb, JsValue.Undefined));
-            return JsValue.Undefined;
-        });
-        Fn("requestAnimationFrame", 1, (_, a) =>
-        {
-            JsValue cb = a.Length > 0 ? a[0] : default;
-            if (!JsRealm.IsCallable(cb))
-            {
-                throw js.NewException("TypeError", "Failed to execute 'requestAnimationFrame' on 'Window': The callback provided as parameter 1 is not a function.");
-            }
-            return JsValue.FromNumber(Frames.Request(ts => js.Call(cb, globalValue, JsValue.FromNumber(ts))));
-        });
-        Fn("cancelAnimationFrame", 1, (_, a) =>
-        {
-            Frames.Cancel(a.Length > 0 ? (int)js.ToNumber(a[0]) : 0);
-            return JsValue.Undefined;
-        });
         Fn("requestIdleCallback", 1, (_, a) =>
         {
             JsValue cb = a.Length > 0 ? a[0] : default;
@@ -453,13 +443,6 @@ public sealed partial class ScriptingContext
             Idle.Cancel(a.Length > 0 ? (int)js.ToNumber(a[0]) : 0);
             return JsValue.Undefined;
         });
-        Fn("reportError", 1, (_, a) =>
-        {
-            JsValue e = a.Length > 0 ? a[0] : default;
-            Loop.ReportException(new ErrorReport(js.ToDisplayString(e)) { Value = e, Stack = e.IsObject && js.Get(e.AsObject!, "stack") is { IsString: true } s ? s.AsString : null });
-            return JsValue.Undefined;
-        });
-
         JsObject console = js.NewObject();
         void Method(string name, Action<object?[]> body) => js.DefineData(console, name, JsValue.FromObject(js.NewFunction(name, 0, (_, a) =>
         {
@@ -491,19 +474,6 @@ public sealed partial class ScriptingContext
             return JsValue.Undefined;
         })), JsAttributes.All);
         js.DefineData(global, "console", JsValue.FromObject(console), JsAttributes.Method);
-    }
-
-    private JsValue ClearTimer(JsRealm js, ReadOnlySpan<JsValue> a)
-    {
-        if (a.Length > 0)
-        {
-            double id = js.ToNumber(a[0]);
-            if (id is >= 1 and <= int.MaxValue)
-            {
-                Timers.Clear((int)id);
-            }
-        }
-        return JsValue.Undefined;
     }
 
     private void ConsoleTable(JsRealm js, ReadOnlySpan<JsValue> a)

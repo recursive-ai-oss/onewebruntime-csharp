@@ -699,7 +699,8 @@ internal sealed partial class SurfaceEmitter
     // Chooses the C# name for a member, or null when an ancestor or an earlier declaration already provides it.
     private static string? Claim(Ctx c, string preferred, bool isMethod, string methodKey, string what)
     {
-        string name = preferred == c.Type ? preferred + "_" : preferred;
+        // Override: Window.window is the browsing context's WindowProxy; C# cannot name a member after its type.
+        string name = preferred == c.Type ? (c.Type == "Window" ? "WindowProxy" : preferred + "_") : preferred;
         string key = isMethod ? "m:" + methodKey : "-";
         while (true)
         {
@@ -864,7 +865,14 @@ internal sealed partial class SurfaceEmitter
     private void EmitEventHandler(Ctx c, IdlAttribute a)
     {
         // Only EventHandler becomes a C# event; the error and beforeunload handlers have other signatures and stay script-only.
-        if (a.Type.Name != "EventHandler" || !_typeNamespace.TryGetValue("Event", out var eventNs))
+        if (a.Type.Name != "EventHandler" && !c.Callback)
+        {
+            // HTML 8.1.8.1: OnErrorEventHandler and OnBeforeUnloadEventHandler take other arguments and results; script reaches them through the
+            // event handler adapter with the handler kind, C# listens with AddEventListener.
+            c.Names[a] = a.Name;
+            return;
+        }
+        if (!_typeNamespace.TryGetValue("Event", out var eventNs))
         {
             Dropped.Add(c.Type + "." + a.Name + ": handler type " + a.Type.Name + " has no C# event");
             return;
