@@ -26,6 +26,19 @@ A module graph is fetched and evaluated by the engine, which evaluates a graph w
 
 **Events and errors.** A fetch that fails (network error, status outside 2xx, integrity mismatch, a module graph that failed to fetch) queues `error` at the element; a script that throws is reported and still fires `load` when it has a `src`; a module that throws is reported with no `load`. A `type="importmap"` with `src` fires `error`.
 
+## Loading a document: the parser driver (HTML §13.2, §8.4)
+
+`DocumentParser` (`Html/`) drives OneHtml's `IncrementalParser` on the event loop. A document loaded from bytes goes through it; `HeadlessPage` does, and a host can `Attach` its own parser.
+
+- **Tasks.** `Feed` and `End` each queue one networking task. In a task the driver feeds the parser and handles the result until it needs more input.
+- **Script end tag** (§13.2.6.4.8). The parser stops with `ScriptReady`; the driver runs a microtask checkpoint (only when no script is running), then "prepare the script element" (`ScriptElements.Prepare`). An inline classic script runs at once with `document.currentScript` set and only the part of the tree the parser has built. A parser-inserted classic script with `src` becomes the pending parsing-blocking script; the driver leaves the parser paused, without holding the loop, and the task that delivers the script executes it and resumes.
+- **Style sheets** (§4.2.4). A parser-inserted script, inline or external, also waits while a `link rel=stylesheet` that applies to all media is still being fetched (`StyleHost.HasScriptBlockingStyleSheet`); the parser resumes in the task in which the sheet's `load` or `error` fires. A link with another media query does not block (the query is not evaluated for this).
+- **`document.write`** goes to `DocumentInput`: at the parser's insertion point while one is active (a script that the parser is running can write another script, which runs inside the write), otherwise it opens the document first (implied `document.open`). `open` aborts the active parser, `close` ends the input stream. A document with no parser (`createHTMLDocument`, `new Document()`) throws `InvalidStateError` from `write`, as does an XML document.
+- **The end.** `readyState` is `loading` from the first byte, `interactive` when the parser ends; `defer` scripts and modules then run in order, `DOMContentLoaded` fires, then `readyState` is `complete` and `load` fires at the window; `async` scripts run when they arrive.
+- **Known differences.** Listeners are not erased by `document.open` (OneHtml has no erase-all call); the headless host feeds decoded text, so a late `<meta charset>` changes nothing; scripts and sheets are fetched through the resolver, so a hung resolver hangs the parser, as a hung server would.
+
+The order is compared with Chrome for Testing in `testdata/oracle/script-order` (inline, blocking, `defer`, `async`, module, written scripts, a blocking style sheet).
+
 ## Modules (§8.1.5)
 
 `WebModuleLoader` implements the engine's asynchronous `HostLoadImportedModule` over the resolver:
