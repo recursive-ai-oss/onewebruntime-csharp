@@ -1,3 +1,48 @@
 <Project>
-  <!-- Registered tasks and targets arrive with the npm resolution step. -->
+  <PropertyGroup>
+    <OwrBuildTasksAssembly Condition="'$(OwrBuildTasksAssembly)' == ''">$(MSBuildThisFileDirectory)../tasks/net10.0/RecursiveAI.OneWebRuntime.Build.dll</OwrBuildTasksAssembly>
+  </PropertyGroup>
+
+  <UsingTask TaskName="RecursiveAI.OneWebRuntime.Build.Tasks.ResolveJsPackages" AssemblyFile="$(OwrBuildTasksAssembly)" />
+
+  <!-- IntermediateOutputPath is only known once the SDK targets have run. -->
+  <Target Name="_OwrSetPaths">
+    <PropertyGroup Condition="'$(OwrNpmOutputDirectory)' == ''">
+      <OwrNpmOutputDirectory>$([System.IO.Path]::GetFullPath('$(IntermediateOutputPath)owr-npm/', '$(MSBuildProjectDirectory)'))</OwrNpmOutputDirectory>
+    </PropertyGroup>
+  </Target>
+
+  <!-- Resolves, verifies, converts and archives. Skipped when the project, package.json and lock file are unchanged since the last run. -->
+  <Target Name="_OwrRunNpm"
+          DependsOnTargets="_OwrSetPaths"
+          Condition="'@(JsPackage)' != '' or '$(JsPackageJson)' != ''"
+          Inputs="$(MSBuildAllProjects);$(JsPackageJson);$(JsPackageLockFile);$(OwrBuildTasksAssembly)"
+          Outputs="$(OwrNpmOutputDirectory)assets.zip">
+    <ResolveJsPackages Packages="@(JsPackage)"
+                       PackageJson="$(JsPackageJson)"
+                       LockFile="$(JsPackageLockFile)"
+                       OutputDirectory="$(OwrNpmOutputDirectory)"
+                       CacheDirectory="$(JsPackageCache)"
+                       Registry="$(JsPackageRegistry)"
+                       Offline="$(JsPackageOffline)"
+                       LockedMode="$(JsPackageLocked)"
+                       Environment="$(JsPackageEnvironment)"
+                       BaseUrlPath="$(JsPackageBasePath)" />
+  </Target>
+
+  <!-- Always runs: puts the outputs (also those of a skipped run) into the build. -->
+  <Target Name="OwrResolveJsPackages"
+          DependsOnTargets="_OwrRunNpm"
+          BeforeTargets="AssignTargetPaths"
+          Condition="'@(JsPackage)' != '' or '$(JsPackageJson)' != ''">
+    <ItemGroup>
+      <!-- The archive is the one embedded resource the runtime's EmbeddedAssetArchive reads. -->
+      <EmbeddedResource Include="$(OwrNpmOutputDirectory)assets.zip" LogicalName="RecursiveAI.OneWebRuntime.Assets/npm.zip" WithCulture="false" Type="Non-Resx" />
+      <!-- Hook for the proxy generator: declaration files and custom-elements manifests of every resolved package, and the index that maps them to packages. -->
+      <JsPackageDeclaration Include="$(OwrNpmOutputDirectory)types/**/*.d.ts;$(OwrNpmOutputDirectory)types/**/*.d.mts;$(OwrNpmOutputDirectory)types/**/*.d.cts" />
+      <JsPackageManifest Include="$(OwrNpmOutputDirectory)types/**/custom-elements.json" />
+      <JsPackageIndex Include="$(OwrNpmOutputDirectory)packages.json" />
+      <JsPackageImportMap Include="$(OwrNpmOutputDirectory)importmap.json" />
+    </ItemGroup>
+  </Target>
 </Project>

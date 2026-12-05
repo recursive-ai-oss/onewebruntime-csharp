@@ -1,0 +1,44 @@
+using System;
+using System.Threading;
+
+namespace RecursiveAI.OneWebRuntime.Host;
+
+/// <summary>
+/// Everything the host decides, in one object: what leaves the process (<see cref="Resolver"/>, <see cref="Storage"/>), what time it
+/// is (<see cref="Clock"/>, <see cref="Scheduler"/>), where console output goes and how permissions are asked. Every property has a
+/// safe default: nothing reaches the network, storage is in memory, console output is dropped, permissions are denied.
+/// </summary>
+/// <remarks>Immutable; create one per page or share one across pages. Thread-safe for reading.</remarks>
+public sealed class WebHost
+{
+    /// <summary>The seam for every network request and WebSocket. Default <see cref="DenyAllResolver"/>.</summary>
+    public IResourceResolver Resolver { get; init; } = DenyAllResolver.Instance;
+
+    /// <summary>The seam for every storage location. Default: a new <see cref="InMemoryStorageResolver"/> per host.</summary>
+    public IStorageResolver Storage { get; init; } = new InMemoryStorageResolver();
+
+    /// <summary>The time source. Default <see cref="SystemClock"/>.</summary>
+    public IClock Clock { get; init; } = SystemClock.Instance;
+
+    /// <summary>The timer and frame source. Default: none; a host must supply one (or a <see cref="ManualClock"/>) before a page can use timers.</summary>
+    public IScheduler? Scheduler { get; init; }
+
+    /// <summary>Where console output goes. Default <see cref="DiscardConsole"/>.</summary>
+    public IConsoleSink Console { get; init; } = DiscardConsole.Instance;
+
+    /// <summary>How permissions are asked. Default <see cref="DenyPermissions"/>.</summary>
+    public IPermissionPrompt Permissions { get; init; } = DenyPermissions.Instance;
+
+    /// <summary>
+    /// The context the HTML event loop runs on: tasks, microtask checkpoints and rendering steps are posted to it, so C# continuations and
+    /// script interleave on one thread. Default: the current context when the host is used, or null for a loop the caller pumps itself.
+    /// </summary>
+    public SynchronizationContext? SynchronizationContext { get; init; }
+
+    /// <summary>A host with the safe defaults and a <see cref="ManualClock"/> that serves as clock and scheduler: nothing real, nothing racing. For tests.</summary>
+    public static WebHost Deterministic(ManualClock clock)
+    {
+        ArgumentNullException.ThrowIfNull(clock);
+        return new WebHost { Clock = clock, Scheduler = clock, Console = new RecordingConsole() };
+    }
+}

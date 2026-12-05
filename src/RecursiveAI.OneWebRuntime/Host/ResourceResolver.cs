@@ -1,0 +1,186 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace RecursiveAI.OneWebRuntime.Host;
+
+/// <summary>What a request is for. The resolver uses it to apply its policy (an app asset is served from the app, a script may be blocked) and to set <c>Accept</c>-style defaults.</summary>
+public enum ResourceKind
+{
+    /// <summary>A document being navigated to.</summary>
+    Document,
+    /// <summary>A classic script or a module script.</summary>
+    Script,
+    /// <summary>A style sheet.</summary>
+    Style,
+    /// <summary>An image.</summary>
+    Image,
+    /// <summary>A font.</summary>
+    Font,
+    /// <summary>A request made by <c>fetch()</c>.</summary>
+    Fetch,
+    /// <summary>A request made by <c>XMLHttpRequest</c>.</summary>
+    Xhr,
+    /// <summary>A request made by <c>EventSource</c>.</summary>
+    EventSource,
+    /// <summary>A worker script.</summary>
+    Worker,
+    /// <summary>Anything else.</summary>
+    Other,
+}
+
+/// <summary>A request the engine hands to the host. It carries the Fetch Standard's request fields the host needs to decide what to do.</summary>
+/// <remarks>Implements the data of a Fetch "request" (https://fetch.spec.whatwg.org/#concept-request) that is visible outside the engine.</remarks>
+public sealed class ResourceRequest
+{
+    /// <summary>Creates a request.</summary>
+    /// <param name="url">The absolute URL.</param>
+    /// <param name="kind">What the request is for.</param>
+    public ResourceRequest(Uri url, ResourceKind kind)
+    {
+        ArgumentNullException.ThrowIfNull(url);
+        Url = url;
+        Kind = kind;
+    }
+
+    /// <summary>The absolute request URL.</summary>
+    public Uri Url { get; }
+
+    /// <summary>What the request is for.</summary>
+    public ResourceKind Kind { get; }
+
+    /// <summary>The HTTP method, upper-case. Default <c>GET</c>.</summary>
+    public string Method { get; init; } = "GET";
+
+    /// <summary>Request headers in order, names as given.</summary>
+    public IReadOnlyList<KeyValuePair<string, string>> Headers { get; init; } = [];
+
+    /// <summary>The request body, or empty.</summary>
+    public ReadOnlyMemory<byte> Body { get; init; }
+
+    /// <summary>The serialized origin of the initiator (<c>https://example.com</c>), or <c>null</c> for an opaque or absent one.</summary>
+    public string? InitiatorOrigin { get; init; }
+
+    /// <summary>The Fetch request mode: <c>cors</c>, <c>no-cors</c>, <c>same-origin</c> or <c>navigate</c>.</summary>
+    public string Mode { get; init; } = "cors";
+
+    /// <summary>The Fetch credentials mode: <c>omit</c>, <c>same-origin</c> or <c>include</c>.</summary>
+    public string Credentials { get; init; } = "same-origin";
+
+    /// <summary>The Fetch redirect mode: <c>follow</c>, <c>error</c> or <c>manual</c>.</summary>
+    public string Redirect { get; init; } = "follow";
+
+    /// <summary>The referrer URL as the Referrer Policy resolved it, or <c>null</c> for none.</summary>
+    public Uri? Referrer { get; init; }
+
+    /// <summary>The subresource integrity metadata, empty when none.</summary>
+    public string Integrity { get; init; } = "";
+}
+
+/// <summary>A response the host returns. The body is a stream the engine reads once.</summary>
+public sealed class ResourceResponse : IDisposable
+{
+    /// <summary>Creates a response.</summary>
+    /// <param name="status">The HTTP status code (0 is not allowed; use a network error through <see cref="ResourceResolverException"/>).</param>
+    /// <param name="body">The body stream, or <c>null</c> for an empty body. The response owns it.</param>
+    public ResourceResponse(int status, Stream? body = null)
+    {
+        Status = status;
+        Body = body ?? Stream.Null;
+    }
+
+    /// <summary>The HTTP status code.</summary>
+    public int Status { get; }
+
+    /// <summary>The status text; empty when unknown.</summary>
+    public string StatusText { get; init; } = "";
+
+    /// <summary>The URL the body came from after redirects; <c>null</c> means the request URL.</summary>
+    public Uri? FinalUrl { get; init; }
+
+    /// <summary>Response headers in order.</summary>
+    public IReadOnlyList<KeyValuePair<string, string>> Headers { get; init; } = [];
+
+    /// <summary>The body. Disposed with the response.</summary>
+    public Stream Body { get; }
+
+    /// <inheritdoc />
+    public void Dispose() => Body.Dispose();
+}
+
+/// <summary>A network error: the request could not be completed (Fetch "network error"). The engine surfaces it as a <c>TypeError</c> to <c>fetch()</c> and as an <c>error</c> event elsewhere.</summary>
+public sealed class ResourceResolverException : Exception
+{
+    /// <summary>Creates the exception.</summary>
+    public ResourceResolverException(string message) : base(message)
+    {
+    }
+
+    /// <summary>Creates the exception with a cause.</summary>
+    public ResourceResolverException(string message, Exception inner) : base(message, inner)
+    {
+    }
+
+    /// <summary>Creates the exception.</summary>
+    public ResourceResolverException()
+    {
+    }
+}
+
+/// <summary>A connected WebSocket, as the host provides it (WebSockets Standard, after the opening handshake).</summary>
+public interface IWebSocketChannel : IAsyncDisposable
+{
+    /// <summary>The subprotocol the server selected, or empty.</summary>
+    string Protocol { get; }
+
+    /// <summary>Reads the next message. Returns <c>null</c> when the peer closed.</summary>
+    ValueTask<WebSocketMessage?> ReceiveAsync(CancellationToken cancellationToken);
+
+    /// <summary>Sends one message.</summary>
+    ValueTask SendAsync(WebSocketMessage message, CancellationToken cancellationToken);
+
+    /// <summary>Starts the closing handshake with a status code and reason.</summary>
+    ValueTask CloseAsync(ushort code, string reason, CancellationToken cancellationToken);
+}
+
+/// <summary>One WebSocket message.</summary>
+/// <param name="IsText">True for a text message (<see cref="Data"/> is UTF-8), false for binary.</param>
+/// <param name="Data">The message bytes.</param>
+public readonly record struct WebSocketMessage(bool IsText, ReadOnlyMemory<byte> Data);
+
+/// <summary>
+/// The one place every network request leaves the process. Fetch, XHR, <c>EventSource</c>, scripts, style sheets, images, fonts and
+/// WebSocket connections all call it; nothing else in the engine opens a socket. A host may serve app assets itself, apply a policy,
+/// or deny everything.
+/// </summary>
+/// <remarks>Calls arrive on the event-loop thread; implementations may complete on any thread, the engine marshals back through the host's synchronization context.</remarks>
+public interface IResourceResolver
+{
+    /// <summary>Performs a request.</summary>
+    /// <exception cref="ResourceResolverException">The request cannot be completed (a network error, or the host denies it).</exception>
+    ValueTask<ResourceResponse> FetchAsync(ResourceRequest request, CancellationToken cancellationToken);
+
+    /// <summary>Opens a WebSocket (WebSockets Standard §4.1 "establish a WebSocket connection").</summary>
+    /// <exception cref="ResourceResolverException">The connection cannot be established.</exception>
+    ValueTask<IWebSocketChannel> ConnectWebSocketAsync(Uri url, IReadOnlyList<string> protocols, string? initiatorOrigin, CancellationToken cancellationToken);
+}
+
+/// <summary>The default resolver: every request is a network error. A page with no resolver cannot reach anything.</summary>
+public sealed class DenyAllResolver : IResourceResolver
+{
+    /// <summary>The shared instance.</summary>
+    public static DenyAllResolver Instance { get; } = new();
+
+    /// <inheritdoc />
+    public ValueTask<ResourceResponse> FetchAsync(ResourceRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return ValueTask.FromException<ResourceResponse>(new ResourceResolverException("The host does not allow requests: " + request.Url));
+    }
+
+    /// <inheritdoc />
+    public ValueTask<IWebSocketChannel> ConnectWebSocketAsync(Uri url, IReadOnlyList<string> protocols, string? initiatorOrigin, CancellationToken cancellationToken) =>
+        ValueTask.FromException<IWebSocketChannel>(new ResourceResolverException("The host does not allow WebSocket connections: " + url));
+}

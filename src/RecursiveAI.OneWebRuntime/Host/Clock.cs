@@ -1,0 +1,137 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+
+namespace RecursiveAI.OneWebRuntime.Host;
+
+/// <summary>The time source of a page: wall-clock time for <c>Date</c> and a monotonic clock for <c>performance.now()</c> and timers.</summary>
+public interface IClock
+{
+    /// <summary>The current wall-clock time in UTC.</summary>
+    DateTimeOffset UtcNow { get; }
+
+    /// <summary>A monotonic reading in milliseconds with sub-millisecond resolution. Only differences are meaningful (HR Time "current high resolution time").</summary>
+    double MonotonicMilliseconds { get; }
+}
+
+/// <summary>A one-shot or repeating timer registration. Disposing cancels it; disposing twice is harmless.</summary>
+public interface IScheduledCallback : IDisposable
+{
+}
+
+/// <summary>
+/// Runs callbacks after a delay on the host's terms. The engine's timers (<c>setTimeout</c>, <c>setInterval</c>) and its frame source
+/// sit on it, so a test host can control time exactly. A callback must run on the host's synchronization context.
+/// </summary>
+public interface IScheduler
+{
+    /// <summary>Calls <paramref name="callback"/> once after <paramref name="delay"/> (zero or negative runs it as soon as the host can).</summary>
+    IScheduledCallback Schedule(TimeSpan delay, Action callback);
+
+    /// <summary>
+    /// Calls <paramref name="callback"/> at the next rendering opportunity with the opportunity's monotonic time in milliseconds
+    /// (HTML "rendering opportunity"; the source of <c>requestAnimationFrame</c>).
+    /// </summary>
+    IScheduledCallback RequestFrame(Action<double> callback);
+}
+
+/// <summary>The system clock. The only place in the engine that reads real time.</summary>
+public sealed class SystemClock : IClock
+{
+    /// <summary>The shared instance.</summary>
+    public static SystemClock Instance { get; } = new();
+
+    /// <inheritdoc />
+    public DateTimeOffset UtcNow => DateTimeOffset.UtcNow;
+
+    /// <inheritdoc />
+    public double MonotonicMilliseconds => Stopwatch.GetTimestamp() * 1000.0 / Stopwatch.Frequency;
+}
+
+/// <summary>
+/// A clock and scheduler that only move when told to: <see cref="Advance"/> runs every callback that has come due, in due-time order and,
+/// for equal times, in the order they were scheduled. Frame callbacks run on <see cref="RunFrame"/>. Deterministic; used by tests and
+/// by hosts that render offscreen.
+/// </summary>
+public sealed class ManualClock : IClock, IScheduler
+{
+    private readonly List<Entry> _timers = [];
+    private readonly List<FrameEntry> _frames = [];
+    private long _sequence;
+    private double _now;
+
+    /// <summary>Creates a clock at <paramref name="start"/> UTC with the monotonic reading at zero.</summary>
+    public ManualClock(DateTimeOffset start) => Start = start;
+
+    /// <summary>The wall-clock time the clock started at.</summary>
+    public DateTimeOffset Start { get; }
+
+    /// <inheritdoc />
+    public DateTimeOffset UtcNow => Start.AddMilliseconds(_now);
+
+    /// <inheritdoc />
+    public double MonotonicMilliseconds => _now;
+
+    /// <inheritdoc />
+    public IScheduledCallback Schedule(TimeSpan delay, Action callback)
+    {
+        ArgumentNullException.ThrowIfNull(callback);
+        var entry = new Entry(_now + Math.Max(0, delay.TotalMilliseconds), _sequence++, callback);
+        _timers.Add(entry);
+        return new Handle(() => _timers.Remove(entry));
+    }
+
+    /// <inheritdoc />
+    public IScheduledCallback RequestFrame(Action<double> callback)
+    {
+        ArgumentNullException.ThrowIfNull(callback);
+        var entry = new FrameEntry(callback);
+        _frames.Add(entry);
+        return new Handle(() => _frames.Remove(entry));
+    }
+
+    /// <summary>Moves time forward and runs every timer that comes due, each at its own due time. Timers a callback schedules inside the window run too.</summary>
+    public void Advance(TimeSpan by)
+    {
+        double target = _now + by.TotalMilliseconds;
+        while (true)
+        {
+            Entry? next = null;
+            foreach (var e in _timers)
+            {
+                if (e.Due <= target && (next is null || e.Due < next.Due || (e.Due == next.Due && e.Sequence < next.Sequence)))
+                {
+                    next = e;
+                }
+            }
+            if (next is null)
+            {
+                break;
+            }
+            _timers.Remove(next);
+            _now = Math.Max(_now, next.Due);
+            next.Callback();
+        }
+        _now = target;
+    }
+
+    /// <summary>Runs the frame callbacks registered so far with the current monotonic time. Callbacks registered while it runs wait for the next frame.</summary>
+    public void RunFrame()
+    {
+        var batch = _frames.ToArray();
+        _frames.Clear();
+        foreach (var f in batch)
+        {
+            f.Callback(_now);
+        }
+    }
+
+    private sealed record Entry(double Due, long Sequence, Action Callback);
+
+    private sealed record FrameEntry(Action<double> Callback);
+
+    private sealed class Handle(Action cancel) : IScheduledCallback
+    {
+        public void Dispose() => cancel();
+    }
+}

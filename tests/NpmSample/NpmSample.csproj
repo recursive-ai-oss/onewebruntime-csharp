@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A project that asks for npm packages. It imports the build step's props and targets from the source tree and points them at the
+       freshly built task assembly, the way a package reference would arrange it. Not part of the solution: building it needs the registry
+       (or a warm cache). Run: dotnet build tests/NpmSample -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>NpmSample</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <OwrBuildTasksAssembly>$(ArtifactsPath)bin/RecursiveAI.OneWebRuntime.Build/$(Configuration.ToLowerInvariant())/RecursiveAI.OneWebRuntime.Build.dll</OwrBuildTasksAssembly>
+  </PropertyGroup>
+
+  <Import Project="../../src/RecursiveAI.OneWebRuntime.Build/build/RecursiveAI.OneWebRuntime.Build.props" />
+
+  <ItemGroup>
+    <JsPackage Include="lit" Version="3.3.3" />
+    <JsPackage Include="react" Version="19.3.1" />
+    <JsPackage Include="react-dom" Version="19.3.1" />
+    <JsPackage Include="@shoelace-style/shoelace" Version="2.20.1" />
+    <JsPackage Include="date-fns" Version="4.4.0" />
+    <JsPackage Include="zod" Version="4.6.7" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime/RecursiveAI.OneWebRuntime.csproj" />
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.Build/RecursiveAI.OneWebRuntime.Build.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <Import Project="../../src/RecursiveAI.OneWebRuntime.Build/build/RecursiveAI.OneWebRuntime.Build.targets" />
+</Project>

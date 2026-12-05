@@ -1,3 +1,20 @@
 <Project>
-  <!-- JsPackage items are declared by the consuming project; the targets file resolves them. -->
+  <!--
+    Declare npm packages in the project:
+
+      <ItemGroup>
+        <JsPackage Include="lit" Version="3.3.3" />
+      </ItemGroup>
+
+    An existing package.json next to the project is read as well (its "dependencies"). The lock file onewebruntime.lock.json is
+    written next to the project; commit it. See docs/npm-build.md for every property and output.
+  -->
+  <PropertyGroup>
+    <JsPackageJson Condition="'$(JsPackageJson)' == '' and Exists('$(MSBuildProjectDirectory)/package.json')">$(MSBuildProjectDirectory)/package.json</JsPackageJson>
+    <JsPackageLockFile Condition="'$(JsPackageLockFile)' == ''">$(MSBuildProjectDirectory)/onewebruntime.lock.json</JsPackageLockFile>
+    <JsPackageEnvironment Condition="'$(JsPackageEnvironment)' == '' and '$(Configuration)' == 'Release'">production</JsPackageEnvironment>
+    <JsPackageEnvironment Condition="'$(JsPackageEnvironment)' == ''">development</JsPackageEnvironment>
+    <JsPackageOffline Condition="'$(JsPackageOffline)' == ''">false</JsPackageOffline>
+    <JsPackageLocked Condition="'$(JsPackageLocked)' == ''">false</JsPackageLocked>
+  </PropertyGroup>
 </Project>
