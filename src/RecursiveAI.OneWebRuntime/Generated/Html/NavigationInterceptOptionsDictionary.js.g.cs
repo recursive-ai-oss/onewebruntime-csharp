@@ -25,4 +25,26 @@ internal static class NavigationInterceptOptionsJs
             Scroll = m3.IsUndefined ? default(NavigationScrollBehavior?) : (NavigationScrollBehavior?)Conv.Enum<NavigationScrollBehavior>(a.Sub("scroll"), m3, NavigationScrollBehaviorExtensions.TryParse, "NavigationScrollBehavior"),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, NavigationInterceptOptions value)
+    {
+        var obj = realm.Js.NewObject();
+        if (value.FocusReset is { } m0)
+        {
+            realm.Js.DefineData(obj, "focusReset", Out.Str(NavigationFocusResetExtensions.ToIdlString(m0)));
+        }
+        if (value.Handler is { } m1)
+        {
+            realm.Js.DefineData(obj, "handler", NavigationInterceptHandlerJs.ToJs(realm, m1));
+        }
+        if (value.PrecommitHandler is { } m2)
+        {
+            realm.Js.DefineData(obj, "precommitHandler", NavigationPrecommitHandlerJs.ToJs(realm, m2));
+        }
+        if (value.Scroll is { } m3)
+        {
+            realm.Js.DefineData(obj, "scroll", Out.Str(NavigationScrollBehaviorExtensions.ToIdlString(m3)));
+        }
+        return JsValue.FromObject(obj);
+    }
 }

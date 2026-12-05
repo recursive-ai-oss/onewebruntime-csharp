@@ -19,4 +19,14 @@ internal static class NavigationOptionsJs
             Info = m0.IsUndefined ? default(object?) : Conv.Any(a.Sub("info"), m0),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, NavigationOptions value)
+    {
+        var obj = realm.Js.NewObject();
+        if (value.Info is { } m0)
+        {
+            realm.Js.DefineData(obj, "info", Out.Any(realm, m0));
+        }
+        return JsValue.FromObject(obj);
+    }
 }

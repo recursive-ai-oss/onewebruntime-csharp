@@ -25,7 +25,7 @@ internal static class TreeWalkerJs
         created = iface;
         Binder.Attribute(realm, iface, "root", self => Out.Platform(realm, ((TreeWalker)self.Target).Root), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "whatToShow", self => Out.Number(((TreeWalker)self.Target).WhatToShow), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "filter", self => (((TreeWalker)self.Target).Filter is { } x1 ? Out.Unsupported("NodeFilter") : JsValue.Null), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "filter", self => (((TreeWalker)self.Target).Filter is { } x1 ? NodeFilterJs.ToJs(realm, x1) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "currentNode", self => Out.Platform(realm, ((TreeWalker)self.Target).CurrentNode), (self, value) => ((TreeWalker)self.Target).CurrentNode = Conv.Interface<Node>(new Arg(realm, "TreeWalker.CurrentNode", "CurrentNode { set; }", "currentNode"), value, NodeJs.Brand), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "parentNode", 0, (self, args) => Op_parentNode(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "firstChild", 0, (self, args) => Op_firstChild(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);

@@ -17,4 +17,10 @@ internal static class WorkletOptionsJs
         {
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, WorkletOptions value)
+    {
+        var obj = realm.Js.NewObject();
+        return JsValue.FromObject(obj);
+    }
 }

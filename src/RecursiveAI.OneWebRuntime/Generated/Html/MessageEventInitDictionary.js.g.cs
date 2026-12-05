@@ -31,4 +31,20 @@ internal static class MessageEventInitJs
             Ports = m6.IsUndefined ? [] : Conv.Sequence(a.Sub("ports"), m6, static (Arg ea, JsValue ev) => Conv.Interface<MessagePort>(ea, ev, MessagePortJs.Brand)),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, MessageEventInit value)
+    {
+        var obj = realm.Js.NewObject();
+        realm.Js.DefineData(obj, "bubbles", Out.Bool(value.Bubbles));
+        realm.Js.DefineData(obj, "cancelable", Out.Bool(value.Cancelable));
+        realm.Js.DefineData(obj, "composed", Out.Bool(value.Composed));
+        if (value.Data is { } m0)
+        {
+            realm.Js.DefineData(obj, "data", Out.Any(realm, m0));
+        }
+        realm.Js.DefineData(obj, "lastEventId", Out.Str(value.LastEventId));
+        realm.Js.DefineData(obj, "origin", Out.Str(value.Origin));
+        realm.Js.DefineData(obj, "ports", Out.Array(realm, value.Ports, static (WebRealm r, MessagePort x) => Out.Platform(r, x)));
+        return JsValue.FromObject(obj);
+    }
 }

@@ -104,7 +104,7 @@ internal static class CanvasRenderingContext2DJs
         {
             case 0:
             {
-            return Out.Unsupported("CanvasRenderingContext2DSettings");
+            return CanvasRenderingContext2DSettingsJs.ToJs(realm, target.GetContextAttributes());
             }
             default:
                 throw Binder.TooFew("CanvasRenderingContext2D.GetContextAttributes", "GetContextAttributes()", 0, n);

@@ -61,20 +61,7 @@ Nothing else in the engine opens a socket, a file or a clock. `ManualClock` is t
 
 ## The event loop
 
-`IEventLoop` is the HTML event loop on the host's `SynchronizationContext`, so C# continuations and script interleave in spec order on one thread.
-
-- **Tasks** are queued by `TaskSource` (DOM manipulation, user interaction, networking, history traversal, timer, posted message, database access, file reading, idle). Each source keeps its order.
-- **Microtasks** are one first-in-first-out queue (`IMicrotasks`) for promise jobs, `queueMicrotask` callbacks and the mutation observer notification, with checkpoints after every task and after callbacks that return to an empty script stack.
-- **Commit.** `ICommitParticipant`s run after each task and each microtask checkpoint, so everything script did in between is one commit to the mutable document.
-- **Rendering.** The host reports rendering opportunities. "Update the rendering" runs `IRenderingStep`s in the order of `RenderingStepKind` (resize, scroll, media queries, animations, fullscreen, animation frame callbacks, style and layout with resize observers, intersection observers, paint), then commits.
-
-### Task and promise
-
-`IPromiseBridge` fixes the mapping. A web API that returns `Promise<T>` is a C# method returning `Task<T>`, and the bridge makes the script promise. Rejection and exception map both ways: a `DOMException` rejects with its wrapper, a `JsException` with its script value, a cancellation with the abort reason or an `AbortError`, anything else with a script `Error` that names the .NET type and keeps its stack; a promise rejected with a platform exception faults the task with that exception, any other value with `JsRejectedException`. `IAbortSignalSource` is the one shape through which an `AbortSignal` and a `CancellationToken` are two views of the same cancellation.
-
-## Modules
-
-`IModuleLoader` implements HTML's module fetching (§8.1.5): a module map keyed by URL and type, import maps (`IImportMap`, registered before the first module load), and `FetchModuleGraphAsync`, which fetches a module and all its static dependencies through the resolver before anything evaluates. The script engine resolves imports synchronously, so evaluation reads the finished map with `TryGetFetched`; dynamic `import()` awaits a graph fetch first. JSON and CSS modules (`ModuleType`) are loaded by the same path.
+`HtmlEventLoop` is the HTML event loop on the host's `SynchronizationContext`, so C# continuations and script interleave in spec order on one thread. Tasks by source, the one microtask queue, commits, rendering steps, reporting exceptions and the Task and promise bridge are described in [event-loop.md](event-loop.md); scripts, modules, import maps and the console in [scripts-and-modules.md](scripts-and-modules.md).
 
 ## What the bindings need from the script engine
 
@@ -82,10 +69,10 @@ The feasibility tests in `tests/OneWebRuntime.Tests` build the wrapper contract 
 
 | Need | Today |
 |---|---|
-| Host job-queue hook | Promise jobs live in the engine's own queue and `IJsHost.JobEnqueued` only observes. A host microtask is queued as a reaction on an already resolved promise, which shares the queue and the order; a hook to enqueue a host callback would remove the detour and its rejection bookkeeping. |
+| Host job-queue hook | Done: the engine hands its promise jobs to the loop (`IJsJobQueueHost`), so promise jobs, `queueMicrotask` and the mutation observer share one queue; see [event-loop.md](event-loop.md). |
 | Host-defined global object | The global is the engine's own object. A platform object cannot be the global, so `window === globalThis` and a `Window` prototype chain with native accessors need a way to attach a platform object and a prototype to a realm's global. |
 | Exotic indexed and named objects | `NodeList[0]`, `HTMLCollection`, `DOMStringMap`, `Storage`, `CSSStyleDeclaration` and `window[name]` need indexed and named property handlers (Web IDL "legacy platform objects"). A `Proxy` over a wrapper fails the identity and brand checks (tested). |
-| Module host hooks | `IJsHost.ResolveModule` is synchronous and returns source text only. JSON and CSS modules need synthetic modules with host evaluation; `import()` needs an asynchronous hook; `import.meta` has `InitializeImportMeta`, which is enough. |
+| Module host hooks | Done: `HostLoadImportedModule` is asynchronous, with JSON and CSS synthetic modules, import attributes and `import.meta`; see [scripts-and-modules.md](scripts-and-modules.md). |
 | Error and stack capture | A .NET exception arrives as `Error` with `dotnetType` and its frames, and `JsException.Report` carries the stitched stack. Web APIs also need to capture the script stack at a call (for `console.trace`, `DOMException.stack`, `ErrorEvent`) and to create a `DOMException` that is an `Error` with the platform's prototype. |
 | Brand checks and accessors | Done with `NewFunction` and `DefineAccessor` plus `WebRealm.Unwrap`; a generated class needs thousands of them, so the cost of creating a function per member per realm matters. Prototype objects shared across realms of one engine, or lazily created members, would cut it. |
 | `new.target` and `class extends HTMLElement` | Works (`HostConstructor` receives `newTarget`). Construction that returns an existing object for upgrade works the same way. |

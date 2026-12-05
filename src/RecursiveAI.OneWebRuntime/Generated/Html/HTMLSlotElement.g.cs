@@ -20,19 +20,15 @@ public partial class HTMLSlotElement : HTMLElement
 
     /// <summary>The IDL attribute <c>name</c>.</summary>
     public virtual partial string Name { get; set; }
-    public virtual partial string Name { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSlotElement.Name"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSlotElement.Name"); }
 
     /// <summary>The IDL operation <c>assignedNodes</c>.</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Dom.Node> AssignedNodes(AssignedNodesOptions? options);
-    public virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Dom.Node> AssignedNodes(AssignedNodesOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSlotElement.AssignedNodes");
 
     /// <summary>The IDL operation <c>assignedElements</c>.</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Dom.Element> AssignedElements(AssignedNodesOptions? options);
-    public virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Dom.Element> AssignedElements(AssignedNodesOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSlotElement.AssignedElements");
 
     /// <summary>The IDL operation <c>assign</c>.</summary>
     public virtual partial void Assign(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Element, global::RecursiveAI.OneWebRuntime.Dom.Text>> nodes);
-    public virtual partial void Assign(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Element, global::RecursiveAI.OneWebRuntime.Dom.Text>> nodes) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLSlotElement.Assign");
 
     /// <summary>Overload of <c>assignedNodes</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Dom.Node> AssignedNodes() => AssignedNodes(default(AssignedNodesOptions?));

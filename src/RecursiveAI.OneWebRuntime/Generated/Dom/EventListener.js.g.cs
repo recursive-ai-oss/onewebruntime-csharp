@@ -21,9 +21,15 @@ internal static class EventListenerJs
         return realm.CallbackAdapter(callback.ScriptObject, "EventListener", () => new Adapter(realm, callback));
     }
 
-    private sealed class Adapter(WebRealm realm, JsCallback callback) : EventListener
+    internal static JsValue ToJs(WebRealm realm, EventListener value) => value is IScriptCallable adapter && adapter.Realm == realm
+        ? JsValue.FromObject(adapter.ScriptObject)
+        : throw new System.NotSupportedException("A C# implementation of EventListener cannot be handed to script yet.");
+
+    private sealed class Adapter(WebRealm realm, JsCallback callback) : IScriptCallable, EventListener
     {
-        internal WebRealm Realm => realm;
+        public WebRealm Realm => realm;
+
+        public JsObject ScriptObject => callback.ScriptObject;
 
         public void HandleEvent(Event @event)
         {

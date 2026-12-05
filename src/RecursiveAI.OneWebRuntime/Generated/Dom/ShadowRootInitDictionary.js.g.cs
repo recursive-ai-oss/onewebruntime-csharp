@@ -29,4 +29,22 @@ internal static class ShadowRootInitJs
             SlotAssignment = m5.IsUndefined ? SlotAssignmentMode.Named : Conv.Enum<SlotAssignmentMode>(a.Sub("slotAssignment"), m5, SlotAssignmentModeExtensions.TryParse, "SlotAssignmentMode"),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, ShadowRootInit value)
+    {
+        var obj = realm.Js.NewObject();
+        realm.Js.DefineData(obj, "clonable", Out.Bool(value.Clonable));
+        if (value.CustomElementRegistry is { } m0)
+        {
+            realm.Js.DefineData(obj, "customElementRegistry", Out.Platform(realm, m0));
+        }
+        realm.Js.DefineData(obj, "delegatesFocus", Out.Bool(value.DelegatesFocus));
+        if (value.Mode is { } m1)
+        {
+            realm.Js.DefineData(obj, "mode", Out.Str(ShadowRootModeExtensions.ToIdlString(m1)));
+        }
+        realm.Js.DefineData(obj, "serializable", Out.Bool(value.Serializable));
+        realm.Js.DefineData(obj, "slotAssignment", Out.Str(SlotAssignmentModeExtensions.ToIdlString(value.SlotAssignment)));
+        return JsValue.FromObject(obj);
+    }
 }

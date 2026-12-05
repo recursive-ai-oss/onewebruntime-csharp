@@ -21,9 +21,24 @@ internal static class CustomElementConstructorJs
         return realm.CallbackAdapter(callback.ScriptObject, "CustomElementConstructor", () => new Adapter(realm, callback)).Invoke;
     }
 
-    private sealed class Adapter(WebRealm realm, JsCallback callback)
+    internal static JsValue ToJs(WebRealm realm, CustomElementConstructor value)
     {
-        internal WebRealm Realm => realm;
+        if (value.Target is IScriptCallable adapter && adapter.Realm == realm)
+        {
+            return JsValue.FromObject(adapter.ScriptObject);
+        }
+
+        return JsValue.FromObject(realm.Js.NewFunction("CustomElementConstructor", 0, (thisValue, args) =>
+        {
+            return Out.Platform(realm, value());
+        }));
+    }
+
+    private sealed class Adapter(WebRealm realm, JsCallback callback) : IScriptCallable
+    {
+        public WebRealm Realm => realm;
+
+        public JsObject ScriptObject => callback.ScriptObject;
 
         public HTMLElement Invoke()
         {

@@ -25,4 +25,17 @@ internal static class CustomEventInitJs
             Detail = m3.IsUndefined ? null : Conv.Any(a.Sub("detail"), m3),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, CustomEventInit value)
+    {
+        var obj = realm.Js.NewObject();
+        realm.Js.DefineData(obj, "bubbles", Out.Bool(value.Bubbles));
+        realm.Js.DefineData(obj, "cancelable", Out.Bool(value.Cancelable));
+        realm.Js.DefineData(obj, "composed", Out.Bool(value.Composed));
+        if (value.Detail is { } m0)
+        {
+            realm.Js.DefineData(obj, "detail", Out.Any(realm, m0));
+        }
+        return JsValue.FromObject(obj);
+    }
 }

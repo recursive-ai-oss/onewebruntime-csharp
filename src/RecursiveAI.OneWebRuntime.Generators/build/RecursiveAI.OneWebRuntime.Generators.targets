@@ -1,0 +1,38 @@
+<Project>
+  <PropertyGroup>
+    <!-- The build step's target that produces the items below; a project that supplies the items another way replaces it. -->
+    <OwrProxyInputsDependsOn Condition="'$(OwrProxyInputsDependsOn)' == ''">OwrResolveJsPackages</OwrProxyInputsDependsOn>
+  </PropertyGroup>
+
+  <!--
+    Hands what the OneWebRuntime.Build step resolved to the proxy generator. For every <JsPackage> the generator writes typed C# proxies from
+    the package's declarations and custom elements manifest. Optional metadata on a JsPackage item:
+
+      ProxyNamespace   the C# namespace to emit into (default: <RootNamespace>.<PackageName in PascalCase>)
+      ProxyFacade      the name of the static class that holds the package's exports
+      ProxyEntries     the module specifiers to expose, separated by commas (default: the package name)
+      ProxyGenerate    false to resolve the package (and read its declarations for others) without writing proxies for it
+
+    Set <JsGenerateProxies>false</JsGenerateProxies> to keep the packages and skip the proxies. See docs/proxies.md.
+  -->
+  <Target Name="OwrProxyInputs"
+          DependsOnTargets="$(OwrProxyInputsDependsOn)"
+          BeforeTargets="GenerateMSBuildEditorConfigFile;BeforeCompile;CoreCompile"
+          Condition="'$(JsGenerateProxies)' != 'false' and ('@(JsPackage)' != '' or '$(JsPackageJson)' != '')">
+    <PropertyGroup Condition="'$(OwrNpmOutputDirectory)' == ''">
+      <OwrNpmOutputDirectory>$([System.IO.Path]::GetFullPath('$(IntermediateOutputPath)owr-npm/', '$(MSBuildProjectDirectory)'))</OwrNpmOutputDirectory>
+    </PropertyGroup>
+    <ItemGroup>
+      <_OwrOptionLine Include="@(JsPackage->'%(Identity)%09%(ProxyNamespace)%09%(ProxyFacade)%09%(ProxyEntries)%09%(ProxyGenerate)')" />
+      <_OwrPackageJson Include="$(OwrNpmOutputDirectory)types/**/package.json" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(OwrNpmOutputDirectory)proxy-options.tsv" Lines="@(_OwrOptionLine)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <AdditionalFiles Include="@(JsPackageDeclaration)" OwrKind="Declaration" />
+      <AdditionalFiles Include="@(JsPackageManifest)" OwrKind="Manifest" />
+      <AdditionalFiles Include="@(_OwrPackageJson)" OwrKind="PackageJson" />
+      <AdditionalFiles Include="@(JsPackageIndex)" OwrKind="Index" />
+      <AdditionalFiles Include="$(OwrNpmOutputDirectory)proxy-options.tsv" OwrKind="Options" />
+    </ItemGroup>
+  </Target>
+</Project>

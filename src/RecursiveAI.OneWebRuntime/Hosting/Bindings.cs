@@ -155,3 +155,17 @@ public interface ICustomElementReactions
     /// <summary>Pops the element queue and invokes the reactions in it, in order.</summary>
     void Leave();
 }
+
+/// <summary>
+/// Implemented by the adapters that turn a script function or callback object into a C# delegate or interface. A platform object that
+/// receives such a delegate can recover the script object it came from (HTML <c>customElements.define</c> reads the class's own properties),
+/// and a member that returns the delegate to script hands back the same object, so identity survives the round trip.
+/// </summary>
+public interface IScriptCallable
+{
+    /// <summary>The realm the script object belongs to.</summary>
+    WebRealm Realm { get; }
+
+    /// <summary>The script function or callback object.</summary>
+    JsObject ScriptObject { get; }
+}

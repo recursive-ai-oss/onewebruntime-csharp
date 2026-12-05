@@ -25,4 +25,17 @@ internal static class TrackEventInitJs
             Track = m3.IsUndefined ? null : (m3.IsNullish ? default(RecursiveAI.OneWebRuntime.Union<VideoTrack, AudioTrack, TextTrack>?) : (RecursiveAI.OneWebRuntime.Union<VideoTrack, AudioTrack, TextTrack>?)JsUnions.U19(a.Sub("track"), m3)),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, TrackEventInit value)
+    {
+        var obj = realm.Js.NewObject();
+        realm.Js.DefineData(obj, "bubbles", Out.Bool(value.Bubbles));
+        realm.Js.DefineData(obj, "cancelable", Out.Bool(value.Cancelable));
+        realm.Js.DefineData(obj, "composed", Out.Bool(value.Composed));
+        if (value.Track is { } m0)
+        {
+            realm.Js.DefineData(obj, "track", JsUnions.O19(realm, m0));
+        }
+        return JsValue.FromObject(obj);
+    }
 }

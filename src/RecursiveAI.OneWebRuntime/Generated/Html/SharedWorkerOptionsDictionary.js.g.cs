@@ -23,4 +23,13 @@ internal static class SharedWorkerOptionsJs
             ExtendedLifetime = m2.IsUndefined ? false : Conv.Boolean(m2),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, SharedWorkerOptions value)
+    {
+        var obj = realm.Js.NewObject();
+        realm.Js.DefineData(obj, "name", Out.Str(value.Name));
+        realm.Js.DefineData(obj, "type", Out.Str(WorkerTypeExtensions.ToIdlString(value.Type)));
+        realm.Js.DefineData(obj, "extendedLifetime", Out.Bool(value.ExtendedLifetime));
+        return JsValue.FromObject(obj);
+    }
 }

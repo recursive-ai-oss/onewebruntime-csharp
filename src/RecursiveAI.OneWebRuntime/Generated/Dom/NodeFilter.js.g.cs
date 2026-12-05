@@ -43,9 +43,15 @@ internal static class NodeFilterJs
         return realm.CallbackAdapter(callback.ScriptObject, "NodeFilter", () => new Adapter(realm, callback));
     }
 
-    private sealed class Adapter(WebRealm realm, JsCallback callback) : NodeFilter
+    internal static JsValue ToJs(WebRealm realm, NodeFilter value) => value is IScriptCallable adapter && adapter.Realm == realm
+        ? JsValue.FromObject(adapter.ScriptObject)
+        : throw new System.NotSupportedException("A C# implementation of NodeFilter cannot be handed to script yet.");
+
+    private sealed class Adapter(WebRealm realm, JsCallback callback) : IScriptCallable, NodeFilter
     {
-        internal WebRealm Realm => realm;
+        public WebRealm Realm => realm;
+
+        public JsObject ScriptObject => callback.ScriptObject;
 
         public ushort AcceptNode(Node node)
         {

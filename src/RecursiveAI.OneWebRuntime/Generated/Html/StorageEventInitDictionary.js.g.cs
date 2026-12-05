@@ -33,4 +33,30 @@ internal static class StorageEventInitJs
             Url = m7.IsUndefined ? "" : Conv.UsvString(a.Sub("url"), m7),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, StorageEventInit value)
+    {
+        var obj = realm.Js.NewObject();
+        realm.Js.DefineData(obj, "bubbles", Out.Bool(value.Bubbles));
+        realm.Js.DefineData(obj, "cancelable", Out.Bool(value.Cancelable));
+        realm.Js.DefineData(obj, "composed", Out.Bool(value.Composed));
+        if (value.Key is { } m0)
+        {
+            realm.Js.DefineData(obj, "key", Out.Str(m0));
+        }
+        if (value.NewValue is { } m1)
+        {
+            realm.Js.DefineData(obj, "newValue", Out.Str(m1));
+        }
+        if (value.OldValue is { } m2)
+        {
+            realm.Js.DefineData(obj, "oldValue", Out.Str(m2));
+        }
+        if (value.StorageArea is { } m3)
+        {
+            realm.Js.DefineData(obj, "storageArea", Out.Platform(realm, m3));
+        }
+        realm.Js.DefineData(obj, "url", Out.Str(value.Url));
+        return JsValue.FromObject(obj);
+    }
 }

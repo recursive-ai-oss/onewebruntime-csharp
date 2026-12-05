@@ -37,4 +37,20 @@ internal static class ValidityStateFlagsJs
             ValueMissing = m9.IsUndefined ? false : Conv.Boolean(m9),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, ValidityStateFlags value)
+    {
+        var obj = realm.Js.NewObject();
+        realm.Js.DefineData(obj, "badInput", Out.Bool(value.BadInput));
+        realm.Js.DefineData(obj, "customError", Out.Bool(value.CustomError));
+        realm.Js.DefineData(obj, "patternMismatch", Out.Bool(value.PatternMismatch));
+        realm.Js.DefineData(obj, "rangeOverflow", Out.Bool(value.RangeOverflow));
+        realm.Js.DefineData(obj, "rangeUnderflow", Out.Bool(value.RangeUnderflow));
+        realm.Js.DefineData(obj, "stepMismatch", Out.Bool(value.StepMismatch));
+        realm.Js.DefineData(obj, "tooLong", Out.Bool(value.TooLong));
+        realm.Js.DefineData(obj, "tooShort", Out.Bool(value.TooShort));
+        realm.Js.DefineData(obj, "typeMismatch", Out.Bool(value.TypeMismatch));
+        realm.Js.DefineData(obj, "valueMissing", Out.Bool(value.ValueMissing));
+        return JsValue.FromObject(obj);
+    }
 }

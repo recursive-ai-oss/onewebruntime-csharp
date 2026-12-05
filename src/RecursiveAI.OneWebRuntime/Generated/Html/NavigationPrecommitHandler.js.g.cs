@@ -21,9 +21,21 @@ internal static class NavigationPrecommitHandlerJs
         return realm.CallbackAdapter(callback.ScriptObject, "NavigationPrecommitHandler", () => new Adapter(realm, callback)).Invoke;
     }
 
-    private sealed class Adapter(WebRealm realm, JsCallback callback)
+    internal static JsValue ToJs(WebRealm realm, NavigationPrecommitHandler value)
     {
-        internal WebRealm Realm => realm;
+        if (value.Target is IScriptCallable adapter && adapter.Realm == realm)
+        {
+            return JsValue.FromObject(adapter.ScriptObject);
+        }
+
+        throw new System.NotSupportedException("A C# NavigationPrecommitHandler cannot be handed to script yet.");
+    }
+
+    private sealed class Adapter(WebRealm realm, JsCallback callback) : IScriptCallable
+    {
+        public WebRealm Realm => realm;
+
+        public JsObject ScriptObject => callback.ScriptObject;
 
         public System.Threading.Tasks.Task Invoke(NavigationPrecommitController controller)
         {

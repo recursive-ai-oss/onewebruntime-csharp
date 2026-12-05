@@ -21,9 +21,25 @@ internal static class MutationCallbackJs
         return realm.CallbackAdapter(callback.ScriptObject, "MutationCallback", () => new Adapter(realm, callback)).Invoke;
     }
 
-    private sealed class Adapter(WebRealm realm, JsCallback callback)
+    internal static JsValue ToJs(WebRealm realm, MutationCallback value)
     {
-        internal WebRealm Realm => realm;
+        if (value.Target is IScriptCallable adapter && adapter.Realm == realm)
+        {
+            return JsValue.FromObject(adapter.ScriptObject);
+        }
+
+        return JsValue.FromObject(realm.Js.NewFunction("MutationCallback", 2, (thisValue, args) =>
+        {
+            value(Conv.Sequence(new Arg(realm, "MutationCallback", "", "mutations"), (args.Length > 0 ? args[0] : JsValue.Undefined), static (Arg ea, JsValue ev) => Conv.Interface<MutationRecord>(ea, ev, MutationRecordJs.Brand)), Conv.Interface<MutationObserver>(new Arg(realm, "MutationCallback", "", "observer"), (args.Length > 1 ? args[1] : JsValue.Undefined), MutationObserverJs.Brand));
+            return JsValue.Undefined;
+        }));
+    }
+
+    private sealed class Adapter(WebRealm realm, JsCallback callback) : IScriptCallable
+    {
+        public WebRealm Realm => realm;
+
+        public JsObject ScriptObject => callback.ScriptObject;
 
         public void Invoke(System.Collections.Generic.IReadOnlyList<MutationRecord> mutations, MutationObserver observer)
         {

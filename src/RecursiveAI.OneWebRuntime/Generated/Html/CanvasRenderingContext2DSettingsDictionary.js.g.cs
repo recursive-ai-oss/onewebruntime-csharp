@@ -29,4 +29,19 @@ internal static class CanvasRenderingContext2DSettingsJs
             WillReadFrequently = m5.IsUndefined ? false : Conv.Boolean(m5),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, CanvasRenderingContext2DSettings value)
+    {
+        var obj = realm.Js.NewObject();
+        realm.Js.DefineData(obj, "alpha", Out.Bool(value.Alpha));
+        realm.Js.DefineData(obj, "colorSpace", Out.Str(PredefinedColorSpaceExtensions.ToIdlString(value.ColorSpace)));
+        realm.Js.DefineData(obj, "colorType", Out.Str(CanvasColorTypeExtensions.ToIdlString(value.ColorType)));
+        realm.Js.DefineData(obj, "desynchronized", Out.Bool(value.Desynchronized));
+        if (value.ToneMapping is { } m0)
+        {
+            realm.Js.DefineData(obj, "toneMapping", CanvasToneMappingJs.ToJs(realm, m0));
+        }
+        realm.Js.DefineData(obj, "willReadFrequently", Out.Bool(value.WillReadFrequently));
+        return JsValue.FromObject(obj);
+    }
 }

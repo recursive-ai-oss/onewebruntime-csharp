@@ -21,9 +21,25 @@ internal static class VoidFunctionJs
         return realm.CallbackAdapter(callback.ScriptObject, "VoidFunction", () => new Adapter(realm, callback)).Invoke;
     }
 
-    private sealed class Adapter(WebRealm realm, JsCallback callback)
+    internal static JsValue ToJs(WebRealm realm, VoidFunction value)
     {
-        internal WebRealm Realm => realm;
+        if (value.Target is IScriptCallable adapter && adapter.Realm == realm)
+        {
+            return JsValue.FromObject(adapter.ScriptObject);
+        }
+
+        return JsValue.FromObject(realm.Js.NewFunction("VoidFunction", 0, (thisValue, args) =>
+        {
+            value();
+            return JsValue.Undefined;
+        }));
+    }
+
+    private sealed class Adapter(WebRealm realm, JsCallback callback) : IScriptCallable
+    {
+        public WebRealm Realm => realm;
+
+        public JsObject ScriptObject => callback.ScriptObject;
 
         public void Invoke()
         {

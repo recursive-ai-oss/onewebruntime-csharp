@@ -21,4 +21,12 @@ internal static class GetHTMLOptionsJs
             ShadowRoots = m1.IsUndefined ? [] : Conv.Sequence(a.Sub("shadowRoots"), m1, static (Arg ea, JsValue ev) => Conv.Interface<global::RecursiveAI.OneWebRuntime.Dom.ShadowRoot>(ea, ev, global::RecursiveAI.OneWebRuntime.Dom.ShadowRootJs.Brand)),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, GetHTMLOptions value)
+    {
+        var obj = realm.Js.NewObject();
+        realm.Js.DefineData(obj, "serializableShadowRoots", Out.Bool(value.SerializableShadowRoots));
+        realm.Js.DefineData(obj, "shadowRoots", Out.Array(realm, value.ShadowRoots, static (WebRealm r, global::RecursiveAI.OneWebRuntime.Dom.ShadowRoot x) => Out.Platform(r, x)));
+        return JsValue.FromObject(obj);
+    }
 }

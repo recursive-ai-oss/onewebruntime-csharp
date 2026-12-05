@@ -21,4 +21,18 @@ internal static class QuotaExceededErrorOptionsJs
             Requested = m1.IsUndefined ? default(double?) : (double?)Conv.Double(a.Sub("requested"), m1),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, QuotaExceededErrorOptions value)
+    {
+        var obj = realm.Js.NewObject();
+        if (value.Quota is { } m0)
+        {
+            realm.Js.DefineData(obj, "quota", Out.Number(m0));
+        }
+        if (value.Requested is { } m1)
+        {
+            realm.Js.DefineData(obj, "requested", Out.Number(m1));
+        }
+        return JsValue.FromObject(obj);
+    }
 }

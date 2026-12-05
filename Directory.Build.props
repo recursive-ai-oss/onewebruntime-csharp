@@ -22,8 +22,9 @@
     <ArtifactsPath Condition="'$(ONEWEBRUNTIME_ARTIFACTS)' == ''">$(MSBuildThisFileDirectory)artifacts/</ArtifactsPath>
   </PropertyGroup>
 
-  <!-- A sibling library's preview feed (a folder of packages) while its release is not on nuget.org yet. -->
-  <PropertyGroup Condition="'$(OWR_PREVIEW_FEED)' != ''">
+
+  <!-- Preview builds of the family libraries come from local folders listed in OWR_PREVIEW_FEED (semicolon separated) until they are on nuget.org. -->
+  <PropertyGroup Label="Preview feeds" Condition="'$(OWR_PREVIEW_FEED)' != ''">
     <RestoreAdditionalProjectSources>$(OWR_PREVIEW_FEED)</RestoreAdditionalProjectSources>
   </PropertyGroup>
 </Project>

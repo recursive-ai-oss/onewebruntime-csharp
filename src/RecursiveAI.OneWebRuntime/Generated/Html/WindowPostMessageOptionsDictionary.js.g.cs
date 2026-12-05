@@ -21,4 +21,12 @@ internal static class WindowPostMessageOptionsJs
             TargetOrigin = m1.IsUndefined ? "/" : Conv.UsvString(a.Sub("targetOrigin"), m1),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, WindowPostMessageOptions value)
+    {
+        var obj = realm.Js.NewObject();
+        realm.Js.DefineData(obj, "transfer", Out.Array(realm, value.Transfer, static (WebRealm r, object x) => Out.Any(r, x)));
+        realm.Js.DefineData(obj, "targetOrigin", Out.Str(value.TargetOrigin));
+        return JsValue.FromObject(obj);
+    }
 }

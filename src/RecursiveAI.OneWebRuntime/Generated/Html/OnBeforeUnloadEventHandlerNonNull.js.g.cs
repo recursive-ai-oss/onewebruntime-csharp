@@ -21,9 +21,24 @@ internal static class OnBeforeUnloadEventHandlerNonNullJs
         return realm.CallbackAdapter(callback.ScriptObject, "OnBeforeUnloadEventHandlerNonNull", () => new Adapter(realm, callback)).Invoke;
     }
 
-    private sealed class Adapter(WebRealm realm, JsCallback callback)
+    internal static JsValue ToJs(WebRealm realm, OnBeforeUnloadEventHandlerNonNull value)
     {
-        internal WebRealm Realm => realm;
+        if (value.Target is IScriptCallable adapter && adapter.Realm == realm)
+        {
+            return JsValue.FromObject(adapter.ScriptObject);
+        }
+
+        return JsValue.FromObject(realm.Js.NewFunction("OnBeforeUnloadEventHandlerNonNull", 1, (thisValue, args) =>
+        {
+            return (value(Conv.Interface<global::RecursiveAI.OneWebRuntime.Dom.Event>(new Arg(realm, "OnBeforeUnloadEventHandlerNonNull", "", "event"), (args.Length > 0 ? args[0] : JsValue.Undefined), global::RecursiveAI.OneWebRuntime.Dom.EventJs.Brand)) is { } x1 ? Out.Str(x1) : JsValue.Null);
+        }));
+    }
+
+    private sealed class Adapter(WebRealm realm, JsCallback callback) : IScriptCallable
+    {
+        public WebRealm Realm => realm;
+
+        public JsObject ScriptObject => callback.ScriptObject;
 
         public string? Invoke(global::RecursiveAI.OneWebRuntime.Dom.Event @event)
         {

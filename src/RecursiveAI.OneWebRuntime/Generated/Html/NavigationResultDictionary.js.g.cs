@@ -21,4 +21,18 @@ internal static class NavigationResultJs
             Finished = m1.IsUndefined ? default(System.Threading.Tasks.Task<NavigationHistoryEntry>?) : (System.Threading.Tasks.Task<NavigationHistoryEntry>?)Conv.Unsupported<System.Threading.Tasks.Task<NavigationHistoryEntry>>(a.Sub("finished"), m1, "Promise"),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, NavigationResult value)
+    {
+        var obj = realm.Js.NewObject();
+        if (value.Committed is { } m0)
+        {
+            realm.Js.DefineData(obj, "committed", Out.Promise(realm, m0, static (WebRealm r, NavigationHistoryEntry x) => Out.Platform(r, x)));
+        }
+        if (value.Finished is { } m1)
+        {
+            realm.Js.DefineData(obj, "finished", Out.Promise(realm, m1, static (WebRealm r, NavigationHistoryEntry x) => Out.Platform(r, x)));
+        }
+        return JsValue.FromObject(obj);
+    }
 }

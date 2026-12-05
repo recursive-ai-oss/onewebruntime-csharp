@@ -88,13 +88,13 @@ internal static class NavigationJs
             case 1:
             {
             var a0 = new Arg(realm, "Navigation.Navigate_", "Navigate_(string url, NavigationNavigateOptions? options)", "url");
-            return Out.Unsupported("NavigationResult");
+            return NavigationResultJs.ToJs(realm, target.Navigate_(Conv.UsvString(a0, args[0])));
             }
             case 2:
             {
             var a0 = new Arg(realm, "Navigation.Navigate_", "Navigate_(string url, NavigationNavigateOptions? options)", "url");
             var a1 = new Arg(realm, "Navigation.Navigate_", "Navigate_(string url, NavigationNavigateOptions? options)", "options");
-            return Out.Unsupported("NavigationResult");
+            return NavigationResultJs.ToJs(realm, target.Navigate_(Conv.UsvString(a0, args[0]), (args[1].IsUndefined ? default(NavigationNavigateOptions?) : NavigationNavigateOptionsJs.FromJs(a1, args[1]))));
             }
             default:
                 throw Binder.TooFew("Navigation.Navigate_", "Navigate_(string url, NavigationNavigateOptions? options)", 1, n);
@@ -110,12 +110,12 @@ internal static class NavigationJs
         {
             case 0:
             {
-            return Out.Unsupported("NavigationResult");
+            return NavigationResultJs.ToJs(realm, target.Reload());
             }
             case 1:
             {
             var a0 = new Arg(realm, "Navigation.Reload", "Reload(NavigationReloadOptions? options)", "options");
-            return Out.Unsupported("NavigationResult");
+            return NavigationResultJs.ToJs(realm, target.Reload((args[0].IsUndefined ? default(NavigationReloadOptions?) : NavigationReloadOptionsJs.FromJs(a0, args[0]))));
             }
             default:
                 throw Binder.TooFew("Navigation.Reload", "Reload(NavigationReloadOptions? options)", 0, n);
@@ -133,13 +133,13 @@ internal static class NavigationJs
             case 1:
             {
             var a0 = new Arg(realm, "Navigation.TraverseTo", "TraverseTo(string key, NavigationOptions? options)", "key");
-            return Out.Unsupported("NavigationResult");
+            return NavigationResultJs.ToJs(realm, target.TraverseTo(Conv.DomString(a0, args[0])));
             }
             case 2:
             {
             var a0 = new Arg(realm, "Navigation.TraverseTo", "TraverseTo(string key, NavigationOptions? options)", "key");
             var a1 = new Arg(realm, "Navigation.TraverseTo", "TraverseTo(string key, NavigationOptions? options)", "options");
-            return Out.Unsupported("NavigationResult");
+            return NavigationResultJs.ToJs(realm, target.TraverseTo(Conv.DomString(a0, args[0]), (args[1].IsUndefined ? default(NavigationOptions?) : NavigationOptionsJs.FromJs(a1, args[1]))));
             }
             default:
                 throw Binder.TooFew("Navigation.TraverseTo", "TraverseTo(string key, NavigationOptions? options)", 1, n);
@@ -155,12 +155,12 @@ internal static class NavigationJs
         {
             case 0:
             {
-            return Out.Unsupported("NavigationResult");
+            return NavigationResultJs.ToJs(realm, target.Back());
             }
             case 1:
             {
             var a0 = new Arg(realm, "Navigation.Back", "Back(NavigationOptions? options)", "options");
-            return Out.Unsupported("NavigationResult");
+            return NavigationResultJs.ToJs(realm, target.Back((args[0].IsUndefined ? default(NavigationOptions?) : NavigationOptionsJs.FromJs(a0, args[0]))));
             }
             default:
                 throw Binder.TooFew("Navigation.Back", "Back(NavigationOptions? options)", 0, n);
@@ -176,12 +176,12 @@ internal static class NavigationJs
         {
             case 0:
             {
-            return Out.Unsupported("NavigationResult");
+            return NavigationResultJs.ToJs(realm, target.Forward());
             }
             case 1:
             {
             var a0 = new Arg(realm, "Navigation.Forward", "Forward(NavigationOptions? options)", "options");
-            return Out.Unsupported("NavigationResult");
+            return NavigationResultJs.ToJs(realm, target.Forward((args[0].IsUndefined ? default(NavigationOptions?) : NavigationOptionsJs.FromJs(a0, args[0]))));
             }
             default:
                 throw Binder.TooFew("Navigation.Forward", "Forward(NavigationOptions? options)", 0, n);

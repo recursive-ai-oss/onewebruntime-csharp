@@ -19,4 +19,14 @@ internal static class SanitizerProcessingInstructionJs
             Target = m0.IsUndefined ? throw a.Sub("target").Missing("string") : Conv.DomString(a.Sub("target"), m0),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, SanitizerProcessingInstruction value)
+    {
+        var obj = realm.Js.NewObject();
+        if (value.Target is { } m0)
+        {
+            realm.Js.DefineData(obj, "target", Out.Str(m0));
+        }
+        return JsValue.FromObject(obj);
+    }
 }

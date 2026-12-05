@@ -25,4 +25,26 @@ internal static class StaticRangeInitJs
             StartOffset = m3.IsUndefined ? throw a.Sub("startOffset").Missing("uint") : Conv.ULong(a.Sub("startOffset"), m3),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, StaticRangeInit value)
+    {
+        var obj = realm.Js.NewObject();
+        if (value.EndContainer is { } m0)
+        {
+            realm.Js.DefineData(obj, "endContainer", Out.Platform(realm, m0));
+        }
+        if (value.EndOffset is { } m1)
+        {
+            realm.Js.DefineData(obj, "endOffset", Out.Number(m1));
+        }
+        if (value.StartContainer is { } m2)
+        {
+            realm.Js.DefineData(obj, "startContainer", Out.Platform(realm, m2));
+        }
+        if (value.StartOffset is { } m3)
+        {
+            realm.Js.DefineData(obj, "startOffset", Out.Number(m3));
+        }
+        return JsValue.FromObject(obj);
+    }
 }

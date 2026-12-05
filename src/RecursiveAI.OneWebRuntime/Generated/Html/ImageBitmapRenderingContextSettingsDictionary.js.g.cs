@@ -19,4 +19,11 @@ internal static class ImageBitmapRenderingContextSettingsJs
             Alpha = m0.IsUndefined ? true : Conv.Boolean(m0),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, ImageBitmapRenderingContextSettings value)
+    {
+        var obj = realm.Js.NewObject();
+        realm.Js.DefineData(obj, "alpha", Out.Bool(value.Alpha));
+        return JsValue.FromObject(obj);
+    }
 }

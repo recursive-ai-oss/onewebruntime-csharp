@@ -21,4 +21,15 @@ internal static class ImageEncodeOptionsJs
             Type = m1.IsUndefined ? "image/png" : Conv.DomString(a.Sub("type"), m1),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, ImageEncodeOptions value)
+    {
+        var obj = realm.Js.NewObject();
+        if (value.Quality is { } m0)
+        {
+            realm.Js.DefineData(obj, "quality", Out.Number(m0));
+        }
+        realm.Js.DefineData(obj, "type", Out.Str(value.Type));
+        return JsValue.FromObject(obj);
+    }
 }

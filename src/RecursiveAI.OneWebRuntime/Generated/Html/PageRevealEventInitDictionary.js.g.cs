@@ -23,4 +23,13 @@ internal static class PageRevealEventInitJs
             Composed = m2.IsUndefined ? false : Conv.Boolean(m2),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, PageRevealEventInit value)
+    {
+        var obj = realm.Js.NewObject();
+        realm.Js.DefineData(obj, "bubbles", Out.Bool(value.Bubbles));
+        realm.Js.DefineData(obj, "cancelable", Out.Bool(value.Cancelable));
+        realm.Js.DefineData(obj, "composed", Out.Bool(value.Composed));
+        return JsValue.FromObject(obj);
+    }
 }

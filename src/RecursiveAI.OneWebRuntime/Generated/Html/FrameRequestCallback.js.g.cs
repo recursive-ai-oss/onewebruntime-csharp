@@ -21,9 +21,25 @@ internal static class FrameRequestCallbackJs
         return realm.CallbackAdapter(callback.ScriptObject, "FrameRequestCallback", () => new Adapter(realm, callback)).Invoke;
     }
 
-    private sealed class Adapter(WebRealm realm, JsCallback callback)
+    internal static JsValue ToJs(WebRealm realm, FrameRequestCallback value)
     {
-        internal WebRealm Realm => realm;
+        if (value.Target is IScriptCallable adapter && adapter.Realm == realm)
+        {
+            return JsValue.FromObject(adapter.ScriptObject);
+        }
+
+        return JsValue.FromObject(realm.Js.NewFunction("FrameRequestCallback", 1, (thisValue, args) =>
+        {
+            value(Conv.Double(new Arg(realm, "FrameRequestCallback", "", "time"), (args.Length > 0 ? args[0] : JsValue.Undefined)));
+            return JsValue.Undefined;
+        }));
+    }
+
+    private sealed class Adapter(WebRealm realm, JsCallback callback) : IScriptCallable
+    {
+        public WebRealm Realm => realm;
+
+        public JsObject ScriptObject => callback.ScriptObject;
 
         public void Invoke(double time)
         {

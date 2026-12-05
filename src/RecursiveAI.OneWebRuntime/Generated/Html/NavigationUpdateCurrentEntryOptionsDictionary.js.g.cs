@@ -19,4 +19,14 @@ internal static class NavigationUpdateCurrentEntryOptionsJs
             State = m0.IsUndefined ? throw a.Sub("state").Missing("object?") : Conv.Any(a.Sub("state"), m0),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, NavigationUpdateCurrentEntryOptions value)
+    {
+        var obj = realm.Js.NewObject();
+        if (value.State is { } m0)
+        {
+            realm.Js.DefineData(obj, "state", Out.Any(realm, m0));
+        }
+        return JsValue.FromObject(obj);
+    }
 }

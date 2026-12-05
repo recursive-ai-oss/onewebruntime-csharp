@@ -19,4 +19,14 @@ internal static class ShowPopoverOptionsJs
             Source = m0.IsUndefined ? default(HTMLElement?) : (HTMLElement?)Conv.Interface<HTMLElement>(a.Sub("source"), m0, HTMLElementJs.Brand),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, ShowPopoverOptions value)
+    {
+        var obj = realm.Js.NewObject();
+        if (value.Source is { } m0)
+        {
+            realm.Js.DefineData(obj, "source", Out.Platform(realm, m0));
+        }
+        return JsValue.FromObject(obj);
+    }
 }

@@ -31,4 +31,32 @@ internal static class MutationObserverInitJs
             Subtree = m6.IsUndefined ? false : Conv.Boolean(m6),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, MutationObserverInit value)
+    {
+        var obj = realm.Js.NewObject();
+        if (value.AttributeFilter is { } m0)
+        {
+            realm.Js.DefineData(obj, "attributeFilter", Out.Array(realm, m0, static (WebRealm r, string x) => Out.Str(x)));
+        }
+        if (value.AttributeOldValue is { } m1)
+        {
+            realm.Js.DefineData(obj, "attributeOldValue", Out.Bool(m1));
+        }
+        if (value.Attributes is { } m2)
+        {
+            realm.Js.DefineData(obj, "attributes", Out.Bool(m2));
+        }
+        if (value.CharacterData is { } m3)
+        {
+            realm.Js.DefineData(obj, "characterData", Out.Bool(m3));
+        }
+        if (value.CharacterDataOldValue is { } m4)
+        {
+            realm.Js.DefineData(obj, "characterDataOldValue", Out.Bool(m4));
+        }
+        realm.Js.DefineData(obj, "childList", Out.Bool(value.ChildList));
+        realm.Js.DefineData(obj, "subtree", Out.Bool(value.Subtree));
+        return JsValue.FromObject(obj);
+    }
 }

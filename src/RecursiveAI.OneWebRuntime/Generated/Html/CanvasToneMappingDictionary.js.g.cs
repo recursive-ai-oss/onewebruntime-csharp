@@ -19,4 +19,11 @@ internal static class CanvasToneMappingJs
             Mode = m0.IsUndefined ? CanvasToneMappingMode.Standard : Conv.Enum<CanvasToneMappingMode>(a.Sub("mode"), m0, CanvasToneMappingModeExtensions.TryParse, "CanvasToneMappingMode"),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, CanvasToneMapping value)
+    {
+        var obj = realm.Js.NewObject();
+        realm.Js.DefineData(obj, "mode", Out.Str(CanvasToneMappingModeExtensions.ToIdlString(value.Mode)));
+        return JsValue.FromObject(obj);
+    }
 }

@@ -21,4 +21,15 @@ internal static class ImageDataSettingsJs
             PixelFormat = m1.IsUndefined ? ImageDataPixelFormat.RgbaUnorm8 : Conv.Enum<ImageDataPixelFormat>(a.Sub("pixelFormat"), m1, ImageDataPixelFormatExtensions.TryParse, "ImageDataPixelFormat"),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, ImageDataSettings value)
+    {
+        var obj = realm.Js.NewObject();
+        if (value.ColorSpace is { } m0)
+        {
+            realm.Js.DefineData(obj, "colorSpace", Out.Str(PredefinedColorSpaceExtensions.ToIdlString(m0)));
+        }
+        realm.Js.DefineData(obj, "pixelFormat", Out.Str(ImageDataPixelFormatExtensions.ToIdlString(value.PixelFormat)));
+        return JsValue.FromObject(obj);
+    }
 }

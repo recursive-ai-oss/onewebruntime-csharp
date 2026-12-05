@@ -21,9 +21,24 @@ internal static class OnErrorEventHandlerNonNullJs
         return realm.CallbackAdapter(callback.ScriptObject, "OnErrorEventHandlerNonNull", () => new Adapter(realm, callback)).Invoke;
     }
 
-    private sealed class Adapter(WebRealm realm, JsCallback callback)
+    internal static JsValue ToJs(WebRealm realm, OnErrorEventHandlerNonNull value)
     {
-        internal WebRealm Realm => realm;
+        if (value.Target is IScriptCallable adapter && adapter.Realm == realm)
+        {
+            return JsValue.FromObject(adapter.ScriptObject);
+        }
+
+        return JsValue.FromObject(realm.Js.NewFunction("OnErrorEventHandlerNonNull", 1, (thisValue, args) =>
+        {
+            return Out.Any(realm, value(JsUnions.U20(new Arg(realm, "OnErrorEventHandlerNonNull", "", "event"), (args.Length > 0 ? args[0] : JsValue.Undefined)), Conv.DomString(new Arg(realm, "OnErrorEventHandlerNonNull", "", "source"), (args.Length > 1 ? args[1] : JsValue.Undefined)), Conv.ULong(new Arg(realm, "OnErrorEventHandlerNonNull", "", "lineno"), (args.Length > 2 ? args[2] : JsValue.Undefined)), Conv.ULong(new Arg(realm, "OnErrorEventHandlerNonNull", "", "colno"), (args.Length > 3 ? args[3] : JsValue.Undefined)), Conv.Any(new Arg(realm, "OnErrorEventHandlerNonNull", "", "error"), (args.Length > 4 ? args[4] : JsValue.Undefined))));
+        }));
+    }
+
+    private sealed class Adapter(WebRealm realm, JsCallback callback) : IScriptCallable
+    {
+        public WebRealm Realm => realm;
+
+        public JsObject ScriptObject => callback.ScriptObject;
 
         public object? Invoke(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Event, string> @event, string? source, uint? lineno, uint? colno, object? error)
         {

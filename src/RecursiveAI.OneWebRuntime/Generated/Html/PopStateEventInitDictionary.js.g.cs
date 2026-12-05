@@ -27,4 +27,18 @@ internal static class PopStateEventInitJs
             State = m4.IsUndefined ? null : Conv.Any(a.Sub("state"), m4),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, PopStateEventInit value)
+    {
+        var obj = realm.Js.NewObject();
+        realm.Js.DefineData(obj, "bubbles", Out.Bool(value.Bubbles));
+        realm.Js.DefineData(obj, "cancelable", Out.Bool(value.Cancelable));
+        realm.Js.DefineData(obj, "composed", Out.Bool(value.Composed));
+        realm.Js.DefineData(obj, "hasUAVisualTransition", Out.Bool(value.HasUAVisualTransition));
+        if (value.State is { } m0)
+        {
+            realm.Js.DefineData(obj, "state", Out.Any(realm, m0));
+        }
+        return JsValue.FromObject(obj);
+    }
 }

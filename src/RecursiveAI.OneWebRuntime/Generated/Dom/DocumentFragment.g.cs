@@ -21,35 +21,27 @@ public partial class DocumentFragment : Node
 
     /// <summary>The IDL attribute <c>children</c> (read-only).</summary>
     public virtual partial HTMLCollection Children { get; }
-    public virtual partial HTMLCollection Children => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DocumentFragment.Children");
 
     /// <summary>The IDL attribute <c>firstElementChild</c> (read-only).</summary>
     public virtual partial Element? FirstElementChild { get; }
-    public virtual partial Element? FirstElementChild => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DocumentFragment.FirstElementChild");
 
     /// <summary>The IDL attribute <c>lastElementChild</c> (read-only).</summary>
     public virtual partial Element? LastElementChild { get; }
-    public virtual partial Element? LastElementChild => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DocumentFragment.LastElementChild");
 
     /// <summary>The IDL attribute <c>childElementCount</c> (read-only).</summary>
     public virtual partial uint ChildElementCount { get; }
-    public virtual partial uint ChildElementCount => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DocumentFragment.ChildElementCount");
 
     /// <summary>The IDL operation <c>getElementById</c>.</summary>
     public virtual partial Element? GetElementById(string elementId);
-    public virtual partial Element? GetElementById(string elementId) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DocumentFragment.GetElementById");
 
     /// <summary>The IDL operation <c>prepend</c>.</summary>
     public virtual partial void Prepend(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<Node, string>> nodes);
-    public virtual partial void Prepend(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<Node, string>> nodes) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DocumentFragment.Prepend");
 
     /// <summary>The IDL operation <c>append</c>.</summary>
     public virtual partial void Append(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<Node, string>> nodes);
-    public virtual partial void Append(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<Node, string>> nodes) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DocumentFragment.Append");
 
     /// <summary>The IDL operation <c>replaceChildren</c>.</summary>
     public virtual partial void ReplaceChildren(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<Node, string>> nodes);
-    public virtual partial void ReplaceChildren(params System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<Node, string>> nodes) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DocumentFragment.ReplaceChildren");
 
     /// <summary>The IDL operation <c>moveBefore</c>.</summary>
     public virtual partial void MoveBefore(Node node, Node? child);
@@ -57,11 +49,9 @@ public partial class DocumentFragment : Node
 
     /// <summary>The IDL operation <c>querySelector</c>.</summary>
     public virtual partial Element? QuerySelector(string selectors);
-    public virtual partial Element? QuerySelector(string selectors) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DocumentFragment.QuerySelector");
 
     /// <summary>The IDL operation <c>querySelectorAll</c>.</summary>
     public virtual partial NodeList QuerySelectorAll(string selectors);
-    public virtual partial NodeList QuerySelectorAll(string selectors) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DocumentFragment.QuerySelectorAll");
 
     /// <summary>Overload of <c>prepend</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void Prepend() => Prepend([]);

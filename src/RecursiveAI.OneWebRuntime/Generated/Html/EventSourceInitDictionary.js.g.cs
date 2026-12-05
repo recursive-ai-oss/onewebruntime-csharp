@@ -19,4 +19,11 @@ internal static class EventSourceInitJs
             WithCredentials = m0.IsUndefined ? false : Conv.Boolean(m0),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, EventSourceInit value)
+    {
+        var obj = realm.Js.NewObject();
+        realm.Js.DefineData(obj, "withCredentials", Out.Bool(value.WithCredentials));
+        return JsValue.FromObject(obj);
+    }
 }

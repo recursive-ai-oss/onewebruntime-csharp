@@ -21,4 +21,18 @@ internal static class NavigationReloadOptionsJs
             State = m1.IsUndefined ? default(object?) : Conv.Any(a.Sub("state"), m1),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, NavigationReloadOptions value)
+    {
+        var obj = realm.Js.NewObject();
+        if (value.Info is { } m0)
+        {
+            realm.Js.DefineData(obj, "info", Out.Any(realm, m0));
+        }
+        if (value.State is { } m1)
+        {
+            realm.Js.DefineData(obj, "state", Out.Any(realm, m1));
+        }
+        return JsValue.FromObject(obj);
+    }
 }

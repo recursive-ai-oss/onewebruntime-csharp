@@ -27,4 +27,18 @@ internal static class CommandEventInitJs
             Source = m4.IsUndefined ? null : (m4.IsNullish ? default(global::RecursiveAI.OneWebRuntime.Dom.Element?) : (global::RecursiveAI.OneWebRuntime.Dom.Element?)Conv.Interface<global::RecursiveAI.OneWebRuntime.Dom.Element>(a.Sub("source"), m4, global::RecursiveAI.OneWebRuntime.Dom.ElementJs.Brand)),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, CommandEventInit value)
+    {
+        var obj = realm.Js.NewObject();
+        realm.Js.DefineData(obj, "bubbles", Out.Bool(value.Bubbles));
+        realm.Js.DefineData(obj, "cancelable", Out.Bool(value.Cancelable));
+        realm.Js.DefineData(obj, "composed", Out.Bool(value.Composed));
+        realm.Js.DefineData(obj, "command", Out.Str(value.Command));
+        if (value.Source is { } m0)
+        {
+            realm.Js.DefineData(obj, "source", Out.Platform(realm, m0));
+        }
+        return JsValue.FromObject(obj);
+    }
 }

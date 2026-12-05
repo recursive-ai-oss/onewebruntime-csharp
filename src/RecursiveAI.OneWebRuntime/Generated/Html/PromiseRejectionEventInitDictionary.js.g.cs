@@ -27,4 +27,21 @@ internal static class PromiseRejectionEventInitJs
             Reason = m4.IsUndefined ? default(object?) : Conv.Any(a.Sub("reason"), m4),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, PromiseRejectionEventInit value)
+    {
+        var obj = realm.Js.NewObject();
+        realm.Js.DefineData(obj, "bubbles", Out.Bool(value.Bubbles));
+        realm.Js.DefineData(obj, "cancelable", Out.Bool(value.Cancelable));
+        realm.Js.DefineData(obj, "composed", Out.Bool(value.Composed));
+        if (value.Promise is { } m0)
+        {
+            realm.Js.DefineData(obj, "promise", Out.Any(realm, m0));
+        }
+        if (value.Reason is { } m1)
+        {
+            realm.Js.DefineData(obj, "reason", Out.Any(realm, m1));
+        }
+        return JsValue.FromObject(obj);
+    }
 }

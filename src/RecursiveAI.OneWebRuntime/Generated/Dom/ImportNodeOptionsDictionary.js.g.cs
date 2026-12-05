@@ -21,4 +21,15 @@ internal static class ImportNodeOptionsJs
             SelfOnly = m1.IsUndefined ? false : Conv.Boolean(m1),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, ImportNodeOptions value)
+    {
+        var obj = realm.Js.NewObject();
+        if (value.CustomElementRegistry is { } m0)
+        {
+            realm.Js.DefineData(obj, "customElementRegistry", Out.Platform(realm, m0));
+        }
+        realm.Js.DefineData(obj, "selfOnly", Out.Bool(value.SelfOnly));
+        return JsValue.FromObject(obj);
+    }
 }

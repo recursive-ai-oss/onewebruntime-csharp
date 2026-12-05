@@ -25,4 +25,17 @@ internal static class SubmitEventInitJs
             Submitter = m3.IsUndefined ? null : (m3.IsNullish ? default(HTMLElement?) : (HTMLElement?)Conv.Interface<HTMLElement>(a.Sub("submitter"), m3, HTMLElementJs.Brand)),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, SubmitEventInit value)
+    {
+        var obj = realm.Js.NewObject();
+        realm.Js.DefineData(obj, "bubbles", Out.Bool(value.Bubbles));
+        realm.Js.DefineData(obj, "cancelable", Out.Bool(value.Cancelable));
+        realm.Js.DefineData(obj, "composed", Out.Bool(value.Composed));
+        if (value.Submitter is { } m0)
+        {
+            realm.Js.DefineData(obj, "submitter", Out.Platform(realm, m0));
+        }
+        return JsValue.FromObject(obj);
+    }
 }

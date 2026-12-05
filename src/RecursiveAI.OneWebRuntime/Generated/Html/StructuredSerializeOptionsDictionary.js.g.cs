@@ -19,4 +19,11 @@ internal static class StructuredSerializeOptionsJs
             Transfer = m0.IsUndefined ? [] : Conv.Sequence(a.Sub("transfer"), m0, static (Arg ea, JsValue ev) => Conv.Object(ea, ev)),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, StructuredSerializeOptions value)
+    {
+        var obj = realm.Js.NewObject();
+        realm.Js.DefineData(obj, "transfer", Out.Array(realm, value.Transfer, static (WebRealm r, object x) => Out.Any(r, x)));
+        return JsValue.FromObject(obj);
+    }
 }

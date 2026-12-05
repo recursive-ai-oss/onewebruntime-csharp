@@ -70,7 +70,7 @@ internal static class SanitizerJs
         {
             case 0:
             {
-            return Out.Unsupported("SanitizerConfig");
+            return SanitizerConfigJs.ToJs(realm, target.Get());
             }
             default:
                 throw Binder.TooFew("Sanitizer.Get", "Get()", 0, n);

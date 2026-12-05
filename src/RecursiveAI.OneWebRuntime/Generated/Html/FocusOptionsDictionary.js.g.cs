@@ -21,4 +21,15 @@ internal static class FocusOptionsJs
             PreventScroll = m1.IsUndefined ? false : Conv.Boolean(m1),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, FocusOptions value)
+    {
+        var obj = realm.Js.NewObject();
+        if (value.FocusVisible is { } m0)
+        {
+            realm.Js.DefineData(obj, "focusVisible", Out.Bool(m0));
+        }
+        realm.Js.DefineData(obj, "preventScroll", Out.Bool(value.PreventScroll));
+        return JsValue.FromObject(obj);
+    }
 }

@@ -25,4 +25,14 @@ internal static class PageTransitionEventInitJs
             Persisted = m3.IsUndefined ? false : Conv.Boolean(m3),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, PageTransitionEventInit value)
+    {
+        var obj = realm.Js.NewObject();
+        realm.Js.DefineData(obj, "bubbles", Out.Bool(value.Bubbles));
+        realm.Js.DefineData(obj, "cancelable", Out.Bool(value.Cancelable));
+        realm.Js.DefineData(obj, "composed", Out.Bool(value.Composed));
+        realm.Js.DefineData(obj, "persisted", Out.Bool(value.Persisted));
+        return JsValue.FromObject(obj);
+    }
 }

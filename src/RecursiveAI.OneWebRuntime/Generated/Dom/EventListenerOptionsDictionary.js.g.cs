@@ -19,4 +19,11 @@ internal static class EventListenerOptionsJs
             Capture = m0.IsUndefined ? false : Conv.Boolean(m0),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, EventListenerOptions value)
+    {
+        var obj = realm.Js.NewObject();
+        realm.Js.DefineData(obj, "capture", Out.Bool(value.Capture));
+        return JsValue.FromObject(obj);
+    }
 }

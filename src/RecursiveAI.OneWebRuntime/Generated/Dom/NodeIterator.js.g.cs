@@ -27,7 +27,7 @@ internal static class NodeIteratorJs
         Binder.Attribute(realm, iface, "referenceNode", self => Out.Platform(realm, ((NodeIterator)self.Target).ReferenceNode), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "pointerBeforeReferenceNode", self => Out.Bool(((NodeIterator)self.Target).PointerBeforeReferenceNode), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "whatToShow", self => Out.Number(((NodeIterator)self.Target).WhatToShow), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "filter", self => (((NodeIterator)self.Target).Filter is { } x1 ? Out.Unsupported("NodeFilter") : JsValue.Null), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "filter", self => (((NodeIterator)self.Target).Filter is { } x1 ? NodeFilterJs.ToJs(realm, x1) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "nextNode", 0, (self, args) => Op_nextNode(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "previousNode", 0, (self, args) => Op_previousNode(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "detach", 0, (self, args) => Op_detach(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);

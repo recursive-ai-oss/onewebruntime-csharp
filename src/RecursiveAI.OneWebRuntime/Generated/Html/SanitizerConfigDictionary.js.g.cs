@@ -37,4 +37,50 @@ internal static class SanitizerConfigJs
             ReplaceWithChildrenElements = m9.IsUndefined ? default(System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<string, SanitizerElementNamespace>>?) : (System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<string, SanitizerElementNamespace>>?)Conv.Sequence(a.Sub("replaceWithChildrenElements"), m9, static (Arg ea, JsValue ev) => JsUnions.U15(ea, ev)),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, SanitizerConfig value)
+    {
+        var obj = realm.Js.NewObject();
+        if (value.Attributes is { } m0)
+        {
+            realm.Js.DefineData(obj, "attributes", Out.Array(realm, m0, static (WebRealm r, RecursiveAI.OneWebRuntime.Union<string, SanitizerAttributeNamespace> x) => JsUnions.O17(r, x)));
+        }
+        if (value.Comments is { } m1)
+        {
+            realm.Js.DefineData(obj, "comments", Out.Bool(m1));
+        }
+        if (value.DataAttributes is { } m2)
+        {
+            realm.Js.DefineData(obj, "dataAttributes", Out.Bool(m2));
+        }
+        if (value.Elements is { } m3)
+        {
+            realm.Js.DefineData(obj, "elements", Out.Array(realm, m3, static (WebRealm r, RecursiveAI.OneWebRuntime.Union<string, SanitizerElementNamespaceWithAttributes> x) => JsUnions.O14(r, x)));
+        }
+        if (value.JavascriptURLs is { } m4)
+        {
+            realm.Js.DefineData(obj, "javascriptURLs", Out.Bool(m4));
+        }
+        if (value.ProcessingInstructions is { } m5)
+        {
+            realm.Js.DefineData(obj, "processingInstructions", Out.Array(realm, m5, static (WebRealm r, RecursiveAI.OneWebRuntime.Union<string, SanitizerProcessingInstruction> x) => JsUnions.O16(r, x)));
+        }
+        if (value.RemoveAttributes is { } m6)
+        {
+            realm.Js.DefineData(obj, "removeAttributes", Out.Array(realm, m6, static (WebRealm r, RecursiveAI.OneWebRuntime.Union<string, SanitizerAttributeNamespace> x) => JsUnions.O17(r, x)));
+        }
+        if (value.RemoveElements is { } m7)
+        {
+            realm.Js.DefineData(obj, "removeElements", Out.Array(realm, m7, static (WebRealm r, RecursiveAI.OneWebRuntime.Union<string, SanitizerElementNamespace> x) => JsUnions.O15(r, x)));
+        }
+        if (value.RemoveProcessingInstructions is { } m8)
+        {
+            realm.Js.DefineData(obj, "removeProcessingInstructions", Out.Array(realm, m8, static (WebRealm r, RecursiveAI.OneWebRuntime.Union<string, SanitizerProcessingInstruction> x) => JsUnions.O16(r, x)));
+        }
+        if (value.ReplaceWithChildrenElements is { } m9)
+        {
+            realm.Js.DefineData(obj, "replaceWithChildrenElements", Out.Array(realm, m9, static (WebRealm r, RecursiveAI.OneWebRuntime.Union<string, SanitizerElementNamespace> x) => JsUnions.O15(r, x)));
+        }
+        return JsValue.FromObject(obj);
+    }
 }

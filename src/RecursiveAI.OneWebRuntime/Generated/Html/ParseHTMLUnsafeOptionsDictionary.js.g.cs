@@ -19,4 +19,14 @@ internal static class ParseHTMLUnsafeOptionsJs
             Sanitizer = m0.IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<Sanitizer, SanitizerConfig, SanitizerPresets>?) : (RecursiveAI.OneWebRuntime.Union<Sanitizer, SanitizerConfig, SanitizerPresets>?)JsUnions.U21(a.Sub("sanitizer"), m0),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, ParseHTMLUnsafeOptions value)
+    {
+        var obj = realm.Js.NewObject();
+        if (value.Sanitizer is { } m0)
+        {
+            realm.Js.DefineData(obj, "sanitizer", JsUnions.O21(realm, m0));
+        }
+        return JsValue.FromObject(obj);
+    }
 }

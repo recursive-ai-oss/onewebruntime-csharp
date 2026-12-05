@@ -25,4 +25,17 @@ internal static class PageSwapEventInitJs
             Activation = m3.IsUndefined ? null : (m3.IsNullish ? default(NavigationActivation?) : (NavigationActivation?)Conv.Interface<NavigationActivation>(a.Sub("activation"), m3, NavigationActivationJs.Brand)),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, PageSwapEventInit value)
+    {
+        var obj = realm.Js.NewObject();
+        realm.Js.DefineData(obj, "bubbles", Out.Bool(value.Bubbles));
+        realm.Js.DefineData(obj, "cancelable", Out.Bool(value.Cancelable));
+        realm.Js.DefineData(obj, "composed", Out.Bool(value.Composed));
+        if (value.Activation is { } m0)
+        {
+            realm.Js.DefineData(obj, "activation", Out.Platform(realm, m0));
+        }
+        return JsValue.FromObject(obj);
+    }
 }

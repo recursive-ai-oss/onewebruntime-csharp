@@ -19,4 +19,14 @@ internal static class ElementDefinitionOptionsJs
             Extends = m0.IsUndefined ? default(string?) : (string?)Conv.DomString(a.Sub("extends"), m0),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, ElementDefinitionOptions value)
+    {
+        var obj = realm.Js.NewObject();
+        if (value.Extends is { } m0)
+        {
+            realm.Js.DefineData(obj, "extends", Out.Str(m0));
+        }
+        return JsValue.FromObject(obj);
+    }
 }

@@ -21,9 +21,24 @@ internal static class EventHandlerNonNullJs
         return realm.CallbackAdapter(callback.ScriptObject, "EventHandlerNonNull", () => new Adapter(realm, callback)).Invoke;
     }
 
-    private sealed class Adapter(WebRealm realm, JsCallback callback)
+    internal static JsValue ToJs(WebRealm realm, EventHandlerNonNull value)
     {
-        internal WebRealm Realm => realm;
+        if (value.Target is IScriptCallable adapter && adapter.Realm == realm)
+        {
+            return JsValue.FromObject(adapter.ScriptObject);
+        }
+
+        return JsValue.FromObject(realm.Js.NewFunction("EventHandlerNonNull", 1, (thisValue, args) =>
+        {
+            return Out.Any(realm, value(Conv.Interface<global::RecursiveAI.OneWebRuntime.Dom.Event>(new Arg(realm, "EventHandlerNonNull", "", "event"), (args.Length > 0 ? args[0] : JsValue.Undefined), global::RecursiveAI.OneWebRuntime.Dom.EventJs.Brand)));
+        }));
+    }
+
+    private sealed class Adapter(WebRealm realm, JsCallback callback) : IScriptCallable
+    {
+        public WebRealm Realm => realm;
+
+        public JsObject ScriptObject => callback.ScriptObject;
 
         public object? Invoke(global::RecursiveAI.OneWebRuntime.Dom.Event @event)
         {

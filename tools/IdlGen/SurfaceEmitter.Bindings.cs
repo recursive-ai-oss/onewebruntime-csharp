@@ -289,6 +289,11 @@ internal sealed partial class SurfaceEmitter
             }
             if (members.Count == 1)
             {
+                if (nullable && !_model.ResolveTypedefs(members[0]).Nullable)
+                {
+                    string x = "x" + Naming.Invariant(++_tmp);
+                    return "(" + e + " is { } " + x + " ? " + OutExpr(members[0], x, realm) + " : JsValue.Undefined)";
+                }
                 return OutExpr(members[0], e, realm);
             }
             if (members.Count > 8)
@@ -330,6 +335,10 @@ internal sealed partial class SurfaceEmitter
         if (n == "WindowProxy" || (_model.Interfaces.TryGetValue(n, out var i) && !i.IsCallback))
         {
             return "Out.Platform(" + realm + ", " + e + ")";
+        }
+        if (_model.Dictionaries.ContainsKey(n) || _model.Callbacks.ContainsKey(n) || (_model.Interfaces.TryGetValue(n, out var ci) && ci.IsCallback))
+        {
+            return QualifyJs(n) + ".ToJs(" + realm + ", " + e + ")";
         }
         return "Out.Unsupported(" + CsString(n) + ")";
     }
@@ -887,7 +896,8 @@ internal sealed partial class SurfaceEmitter
         var ret = _model.ResolveTypedefs(op.ReturnType);
         string call = "callback.Invoke(JsValue.Undefined" + (ps.Count > 0 ? ", " + outs : "") + ")";
         sb.Append("    internal static ").Append(T).Append("? FromJs(in Arg a, JsValue v, bool nullable)\n    {\n        var callback = Conv.CallbackInterface(a, v, ").Append(CsString(op.Name!)).Append(", nullable);\n        if (callback is null)\n        {\n            return null;\n        }\n        var realm = a.Realm;\n        return realm.CallbackAdapter(callback.ScriptObject, ").Append(CsString(T)).Append(", () => new Adapter(realm, callback));\n    }\n\n");
-        sb.Append("    private sealed class Adapter(WebRealm realm, JsCallback callback) : ").Append(T).Append("\n    {\n        internal WebRealm Realm => realm;\n\n        public ").Append(_types.Map(op.ReturnType)).Append(' ').Append(opName).Append('(').Append(paramDecl).Append(")\n        {\n");
+        sb.Append("    internal static JsValue ToJs(WebRealm realm, ").Append(T).Append(" value) => value is IScriptCallable adapter && adapter.Realm == realm\n        ? JsValue.FromObject(adapter.ScriptObject)\n        : throw new System.NotSupportedException(\"A C# implementation of ").Append(T).Append(" cannot be handed to script yet.\");\n\n");
+        sb.Append("    private sealed class Adapter(WebRealm realm, JsCallback callback) : IScriptCallable, ").Append(T).Append("\n    {\n        public WebRealm Realm => realm;\n\n        public JsObject ScriptObject => callback.ScriptObject;\n\n        public ").Append(_types.Map(op.ReturnType)).Append(' ').Append(opName).Append('(').Append(paramDecl).Append(")\n        {\n");
         if (ret.Is("undefined"))
         {
             sb.Append("            ").Append(call).Append(";\n");
@@ -917,7 +927,8 @@ internal sealed partial class SurfaceEmitter
         var sb = new StringBuilder();
         sb.Append("internal static class ").Append(name).Append("Js\n{\n");
         sb.Append("    internal static ").Append(name).Append("? FromJs(in Arg a, JsValue v, bool nullable)\n    {\n        var callback = Conv.CallbackFunction(a, v, nullable").Append(cb.HasExtAttr("LegacyTreatNonObjectAsNull") ? ", true" : "").Append(");\n        if (callback is null)\n        {\n            return null;\n        }\n        var realm = a.Realm;\n        return realm.CallbackAdapter(callback.ScriptObject, ").Append(CsString(name)).Append(", () => new Adapter(realm, callback)).Invoke;\n    }\n\n");
-        sb.Append("    private sealed class Adapter(WebRealm realm, JsCallback callback)\n    {\n        internal WebRealm Realm => realm;\n\n        public ").Append(_types.Map(cb.ReturnType)).Append(" Invoke(").Append(paramDecl).Append(")\n        {\n");
+        sb.Append(CallbackToJs(cb));
+        sb.Append("    private sealed class Adapter(WebRealm realm, JsCallback callback) : IScriptCallable\n    {\n        public WebRealm Realm => realm;\n\n        public JsObject ScriptObject => callback.ScriptObject;\n\n        public ").Append(_types.Map(cb.ReturnType)).Append(" Invoke(").Append(paramDecl).Append(")\n        {\n");
         if (ret.Is("undefined"))
         {
             sb.Append("            ").Append(call).Append(";\n");
@@ -931,6 +942,42 @@ internal sealed partial class SurfaceEmitter
             sb.Append("            var result = ").Append(call).Append(";\n            return ").Append(C(cb.ReturnType, "result", "new Arg(realm, " + CsString(name) + ", \"\", \"return value\")")).Append(";\n");
         }
         sb.Append("        }\n    }\n}\n");
+        return sb.ToString();
+    }
+
+    // A callback handed to script: the script function it came from when it is one of ours, else a function that converts the arguments,
+    // calls the delegate and converts the result.
+    private string CallbackToJs(IdlCallback cb)
+    {
+        string name = cb.Name;
+        var ps = cb.Arguments;
+        var ret = _model.ResolveTypedefs(cb.ReturnType);
+        var sb = new StringBuilder();
+        sb.Append("    internal static JsValue ToJs(WebRealm realm, ").Append(name).Append(" value)\n    {\n        if (value.Target is IScriptCallable adapter && adapter.Realm == realm)\n        {\n            return JsValue.FromObject(adapter.ScriptObject);\n        }\n\n");
+        if (ret.Name == "Promise" || ps.Any(p => p.Variadic))
+        {
+            sb.Append("        throw new System.NotSupportedException(\"A C# ").Append(name).Append(" cannot be handed to script yet.\");\n    }\n\n");
+            return sb.ToString();
+        }
+        sb.Append("        return JsValue.FromObject(realm.Js.NewFunction(").Append(CsString(name)).Append(", ").Append(Naming.Invariant(ps.Count(p => !p.Optional))).Append(", (thisValue, args) =>\n        {\n");
+        var callArgs = new List<string>();
+        int i = 0;
+        foreach (var p in ps)
+        {
+            string v = "(args.Length > " + Naming.Invariant(i) + " ? args[" + Naming.Invariant(i) + "] : JsValue.Undefined)";
+            callArgs.Add(C(p.Type, v, "new Arg(realm, " + CsString(name) + ", \"\", " + CsString(p.Name) + ")"));
+            i++;
+        }
+        string call = "value(" + string.Join(", ", callArgs) + ")";
+        if (ret.Is("undefined"))
+        {
+            sb.Append("            ").Append(call).Append(";\n            return JsValue.Undefined;\n");
+        }
+        else
+        {
+            sb.Append("            return ").Append(OutExpr(cb.ReturnType, call, "realm")).Append(";\n");
+        }
+        sb.Append("        }));\n    }\n\n");
         return sb.ToString();
     }
 
@@ -979,7 +1026,32 @@ internal sealed partial class SurfaceEmitter
         {
             sb.Append("            ").Append(init).Append(",\n");
         }
-        sb.Append("        };\n    }\n}\n");
+        sb.Append("        };\n    }\n\n");
+        sb.Append("    internal static JsValue ToJs(WebRealm realm, ").Append(d.Name).Append(" value)\n    {\n        var obj = realm.Js.NewObject();\n");
+        int k = 0;
+        foreach (var dict in chain)
+        {
+            if (!_dictMembers.TryGetValue(dict.Name, out var members) || !_dictNames.TryGetValue(dict.Name, out var names))
+            {
+                continue;
+            }
+            foreach (var m in members.OrderBy(m => m.Name, StringComparer.Ordinal))
+            {
+                ValueSpec(m.Type, m.Default, false, out string typeText, out _);
+                string access = "value." + names[m];
+                var plain = _model.ResolveTypedefs(m.Type) with { Nullable = false };
+                if (typeText.EndsWith('?'))
+                {
+                    string tmp = "m" + Naming.Invariant(k++);
+                    sb.Append("        if (").Append(access).Append(" is { } ").Append(tmp).Append(")\n        {\n            realm.Js.DefineData(obj, ").Append(CsString(m.Name)).Append(", ").Append(OutExpr(plain, tmp, "realm")).Append(");\n        }\n");
+                }
+                else
+                {
+                    sb.Append("        realm.Js.DefineData(obj, ").Append(CsString(m.Name)).Append(", ").Append(OutExpr(plain, access, "realm")).Append(");\n");
+                }
+            }
+        }
+        sb.Append("        return JsValue.FromObject(obj);\n    }\n}\n");
         return sb.ToString();
     }
 

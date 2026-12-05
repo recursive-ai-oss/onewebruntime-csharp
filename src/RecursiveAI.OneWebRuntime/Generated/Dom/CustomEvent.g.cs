@@ -20,11 +20,9 @@ public partial class CustomEvent : Event
 
     /// <summary>The IDL attribute <c>detail</c> (read-only).</summary>
     public virtual partial object? Detail { get; }
-    public virtual partial object? Detail => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CustomEvent.Detail");
 
     /// <summary>The IDL operation <c>initCustomEvent</c>.</summary>
     public virtual partial void InitCustomEvent(string type, bool bubbles, bool cancelable, object? detail);
-    public virtual partial void InitCustomEvent(string type, bool bubbles, bool cancelable, object? detail) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CustomEvent.InitCustomEvent");
 
     /// <summary>Overload of <c>initCustomEvent</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void InitCustomEvent(string type) => InitCustomEvent(type, false, false, null);
@@ -42,10 +40,6 @@ public partial class CustomEvent : Event
     }
 
     private partial void Construct(string type, CustomEventInit? eventInitDict);
-    private partial void Construct(string type, CustomEventInit? eventInitDict)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CustomEvent constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public CustomEvent(string type) : this(type, default(CustomEventInit?))

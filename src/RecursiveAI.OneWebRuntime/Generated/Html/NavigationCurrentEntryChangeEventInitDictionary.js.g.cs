@@ -27,4 +27,21 @@ internal static class NavigationCurrentEntryChangeEventInitJs
             NavigationType = m4.IsUndefined ? null : (m4.IsNullish ? default(NavigationType?) : (NavigationType?)Conv.Enum<NavigationType>(a.Sub("navigationType"), m4, NavigationTypeExtensions.TryParse, "NavigationType")),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, NavigationCurrentEntryChangeEventInit value)
+    {
+        var obj = realm.Js.NewObject();
+        realm.Js.DefineData(obj, "bubbles", Out.Bool(value.Bubbles));
+        realm.Js.DefineData(obj, "cancelable", Out.Bool(value.Cancelable));
+        realm.Js.DefineData(obj, "composed", Out.Bool(value.Composed));
+        if (value.From is { } m0)
+        {
+            realm.Js.DefineData(obj, "from", Out.Platform(realm, m0));
+        }
+        if (value.NavigationType is { } m1)
+        {
+            realm.Js.DefineData(obj, "navigationType", Out.Str(NavigationTypeExtensions.ToIdlString(m1)));
+        }
+        return JsValue.FromObject(obj);
+    }
 }

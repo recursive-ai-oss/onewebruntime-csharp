@@ -103,7 +103,7 @@ internal static class OffscreenCanvasRenderingContext2DJs
         {
             case 0:
             {
-            return Out.Unsupported("CanvasRenderingContext2DSettings");
+            return CanvasRenderingContext2DSettingsJs.ToJs(realm, target.GetContextAttributes());
             }
             default:
                 throw Binder.TooFew("OffscreenCanvasRenderingContext2D.GetContextAttributes", "GetContextAttributes()", 0, n);

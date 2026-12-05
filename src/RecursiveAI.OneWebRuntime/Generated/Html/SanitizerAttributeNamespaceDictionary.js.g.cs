@@ -21,4 +21,18 @@ internal static class SanitizerAttributeNamespaceJs
             Namespace = m1.IsUndefined ? null : (m1.IsNullish ? default(string?) : (string?)Conv.DomString(a.Sub("namespace"), m1)),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, SanitizerAttributeNamespace value)
+    {
+        var obj = realm.Js.NewObject();
+        if (value.Name is { } m0)
+        {
+            realm.Js.DefineData(obj, "name", Out.Str(m0));
+        }
+        if (value.Namespace is { } m1)
+        {
+            realm.Js.DefineData(obj, "namespace", Out.Str(m1));
+        }
+        return JsValue.FromObject(obj);
+    }
 }

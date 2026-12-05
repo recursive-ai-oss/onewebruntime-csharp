@@ -17,6 +17,9 @@ public abstract class PlatformObject
     /// <summary>Creates the object.</summary>
     protected PlatformObject()
     {
+        // A C# custom element class is constructed while the registry is making its element: the object binds itself to that element
+        // before the class's own constructor body runs (HTML 3.2.8.1, the step where the HTMLElement constructor returns the element).
+        Html.ElementConstruction.Intercept(this);
     }
 
     /// <summary>

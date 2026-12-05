@@ -20,11 +20,9 @@ public partial class AbortSignal : EventTarget
 
     /// <summary>The IDL attribute <c>aborted</c> (read-only).</summary>
     public virtual partial bool Aborted { get; }
-    public virtual partial bool Aborted => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("AbortSignal.Aborted");
 
     /// <summary>The IDL attribute <c>reason</c> (read-only).</summary>
     public virtual partial object? Reason { get; }
-    public virtual partial object? Reason => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("AbortSignal.Reason");
 
     /// <summary>Raised for the <c>abort</c> event (the IDL attribute <c>onabort</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<Event>? Abort
@@ -35,19 +33,15 @@ public partial class AbortSignal : EventTarget
 
     /// <summary>The IDL operation <c>abort</c> (static).</summary>
     public static partial AbortSignal Abort_(object? reason);
-    public static partial AbortSignal Abort_(object? reason) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("AbortSignal.Abort_");
 
     /// <summary>The IDL operation <c>timeout</c> (static).</summary>
     public static partial AbortSignal Timeout(ulong milliseconds);
-    public static partial AbortSignal Timeout(ulong milliseconds) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("AbortSignal.Timeout");
 
     /// <summary>The IDL operation <c>any</c> (static).</summary>
     public static partial AbortSignal Any(System.Collections.Generic.IReadOnlyList<AbortSignal> signals);
-    public static partial AbortSignal Any(System.Collections.Generic.IReadOnlyList<AbortSignal> signals) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("AbortSignal.Any");
 
     /// <summary>The IDL operation <c>throwIfAborted</c>.</summary>
     public virtual partial void ThrowIfAborted();
-    public virtual partial void ThrowIfAborted() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("AbortSignal.ThrowIfAborted");
 
     /// <summary>Overload of <c>abort</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public static AbortSignal Abort_() => Abort_(default(object?));

@@ -20,43 +20,33 @@ public partial class ElementInternals : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>shadowRoot</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.ShadowRoot? ShadowRoot { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.ShadowRoot? ShadowRoot => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ElementInternals.ShadowRoot");
 
     /// <summary>The IDL attribute <c>form</c> (read-only).</summary>
     public virtual partial HTMLFormElement? Form { get; }
-    public virtual partial HTMLFormElement? Form => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ElementInternals.Form");
 
     /// <summary>The IDL attribute <c>willValidate</c> (read-only).</summary>
     public virtual partial bool WillValidate { get; }
-    public virtual partial bool WillValidate => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ElementInternals.WillValidate");
 
     /// <summary>The IDL attribute <c>validity</c> (read-only).</summary>
     public virtual partial ValidityState Validity { get; }
-    public virtual partial ValidityState Validity => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ElementInternals.Validity");
 
     /// <summary>The IDL attribute <c>validationMessage</c> (read-only).</summary>
     public virtual partial string ValidationMessage { get; }
-    public virtual partial string ValidationMessage => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ElementInternals.ValidationMessage");
 
     /// <summary>The IDL attribute <c>labels</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.NodeList Labels { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.NodeList Labels => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ElementInternals.Labels");
 
     /// <summary>The IDL attribute <c>states</c> (read-only).</summary>
     public virtual partial CustomStateSet States { get; }
-    public virtual partial CustomStateSet States => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ElementInternals.States");
 
     /// <summary>The IDL operation <c>setValidity</c>.</summary>
     public virtual partial void SetValidity(ValidityStateFlags? flags, string? message, HTMLElement? anchor);
-    public virtual partial void SetValidity(ValidityStateFlags? flags, string? message, HTMLElement? anchor) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ElementInternals.SetValidity");
 
     /// <summary>The IDL operation <c>checkValidity</c>.</summary>
     public virtual partial bool CheckValidity();
-    public virtual partial bool CheckValidity() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ElementInternals.CheckValidity");
 
     /// <summary>The IDL operation <c>reportValidity</c>.</summary>
     public virtual partial bool ReportValidity();
-    public virtual partial bool ReportValidity() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ElementInternals.ReportValidity");
 
     /// <summary>Overload of <c>setValidity</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void SetValidity() => SetValidity(default(ValidityStateFlags?), default(string?), default(HTMLElement?));

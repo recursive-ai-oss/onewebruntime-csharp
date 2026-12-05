@@ -19,4 +19,11 @@ internal static class AssignedNodesOptionsJs
             Flatten = m0.IsUndefined ? false : Conv.Boolean(m0),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, AssignedNodesOptions value)
+    {
+        var obj = realm.Js.NewObject();
+        realm.Js.DefineData(obj, "flatten", Out.Bool(value.Flatten));
+        return JsValue.FromObject(obj);
+    }
 }

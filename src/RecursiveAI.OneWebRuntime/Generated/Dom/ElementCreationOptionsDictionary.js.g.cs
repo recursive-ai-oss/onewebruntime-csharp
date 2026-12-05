@@ -21,4 +21,18 @@ internal static class ElementCreationOptionsJs
             Is = m1.IsUndefined ? default(string?) : (string?)Conv.DomString(a.Sub("is"), m1),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, ElementCreationOptions value)
+    {
+        var obj = realm.Js.NewObject();
+        if (value.CustomElementRegistry is { } m0)
+        {
+            realm.Js.DefineData(obj, "customElementRegistry", Out.Platform(realm, m0));
+        }
+        if (value.Is is { } m1)
+        {
+            realm.Js.DefineData(obj, "is", Out.Str(m1));
+        }
+        return JsValue.FromObject(obj);
+    }
 }

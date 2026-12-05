@@ -43,4 +43,38 @@ internal static class NavigateEventInitJs
             UserInitiated = m12.IsUndefined ? false : Conv.Boolean(m12),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, NavigateEventInit value)
+    {
+        var obj = realm.Js.NewObject();
+        realm.Js.DefineData(obj, "bubbles", Out.Bool(value.Bubbles));
+        realm.Js.DefineData(obj, "cancelable", Out.Bool(value.Cancelable));
+        realm.Js.DefineData(obj, "composed", Out.Bool(value.Composed));
+        realm.Js.DefineData(obj, "canIntercept", Out.Bool(value.CanIntercept));
+        if (value.Destination is { } m0)
+        {
+            realm.Js.DefineData(obj, "destination", Out.Platform(realm, m0));
+        }
+        if (value.DownloadRequest is { } m1)
+        {
+            realm.Js.DefineData(obj, "downloadRequest", Out.Str(m1));
+        }
+        realm.Js.DefineData(obj, "hasUAVisualTransition", Out.Bool(value.HasUAVisualTransition));
+        realm.Js.DefineData(obj, "hashChange", Out.Bool(value.HashChange));
+        if (value.Info is { } m2)
+        {
+            realm.Js.DefineData(obj, "info", Out.Any(realm, m2));
+        }
+        realm.Js.DefineData(obj, "navigationType", Out.Str(NavigationTypeExtensions.ToIdlString(value.NavigationType)));
+        if (value.Signal is { } m3)
+        {
+            realm.Js.DefineData(obj, "signal", Out.Platform(realm, m3));
+        }
+        if (value.SourceElement is { } m4)
+        {
+            realm.Js.DefineData(obj, "sourceElement", Out.Platform(realm, m4));
+        }
+        realm.Js.DefineData(obj, "userInitiated", Out.Bool(value.UserInitiated));
+        return JsValue.FromObject(obj);
+    }
 }

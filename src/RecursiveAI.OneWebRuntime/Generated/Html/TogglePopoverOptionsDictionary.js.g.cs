@@ -21,4 +21,18 @@ internal static class TogglePopoverOptionsJs
             Force = m1.IsUndefined ? default(bool?) : (bool?)Conv.Boolean(m1),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, TogglePopoverOptions value)
+    {
+        var obj = realm.Js.NewObject();
+        if (value.Source is { } m0)
+        {
+            realm.Js.DefineData(obj, "source", Out.Platform(realm, m0));
+        }
+        if (value.Force is { } m1)
+        {
+            realm.Js.DefineData(obj, "force", Out.Bool(m1));
+        }
+        return JsValue.FromObject(obj);
+    }
 }

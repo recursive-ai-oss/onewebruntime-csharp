@@ -25,4 +25,20 @@ internal static class AddEventListenerOptionsJs
             Signal = m3.IsUndefined ? default(AbortSignal?) : (AbortSignal?)Conv.Interface<AbortSignal>(a.Sub("signal"), m3, AbortSignalJs.Brand),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, AddEventListenerOptions value)
+    {
+        var obj = realm.Js.NewObject();
+        realm.Js.DefineData(obj, "capture", Out.Bool(value.Capture));
+        realm.Js.DefineData(obj, "once", Out.Bool(value.Once));
+        if (value.Passive is { } m0)
+        {
+            realm.Js.DefineData(obj, "passive", Out.Bool(m0));
+        }
+        if (value.Signal is { } m1)
+        {
+            realm.Js.DefineData(obj, "signal", Out.Platform(realm, m1));
+        }
+        return JsValue.FromObject(obj);
+    }
 }

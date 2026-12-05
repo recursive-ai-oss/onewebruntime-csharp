@@ -19,4 +19,14 @@ internal static class CloseWatcherOptionsJs
             Signal = m0.IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Dom.AbortSignal?) : (global::RecursiveAI.OneWebRuntime.Dom.AbortSignal?)Conv.Interface<global::RecursiveAI.OneWebRuntime.Dom.AbortSignal>(a.Sub("signal"), m0, global::RecursiveAI.OneWebRuntime.Dom.AbortSignalJs.Brand),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, CloseWatcherOptions value)
+    {
+        var obj = realm.Js.NewObject();
+        if (value.Signal is { } m0)
+        {
+            realm.Js.DefineData(obj, "signal", Out.Platform(realm, m0));
+        }
+        return JsValue.FromObject(obj);
+    }
 }

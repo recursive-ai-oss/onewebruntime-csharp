@@ -66,39 +66,58 @@ public interface IImportMap
     /// <summary>
     /// Resolves a specifier against a referrer URL (HTML "resolve a module specifier" with this import map).
     /// </summary>
-    /// <returns>The resolved URL, or <c>null</c> when the specifier is a bare specifier no map entry covers.</returns>
-    Uri? Resolve(string specifier, Uri referrer);
+    /// <returns>The resolved URL.</returns>
+    /// <exception cref="ModuleResolutionException">A bare specifier no entry covers, or an entry that blocks it.</exception>
+    Uri Resolve(string specifier, Uri referrer);
+}
+
+/// <summary>What a module fetch carries beyond its URL (HTML "script fetch options" that this engine honours).</summary>
+public sealed class ModuleFetchOptions
+{
+    /// <summary>The <c>integrity</c> metadata (Subresource Integrity): hash tokens the fetched bytes must match. Empty for none.</summary>
+    public string Integrity { get; init; } = "";
+
+    /// <summary>The <c>crossorigin</c> state: <c>anonymous</c> or <c>use-credentials</c>, or empty for no-cors. Passed to the resolver as the request mode and credentials; CORS enforcement itself is not done here.</summary>
+    public string CrossOrigin { get; init; } = "";
 }
 
 /// <summary>
-/// Fetches modules for a document or worker (HTML §8.1.5 "Module scripts", "fetch a module script graph") and owns its module map.
+/// Fetches modules for a document or worker (HTML §8.1.5 "Module scripts", "fetch a single module script") and owns its module map and
+/// import map.
 /// </summary>
 /// <remarks>
-/// <para>The loader resolves every network request through the host's resolver. A module graph is fetched completely, with every
-/// dependency, before it is handed to the engine, because the engine's module host interface resolves imports synchronously; dynamic
-/// <c>import()</c> awaits a graph fetch and then evaluates.</para>
-/// <para>Threading: event-loop thread only; the returned tasks complete on the loop's context.</para>
+/// <para>Every network request goes through the host's resolver. The script engine walks a module graph itself: it asks the loader for
+/// each module a <c>import</c> names (<see cref="WebModuleLoader"/> answers it) and evaluates when the whole graph has arrived, so the
+/// loader fetches single modules and the map memoises them by URL and type.</para>
+/// <para>Threading: event-loop thread only; the returned tasks complete on any thread, and callers go back to the loop through a task.</para>
 /// </remarks>
 public interface IModuleLoader
 {
-    /// <summary>The import map in effect, or null before one is registered. Registering is allowed until the first module load (HTML "register an import map").</summary>
+    /// <summary>The import map in effect: the first registered map merged with the later ones, or null before one is registered.</summary>
     IImportMap? ImportMap { get; }
 
-    /// <summary>Registers an import map from its JSON text and base URL. Returns the warnings the parse produced (reported to the console by the caller).</summary>
+    /// <summary>
+    /// Registers an import map from its JSON text (HTML "register an import map"): the first becomes the map, later ones merge into it
+    /// without overriding what was already resolved or defined. Returns the warnings the parse and merge produced.
+    /// </summary>
+    /// <param name="json">The map text.</param>
+    /// <param name="baseUrl">The base URL for relative addresses.</param>
     IReadOnlyList<string> RegisterImportMap(string json, Uri baseUrl);
 
-    /// <summary>
-    /// Fetches the module script and all of its static dependencies, recursively, filling the module map.
-    /// A failure of the root or any dependency is reported on the returned script's <see cref="ModuleScript.Error"/>.
-    /// </summary>
-    /// <param name="root">The module to fetch.</param>
-    /// <param name="destination">What the graph is for.</param>
-    /// <param name="referrer">The URL of the importing script, or the document's URL.</param>
-    /// <param name="cancellationToken">Cancels pending fetches.</param>
-    ValueTask<ModuleScript> FetchModuleGraphAsync(ModuleRequest root, ModuleDestination destination, Uri referrer, CancellationToken cancellationToken);
+    /// <summary>Resolves a module specifier against a referrer (HTML "resolve a module specifier"), recording it in the resolved module set.</summary>
+    /// <param name="specifier">The specifier as written.</param>
+    /// <param name="referrer">The importing script's URL.</param>
+    /// <exception cref="ModuleResolutionException">The specifier cannot be resolved.</exception>
+    Uri ResolveModuleSpecifier(string specifier, Uri referrer);
 
     /// <summary>
-    /// Returns an already fetched module from the module map, or null. The engine's synchronous import resolution reads this.
+    /// Fetches one module (HTML "fetch a single module script"), memoised in the module map by URL and type. A failure (network error,
+    /// bad status, wrong MIME type, integrity mismatch) is on the returned script's <see cref="ModuleScript.Error"/>, never thrown.
     /// </summary>
-    ModuleScript? TryGetFetched(ModuleRequest request);
+    /// <param name="request">The module.</param>
+    /// <param name="destination">What the module is for.</param>
+    /// <param name="referrer">The importing script's URL, sent as the referrer.</param>
+    /// <param name="options">Fetch options; the first fetch of a module decides them.</param>
+    /// <param name="cancellationToken">Cancels the caller's wait; the shared fetch continues.</param>
+    ValueTask<ModuleScript> FetchModuleAsync(ModuleRequest request, ModuleDestination destination, Uri referrer, ModuleFetchOptions? options = null, CancellationToken cancellationToken = default);
 }

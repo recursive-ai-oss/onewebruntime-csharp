@@ -25,4 +25,26 @@ internal static class SanitizerElementNamespaceWithAttributesJs
             RemoveAttributes = m3.IsUndefined ? default(System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<string, SanitizerAttributeNamespace>>?) : (System.Collections.Generic.IReadOnlyList<RecursiveAI.OneWebRuntime.Union<string, SanitizerAttributeNamespace>>?)Conv.Sequence(a.Sub("removeAttributes"), m3, static (Arg ea, JsValue ev) => JsUnions.U17(ea, ev)),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, SanitizerElementNamespaceWithAttributes value)
+    {
+        var obj = realm.Js.NewObject();
+        if (value.Name is { } m0)
+        {
+            realm.Js.DefineData(obj, "name", Out.Str(m0));
+        }
+        if (value.Namespace is { } m1)
+        {
+            realm.Js.DefineData(obj, "namespace", Out.Str(m1));
+        }
+        if (value.Attributes is { } m2)
+        {
+            realm.Js.DefineData(obj, "attributes", Out.Array(realm, m2, static (WebRealm r, RecursiveAI.OneWebRuntime.Union<string, SanitizerAttributeNamespace> x) => JsUnions.O17(r, x)));
+        }
+        if (value.RemoveAttributes is { } m3)
+        {
+            realm.Js.DefineData(obj, "removeAttributes", Out.Array(realm, m3, static (WebRealm r, RecursiveAI.OneWebRuntime.Union<string, SanitizerAttributeNamespace> x) => JsUnions.O17(r, x)));
+        }
+        return JsValue.FromObject(obj);
+    }
 }

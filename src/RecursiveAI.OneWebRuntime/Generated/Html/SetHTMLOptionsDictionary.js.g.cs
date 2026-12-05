@@ -19,4 +19,11 @@ internal static class SetHTMLOptionsJs
             Sanitizer = m0.IsUndefined ? new RecursiveAI.OneWebRuntime.Union<Sanitizer, SanitizerConfig, SanitizerPresets>(SanitizerPresets.Default) : JsUnions.U21(a.Sub("sanitizer"), m0),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, SetHTMLOptions value)
+    {
+        var obj = realm.Js.NewObject();
+        realm.Js.DefineData(obj, "sanitizer", JsUnions.O21(realm, value.Sanitizer));
+        return JsValue.FromObject(obj);
+    }
 }

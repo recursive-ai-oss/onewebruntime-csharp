@@ -1,48 +1,141 @@
 # Typed C# proxies for JavaScript packages
 
-`RecursiveAI.OneWebRuntime.Generators` is a Roslyn source generator. It reads a package's TypeScript declarations (`.d.ts`) and its custom elements manifest (`custom-elements.json`, the Custom Elements Manifest format) and emits typed C# over the same object model the web API uses, so a JavaScript component is used from C# like a C# one. This page is the shape of the output and the input it accepts.
+`RecursiveAI.OneWebRuntime.Generators` is a Roslyn source generator. It reads the TypeScript declarations (`.d.ts`) and the custom elements manifest (`custom-elements.json`, the Custom Elements Manifest format) of the npm packages a project asks for, and writes typed C# over the same object model the web API uses, so a JavaScript component or library is used from C# like a C# one. This page is the input it accepts, the shape of the output, the type mapping and the diagnostics.
+
+## Using it
+
+```xml
+<ItemGroup>
+  <PackageReference Include="RecursiveAI.OneWebRuntime" />
+  <PackageReference Include="RecursiveAI.OneWebRuntime.Build" />
+  <PackageReference Include="RecursiveAI.OneWebRuntime.Generators" />
+  <JsPackage Include="@shoelace-style/shoelace" Version="2.20.1" />
+  <JsPackage Include="date-fns" Version="4.4.0" ProxyNamespace="App.Dates" />
+</ItemGroup>
+```
+
+Every `JsPackage` that the build step resolves as a root gets one generated file, `OneWebRuntime.Proxies.<package>.g.cs`. The packages it depends on are read for their types but get no file of their own. Optional metadata on a `JsPackage` item:
+
+| Metadata | Meaning | Default |
+|---|---|---|
+| `ProxyNamespace` | The C# namespace to emit into. | `<RootNamespace>.<PackageName in PascalCase>` (`@shoelace-style/shoelace` → `Shoelace`, `date-fns` → `DateFns`, `chart.js` → `ChartJs`) |
+| `ProxyFacade` | The name of the static class that holds the package's functions and values. | The PascalCase package name |
+| `ProxyEntries` | The module specifiers to expose, separated by commas (`pkg,pkg/extras`). | The package name |
+| `ProxyGenerate` | `false` resolves and embeds the package, and lets others read its types, but writes no proxies for it. | `true` |
+
+`<JsGenerateProxies>false</JsGenerateProxies>` turns the step off for a project.
 
 ## Input
 
-The generator reads `AdditionalFiles` with these metadata (the `.Build` step sets them for each `JsPackage`):
+The generator package's `build/` files turn the npm build step's items (`docs/npm-build.md`) into `AdditionalFiles`, tagged with `OwrKind`:
 
-| Metadata | Meaning |
+| `OwrKind` | Source item | File |
+|---|---|---|
+| `Index` | `JsPackageIndex` | `packages.json`: every resolved package with its name, version, root flag, directory and `customElements` path |
+| `Declaration` | `JsPackageDeclaration` | every `.d.ts`, `.d.mts` and `.d.cts` under `owr-npm/types/<name>@<version>/` |
+| `Manifest` | `JsPackageManifest` | every `custom-elements.json` there |
+| `PackageJson` | `owr-npm/types/**/package.json` | the `package.json` of each package (module resolution reads `exports`, `types`, `main`) |
+| `Options` | written from the `Proxy*` metadata | `owr-npm/proxy-options.tsv`, one tab-separated line per package: name, namespace, facade, entries, generate |
+
+The generator mounts each package at a virtual `node_modules/<name>/` and resolves imports the way the TypeScript handbook describes for Node-style packages: relative paths with `.js`/`.ts` extension substitution, `package.json` `exports` with the `types` condition first, then `types`/`typings`, `main`, an index file, and the `@types/<name>` fallback. Of two versions of one package the root, then the highest version, is the one other packages' imports find. A file without `OwrKind` is ignored. `typesVersions` is not read.
+
+Inputs are parsed in bounded, safe C#. A hostile or malformed file is a diagnostic, never a crash or a corrupt output:
+
+| Bound | Value |
 |---|---|
-| `OwbKind` | `Types` for a `.d.ts`, `Elements` for a `custom-elements.json`. |
-| `OwbPackage` | The npm package name. |
-| `OwbVersion` | The resolved version. |
-| `OwbNamespace` | The C# namespace to emit into; default `<RootNamespace>.JsPackages.<PackageName in PascalCase>`. |
-
-Accepted `.d.ts` subset: `export` of classes, interfaces, functions, `const`s, enums, type aliases and namespaces; generics with constraints; unions, intersections of object types, literal types, tuples, arrays, `Promise<T>`, `Record<K, V>`, `Partial`, `Readonly`, optional and readonly members, overloads, `this` types and `extends`/`implements`. Unsupported constructs (mapped and conditional types beyond the common utilities, `infer`, template literal types in positions that need a value) map to `object?` with the original text in an XML comment and a warning, never an error.
+| Declaration nesting depth | 256 |
+| JSON nesting depth and size (`custom-elements.json`, `package.json`, `packages.json`) | 128 levels, 64 MiB |
+| Files read for one package graph | 20,000 |
+| Types emitted per package | 4,000 (the rest become `JsValue` and are counted) |
 
 ## Output
 
+Output is deterministic: types sort by name, members keep declaration order.
+
 ### Custom elements become typed `Element` subclasses
 
-For each element in the manifest's `declarations` with `customElement: true` and a `tagName`:
+For each element of the manifest with a tag name (and, for a package without a manifest, each entry of `HTMLElementTagNameMap` that its declarations add):
 
-- A class named from the manifest's class name, deriving from the generated base for its superclass (`LitElement`, `HTMLElement`, or another element in the manifest).
-- **Properties** (`members` of kind `field` with `privacy` public, plus attributes with a corresponding field) become C# properties with the mapped type. A property reflected to an attribute is read and written through the property; a read-only or `static` member keeps that shape.
-- **Methods** become methods; a method returning a promise returns `Task<T>`.
-- **Events** become C# events named by the event (`sl-change` → `SlChange`), with the manifest's event type when it names one, else `CustomEvent`.
-- **Slots** become `SetSlot`/`GetSlot` accessors keyed by the slot name; a named slot offers typed content methods, the default slot offers `Children`.
-- **CSS parts and custom properties** become string constants on a nested `Parts` and `Styles` class.
-- A static `TagName` constant and a `Define()` method that loads the element's module and registers the tag with the realm's custom element registry (`customElements.define`) if the package does not do so on import.
-- Instances are created by `document.CreateElement` or by markup; the proxy type is chosen by tag name, so `document.QuerySelector<ShoelaceButton>("sl-button")` returns the typed object, and it is the same C# instance the wrapper cache returns for that element.
+- A partial class named from the declaration's class name, deriving from the generated base for its superclass (`LitElement`, another element of the package) or from `RecursiveAI.OneWebRuntime.Html.HTMLElement`. It carries `[JsElement("tag-name", Module = "…")]` and a `Tag` constant.
+- **Properties** (public fields and accessors of the declaration, merged with the manifest's `fields`) become C# properties with the mapped type, read and written on the live element. A read-only member has no setter. A member whose name is already a member of the platform element chain (`Title`, `Dir`, `Focus`, …) is declared with `new`; the list comes from the compilation's `HTMLElement` when it exists and from a table built from the Web IDL otherwise.
+- **Methods** become methods; a method returning a promise returns `Task` or `Task<T>`. Lifecycle methods (`render`, `updated`, `connectedCallback`, …) and `private`, `protected`, `#` and `_`-prefixed members are left out.
+- **Events** become C# events named from the event (`sl-change` → `SlChange`) with `EventHandler<CustomEvent<TDetail>>` when the manifest or declaration types the detail, and the platform `Event` or its named subclass otherwise.
+- **Slots, CSS parts and CSS custom properties** become string constants on nested `Slots`, `Parts` and `CssProperties` classes (the default slot is `Default`).
+- An element the manifest lists without a declaration class is built from the manifest alone (`OWR008`).
+- Instances are created by `document.CreateElement` or by markup; the proxy type is chosen by tag name, so the typed object and the element are the same C# instance. Proxies derive from the platform element and do not hold a `JsHandle`.
 
-### Plain modules become typed facades
+### Classes and interfaces become typed proxies and records
 
-For a module without custom elements, a static class named after the module holds one member per export:
+- A class or interface with behaviour (methods, constructors, statics) becomes a partial class deriving from `JsProxy`, holding a `JsHandle`, with `IJsProxyFactory<T>.Wrap`. Its constructor calls `new` on the script class; static members call the class's static side. `extends`/`implements` become the C# base class when it is a proxy and are flattened otherwise.
+- An interface or inline object type that only has data members becomes a `JsRecord` subclass: properties kept in a dictionary and passed as a plain object, so an optional property the caller never set is absent, not `undefined`.
+- Generics keep their type parameters (a parameter named like a member gets an `Arg` suffix, `OWR005`); `this` types become the declaring type.
+- Index signatures become a C# indexer; call signatures become an `Invoke` method.
 
-- functions become static methods; overloads stay overloads; generics keep their type parameters when they can be expressed, else the parameter becomes `object?`;
-- classes become C# classes whose constructors and methods call into the script class;
-- `const` values become static properties read on first use;
-- type aliases of unions become `Union<…>`; literal unions of strings become enums with a spec-string map, as for Web IDL enums.
+### Modules become static facades
 
-Every call goes through the realm: arguments are converted by the same marshalling the web API bindings use, errors name the C# member and the argument path, and a script exception arrives as an exception that keeps the script stack.
+A static partial class per package (named by `ProxyFacade`) holds one member per export: functions become static methods (overloads stay overloads), `const` values become static properties read on use, namespaces become nested static classes, `export default` keeps its name. A function and a namespace of one name merge, with the namespace renamed `<Name>Members` on a clash.
+
+### Runtime surface
+
+The generated code calls only these types, in `RecursiveAI.OneWebRuntime.Proxies` (package `RecursiveAI.OneWebRuntime`) plus `RecursiveAI.OneWebRuntime.Union<…>`, `RecursiveAI.OneEcma.JsValue`, and the generated platform types it names:
+
+| Type | Role |
+|---|---|
+| `JsHandle` | A realm and a script value; equal when both are. |
+| `JsProxy`, `IJsProxyFactory<T>` | Base of class proxies and the AOT-safe `Wrap` factory. |
+| `JsRecord`, `IJsRecord` | Base of option-bag classes; `IJsRecord.Properties` is what the host spreads into a call. |
+| `JsRest` | Marks a C# `params` array as a script rest parameter. |
+| `CustomEvent<TDetail>` | The typed event argument of an element event. |
+| `JsElementAttribute` | Tag name and defining module of an element proxy. |
+| `JsBridge` | The static entry the generated members call: property get/set, static and export access, indexers, method and function calls with `Task` variants, `Construct`, `AddListener`/`RemoveListener`. |
+| `JsProxyHost` | What a realm implements behind `JsBridge` (set once as `JsBridge.Host`): marshalling, script exceptions with their stack, promise ↔ `Task`, `Convert<T>` of a script result. |
+
+Every call goes through the realm, so arguments convert by the rules of the web API bindings and errors name the C# member and the argument path. The realm-side implementation of `JsProxyHost` belongs with the script host; the generator and these types do not depend on it.
+
+## Type mapping
+
+| TypeScript | C# |
+|---|---|
+| `string`, `number`, `boolean`, `bigint` | `string`, `double`, `bool`, `BigInteger` |
+| `T[]`, `ReadonlyArray<T>`, tuples up to 7, `Iterable<T>` | `IReadOnlyList<T>`, a value tuple, `IEnumerable<T>` |
+| `Set<T>`, `Map<K,V>`, `Record<K,V>`, `{ [k: string]: V }` | `IReadOnlySet<T>`, `IReadOnlyDictionary<K,V>` (keys `string` or `double`) |
+| `Promise<T>`, `PromiseLike<T>`, `Awaited<T>` | `Task<T>` (`Task` for `void`), the awaited type |
+| `Date`, `Error`, typed arrays, `ArrayBuffer`, `BufferSource` | `DateTimeOffset`, `Exception`, `Memory<T>` |
+| function types and callbacks (up to 16 parameters) | `Func<…>` / `Action<…>` |
+| `T \| undefined`, `T \| null`, optional members | `T?` (nullable) |
+| union of string literals | an enum with a spec-string map (`<Name>Js.ToJs` / `FromJs`) at the top of a member; `string` nested deeper |
+| union of other types | `Union<T1, …, T8>`; more than eight distinct members is `JsValue` |
+| `true \| false`, number literals | `bool`, `double` |
+| `A & B & { c: T }` of interfaces, classes, aliases of object types and inline object types | one `JsRecord` with every part's members; a part that is a primitive, a type parameter, unresolved, mapped or conditional makes it `JsValue` |
+| `Partial`, `Required`, `Readonly`, `Pick`, `Omit`, `ThisType`, `Exclude` | the first argument (`Pick` and `Omit` keep the whole shape, a superset) |
+| `NonNullable<T>`, `Extract<T,U>`, `ReturnType<F>` (of a function type or `typeof fn`), `TemplateStringsArray` | `T` without `?`, `U` when it maps (else `T`), the function's return type, `IReadOnlyList<string>` |
+| `T extends U ? X : Y` | `X` when `Y` is `never` (and the reverse); one type when both branches map equal; `Union<X, Y>` when both map; else `JsValue` |
+| `{ [K in keyof T]: … }` | `T`; `{ [K in "a" \| "b"]: V }` and `{ [K in string]: V }` become dictionaries |
+| `T[number]`, `T["name"]` | the element or member type when `T` is an array or a resolvable declaration |
+| `any`, `unknown`, `object`, `symbol`, `never`, `infer`, unresolved names, `typeof` of a class | `JsValue` (`RecursiveAI.OneEcma.JsValue`, the dynamic escape hatch), counted and named in `OWR003` |
+| platform types (`HTMLElement`, `Event`, `AbortSignal`, …) | the generated web API type of that name |
+
+`Stats` of a run (types, members, typed, with `JsValue`, skipped, elements) are reported by `OWR010`.
 
 ## Diagnostics
 
-Ids are `OWR` plus four digits. Each says what was skipped or changed and why: unsupported declaration construct (warning, member falls back to `object?`); name collision resolved by suffix (warning); a manifest class without a tag name; a manifest that fails to parse (error, with line and column); a declaration file larger than the bound (error).
+Each diagnostic says what was skipped or changed and why. The generator never fails the build on an input it does not understand.
 
-Inputs are parsed in bounded, safe C#: file size, nesting depth and member counts have limits, and a hostile or malformed file is a diagnostic, never a crash or a corrupt output.
+| Id | Severity | Meaning |
+|---|---|---|
+| `OWR001` | warning | Declaration syntax the parser does not understand; names the file and line. The rest of the file still generates. |
+| `OWR002` | info | An import that does not resolve to a declaration file. |
+| `OWR003` | info | A type that mapped to `JsValue`, with the reason and the number of uses. |
+| `OWR004` | info | A declaration or member left out, with the reason (computed or symbol-keyed names, unresolvable exports, type limit). |
+| `OWR005` | warning | A name collision resolved by a suffix (`…Members`, `…Arg`). |
+| `OWR006` | warning | `custom-elements.json` could not be read; the elements come from the declarations alone. |
+| `OWR007` | warning | An entry point (`ProxyEntries`) has no declaration file. |
+| `OWR008` | info | An element built from the manifest alone, with no declaration class. |
+| `OWR009` | warning | The input is invalid: no package index, an index that is not valid JSON, or a package entry without a name or directory. |
+| `OWR010` | info | The summary per package: types, members (typed, with `JsValue`), skipped, elements. |
+
+## Limits worth knowing
+
+- `typesVersions` is not read.
+- The mapper does no type evaluation: a type that depends on the type arguments at the call (`z.infer<typeof schema>`, `T["_zod"]["output"]`) is `JsValue`.
+- Members that differ only in the nullability of a reference-type parameter are one C# signature; the generator treats them as such when it decides whether a member hides an inherited one.

@@ -19,4 +19,14 @@ internal static class DragEventInitJs
             DataTransfer = m0.IsUndefined ? null : (m0.IsNullish ? default(DataTransfer?) : (DataTransfer?)Conv.Interface<DataTransfer>(a.Sub("dataTransfer"), m0, DataTransferJs.Brand)),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, DragEventInit value)
+    {
+        var obj = realm.Js.NewObject();
+        if (value.DataTransfer is { } m0)
+        {
+            realm.Js.DefineData(obj, "dataTransfer", Out.Platform(realm, m0));
+        }
+        return JsValue.FromObject(obj);
+    }
 }

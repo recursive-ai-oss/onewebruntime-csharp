@@ -22,7 +22,7 @@ internal static class JsUnions
 
     internal static JsValue O1(WebRealm realm, RecursiveAI.OneWebRuntime.Union<AddEventListenerOptions, bool> u)
     {
-        if (u.Is1) { return Out.Unsupported("AddEventListenerOptions"); }
+        if (u.Is1) { return AddEventListenerOptionsJs.ToJs(realm, u.As1()); }
         if (u.Is2) { return Out.Bool(u.As2()); }
         return JsValue.Undefined;
     }
@@ -39,7 +39,7 @@ internal static class JsUnions
 
     internal static JsValue O2(WebRealm realm, RecursiveAI.OneWebRuntime.Union<EventListenerOptions, bool> u)
     {
-        if (u.Is1) { return Out.Unsupported("EventListenerOptions"); }
+        if (u.Is1) { return EventListenerOptionsJs.ToJs(realm, u.As1()); }
         if (u.Is2) { return Out.Bool(u.As2()); }
         return JsValue.Undefined;
     }
@@ -74,7 +74,7 @@ internal static class JsUnions
     internal static JsValue O4(WebRealm realm, RecursiveAI.OneWebRuntime.Union<string, ElementCreationOptions> u)
     {
         if (u.Is1) { return Out.Str(u.As1()); }
-        if (u.Is2) { return Out.Unsupported("ElementCreationOptions"); }
+        if (u.Is2) { return ElementCreationOptionsJs.ToJs(realm, u.As2()); }
         return JsValue.Undefined;
     }
 
@@ -91,7 +91,7 @@ internal static class JsUnions
     internal static JsValue O5(WebRealm realm, RecursiveAI.OneWebRuntime.Union<bool, ImportNodeOptions> u)
     {
         if (u.Is1) { return Out.Bool(u.As1()); }
-        if (u.Is2) { return Out.Unsupported("ImportNodeOptions"); }
+        if (u.Is2) { return ImportNodeOptionsJs.ToJs(realm, u.As2()); }
         return JsValue.Undefined;
     }
 

@@ -29,4 +29,22 @@ internal static class ImageBitmapOptionsJs
             ResizeWidth = m5.IsUndefined ? default(uint?) : (uint?)Conv.ULong(a.Sub("resizeWidth"), m5),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, ImageBitmapOptions value)
+    {
+        var obj = realm.Js.NewObject();
+        realm.Js.DefineData(obj, "colorSpaceConversion", Out.Str(ColorSpaceConversionExtensions.ToIdlString(value.ColorSpaceConversion)));
+        realm.Js.DefineData(obj, "imageOrientation", Out.Str(ImageOrientationExtensions.ToIdlString(value.ImageOrientation)));
+        realm.Js.DefineData(obj, "premultiplyAlpha", Out.Str(PremultiplyAlphaExtensions.ToIdlString(value.PremultiplyAlpha)));
+        if (value.ResizeHeight is { } m0)
+        {
+            realm.Js.DefineData(obj, "resizeHeight", Out.Number(m0));
+        }
+        realm.Js.DefineData(obj, "resizeQuality", Out.Str(ResizeQualityExtensions.ToIdlString(value.ResizeQuality)));
+        if (value.ResizeWidth is { } m1)
+        {
+            realm.Js.DefineData(obj, "resizeWidth", Out.Number(m1));
+        }
+        return JsValue.FromObject(obj);
+    }
 }

@@ -27,4 +27,15 @@ internal static class HashChangeEventInitJs
             OldURL = m4.IsUndefined ? "" : Conv.UsvString(a.Sub("oldURL"), m4),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, HashChangeEventInit value)
+    {
+        var obj = realm.Js.NewObject();
+        realm.Js.DefineData(obj, "bubbles", Out.Bool(value.Bubbles));
+        realm.Js.DefineData(obj, "cancelable", Out.Bool(value.Cancelable));
+        realm.Js.DefineData(obj, "composed", Out.Bool(value.Composed));
+        realm.Js.DefineData(obj, "newURL", Out.Str(value.NewURL));
+        realm.Js.DefineData(obj, "oldURL", Out.Str(value.OldURL));
+        return JsValue.FromObject(obj);
+    }
 }

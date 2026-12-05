@@ -21,4 +21,12 @@ internal static class WorkerOptionsJs
             Type = m1.IsUndefined ? WorkerType.Classic : Conv.Enum<WorkerType>(a.Sub("type"), m1, WorkerTypeExtensions.TryParse, "WorkerType"),
         };
     }
+
+    internal static JsValue ToJs(WebRealm realm, WorkerOptions value)
+    {
+        var obj = realm.Js.NewObject();
+        realm.Js.DefineData(obj, "name", Out.Str(value.Name));
+        realm.Js.DefineData(obj, "type", Out.Str(WorkerTypeExtensions.ToIdlString(value.Type)));
+        return JsValue.FromObject(obj);
+    }
 }

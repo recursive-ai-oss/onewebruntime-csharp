@@ -42,7 +42,7 @@ internal static class JsUnions
     internal static JsValue O2(WebRealm realm, RecursiveAI.OneWebRuntime.Union<string, global::RecursiveAI.OneWebRuntime.Dom.Function> u)
     {
         if (u.Is1) { return Out.Str(u.As1()); }
-        if (u.Is2) { return Out.Unsupported("Function"); }
+        if (u.Is2) { return global::RecursiveAI.OneWebRuntime.Dom.FunctionJs.ToJs(realm, u.As2()); }
         return JsValue.Undefined;
     }
 
@@ -94,7 +94,7 @@ internal static class JsUnions
 
     internal static JsValue O5(WebRealm realm, RecursiveAI.OneWebRuntime.Union<TogglePopoverOptions, bool> u)
     {
-        if (u.Is1) { return Out.Unsupported("TogglePopoverOptions"); }
+        if (u.Is1) { return TogglePopoverOptionsJs.ToJs(realm, u.As1()); }
         if (u.Is2) { return Out.Bool(u.As2()); }
         return JsValue.Undefined;
     }
@@ -230,7 +230,7 @@ internal static class JsUnions
 
     internal static JsValue O13(WebRealm realm, RecursiveAI.OneWebRuntime.Union<SanitizerConfig, SanitizerPresets> u)
     {
-        if (u.Is1) { return Out.Unsupported("SanitizerConfig"); }
+        if (u.Is1) { return SanitizerConfigJs.ToJs(realm, u.As1()); }
         if (u.Is2) { return Out.Str(SanitizerPresetsExtensions.ToIdlString(u.As2())); }
         return JsValue.Undefined;
     }
@@ -248,7 +248,7 @@ internal static class JsUnions
     internal static JsValue O14(WebRealm realm, RecursiveAI.OneWebRuntime.Union<string, SanitizerElementNamespaceWithAttributes> u)
     {
         if (u.Is1) { return Out.Str(u.As1()); }
-        if (u.Is2) { return Out.Unsupported("SanitizerElementNamespaceWithAttributes"); }
+        if (u.Is2) { return SanitizerElementNamespaceWithAttributesJs.ToJs(realm, u.As2()); }
         return JsValue.Undefined;
     }
 
@@ -265,7 +265,7 @@ internal static class JsUnions
     internal static JsValue O15(WebRealm realm, RecursiveAI.OneWebRuntime.Union<string, SanitizerElementNamespace> u)
     {
         if (u.Is1) { return Out.Str(u.As1()); }
-        if (u.Is2) { return Out.Unsupported("SanitizerElementNamespace"); }
+        if (u.Is2) { return SanitizerElementNamespaceJs.ToJs(realm, u.As2()); }
         return JsValue.Undefined;
     }
 
@@ -282,7 +282,7 @@ internal static class JsUnions
     internal static JsValue O16(WebRealm realm, RecursiveAI.OneWebRuntime.Union<string, SanitizerProcessingInstruction> u)
     {
         if (u.Is1) { return Out.Str(u.As1()); }
-        if (u.Is2) { return Out.Unsupported("SanitizerProcessingInstruction"); }
+        if (u.Is2) { return SanitizerProcessingInstructionJs.ToJs(realm, u.As2()); }
         return JsValue.Undefined;
     }
 
@@ -299,7 +299,7 @@ internal static class JsUnions
     internal static JsValue O17(WebRealm realm, RecursiveAI.OneWebRuntime.Union<string, SanitizerAttributeNamespace> u)
     {
         if (u.Is1) { return Out.Str(u.As1()); }
-        if (u.Is2) { return Out.Unsupported("SanitizerAttributeNamespace"); }
+        if (u.Is2) { return SanitizerAttributeNamespaceJs.ToJs(realm, u.As2()); }
         return JsValue.Undefined;
     }
 
@@ -316,7 +316,7 @@ internal static class JsUnions
     internal static JsValue O18(WebRealm realm, RecursiveAI.OneWebRuntime.Union<string, SharedWorkerOptions> u)
     {
         if (u.Is1) { return Out.Str(u.As1()); }
-        if (u.Is2) { return Out.Unsupported("SharedWorkerOptions"); }
+        if (u.Is2) { return SharedWorkerOptionsJs.ToJs(realm, u.As2()); }
         return JsValue.Undefined;
     }
 
@@ -370,7 +370,7 @@ internal static class JsUnions
     internal static JsValue O21(WebRealm realm, RecursiveAI.OneWebRuntime.Union<Sanitizer, SanitizerConfig, SanitizerPresets> u)
     {
         if (u.Is1) { return Out.Platform(realm, u.As1()); }
-        if (u.Is2) { return Out.Unsupported("SanitizerConfig"); }
+        if (u.Is2) { return SanitizerConfigJs.ToJs(realm, u.As2()); }
         if (u.Is3) { return Out.Str(SanitizerPresetsExtensions.ToIdlString(u.As3())); }
         return JsValue.Undefined;
     }

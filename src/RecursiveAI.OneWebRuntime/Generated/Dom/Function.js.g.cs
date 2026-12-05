@@ -21,9 +21,21 @@ internal static class FunctionJs
         return realm.CallbackAdapter(callback.ScriptObject, "Function", () => new Adapter(realm, callback)).Invoke;
     }
 
-    private sealed class Adapter(WebRealm realm, JsCallback callback)
+    internal static JsValue ToJs(WebRealm realm, Function value)
     {
-        internal WebRealm Realm => realm;
+        if (value.Target is IScriptCallable adapter && adapter.Realm == realm)
+        {
+            return JsValue.FromObject(adapter.ScriptObject);
+        }
+
+        throw new System.NotSupportedException("A C# Function cannot be handed to script yet.");
+    }
+
+    private sealed class Adapter(WebRealm realm, JsCallback callback) : IScriptCallable
+    {
+        public WebRealm Realm => realm;
+
+        public JsObject ScriptObject => callback.ScriptObject;
 
         public object? Invoke(params System.Collections.Generic.IReadOnlyList<object?> arguments)
         {

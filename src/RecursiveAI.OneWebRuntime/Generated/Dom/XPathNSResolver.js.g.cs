@@ -21,9 +21,15 @@ internal static class XPathNSResolverJs
         return realm.CallbackAdapter(callback.ScriptObject, "XPathNSResolver", () => new Adapter(realm, callback));
     }
 
-    private sealed class Adapter(WebRealm realm, JsCallback callback) : XPathNSResolver
+    internal static JsValue ToJs(WebRealm realm, XPathNSResolver value) => value is IScriptCallable adapter && adapter.Realm == realm
+        ? JsValue.FromObject(adapter.ScriptObject)
+        : throw new System.NotSupportedException("A C# implementation of XPathNSResolver cannot be handed to script yet.");
+
+    private sealed class Adapter(WebRealm realm, JsCallback callback) : IScriptCallable, XPathNSResolver
     {
-        internal WebRealm Realm => realm;
+        public WebRealm Realm => realm;
+
+        public JsObject ScriptObject => callback.ScriptObject;
 
         public string? LookupNamespaceURI(string? prefix)
         {
