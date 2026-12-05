@@ -23,8 +23,4 @@ public partial class WorkerGlobalScope
 
     /// <summary>Decodes forgiving-base64; see <see cref="Window.Atob"/>.</summary>
     public virtual partial string Atob(string data) => Base64.Atob(data);
-
-    /// <summary>The structured clone of the value; see <see cref="Window.StructuredClone(object?, StructuredSerializeOptions?)"/>.</summary>
-    public virtual partial object? StructuredClone(object? value, StructuredSerializeOptions? options) =>
-        Html.StructuredClone.Clone(value, options?.Transfer);
 }

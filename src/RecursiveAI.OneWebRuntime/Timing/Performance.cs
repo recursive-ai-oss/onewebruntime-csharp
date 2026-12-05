@@ -336,7 +336,7 @@ public partial class PerformanceMark
     private partial void Construct(string markName, PerformanceMarkOptions? markOptions)
     {
         ScriptingContext context = ScriptingContext.Current ?? throw new InvalidOperationException("No script environment is active on this thread; create the mark inside a task of the environment's loop or call ScriptingContext.MakeCurrent().");
-        PerformanceMark made = context.WindowObject.Performance.CreateMark(markName, markOptions);
+        PerformanceMark made = context.GlobalPerformance.CreateMark(markName, markOptions);
         Init(made.Name, made.StartTime, 0);
         _detail = made._detail;
     }

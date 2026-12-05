@@ -75,6 +75,12 @@ public sealed class HtmlEventLoop : IEventLoop
     public Action<ErrorReport>? ExceptionObserver { get; set; }
 
     /// <summary>
+    /// Called, after the console write, with an exception report that no <c>error</c> listener cancelled. A worker's loop uses it to pass the
+    /// error on to the <c>Worker</c> object that owns it (HTML §10.2.5 "report an error" for workers, step 4).
+    /// </summary>
+    internal Action<ErrorReport>? UnhandledErrorHook { get; set; }
+
+    /// <summary>
     /// The context that C# <c>await</c> continuations should resume on: posting to it queues a task of source
     /// <see cref="TaskSource.Miscellaneous"/>, so the continuation runs with a microtask checkpoint and a commit after it. It is current
     /// while a task runs, so an <c>await</c> inside a task captures it.
@@ -298,6 +304,62 @@ public sealed class HtmlEventLoop : IEventLoop
     /// </summary>
     public int ExternalOperations => System.Threading.Volatile.Read(ref _external);
 
+    private readonly List<Func<bool>> _probes = [];
+
+    /// <summary>
+    /// The number of workers that are starting, running a task or holding queued tasks, and so may post a message to this loop at any moment.
+    /// Kept apart from <see cref="ExternalOperations"/> because a worker computes in real time on its own thread, so a host that waits for it
+    /// wants a longer bound than for a finished read. Safe from any thread.
+    /// </summary>
+    public int WorkerOperations => BusyProbes();
+
+    /// <summary>
+    /// Registers a check that says whether work is on its way to this loop that nothing counts with <see cref="BeginExternal"/>: a worker that
+    /// is running or has tasks queued may post a message here at any moment. While any check returns true, <see cref="WorkerOperations"/> is above zero.
+    /// </summary>
+    /// <param name="busy">The check; called from any thread, so it must be safe for that and quick.</param>
+    internal void AddExternalProbe(Func<bool> busy)
+    {
+        lock (_probes)
+        {
+            _probes.Add(busy);
+        }
+    }
+
+    /// <summary>Removes a check added with <see cref="AddExternalProbe"/>.</summary>
+    internal void RemoveExternalProbe(Func<bool> busy)
+    {
+        lock (_probes)
+        {
+            _probes.Remove(busy);
+        }
+    }
+
+    private int BusyProbes()
+    {
+        Func<bool>[] probes;
+        lock (_probes)
+        {
+            if (_probes.Count == 0)
+            {
+                return 0;
+            }
+
+            probes = [.. _probes];
+        }
+
+        int busy = 0;
+        foreach (Func<bool> probe in probes)
+        {
+            if (probe())
+            {
+                busy++;
+            }
+        }
+
+        return busy;
+    }
+
     internal void BeginExternal() => System.Threading.Interlocked.Increment(ref _external);
 
     internal void EndExternal() => System.Threading.Interlocked.Decrement(ref _external);
@@ -350,6 +412,7 @@ public sealed class HtmlEventLoop : IEventLoop
         {
             string text = "Uncaught " + report.Message;
             Console.Write(new ConsoleMessage(ConsoleLevel.Error, text, [report.Message], report.Source, report.Line, report.Column, report.Stack ?? report.Exception?.StackTrace));
+            UnhandledErrorHook?.Invoke(report);
         }
         ExceptionObserver?.Invoke(report);
     }

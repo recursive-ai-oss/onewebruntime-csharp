@@ -156,7 +156,7 @@ internal sealed class MessagingHub
             ev = new MessageEvent("messageerror", new MessageEventInit());
         }
 
-        owner.DispatchEventReportingErrors(ev, Loop);
+        (owner.DeliveryTarget ?? owner).DispatchEventReportingErrors(ev, Loop);
     }
 
     /// <summary>The clone host: transfers ports, and defers everything else to the realm's script-value host.</summary>

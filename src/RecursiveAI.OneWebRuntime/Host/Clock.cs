@@ -55,6 +55,8 @@ public sealed class SystemClock : IClock
 /// </summary>
 public sealed class ManualClock : IClock, IScheduler
 {
+    // Workers wait on this clock from their own threads while the page advances it, so every list and the reading are guarded; callbacks run outside the lock.
+    private readonly object _gate = new();
     private readonly List<Entry> _timers = [];
     private readonly List<FrameEntry> _frames = [];
     private long _sequence;
@@ -63,31 +65,58 @@ public sealed class ManualClock : IClock, IScheduler
     /// <summary>Creates a clock at <paramref name="start"/> UTC with the monotonic reading at zero.</summary>
     public ManualClock(DateTimeOffset start) => Start = start;
 
+    /// <inheritdoc />
+    public DateTimeOffset UtcNow => Start.AddMilliseconds(MonotonicMilliseconds);
+
     /// <summary>The wall-clock time the clock started at.</summary>
     public DateTimeOffset Start { get; }
 
     /// <inheritdoc />
-    public DateTimeOffset UtcNow => Start.AddMilliseconds(_now);
-
-    /// <inheritdoc />
-    public double MonotonicMilliseconds => _now;
+    public double MonotonicMilliseconds
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _now;
+            }
+        }
+    }
 
     /// <inheritdoc />
     public IScheduledCallback Schedule(TimeSpan delay, Action callback)
     {
         ArgumentNullException.ThrowIfNull(callback);
-        var entry = new Entry(_now + Math.Max(0, delay.TotalMilliseconds), _sequence++, callback);
-        _timers.Add(entry);
-        return new Handle(() => _timers.Remove(entry));
+        lock (_gate)
+        {
+            var entry = new Entry(_now + Math.Max(0, delay.TotalMilliseconds), _sequence++, callback);
+            _timers.Add(entry);
+            return new Handle(() =>
+            {
+                lock (_gate)
+                {
+                    _timers.Remove(entry);
+                }
+            });
+        }
     }
 
     /// <inheritdoc />
     public IScheduledCallback RequestFrame(Action<double> callback)
     {
         ArgumentNullException.ThrowIfNull(callback);
-        var entry = new FrameEntry(callback);
-        _frames.Add(entry);
-        return new Handle(() => _frames.Remove(entry));
+        lock (_gate)
+        {
+            var entry = new FrameEntry(callback);
+            _frames.Add(entry);
+            return new Handle(() =>
+            {
+                lock (_gate)
+                {
+                    _frames.Remove(entry);
+                }
+            });
+        }
     }
 
     /// <summary>The due time, in monotonic milliseconds, of the earliest timer that has not run, or null when none waits. Lets a host that drives the clock jump to the next event.</summary>
@@ -95,54 +124,89 @@ public sealed class ManualClock : IClock, IScheduler
     {
         get
         {
-            double? due = null;
-            foreach (var e in _timers)
+            lock (_gate)
             {
-                if (due is null || e.Due < due)
+                double? due = null;
+                foreach (var e in _timers)
                 {
-                    due = e.Due;
+                    if (due is null || e.Due < due)
+                    {
+                        due = e.Due;
+                    }
                 }
+
+                return due;
             }
-            return due;
         }
     }
 
     /// <summary>True when a frame callback waits for <see cref="RunFrame"/>.</summary>
-    public bool HasPendingFrames => _frames.Count > 0;
+    public bool HasPendingFrames
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _frames.Count > 0;
+            }
+        }
+    }
 
     /// <summary>Moves time forward and runs every timer that comes due, each at its own due time. Timers a callback schedules inside the window run too.</summary>
     public void Advance(TimeSpan by)
     {
-        double target = _now + by.TotalMilliseconds;
+        double target;
+        lock (_gate)
+        {
+            target = _now + by.TotalMilliseconds;
+        }
+
         while (true)
         {
             Entry? next = null;
-            foreach (var e in _timers)
+            lock (_gate)
             {
-                if (e.Due <= target && (next is null || e.Due < next.Due || (e.Due == next.Due && e.Sequence < next.Sequence)))
+                foreach (var e in _timers)
                 {
-                    next = e;
+                    if (e.Due <= target && (next is null || e.Due < next.Due || (e.Due == next.Due && e.Sequence < next.Sequence)))
+                    {
+                        next = e;
+                    }
                 }
+
+                if (next is null)
+                {
+                    break;
+                }
+
+                _timers.Remove(next);
+                _now = Math.Max(_now, next.Due);
             }
-            if (next is null)
-            {
-                break;
-            }
-            _timers.Remove(next);
-            _now = Math.Max(_now, next.Due);
+
             next.Callback();
         }
-        _now = target;
+
+        lock (_gate)
+        {
+            _now = target;
+        }
     }
 
     /// <summary>Runs the frame callbacks registered so far with the current monotonic time. Callbacks registered while it runs wait for the next frame.</summary>
     public void RunFrame()
     {
-        var batch = _frames.ToArray();
-        _frames.Clear();
+        FrameEntry[] batch;
+        double now;
+        lock (_gate)
+        {
+            batch = [.. _frames];
+            _frames.Clear();
+            now = _now;
+        }
+
         foreach (var f in batch)
         {
-            f.Callback(_now);
+            f.Callback(now);
         }
     }
 

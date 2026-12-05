@@ -228,6 +228,7 @@ public sealed class WptResolver : IResourceResolver
 
     private readonly DirectoryResolver _files;
     private readonly Dictionary<string, WptTest> _wrapped = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, WptTest> _workerScripts = new(StringComparer.Ordinal);
 
     /// <summary>Creates a resolver over <paramref name="checkout"/> that can wrap the script tests among <paramref name="tests"/>.</summary>
     /// <param name="checkout">The WPT checkout.</param>
@@ -243,7 +244,12 @@ public sealed class WptResolver : IResourceResolver
         foreach (WptTest t in tests.Where(t => t.Kind == WptKind.ScriptInWindow))
         {
             int q = t.Url.IndexOf('?', StringComparison.Ordinal);
-            _wrapped[q >= 0 ? t.Url[..q] : t.Url] = t;
+            string page = q >= 0 ? t.Url[..q] : t.Url;
+            _wrapped[page] = t;
+            if (t.Global is WptGlobal.DedicatedWorker or WptGlobal.SharedWorker or WptGlobal.DedicatedWorkerModule or WptGlobal.SharedWorkerModule)
+            {
+                _workerScripts[WorkerScriptUrl(page)] = t;
+            }
         }
     }
 
@@ -253,13 +259,50 @@ public sealed class WptResolver : IResourceResolver
         ArgumentNullException.ThrowIfNull(pathAndQuery);
         int q = pathAndQuery.IndexOf('?', StringComparison.Ordinal);
         string path = q >= 0 ? pathAndQuery[..q] : pathAndQuery;
+        if (_workerScripts.TryGetValue(path, out WptTest? w)) { return ValueTask.FromResult<ResourceResponse?>(new ResourceResponse(200, "text/javascript; charset=utf-8", System.Text.Encoding.UTF8.GetBytes(WorkerScript(w)))); }
         if (_wrapped.TryGetValue(path, out WptTest? t)) { return ValueTask.FromResult<ResourceResponse?>(new ResourceResponse(200, "text/html; charset=utf-8", System.Text.Encoding.UTF8.GetBytes(Wrapper(t)))); }
         return _files.ResolveAsync(pathAndQuery, cancellationToken);
+    }
+
+    // x.any.worker.html -> x.any.worker.js, x.any.sharedworker-module.html -> x.any.sharedworker-module.js.
+    private static string WorkerScriptUrl(string pageUrl) => pageUrl[..^".html".Length] + ".js";
+
+    // The worker script WPT builds for a .any.js test: the global marker, the harness, the META scripts, the test file, then done().
+    private static string WorkerScript(WptTest t)
+    {
+        bool module = t.Global is WptGlobal.DedicatedWorkerModule or WptGlobal.SharedWorkerModule;
+        StringBuilder b = new();
+        b.Append("self.GLOBAL = { isWindow: function () { return false; }, isWorker: function () { return true; }, isShadowRealm: function () { return false; } };\n");
+        void Load(string path) => b.Append(module ? "import " : "importScripts(").Append('"').Append(path.Replace("\"", "\\\"", StringComparison.Ordinal)).Append('"').Append(module ? ";\n" : ");\n");
+        Load("/resources/testharness.js");
+        foreach (string s in t.MetaScripts) { Load(s); }
+        Load("/" + t.File);
+        b.Append("done();\n");
+        return b.ToString();
+    }
+
+    // A page that starts the worker and relays its results through testharness.js's fetch_tests_from_worker (what wptserve generates).
+    private static string WorkerPage(WptTest t)
+    {
+        string url = t.Url;
+        int q = url.IndexOf('?', StringComparison.Ordinal);
+        string scriptUrl = t.Global == WptGlobal.WorkerFile ? "/" + t.File + (q >= 0 ? url[q..] : "") : WorkerScriptUrl(q >= 0 ? url[..q] : url) + (q >= 0 ? url[q..] : "");
+        string start = t.Global switch
+        {
+            WptGlobal.SharedWorker => "new SharedWorker(\"" + scriptUrl + "\")",
+            WptGlobal.SharedWorkerModule => "new SharedWorker(\"" + scriptUrl + "\", { type: \"module\" })",
+            WptGlobal.DedicatedWorkerModule => "new Worker(\"" + scriptUrl + "\", { type: \"module\" })",
+            _ => "new Worker(\"" + scriptUrl + "\")",
+        };
+        return "<!doctype html>\n<meta charset=utf-8>\n<title>" + System.Net.WebUtility.HtmlEncode(t.File) + "</title>\n"
+            + "<script src=\"/resources/testharness.js\"></script>\n<script src=\"/resources/testharnessreport.js\"></script>\n<div id=log></div>\n"
+            + "<script>fetch_tests_from_worker(" + start + ");</script>\n";
     }
 
     // The page WPT builds for a .any.js test in a window: harness, report hook, the META scripts, then the test file.
     private static string Wrapper(WptTest t)
     {
+        if (t.Global != WptGlobal.Window) { return WorkerPage(t); }
         StringBuilder b = new();
         b.Append("<!doctype html>\n<meta charset=utf-8>\n<title>").Append(System.Net.WebUtility.HtmlEncode(t.File)).Append("</title>\n");
         b.Append("<script>self.GLOBAL = { isWindow: function () { return true; }, isWorker: function () { return false; }, isShadowRealm: function () { return false; } };</script>\n");
