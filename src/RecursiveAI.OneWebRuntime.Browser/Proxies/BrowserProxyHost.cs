@@ -1,0 +1,341 @@
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices.JavaScript;
+using System.Threading.Tasks;
+using RecursiveAI.OneEcma;
+using RecursiveAI.OneWebRuntime.Hosting;
+
+namespace RecursiveAI.OneWebRuntime.Proxies;
+
+/// <summary>
+/// What the generated proxies call into when they run over the page: every member is a property read, write or call on the page's own object
+/// (typed proxies are thin: the page does the work and the argument and result conversions are the page's).
+/// </summary>
+/// <remarks>
+/// Module-level members (a module's exports, statics, constructing a class) work on modules the program imported first with
+/// <see cref="BrowserWeb.ImportModuleAsync"/>; the page cannot import synchronously. A delegate passed to the page runs when the page calls it
+/// and its result is not returned to the page (the page sees <c>undefined</c>). Event-handler delegates need no result.
+/// </remarks>
+internal sealed class BrowserProxyHost : JsProxyHost
+{
+    internal static readonly BrowserProxyHost Instance = new();
+
+    private readonly Dictionary<string, JSObject> _modules = new(StringComparer.Ordinal);
+    private readonly List<(object Target, string Name, Delegate Handler, JSObject Function)> _listeners = [];
+
+    internal void AddModule(string specifier, JSObject module) => _modules[specifier] = module;
+
+    // ---- targets and values ----
+
+    private static JSObject ObjectOf(object target) => target switch
+    {
+        PlatformObject p => p.Handle,
+        JsProxy proxy => proxy.Handle.Object ?? throw new InvalidOperationException("The proxy has no page object."),
+        JsRecord { Source.IsEmpty: false } record => record.Source.Object!,
+        JsHandle { IsEmpty: false } h => h.Object!,
+        JsValue { Raw: JSObject o } => o,
+        JSObject o => o,
+        _ => throw new ArgumentException("A proxy call needs a platform object, a proxy or a handle as its target; got " + target.GetType().FullName + ".", nameof(target)),
+    };
+
+    private JSObject Module(string specifier) =>
+        _modules.TryGetValue(specifier, out var module)
+            ? module
+            : throw new InvalidOperationException("The module '" + specifier + "' is not loaded: await BrowserWeb.ImportModuleAsync(\"" + specifier + "\") before using its members.");
+
+    // The object a dotted path ends in and the last name, so a call keeps the right receiver.
+    private (JSObject Parent, string Last) Walk(string specifier, string path)
+    {
+        JSObject current = Module(specifier);
+        string[] parts = path.Split('.');
+        for (int i = 0; i < parts.Length - 1; i++)
+        {
+            current = Interop.Get(current, parts[i]) as JSObject ?? throw new InvalidOperationException("'" + parts[i] + "' in '" + path + "' is not an object.");
+        }
+        return (current, parts[^1]);
+    }
+
+    private JSObject Export(string specifier, string exportName) => Interop.Get(Module(specifier), exportName) as JSObject ?? throw new InvalidOperationException("The module '" + specifier + "' has no export '" + exportName + "' that is an object.");
+
+    internal object? ToJs(object? value)
+    {
+        switch (value)
+        {
+            case JsValue v:
+                return v.Raw;
+            case JsProxy proxy:
+                return proxy.Handle.Object;
+            case JsHandle h:
+                return h.Object;
+            case JsRecord { Source.IsEmpty: false } bound:
+                return bound.Source.Object;
+            case IJsRecord record:
+                var bag = new JsBag();
+                foreach (KeyValuePair<string, object?> kv in record.Properties)
+                {
+                    bag.Set(kv.Key, ToJs(kv.Value));
+                }
+                return bag.Object;
+            case ProxyCallback callback:
+                return Callbacks.Make(args => callback.Invoke(this, [new JsValue(args[0]), new JsValue(args[1])]));
+            case Delegate d:
+                throw new NotSupportedException("A C# delegate (" + d.GetType().Name + ") cannot be passed to the page by a proxy unless the generated member wraps it (ProxyCallback); subscribe with the generated event instead.");
+            case System.Collections.IEnumerable items when value is not string:
+                var list = new List<object?>();
+                foreach (object? item in items)
+                {
+                    list.Add(ToJs(item));
+                }
+                return Interop.ArrayOf([.. list]);
+            default:
+                return Js.Arg(value);
+        }
+    }
+
+    private object?[] ToJs(object?[] args)
+    {
+        var converted = new object?[args.Length];
+        for (int i = 0; i < converted.Length; i++)
+        {
+            converted[i] = ToJs(args[i]);
+        }
+        return converted;
+    }
+
+    // ---- JsProxyHost ----
+
+    public override JsHandle Construct(string moduleSpecifier, string exportName, object?[] args) =>
+        new(Interop.ConstructWith(Export(moduleSpecifier, exportName), ToJs(args)));
+
+    public override object? GetProperty(object target, string name) => Interop.Get(ObjectOf(target), name);
+
+    public override void SetProperty(object target, string name, object? value) => Interop.Set(ObjectOf(target), name, ToJs(value));
+
+    public override object? GetStatic(string moduleSpecifier, string exportName, string name) => Interop.Get(Export(moduleSpecifier, exportName), name);
+
+    public override void SetStatic(string moduleSpecifier, string exportName, string name, object? value) => Interop.Set(Export(moduleSpecifier, exportName), name, ToJs(value));
+
+    public override object? GetExport(string moduleSpecifier, string path)
+    {
+        var (parent, last) = Walk(moduleSpecifier, path);
+        return Interop.Get(parent, last);
+    }
+
+    public override void SetExport(string moduleSpecifier, string path, object? value)
+    {
+        var (parent, last) = Walk(moduleSpecifier, path);
+        Interop.Set(parent, last, ToJs(value));
+    }
+
+    public override object? GetItem(object target, object key) => Interop.Get(ObjectOf(target), System.Convert.ToString(key, System.Globalization.CultureInfo.InvariantCulture) ?? throw new ArgumentNullException(nameof(key)));
+
+    public override void SetItem(object target, object key, object? value) => Interop.Set(ObjectOf(target), System.Convert.ToString(key, System.Globalization.CultureInfo.InvariantCulture) ?? throw new ArgumentNullException(nameof(key)), ToJs(value));
+
+    public override object? Invoke(object target, string name, object?[] args) => Interop.Invoke(ObjectOf(target), name, ToJs(args));
+
+    public override Task<object?> InvokeAsync(object target, string name, object?[] args) => Interop.InvokeAsync(ObjectOf(target), name, ToJs(args));
+
+    public override object? InvokeStatic(string moduleSpecifier, string exportName, string name, object?[] args) => Interop.Invoke(Export(moduleSpecifier, exportName), name, ToJs(args));
+
+    public override Task<object?> InvokeStaticAsync(string moduleSpecifier, string exportName, string name, object?[] args) => Interop.InvokeAsync(Export(moduleSpecifier, exportName), name, ToJs(args));
+
+    public override object? InvokeExport(string moduleSpecifier, string path, object?[] args)
+    {
+        var (parent, last) = Walk(moduleSpecifier, path);
+        return Interop.Invoke(parent, last, ToJs(args));
+    }
+
+    public override Task<object?> InvokeExportAsync(string moduleSpecifier, string path, object?[] args)
+    {
+        var (parent, last) = Walk(moduleSpecifier, path);
+        return Interop.InvokeAsync(parent, last, ToJs(args));
+    }
+
+    public override object? CallFunction(object target, object?[] args) => Interop.Call(ObjectOf(target), ToJs(args));
+
+    public override async Task<object?> CallFunctionAsync(object target, object?[] args) => await Interop.CallAsync(ObjectOf(target), ToJs(args)).ConfigureAwait(true);
+
+    public override void AddListener<TArgs>(object target, string eventName, EventHandler<TArgs> handler)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        JSObject page = ObjectOf(target);
+        // DOM §2.7: the same function with the same type and capture is one registration, so a handler added twice is added once.
+        foreach (var l in _listeners)
+        {
+            if (ReferenceEquals(l.Target, target) && l.Name == eventName && l.Handler.Equals(handler))
+            {
+                return;
+            }
+        }
+        JSObject function = Callbacks.Make(args => handler(target, EventArgs<TArgs>(args[0])));
+        _listeners.Add((target, eventName, handler, function));
+        Interop.InvokeVoid(page, "addEventListener", [eventName, function]);
+    }
+
+    public override void RemoveListener<TArgs>(object target, string eventName, EventHandler<TArgs> handler)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        for (int i = 0; i < _listeners.Count; i++)
+        {
+            var l = _listeners[i];
+            if (ReferenceEquals(l.Target, target) && l.Name == eventName && l.Handler.Equals(handler))
+            {
+                _listeners.RemoveAt(i);
+                Interop.InvokeVoid(ObjectOf(target), "removeEventListener", [eventName, l.Function]);
+                return;
+            }
+        }
+    }
+
+    private static TArgs EventArgs<TArgs>(object? raw)
+    {
+        if (raw is not JSObject page)
+        {
+            throw new InvalidOperationException("The page called an event listener without an event.");
+        }
+        if (typeof(PlatformObject).IsAssignableFrom(typeof(TArgs)))
+        {
+            return (TArgs)(object)Js.Wrap(page);
+        }
+        return EventArgsFactory<TArgs>.Create is { } create
+            ? create(new JsHandle(page))
+            : throw new NotSupportedException("No event argument type is registered for " + typeof(TArgs).Name + ".");
+    }
+
+    public override RecursiveAI.OneEcma.JsValue ToValue(object? value) => new(ToJs(value));
+
+    public override T Convert<T>(object? raw)
+    {
+        if (raw is JsValue wrapped)
+        {
+            raw = wrapped.Raw;
+        }
+        Type t = typeof(T);
+        if (t == typeof(JsValue))
+        {
+            return (T)(object)new JsValue(raw);
+        }
+        if (t == typeof(object))
+        {
+            return (T)raw!;
+        }
+        Type? inner = Nullable.GetUnderlyingType(t);
+        if (inner is not null && raw is null)
+        {
+            return default!;
+        }
+        Type core = inner ?? t;
+        if (core == typeof(string))
+        {
+            return (T)(object)(raw as string ?? (raw is null ? null! : System.Convert.ToString(raw, System.Globalization.CultureInfo.InvariantCulture)!));
+        }
+        if (core == typeof(bool))
+        {
+            return (T)(object)(raw is true);
+        }
+        if (core == typeof(double))
+        {
+            return (T)(object)Js.ToDouble(raw);
+        }
+        if (core == typeof(float))
+        {
+            return (T)(object)(float)Js.ToDouble(raw);
+        }
+        if (core == typeof(int))
+        {
+            return (T)(object)(int)Js.ToDouble(raw);
+        }
+        if (core == typeof(long))
+        {
+            return (T)(object)(long)Js.ToDouble(raw);
+        }
+        if (core == typeof(uint))
+        {
+            return (T)(object)(uint)Js.ToDouble(raw);
+        }
+        if (core == typeof(short))
+        {
+            return (T)(object)(short)Js.ToDouble(raw);
+        }
+        if (core == typeof(byte))
+        {
+            return (T)(object)(byte)Js.ToDouble(raw);
+        }
+        if (raw is not JSObject page)
+        {
+            if (raw is null && !core.IsValueType)
+            {
+                return default!;
+            }
+            throw new InvalidCastException("The page value is not an object and cannot be a " + t.Name + ".");
+        }
+        // A promise-valued property or result: the types a proxy member can declare (the same set the engine's host supports).
+        if (t == typeof(Task))
+        {
+            return (T)(object)AwaitVoid(page);
+        }
+        if (t == typeof(Task<bool>))
+        {
+            return (T)(object)Await<bool>(page);
+        }
+        if (t == typeof(Task<double>))
+        {
+            return (T)(object)Await<double>(page);
+        }
+        if (t == typeof(Task<string>))
+        {
+            return (T)(object)Await<string>(page);
+        }
+        if (t == typeof(Task<JsValue>))
+        {
+            return (T)(object)Await<JsValue>(page);
+        }
+        if (t == typeof(Task<object>))
+        {
+            return (T)(object)Await<object>(page);
+        }
+        if (typeof(PlatformObject).IsAssignableFrom(core))
+        {
+            return Js.Wrap(page) is T platform ? platform : throw new InvalidCastException("The page object is a " + Js.Wrap(page).GetType().Name + ", not a " + t.Name + ".");
+        }
+        if (ProxyMaker<T>.Create is { } makeProxy)
+        {
+            return makeProxy(new JsHandle(page));
+        }
+        if (RecordMaker<T>.Create is { } makeRecord)
+        {
+            T record = makeRecord();
+            ((JsRecord)(object)record!).Bind(new JsHandle(page));
+            return record;
+        }
+        if (DelegateMaker<T>.Create is { } makeDelegate)
+        {
+            return makeDelegate(new JsHandle(page));
+        }
+        if (ListMaker<T>.Create is { } makeList)
+        {
+            object?[] items = Interop.ToAnyArray(page);
+            var values = new JsValue[items.Length];
+            for (int i = 0; i < values.Length; i++)
+            {
+                values[i] = new JsValue(items[i]);
+            }
+            return makeList(this, values);
+        }
+        if (DictionaryMaker<T>.Create is { } makeMap)
+        {
+            string[] keys = Interop.Keys(page);
+            var entries = new KeyValuePair<string, JsValue>[keys.Length];
+            for (int i = 0; i < keys.Length; i++)
+            {
+                entries[i] = new(keys[i], new JsValue(Interop.Get(page, keys[i])));
+            }
+            return makeMap(this, entries);
+        }
+        throw new NotSupportedException("A page value cannot be converted to " + t.Name + " by the browser backend.");
+    }
+
+    private static async Task AwaitVoid(JSObject promise) => _ = await Interop.AsTask(promise).ConfigureAwait(true);
+
+    private async Task<TResult> Await<TResult>(JSObject promise) => Convert<TResult>(await Interop.AsTask(promise).ConfigureAwait(true));
+}

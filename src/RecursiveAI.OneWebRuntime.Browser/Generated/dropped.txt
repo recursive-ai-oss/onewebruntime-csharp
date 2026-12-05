@@ -1,0 +1,50 @@
+Animation.trigger: type AnimationTrigger is outside the generated groups
+BoxQuadOptions.relativeTo: type CSSPseudoElement is outside the generated groups
+CSSFontFaceDescriptors.ascent-override: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSFontFaceDescriptors.descent-override: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSFontFaceDescriptors.font-display: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSFontFaceDescriptors.font-family: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSFontFaceDescriptors.font-feature-settings: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSFontFaceDescriptors.font-language-override: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSFontFaceDescriptors.font-named-instance: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSFontFaceDescriptors.font-size: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSFontFaceDescriptors.font-stretch: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSFontFaceDescriptors.font-style: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSFontFaceDescriptors.font-variation-settings: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSFontFaceDescriptors.font-weight: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSFontFaceDescriptors.font-width: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSFontFaceDescriptors.line-gap-override: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSFontFaceDescriptors.size-adjust: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSFontFaceDescriptors.subscript-position-override: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSFontFaceDescriptors.subscript-size-override: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSFontFaceDescriptors.superscript-position-override: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSFontFaceDescriptors.superscript-size-override: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSFontFaceDescriptors.unicode-range: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSPageDescriptors.margin-bottom: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSPageDescriptors.margin-left: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSPageDescriptors.margin-right: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSPageDescriptors.margin-top: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CSSPageDescriptors.page-orientation: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+Document.convertPointFromNode: type CSSPseudoElement is outside the generated groups
+Document.convertQuadFromNode: type CSSPseudoElement is outside the generated groups
+Document.convertRectFromNode: type CSSPseudoElement is outside the generated groups
+EffectCallback: callback not emitted, type CSSPseudoElement is outside the generated groups
+Element.convertPointFromNode: type CSSPseudoElement is outside the generated groups
+Element.convertQuadFromNode: type CSSPseudoElement is outside the generated groups
+Element.convertRectFromNode: type CSSPseudoElement is outside the generated groups
+HTMLMediaElement.srcObject: type MediaStream is outside the generated groups
+KeyframeAnimationOptions.trigger: type AnimationTrigger is outside the generated groups
+PageRevealEvent.viewTransition: type ViewTransition is outside the generated groups
+PageRevealEventInit.viewTransition: type ViewTransition is outside the generated groups
+PageSwapEvent.viewTransition: type ViewTransition is outside the generated groups
+PageSwapEventInit.viewTransition: type ViewTransition is outside the generated groups
+Request.referrerPolicy: type ReferrerPolicy is outside the generated groups
+RequestInit.privateToken: type PrivateToken is outside the generated groups
+RequestInit.referrerPolicy: type ReferrerPolicy is outside the generated groups
+RequestInit.targetAddressSpace: type IPAddressSpace is outside the generated groups
+ShadowAnimation.constructor: type CSSPseudoElement is outside the generated groups
+SharedWorkerOptions.sameSiteCookies: type SameSiteCookiesType is outside the generated groups
+Text.convertPointFromNode: type CSSPseudoElement is outside the generated groups
+Text.convertQuadFromNode: type CSSPseudoElement is outside the generated groups
+Text.convertRectFromNode: type CSSPseudoElement is outside the generated groups
+UIEventInit.sourceCapabilities: type InputDeviceCapabilities is outside the generated groups

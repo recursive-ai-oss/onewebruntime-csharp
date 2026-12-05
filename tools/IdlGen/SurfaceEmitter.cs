@@ -27,8 +27,9 @@ internal sealed partial class SurfaceEmitter
     private string _ns = "";
     private int _unsupportedDefaults;
 
-    public SurfaceEmitter(IdlModel model, IReadOnlySet<string> files, HashSet<string> implemented)
+    public SurfaceEmitter(IdlModel model, IReadOnlySet<string> files, HashSet<string> implemented, bool browser = false)
     {
+        _browser = browser;
         _model = model;
         _files = new HashSet<string>(files, StringComparer.Ordinal);
         _implemented = implemented;
@@ -127,6 +128,10 @@ internal sealed partial class SurfaceEmitter
             EmitNamespace(n);
         }
         EmitGroupJs();
+        if (_browser)
+        {
+            EmitBrowserRegistry();
+        }
     }
 
     // ---- availability ----
@@ -297,7 +302,8 @@ internal sealed partial class SurfaceEmitter
         var sb = new StringBuilder();
         Doc(sb, "", "The Web IDL dictionary <c>" + d.Name + "</c>. Members are set when the object is created.");
         string parent = d.Parent is not null && _typeNamespace.ContainsKey(d.Parent) ? " : " + Qualify(d.Parent) : "";
-        sb.Append("public partial class ").Append(d.Name).Append(parent).Append("\n{\n");
+        string dictBase = _browser && parent.Length == 0 ? " : global::RecursiveAI.OneWebRuntime.IJsDictionary" : parent;
+        sb.Append("public partial class ").Append(d.Name).Append(dictBase).Append("\n{\n");
         var used = new HashSet<string>(StringComparer.Ordinal) { d.Name };
         foreach (var m in d.Members)
         {
@@ -329,6 +335,10 @@ internal sealed partial class SurfaceEmitter
                 sb.Append(" = ").Append(expr).Append(';');
             }
             sb.Append('\n');
+        }
+        if (_browser)
+        {
+            sb.Append(BrowserDictionaryMembers(d, parent));
         }
         sb.Append("}\n");
         Add(_ns, d.Name, d.Source, sb.ToString());
@@ -635,6 +645,11 @@ internal sealed partial class SurfaceEmitter
             string chain = parentName is not null && HasZeroArgConstructor(_model.Interfaces[parentName]) ? " : base(default(RecursiveAI.OneWebRuntime.InheritanceToken))" : "";
             sb.Append("    /// <summary>Creates the object; the hand-written part sets up its state. Hand-written constructors chain to this one with <c>: this()</c>.</summary>\n    protected ").Append(iface.Name).Append(tokenCtor ? "(RecursiveAI.OneWebRuntime.InheritanceToken token)" : "()").Append(chain).Append("\n    {\n").Append(tokenCtor ? "        _ = token;\n" : "").Append("    }\n\n");
         }
+        if (_browser && !iface.IsCallback)
+        {
+            ctx.Body.Append("    /// <summary>Makes the object for a page object of this interface; the runtime attaches the page object.</summary>\n").Append(BrowserFactory(iface));
+            RegisterBrowserType(ns, iface);
+        }
         sb.Append(ctx.Body);
         if (sb[^1] == '\n' && sb.Length > 2 && sb[^2] == '\n')
         {
@@ -820,22 +835,26 @@ internal sealed partial class SurfaceEmitter
         {
             // The setter runs inside the custom element reactions bracket (HTML 4.13.6); the behaviour is the protected partial <Name>Core.
             string coreName = name + "Core";
+            if (_browser)
+            {
+                // The page runs custom element reactions itself (HTML 4.13.6); there is no bracket to open.
+                c.Body.Append("    public ").Append(type).Append(' ').Append(name).Append("\n    {\n        get => ").Append(coreName).Append(";\n        set => ").Append(coreName).Append(" = value;\n    }\n\n");
+            }
+            else
             c.Body.Append("    public ").Append(type).Append(' ').Append(name).Append("\n    {\n        get => ").Append(coreName).Append(";\n        set\n        {\n            var scope = ReactionHost?.EnterReactions();\n            try\n            {\n                ")
                 .Append(coreName).Append(" = value;\n            }\n            finally\n            {\n                scope?.Dispose();\n            }\n        }\n    }\n\n");
             c.Body.Append("    /// <summary>The behaviour of <c>").Append(name).Append("</c>; its setter is called inside the custom element reactions bracket.</summary>\n");
             c.Body.Append("    protected virtual partial ").Append(type).Append(' ').Append(coreName).Append(" { get; set; }\n");
             if (!Implemented(c, coreName, "-"))
             {
-                string? reflected = Reflection.Accessors(c.Type, a, type);
+                string? reflected = _browser ? null : Reflection.Accessors(c.Type, a, type);
                 if (reflected is not null)
                 {
                     c.Body.Append("    protected virtual partial ").Append(type).Append(' ').Append(coreName).Append(reflected).Append('\n');
                 }
                 else
                 {
-                    c.Stubs++;
-                    string t = Throw + CsString(c.Type + "." + name) + ")";
-                    c.Body.Append("    protected virtual partial ").Append(type).Append(' ').Append(coreName).Append(" { get => ").Append(t).Append("; set => ").Append(t).Append("; }\n");
+                    c.Body.Append("    protected virtual partial ").Append(type).Append(' ').Append(coreName).Append(AccessorBody(c, a, type, name, false)).Append('\n');
                 }
             }
             c.Body.Append('\n');
@@ -845,16 +864,14 @@ internal sealed partial class SurfaceEmitter
             c.Body.Append("    ").Append(Mod(c, a.IsStatic)).Append(type).Append(' ').Append(name).Append(' ').Append(accessors).Append('\n');
             if (!Implemented(c, name, "-"))
             {
-                string? reflected = Reflection.Accessors(c.Type, a, type);
+                string? reflected = _browser ? null : Reflection.Accessors(c.Type, a, type);
                 if (reflected is not null)
                 {
                     c.Body.Append("    ").Append(Mod(c, a.IsStatic)).Append(type).Append(' ').Append(name).Append(reflected).Append('\n');
                 }
                 else
                 {
-                    c.Stubs++;
-                    string t = Throw + CsString(c.Type + "." + name) + ")";
-                    c.Body.Append("    ").Append(Mod(c, a.IsStatic)).Append(type).Append(' ').Append(name).Append(a.IsReadonly ? " => " + t + ";\n" : " { get => " + t + "; set => " + t + "; }\n");
+                    c.Body.Append("    ").Append(Mod(c, a.IsStatic)).Append(type).Append(' ').Append(name).Append(AccessorBody(c, a, type, name, a.IsReadonly)).Append('\n');
                 }
             }
             c.Body.Append('\n');
@@ -867,6 +884,31 @@ internal sealed partial class SurfaceEmitter
                 c.Body.Append("    /// <summary>The stringifier: the value of <see cref=\"").Append(name).Append("\"/>.</summary>\n    public override string ToString() => ").Append(name).Append(" ?? string.Empty;\n\n");
             }
         }
+    }
+
+    // The text after a member's declaration: the accessors (or, read-only, the arrow body) of a generated attribute that no hand-written code implements.
+    private string AccessorBody(Ctx c, IdlAttribute a, string type, string name, bool readOnly)
+    {
+        string thrown = Throw + CsString(c.Type + "." + name) + ")";
+        string? get = _browser ? BrowserGet(c, a) : null;
+        string? set = _browser && !readOnly ? BrowserSet(c, a, type) : null;
+        if (get is null || (!readOnly && set is null))
+        {
+            c.Stubs++;
+        }
+        return readOnly ? " => " + (get ?? thrown) + ";" : " { get => " + (get ?? thrown) + "; set => " + (set ?? thrown) + "; }";
+    }
+
+    // The expression body of an operation that no hand-written code implements.
+    private string OperationBody(Ctx c, IdlOperation op, string ret, string name)
+    {
+        string? built = _browser ? BrowserCall(c, op, ret) : null;
+        if (built is null)
+        {
+            c.Stubs++;
+            return Throw + CsString(c.Type + "." + name) + ")";
+        }
+        return built;
     }
 
     private void EmitEventHandler(Ctx c, IdlAttribute a)
@@ -1056,6 +1098,11 @@ internal sealed partial class SurfaceEmitter
             string coreName = name + "Core";
             string argNames = string.Join(", ", op.Arguments.Select(a => Naming.ParameterName(a.Name)));
             bool isVoid = ret == "void";
+            if (_browser)
+            {
+                c.Body.Append("    public ").Append(ret).Append(' ').Append(name).Append('(').Append(paramText).Append(") => ").Append(coreName).Append('(').Append(argNames).Append(");\n\n");
+            }
+            else
             c.Body.Append("    public ").Append(ret).Append(' ').Append(name).Append('(').Append(paramText).Append(")\n    {\n        var scope = ReactionHost?.EnterReactions();\n        try\n        {\n            ")
                 .Append(isVoid ? "" : "return ").Append(coreName).Append('(').Append(argNames).Append(");\n        }\n        finally\n        {\n            scope?.Dispose();\n        }\n    }\n\n");
             string coreSig = "protected virtual partial " + ret + " " + coreName + "(" + paramText + ")";
@@ -1063,8 +1110,7 @@ internal sealed partial class SurfaceEmitter
             c.Body.Append("    ").Append(coreSig).Append(";\n");
             if (!Implemented(c, coreName, norm))
             {
-                c.Stubs++;
-                c.Body.Append("    ").Append(coreSig).Append(" => ").Append(Throw).Append(CsString(c.Type + "." + name)).Append(");\n");
+                c.Body.Append("    ").Append(coreSig).Append(" => ").Append(OperationBody(c, op, ret, name)).Append(";\n");
             }
             c.Body.Append('\n');
         }
@@ -1074,8 +1120,7 @@ internal sealed partial class SurfaceEmitter
             c.Body.Append("    ").Append(sig).Append(";\n");
             if (!Implemented(c, name, norm))
             {
-                c.Stubs++;
-                c.Body.Append("    ").Append(sig).Append(" => ").Append(Throw).Append(CsString(c.Type + "." + name)).Append(");\n");
+                c.Body.Append("    ").Append(sig).Append(" => ").Append(OperationBody(c, op, ret, name)).Append(";\n");
             }
             c.Body.Append('\n');
         }
@@ -1406,8 +1451,12 @@ internal sealed partial class SurfaceEmitter
         c.Body.Append("    ").Append(sig).Append(";\n");
         if (!Implemented(c, "Construct", norm))
         {
-            c.Stubs++;
-            c.Body.Append("    ").Append(sig).Append("\n    {\n        ").Append(Throw).Append(CsString(c.Type + " constructor")).Append(");\n    }\n");
+            string? built = _browser ? BrowserConstruct(c, ctor) : null;
+            if (built is null)
+            {
+                c.Stubs++;
+            }
+            c.Body.Append("    ").Append(sig).Append("\n    {\n        ").Append(built ?? Throw + CsString(c.Type + " constructor") + ");").Append("\n    }\n");
         }
         c.Body.Append('\n');
         c.Members++;
