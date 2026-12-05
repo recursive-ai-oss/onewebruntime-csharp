@@ -1,8 +1,8 @@
+using Range = RecursiveAI.OneWebRuntime.Dom.Range;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using RecursiveAI.OneHtml;
-using RecursiveAI.OneHtml.Mutation;
+using NodeKind = RecursiveAI.OneHtml.NodeKind;
 using RecursiveAI.OneWebRuntime.Dom;
 using Xunit;
 
@@ -12,9 +12,9 @@ public sealed class DomTraversalTests
 {
     private const string Page = "<body><div id=a><p id=p1>one</p><p id=p2>two</p><!--c--></div></body>";
 
-    private static string Describe(NodeObject? n) => n is null ? "null" : n.NodeName + (n.Kind == NodeKind.Element ? "#" + n.Id : string.Empty);
+    private static string Describe(Node? n) => n is null ? "null" : n.NodeName + (n is Element e ? "#" + e.Id : string.Empty);
 
-    private static List<string> Walk(Func<NodeObject?> step)
+    private static List<string> Walk(Func<Node?> step)
     {
         var list = new List<string>();
         for (var n = step(); n is not null; n = step())
@@ -29,17 +29,17 @@ public sealed class DomTraversalTests
     {
         var (_, doc, _, _) = DomFixture.Make(Page);
         var a = doc.Id("a");
-        var all = NodeObject.CreateNodeIterator(a);
+        var all = doc.CreateNodeIterator(a);
         Assert.Equal(["DIV#a", "P#p1", "#text", "P#p2", "#text", "#comment"], Walk(all.NextNode));
         Assert.Equal(["#comment", "#text", "P#p2", "#text", "P#p1", "DIV#a"], Walk(all.PreviousNode));
 
-        var elements = NodeObject.CreateNodeIterator(a, 1);
+        var elements = doc.CreateNodeIterator(a, 1);
         Assert.Equal(["DIV#a", "P#p1", "P#p2"], Walk(elements.NextNode));
-        var skipP1 = NodeObject.CreateNodeIterator(a, 1, n => n.Id == "p1" ? NodeFilterConstants.FilterSkip : NodeFilterConstants.FilterAccept);
+        var skipP1 = doc.CreateNodeIterator(a, 1, new DelegateNodeFilter(n => ((Element)n).Id == "p1" ? NodeFilter.FilterSkip : NodeFilter.FilterAccept));
         Assert.Equal(["DIV#a", "P#p2"], Walk(skipP1.NextNode));
 
-        NodeIteratorObject? reentrant = null;
-        reentrant = NodeObject.CreateNodeIterator(a, NodeFilterConstants.ShowAll, _ => { reentrant!.NextNode(); return 1; });
+        NodeIterator? reentrant = null;
+        reentrant = doc.CreateNodeIterator(a, NodeFilter.ShowAll, new DelegateNodeFilter(_ => { reentrant!.NextNode(); return 1; }));
         Assert.Equal("InvalidStateError", new Action(() => reentrant.NextNode()).Name());
     }
 
@@ -48,7 +48,7 @@ public sealed class DomTraversalTests
     {
         var (_, doc, _, _) = DomFixture.Make(Page);
         var a = doc.Id("a");
-        var it = NodeObject.CreateNodeIterator(a);
+        var it = doc.CreateNodeIterator(a);
         it.NextNode();
         it.NextNode();
         it.NextNode(); // the text "one"; pointer after it
@@ -59,7 +59,7 @@ public sealed class DomTraversalTests
         Assert.Equal("P#p2", Describe(it.NextNode()));
 
         var (_, doc2, _, _) = DomFixture.Make(Page);
-        var it2 = NodeObject.CreateNodeIterator(doc2.Id("a"));
+        var it2 = doc2.CreateNodeIterator(doc2.Id("a"));
         it2.NextNode();
         it2.NextNode();
         it2.NextNode();
@@ -76,7 +76,7 @@ public sealed class DomTraversalTests
     {
         var (_, doc, _, _) = DomFixture.Make(Page);
         var a = doc.Id("a");
-        var w = NodeObject.CreateTreeWalker(a, 1);
+        var w = doc.CreateTreeWalker(a, 1);
         Assert.Same(a, w.CurrentNode);
         Assert.Equal("P#p1", Describe(w.FirstChild()));
         Assert.Equal("P#p2", Describe(w.NextSibling()));
@@ -89,9 +89,9 @@ public sealed class DomTraversalTests
         Assert.Equal("P#p2", Describe(w.NextNode()));
         Assert.Null(w.NextNode());
 
-        var rejecting = NodeObject.CreateTreeWalker(a, NodeFilterConstants.ShowAll, n => n.Id == "p1" ? NodeFilterConstants.FilterReject : NodeFilterConstants.FilterAccept);
+        var rejecting = doc.CreateTreeWalker(a, NodeFilter.ShowAll, new DelegateNodeFilter(n => n is Element x && x.Id == "p1" ? NodeFilter.FilterReject : NodeFilter.FilterAccept));
         Assert.Equal("P#p2", Describe(rejecting.NextNode()));
-        var skipping = NodeObject.CreateTreeWalker(a, NodeFilterConstants.ShowAll, n => n.Id == "p1" ? NodeFilterConstants.FilterSkip : NodeFilterConstants.FilterAccept);
+        var skipping = doc.CreateTreeWalker(a, NodeFilter.ShowAll, new DelegateNodeFilter(n => n is Element x && x.Id == "p1" ? NodeFilter.FilterSkip : NodeFilter.FilterAccept));
         Assert.Equal("#text", Describe(skipping.NextNode()));
     }
 }
@@ -100,14 +100,14 @@ public sealed class DomRangeTests
 {
     private const string Page = "<body><div id=a>Hello <b id=b>bold</b> world</div></body>";
 
-    private static string Html(NodeObject fragment, NodeObject doc)
+    private static string Html(Node fragment, Document doc)
     {
         var holder = doc.CreateElement("div");
         holder.AppendChild(fragment);
-        return holder.InnerHtml;
+        return holder.InnerHTML;
     }
 
-    private static (NodeObject Doc, NodeObject A, NodeObject T0, NodeObject B, NodeObject T2, RangeObject R) Setup()
+    private static (Document Doc, Element A, Node T0, Element B, Node T2, Range R) Setup()
     {
         var (_, doc, _, _) = DomFixture.Make(Page);
         var a = doc.Id("a");
@@ -122,7 +122,7 @@ public sealed class DomRangeTests
         Assert.True(r.Collapsed);
         r.SelectNodeContents(a);
         Assert.Equal("Hello bold world", r.ToString());
-        Assert.Equal((a, 0, a, 3), (r.StartContainer, r.StartOffset, r.EndContainer, r.EndOffset));
+        Assert.Equal((a, 0u, a, 3u), (r.StartContainer, r.StartOffset, r.EndContainer, r.EndOffset));
         r.SetStart(t0, 2);
         r.SetEnd(t2, 3);
         Assert.Equal("llo bold wo", r.ToString());
@@ -136,8 +136,8 @@ public sealed class DomRangeTests
         Assert.True(r.IntersectsNode(t0));
         var other = doc.CreateRange();
         other.SelectNode(b);
-        Assert.Equal(-1, r.CompareBoundaryPoints(RangeObject.StartToStart, other));
-        Assert.Equal(1, r.CompareBoundaryPoints(RangeObject.EndToEnd, other));
+        Assert.Equal(-1, r.CompareBoundaryPoints(Range.StartToStart, other));
+        Assert.Equal(1, r.CompareBoundaryPoints(Range.EndToEnd, other));
         Assert.Equal("NotSupportedError", new Action(() => r.CompareBoundaryPoints(9, other)).Name());
         Assert.Equal("IndexSizeError", new Action(() => r.SetStart(t0, 99)).Name());
         // Setting the start after the end moves the end too.
@@ -145,7 +145,7 @@ public sealed class DomRangeTests
         Assert.True(r.Collapsed || r.EndOffset >= 4);
         r.SetEndBefore(b);
         Assert.Same(a, r.EndContainer);
-        Assert.Equal(1, r.EndOffset);
+        Assert.Equal(1u, r.EndOffset);
         Assert.Equal("InvalidNodeTypeError", new Action(() => r.SetStartBefore(a.OwnerDocument!.DocumentElement!.ParentNode!)).Name());
     }
 
@@ -156,20 +156,20 @@ public sealed class DomRangeTests
         r.SetStart(t0, 2);
         r.SetEnd(t2, 3);
         Assert.Equal("llo <b id=\"b\">bold</b> wo", Html(r.CloneContents(), doc));
-        Assert.Equal("Hello <b id=\"b\">bold</b> world", a.InnerHtml);
+        Assert.Equal("Hello <b id=\"b\">bold</b> world", a.InnerHTML);
 
         var extracted = r.ExtractContents();
         Assert.Equal("llo <b id=\"b\">bold</b> wo", Html(extracted, doc));
-        Assert.Equal("Herld", a.InnerHtml);
+        Assert.Equal("Herld", a.InnerHTML);
         Assert.True(r.Collapsed);
         Assert.Same(a, r.StartContainer);
-        Assert.Equal(1, r.StartOffset);
+        Assert.Equal(1u, r.StartOffset);
 
         var (doc2, a2, t02, _, t22, r2) = Setup();
         r2.SetStart(t02, 2);
         r2.SetEnd(t22, 3);
         r2.DeleteContents();
-        Assert.Equal("Herld", a2.InnerHtml);
+        Assert.Equal("Herld", a2.InnerHTML);
         Assert.True(r2.Collapsed);
         Assert.NotNull(doc2);
     }
@@ -179,17 +179,17 @@ public sealed class DomRangeTests
     {
         var (doc, a, t0, _, _, r) = Setup();
         r.SetStart(t0, 3);
-        r.Collapse(toStart: true);
+        r.Collapse(true);
         r.InsertNode(doc.CreateElement("i"));
-        Assert.Equal("Hel<i></i>lo <b id=\"b\">bold</b> world", a.InnerHtml);
+        Assert.Equal("Hel<i></i>lo <b id=\"b\">bold</b> world", a.InnerHTML);
         Assert.Same(a, r.EndContainer);
-        Assert.Equal(2, r.EndOffset);
+        Assert.Equal(2u, r.EndOffset);
 
         var (doc2, a2, t02, b2, _, r2) = Setup();
         r2.SetStart(t02, 0);
         r2.SetEnd(t02, 5);
         r2.SurroundContents(doc2.CreateElement("u"));
-        Assert.Equal("<u>Hello</u> <b id=\"b\">bold</b> world", a2.InnerHtml);
+        Assert.Equal("<u>Hello</u> <b id=\"b\">bold</b> world", a2.InnerHTML);
 
         r2.SetStart(a2.FirstChild!, 0);
         r2.SetEnd(b2.FirstChild!, 1);
@@ -204,11 +204,11 @@ public sealed class DomRangeTests
         var (doc, a, _, b, _, r) = Setup();
         r.SelectNodeContents(a);
         b.Remove();
-        Assert.Equal((0, 2), (r.StartOffset, r.EndOffset));
+        Assert.Equal((0u, 2u), (r.StartOffset, r.EndOffset));
         a.InsertBefore(doc.CreateElement("hr"), a.FirstChild);
-        Assert.Equal((0, 3), (r.StartOffset, r.EndOffset));
-        a.Append(doc.CreateElement("br"));
-        Assert.Equal(3, r.EndOffset);
+        Assert.Equal((0u, 3u), (r.StartOffset, r.EndOffset));
+        a.Append(DomFixture.N(doc.CreateElement("br")));
+        Assert.Equal(3u, r.EndOffset);
 
         // A boundary inside a removed subtree moves to the removal point.
         var (_, a2, _, b2, _, r2) = Setup();
@@ -216,19 +216,19 @@ public sealed class DomRangeTests
         r2.SetEnd(a2.LastChild!, 2);
         b2.Remove();
         Assert.Same(a2, r2.StartContainer);
-        Assert.Equal(1, r2.StartOffset);
-        Assert.Equal(2, r2.EndOffset);
+        Assert.Equal(1u, r2.StartOffset);
+        Assert.Equal(2u, r2.EndOffset);
     }
 
     [Fact]
     public void Static_ranges_keep_their_values()
     {
         var (_, a, t0, _, _, _) = Setup();
-        var s = new StaticRangeObject(t0, 99, a, 0);
+        var s = new StaticRange(new StaticRangeInit { StartContainer = t0, StartOffset = 99, EndContainer = a, EndOffset = 0 });
         Assert.False(s.Collapsed);
-        Assert.Equal(99, s.StartOffset);
+        Assert.Equal(99u, s.StartOffset);
         a.RemoveChild(t0);
-        Assert.Equal(99, s.StartOffset);
-        Assert.True(new StaticRangeObject(a, 1, a, 1).Collapsed);
+        Assert.Equal(99u, s.StartOffset);
+        Assert.True(new StaticRange(new StaticRangeInit { StartContainer = a, StartOffset = 1, EndContainer = a, EndOffset = 1 }).Collapsed);
     }
 }
