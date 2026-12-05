@@ -75,6 +75,25 @@ public sealed class WebModuleLoader : IModuleLoader
     /// <summary>Raised on the loop after the last outstanding module request has been finished and the engine has continued.</summary>
     public event Action? Quiesced;
 
+    internal const string FetchFailurePrefix = "Failed to fetch module ";
+
+    /// <summary>
+    /// Whether a module graph's rejection reason is a failed fetch (a <c>TypeError</c> the loader made), as opposed to an error a module
+    /// threw or a syntax error: HTML fires <c>error</c> at the script element for the first and reports the second.
+    /// </summary>
+    /// <param name="realm">The realm of the reason.</param>
+    /// <param name="reason">The rejection reason.</param>
+    public static bool IsFetchFailure(JsRealm realm, JsValue reason)
+    {
+        ArgumentNullException.ThrowIfNull(realm);
+        if (!reason.IsObject)
+        {
+            return false;
+        }
+        JsValue message = realm.Get(reason.AsObject!, "message");
+        return message.IsString && message.AsString.StartsWith(FetchFailurePrefix, StringComparison.Ordinal);
+    }
+
     /// <inheritdoc />
     public IImportMap? ImportMap => _importMap;
 
@@ -263,7 +282,7 @@ public sealed class WebModuleLoader : IModuleLoader
             if (!task.IsCompletedSuccessfully || task.Result.Error is not null || task.Result.Source is null)
             {
                 string reason = task.IsCompletedSuccessfully ? task.Result.Error?.Message ?? "unknown error" : task.Exception?.GetBaseException().Message ?? "cancelled";
-                request.Fail("TypeError", "Failed to fetch module " + moduleRequest.Url + ": " + reason);
+                request.Fail("TypeError", FetchFailurePrefix + moduleRequest.Url + ": " + reason);
                 return;
             }
             string source = task.Result.Source;
@@ -284,7 +303,10 @@ public sealed class WebModuleLoader : IModuleLoader
         finally
         {
             // The engine continues with the module that arrived when it is pumped: do it now, inside this task.
+            // The module that arrived is a job in the microtask queue: run it now, so the graph's next requests exist before we decide
+            // whether anything is still in flight.
             Engine?.RunHostCompletions();
+            _loop.Microtasks.PerformCheckpoint();
             if (--_inFlight == 0)
             {
                 Quiesced?.Invoke();
@@ -297,7 +319,7 @@ public sealed class WebModuleLoader : IModuleLoader
 /// The engine's host (<see cref="IJsHost"/>) for a document: the host clock for <c>Date</c>, console printing, the promise job and
 /// rejection hooks, the module hooks of <see cref="WebModuleLoader"/>, and <c>import.meta</c>.
 /// </summary>
-public sealed class WebScriptHost : DefaultHost
+public sealed class WebScriptHost : DefaultHost, IJsJobQueueHost
 {
     private readonly WebHost _host;
     private readonly HtmlEventLoop _loop;
@@ -329,8 +351,42 @@ public sealed class WebScriptHost : DefaultHost
     /// <inheritdoc />
     public override void Print(string text) => PrintSink?.Invoke(text);
 
+    // The engine's host-owned job queue (ECMA-262 9.5): promise jobs share the loop's microtask queue.
+
     /// <inheritdoc />
-    public override void JobEnqueued() => _loop.OnEngineJobQueued();
+    public void EnqueuePromiseJob(HostJob job)
+    {
+        ArgumentNullException.ThrowIfNull(job);
+        _loop.EnqueueJob(job);
+    }
+
+    /// <inheritdoc />
+    public void EnqueueFinalizationRegistryCleanupJob(HostJob job)
+    {
+        ArgumentNullException.ThrowIfNull(job);
+        // A cleanup callback is a macrotask, not a microtask.
+        _loop.QueueTask(TaskSource.Miscellaneous, () => job.Run());
+    }
+
+    /// <inheritdoc />
+    public void EnqueueModuleLoadJob(HostJob job)
+    {
+        ArgumentNullException.ThrowIfNull(job);
+        _loop.EnqueueJob(job);
+    }
+
+    /// <inheritdoc />
+    public object? MakeJobCallback(JsObject callback, JsRealm realm) => realm;
+
+    /// <inheritdoc />
+    public JsValue CallJobCallback(HostJobCallback callback, JsValue thisValue, ReadOnlySpan<JsValue> args)
+    {
+        ArgumentNullException.ThrowIfNull(callback);
+        return callback.Invoke(thisValue, args);
+    }
+
+    /// <inheritdoc />
+    public bool TracksRejections => true;
 
     /// <inheritdoc />
     public override void PromiseRejectionTracker(JsObject promise, bool handled)

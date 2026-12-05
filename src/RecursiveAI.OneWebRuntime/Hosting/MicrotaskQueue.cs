@@ -6,55 +6,41 @@ using RecursiveAI.OneEcma;
 namespace RecursiveAI.OneWebRuntime.Hosting;
 
 /// <summary>
-/// The loop's one microtask queue (HTML §8.1.7.3). Promise jobs, <c>queueMicrotask</c> callbacks and the mutation observer notification
-/// share one first-in-first-out order. With a script realm attached, host microtasks ride the engine's own job queue as reactions to an
-/// already resolved promise, so they interleave with promise reactions exactly in the order queued; without one the queue is a plain list.
+/// The loop's one microtask queue (HTML §8.1.7.3). The script engine hands its promise jobs to this queue (the engine's host-owned job
+/// queue, ECMA-262 HostEnqueuePromiseJob), <c>queueMicrotask</c> callbacks and the mutation observer notification join it, and all of
+/// them run first-in-first-out in a checkpoint.
 /// </summary>
 /// <remarks>Event-loop thread only.</remarks>
 internal sealed class MicrotaskQueue : IMicrotasks
 {
     private readonly HtmlEventLoop _loop;
-    private readonly Queue<Action> _own = new();
-    private JsRealm? _realm;
+    private readonly Queue<Action> _queue = new();
+    private ScriptEngine? _engine;
     private bool _performing;
 
     public MicrotaskQueue(HtmlEventLoop loop) => _loop = loop;
 
-    public bool IsEmpty => _own.Count == 0 && !_loop.EngineJobsPending;
+    public bool IsEmpty => _queue.Count == 0;
 
     public bool IsPerformingCheckpoint => _performing;
 
-    /// <summary>Routes microtasks through <paramref name="realm"/>'s engine from now on. Anything already queued runs first, in order.</summary>
-    public void Attach(JsRealm realm)
-    {
-        _realm = realm;
-        while (_own.TryDequeue(out Action? steps))
-        {
-            EnqueueOnEngine(steps);
-        }
-    }
+    /// <summary>Attaches the engine whose kept objects are cleared when a checkpoint ends.</summary>
+    public void Attach(ScriptEngine engine) => _engine = engine;
 
     public void Enqueue(Action steps)
     {
         ArgumentNullException.ThrowIfNull(steps);
-        _loop.NoteWork();
-        if (_realm is null)
-        {
-            _own.Enqueue(steps);
-        }
-        else
-        {
-            EnqueueOnEngine(steps);
-        }
-        _loop.RequestCheckpoint();
+        Add(steps);
     }
 
-    private void EnqueueOnEngine(Action steps)
+    /// <summary>Appends an engine job; it runs as an entry call of the engine.</summary>
+    public void EnqueueJob(HostJob job) => Add(() => job.Run());
+
+    private void Add(Action steps)
     {
-        // A promise that is already resolved runs its reaction as a job in queue order: the same FIFO the engine uses for promise jobs.
-        JsPromise p = _realm!.NewPromise();
-        p.Resolve(JsValue.Undefined);
-        p.OnSettled((_, _) => Run(steps));
+        _loop.NoteWork();
+        _queue.Enqueue(steps);
+        _loop.RequestCheckpoint();
     }
 
     // HTML "run a microtask": an exception is reported and the checkpoint goes on.
@@ -64,7 +50,7 @@ internal sealed class MicrotaskQueue : IMicrotasks
         {
             steps();
         }
-        catch (Exception e)
+        catch (Exception e) when (e is not OutOfMemoryException)
         {
             _loop.ReportException(ErrorReport.FromException(e));
         }
@@ -82,25 +68,19 @@ internal sealed class MicrotaskQueue : IMicrotasks
         SynchronizationContext.SetSynchronizationContext(_loop.Context);
         try
         {
-            while (true)
+            while (_queue.TryDequeue(out Action? steps))
             {
-                while (_own.TryDequeue(out Action? steps))
-                {
-                    Run(steps);
-                }
-                _realm?.Engine.RunJobs();
-                if (_own.Count == 0)
-                {
-                    break;
-                }
+                Run(steps);
             }
+            // ECMA-262 9.10.3 ClearKeptObjects, at the end of the checkpoint: a WeakRef target kept alive for the jobs may now be collected.
+            _engine?.ClearKeptObjects();
         }
         finally
         {
             _performing = false;
             SynchronizationContext.SetSynchronizationContext(previous);
         }
-        // HTML §8.1.7.3 "perform a microtask checkpoint": clear kept objects, then notify about rejected promises.
+        // HTML §8.1.7.3 "perform a microtask checkpoint": notify about rejected promises.
         _loop.AfterMicrotaskCheckpoint();
     }
 }

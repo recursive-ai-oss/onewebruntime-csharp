@@ -44,15 +44,16 @@ public sealed class ScriptingContext
             ?? throw new InvalidOperationException("A document with script needs a SynchronizationContext: set WebHost.SynchronizationContext or create the environment on a thread that has one.");
         IScheduler scheduler = host.Scheduler ?? new SystemScheduler(host.Clock);
         Loop = new HtmlEventLoop(context, host.Console);
-        Window = new WindowTarget();
-        Loop.GlobalTarget = Window;
+        GlobalEventTarget = new WindowTarget();
+        WindowObject = new Window(this);
+        Loop.GlobalTarget = GlobalEventTarget;
         Document = document;
         Modules = new WebModuleLoader(host.Resolver, Loop, documentUrl);
         _scriptHost = new WebScriptHost(host, Loop, Modules);
         Engine = new ScriptEngine(new ScriptEngineOptions { Host = _scriptHost, ThrowOnUnhandledRejection = false });
         Modules.Engine = Engine;
         Realm = new WebRealm(Engine.MainRealm, Exposure.Window, host, this);
-        Loop.AttachRealm(Engine.MainRealm);
+        Loop.AttachEngine(Engine);
         Bridge = new TaskPromiseBridge(Loop);
         Timers = new TimerService(Loop, scheduler);
         Frames = new AnimationFrameService(Loop, scheduler);
@@ -64,7 +65,7 @@ public sealed class ScriptingContext
         if (document is not null)
         {
             Loop.AddCommitParticipant(new DocumentCommitParticipant(document));
-            document.EventWindow = Window;
+            document.EventWindow = GlobalEventTarget;
             document.EventHooks = new LoopEventHooks(Loop);
             document.MutationObserverMicrotaskRequested = () => Loop.QueueMicrotask(document.NotifyMutationObservers);
             document.MutationObserverExceptionReporter = e => Loop.ReportException(ErrorReport.FromException(e));
@@ -75,8 +76,11 @@ public sealed class ScriptingContext
     /// <summary>The document's event loop.</summary>
     public HtmlEventLoop Loop { get; }
 
-    /// <summary>The global object's event target (<c>window</c>): <c>error</c> and rejection events fire at it.</summary>
-    public HostEventTarget Window { get; }
+    /// <summary>The global object's OneHtml event target (<c>window</c>): <c>error</c> and rejection events fire at it.</summary>
+    public HostEventTarget GlobalEventTarget { get; }
+
+    /// <summary>The <c>Window</c> platform object of the document: timers, microtasks, animation frames and error reporting.</summary>
+    public Window WindowObject { get; }
 
     /// <summary>The script engine of the document.</summary>
     public ScriptEngine Engine { get; }
@@ -121,13 +125,38 @@ public sealed class ScriptingContext
         ArgumentNullException.ThrowIfNull(name);
         try
         {
-            Realm.Js.Evaluate(source, name);
+            Enter(() => Realm.Js.Evaluate(source, name));
             return true;
         }
         catch (Exception e) when (e is JsException or JsLimitException)
         {
             Loop.ReportException(ErrorReport.FromException(e));
             return false;
+        }
+    }
+
+    private int _scriptDepth;
+
+    /// <summary>
+    /// Runs C# code that enters script and, when the outermost such entry returns, performs a microtask checkpoint (HTML "clean up after
+    /// running script": when the JavaScript execution context stack is empty). Nested entries, such as a script inserted by a script, leave
+    /// the checkpoint to the outer one.
+    /// </summary>
+    /// <typeparam name="T">The result type.</typeparam>
+    /// <param name="entry">The call into the engine.</param>
+    internal T Enter<T>(Func<T> entry)
+    {
+        _scriptDepth++;
+        try
+        {
+            return entry();
+        }
+        finally
+        {
+            if (--_scriptDepth == 0)
+            {
+                Loop.Microtasks.PerformCheckpoint();
+            }
         }
     }
 
@@ -145,12 +174,12 @@ public sealed class ScriptingContext
         {
             Modules.SetEntryOptions(url, options);
         }
-        JsValue promise = Engine.ImportModule(url.AbsoluteUri);
+        JsValue promise = Enter(() => Engine.ImportModule(url.AbsoluteUri));
         return Bridge.ToTask(Realm, promise);
     }
 
     /// <summary>Starts an inline or fetched entry module by id and returns the engine's promise for its namespace.</summary>
-    internal JsValue StartModule(string id) => Engine.ImportModule(id);
+    internal JsValue StartModule(string id) => Enter(() => Engine.ImportModule(id));
 
     // ---- console and globals ----
 

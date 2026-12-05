@@ -453,7 +453,6 @@ public sealed class ScriptElements : MutationHooks
     private void StartModule(Entry st)
     {
         st.ModuleStarted = true;
-        int failuresBefore = _context.Modules.FetchFailureCount;
         MutableNode previous = CurrentScript;
         CurrentScript = default;
         ScriptNestingLevel++;
@@ -467,7 +466,7 @@ public sealed class ScriptElements : MutationHooks
                 if (state == JsPromiseState.Rejected)
                 {
                     // A graph that failed to fetch is an error event; a module that threw is a reported exception (HTML "run a module script").
-                    if (_context.Modules.FetchFailureCount > failuresBefore)
+                    if (WebModuleLoader.IsFetchFailure(_context.Realm.Js, value))
                     {
                         QueueEvent(st, "error");
                     }

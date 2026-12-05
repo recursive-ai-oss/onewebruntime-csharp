@@ -5,7 +5,7 @@
   <ItemGroup Label="Family libraries (nuget.org)">
     <PackageVersion Include="RecursiveAI.OneHtml" Version="1.8.0-preview.1.1" />
     <PackageVersion Include="RecursiveAI.OneRender" Version="1.6.4" />
-    <PackageVersion Include="RecursiveAI.OneEcma" Version="1.2.0-preview.1" />
+    <PackageVersion Include="RecursiveAI.OneEcma" Version="1.2.0-preview.2" />
     <PackageVersion Include="RecursiveAI.OneUI" Version="1.1.0" />
     <PackageVersion Include="RecursiveAI.OneApp" Version="1.1.1" />
     <PackageVersion Include="RecursiveAI.OneLite" Version="1.0.0" />

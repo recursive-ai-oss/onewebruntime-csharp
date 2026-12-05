@@ -40,7 +40,6 @@ public sealed class HtmlEventLoop : IEventLoop
     private bool _pumpPosted;
     private bool _checkpointPosted;
     private bool _commitDue;
-    private bool _engineJobQueued;
     private bool _reporting;
     private int _commits;
 
@@ -114,17 +113,23 @@ public sealed class HtmlEventLoop : IEventLoop
         }
     }
 
-    internal bool EngineJobsPending => _engineJobQueued;
-
     /// <summary>
-    /// Routes the microtask queue through a script realm's job queue, so promise jobs and host microtasks stay in one order. Called once,
-    /// when the document gets script.
+    /// Gives the loop the script engine whose jobs share the microtask queue: the engine hands its promise jobs to the loop (the engine's
+    /// host-owned job queue), and the loop clears the engine's kept objects when each checkpoint ends. Called once, when the document gets
+    /// script.
     /// </summary>
-    /// <param name="realm">The realm whose engine runs the jobs.</param>
-    public void AttachRealm(JsRealm realm)
+    /// <param name="engine">The engine.</param>
+    public void AttachEngine(ScriptEngine engine)
     {
-        ArgumentNullException.ThrowIfNull(realm);
-        _microtasks.Attach(realm);
+        ArgumentNullException.ThrowIfNull(engine);
+        _microtasks.Attach(engine);
+    }
+
+    /// <summary>HostEnqueuePromiseJob: appends an engine job to the microtask queue, behind everything queued before it.</summary>
+    /// <param name="job">The job; run exactly once, on the loop thread.</param>
+    internal void EnqueueJob(HostJob job)
+    {
+        _microtasks.EnqueueJob(job);
     }
 
     /// <inheritdoc />
@@ -339,14 +344,6 @@ public sealed class HtmlEventLoop : IEventLoop
     /// <summary>Records that something happened that a commit should cover.</summary>
     internal void NoteWork() => _commitDue = true;
 
-    /// <summary>Called by the engine's host when a promise job is queued.</summary>
-    internal void OnEngineJobQueued()
-    {
-        _engineJobQueued = true;
-        NoteWork();
-        RequestCheckpoint();
-    }
-
     /// <summary>Schedules a standalone microtask checkpoint when work was queued outside a task (HTML "queue a microtask" with an empty stack).</summary>
     internal void RequestCheckpoint()
     {
@@ -386,7 +383,6 @@ public sealed class HtmlEventLoop : IEventLoop
     private void Commit()
     {
         _commitDue = false;
-        _engineJobQueued = false;
         _commits++;
         foreach (ICommitParticipant p in _participants)
         {
@@ -471,7 +467,6 @@ public sealed class HtmlEventLoop : IEventLoop
 
     internal void AfterMicrotaskCheckpoint()
     {
-        _engineJobQueued = false;
         if (_aboutToNotify.Count == 0)
         {
             return;
