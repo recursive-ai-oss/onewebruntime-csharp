@@ -2,3 +2,5 @@
 dom.idl
 html.idl
 webidl.idl
+IndexedDB.idl
+storage.idl

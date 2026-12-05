@@ -781,6 +781,10 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
     public virtual partial bool CrossOriginIsolated { get; }
     public virtual partial bool CrossOriginIsolated => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.CrossOriginIsolated");
 
+    /// <summary>The IDL attribute <c>indexedDB</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.IndexedDb.IDBFactory IndexedDB { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.IndexedDb.IDBFactory IndexedDB => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.IndexedDB");
+
     /// <summary>The IDL attribute <c>sessionStorage</c> (read-only).</summary>
     public virtual partial Storage SessionStorage { get; }
     public virtual partial Storage SessionStorage => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.SessionStorage");
