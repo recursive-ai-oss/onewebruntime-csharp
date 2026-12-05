@@ -19,6 +19,7 @@ internal static class Program
           trace compare <expected.log.json> <actual.log.json> [--tolerance <px>]   step-by-step diff; exit 1 when they diverge
           layout        --probe <probe.json> --out <dir> [--dpr <n>] [--owr-only] [--tolerance <px>] [chrome options]   layout-query numbers from the C# API against Chrome for Testing's script values on one fixture; exit 1 on any difference
           capture       --root <dir> --page </path> --viewport <W>x<H> [--dpr <n>] [--move <x>,<y>] [--engine owr|headless|chrome] --out <prefix>   PNG of the page (and after a pointer move)
+          component-dom --site <dir> --captures <dir> --out <dir> [--viewport <W>x<H>] [--pages a.html,b.html]   component pages Chrome captured, loaded with scripts in our engine; serialized DOM compared; exit 1 on any difference
           pixeldiff     <expected.png> <actual.png> [--out <diff.png>] [--threshold <0..255>]   exit 1 when pixels differ
           wpt discover  --wpt <checkout> --dir <area> [--dir <area> ...] [--workers] [--json <file>]
           wpt run       --wpt <checkout> --dir <area> [--dir ...] --out <report.json> [--workers] [--filter <text>] [--exclude <text,text>] [--limit <n>] [--engine owr | chrome options]
@@ -42,6 +43,7 @@ internal static class Program
                 ("trace", "compare") => TraceCompare(a),
                 ("layout", _) => await LayoutCommand(a, cts.Token).ConfigureAwait(false),
                 ("capture", _) => await CaptureCommand(a, cts.Token).ConfigureAwait(false),
+                ("component-dom", _) => await ComponentDom.RunAsync(a, cts.Token).ConfigureAwait(false),
                 ("pixeldiff", _) => PixelDiffCommand(a),
                 ("wpt", "discover") => WptDiscover(a),
                 ("wpt", "run") => await WptRun(a, cts.Token).ConfigureAwait(false),

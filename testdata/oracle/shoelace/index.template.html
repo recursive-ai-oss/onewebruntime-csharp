@@ -1,0 +1,30 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Shoelace and Web Awesome</title>
+<script type="importmap">
+/*IMPORTMAP*/
+</script>
+<style>
+html, body { margin: 0; }
+/*SHELL-CSS*/
+</style>
+</head>
+<body>
+<!--BODY-->
+<script>/*FACTS*/</script>
+<script>
+// What the window's C# handlers do: the buttons open and close the dialog and drawer, and the log records the after-show and after-hide events.
+window.__log = [];
+for (const type of ["sl-after-show", "sl-after-hide"]) {
+  document.addEventListener(type, (e) => { if (e.target.id === "sl-dialog" || e.target.id === "sl-drawer") window.__log.push(type + " " + e.target.id); });
+}
+document.querySelector("#sl-open-dialog").addEventListener("click", () => document.querySelector("#sl-dialog").show());
+document.querySelector("#sl-dialog-ok").addEventListener("click", () => document.querySelector("#sl-dialog").hide());
+document.querySelector("#sl-open-drawer").addEventListener("click", () => document.querySelector("#sl-drawer").show());
+document.querySelector("#sl-drawer-close").addEventListener("click", () => document.querySelector("#sl-drawer").hide());
+</script>
+<script type="module" src="/app/main.js"></script>
+</body>
+</html>

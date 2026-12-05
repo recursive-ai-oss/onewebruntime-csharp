@@ -122,6 +122,80 @@ internal sealed class ModuleGraph
         Seed(p, file);
     }
 
+    /// <summary>
+    /// Embeds the files of <paramref name="p"/> that match <paramref name="globs"/> (<c>;</c>-separated, relative to the package root, <c>*</c> within a
+    /// directory, <c>**</c> across directories, <c>?</c> one character), as the <c>Assets</c> metadata of a <c>JsPackage</c> item asks. Files of any
+    /// type are served as they are; JavaScript among them is converted like any module. A pattern that matches nothing is an error.
+    /// </summary>
+    public void AddAssets(LoadedPackage p, string globs)
+    {
+        foreach (string raw in globs.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            string glob = raw.Replace('\\', '/').TrimStart('/');
+            if (glob.StartsWith("./", StringComparison.Ordinal))
+            {
+                glob = glob[2..];
+            }
+
+            var pattern = new System.Text.RegularExpressions.Regex("^" + GlobToRegex(glob) + "$", System.Text.RegularExpressions.RegexOptions.CultureInvariant | System.Text.RegularExpressions.RegexOptions.NonBacktracking);
+            int matched = 0;
+            foreach (string file in p.Files.Keys)
+            {
+                if (!file.Contains("node_modules/", StringComparison.Ordinal) && pattern.IsMatch(file))
+                {
+                    matched++;
+                    Seed(p, file);
+                }
+            }
+
+            if (matched == 0)
+            {
+                throw new NpmBuildException("OWRN052", p.Key + ": the Assets pattern '" + raw + "' matches no file of the package.");
+            }
+        }
+
+        RunPending();
+    }
+
+    private static string GlobToRegex(string glob)
+    {
+        var sb = new StringBuilder();
+        for (int i = 0; i < glob.Length; i++)
+        {
+            char c = glob[i];
+            if (c == '*')
+            {
+                if (i + 1 < glob.Length && glob[i + 1] == '*')
+                {
+                    i++;
+                    if (i + 1 < glob.Length && glob[i + 1] == '/')
+                    {
+                        i++;
+                        sb.Append("(?:.*/)?");
+                    }
+                    else
+                    {
+                        sb.Append(".*");
+                    }
+                }
+                else
+                {
+                    sb.Append("[^/]*");
+                }
+            }
+            else if (c == '?')
+            {
+                sb.Append("[^/]");
+            }
+            else
+            {
+                sb.Append(System.Text.RegularExpressions.Regex.Escape(c.ToString()));
+            }
+        }
+
+        return sb.ToString();
+    }
+
     /// <summary>Makes the root packages known before any file is visited: an import that a package does not declare falls back to a root, as hoisting would make it resolvable.</summary>
     public void RegisterRoots(IEnumerable<LoadedPackage> roots)
     {

@@ -178,6 +178,19 @@ public sealed class LayoutQueryTests
     }
 
     [Fact]
+    public void Hit_testing_on_a_shadow_root_is_retargeted_against_that_root()
+    {
+        var env = new LayoutEnv("<body style='margin:0'><div id=h style='width:100px;height:50px'></div></body>");
+        Element host = env.Id("h");
+        ShadowRoot root = host.AttachShadow(new RecursiveAI.OneWebRuntime.Dom.ShadowRootInit { Mode = ShadowRootMode.Open });
+        root.InnerHTML = "<div id=inner style='width:100px;height:50px'></div>";
+        Element inner = root.GetElementById("inner")!;
+        // CSSOM View section 6.1: the document sees the host, the root its own tree's element.
+        Assert.Same(host, env.Document.ElementFromPoint(10, 10));
+        Assert.Same(inner, root.ElementFromPoint(10, 10));
+    }
+
+    [Fact]
     public void Window_reports_the_viewport_and_the_screen()
     {
         var env = new LayoutEnv(Boxes, 640, 480, 2);

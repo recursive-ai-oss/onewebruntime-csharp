@@ -152,16 +152,28 @@ internal sealed partial class InputBridge
 
     private void OnTouch(H.DomEvent e)
     {
-        if (e.IsTrusted && e is H.TouchEvent)
+        if (e.IsTrusted && e is H.TouchEvent touch)
         {
             Fresh(e);
             ((TouchEvent)Event.For(e, _host)).AdoptPoints(_host, _contacts);
+            if (e.Type is "touchend" or "touchcancel")
+            {
+                // The touch objects exist now; a lifted contact's number and size are not needed again.
+                foreach (H.TouchPoint point in touch.ChangedTouches)
+                {
+                    ForgetContact(point.Identifier);
+                }
+            }
         }
     }
 
-    // The renderer's touch points carry an identifier and a position; the size and pressure of the contact are on the pointer event it fires
-    // just before, so the last one of each touch pointer is kept for the touches of the event that follows (Touch Events §5: radiusX, radiusY, force).
+    // The renderer's touch points carry an identifier (a small number counted from 0 within a touch sequence, reused once every contact has lifted;
+    // not the pointer id) and a position; the size, pressure and twist of the contact are on the pointer event it fires just before. The bridge
+    // numbers the contacts the same way, so the contact of each touch point is found by its identifier (Touch Events section 5: radiusX, radiusY,
+    // rotationAngle, force). A contact it cannot match reads as zero.
     private readonly Dictionary<int, TouchContact> _contacts = [];
+    private readonly Dictionary<int, int> _touchIdOfPointer = [];
+    private int _nextTouchId;
 
     // The most contacts one page tracks; a host reporting more (a stuck contact that never lifted) loses the oldest.
     private const int MaxContacts = 32;
@@ -173,18 +185,49 @@ internal sealed partial class InputBridge
             return;
         }
 
+        if (!_touchIdOfPointer.TryGetValue(pe.PointerId, out int id))
+        {
+            if (pe.Type is "pointerup" or "pointercancel")
+            {
+                return;
+            }
+
+            if (_touchIdOfPointer.Count >= MaxContacts)
+            {
+                _touchIdOfPointer.Clear();
+                _contacts.Clear();
+            }
+
+            if (_touchIdOfPointer.Count == 0)
+            {
+                _nextTouchId = 0;
+            }
+
+            id = _nextTouchId++;
+            _touchIdOfPointer[pe.PointerId] = id;
+        }
+
         if (pe.Type is "pointerup" or "pointercancel")
         {
-            // Kept until the touch event after it has been made; the next pointerdown of the same id replaces it.
+            // Kept until the touch event after it has been made.
             return;
         }
 
-        if (_contacts.Count >= MaxContacts && !_contacts.ContainsKey(pe.PointerId))
-        {
-            _contacts.Clear();
-        }
+        // Touch Events: rotationAngle is the twist modulo 90, as the renderer reports it.
+        _contacts[id] = new TouchContact(pe.Width / 2, pe.Height / 2, pe.Pressure, (float)(pe.Twist % 90));
+    }
 
-        _contacts[pe.PointerId] = new TouchContact(pe.Width / 2, pe.Height / 2, pe.Pressure);
+    private void ForgetContact(int identifier)
+    {
+        _ = _contacts.Remove(identifier);
+        foreach (KeyValuePair<int, int> pair in _touchIdOfPointer)
+        {
+            if (pair.Value == identifier)
+            {
+                _ = _touchIdOfPointer.Remove(pair.Key);
+                break;
+            }
+        }
     }
 
     // ---- close requests ----

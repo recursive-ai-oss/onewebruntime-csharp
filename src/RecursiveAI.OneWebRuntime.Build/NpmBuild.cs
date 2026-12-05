@@ -15,7 +15,8 @@ namespace RecursiveAI.OneWebRuntime.Build;
 /// <param name="Name">The package name, such as <c>lit</c> or <c>@lit/reactive-element</c>.</param>
 /// <param name="Range">An npm version range (<c>3.3.3</c>, <c>^3.0.0</c>), or a dist-tag such as <c>latest</c>.</param>
 /// <param name="Entry">The file the bare package name maps to, relative to the package root; null keeps what its <c>exports</c> say.</param>
-public sealed record JsPackageRequest(string Name, string Range, string? Entry = null);
+/// <param name="Assets">Extra files of the package to embed as they are: <c>;</c>-separated patterns relative to the package root (<c>*</c> within a directory, <c>**</c> across directories); null embeds only what the modules reach.</param>
+public sealed record JsPackageRequest(string Name, string Range, string? Entry = null, string? Assets = null);
 
 /// <summary>Everything the npm build step needs. Paths are absolute.</summary>
 public sealed class NpmBuildOptions
@@ -162,6 +163,7 @@ public static class NpmBuild
         }
 
         var entries = new Dictionary<string, string>(StringComparer.Ordinal);
+        var assets = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (JsPackageRequest r in options.Packages)
         {
             if (string.IsNullOrWhiteSpace(r.Name) || r.Name.Contains("..", StringComparison.Ordinal) || r.Name.Contains('\\', StringComparison.Ordinal))
@@ -173,6 +175,11 @@ public static class NpmBuild
             if (!string.IsNullOrWhiteSpace(r.Entry))
             {
                 entries[r.Name.Trim()] = r.Entry;
+            }
+
+            if (!string.IsNullOrWhiteSpace(r.Assets))
+            {
+                assets[r.Name.Trim()] = r.Assets;
             }
         }
 
@@ -250,6 +257,11 @@ public static class NpmBuild
                     if (entries.TryGetValue(name, out string? entry))
                     {
                         graph.SetEntry(root, entry);
+                    }
+
+                    if (assets.TryGetValue(name, out string? globs))
+                    {
+                        graph.AddAssets(root, globs);
                     }
                 }
 

@@ -918,7 +918,7 @@ internal sealed class StyleHost : MutationHooks, IDisposable
         if (info.Name is "border-top-width" or "border-right-width" or "border-bottom-width" or "border-left-width")
         {
             // CSS Backgrounds 3 §4.1: a border with style none or hidden has a computed width of 0; keyword widths are thin 1px, medium 3px, thick 5px.
-            string side = info.Name[..^6] + "style";
+            string side = info.Name[..^5] + "style";
             string borderStyle = style.GetComputedValue(side).Trim();
             if (borderStyle.Length == 0)
             {
@@ -937,6 +937,15 @@ internal sealed class StyleHost : MutationHooks, IDisposable
 
             MediaFeatures f = Features;
             computed = CssStrings.Normalize(CssStrings.ResolveLengths(computed, style.FontSizePx, root, f.Width, f.Height), zeroToPx: true);
+        }
+
+        // CSS Color 4 §15 "serializing <color> values": a computed colour is written in its canonical form (a legacy colour as rgb()/rgba(),
+        // however it was written or whatever var() it came from). Only a value that is one colour is rewritten: keywords such as auto, and lists
+        // such as box-shadow, stay as the cascade gave them.
+        if (!info.IsShorthand && info.Syntax is { } syntax && syntax.Contains("<color>", StringComparison.Ordinal) && computed.Length > 0
+            && CssColor.TryParse(computed, out CssColor color) && !color.IsCurrentColor && color.SystemName is null)
+        {
+            computed = color.ToCss();
         }
 
         if (!computedOnly && computed.Equals("currentcolor", StringComparison.OrdinalIgnoreCase) && info.Name != "color")
