@@ -1,0 +1,13 @@
+# Build output is redirected outside the repo by Directory.Build.props; these guard against strays.
+bin/
+obj/
+artifacts/
+*.user
+.vs/
+.idea/
+*.swp
+TestResults/
+BenchmarkDotNet.Artifacts/
+node_modules/
+.cache/
+*.log
