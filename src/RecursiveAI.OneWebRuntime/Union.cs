@@ -1,0 +1,717 @@
+using System;
+
+namespace RecursiveAI.OneWebRuntime;
+
+/// <summary>
+/// A Web IDL union of 2 types (Web IDL "union types"): holds exactly one value, of one of the member types, and says which. Members that map to
+/// the same C# type are collapsed before the union is formed, so the type arguments are distinct.
+/// </summary>
+/// <remarks>Immutable value type. Create one with the constructor that takes the member type.</remarks>
+public readonly struct Union<T1, T2> : IEquatable<Union<T1, T2>>
+{
+    private readonly object? _value;
+    private readonly int _index;
+
+    /// <summary>Creates a union holding a <typeparamref name="T1"/>.</summary>
+    public Union(T1 value)
+    {
+        _index = 1;
+        _value = value;
+    }
+
+    /// <summary>Creates a union holding a <typeparamref name="T2"/>.</summary>
+    public Union(T2 value)
+    {
+        _index = 2;
+        _value = value;
+    }
+
+    /// <summary>The one-based position of the member type that holds the value, or 0 for a default union.</summary>
+    public int Index => _index;
+
+    /// <summary>The held value as an object (null for a nullable member that holds null, and for a default union).</summary>
+    public object? Value => _value;
+
+    /// <summary>True when the union holds a <typeparamref name="T1"/>.</summary>
+    public bool Is1 => _index == 1;
+
+    /// <summary>Returns the held <typeparamref name="T1"/>.</summary>
+    /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
+    public T1 As1() => _index == 1 ? (T1)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 1.");
+
+    /// <summary>True when the union holds a <typeparamref name="T2"/>.</summary>
+    public bool Is2 => _index == 2;
+
+    /// <summary>Returns the held <typeparamref name="T2"/>.</summary>
+    /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
+    public T2 As2() => _index == 2 ? (T2)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 2.");
+
+    /// <inheritdoc />
+    public bool Equals(Union<T1, T2> other) => _index == other._index && Equals(_value, other._value);
+
+    /// <inheritdoc />
+    public override bool Equals(object? obj) => obj is Union<T1, T2> u && Equals(u);
+
+    /// <inheritdoc />
+    public override int GetHashCode() => HashCode.Combine(_index, _value);
+
+    /// <summary>Compares two unions by member position and value.</summary>
+    public static bool operator ==(Union<T1, T2> left, Union<T1, T2> right) => left.Equals(right);
+
+    /// <summary>Compares two unions by member position and value.</summary>
+    public static bool operator !=(Union<T1, T2> left, Union<T1, T2> right) => !left.Equals(right);
+}
+
+/// <summary>
+/// A Web IDL union of 3 types (Web IDL "union types"): holds exactly one value, of one of the member types, and says which. Members that map to
+/// the same C# type are collapsed before the union is formed, so the type arguments are distinct.
+/// </summary>
+/// <remarks>Immutable value type. Create one with the constructor that takes the member type.</remarks>
+public readonly struct Union<T1, T2, T3> : IEquatable<Union<T1, T2, T3>>
+{
+    private readonly object? _value;
+    private readonly int _index;
+
+    /// <summary>Creates a union holding a <typeparamref name="T1"/>.</summary>
+    public Union(T1 value)
+    {
+        _index = 1;
+        _value = value;
+    }
+
+    /// <summary>Creates a union holding a <typeparamref name="T2"/>.</summary>
+    public Union(T2 value)
+    {
+        _index = 2;
+        _value = value;
+    }
+
+    /// <summary>Creates a union holding a <typeparamref name="T3"/>.</summary>
+    public Union(T3 value)
+    {
+        _index = 3;
+        _value = value;
+    }
+
+    /// <summary>The one-based position of the member type that holds the value, or 0 for a default union.</summary>
+    public int Index => _index;
+
+    /// <summary>The held value as an object (null for a nullable member that holds null, and for a default union).</summary>
+    public object? Value => _value;
+
+    /// <summary>True when the union holds a <typeparamref name="T1"/>.</summary>
+    public bool Is1 => _index == 1;
+
+    /// <summary>Returns the held <typeparamref name="T1"/>.</summary>
+    /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
+    public T1 As1() => _index == 1 ? (T1)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 1.");
+
+    /// <summary>True when the union holds a <typeparamref name="T2"/>.</summary>
+    public bool Is2 => _index == 2;
+
+    /// <summary>Returns the held <typeparamref name="T2"/>.</summary>
+    /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
+    public T2 As2() => _index == 2 ? (T2)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 2.");
+
+    /// <summary>True when the union holds a <typeparamref name="T3"/>.</summary>
+    public bool Is3 => _index == 3;
+
+    /// <summary>Returns the held <typeparamref name="T3"/>.</summary>
+    /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
+    public T3 As3() => _index == 3 ? (T3)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 3.");
+
+    /// <inheritdoc />
+    public bool Equals(Union<T1, T2, T3> other) => _index == other._index && Equals(_value, other._value);
+
+    /// <inheritdoc />
+    public override bool Equals(object? obj) => obj is Union<T1, T2, T3> u && Equals(u);
+
+    /// <inheritdoc />
+    public override int GetHashCode() => HashCode.Combine(_index, _value);
+
+    /// <summary>Compares two unions by member position and value.</summary>
+    public static bool operator ==(Union<T1, T2, T3> left, Union<T1, T2, T3> right) => left.Equals(right);
+
+    /// <summary>Compares two unions by member position and value.</summary>
+    public static bool operator !=(Union<T1, T2, T3> left, Union<T1, T2, T3> right) => !left.Equals(right);
+}
+
+/// <summary>
+/// A Web IDL union of 4 types (Web IDL "union types"): holds exactly one value, of one of the member types, and says which. Members that map to
+/// the same C# type are collapsed before the union is formed, so the type arguments are distinct.
+/// </summary>
+/// <remarks>Immutable value type. Create one with the constructor that takes the member type.</remarks>
+public readonly struct Union<T1, T2, T3, T4> : IEquatable<Union<T1, T2, T3, T4>>
+{
+    private readonly object? _value;
+    private readonly int _index;
+
+    /// <summary>Creates a union holding a <typeparamref name="T1"/>.</summary>
+    public Union(T1 value)
+    {
+        _index = 1;
+        _value = value;
+    }
+
+    /// <summary>Creates a union holding a <typeparamref name="T2"/>.</summary>
+    public Union(T2 value)
+    {
+        _index = 2;
+        _value = value;
+    }
+
+    /// <summary>Creates a union holding a <typeparamref name="T3"/>.</summary>
+    public Union(T3 value)
+    {
+        _index = 3;
+        _value = value;
+    }
+
+    /// <summary>Creates a union holding a <typeparamref name="T4"/>.</summary>
+    public Union(T4 value)
+    {
+        _index = 4;
+        _value = value;
+    }
+
+    /// <summary>The one-based position of the member type that holds the value, or 0 for a default union.</summary>
+    public int Index => _index;
+
+    /// <summary>The held value as an object (null for a nullable member that holds null, and for a default union).</summary>
+    public object? Value => _value;
+
+    /// <summary>True when the union holds a <typeparamref name="T1"/>.</summary>
+    public bool Is1 => _index == 1;
+
+    /// <summary>Returns the held <typeparamref name="T1"/>.</summary>
+    /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
+    public T1 As1() => _index == 1 ? (T1)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 1.");
+
+    /// <summary>True when the union holds a <typeparamref name="T2"/>.</summary>
+    public bool Is2 => _index == 2;
+
+    /// <summary>Returns the held <typeparamref name="T2"/>.</summary>
+    /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
+    public T2 As2() => _index == 2 ? (T2)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 2.");
+
+    /// <summary>True when the union holds a <typeparamref name="T3"/>.</summary>
+    public bool Is3 => _index == 3;
+
+    /// <summary>Returns the held <typeparamref name="T3"/>.</summary>
+    /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
+    public T3 As3() => _index == 3 ? (T3)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 3.");
+
+    /// <summary>True when the union holds a <typeparamref name="T4"/>.</summary>
+    public bool Is4 => _index == 4;
+
+    /// <summary>Returns the held <typeparamref name="T4"/>.</summary>
+    /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
+    public T4 As4() => _index == 4 ? (T4)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 4.");
+
+    /// <inheritdoc />
+    public bool Equals(Union<T1, T2, T3, T4> other) => _index == other._index && Equals(_value, other._value);
+
+    /// <inheritdoc />
+    public override bool Equals(object? obj) => obj is Union<T1, T2, T3, T4> u && Equals(u);
+
+    /// <inheritdoc />
+    public override int GetHashCode() => HashCode.Combine(_index, _value);
+
+    /// <summary>Compares two unions by member position and value.</summary>
+    public static bool operator ==(Union<T1, T2, T3, T4> left, Union<T1, T2, T3, T4> right) => left.Equals(right);
+
+    /// <summary>Compares two unions by member position and value.</summary>
+    public static bool operator !=(Union<T1, T2, T3, T4> left, Union<T1, T2, T3, T4> right) => !left.Equals(right);
+}
+
+/// <summary>
+/// A Web IDL union of 5 types (Web IDL "union types"): holds exactly one value, of one of the member types, and says which. Members that map to
+/// the same C# type are collapsed before the union is formed, so the type arguments are distinct.
+/// </summary>
+/// <remarks>Immutable value type. Create one with the constructor that takes the member type.</remarks>
+public readonly struct Union<T1, T2, T3, T4, T5> : IEquatable<Union<T1, T2, T3, T4, T5>>
+{
+    private readonly object? _value;
+    private readonly int _index;
+
+    /// <summary>Creates a union holding a <typeparamref name="T1"/>.</summary>
+    public Union(T1 value)
+    {
+        _index = 1;
+        _value = value;
+    }
+
+    /// <summary>Creates a union holding a <typeparamref name="T2"/>.</summary>
+    public Union(T2 value)
+    {
+        _index = 2;
+        _value = value;
+    }
+
+    /// <summary>Creates a union holding a <typeparamref name="T3"/>.</summary>
+    public Union(T3 value)
+    {
+        _index = 3;
+        _value = value;
+    }
+
+    /// <summary>Creates a union holding a <typeparamref name="T4"/>.</summary>
+    public Union(T4 value)
+    {
+        _index = 4;
+        _value = value;
+    }
+
+    /// <summary>Creates a union holding a <typeparamref name="T5"/>.</summary>
+    public Union(T5 value)
+    {
+        _index = 5;
+        _value = value;
+    }
+
+    /// <summary>The one-based position of the member type that holds the value, or 0 for a default union.</summary>
+    public int Index => _index;
+
+    /// <summary>The held value as an object (null for a nullable member that holds null, and for a default union).</summary>
+    public object? Value => _value;
+
+    /// <summary>True when the union holds a <typeparamref name="T1"/>.</summary>
+    public bool Is1 => _index == 1;
+
+    /// <summary>Returns the held <typeparamref name="T1"/>.</summary>
+    /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
+    public T1 As1() => _index == 1 ? (T1)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 1.");
+
+    /// <summary>True when the union holds a <typeparamref name="T2"/>.</summary>
+    public bool Is2 => _index == 2;
+
+    /// <summary>Returns the held <typeparamref name="T2"/>.</summary>
+    /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
+    public T2 As2() => _index == 2 ? (T2)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 2.");
+
+    /// <summary>True when the union holds a <typeparamref name="T3"/>.</summary>
+    public bool Is3 => _index == 3;
+
+    /// <summary>Returns the held <typeparamref name="T3"/>.</summary>
+    /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
+    public T3 As3() => _index == 3 ? (T3)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 3.");
+
+    /// <summary>True when the union holds a <typeparamref name="T4"/>.</summary>
+    public bool Is4 => _index == 4;
+
+    /// <summary>Returns the held <typeparamref name="T4"/>.</summary>
+    /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
+    public T4 As4() => _index == 4 ? (T4)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 4.");
+
+    /// <summary>True when the union holds a <typeparamref name="T5"/>.</summary>
+    public bool Is5 => _index == 5;
+
+    /// <summary>Returns the held <typeparamref name="T5"/>.</summary>
+    /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
+    public T5 As5() => _index == 5 ? (T5)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 5.");
+
+    /// <inheritdoc />
+    public bool Equals(Union<T1, T2, T3, T4, T5> other) => _index == other._index && Equals(_value, other._value);
+
+    /// <inheritdoc />
+    public override bool Equals(object? obj) => obj is Union<T1, T2, T3, T4, T5> u && Equals(u);
+
+    /// <inheritdoc />
+    public override int GetHashCode() => HashCode.Combine(_index, _value);
+
+    /// <summary>Compares two unions by member position and value.</summary>
+    public static bool operator ==(Union<T1, T2, T3, T4, T5> left, Union<T1, T2, T3, T4, T5> right) => left.Equals(right);
+
+    /// <summary>Compares two unions by member position and value.</summary>
+    public static bool operator !=(Union<T1, T2, T3, T4, T5> left, Union<T1, T2, T3, T4, T5> right) => !left.Equals(right);
+}
+
+/// <summary>
+/// A Web IDL union of 6 types (Web IDL "union types"): holds exactly one value, of one of the member types, and says which. Members that map to
+/// the same C# type are collapsed before the union is formed, so the type arguments are distinct.
+/// </summary>
+/// <remarks>Immutable value type. Create one with the constructor that takes the member type.</remarks>
+public readonly struct Union<T1, T2, T3, T4, T5, T6> : IEquatable<Union<T1, T2, T3, T4, T5, T6>>
+{
+    private readonly object? _value;
+    private readonly int _index;
+
+    /// <summary>Creates a union holding a <typeparamref name="T1"/>.</summary>
+    public Union(T1 value)
+    {
+        _index = 1;
+        _value = value;
+    }
+
+    /// <summary>Creates a union holding a <typeparamref name="T2"/>.</summary>
+    public Union(T2 value)
+    {
+        _index = 2;
+        _value = value;
+    }
+
+    /// <summary>Creates a union holding a <typeparamref name="T3"/>.</summary>
+    public Union(T3 value)
+    {
+        _index = 3;
+        _value = value;
+    }
+
+    /// <summary>Creates a union holding a <typeparamref name="T4"/>.</summary>
+    public Union(T4 value)
+    {
+        _index = 4;
+        _value = value;
+    }
+
+    /// <summary>Creates a union holding a <typeparamref name="T5"/>.</summary>
+    public Union(T5 value)
+    {
+        _index = 5;
+        _value = value;
+    }
+
+    /// <summary>Creates a union holding a <typeparamref name="T6"/>.</summary>
+    public Union(T6 value)
+    {
+        _index = 6;
+        _value = value;
+    }
+
+    /// <summary>The one-based position of the member type that holds the value, or 0 for a default union.</summary>
+    public int Index => _index;
+
+    /// <summary>The held value as an object (null for a nullable member that holds null, and for a default union).</summary>
+    public object? Value => _value;
+
+    /// <summary>True when the union holds a <typeparamref name="T1"/>.</summary>
+    public bool Is1 => _index == 1;
+
+    /// <summary>Returns the held <typeparamref name="T1"/>.</summary>
+    /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
+    public T1 As1() => _index == 1 ? (T1)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 1.");
+
+    /// <summary>True when the union holds a <typeparamref name="T2"/>.</summary>
+    public bool Is2 => _index == 2;
+
+    /// <summary>Returns the held <typeparamref name="T2"/>.</summary>
+    /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
+    public T2 As2() => _index == 2 ? (T2)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 2.");
+
+    /// <summary>True when the union holds a <typeparamref name="T3"/>.</summary>
+    public bool Is3 => _index == 3;
+
+    /// <summary>Returns the held <typeparamref name="T3"/>.</summary>
+    /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
+    public T3 As3() => _index == 3 ? (T3)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 3.");
+
+    /// <summary>True when the union holds a <typeparamref name="T4"/>.</summary>
+    public bool Is4 => _index == 4;
+
+    /// <summary>Returns the held <typeparamref name="T4"/>.</summary>
+    /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
+    public T4 As4() => _index == 4 ? (T4)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 4.");
+
+    /// <summary>True when the union holds a <typeparamref name="T5"/>.</summary>
+    public bool Is5 => _index == 5;
+
+    /// <summary>Returns the held <typeparamref name="T5"/>.</summary>
+    /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
+    public T5 As5() => _index == 5 ? (T5)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 5.");
+
+    /// <summary>True when the union holds a <typeparamref name="T6"/>.</summary>
+    public bool Is6 => _index == 6;
+
+    /// <summary>Returns the held <typeparamref name="T6"/>.</summary>
+    /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
+    public T6 As6() => _index == 6 ? (T6)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 6.");
+
+    /// <inheritdoc />
+    public bool Equals(Union<T1, T2, T3, T4, T5, T6> other) => _index == other._index && Equals(_value, other._value);
+
+    /// <inheritdoc />
+    public override bool Equals(object? obj) => obj is Union<T1, T2, T3, T4, T5, T6> u && Equals(u);
+
+    /// <inheritdoc />
+    public override int GetHashCode() => HashCode.Combine(_index, _value);
+
+    /// <summary>Compares two unions by member position and value.</summary>
+    public static bool operator ==(Union<T1, T2, T3, T4, T5, T6> left, Union<T1, T2, T3, T4, T5, T6> right) => left.Equals(right);
+
+    /// <summary>Compares two unions by member position and value.</summary>
+    public static bool operator !=(Union<T1, T2, T3, T4, T5, T6> left, Union<T1, T2, T3, T4, T5, T6> right) => !left.Equals(right);
+}
+
+/// <summary>
+/// A Web IDL union of 7 types (Web IDL "union types"): holds exactly one value, of one of the member types, and says which. Members that map to
+/// the same C# type are collapsed before the union is formed, so the type arguments are distinct.
+/// </summary>
+/// <remarks>Immutable value type. Create one with the constructor that takes the member type.</remarks>
+public readonly struct Union<T1, T2, T3, T4, T5, T6, T7> : IEquatable<Union<T1, T2, T3, T4, T5, T6, T7>>
+{
+    private readonly object? _value;
+    private readonly int _index;
+
+    /// <summary>Creates a union holding a <typeparamref name="T1"/>.</summary>
+    public Union(T1 value)
+    {
+        _index = 1;
+        _value = value;
+    }
+
+    /// <summary>Creates a union holding a <typeparamref name="T2"/>.</summary>
+    public Union(T2 value)
+    {
+        _index = 2;
+        _value = value;
+    }
+
+    /// <summary>Creates a union holding a <typeparamref name="T3"/>.</summary>
+    public Union(T3 value)
+    {
+        _index = 3;
+        _value = value;
+    }
+
+    /// <summary>Creates a union holding a <typeparamref name="T4"/>.</summary>
+    public Union(T4 value)
+    {
+        _index = 4;
+        _value = value;
+    }
+
+    /// <summary>Creates a union holding a <typeparamref name="T5"/>.</summary>
+    public Union(T5 value)
+    {
+        _index = 5;
+        _value = value;
+    }
+
+    /// <summary>Creates a union holding a <typeparamref name="T6"/>.</summary>
+    public Union(T6 value)
+    {
+        _index = 6;
+        _value = value;
+    }
+
+    /// <summary>Creates a union holding a <typeparamref name="T7"/>.</summary>
+    public Union(T7 value)
+    {
+        _index = 7;
+        _value = value;
+    }
+
+    /// <summary>The one-based position of the member type that holds the value, or 0 for a default union.</summary>
+    public int Index => _index;
+
+    /// <summary>The held value as an object (null for a nullable member that holds null, and for a default union).</summary>
+    public object? Value => _value;
+
+    /// <summary>True when the union holds a <typeparamref name="T1"/>.</summary>
+    public bool Is1 => _index == 1;
+
+    /// <summary>Returns the held <typeparamref name="T1"/>.</summary>
+    /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
+    public T1 As1() => _index == 1 ? (T1)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 1.");
+
+    /// <summary>True when the union holds a <typeparamref name="T2"/>.</summary>
+    public bool Is2 => _index == 2;
+
+    /// <summary>Returns the held <typeparamref name="T2"/>.</summary>
+    /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
+    public T2 As2() => _index == 2 ? (T2)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 2.");
+
+    /// <summary>True when the union holds a <typeparamref name="T3"/>.</summary>
+    public bool Is3 => _index == 3;
+
+    /// <summary>Returns the held <typeparamref name="T3"/>.</summary>
+    /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
+    public T3 As3() => _index == 3 ? (T3)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 3.");
+
+    /// <summary>True when the union holds a <typeparamref name="T4"/>.</summary>
+    public bool Is4 => _index == 4;
+
+    /// <summary>Returns the held <typeparamref name="T4"/>.</summary>
+    /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
+    public T4 As4() => _index == 4 ? (T4)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 4.");
+
+    /// <summary>True when the union holds a <typeparamref name="T5"/>.</summary>
+    public bool Is5 => _index == 5;
+
+    /// <summary>Returns the held <typeparamref name="T5"/>.</summary>
+    /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
+    public T5 As5() => _index == 5 ? (T5)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 5.");
+
+    /// <summary>True when the union holds a <typeparamref name="T6"/>.</summary>
+    public bool Is6 => _index == 6;
+
+    /// <summary>Returns the held <typeparamref name="T6"/>.</summary>
+    /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
+    public T6 As6() => _index == 6 ? (T6)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 6.");
+
+    /// <summary>True when the union holds a <typeparamref name="T7"/>.</summary>
+    public bool Is7 => _index == 7;
+
+    /// <summary>Returns the held <typeparamref name="T7"/>.</summary>
+    /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
+    public T7 As7() => _index == 7 ? (T7)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 7.");
+
+    /// <inheritdoc />
+    public bool Equals(Union<T1, T2, T3, T4, T5, T6, T7> other) => _index == other._index && Equals(_value, other._value);
+
+    /// <inheritdoc />
+    public override bool Equals(object? obj) => obj is Union<T1, T2, T3, T4, T5, T6, T7> u && Equals(u);
+
+    /// <inheritdoc />
+    public override int GetHashCode() => HashCode.Combine(_index, _value);
+
+    /// <summary>Compares two unions by member position and value.</summary>
+    public static bool operator ==(Union<T1, T2, T3, T4, T5, T6, T7> left, Union<T1, T2, T3, T4, T5, T6, T7> right) => left.Equals(right);
+
+    /// <summary>Compares two unions by member position and value.</summary>
+    public static bool operator !=(Union<T1, T2, T3, T4, T5, T6, T7> left, Union<T1, T2, T3, T4, T5, T6, T7> right) => !left.Equals(right);
+}
+
+/// <summary>
+/// A Web IDL union of 8 types (Web IDL "union types"): holds exactly one value, of one of the member types, and says which. Members that map to
+/// the same C# type are collapsed before the union is formed, so the type arguments are distinct.
+/// </summary>
+/// <remarks>Immutable value type. Create one with the constructor that takes the member type.</remarks>
+public readonly struct Union<T1, T2, T3, T4, T5, T6, T7, T8> : IEquatable<Union<T1, T2, T3, T4, T5, T6, T7, T8>>
+{
+    private readonly object? _value;
+    private readonly int _index;
+
+    /// <summary>Creates a union holding a <typeparamref name="T1"/>.</summary>
+    public Union(T1 value)
+    {
+        _index = 1;
+        _value = value;
+    }
+
+    /// <summary>Creates a union holding a <typeparamref name="T2"/>.</summary>
+    public Union(T2 value)
+    {
+        _index = 2;
+        _value = value;
+    }
+
+    /// <summary>Creates a union holding a <typeparamref name="T3"/>.</summary>
+    public Union(T3 value)
+    {
+        _index = 3;
+        _value = value;
+    }
+
+    /// <summary>Creates a union holding a <typeparamref name="T4"/>.</summary>
+    public Union(T4 value)
+    {
+        _index = 4;
+        _value = value;
+    }
+
+    /// <summary>Creates a union holding a <typeparamref name="T5"/>.</summary>
+    public Union(T5 value)
+    {
+        _index = 5;
+        _value = value;
+    }
+
+    /// <summary>Creates a union holding a <typeparamref name="T6"/>.</summary>
+    public Union(T6 value)
+    {
+        _index = 6;
+        _value = value;
+    }
+
+    /// <summary>Creates a union holding a <typeparamref name="T7"/>.</summary>
+    public Union(T7 value)
+    {
+        _index = 7;
+        _value = value;
+    }
+
+    /// <summary>Creates a union holding a <typeparamref name="T8"/>.</summary>
+    public Union(T8 value)
+    {
+        _index = 8;
+        _value = value;
+    }
+
+    /// <summary>The one-based position of the member type that holds the value, or 0 for a default union.</summary>
+    public int Index => _index;
+
+    /// <summary>The held value as an object (null for a nullable member that holds null, and for a default union).</summary>
+    public object? Value => _value;
+
+    /// <summary>True when the union holds a <typeparamref name="T1"/>.</summary>
+    public bool Is1 => _index == 1;
+
+    /// <summary>Returns the held <typeparamref name="T1"/>.</summary>
+    /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
+    public T1 As1() => _index == 1 ? (T1)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 1.");
+
+    /// <summary>True when the union holds a <typeparamref name="T2"/>.</summary>
+    public bool Is2 => _index == 2;
+
+    /// <summary>Returns the held <typeparamref name="T2"/>.</summary>
+    /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
+    public T2 As2() => _index == 2 ? (T2)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 2.");
+
+    /// <summary>True when the union holds a <typeparamref name="T3"/>.</summary>
+    public bool Is3 => _index == 3;
+
+    /// <summary>Returns the held <typeparamref name="T3"/>.</summary>
+    /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
+    public T3 As3() => _index == 3 ? (T3)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 3.");
+
+    /// <summary>True when the union holds a <typeparamref name="T4"/>.</summary>
+    public bool Is4 => _index == 4;
+
+    /// <summary>Returns the held <typeparamref name="T4"/>.</summary>
+    /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
+    public T4 As4() => _index == 4 ? (T4)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 4.");
+
+    /// <summary>True when the union holds a <typeparamref name="T5"/>.</summary>
+    public bool Is5 => _index == 5;
+
+    /// <summary>Returns the held <typeparamref name="T5"/>.</summary>
+    /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
+    public T5 As5() => _index == 5 ? (T5)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 5.");
+
+    /// <summary>True when the union holds a <typeparamref name="T6"/>.</summary>
+    public bool Is6 => _index == 6;
+
+    /// <summary>Returns the held <typeparamref name="T6"/>.</summary>
+    /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
+    public T6 As6() => _index == 6 ? (T6)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 6.");
+
+    /// <summary>True when the union holds a <typeparamref name="T7"/>.</summary>
+    public bool Is7 => _index == 7;
+
+    /// <summary>Returns the held <typeparamref name="T7"/>.</summary>
+    /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
+    public T7 As7() => _index == 7 ? (T7)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 7.");
+
+    /// <summary>True when the union holds a <typeparamref name="T8"/>.</summary>
+    public bool Is8 => _index == 8;
+
+    /// <summary>Returns the held <typeparamref name="T8"/>.</summary>
+    /// <exception cref="InvalidOperationException">The union holds a different member type.</exception>
+    public T8 As8() => _index == 8 ? (T8)_value! : throw new InvalidOperationException("The union holds member " + _index + ", not 8.");
+
+    /// <inheritdoc />
+    public bool Equals(Union<T1, T2, T3, T4, T5, T6, T7, T8> other) => _index == other._index && Equals(_value, other._value);
+
+    /// <inheritdoc />
+    public override bool Equals(object? obj) => obj is Union<T1, T2, T3, T4, T5, T6, T7, T8> u && Equals(u);
+
+    /// <inheritdoc />
+    public override int GetHashCode() => HashCode.Combine(_index, _value);
+
+    /// <summary>Compares two unions by member position and value.</summary>
+    public static bool operator ==(Union<T1, T2, T3, T4, T5, T6, T7, T8> left, Union<T1, T2, T3, T4, T5, T6, T7, T8> right) => left.Equals(right);
+
+    /// <summary>Compares two unions by member position and value.</summary>
+    public static bool operator !=(Union<T1, T2, T3, T4, T5, T6, T7, T8> left, Union<T1, T2, T3, T4, T5, T6, T7, T8> right) => !left.Equals(right);
+}
