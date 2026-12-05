@@ -29,8 +29,9 @@ internal static class SvgFactory
         "linearGradient" => SVGLinearGradientElement.New(),
         "marker" => SVGMarkerElement.New(),
         "metadata" => SVGMetadataElement.New(),
-        // Chrome gives path its own interface, SVGPathElement, which the published IDL does not list; it is a geometry element here.
-        "path" => SVGGeometryElement.New(),
+        "path" => SVGPathElement.New(),
+        "clipPath" => SVGClipPathElement.New(),
+        "mask" => SVGMaskElement.New(),
         "pattern" => SVGPatternElement.New(),
         "polygon" => SVGPolygonElement.New(),
         "polyline" => SVGPolylineElement.New(),

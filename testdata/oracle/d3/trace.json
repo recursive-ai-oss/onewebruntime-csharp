@@ -69,7 +69,8 @@
       "target": "#zoom-chart"
     },
     {
-      "op": "down"
+      "op": "down",
+      "target": "#zoom-chart"
     },
     {
       "op": "move",
@@ -77,7 +78,8 @@
       "y": 390
     },
     {
-      "op": "up"
+      "op": "up",
+      "target": "#zoom-chart"
     },
     {
       "op": "eval",

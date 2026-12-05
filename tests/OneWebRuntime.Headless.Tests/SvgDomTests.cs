@@ -19,7 +19,7 @@ public sealed class SvgDomTests
     [Fact]
     public void Elements_get_the_interface_of_their_name_in_markup_and_from_createElementNS()
     {
-        Assert.Equal("SVGSVGElement|SVGRectElement|SVGCircleElement|SVGGElement|SVGTextElement|SVGGeometryElement|SVGElement|true|true|false",
+        Assert.Equal("SVGSVGElement|SVGRectElement|SVGCircleElement|SVGGElement|SVGTextElement|SVGPathElement|SVGClipPathElement|true|true|false",
             Run("""
                 const ns = 'http://www.w3.org/2000/svg';
                 const names = ['svg', 'rect', 'circle', 'g', 'text', 'path', 'clipPath'].map(n => document.createElementNS(ns, n).constructor.name);
@@ -260,5 +260,19 @@ public sealed class SvgDomTests
             console.log(s.checkEnclosure(r, q));
             console.log(s.getIntersectionList(q, null).length); console.log(s.getEnclosureList(q, null).length);
             """, "<svg id=s><rect id=r width=10 height=10 /><rect id=b x=8 y=8 width=10 height=10 /></svg>"));
+    }
+    [Fact]
+    public void Path_data_round_trips_normalizes_and_finds_segments_by_length()
+    {
+        Assert.Equal("M0,0|H10|V10|M,L,L|10|true|M 1 2 L 3 4|SVGMaskElement|-10%|120%", Run("""
+            const p = document.getElementById('p');
+            console.log(p.getPathData().map(s => s.type + s.values.join(',')).join('|'));
+            console.log(p.getPathData({ normalize: true }).map(s => s.type).join(','));
+            console.log(p.getPathSegmentAtLength(5).type === 'H' ? '10' : p.getPathSegmentAtLength(5).type);
+            console.log(p.getPathSegmentAtLength(15).type === 'V');
+            const sg = p.getPathData(); sg[0].values = [1, 2]; sg[1].type = 'L'; sg[1].values = [3, 4]; p.setPathData(sg.slice(0, 2)); console.log(p.getAttribute('d'));
+            const m = document.createElementNS('http://www.w3.org/2000/svg', 'mask'); console.log(m.constructor.name);
+            console.log(m.x.baseVal.valueAsString); console.log(m.width.baseVal.valueAsString);
+            """, "<svg><path id=p d='M0 0 H10 V10' /></svg>"));
     }
 }
