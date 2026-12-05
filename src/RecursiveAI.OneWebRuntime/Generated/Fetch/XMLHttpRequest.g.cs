@@ -43,75 +43,57 @@ public partial class XMLHttpRequest : XMLHttpRequestEventTarget
 
     /// <summary>The IDL attribute <c>readyState</c> (read-only).</summary>
     public virtual partial ushort ReadyState { get; }
-    public virtual partial ushort ReadyState => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XMLHttpRequest.ReadyState");
 
     /// <summary>The IDL attribute <c>withCredentials</c>.</summary>
     public virtual partial bool WithCredentials { get; set; }
-    public virtual partial bool WithCredentials { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XMLHttpRequest.WithCredentials"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XMLHttpRequest.WithCredentials"); }
 
     /// <summary>The IDL attribute <c>upload</c> (read-only).</summary>
     public virtual partial XMLHttpRequestUpload Upload { get; }
-    public virtual partial XMLHttpRequestUpload Upload => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XMLHttpRequest.Upload");
 
     /// <summary>The IDL attribute <c>responseURL</c> (read-only).</summary>
     public virtual partial string ResponseURL { get; }
-    public virtual partial string ResponseURL => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XMLHttpRequest.ResponseURL");
 
     /// <summary>The IDL attribute <c>status</c> (read-only).</summary>
     public virtual partial ushort Status { get; }
-    public virtual partial ushort Status => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XMLHttpRequest.Status");
 
     /// <summary>The IDL attribute <c>statusText</c> (read-only).</summary>
     public virtual partial string StatusText { get; }
-    public virtual partial string StatusText => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XMLHttpRequest.StatusText");
 
     /// <summary>The IDL attribute <c>responseType</c>.</summary>
     public virtual partial XMLHttpRequestResponseType ResponseType { get; set; }
-    public virtual partial XMLHttpRequestResponseType ResponseType { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XMLHttpRequest.ResponseType"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XMLHttpRequest.ResponseType"); }
 
     /// <summary>The IDL attribute <c>response</c> (read-only).</summary>
     public virtual partial object? Response { get; }
-    public virtual partial object? Response => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XMLHttpRequest.Response");
 
     /// <summary>The IDL attribute <c>responseText</c> (read-only).</summary>
     public virtual partial string ResponseText { get; }
-    public virtual partial string ResponseText => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XMLHttpRequest.ResponseText");
 
     /// <summary>The IDL attribute <c>responseXML</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Document? ResponseXML { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Document? ResponseXML => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XMLHttpRequest.ResponseXML");
 
     /// <summary>The IDL operation <c>open</c>.</summary>
     public virtual partial void Open(string method, string url);
-    public virtual partial void Open(string method, string url) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XMLHttpRequest.Open");
 
     /// <summary>The IDL operation <c>open</c>.</summary>
     public virtual partial void Open(string method, string url, bool async, string? username, string? password);
-    public virtual partial void Open(string method, string url, bool async, string? username, string? password) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XMLHttpRequest.Open");
 
     /// <summary>The IDL operation <c>setRequestHeader</c>.</summary>
     public virtual partial void SetRequestHeader(string name, string value);
-    public virtual partial void SetRequestHeader(string name, string value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XMLHttpRequest.SetRequestHeader");
 
     /// <summary>The IDL operation <c>send</c>.</summary>
     public virtual partial void Send(object? body);
-    public virtual partial void Send(object? body) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XMLHttpRequest.Send");
 
     /// <summary>The IDL operation <c>abort</c>.</summary>
     public virtual partial void Abort_();
-    public virtual partial void Abort_() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XMLHttpRequest.Abort_");
 
     /// <summary>The IDL operation <c>getResponseHeader</c>.</summary>
     public virtual partial string? GetResponseHeader(string name);
-    public virtual partial string? GetResponseHeader(string name) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XMLHttpRequest.GetResponseHeader");
 
     /// <summary>The IDL operation <c>getAllResponseHeaders</c>.</summary>
     public virtual partial string GetAllResponseHeaders();
-    public virtual partial string GetAllResponseHeaders() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XMLHttpRequest.GetAllResponseHeaders");
 
     /// <summary>The IDL operation <c>overrideMimeType</c>.</summary>
     public virtual partial void OverrideMimeType(string mime);
-    public virtual partial void OverrideMimeType(string mime) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XMLHttpRequest.OverrideMimeType");
 
     /// <summary>Overload of <c>open</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void Open(string method, string url, bool async) => Open(method, url, async, null, null);

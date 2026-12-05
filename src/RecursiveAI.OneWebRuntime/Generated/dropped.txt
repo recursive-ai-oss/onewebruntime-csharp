@@ -89,6 +89,10 @@ PageRevealEventInit.viewTransition: type ViewTransition is outside the generated
 PageSwapEvent.viewTransition: type ViewTransition is outside the generated groups
 PageSwapEventInit.viewTransition: type ViewTransition is outside the generated groups
 Range.createContextualFragment: type TrustedHTML is outside the generated groups
+Request.referrerPolicy: type ReferrerPolicy is outside the generated groups
+RequestInit.privateToken: type PrivateToken is outside the generated groups
+RequestInit.referrerPolicy: type ReferrerPolicy is outside the generated groups
+RequestInit.targetAddressSpace: type IPAddressSpace is outside the generated groups
 ShadowRoot.appendHTMLUnsafe: type TrustedHTML is outside the generated groups
 ShadowRoot.innerHTML: type TrustedHTML is outside the generated groups
 ShadowRoot.prependHTMLUnsafe: type TrustedHTML is outside the generated groups
@@ -116,5 +120,3 @@ WorkerGlobalScope.importScripts: type TrustedScriptURL is outside the generated 
 WorkerGlobalScope.onerror: handler type OnErrorEventHandler has no C# event
 WorkerGlobalScope.setInterval: type TrustedScript is outside the generated groups
 WorkerGlobalScope.setTimeout: type TrustedScript is outside the generated groups
-WorkerOptions.credentials: type RequestCredentials is outside the generated groups
-WorkletOptions.credentials: type RequestCredentials is outside the generated groups

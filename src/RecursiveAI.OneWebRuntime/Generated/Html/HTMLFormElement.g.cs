@@ -20,84 +20,72 @@ public partial class HTMLFormElement : HTMLElement
 
     /// <summary>The IDL attribute <c>acceptCharset</c>.</summary>
     public virtual partial string AcceptCharset { get; set; }
-    public virtual partial string AcceptCharset { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFormElement.AcceptCharset"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFormElement.AcceptCharset"); }
+    public virtual partial string AcceptCharset { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "accept-charset"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "accept-charset", value); }
 
     /// <summary>The IDL attribute <c>action</c>.</summary>
     public virtual partial string Action { get; set; }
-    public virtual partial string Action { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFormElement.Action"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFormElement.Action"); }
 
     /// <summary>The IDL attribute <c>autocomplete</c>.</summary>
     public virtual partial string Autocomplete { get; set; }
-    public virtual partial string Autocomplete { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFormElement.Autocomplete"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFormElement.Autocomplete"); }
 
     /// <summary>The IDL attribute <c>enctype</c>.</summary>
     public virtual partial string Enctype { get; set; }
-    public virtual partial string Enctype { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFormElement.Enctype"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFormElement.Enctype"); }
+    public virtual partial string Enctype { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetEnumerated(this, "enctype", ["application/x-www-form-urlencoded", "multipart/form-data", "text/plain"], null, "application/x-www-form-urlencoded", "application/x-www-form-urlencoded")!; set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "enctype", value); }
 
     /// <summary>The IDL attribute <c>encoding</c>.</summary>
     public virtual partial string Encoding { get; set; }
-    public virtual partial string Encoding { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFormElement.Encoding"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFormElement.Encoding"); }
 
     /// <summary>The IDL attribute <c>method</c>.</summary>
     public virtual partial string Method { get; set; }
-    public virtual partial string Method { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFormElement.Method"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFormElement.Method"); }
+    public virtual partial string Method { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetEnumerated(this, "method", ["get", "post", "dialog"], null, "get", "get")!; set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "method", value); }
 
     /// <summary>The IDL attribute <c>name</c>.</summary>
     public virtual partial string Name { get; set; }
-    public virtual partial string Name { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFormElement.Name"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFormElement.Name"); }
+    public virtual partial string Name { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "name"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "name", value); }
 
     /// <summary>The IDL attribute <c>noValidate</c>.</summary>
     public virtual partial bool NoValidate { get; set; }
-    public virtual partial bool NoValidate { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFormElement.NoValidate"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFormElement.NoValidate"); }
+    public virtual partial bool NoValidate { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "novalidate"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "novalidate", value); }
 
     /// <summary>The IDL attribute <c>target</c>.</summary>
     public virtual partial string Target { get; set; }
-    public virtual partial string Target { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFormElement.Target"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFormElement.Target"); }
+    public virtual partial string Target { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "target"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "target", value); }
 
     /// <summary>The IDL attribute <c>rel</c>.</summary>
     public virtual partial string Rel { get; set; }
-    public virtual partial string Rel { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFormElement.Rel"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFormElement.Rel"); }
+    public virtual partial string Rel { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "rel"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "rel", value); }
 
     /// <summary>The IDL attribute <c>relList</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.DOMTokenList RelList { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.DOMTokenList RelList => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFormElement.RelList");
+    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.DOMTokenList RelList => global::RecursiveAI.OneWebRuntime.Html.Reflect.TokenList(this, "rel");
 
     /// <summary>The IDL attribute <c>elements</c> (read-only).</summary>
     public virtual partial HTMLFormControlsCollection Elements { get; }
-    public virtual partial HTMLFormControlsCollection Elements => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFormElement.Elements");
 
     /// <summary>The IDL attribute <c>length</c> (read-only).</summary>
     public virtual partial uint Length { get; }
-    public virtual partial uint Length => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFormElement.Length");
 
     /// <summary>The IDL operation <c>submit</c>.</summary>
     public virtual partial void Submit_();
-    public virtual partial void Submit_() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFormElement.Submit_");
 
     /// <summary>The IDL operation <c>requestSubmit</c>.</summary>
     public virtual partial void RequestSubmit(HTMLElement? submitter);
-    public virtual partial void RequestSubmit(HTMLElement? submitter) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFormElement.RequestSubmit");
 
     /// <summary>The IDL operation <c>reset</c>.</summary>
     public virtual partial void Reset_();
-    public virtual partial void Reset_() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFormElement.Reset_");
 
     /// <summary>The IDL operation <c>checkValidity</c>.</summary>
     public virtual partial bool CheckValidity();
-    public virtual partial bool CheckValidity() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFormElement.CheckValidity");
 
     /// <summary>The IDL operation <c>reportValidity</c>.</summary>
     public virtual partial bool ReportValidity();
-    public virtual partial bool ReportValidity() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFormElement.ReportValidity");
 
     /// <summary>Overload of <c>requestSubmit</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void RequestSubmit() => RequestSubmit(null);
 
     /// <summary>The indexed property accessor.</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Element this[uint index] { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Element this[uint index] { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFormElement.this"); }
 
     /// <summary>The named property accessor.</summary>
     public virtual partial RecursiveAI.OneWebRuntime.Union<RadioNodeList, global::RecursiveAI.OneWebRuntime.Dom.Element> this[string name] { get; }
-    public virtual partial RecursiveAI.OneWebRuntime.Union<RadioNodeList, global::RecursiveAI.OneWebRuntime.Dom.Element> this[string name] { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLFormElement.this"); }
 }

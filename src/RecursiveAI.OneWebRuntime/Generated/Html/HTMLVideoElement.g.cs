@@ -20,11 +20,11 @@ public partial class HTMLVideoElement : HTMLMediaElement
 
     /// <summary>The IDL attribute <c>width</c>.</summary>
     public virtual partial uint Width { get; set; }
-    public virtual partial uint Width { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLVideoElement.Width"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLVideoElement.Width"); }
+    public virtual partial uint Width { get => (uint)global::RecursiveAI.OneWebRuntime.Html.Reflect.GetInteger(this, "width", 0L, 0L, 2147483647L, global::RecursiveAI.OneWebRuntime.Html.Limit.Unsigned); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetInteger(this, "width", value, 0L, 0L, 2147483647L, global::RecursiveAI.OneWebRuntime.Html.Limit.Unsigned); }
 
     /// <summary>The IDL attribute <c>height</c>.</summary>
     public virtual partial uint Height { get; set; }
-    public virtual partial uint Height { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLVideoElement.Height"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLVideoElement.Height"); }
+    public virtual partial uint Height { get => (uint)global::RecursiveAI.OneWebRuntime.Html.Reflect.GetInteger(this, "height", 0L, 0L, 2147483647L, global::RecursiveAI.OneWebRuntime.Html.Limit.Unsigned); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetInteger(this, "height", value, 0L, 0L, 2147483647L, global::RecursiveAI.OneWebRuntime.Html.Limit.Unsigned); }
 
     /// <summary>The IDL attribute <c>videoWidth</c> (read-only).</summary>
     public virtual partial uint VideoWidth { get; }
@@ -36,9 +36,9 @@ public partial class HTMLVideoElement : HTMLMediaElement
 
     /// <summary>The IDL attribute <c>poster</c>.</summary>
     public virtual partial string Poster { get; set; }
-    public virtual partial string Poster { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLVideoElement.Poster"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLVideoElement.Poster"); }
+    public virtual partial string Poster { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetUrl(this, "poster"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "poster", value); }
 
     /// <summary>The IDL attribute <c>playsInline</c>.</summary>
     public virtual partial bool PlaysInline { get; set; }
-    public virtual partial bool PlaysInline { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLVideoElement.PlaysInline"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLVideoElement.PlaysInline"); }
+    public virtual partial bool PlaysInline { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "playsinline"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "playsinline", value); }
 }

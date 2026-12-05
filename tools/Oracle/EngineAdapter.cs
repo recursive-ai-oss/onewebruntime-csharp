@@ -253,17 +253,16 @@ public sealed class OwrEnginePage : IEnginePage
         return r is { Status: < 400 } ? r.Body : null;
     }
 
+    // onerender raises the UI events itself, through OneHtml's dispatcher, at listeners on the document's own nodes: hit testing,
+    // hover and active state, focus, scrolling and the event sequence all come from the page.
     /// <inheritdoc/>
     public Task DispatchAsync(MouseInput input, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(input);
         OnLoop(() =>
         {
-            InteractivePage view = View();
             PointerAction action = input.Kind switch { MouseKind.Down => PointerAction.Down, MouseKind.Up => PointerAction.Up, _ => PointerAction.Move };
-            // The page does the user agent's side: hover, active, focus on press, scrolling. The events scripts see are delivered below
-            // to the document's own listeners, because the page does not reach listeners on the mutable document.
-            view.HandlePointer(new PointerInput
+            View().HandlePointer(new PointerInput
             {
                 Action = action,
                 X = input.X,
@@ -273,21 +272,6 @@ public sealed class OwrEnginePage : IEnginePage
                 Modifiers = (KeyModifiers)(int)input.Modifiers,
                 Time = _inputTime += 1,
             });
-            MutableNode target = view.MutableElementFromPoint(input.X, input.Y);
-            if (target.IsNull)
-            {
-                target = _document!.DocumentElement;
-            }
-            string[] types = input.Kind switch
-            {
-                MouseKind.Move => ["pointermove", "mousemove"],
-                MouseKind.Down => ["pointerdown", "mousedown"],
-                _ => input.ClickCount > 0 && input.Button == 0 ? ["pointerup", "mouseup", "click"] : ["pointerup", "mouseup"],
-            };
-            foreach (string type in types)
-            {
-                Deliver(target, type);
-            }
         });
         return Task.CompletedTask;
     }
@@ -296,17 +280,7 @@ public sealed class OwrEnginePage : IEnginePage
     public Task DispatchAsync(KeyInput input, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(input);
-        OnLoop(() =>
-        {
-            InteractivePage view = View();
-            view.HandleKey(new OneRender.Interaction.KeyInput { Down = input.Down, Key = input.Key, Code = input.Code, Modifiers = (KeyModifiers)(int)input.Modifiers });
-            MutableNode target = view.FocusedMutableNode;
-            if (target.IsNull)
-            {
-                target = _document!.DocumentElement.LastChild.IsNull ? _document.DocumentElement : _document.DocumentElement.LastChild;
-            }
-            Deliver(target, input.Down ? "keydown" : "keyup");
-        });
+        OnLoop(() => View().HandleKey(new OneRender.Interaction.KeyInput { Down = input.Down, Key = input.Key, Code = input.Code, Modifiers = (KeyModifiers)(int)input.Modifiers }));
         return Task.CompletedTask;
     }
 
@@ -314,28 +288,17 @@ public sealed class OwrEnginePage : IEnginePage
     public Task DispatchAsync(WheelInput input, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(input);
-        OnLoop(() =>
+        OnLoop(() => View().HandleWheel(new OneRender.Interaction.WheelInput
         {
-            InteractivePage view = View();
-            view.HandleWheel(new OneRender.Interaction.WheelInput
-            {
-                X = input.X,
-                Y = input.Y,
-                DeltaX = input.DeltaX,
-                DeltaY = input.DeltaY,
-                Modifiers = (KeyModifiers)(int)input.Modifiers,
-                Time = _inputTime += 1,
-            });
-            MutableNode target = view.MutableElementFromPoint(input.X, input.Y);
-            Deliver(target.IsNull ? _document!.DocumentElement : target, "wheel");
-        });
+            X = input.X,
+            Y = input.Y,
+            DeltaX = input.DeltaX,
+            DeltaY = input.DeltaY,
+            Modifiers = (KeyModifiers)(int)input.Modifiers,
+            Time = _inputTime += 1,
+        }));
         return Task.CompletedTask;
     }
-
-    // UI Events: these types bubble, can be canceled and cross shadow boundaries. Event objects here carry no coordinates or keys until
-    // the UI event interfaces are generated; script that reads them waits for those.
-    private void Deliver(MutableNode target, string type) =>
-        EventDispatcher.Dispatch(new EventTargetRef(target), new DomEvent(type, bubbles: true, cancelable: true, composed: true), _document!.EventHooks);
 
     /// <inheritdoc/>
     public Task<PixelBuffer> CaptureAsync(CancellationToken cancellationToken)

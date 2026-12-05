@@ -57,8 +57,15 @@ public sealed class ResourceRequest
     /// <summary>Request headers in order, names as given.</summary>
     public IReadOnlyList<KeyValuePair<string, string>> Headers { get; init; } = [];
 
-    /// <summary>The request body, or empty.</summary>
+    /// <summary>The request body when the engine holds it as bytes, or empty. Exactly one of <see cref="Body"/> and <see cref="BodyStream"/> carries a body.</summary>
     public ReadOnlyMemory<byte> Body { get; init; }
+
+    /// <summary>
+    /// The request body when it is a stream (<c>fetch()</c> with a <c>ReadableStream</c> body), read once by the resolver as it sends; <c>null</c> when the body is in
+    /// <see cref="Body"/>. The engine owns the stream: the resolver reads it and need not dispose it. A resolver written before this member existed
+    /// never sees it set except for stream bodies, which it would send as empty.
+    /// </summary>
+    public Stream? BodyStream { get; init; }
 
     /// <summary>The serialized origin of the initiator (<c>https://example.com</c>), or <c>null</c> for an opaque or absent one.</summary>
     public string? InitiatorOrigin { get; init; }
@@ -69,8 +76,19 @@ public sealed class ResourceRequest
     /// <summary>The Fetch credentials mode: <c>omit</c>, <c>same-origin</c> or <c>include</c>.</summary>
     public string Credentials { get; init; } = "same-origin";
 
-    /// <summary>The Fetch redirect mode: <c>follow</c>, <c>error</c> or <c>manual</c>.</summary>
+    /// <summary>
+    /// The redirect mode the resolver applies: <c>follow</c> (the default, which scripts, styles and other subresources use: follow redirects and report
+    /// the final URL in <see cref="ResourceResponse.FinalUrl"/>) or <c>manual</c> (return a redirect response with its <c>Location</c> header unfollowed).
+    /// <c>fetch()</c>, <c>XMLHttpRequest</c> and <c>EventSource</c> always send <c>manual</c> and follow redirects in the engine so the redirect modes
+    /// and the redirect limit are the specification's; a resolver that follows anyway is still correct, because the final URL it reports is recorded.
+    /// </summary>
     public string Redirect { get; init; } = "follow";
+
+    /// <summary>The Fetch cache mode: <c>default</c>, <c>no-store</c>, <c>reload</c>, <c>no-cache</c>, <c>force-cache</c> or <c>only-if-cached</c>. The engine keeps no HTTP cache; the host applies it.</summary>
+    public string Cache { get; init; } = "default";
+
+    /// <summary>True when the request may outlive the document (Fetch <c>keepalive</c>).</summary>
+    public bool Keepalive { get; init; }
 
     /// <summary>The referrer URL as the Referrer Policy resolved it, or <c>null</c> for none.</summary>
     public Uri? Referrer { get; init; }
@@ -140,6 +158,12 @@ public interface IWebSocketChannel : IAsyncDisposable
 
     /// <summary>Sends one message.</summary>
     ValueTask SendAsync(WebSocketMessage message, CancellationToken cancellationToken);
+
+    /// <summary>The status code of the close frame the peer sent, or <c>null</c> when the connection ended without one (it dropped).</summary>
+    ushort? CloseCode => null;
+
+    /// <summary>The reason of the peer's close frame; empty when there was none.</summary>
+    string CloseReason => "";
 
     /// <summary>Starts the closing handshake with a status code and reason.</summary>
     ValueTask CloseAsync(ushort code, string reason, CancellationToken cancellationToken);

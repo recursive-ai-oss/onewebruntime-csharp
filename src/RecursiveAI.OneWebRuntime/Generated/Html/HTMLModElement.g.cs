@@ -20,9 +20,9 @@ public partial class HTMLModElement : HTMLElement
 
     /// <summary>The IDL attribute <c>cite</c>.</summary>
     public virtual partial string Cite { get; set; }
-    public virtual partial string Cite { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLModElement.Cite"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLModElement.Cite"); }
+    public virtual partial string Cite { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetUrl(this, "cite"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "cite", value); }
 
     /// <summary>The IDL attribute <c>dateTime</c>.</summary>
     public virtual partial string DateTime { get; set; }
-    public virtual partial string DateTime { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLModElement.DateTime"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLModElement.DateTime"); }
+    public virtual partial string DateTime { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "datetime"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "datetime", value); }
 }

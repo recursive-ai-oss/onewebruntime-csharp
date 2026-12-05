@@ -20,5 +20,5 @@ public partial class HTMLTimeElement : HTMLElement
 
     /// <summary>The IDL attribute <c>dateTime</c>.</summary>
     public virtual partial string DateTime { get; set; }
-    public virtual partial string DateTime { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTimeElement.DateTime"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTimeElement.DateTime"); }
+    public virtual partial string DateTime { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "datetime"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "datetime", value); }
 }

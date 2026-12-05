@@ -23,3 +23,5 @@ encoding.idl
 streams.idl
 FileAPI.idl
 xhr.idl
+fetch.idl
+websockets.idl

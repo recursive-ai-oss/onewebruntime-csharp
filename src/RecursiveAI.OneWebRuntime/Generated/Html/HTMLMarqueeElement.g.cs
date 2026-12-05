@@ -20,23 +20,23 @@ public partial class HTMLMarqueeElement : HTMLElement
 
     /// <summary>The IDL attribute <c>behavior</c>.</summary>
     public virtual partial string Behavior { get; set; }
-    public virtual partial string Behavior { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMarqueeElement.Behavior"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMarqueeElement.Behavior"); }
+    public virtual partial string Behavior { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "behavior"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "behavior", value); }
 
     /// <summary>The IDL attribute <c>bgColor</c>.</summary>
     public virtual partial string BgColor { get; set; }
-    public virtual partial string BgColor { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMarqueeElement.BgColor"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMarqueeElement.BgColor"); }
+    public virtual partial string BgColor { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "bgcolor"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "bgcolor", value); }
 
     /// <summary>The IDL attribute <c>direction</c>.</summary>
     public virtual partial string Direction { get; set; }
-    public virtual partial string Direction { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMarqueeElement.Direction"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMarqueeElement.Direction"); }
+    public virtual partial string Direction { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "direction"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "direction", value); }
 
     /// <summary>The IDL attribute <c>height</c>.</summary>
     public virtual partial string Height { get; set; }
-    public virtual partial string Height { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMarqueeElement.Height"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMarqueeElement.Height"); }
+    public virtual partial string Height { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "height"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "height", value); }
 
     /// <summary>The IDL attribute <c>hspace</c>.</summary>
     public virtual partial uint Hspace { get; set; }
-    public virtual partial uint Hspace { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMarqueeElement.Hspace"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMarqueeElement.Hspace"); }
+    public virtual partial uint Hspace { get => (uint)global::RecursiveAI.OneWebRuntime.Html.Reflect.GetInteger(this, "hspace", 0L, 0L, 2147483647L, global::RecursiveAI.OneWebRuntime.Html.Limit.Unsigned); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetInteger(this, "hspace", value, 0L, 0L, 2147483647L, global::RecursiveAI.OneWebRuntime.Html.Limit.Unsigned); }
 
     /// <summary>The IDL attribute <c>loop</c>.</summary>
     public virtual partial int Loop { get; set; }
@@ -44,23 +44,23 @@ public partial class HTMLMarqueeElement : HTMLElement
 
     /// <summary>The IDL attribute <c>scrollAmount</c>.</summary>
     public virtual partial uint ScrollAmount { get; set; }
-    public virtual partial uint ScrollAmount { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMarqueeElement.ScrollAmount"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMarqueeElement.ScrollAmount"); }
+    public virtual partial uint ScrollAmount { get => (uint)global::RecursiveAI.OneWebRuntime.Html.Reflect.GetInteger(this, "scrollamount", 6L, 0L, 2147483647L, global::RecursiveAI.OneWebRuntime.Html.Limit.Unsigned); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetInteger(this, "scrollamount", value, 6L, 0L, 2147483647L, global::RecursiveAI.OneWebRuntime.Html.Limit.Unsigned); }
 
     /// <summary>The IDL attribute <c>scrollDelay</c>.</summary>
     public virtual partial uint ScrollDelay { get; set; }
-    public virtual partial uint ScrollDelay { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMarqueeElement.ScrollDelay"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMarqueeElement.ScrollDelay"); }
+    public virtual partial uint ScrollDelay { get => (uint)global::RecursiveAI.OneWebRuntime.Html.Reflect.GetInteger(this, "scrolldelay", 85L, 0L, 2147483647L, global::RecursiveAI.OneWebRuntime.Html.Limit.Unsigned); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetInteger(this, "scrolldelay", value, 85L, 0L, 2147483647L, global::RecursiveAI.OneWebRuntime.Html.Limit.Unsigned); }
 
     /// <summary>The IDL attribute <c>trueSpeed</c>.</summary>
     public virtual partial bool TrueSpeed { get; set; }
-    public virtual partial bool TrueSpeed { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMarqueeElement.TrueSpeed"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMarqueeElement.TrueSpeed"); }
+    public virtual partial bool TrueSpeed { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "truespeed"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "truespeed", value); }
 
     /// <summary>The IDL attribute <c>vspace</c>.</summary>
     public virtual partial uint Vspace { get; set; }
-    public virtual partial uint Vspace { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMarqueeElement.Vspace"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMarqueeElement.Vspace"); }
+    public virtual partial uint Vspace { get => (uint)global::RecursiveAI.OneWebRuntime.Html.Reflect.GetInteger(this, "vspace", 0L, 0L, 2147483647L, global::RecursiveAI.OneWebRuntime.Html.Limit.Unsigned); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetInteger(this, "vspace", value, 0L, 0L, 2147483647L, global::RecursiveAI.OneWebRuntime.Html.Limit.Unsigned); }
 
     /// <summary>The IDL attribute <c>width</c>.</summary>
     public virtual partial string Width { get; set; }
-    public virtual partial string Width { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMarqueeElement.Width"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMarqueeElement.Width"); }
+    public virtual partial string Width { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetString(this, "width"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "width", value); }
 
     /// <summary>The IDL operation <c>start</c>.</summary>
     public virtual partial void Start();
