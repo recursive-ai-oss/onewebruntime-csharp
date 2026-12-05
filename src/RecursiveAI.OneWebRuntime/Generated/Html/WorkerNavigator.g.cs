@@ -74,6 +74,10 @@ public partial class WorkerNavigator : RecursiveAI.OneWebRuntime.PlatformObject
     public virtual partial ulong HardwareConcurrency { get; }
     public virtual partial ulong HardwareConcurrency => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerNavigator.HardwareConcurrency");
 
+    /// <summary>The IDL attribute <c>storage</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Storage.StorageManager Storage { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.Storage.StorageManager Storage => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerNavigator.Storage");
+
     /// <summary>The IDL operation <c>taintEnabled</c>.</summary>
     public virtual partial bool TaintEnabled();
     public virtual partial bool TaintEnabled() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerNavigator.TaintEnabled");
