@@ -1,0 +1,14 @@
+/* The application's styles, loaded as a CSS module script and adopted by the document (main.js): the page's own component styles do not reach elements React creates. */
+#root h2 { margin: 12px 0 6px; font-size: 16px; }
+#root h3 { margin: 8px 0 4px; font-size: 14px; }
+#root nav { display: flex; gap: 12px; padding-bottom: 6px; border-bottom: 1px solid #d4d4d8; }
+#root nav a, #root #user-list a { color: #1d4ed8; text-decoration: none; }
+#root a.active { font-weight: 700; color: #09090b; }
+#root a.pending { color: #a1a1aa; }
+#root ul { margin: 0; padding: 0 0 0 18px; }
+#root li { height: 22px; }
+#root button { height: 24px; padding: 0 8px; border: 1px solid #d4d4d8; border-radius: 4px; background: #f4f4f5; font-size: 12px; }
+#root input[type="text"], #root select { box-sizing: border-box; width: 180px; border: 1px solid #d4d4d8; font-size: 13px; }
+#root label { display: block; margin-top: 6px; }
+#root .error { display: block; color: #b91c1c; font-size: 12px; }
+#root #nav-state { margin: 4px 0 0; color: #71717a; font-size: 12px; }

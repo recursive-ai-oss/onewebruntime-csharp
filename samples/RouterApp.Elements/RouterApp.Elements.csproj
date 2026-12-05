@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The JavaScript the app uses, as a library: the npm packages (resolved at build time, no Node), the app's own modules, and the C# proxies generated
+       from their declarations. The proxies live in a library because OneUI's markup compiler reads typed elements from referenced assemblies, not from
+       code another generator writes into the same project. -->
+  <PropertyGroup>
+    <RootNamespace>RouterApp</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsAotCompatible>true</IsAotCompatible>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <!-- Writes the generated proxies under obj/ so they can be read. -->
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+    <!-- The proxies the generator writes carry the declarations' comments, not an XML doc for every member. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <OwrBuildTasksAssembly>$(ArtifactsPath)bin/RecursiveAI.OneWebRuntime.Build/$(Configuration.ToLowerInvariant())/RecursiveAI.OneWebRuntime.Build.dll</OwrBuildTasksAssembly>
+  </PropertyGroup>
+
+  <Import Project="../../src/RecursiveAI.OneWebRuntime.Build/build/RecursiveAI.OneWebRuntime.Build.props" />
+  <Import Project="../../src/RecursiveAI.OneWebRuntime.Generators/build/RecursiveAI.OneWebRuntime.Generators.props" />
+
+  <ItemGroup>
+    <!-- From the npm registry, at build time. The declaration packages give the proxies their types. -->
+    <JsPackage Include="react" Version="19.3.1" ProxyNamespace="RouterApp.React" ProxyFacade="ReactExports" />
+    <JsPackage Include="react-dom" Version="19.3.1" ProxyGenerate="false" />
+    <JsPackage Include="react-router" Version="8.5.3" ProxyNamespace="RouterApp.Router" ProxyFacade="RouterExports" />
+    <JsPackage Include="@types/react" Version="19.3.1" ProxyGenerate="false" />
+    <JsPackage Include="@types/react-dom" Version="19.3.0" ProxyGenerate="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The app's own module is not on npm: its declarations go to the proxy generator the same way a resolved package's do. -->
+    <JsPackageDeclaration Include="js/owr/types/**/*.d.ts" />
+    <JsPackageIndex Include="js/owr/packages.json" />
+    <JsPackageOptions Include="owr-router-app" ProxyNamespace="RouterApp.Router" ProxyFacade="AppModule" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime/RecursiveAI.OneWebRuntime.csproj" />
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.Build/RecursiveAI.OneWebRuntime.Build.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.Generators/RecursiveAI.OneWebRuntime.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The files the page serves from the assembly. -->
+    <EmbeddedResource Include="js/app/*.js;js/app/*.json;js/app/*.css" LogicalName="app/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <Import Project="../../src/RecursiveAI.OneWebRuntime.Build/build/RecursiveAI.OneWebRuntime.Build.targets" />
+
+  <Import Project="../../src/RecursiveAI.OneWebRuntime.Generators/build/RecursiveAI.OneWebRuntime.Generators.targets" />
+</Project>
