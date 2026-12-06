@@ -43,6 +43,13 @@ internal abstract class BlockBacking : DeclarationBacking
     /// <summary>Called after the block changed.</summary>
     public abstract void Modified();
 
+    /// <summary>
+    /// Whether a change that leaves the block's serialization as it was must not reach the owner. CSSOM §6.6.1 "set a CSS declaration" returns whether the
+    /// serialization changed, and setProperty only runs "update style attribute for" when it did: an element's <c>style</c> attribute keeps the text
+    /// it was given (for example <c>--w:0px;</c>) until the block really changes.
+    /// </summary>
+    protected virtual bool IgnoresUnchanged => false;
+
     public override string CssText
     {
         get => Block.Serialize();
@@ -73,8 +80,14 @@ internal abstract class BlockBacking : DeclarationBacking
     public override void Set(string property, string value, bool important)
     {
         int before = Block.Version;
+        string? text = IgnoresUnchanged ? Block.Serialize() : null;
         if (Block.Set(property, value, important) || Block.Version != before)
         {
+            if (text is not null && string.Equals(text, Block.Serialize(), StringComparison.Ordinal))
+            {
+                return;
+            }
+
             Modified();
         }
     }
@@ -82,8 +95,9 @@ internal abstract class BlockBacking : DeclarationBacking
     public override string Remove(string property)
     {
         int before = Block.Version;
+        string? text = IgnoresUnchanged ? Block.Serialize() : null;
         string old = Block.Remove(property);
-        if (Block.Version != before)
+        if (Block.Version != before && (text is null || !string.Equals(text, Block.Serialize(), StringComparison.Ordinal)))
         {
             Modified();
         }
@@ -109,6 +123,8 @@ internal sealed class InlineBacking(Element element) : BlockBacking
 {
     private string? _text;
     private DeclarationBlock _block = new();
+
+    protected override bool IgnoresUnchanged => true;
 
     public override DeclarationBlock Block
     {
