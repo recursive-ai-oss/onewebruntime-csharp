@@ -85,8 +85,8 @@ export function constructWith(c, a) { return new (open(c))(...trim(a)); }
 export function isArray(v) { return Array.isArray(open(v)); }
 export function toAnyArray(v) { return Array.from(open(v), box); }
 export function keys(o) { return Object.keys(open(o)); }
-export async function callAsync(f, a) { return box(await open(f)(...openAll(a))); }
-export async function asTask(p) { return box(await open(p)); }
+async function _callAsync(f, a) { return box(await open(f)(...openAll(a))); }
+async function _asTask(p) { return box(await open(p)); }
 export function call(f, a) { return box(open(f)(...openAll(a))); }
 
 // A page function that calls back into C# with the id the C# side gave it. All its arguments cross, as one array, and the C# result comes back
@@ -155,3 +155,5 @@ export const invokeStrings = guard(_invokeStrings);
 export const invokeObjects = guard(_invokeObjects);
 export const invokeAsync = guardAsync(_invokeAsync);
 export const invokeVoidAsync = guardAsync(_invokeVoidAsync);
+export const callAsync = guardAsync(_callAsync);
+export const asTask = guardAsync(_asTask);

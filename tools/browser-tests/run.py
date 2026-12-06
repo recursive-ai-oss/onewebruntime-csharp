@@ -128,7 +128,7 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
     # URL prefix -> folder, for the corpus entry being run (the sample's /_npm/ and /app/).
     overrides = {}
 
-    extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, ".wasm": "application/wasm", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json"}
+    extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, ".wasm": "application/wasm", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".svelte": "text/javascript", ".csv": "text/csv"}
 
     def log_message(self, fmt, *args):
         pass
@@ -193,6 +193,8 @@ def run_corpus(d, handler, args, site, base_url):
         npm_root, app_assets = stage_corpus(args.corpus_obj, key, args.out)
         handler.overrides = {"/_npm/": os.path.join(npm_root, "_npm"), "/app/": os.path.join(app_assets, "app")}
         width, height = CORPUS[key][1], CORPUS[key][2]
+        # A page in a headless window is not focused; without this focus() and blur() fire no events, so a field never reports its blur.
+        d.sess("POST", "/goog/cdp/execute", {"cmd": "Emulation.setFocusEmulationEnabled", "params": {"enabled": True}})
         d.sess("POST", "/goog/cdp/execute", {"cmd": "Emulation.setDeviceMetricsOverride", "params": {"width": width, "height": height, "deviceScaleFactor": 1, "mobile": False}})
         listed, errors = run_page(d, base_url + "?sample=" + key, args.timeout)
         if not listed:

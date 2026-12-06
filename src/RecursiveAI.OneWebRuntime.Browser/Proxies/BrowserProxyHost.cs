@@ -81,6 +81,8 @@ internal sealed class BrowserProxyHost : JsProxyHost
                 return Interop.Construct("Date", [(double)moment.ToUnixTimeMilliseconds()]);
             case DateTime moment:
                 return Interop.Construct("Date", [(double)new DateTimeOffset(moment).ToUnixTimeMilliseconds()]);
+            case IUnionValue union:
+                return ToJs(union.Value);
             case ProxyCallback callback:
                 return Callbacks.Make(args =>
                 {
@@ -92,8 +94,26 @@ internal sealed class BrowserProxyHost : JsProxyHost
                     }
                     return ToJsResult(callback.Invoke(this, values));
                 });
+            // A delegate the proxy generator registered a wrapper for (JsConversions.Action<T>() and the like) is a page function, as it is for the engine.
+            case Delegate d when DelegateCallbacks.TryWrap(d) is { } wrapped:
+                return ToJs(wrapped);
             case Delegate d:
                 throw new NotSupportedException("A C# delegate (" + d.GetType().Name + ") cannot be passed to the page by a proxy unless the generated member wraps it (ProxyCallback); subscribe with the generated event instead.");
+            // A TypeScript Record<string, unknown> made in C#, and a dictionary: the entries become the object's own properties.
+            case IReadOnlyDictionary<string, JsValue> entries:
+                var bagObject = new JsBag();
+                foreach (KeyValuePair<string, JsValue> kv in entries)
+                {
+                    bagObject.Set(kv.Key, ToJs(kv.Value));
+                }
+                return bagObject.Object;
+            case System.Collections.IDictionary map:
+                var mapObject = new JsBag();
+                foreach (System.Collections.DictionaryEntry entry in map)
+                {
+                    mapObject.Set((string)entry.Key, ToJs(entry.Value));
+                }
+                return mapObject.Object;
             case System.Collections.IEnumerable items when value is not string:
                 var list = new List<object?>();
                 foreach (object? item in items)
@@ -115,14 +135,26 @@ internal sealed class BrowserProxyHost : JsProxyHost
 
     private async Task<object?> ToJsAfter(Task<object?> task) => ToJs(await task.ConfigureAwait(true));
 
+    // The arguments of a call: a rest argument contributes its items one by one (Web IDL 3.2.5; TypeScript rest parameters).
     private object?[] ToJs(object?[] args)
     {
-        var converted = new object?[args.Length];
-        for (int i = 0; i < converted.Length; i++)
+        var converted = new List<object?>(args.Length);
+        foreach (object? a in args)
         {
-            converted[i] = ToJs(args[i]);
+            if (a is JsRest rest)
+            {
+                if (rest.Items is System.Collections.IEnumerable items)
+                {
+                    foreach (object? item in items)
+                    {
+                        converted.Add(ToJs(item));
+                    }
+                }
+                continue;
+            }
+            converted.Add(ToJs(a));
         }
-        return converted;
+        return [.. converted];
     }
 
     // ---- JsProxyHost ----
@@ -319,13 +351,23 @@ internal sealed class BrowserProxyHost : JsProxyHost
             }
             throw new NotSupportedException("A promise cannot be converted to " + t.Name + " by the browser backend.");
         }
+        // The runtime marshals a script array read as an untyped value as a managed array of its items.
+        if (raw is object?[] array && ListMaker<T>.Create is { } makeFromArray)
+        {
+            var items = new JsValue[array.Length];
+            for (int i = 0; i < items.Length; i++)
+            {
+                items[i] = new JsValue(array[i]);
+            }
+            return makeFromArray(this, items);
+        }
         if (raw is not JSObject page)
         {
             if (raw is null && !core.IsValueType)
             {
                 return default!;
             }
-            throw new InvalidCastException("The page value is not an object and cannot be a " + t.Name + ".");
+            throw new InvalidCastException("The page value (" + (raw?.GetType().Name ?? "null") + ") is not an object and cannot be a " + t.Name + ".");
         }
         if (core == typeof(DateTimeOffset) || core == typeof(DateTime))
         {
