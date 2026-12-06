@@ -27,7 +27,7 @@ public sealed class RealmHost<TOwner>
     /// <param name="host">The host seams every realm gets.</param>
     /// <param name="registry">The binding groups installed into each realm.</param>
     /// <param name="kind">The kind of global the realms are; default <see cref="Exposure.Window"/>.</param>
-    /// <param name="engineFactory">Creates the shared engine on first use; default a new <see cref="ScriptEngine"/>.</param>
+    /// <param name="engineFactory">Creates the shared engine on first use; default a new <see cref="ScriptEngine"/> with the limits of <see cref="WebHost.ScriptLimits"/>, or no fuel and allocation budgets when the host sets none (a realm that lives as long as its page must not be ended by a lifetime budget).</param>
     public RealmHost(WebHost host, BindingRegistry registry, Exposure kind = Exposure.Window, Func<ScriptEngine>? engineFactory = null)
     {
         ArgumentNullException.ThrowIfNull(host);
@@ -35,7 +35,7 @@ public sealed class RealmHost<TOwner>
         _host = host;
         _registry = registry;
         _kind = kind;
-        _engineFactory = engineFactory ?? (() => new ScriptEngine());
+        _engineFactory = engineFactory ?? (() => new ScriptEngine(new ScriptEngineOptions { Limits = host.ScriptLimits ?? RealmLimits.ForApplicationScript() }));
     }
 
     /// <summary>Raised after a realm is created and its groups are installed, before <see cref="GetOrCreate"/> returns it.</summary>
