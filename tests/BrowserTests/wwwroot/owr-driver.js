@@ -216,14 +216,36 @@
     return Array.from(document.querySelectorAll(FOCUSABLE)).filter((e) => !e.disabled && e.tabIndex >= 0 && e.getClientRects().length > 0);
   }
 
+  const KEY_CODES = {
+    Enter: [13, 'Enter'], Tab: [9, 'Tab'], Escape: [27, 'Escape'], Backspace: [8, 'Backspace'], Delete: [46, 'Delete'], ArrowLeft: [37, 'ArrowLeft'],
+    ArrowUp: [38, 'ArrowUp'], ArrowRight: [39, 'ArrowRight'], ArrowDown: [40, 'ArrowDown'], Home: [36, 'Home'], End: [35, 'End'], PageUp: [33, 'PageUp'],
+    PageDown: [34, 'PageDown'], ' ': [32, 'Space'],
+  };
+
+  // The key events of one press of a named key or a character with modifiers held (CDP modifier bits: Alt 1, Control 2, Meta 4, Shift 8): keyDown and keyUp, the
+  // keyDown carrying text only for what types a character (Enter, Space, a character with no Control, Alt or Meta held).
+  function keyPressEvents(name, mods) {
+    const modifiers = (mods.has('Alt') ? 1 : 0) | (mods.has('Control') ? 2 : 0) | (mods.has('Meta') ? 4 : 0) | (mods.has('Shift') ? 8 : 0);
+    const named = KEY_CODES[name];
+    const isLetter = /^[a-zA-Z]$/.test(name);
+    const isDigit = /^[0-9]$/.test(name);
+    const vk = named ? named[0] : isLetter || isDigit ? name.toUpperCase().charCodeAt(0) : name.charCodeAt(0);
+    const code = named ? named[1] : isLetter ? 'Key' + name.toUpperCase() : isDigit ? 'Digit' + name : '';
+    const base = { key: name, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, modifiers };
+    const types = (name.length === 1 || name === 'Enter') && !(modifiers & 7);
+    const text = name === 'Enter' ? '\r' : name;
+    const down = types ? key('keyDown', Object.assign({ text, unmodifiedText: text }, base)) : key('rawKeyDown', base);
+    return [down, key('keyUp', base)];
+  }
+
   // A key press: keydown, then the default actions a page's controls take when nothing cancelled it, then keyup.
   window.__owrPress = async (key, mods) => {
     const el = activeDeep();
     const m = new Set(mods);
-    // Tab moves focus the way the browser does it (through shadow trees, in tabindex order), which a script cannot reproduce.
-    if (key === 'Tab' && window.__owrInputChannel) {
-      const base = { key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9, modifiers: m.has('Shift') ? 8 : 0 };
-      await nativeInput([{ cmd: 'Input.dispatchKeyEvent', params: Object.assign({ type: 'rawKeyDown' }, base) }, { cmd: 'Input.dispatchKeyEvent', params: Object.assign({ type: 'keyUp' }, base) }]);
+    // With the runner's input pipeline every key is the browser's own: the page's handlers, the browser's default actions (focus moves, activation, implicit
+    // submission, a dialog's close request, editing commands) and the change events all run as for a user's keyboard.
+    if (window.__owrInputChannel) {
+      await nativeInput(keyPressEvents(key, m));
       await frame();
       return;
     }
