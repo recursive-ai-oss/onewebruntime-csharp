@@ -20,7 +20,7 @@ public static class ReactCorpus
     [
         new("C_sharp_creates_a_root_renders_a_component_with_props_receives_its_callback_updates_the_props_and_unmounts", C_sharp_creates_a_root_renders_a_component_with_props_receives_its_callback_updates_the_props_and_unmounts),
         new("React_renders_the_page_from_fetched_data_and_C_sharp_reads_the_same_DOM", React_renders_the_page_from_fetched_data_and_C_sharp_reads_the_same_DOM),
-        new("The_tour_drives_React_with_the_windows_input_and_the_page_ends_where_a_user_would_expect", The_tour_drives_React_with_the_windows_input_and_the_page_ends_where_a_user_would_expect),
+        new("The_tour_drives_React_with_the_windows_input_and_the_page_ends_where_a_user_would_expect", The_tour_drives_React_with_the_windows_input_and_the_page_ends_where_a_user_would_expect, AllowedPageError: "Error: boom"),
     ];
 
     private static async Task C_sharp_creates_a_root_renders_a_component_with_props_receives_its_callback_updates_the_props_and_unmounts(IAppDriver app)

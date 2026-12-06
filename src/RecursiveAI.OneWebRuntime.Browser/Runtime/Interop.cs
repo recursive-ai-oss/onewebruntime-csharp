@@ -105,6 +105,10 @@ internal static partial class Interop
     [return: JSMarshalAs<JSType.Array<JSType.String>>]
     internal static partial string[] IteratePairs(JSObject target);
 
+    [JSImport("iterateEntries", Module)]
+    [return: JSMarshalAs<JSType.Array<JSType.Any>>]
+    internal static partial object?[] IterateEntries(JSObject target);
+
     [JSImport("bytesOf", Module)]
     [return: JSMarshalAs<JSType.Array<JSType.Number>>]
     internal static partial byte[] BytesOf(JSObject view);

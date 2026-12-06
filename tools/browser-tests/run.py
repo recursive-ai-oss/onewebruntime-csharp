@@ -195,6 +195,8 @@ def run_corpus(d, handler, args, site, base_url):
         width, height = CORPUS[key][1], CORPUS[key][2]
         # A page in a headless window is not focused; without this focus() and blur() fire no events, so a field never reports its blur.
         d.sess("POST", "/goog/cdp/execute", {"cmd": "Emulation.setFocusEmulationEnabled", "params": {"enabled": True}})
+        # The engine's clock zone is UTC, so a test that formats a date reads the same day in both backends.
+        d.sess("POST", "/goog/cdp/execute", {"cmd": "Emulation.setTimezoneOverride", "params": {"timezoneId": "UTC"}})
         d.sess("POST", "/goog/cdp/execute", {"cmd": "Emulation.setDeviceMetricsOverride", "params": {"width": width, "height": height, "deviceScaleFactor": 1, "mobile": False}})
         listed, errors = run_page(d, base_url + "?sample=" + key, args.timeout)
         if not listed:
@@ -213,6 +215,9 @@ def run_corpus(d, handler, args, site, base_url):
                 failed = True
                 continue
             for t in outcome:
+                # A case may name the one page error it provokes on purpose (an error boundary's report); anything else still fails it.
+                allow = t.get("allow")
+                page_errors = [e for e in page_errors if not (allow and allow in e)]
                 ok = t["outcome"] == "pass" and not page_errors
                 print("%-4s %s" % ("PASS" if ok else "FAIL", t["name"]))
                 if t["outcome"] != "pass":

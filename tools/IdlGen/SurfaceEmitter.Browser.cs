@@ -29,6 +29,7 @@ internal sealed partial class SurfaceEmitter
         ListString,
         ListObj,
         UnionObj,
+        UnionObjString,
         ByteUnion,
         Unsupported,
     }
@@ -105,6 +106,13 @@ internal sealed partial class SurfaceEmitter
                 {
                     return new(BKind.UnionObj, _types.Map(t with { Nullable = false }), t.Nullable);
                 }
+                // A union of an interface and a string (FormDataEntryValue: a File or a string): a string is the page's string, an object the platform object it is.
+                if (members.Count == 2 && !t.Nullable && !t.Arguments.Any(a => a.Nullable)
+                    && t.Arguments.Count(a => Classify(a) is { Kind: BKind.String, Nullable: false }) == 1
+                    && t.Arguments.Count(a => Classify(a) is { Kind: BKind.Obj, Nullable: false }) == 1)
+                {
+                    return new(BKind.UnionObjString, _types.Map(t with { Nullable = false }), false);
+                }
                 return new(BKind.Unsupported, "", false);
             default:
                 return new(BKind.Unsupported, "", false);
@@ -136,6 +144,12 @@ internal sealed partial class SurfaceEmitter
             case BKind.UnionObj:
                 // Both members are named in the generic call by the C# type of the union: Union<A, B> gives A and B.
                 return JsClass + ".ToUnion<" + t.Cs[(t.Cs.IndexOf('<') + 1)..^1] + ">(" + raw + ")" + (t.Nullable ? "" : "!.Value");
+            case BKind.UnionObjString:
+                // Union<Interface, string> or Union<string, Interface>, by the order the C# type names them.
+                string pair = t.Cs[(t.Cs.IndexOf('<') + 1)..^1];
+                return pair.EndsWith(", string", StringComparison.Ordinal)
+                    ? JsClass + ".ToObjectOrString<" + pair[..^8] + ">(" + raw + ")"
+                    : JsClass + ".ToStringOrObject<" + pair[8..] + ">(" + raw + ")";
             case BKind.ByteUnion:
                 return JsClass + ".ToByteUnion(" + raw + ")";
             default:
@@ -190,11 +204,23 @@ internal sealed partial class SurfaceEmitter
         };
     }
 
-    // A pair iterator over strings (Headers, URLSearchParams): the page's entries as key and value pairs.
-    private string? BrowserPairIterator(IdlCollection col) =>
-        col.KeyType is not null && Classify(col.KeyType) is { Kind: BKind.String, Nullable: false } && Classify(col.ValueType) is { Kind: BKind.String, Nullable: false }
-            ? JsClass + ".EnumerateStringPairs(this)"
+    // A pair iterator over strings (Headers, URLSearchParams): the page's entries as key and value pairs; with a value that is an interface or a string
+    // (FormData), the page's values converted one by one.
+    private string? BrowserPairIterator(IdlCollection col)
+    {
+        if (col.KeyType is null || Classify(col.KeyType) is not { Kind: BKind.String, Nullable: false })
+        {
+            return null;
+        }
+        var value = Classify(col.ValueType);
+        if (value is { Kind: BKind.String, Nullable: false })
+        {
+            return JsClass + ".EnumerateStringPairs(this)";
+        }
+        return value.Kind == BKind.UnionObjString && FromRaw(value, "__r") is { } convert
+            ? JsClass + ".EnumerateEntries<" + value.Cs + ">(this, static __r => " + convert + ")"
             : null;
+    }
 
     private string? ArgsArray(IReadOnlyList<IdlArgument> args)
     {

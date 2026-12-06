@@ -44,7 +44,7 @@ internal static class Program
                 one.Add((sample + "/" + chosen.Name, "fail", ex.ToString()));
             }
 
-            Publish(one);
+            Publish(one, chosen.AllowedPageError);
             return;
         }
 
@@ -81,7 +81,7 @@ internal static class Program
         return values;
     }
 
-    private static void Publish(List<(string Name, string Outcome, string Message)> results)
+    private static void Publish(List<(string Name, string Outcome, string Message)> results, string? allowedPageError = null)
     {
         using var stream = new MemoryStream();
         using (var json = new Utf8JsonWriter(stream))
@@ -93,6 +93,11 @@ internal static class Program
                 json.WriteString("name", name);
                 json.WriteString("outcome", outcome);
                 json.WriteString("message", message);
+                if (allowedPageError is not null)
+                {
+                    json.WriteString("allow", allowedPageError);
+                }
+
                 json.WriteEndObject();
             }
 

@@ -113,10 +113,26 @@ internal sealed class BrowserAppDriver : IAppDriver
         {
             if (DateTime.UtcNow > end)
             {
-                throw new TimeoutException("The page did not reach the expected state in " + timeoutMilliseconds + " ms.");
+                throw new TimeoutException("The page did not reach the expected state in " + timeoutMilliseconds + " ms.\n" + Snapshot());
             }
 
             await Task.Delay(5).ConfigureAwait(true);
+        }
+    }
+
+    // What the page looked like when a wait gave up: its facts, its focused element and the last lines it logged, so the step that stalled can be told from the log.
+    private static string Snapshot()
+    {
+        try
+        {
+            string facts = BrowserWeb.Evaluate("typeof window.__facts === 'function' ? JSON.stringify(window.__facts()) : 'no facts'");
+            string active = BrowserWeb.Evaluate("(() => { let a = document.activeElement; while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement; return a ? a.localName + (a.id ? '#' + a.id : '') : 'none'; })()");
+            string log = BrowserWeb.Evaluate("(window.__owrConsole || []).slice(-8).join(' | ')");
+            return "facts: " + (facts.Length > 1500 ? facts[..1500] + "..." : facts) + "\nfocused: " + active + "\nlog: " + log;
+        }
+        catch (Exception e)
+        {
+            return "(no page snapshot: " + e.Message + ")";
         }
     }
 

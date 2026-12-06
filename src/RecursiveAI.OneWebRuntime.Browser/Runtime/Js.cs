@@ -142,6 +142,29 @@ internal static class Js
         };
     }
 
+    /// <summary>A union of an interface and a string, the page's value being a string or the platform object (Web IDL 3.2.24).</summary>
+    internal static Union<T, string> ToObjectOrString<T>(object? raw)
+        where T : PlatformObject =>
+        raw is string text ? new Union<T, string>(text) : ToObjectNotNull<T>(raw) is { } obj ? new Union<T, string>(obj) : throw new InvalidCastException("The page returned no value.");
+
+    /// <summary>A union of a string and an interface, the page's value being a string or the platform object (Web IDL 3.2.24).</summary>
+    internal static Union<string, T> ToStringOrObject<T>(object? raw)
+        where T : PlatformObject =>
+        raw is string text ? new Union<string, T>(text) : ToObjectNotNull<T>(raw) is { } obj ? new Union<string, T>(obj) : throw new InvalidCastException("The page returned no value.");
+
+    /// <summary>The key and value pairs of a pair iterator whose keys are strings, each value converted by <paramref name="convert"/>, read at the call.</summary>
+    internal static IEnumerator<KeyValuePair<string, TValue>> EnumerateEntries<TValue>(PlatformObject self, Func<object?, TValue> convert)
+    {
+        object?[] flat = Interop.IterateEntries(H(self));
+        var pairs = new List<KeyValuePair<string, TValue>>(flat.Length / 2);
+        for (int i = 0; i + 1 < flat.Length; i += 2)
+        {
+            pairs.Add(new((string)flat[i]!, convert(flat[i + 1])));
+        }
+
+        return pairs.GetEnumerator();
+    }
+
     /// <summary>The bytes of a typed array or buffer the page holds, as a copy (the page's memory is not shared with managed code).</summary>
     internal static Union<Memory<byte>, Memory<Half>> ToByteUnion(object? raw) =>
         raw is JSObject handle ? new Union<Memory<byte>, Memory<Half>>(new Memory<byte>(Interop.BytesOf(handle))) : throw new InvalidCastException("The page returned no buffer.");

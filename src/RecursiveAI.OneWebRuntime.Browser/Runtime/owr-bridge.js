@@ -59,8 +59,10 @@ function trim(a) {
 }
 
 export function global(name) { return globalThis[name]; }
-export function arrayOf(items) { return items.map((v) => (v instanceof Box ? v.f : v)); }
-export function newObject() { return {}; }
+// The objects and arrays C# builds for a call travel in a box: the runtime marks an object it hands to managed code with a symbol-keyed property of its own,
+// which a library that lists an object's own keys (a schema's shape, say) would read as an entry.
+export function arrayOf(items) { return new Box(items.map((v) => (v instanceof Box ? v.f : v))); }
+export function newObject() { return new Box({}); }
 // The runtime cannot hand a script function or Error to managed code as an untyped value (it refuses a function, and turns an Error into an exception
 // object), so such a value that crosses as a result travels in a box, one per value so its identity holds, and every call that takes a target or an
 // argument opens the box. An array result crosses as a managed array of its items, so a value inside it needs its box too (Solid's signal is a pair of
@@ -142,6 +144,8 @@ export function addScript(source, isModule, isUrl) {
 // The values of an object's iterator, and the flattened key and value pairs of a pair iterator (a copy, read once).
 export function iterateStrings(o) { return Array.from(o, String); }
 export function iterateObjects(o) { return Array.from(o); }
+// The flattened key and value pairs of a pair iterator whose values are not strings (a File or a string): keys as text, values as they are.
+export function iterateEntries(o) { const out = []; for (const [k, v] of o) { out.push(String(k), v); } return out; }
 export function iteratePairs(o) { const out = []; for (const [k, v] of o) { out.push(String(k), String(v)); } return out; }
 
 // The bytes a typed array, DataView or ArrayBuffer covers, as a plain array of numbers (a copy).

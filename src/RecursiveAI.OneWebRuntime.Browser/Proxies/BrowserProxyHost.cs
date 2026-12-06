@@ -351,6 +351,39 @@ internal sealed class BrowserProxyHost : JsProxyHost
             }
             throw new NotSupportedException("A promise cannot be converted to " + t.Name + " by the browser backend.");
         }
+        // A value tuple the generated code registered, and the built-in list types the engine converts without a registration: a script array, element by element.
+        if (TupleMaker<T>.Create is { } makeTuple)
+        {
+            return ItemsOf(raw) is { } tupleItems ? makeTuple(this, tupleItems) : default!;
+        }
+        if (t == typeof(IReadOnlyList<string>))
+        {
+            return (T)(object)ListOf<string>(raw)!;
+        }
+        if (t == typeof(IReadOnlyList<double>))
+        {
+            return (T)(object)ListOf<double>(raw)!;
+        }
+        if (t == typeof(IReadOnlyList<bool>))
+        {
+            return (T)(object)ListOf<bool>(raw)!;
+        }
+        if (t == typeof(IReadOnlyList<JsValue>))
+        {
+            return (T)(object)ListOf<JsValue>(raw)!;
+        }
+        if (t == typeof(IReadOnlyList<Dom.Element>))
+        {
+            return (T)(object)ListOf<Dom.Element>(raw)!;
+        }
+        if (t == typeof(IReadOnlyList<Html.HTMLElement>))
+        {
+            return (T)(object)ListOf<Html.HTMLElement>(raw)!;
+        }
+        if (t == typeof(IReadOnlyList<Dom.Node>))
+        {
+            return (T)(object)ListOf<Dom.Node>(raw)!;
+        }
         // The runtime marshals a script array read as an untyped value as a managed array of its items.
         if (raw is object?[] array && ListMaker<T>.Create is { } makeFromArray)
         {
@@ -425,6 +458,43 @@ internal sealed class BrowserProxyHost : JsProxyHost
             return makeMap(this, entries);
         }
         throw new NotSupportedException("A page value cannot be converted to " + t.Name + " by the browser backend.");
+    }
+
+    // The items of a script array, however the runtime handed it over (a managed array of its items, or the array object itself); null for null or undefined.
+    private static JsValue[]? ItemsOf(object? raw)
+    {
+        object?[]? items = raw switch
+        {
+            null => null,
+            object?[] array => array,
+            JSObject page when Interop.IsArray(page) => Interop.ToAnyArray(page),
+            _ => throw new InvalidCastException("The page value (" + raw.GetType().Name + ") is not an array."),
+        };
+        if (items is null)
+        {
+            return null;
+        }
+        var values = new JsValue[items.Length];
+        for (int i = 0; i < values.Length; i++)
+        {
+            values[i] = new JsValue(items[i]);
+        }
+        return values;
+    }
+
+    private TItem[]? ListOf<TItem>(object? raw)
+    {
+        JsValue[]? items = ItemsOf(raw);
+        if (items is null)
+        {
+            return null;
+        }
+        var list = new TItem[items.Length];
+        for (int i = 0; i < list.Length; i++)
+        {
+            list[i] = Convert<TItem>(items[i]);
+        }
+        return list;
     }
 
     private static async Task AwaitVoid(Task<object?> pending) => _ = await pending.ConfigureAwait(true);

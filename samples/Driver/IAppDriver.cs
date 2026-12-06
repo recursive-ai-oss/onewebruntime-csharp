@@ -90,7 +90,8 @@ public interface IAppDriver
 /// <param name="Name">The test's name.</param>
 /// <param name="Run">The body; it gets a freshly mounted app.</param>
 /// <param name="NativeOnly">True for a test that needs something only a OneApp window has (a host clock, pixels of the window).</param>
-public sealed record CorpusCase(string Name, Func<IAppDriver, Task> Run, bool NativeOnly = false);
+/// <param name="AllowedPageError">Text of the one page error the test provokes on purpose (an error boundary's report); the browser runner ignores errors containing it.</param>
+public sealed record CorpusCase(string Name, Func<IAppDriver, Task> Run, bool NativeOnly = false, string? AllowedPageError = null);
 
 /// <summary>A failed expectation of a shared corpus test.</summary>
 public sealed class ExpectationException(string message) : Exception(message);
