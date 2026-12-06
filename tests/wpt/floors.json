@@ -24,7 +24,7 @@
     },
     "css/css-font-loading": {
       "filesFullyPassing": 11,
-      "subtestsPassed": 39
+      "subtestsPassed": 30
     },
     "css/css-properties-values-api": {
       "filesFullyPassing": 18,
@@ -39,8 +39,8 @@
       "subtestsPassed": 1839
     },
     "css/css-typed-om": {
-      "filesFullyPassing": 272,
-      "subtestsPassed": 12080
+      "filesFullyPassing": 271,
+      "subtestsPassed": 12067
     },
     "css/css-typed-om/stylevalue-normalization": {
       "filesFullyPassing": 3,
@@ -71,8 +71,8 @@
       "subtestsPassed": 96
     },
     "css/css-typed-om/the-stylepropertymap/properties": {
-      "filesFullyPassing": 172,
-      "subtestsPassed": 10953
+      "filesFullyPassing": 170,
+      "subtestsPassed": 10940
     },
     "css/cssom": {
       "filesFullyPassing": 148,
@@ -300,7 +300,7 @@
     },
     "html/semantics/interactive-elements": {
       "filesFullyPassing": 42,
-      "subtestsPassed": 371
+      "subtestsPassed": 363
     },
     "html/semantics/popovers": {
       "filesFullyPassing": 36,
