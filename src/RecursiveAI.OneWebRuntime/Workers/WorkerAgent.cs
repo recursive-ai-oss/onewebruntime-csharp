@@ -241,6 +241,7 @@ internal sealed class WorkerAgent : IDisposable
                 if (ReferenceEquals(_clients[i].Loop, loop))
                 {
                     loop.RemoveExternalProbe(_probe!);
+                    (loop.Owner as ScriptingContext)?.UnregisterWorker(this);
                     _clients.RemoveAt(i);
                 }
             }
@@ -409,6 +410,7 @@ internal sealed class WorkerAgent : IDisposable
             foreach (Client client in _clients)
             {
                 client.Loop.RemoveExternalProbe(_probe!);
+                (client.Loop.Owner as ScriptingContext)?.UnregisterWorker(this);
             }
 
             _clients.Clear();

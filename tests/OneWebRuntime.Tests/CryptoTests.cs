@@ -192,7 +192,88 @@ public sealed class CryptoTests
         byte[] bad = sealedData.ToArray();
         bad[0] ^= 1;
         Assert.Equal("OperationError", ErrorName(_subtle.Decrypt(Alg(p), key, bad)));
-        Assert.Equal("NotSupportedError", ErrorName(_subtle.Encrypt(Alg(new AesGcmParams { Name = "AES-GCM", Iv = new byte[16] }), key, new byte[1])));
+        Assert.Equal("OperationError", ErrorName(_subtle.Encrypt(Alg(new AesGcmParams { Name = "AES-GCM", Iv = Array.Empty<byte>() }), key, new byte[1])));
+    }
+
+    private const string GcmKey = "feffe9928665731c6d6a8f9467308308";
+    private const string GcmPlain = "d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a721c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b39";
+    private const string GcmAad = "feedfacedeadbeeffeedfacedeadbeefabaddad2";
+
+    // The GCM specification's test cases 4 (96-bit iv), 5 (64-bit iv) and 6 (480-bit iv): the iv lengths other than 12 bytes, full tags.
+    [Theory]
+    [InlineData("cafebabefacedbaddecaf888", "42831ec2217774244b7221b784d0d49ce3aa212f2c02a4e035c17e2329aca12e21d514b25466931c7d8f6a5aac84aa051ba30b396a0aac973d58e091", "5bc94fbc3221a5db94fae95ae7121a47")]
+    [InlineData("cafebabefacedbad", "61353b4c2806934a777ff51fa22a4755699b2a714fcdc6f83766e5f97b6c742373806900e49f24b22b097544d4896b424989b5e1ebac0f07c23f4598", "3612d2e79e3b0785561be14aaca2fccb")]
+    [InlineData("9313225df88406e555909c5aff5269aa6a7a9538534f7da1e4c303d2a318a728c3c0c95156809539fcf0e2429a6b525416aedbf5a0de6a57a637b39b", "8ce24998625615b603a033aca13fb894be9112a5c3a211a8ba262a3cca7e2ca701e4a9a4fba43c90ccdcb281d48c7c6fd62875d2aca417034c34aee5", "619cc5aefffe0bfa462af43c1699d050")]
+    public void AesGcm_matches_the_GCM_specification_vectors_for_other_iv_lengths(string iv, string cipher, string tag)
+    {
+        CryptoKey key = Import(GcmKey, "AES-GCM", KeyUsage.Encrypt, KeyUsage.Decrypt);
+        var p = new AesGcmParams { Name = "AES-GCM", Iv = H(iv), AdditionalData = H(GcmAad) };
+        Assert.Equal(cipher + tag, X(Await(_subtle.Encrypt(Alg(p), key, H(GcmPlain)))));
+        Assert.Equal(GcmPlain, X(Await(_subtle.Decrypt(Alg(p), key, H(cipher + tag)))));
+    }
+
+    [Theory]
+    [InlineData(32)]
+    [InlineData(64)]
+    [InlineData(96)]
+    [InlineData(104)]
+    [InlineData(112)]
+    [InlineData(120)]
+    [InlineData(128)]
+    public void AesGcm_truncated_tags_are_the_leading_bytes_of_the_full_tag_and_are_checked(int tagBits)
+    {
+        // SP 800-38D 5.2.1.2: a tag of t bits is the leftmost t bits of the 128-bit tag.
+        CryptoKey key = Import(GcmKey, "AES-GCM", KeyUsage.Encrypt, KeyUsage.Decrypt);
+        byte[] iv = H("cafebabefacedbaddecaf888");
+        string full = "42831ec2217774244b7221b784d0d49ce3aa212f2c02a4e035c17e2329aca12e21d514b25466931c7d8f6a5aac84aa051ba30b396a0aac973d58e091" + "5bc94fbc3221a5db94fae95ae7121a47";
+        string expected = full[..(full.Length - 32 + tagBits / 4)];
+        var p = new AesGcmParams { Name = "AES-GCM", Iv = iv, AdditionalData = H(GcmAad), TagLength = (byte)tagBits };
+        byte[] sealedData = Await(_subtle.Encrypt(Alg(p), key, H(GcmPlain))).ToArray();
+        Assert.Equal(expected, X(sealedData));
+        Assert.Equal(GcmPlain, X(Await(_subtle.Decrypt(Alg(p), key, sealedData))));
+
+        byte[] wrongTag = (byte[])sealedData.Clone();
+        wrongTag[^1] ^= 0x80;
+        Assert.Equal("OperationError", ErrorName(_subtle.Decrypt(Alg(p), key, wrongTag)));
+        byte[] wrongText = (byte[])sealedData.Clone();
+        wrongText[3] ^= 1;
+        Assert.Equal("OperationError", ErrorName(_subtle.Decrypt(Alg(p), key, wrongText)));
+        var otherAad = new AesGcmParams { Name = "AES-GCM", Iv = iv, AdditionalData = new byte[] { 9 }, TagLength = (byte)tagBits };
+        Assert.Equal("OperationError", ErrorName(_subtle.Decrypt(Alg(otherAad), key, sealedData)));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(15)]
+    [InlineData(16)]
+    [InlineData(17)]
+    [InlineData(1000)]
+    public void The_managed_GCM_agrees_with_the_platform_GCM_on_every_tag_length(int length)
+    {
+        byte[] key = H(GcmKey), iv = new byte[12], aad = [1, 2, 3, 4, 5], data = new byte[length];
+        for (int i = 0; i < data.Length; i++)
+        {
+            data[i] = (byte)(i * 7);
+        }
+
+        if (!System.Security.Cryptography.AesGcm.IsSupported)
+        {
+            return;
+        }
+
+        var reference = new byte[length + 16];
+        using (var gcm = new System.Security.Cryptography.AesGcm(key, 16))
+        {
+            gcm.Encrypt(iv, data, reference.AsSpan(0, length), reference.AsSpan(length, 16), aad);
+        }
+
+        foreach (int tagBytes in new[] { 4, 8, 12, 13, 14, 15, 16 })
+        {
+            byte[] mine = GaloisCounterMode.Encrypt(key, iv, aad, tagBytes, data);
+            Assert.Equal(Convert.ToHexString(reference.AsSpan(0, length + tagBytes)), Convert.ToHexString(mine));
+            Assert.Equal(Convert.ToHexString(data), Convert.ToHexString(GaloisCounterMode.Decrypt(key, iv, aad, tagBytes, mine)));
+        }
     }
 
     [Fact]

@@ -103,6 +103,16 @@ public sealed partial class ScriptingContext
         }
     }
 
+    // A worker that has ended no longer needs its owner's attention. Keeping it listed would hold its agent, and through it the whole
+    // worker realm, for as long as the owner lives.
+    internal void UnregisterWorker(WorkerAgent agent)
+    {
+        lock (_workers)
+        {
+            _workers.Remove(agent);
+        }
+    }
+
     /// <summary>
     /// Ends every worker this environment started (HTML §10.2.6 "terminate a worker" for the workers of a document that is discarded): a dedicated
     /// worker is terminated; a shared worker loses this environment as a client and is terminated when it has none left. Call it when the document

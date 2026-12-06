@@ -449,7 +449,8 @@ public sealed class WorkerTests
             """);
         p.UntilLog(1, 60);
         UntilWorkersGone(baseline, 30);
-        // The first round warms everything up; the second round's memory is the steady state.
+        // The first round warms everything up; the second round's memory is the steady state. A worker that is still reachable after
+        // terminate() keeps its whole realm (about a megabyte each), so a retained worker shows as 25 MB or more here; the bound sits well below that.
         GC.Collect();
         GC.WaitForPendingFinalizers();
         long before = GC.GetTotalMemory(true);
@@ -461,7 +462,7 @@ public sealed class WorkerTests
         long after = GC.GetTotalMemory(true);
         Assert.Equal(["round 325", "round 325"], p.Lines);
         Assert.Equal(baseline, WorkerAgent.LiveCount);
-        Assert.True(after - before < 40_000_000, "memory grew by " + (after - before) + " bytes over 25 more workers");
+        Assert.True(after - before < 8_000_000, "memory grew by " + (after - before) + " bytes over 25 more workers");
     }
 
     [Fact]
