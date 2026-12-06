@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- Every property read of `document` walked the whole tree (the named-property getter scanned it each time): the exposed elements are now kept in a table that mutation hooks on embed, form, iframe, img and object mark stale, so a read costs a lookup however large the document is. Several elements under one name now answer a live `HTMLCollection` (HTML §7.2.4.1), and a named element shadows the document's own members, as `[LegacyOverrideBuiltIns]` on the partial `Document` requires (the generator now carries that attribute from a partial interface to the interface).
 - A URL imported both as JavaScript and as a JSON or CSS module is two modules (the module map is keyed by URL and type): the typed import used to be answered with the JavaScript module that was already loading, so a wrong or missing `type` attribute could not fail the graph.
 - Typing in an editing host went nowhere when a script replaced the text node under the caret (an editor re-rendering its line) and the platform's selection only moved to the parent: the renderer kept a selection in nodes that were gone. The renderer is now given the selection before the next key when its own is missing or out of the tree. A line typed into CodeMirror lost its tail now and then.
 - Script elements made by `innerHTML`, `outerHTML`, `insertAdjacentHTML` and the `*HTMLUnsafe` methods are "already started" and do not run when inserted (HTML §13.4); those of `createContextualFragment` still do.

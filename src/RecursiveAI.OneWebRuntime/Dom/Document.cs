@@ -167,7 +167,7 @@ public partial class Document
 
     // HTML 7.2.? "named properties of Document": the name of an embed, form, iframe, img or object element with a name attribute, and the id of
     // an object element or of an img element that also has a name. Only elements that are not nested browsing context hosts matter here.
-    private static bool NamedByAttributes(MutableNode n, out string? name, out string? id)
+    internal static bool NamedByAttributes(MutableNode n, out string? name, out string? id)
     {
         name = null;
         id = null;
@@ -187,48 +187,30 @@ public partial class Document
         return !string.IsNullOrEmpty(name) || !string.IsNullOrEmpty(id);
     }
 
+    private NamedElementIndex? _namedElements;
+
+    internal NamedElementIndex NamedElements => _namedElements ??= new NamedElementIndex(Doc);
+
     /// <summary>The names of the document's named properties, in tree order without duplicates.</summary>
-    public override IReadOnlyList<string> SupportedPropertyNames
-    {
-        get
-        {
-            var names = new List<string>();
-            var seen = new HashSet<string>(StringComparer.Ordinal);
-            for (var n = Doc.Root; !n.IsNull; n = DomHost.NextInTree(n, Doc.Root))
-            {
-                if (NamedByAttributes(n, out string? name, out string? id))
-                {
-                    if (!string.IsNullOrEmpty(name) && seen.Add(name))
-                    {
-                        names.Add(name);
-                    }
+    public override IReadOnlyList<string> SupportedPropertyNames => NamedElements.Names;
 
-                    if (!string.IsNullOrEmpty(id) && seen.Add(id))
-                    {
-                        names.Add(id);
-                    }
-                }
-            }
-
-            return names;
-        }
-    }
-
-    /// <summary>Implements the named property getter: the first element in tree order named <paramref name="name"/>, or null when there is none.</summary>
+    /// <summary>
+    /// Implements the named property getter (HTML §7.2.4.1): null when no element is exposed under the name, the element when there is one, and
+    /// a live <c>HTMLCollection</c> of them when there are several. (An <c>iframe</c> alone would answer its <c>WindowProxy</c> in a browser; this
+    /// platform has no nested browsing contexts yet, so it answers the element.)
+    /// </summary>
     public virtual partial object this[string name]
     {
         get
         {
             ArgumentNullException.ThrowIfNull(name);
-            for (var n = Doc.Root; !n.IsNull; n = DomHost.NextInTree(n, Doc.Root))
+            IReadOnlyList<MutableNode> found = NamedElements.Lookup(name);
+            if (found.Count == 0)
             {
-                if (NamedByAttributes(n, out string? elementName, out string? id) && (elementName == name || id == name))
-                {
-                    return Ctx.Wrap(n)!;
-                }
+                return null!;
             }
 
-            return null!;
+            return found.Count == 1 ? Ctx.Wrap(found[0])! : LiveHtmlCollection.ForFilter(this, n => NamedElementIndex.IsNamed(n, name));
         }
     }
 
