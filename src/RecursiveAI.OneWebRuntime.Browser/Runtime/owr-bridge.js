@@ -63,7 +63,7 @@ export function global(name) { return globalThis[name]; }
 // which a library that lists an object's own keys (a schema's shape, say) would read as an entry.
 // The page object inside a box (or the object itself), for managed code that talks to the page directly.
 export function unbox(o) { return open(o); }
-export function arrayOf(items) { return new Box(items.map((v) => (v instanceof Box ? v.f : v))); }
+export function arrayOf(items) { return new Box(items.map((v) => open(v))); }
 export function newObject() { return new Box({}); }
 // The runtime cannot hand a script function or Error to managed code as an untyped value (it refuses a function, and turns an Error into an exception
 // object), so such a value that crosses as a result travels in a box, one per value so its identity holds, and every call that takes a target or an
@@ -80,8 +80,19 @@ const box = (v) => {
   if (!b) { b = new Box(v); boxes.set(v, b); }
   return b;
 };
-const open = (v) => (v instanceof Box ? v.f : v);
-const openAll = (a) => a.map(open);
+// Opens a box that is leaving for the page, at any depth: a box, or an array that holds boxes or arrays (a list of extensions that came from the page as a
+// managed array and goes back as one). Arrays are opened in place, so one the page owns keeps its identity; a box is never put into a page object.
+function open(v, depth = 0) {
+  if (v instanceof Box) v = v.f;
+  if (Array.isArray(v) && depth < 32) {
+    for (let i = 0; i < v.length; i++) {
+      const item = v[i];
+      if (item instanceof Box || Array.isArray(item)) v[i] = open(item, depth + 1);
+    }
+  }
+  return v;
+}
+const openAll = (a) => a.map((v) => open(v));
 
 function _construct(name, a) { return box(new globalThis[name](...trim(a))); }
 function _get(o, n) { return box(open(o)[n]); }

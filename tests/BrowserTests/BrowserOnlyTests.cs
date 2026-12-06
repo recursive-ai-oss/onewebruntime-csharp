@@ -28,6 +28,7 @@ internal static class BrowserOnlyTests
         new("proxies.lit_counter_card", false, LitCounterCard),
         new("proxies.tab_container", false, TabContainer),
         new("oneapp.shell_drives_script_elements", false, ShellDrivesScriptElements),
+        new("proxies.page_objects_round_trip_in_arrays_and_objects", false, PageObjectsRoundTrip),
         new("errors.dom_exception_has_the_spec_name", false, DomExceptionName),
         new("errors.type_and_range_errors_map_to_dotnet_exceptions", false, TypeAndRangeErrors),
         new("errors.dotnet_exception_keeps_its_stack_in_the_page", false, DotnetStackInPage),
@@ -203,6 +204,26 @@ internal static class BrowserOnlyTests
         Check.True(type is not ArgumentOutOfRangeException, "a TypeError is an ArgumentException, not an out-of-range one");
         Check.True(type.Data.Contains("page.stack"), "the page's stack text travels with it");
         ThrownBy<ArgumentOutOfRangeException>(() => BrowserWeb.Evaluate("new Array(-1)"), "a negative array length is a RangeError");
+        return Task.CompletedTask;
+    }
+
+    // An object the page hands to C# comes back to the page as the same object wherever C# puts it: as an argument, in a list, in a list of lists, in a
+    // dictionary, or inside a managed array the page itself handed over (its elements are the page's objects too).
+    private static Task PageObjectsRoundTrip(IPlatformFixture f)
+    {
+        BrowserWeb.Evaluate("window.__owrMake = () => ({ x: 1 }); window.__owrMakeList = () => [{ x: 2 }, [{ x: 3 }]];");
+        BrowserWeb.Evaluate("window.__owrCheck = (one, list, nested, map, fromPage) => [one.x, list[0].x, nested[0][0].x, map.k.x, fromPage[0].x, fromPage[1][0].x, Object.getPrototypeOf(one) === Object.prototype].join();");
+        RecursiveAI.OneEcma.JsValue made = JsBridge.Invoke<RecursiveAI.OneEcma.JsValue>(Win, "__owrMake", []);
+        RecursiveAI.OneEcma.JsValue list = JsBridge.Invoke<RecursiveAI.OneEcma.JsValue>(Win, "__owrMakeList", []);
+        string seen = JsBridge.Invoke<string>(Win, "__owrCheck",
+        [
+            made,
+            new List<RecursiveAI.OneEcma.JsValue> { made },
+            new List<List<RecursiveAI.OneEcma.JsValue>> { new() { made } },
+            new Dictionary<string, RecursiveAI.OneEcma.JsValue> { ["k"] = made },
+            list,
+        ]);
+        Check.Equal("1,1,1,1,2,3,true", seen, "page objects in arguments, lists, nested lists, dictionaries and arrays from the page");
         return Task.CompletedTask;
     }
 
