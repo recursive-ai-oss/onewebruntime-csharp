@@ -57,24 +57,7 @@ internal static class MarkupFragments
             return;
         }
 
-        bool beside = position is InsertPosition.BeforeBegin or InsertPosition.AfterEnd;
-        MutableNode parent = element.Parent;
-        MutableNode context = beside ? (parent.Kind == NodeKind.Element ? parent : doc.CreateElement("body")) : element;
-        MutableNode fragment = doc.ParseXmlFragment(markup, context);
-        switch (position)
-        {
-            case InsertPosition.BeforeBegin:
-                parent.InsertBefore(fragment, element);
-                break;
-            case InsertPosition.AfterBegin:
-                element.PrependChild(fragment);
-                break;
-            case InsertPosition.BeforeEnd:
-                element.AppendChild(fragment);
-                break;
-            default:
-                parent.InsertBefore(fragment, element.NextSibling);
-                break;
-        }
+        // HTML §13.4: the XML fragment parsing algorithm, in the context the nodes go into.
+        element.InsertAdjacentXml(position, markup);
     }
 }

@@ -47,7 +47,7 @@ bound too; see `typed-om.md`.
 
 - `Selection` (`getSelection()`, `document.getSelection()`): one per document over the live ranges; `selectionchange` is queued once per change on
   the user-interaction task source.
-- `DOMParser.parseFromString` for the HTML types; the XML types throw `NotSupportedError` until an XML parser is adopted.
+- `DOMParser.parseFromString` for the HTML and XML types (a well-formedness error gives a document with a `parsererror` element). In an XML document `insertAdjacentHTML` and `Range.createContextualFragment` use OneHtml's XML fragment parsing, with the namespaces in scope at the context element.
 - `DOMMatrix`, `DOMMatrixReadOnly` (including the CSS transform-list parser and `DOMPointReadOnly.matrixTransform`), `DOMQuad`, and
   `getBoxQuads` on elements, text nodes and the document. `margin` boxes report the border box (the layout seam has no margins), and
   `Range.getClientRects` covers ranges that select whole elements only (no text geometry yet). `fromFloat32Array` and `toFloat32Array` work from
