@@ -7,7 +7,7 @@ namespace RecursiveAI.OneWebRuntime.Crypto;
 /// <summary>The cryptographic operations themselves (Web Cryptography API §§20–31) over BCL primitives, on plain byte arrays.</summary>
 /// <remarks>
 /// Limits that come from the BCL, each reported as <c>OperationError</c> or <c>NotSupportedError</c> and listed in the crypto notes:
-/// AES-GCM takes a 12-byte iv and a 96–128-bit tag; RSA keys use public exponent 65537; RSA-OAEP takes no label; RSA-PSS takes a salt as long
+/// RSA keys use public exponent 65537; RSA-OAEP takes no label; RSA-PSS takes a salt as long
 /// as the hash.
 /// </remarks>
 internal static class Primitives
@@ -158,30 +158,24 @@ internal static class Primitives
 
     internal static byte[] AesGcm(bool encrypt, byte[] key, byte[] iv, byte[]? additionalData, int tagBits, byte[] data)
     {
-        if (!System.Security.Cryptography.AesGcm.IsSupported)
-        {
-            throw NotSupported("AES-GCM is not available on this platform.");
-        }
-
         if (tagBits is not (32 or 64 or 96 or 104 or 112 or 120 or 128))
         {
             throw OperationError("Invalid AES-GCM tag length " + tagBits.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".");
         }
 
-        if (tagBits < 96)
-        {
-            throw NotSupported("AES-GCM tag lengths below 96 bits are not supported on this platform.");
-        }
-
-        if (iv.Length != 12)
-        {
-            throw NotSupported("AES-GCM supports only a 12-byte iv on this platform.");
-        }
-
         int tagBytes = tagBits / 8;
-        using var gcm = new AesGcm(key, tagBytes);
         try
         {
+            // The BCL takes a 12-byte iv and, depending on the platform, only some tag sizes (macOS: 16 bytes only), so anything else
+            // goes through the managed GCM over the AES block cipher, which gives the same bytes (SP 800-38D §5.2.1).
+            if (iv.Length != 12 || !System.Security.Cryptography.AesGcm.IsSupported || !SupportsTag(tagBytes))
+            {
+                return encrypt
+                    ? GaloisCounterMode.Encrypt(key, iv, additionalData, tagBytes, data)
+                    : GaloisCounterMode.Decrypt(key, iv, additionalData, tagBytes, data);
+            }
+
+            using var gcm = new AesGcm(key, tagBytes);
             if (encrypt)
             {
                 byte[] result = new byte[data.Length + tagBytes];
@@ -203,6 +197,14 @@ internal static class Primitives
         {
             throw OperationError("The operation failed for an operation-specific reason");
         }
+    }
+
+    // Asks the platform which tag sizes it takes (a KeySizes range) instead of assuming per operating system.
+    private static bool SupportsTag(int tagBytes)
+    {
+        KeySizes? sizes = System.Security.Cryptography.AesGcm.TagByteSizes;
+        return sizes is not null && tagBytes >= sizes.MinSize && tagBytes <= sizes.MaxSize
+            && (sizes.SkipSize == 0 ? tagBytes == sizes.MinSize : (tagBytes - sizes.MinSize) % sizes.SkipSize == 0);
     }
 
     private static readonly byte[] KwIv = [0xA6, 0xA6, 0xA6, 0xA6, 0xA6, 0xA6, 0xA6, 0xA6];

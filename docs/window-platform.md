@@ -17,7 +17,7 @@ History and Location (same document), messaging, Web Crypto, timing and Navigato
 
 ## Web Crypto
 
-SHA-1/256/384/512; HMAC; AES-CTR/CBC/GCM/KW; RSASSA-PKCS1-v1_5, RSA-PSS, RSA-OAEP; ECDSA and ECDH on P-256/384/521; PBKDF2; HKDF; generate/import/export (raw, spki, pkcs8, jwk), derive, wrap/unwrap. Operations run on the loop thread and settle in a later loop task. BCL limits: AES-GCM 12-byte iv and 96–128-bit tag; RSA exponent 65537 only; RSA-OAEP no label; RSA-PSS salt equal to the hash length. Ed25519, X25519, SHA-3 and post-quantum algorithms report `NotSupportedError`. On `browser-wasm` the BCL supports only hashing and HMAC; the browser backend uses the browser's own SubtleCrypto. SHA-1 is kept because the specification registers it.
+SHA-1/256/384/512; HMAC; AES-CTR/CBC/GCM/KW; RSASSA-PKCS1-v1_5, RSA-PSS, RSA-OAEP; ECDSA and ECDH on P-256/384/521; PBKDF2; HKDF; generate/import/export (raw, spki, pkcs8, jwk), derive, wrap/unwrap. Operations run on the loop thread and settle in a later loop task. BCL limits: AES-GCM takes every tag length and iv length the specification allows (the BCL for 12-byte ivs and the tag sizes the platform reports, a managed GCM over AES otherwise); RSA exponent 65537 only; RSA-OAEP no label; RSA-PSS salt equal to the hash length. Ed25519, X25519, SHA-3 and post-quantum algorithms report `NotSupportedError`. On `browser-wasm` the BCL supports only hashing and HMAC; the browser backend uses the browser's own SubtleCrypto. SHA-1 is kept because the specification registers it.
 
 ## Timing and idle
 
