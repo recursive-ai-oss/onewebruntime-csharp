@@ -16,7 +16,8 @@
     <JsPackageEnvironment Condition="'$(JsPackageEnvironment)' == ''">development</JsPackageEnvironment>
     <JsPackageOffline Condition="'$(JsPackageOffline)' == ''">false</JsPackageOffline>
     <JsPackageLocked Condition="'$(JsPackageLocked)' == ''">false</JsPackageLocked>
-    <JsPackageBasePath Condition="'$(JsPackageBasePath)' == ''">/_npm/</JsPackageBasePath>
+    <!-- JsPackageBasePath: where the packages are served. A path that starts with / is absolute (/_npm/); one that does not (_npm/) is relative to the document's base URL.
+         Unset, it is _npm/ for a browser-wasm project and /_npm/ otherwise (see _OwrSetPaths). -->
     <SvelteLogicalPrefix Condition="'$(SvelteLogicalPrefix)' == ''">app/</SvelteLogicalPrefix>
     <SvelteDev Condition="'$(SvelteDev)' == ''">false</SvelteDev>
   </PropertyGroup>

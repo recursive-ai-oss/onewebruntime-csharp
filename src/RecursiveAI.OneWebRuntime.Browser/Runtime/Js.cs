@@ -123,6 +123,52 @@ internal static class Js
         _ => null,
     };
 
+    /// <summary>A union of two interfaces, the one the page's object is (Web IDL 3.2.24: a platform object converts to the member whose interface it implements).</summary>
+    internal static Union<T1, T2>? ToUnion<T1, T2>(object? raw)
+        where T1 : class
+        where T2 : class
+    {
+        if (raw is not JSObject handle)
+        {
+            return null;
+        }
+
+        PlatformObject wrapped = Wrap(handle);
+        return wrapped switch
+        {
+            T1 first => new Union<T1, T2>(first),
+            T2 second => new Union<T1, T2>(second),
+            _ => throw new InvalidCastException("The page returned a " + wrapped.GetType().Name + ", which is neither " + typeof(T1).Name + " nor " + typeof(T2).Name + "."),
+        };
+    }
+
+    /// <summary>A union of an interface and a string, the page's value being a string or the platform object (Web IDL 3.2.24).</summary>
+    internal static Union<T, string> ToObjectOrString<T>(object? raw)
+        where T : PlatformObject =>
+        raw is string text ? new Union<T, string>(text) : ToObjectNotNull<T>(raw) is { } obj ? new Union<T, string>(obj) : throw new InvalidCastException("The page returned no value.");
+
+    /// <summary>A union of a string and an interface, the page's value being a string or the platform object (Web IDL 3.2.24).</summary>
+    internal static Union<string, T> ToStringOrObject<T>(object? raw)
+        where T : PlatformObject =>
+        raw is string text ? new Union<string, T>(text) : ToObjectNotNull<T>(raw) is { } obj ? new Union<string, T>(obj) : throw new InvalidCastException("The page returned no value.");
+
+    /// <summary>The key and value pairs of a pair iterator whose keys are strings, each value converted by <paramref name="convert"/>, read at the call.</summary>
+    internal static IEnumerator<KeyValuePair<string, TValue>> EnumerateEntries<TValue>(PlatformObject self, Func<object?, TValue> convert)
+    {
+        object?[] flat = Interop.IterateEntries(H(self));
+        var pairs = new List<KeyValuePair<string, TValue>>(flat.Length / 2);
+        for (int i = 0; i + 1 < flat.Length; i += 2)
+        {
+            pairs.Add(new((string)flat[i]!, convert(flat[i + 1])));
+        }
+
+        return pairs.GetEnumerator();
+    }
+
+    /// <summary>The bytes of a typed array or buffer the page holds, as a copy (the page's memory is not shared with managed code).</summary>
+    internal static Union<Memory<byte>, Memory<Half>> ToByteUnion(object? raw) =>
+        raw is JSObject handle ? new Union<Memory<byte>, Memory<Half>>(new Memory<byte>(Interop.BytesOf(handle))) : throw new InvalidCastException("The page returned no buffer.");
+
     internal static object? ToAny(object? raw) => raw is JSObject o ? Wrap(o) : raw;
 
     internal static T? ToObject<T>(object? raw)
@@ -176,7 +222,7 @@ internal static class Js
         {
             return Interop.Get(H(self), name);
         }
-        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        catch (JSException e) when (PageErrors.Map(e) is { } dom)
         {
             throw dom;
         }
@@ -188,7 +234,7 @@ internal static class Js
         {
             return Interop.Get(target, name);
         }
-        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        catch (JSException e) when (PageErrors.Map(e) is { } dom)
         {
             throw dom;
         }
@@ -200,7 +246,7 @@ internal static class Js
         {
             return Interop.GetStrings(H(self), name);
         }
-        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        catch (JSException e) when (PageErrors.Map(e) is { } dom)
         {
             throw dom;
         }
@@ -212,7 +258,7 @@ internal static class Js
         {
             return Interop.GetStrings(target, name);
         }
-        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        catch (JSException e) when (PageErrors.Map(e) is { } dom)
         {
             throw dom;
         }
@@ -228,7 +274,7 @@ internal static class Js
         {
             return ToList<T>(Interop.GetObjects(target, name));
         }
-        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        catch (JSException e) when (PageErrors.Map(e) is { } dom)
         {
             throw dom;
         }
@@ -240,7 +286,7 @@ internal static class Js
         {
             Interop.Set(H(self), name, value);
         }
-        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        catch (JSException e) when (PageErrors.Map(e) is { } dom)
         {
             throw dom;
         }
@@ -252,7 +298,7 @@ internal static class Js
         {
             Interop.Set(target, name, value);
         }
-        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        catch (JSException e) when (PageErrors.Map(e) is { } dom)
         {
             throw dom;
         }
@@ -264,7 +310,7 @@ internal static class Js
         {
             return Interop.Invoke(H(self), name, args);
         }
-        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        catch (JSException e) when (PageErrors.Map(e) is { } dom)
         {
             throw dom;
         }
@@ -276,7 +322,7 @@ internal static class Js
         {
             return Interop.Invoke(target, name, args);
         }
-        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        catch (JSException e) when (PageErrors.Map(e) is { } dom)
         {
             throw dom;
         }
@@ -288,7 +334,7 @@ internal static class Js
         {
             Interop.InvokeVoid(H(self), name, args);
         }
-        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        catch (JSException e) when (PageErrors.Map(e) is { } dom)
         {
             throw dom;
         }
@@ -300,7 +346,7 @@ internal static class Js
         {
             Interop.InvokeVoid(target, name, args);
         }
-        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        catch (JSException e) when (PageErrors.Map(e) is { } dom)
         {
             throw dom;
         }
@@ -312,7 +358,7 @@ internal static class Js
         {
             return Interop.InvokeStrings(H(self), name, args);
         }
-        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        catch (JSException e) when (PageErrors.Map(e) is { } dom)
         {
             throw dom;
         }
@@ -324,7 +370,7 @@ internal static class Js
         {
             return Interop.InvokeStrings(target, name, args);
         }
-        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        catch (JSException e) when (PageErrors.Map(e) is { } dom)
         {
             throw dom;
         }
@@ -340,10 +386,30 @@ internal static class Js
         {
             return ToList<T>(Interop.InvokeObjects(target, name, args));
         }
-        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        catch (JSException e) when (PageErrors.Map(e) is { } dom)
         {
             throw dom;
         }
+    }
+
+    /// <summary>The values of the page object's iterator (Web IDL 3.7.10), read at the call.</summary>
+    internal static IEnumerator<string> EnumerateStrings(PlatformObject self) => ((IEnumerable<string>)Interop.IterateStrings(H(self))).GetEnumerator();
+
+    /// <summary>The platform objects of the page object's iterator, read at the call.</summary>
+    internal static IEnumerator<T> EnumerateObjects<T>(PlatformObject self)
+        where T : PlatformObject => ToList<T>(Interop.IterateObjects(H(self))).GetEnumerator();
+
+    /// <summary>The key and value pairs of a pair iterator over strings, read at the call.</summary>
+    internal static IEnumerator<KeyValuePair<string, string>> EnumerateStringPairs(PlatformObject self)
+    {
+        string[] flat = Interop.IteratePairs(H(self));
+        var pairs = new List<KeyValuePair<string, string>>(flat.Length / 2);
+        for (int i = 0; i + 1 < flat.Length; i += 2)
+        {
+            pairs.Add(new(flat[i], flat[i + 1]));
+        }
+
+        return pairs.GetEnumerator();
     }
 
     internal static Task<object?> InvokeAsync(PlatformObject self, string name, object?[] args) => InvokeAsync(H(self), name, args);
@@ -354,7 +420,7 @@ internal static class Js
         {
             return await Interop.InvokeAsync(target, name, args).ConfigureAwait(true);
         }
-        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        catch (JSException e) when (PageErrors.Map(e) is { } dom)
         {
             throw dom;
         }
@@ -368,7 +434,7 @@ internal static class Js
         {
             await Interop.InvokeVoidAsync(target, name, args).ConfigureAwait(true);
         }
-        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        catch (JSException e) when (PageErrors.Map(e) is { } dom)
         {
             throw dom;
         }
@@ -381,7 +447,7 @@ internal static class Js
         {
             Bind(self, Interop.Construct(interfaceName, args));
         }
-        catch (JSException e) when (DomException.TryParse(e) is { } dom)
+        catch (JSException e) when (PageErrors.Map(e) is { } dom)
         {
             throw dom;
         }
@@ -429,7 +495,7 @@ internal static class Js
             case sbyte sb:
                 return (double)sb;
             case Dom.Function fn:
-                return Callbacks.Make(a => fn(a));
+                return Callbacks.Make(a => Arg(fn(a)));
             case Dom.VoidFunction vf:
                 return Callbacks.Make(_ => vf());
             case Html.FrameRequestCallback frc:

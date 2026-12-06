@@ -20,7 +20,7 @@ public partial class IntersectionObserver : RecursiveAI.OneWebRuntime.PlatformOb
 
     /// <summary>The IDL attribute <c>root</c> (read-only).</summary>
     public virtual partial RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Element, global::RecursiveAI.OneWebRuntime.Dom.Document>? Root { get; }
-    public virtual partial RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Element, global::RecursiveAI.OneWebRuntime.Dom.Document>? Root => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("IntersectionObserver.Root");
+    public virtual partial RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.Element, global::RecursiveAI.OneWebRuntime.Dom.Document>? Root => global::RecursiveAI.OneWebRuntime.Js.ToUnion<global::RecursiveAI.OneWebRuntime.Dom.Element, global::RecursiveAI.OneWebRuntime.Dom.Document>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "root"));
 
     /// <summary>The IDL attribute <c>rootMargin</c> (read-only).</summary>
     public virtual partial string RootMargin { get; }

@@ -1,4 +1,5 @@
 using EditorApp.CodeMirror;
+using RecursiveAI.OneWebRuntime.Corpus;
 using RecursiveAI.OneWebRuntime.Proxies;
 
 namespace EditorApp;
@@ -9,7 +10,7 @@ namespace EditorApp;
 /// </summary>
 public sealed class CSharpEditor : IDisposable
 {
-    private readonly EditorAppHost _app;
+    private readonly IAppDriver _app;
 
     /// <summary>One line per update the listener saw: what changed and the document's length after it.</summary>
     public List<string> Updates { get; } = [];
@@ -19,10 +20,10 @@ public sealed class CSharpEditor : IDisposable
 
     /// <summary>Makes an editor with the basic setup and a document of two lines, and an update listener.</summary>
     /// <param name="app">A mounted app.</param>
-    public CSharpEditor(EditorAppHost app)
+    private CSharpEditor(IAppDriver app)
     {
         _app = app;
-        var parent = app.Web.Document.GetElementById("csharp-editor")!;
+        var parent = app.Document.GetElementById("csharp-editor")!;
         var listener = EditorView.UpdateListener.Of(update =>
             Updates.Add((update.DocChanged ? "doc " : "") + (update.SelectionSet ? "selection " : "") + (update.FocusChanged ? "focus " : "") + "length=" + update.State.Doc.Length));
         View = new EditorView(new EditorViewConfig
@@ -34,7 +35,15 @@ public sealed class CSharpEditor : IDisposable
                 Extensions = JsBridge.ToValue(new object?[] { CodeMirrorExports.BasicSetup, listener }),
             }),
         });
-        app.WaitIdle();
+    }
+
+    /// <summary>Makes the editor and waits for the page to settle.</summary>
+    /// <param name="app">A mounted app.</param>
+    public static async Task<CSharpEditor> CreateAsync(IAppDriver app)
+    {
+        var editor = new CSharpEditor(app);
+        await app.WaitIdleAsync().ConfigureAwait(true);
+        return editor;
     }
 
     /// <summary>The document's text.</summary>
@@ -43,25 +52,24 @@ public sealed class CSharpEditor : IDisposable
     /// <summary>Inserts text at a position with a transaction.</summary>
     /// <param name="position">A document offset.</param>
     /// <param name="text">The text to insert.</param>
-    public void Insert(int position, string text)
+    public async Task InsertAsync(int position, string text)
     {
         View.Dispatch(new TransactionSpec { Changes = JsBridge.ToValue(new Dictionary<string, object?> { ["from"] = position, ["insert"] = text }) });
-        _app.WaitIdle();
+        await _app.WaitIdleAsync().ConfigureAwait(true);
     }
 
     /// <summary>Moves the cursor to a position (a selection with <paramref name="anchor"/> and <paramref name="head"/> selects).</summary>
     /// <param name="anchor">Where the selection starts.</param>
     /// <param name="head">Where it ends; the cursor when it equals <paramref name="anchor"/>.</param>
-    public void Select(int anchor, int head)
+    public async Task SelectAsync(int anchor, int head)
     {
         View.Dispatch(new TransactionSpec { Selection = new TransactionSpecSelection { Anchor = anchor, Head = head } });
-        _app.WaitIdle();
+        await _app.WaitIdleAsync().ConfigureAwait(true);
     }
 
     /// <summary>Destroys the view (CodeMirror removes its DOM and listeners).</summary>
     public void Dispose()
     {
         View.Destroy();
-        _app.Settle();
     }
 }

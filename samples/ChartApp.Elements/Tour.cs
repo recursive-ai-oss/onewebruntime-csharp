@@ -1,4 +1,4 @@
-using OnePlatform;
+using RecursiveAI.OneWebRuntime.Corpus;
 using RecursiveAI.OneWebRuntime.Dom;
 
 namespace ChartApp;
@@ -29,7 +29,7 @@ public static class Tour
     /// <param name="app">A mounted app.</param>
     /// <param name="sink">Called with each line as it is made.</param>
     /// <param name="captureDirectory">When set, a PNG of the window is written there at the steps the Chrome trace takes pixel snapshots at.</param>
-    public static IReadOnlyList<string> Run(ChartAppHost app, Action<string>? sink = null, string? captureDirectory = null)
+    public static async Task<IReadOnlyList<string>> RunAsync(IAppDriver app, Action<string>? sink = null, string? captureDirectory = null)
     {
         var seen = new List<string>();
         void Note(string step)
@@ -40,44 +40,44 @@ public static class Tour
             if (captureDirectory is not null && step is "mounted" or "hover line" or "resized")
             {
                 Directory.CreateDirectory(captureDirectory);
-                app.Capture().SavePng(Path.Combine(captureDirectory, step.Replace(' ', '-') + ".png"));
+                app.Capture(Path.Combine(captureDirectory, step.Replace(' ', '-') + ".png"));
             }
         }
-        void Script(string code) => app.Web.RunScript(code);
+        void Script(string code) => app.RunScript(code);
 
         Note("mounted");
 
         // Hover: Chart.js listens for mousemove on the canvas, finds the elements near the pointer and draws a tooltip that fades in.
-        app.MoveTo(At.LineX, At.LineY);
-        app.WaitIdle();
+        await app.MoveToAsync(At.LineX, At.LineY);
+        await app.WaitIdleAsync();
         Note("hover line");
-        app.MoveTo(At.AwayX, At.AwayY);
-        app.WaitIdle();
+        await app.MoveToAsync(At.AwayX, At.AwayY);
+        await app.WaitIdleAsync();
         Note("hover away");
 
         // A click on a legend item hides its dataset.
-        app.ClickAt(At.LegendX, At.LegendY);
-        app.WaitIdle();
+        await app.ClickAtAsync(At.LegendX, At.LegendY);
+        await app.WaitIdleAsync();
         Note("legend click");
 
         // Data that changes on a timer.
         Script("window.__startTicker()");
-        app.Pump(() => app.Web.Script.Engine.ToDisplayString(app.Web.Script.Engine.Evaluate("window.__ticks()")) == "3");
-        app.WaitIdle();
+        await app.PumpAsync(() => app.Evaluate("window.__ticks()") == "3");
+        await app.WaitIdleAsync();
         Note("timer update");
 
         // Data that changes from C#, through the generated proxy.
         CSharpUpdate.Run(app);
-        app.WaitIdle();
+        await app.WaitIdleAsync();
         Note("C# update");
 
         // The container shrinks: the chart follows through its resize observer.
         Script("window.__setWidth('line', 250)");
-        app.WaitIdle();
+        await app.WaitIdleAsync();
         Note("resized");
 
-        app.MoveTo(At.ScatterX, At.ScatterY);
-        app.WaitIdle();
+        await app.MoveToAsync(At.ScatterX, At.ScatterY);
+        await app.WaitIdleAsync();
         Note("hover scatter");
         return seen;
     }

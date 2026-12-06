@@ -22,7 +22,7 @@ fontconf=$("$repo/tools/Oracle/fetch/fontconfig.sh" "$home/fonts" "$work/fonts.c
 
 rm -rf -- "$work/fixture" "$work/chrome" "$work/ours"
 mkdir -p "$work/fixture" "$work/chrome" "$work/ours"
-sh "$here/make-fixture.sh" "$art/obj/EditorApp.Elements/debug/owr-npm" "$work/fixture"
+sh "$here/make-fixture.sh" "$art/obj/EditorApp.Elements/debug_net10.0/owr-npm" "$work/fixture"
 
 oracle=$art/bin/Oracle/debug/Oracle
 status=0

@@ -11,6 +11,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- The window as the tours and tests see it (IAppDriver). -->
+    <Compile Include="../Shared/WindowDriver.cs" LinkBase="Shared" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../SvelteApp.Elements/SvelteApp.Elements.csproj" />
     <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.OneApp/RecursiveAI.OneWebRuntime.OneApp.csproj" />
     <PackageReference Include="RecursiveAI.OneApp" />

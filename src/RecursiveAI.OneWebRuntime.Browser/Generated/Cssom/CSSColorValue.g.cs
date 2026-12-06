@@ -20,7 +20,7 @@ public partial class CSSColorValue : CSSStyleValue
 
     /// <summary>The IDL operation <c>parse</c> (static).</summary>
     public static partial RecursiveAI.OneWebRuntime.Union<CSSColorValue, CSSStyleValue> Parse(string cssText);
-    public static partial RecursiveAI.OneWebRuntime.Union<CSSColorValue, CSSStyleValue> Parse(string cssText) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSColorValue.Parse");
+    public static partial RecursiveAI.OneWebRuntime.Union<CSSColorValue, CSSStyleValue> Parse(string cssText) => global::RecursiveAI.OneWebRuntime.Js.ToUnion<CSSColorValue, CSSStyleValue>(global::RecursiveAI.OneWebRuntime.Js.Invoke(global::RecursiveAI.OneWebRuntime.Js.Global("CSSColorValue"), "parse", new object?[] { global::RecursiveAI.OneWebRuntime.Js.Arg(cssText) }))!.Value;
 
     /// <summary>Makes the object for a page object of this interface; the runtime attaches the page object.</summary>
     internal static global::RecursiveAI.OneWebRuntime.PlatformObject OwrCreateCSSColorValue() => new CSSColorValue();

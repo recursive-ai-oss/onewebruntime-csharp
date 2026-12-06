@@ -33,7 +33,7 @@ public partial class ReadableStream : RecursiveAI.OneWebRuntime.PlatformObject, 
 
     /// <summary>The IDL operation <c>getReader</c>.</summary>
     public virtual partial RecursiveAI.OneWebRuntime.Union<ReadableStreamDefaultReader, ReadableStreamBYOBReader> GetReader(ReadableStreamGetReaderOptions? options);
-    public virtual partial RecursiveAI.OneWebRuntime.Union<ReadableStreamDefaultReader, ReadableStreamBYOBReader> GetReader(ReadableStreamGetReaderOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ReadableStream.GetReader");
+    public virtual partial RecursiveAI.OneWebRuntime.Union<ReadableStreamDefaultReader, ReadableStreamBYOBReader> GetReader(ReadableStreamGetReaderOptions? options) => global::RecursiveAI.OneWebRuntime.Js.ToUnion<ReadableStreamDefaultReader, ReadableStreamBYOBReader>(global::RecursiveAI.OneWebRuntime.Js.Invoke(this, "getReader", new object?[] { global::RecursiveAI.OneWebRuntime.Js.Arg(options) }))!.Value;
 
     /// <summary>The IDL operation <c>pipeThrough</c>.</summary>
     public virtual partial ReadableStream PipeThrough(ReadableWritablePair transform, StreamPipeOptions? options);

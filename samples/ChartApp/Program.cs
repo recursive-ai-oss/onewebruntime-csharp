@@ -22,7 +22,7 @@ if (headless || capture is not null)
 {
     try
     {
-        Tour.Run(app, Console.WriteLine, capture);
+        Tour.RunAsync(app.Driver, Console.WriteLine, capture).GetAwaiter().GetResult();
     }
     finally
     {

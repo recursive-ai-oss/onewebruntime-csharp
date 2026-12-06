@@ -50,12 +50,12 @@ internal sealed class BrowserProxyHost : JsProxyHost
         string[] parts = path.Split('.');
         for (int i = 0; i < parts.Length - 1; i++)
         {
-            current = Interop.Get(current, parts[i]) as JSObject ?? throw new InvalidOperationException("'" + parts[i] + "' in '" + path + "' is not an object.");
+            current = PageCalls.Get(current, parts[i]) as JSObject ?? throw new InvalidOperationException("'" + parts[i] + "' in '" + path + "' is not an object.");
         }
         return (current, parts[^1]);
     }
 
-    private JSObject Export(string specifier, string exportName) => Interop.Get(Module(specifier), exportName) as JSObject ?? throw new InvalidOperationException("The module '" + specifier + "' has no export '" + exportName + "' that is an object.");
+    private JSObject Export(string specifier, string exportName) => PageCalls.Get(Module(specifier), exportName) as JSObject ?? throw new InvalidOperationException("The module '" + specifier + "' has no export '" + exportName + "' that is an object.");
 
     internal object? ToJs(object? value)
     {
@@ -76,10 +76,44 @@ internal sealed class BrowserProxyHost : JsProxyHost
                     bag.Set(kv.Key, ToJs(kv.Value));
                 }
                 return bag.Object;
+            // ECMA-262 21.4 Date: a time value in milliseconds since the epoch, so the same instant. A DateTime of kind Unspecified is read as local time, as DateTimeOffset's constructor does.
+            case DateTimeOffset moment:
+                return Interop.Construct("Date", [(double)moment.ToUnixTimeMilliseconds()]);
+            case DateTime moment:
+                return Interop.Construct("Date", [(double)new DateTimeOffset(moment).ToUnixTimeMilliseconds()]);
+            case IUnionValue union:
+                return ToJs(union.Value);
             case ProxyCallback callback:
-                return Callbacks.Make(args => callback.Invoke(this, [new JsValue(args[0]), new JsValue(args[1])]));
+                return Callbacks.Make(args =>
+                {
+                    // Every argument the page passes reaches the delegate (a library callback such as (d, i, nodes) has three), and the delegate's result goes back.
+                    var values = new JsValue[args.Length];
+                    for (int i = 0; i < values.Length; i++)
+                    {
+                        values[i] = new JsValue(args[i]);
+                    }
+                    return ToJsResult(callback.Invoke(this, values));
+                });
+            // A delegate the proxy generator registered a wrapper for (JsConversions.Action<T>() and the like) is a page function, as it is for the engine.
+            case Delegate d when DelegateCallbacks.TryWrap(d) is { } wrapped:
+                return ToJs(wrapped);
             case Delegate d:
                 throw new NotSupportedException("A C# delegate (" + d.GetType().Name + ") cannot be passed to the page by a proxy unless the generated member wraps it (ProxyCallback); subscribe with the generated event instead.");
+            // A TypeScript Record<string, unknown> made in C#, and a dictionary: the entries become the object's own properties.
+            case IReadOnlyDictionary<string, JsValue> entries:
+                var bagObject = new JsBag();
+                foreach (KeyValuePair<string, JsValue> kv in entries)
+                {
+                    bagObject.Set(kv.Key, ToJs(kv.Value));
+                }
+                return bagObject.Object;
+            case System.Collections.IDictionary map:
+                var mapObject = new JsBag();
+                foreach (System.Collections.DictionaryEntry entry in map)
+                {
+                    mapObject.Set((string)entry.Key, ToJs(entry.Value));
+                }
+                return mapObject.Object;
             case System.Collections.IEnumerable items when value is not string:
                 var list = new List<object?>();
                 foreach (object? item in items)
@@ -92,68 +126,89 @@ internal sealed class BrowserProxyHost : JsProxyHost
         }
     }
 
+    // A delegate's result: a task becomes the promise the page awaits, a value what a call argument would.
+    private object? ToJsResult(object? result) => result switch
+    {
+        Task<object?> task => ToJsAfter(task),
+        _ => ToJs(result),
+    };
+
+    private async Task<object?> ToJsAfter(Task<object?> task) => ToJs(await task.ConfigureAwait(true));
+
+    // The arguments of a call: a rest argument contributes its items one by one (Web IDL 3.2.5; TypeScript rest parameters).
     private object?[] ToJs(object?[] args)
     {
-        var converted = new object?[args.Length];
-        for (int i = 0; i < converted.Length; i++)
+        var converted = new List<object?>(args.Length);
+        foreach (object? a in args)
         {
-            converted[i] = ToJs(args[i]);
+            if (a is JsRest rest)
+            {
+                if (rest.Items is System.Collections.IEnumerable items)
+                {
+                    foreach (object? item in items)
+                    {
+                        converted.Add(ToJs(item));
+                    }
+                }
+                continue;
+            }
+            converted.Add(ToJs(a));
         }
-        return converted;
+        return [.. converted];
     }
 
     // ---- JsProxyHost ----
 
     public override JsHandle Construct(string moduleSpecifier, string exportName, object?[] args) =>
-        new(Interop.ConstructWith(Export(moduleSpecifier, exportName), ToJs(args)));
+        new(PageCalls.ConstructWith(Export(moduleSpecifier, exportName), ToJs(args)));
 
-    public override object? GetProperty(object target, string name) => Interop.Get(ObjectOf(target), name);
+    public override object? GetProperty(object target, string name) => PageCalls.Get(ObjectOf(target), name);
 
-    public override void SetProperty(object target, string name, object? value) => Interop.Set(ObjectOf(target), name, ToJs(value));
+    public override void SetProperty(object target, string name, object? value) => PageCalls.Set(ObjectOf(target), name, ToJs(value));
 
-    public override object? GetStatic(string moduleSpecifier, string exportName, string name) => Interop.Get(Export(moduleSpecifier, exportName), name);
+    public override object? GetStatic(string moduleSpecifier, string exportName, string name) => PageCalls.Get(Export(moduleSpecifier, exportName), name);
 
-    public override void SetStatic(string moduleSpecifier, string exportName, string name, object? value) => Interop.Set(Export(moduleSpecifier, exportName), name, ToJs(value));
+    public override void SetStatic(string moduleSpecifier, string exportName, string name, object? value) => PageCalls.Set(Export(moduleSpecifier, exportName), name, ToJs(value));
 
     public override object? GetExport(string moduleSpecifier, string path)
     {
         var (parent, last) = Walk(moduleSpecifier, path);
-        return Interop.Get(parent, last);
+        return PageCalls.Get(parent, last);
     }
 
     public override void SetExport(string moduleSpecifier, string path, object? value)
     {
         var (parent, last) = Walk(moduleSpecifier, path);
-        Interop.Set(parent, last, ToJs(value));
+        PageCalls.Set(parent, last, ToJs(value));
     }
 
-    public override object? GetItem(object target, object key) => Interop.Get(ObjectOf(target), System.Convert.ToString(key, System.Globalization.CultureInfo.InvariantCulture) ?? throw new ArgumentNullException(nameof(key)));
+    public override object? GetItem(object target, object key) => PageCalls.Get(ObjectOf(target), System.Convert.ToString(key, System.Globalization.CultureInfo.InvariantCulture) ?? throw new ArgumentNullException(nameof(key)));
 
-    public override void SetItem(object target, object key, object? value) => Interop.Set(ObjectOf(target), System.Convert.ToString(key, System.Globalization.CultureInfo.InvariantCulture) ?? throw new ArgumentNullException(nameof(key)), ToJs(value));
+    public override void SetItem(object target, object key, object? value) => PageCalls.Set(ObjectOf(target), System.Convert.ToString(key, System.Globalization.CultureInfo.InvariantCulture) ?? throw new ArgumentNullException(nameof(key)), ToJs(value));
 
-    public override object? Invoke(object target, string name, object?[] args) => Interop.Invoke(ObjectOf(target), name, ToJs(args));
+    public override object? Invoke(object target, string name, object?[] args) => PageCalls.Invoke(ObjectOf(target), name, ToJs(args));
 
-    public override Task<object?> InvokeAsync(object target, string name, object?[] args) => Interop.InvokeAsync(ObjectOf(target), name, ToJs(args));
+    public override Task<object?> InvokeAsync(object target, string name, object?[] args) => PageCalls.InvokeAsync(ObjectOf(target), name, ToJs(args));
 
-    public override object? InvokeStatic(string moduleSpecifier, string exportName, string name, object?[] args) => Interop.Invoke(Export(moduleSpecifier, exportName), name, ToJs(args));
+    public override object? InvokeStatic(string moduleSpecifier, string exportName, string name, object?[] args) => PageCalls.Invoke(Export(moduleSpecifier, exportName), name, ToJs(args));
 
-    public override Task<object?> InvokeStaticAsync(string moduleSpecifier, string exportName, string name, object?[] args) => Interop.InvokeAsync(Export(moduleSpecifier, exportName), name, ToJs(args));
+    public override Task<object?> InvokeStaticAsync(string moduleSpecifier, string exportName, string name, object?[] args) => PageCalls.InvokeAsync(Export(moduleSpecifier, exportName), name, ToJs(args));
 
     public override object? InvokeExport(string moduleSpecifier, string path, object?[] args)
     {
         var (parent, last) = Walk(moduleSpecifier, path);
-        return Interop.Invoke(parent, last, ToJs(args));
+        return PageCalls.Invoke(parent, last, ToJs(args));
     }
 
     public override Task<object?> InvokeExportAsync(string moduleSpecifier, string path, object?[] args)
     {
         var (parent, last) = Walk(moduleSpecifier, path);
-        return Interop.InvokeAsync(parent, last, ToJs(args));
+        return PageCalls.InvokeAsync(parent, last, ToJs(args));
     }
 
-    public override object? CallFunction(object target, object?[] args) => Interop.Call(ObjectOf(target), ToJs(args));
+    public override object? CallFunction(object target, object?[] args) => PageCalls.Call(ObjectOf(target), ToJs(args));
 
-    public override async Task<object?> CallFunctionAsync(object target, object?[] args) => await Interop.CallAsync(ObjectOf(target), ToJs(args)).ConfigureAwait(true);
+    public override async Task<object?> CallFunctionAsync(object target, object?[] args) => await PageCalls.CallAsync(ObjectOf(target), ToJs(args)).ConfigureAwait(true);
 
     public override void AddListener<TArgs>(object target, string eventName, EventHandler<TArgs> handler)
     {
@@ -296,13 +351,79 @@ internal sealed class BrowserProxyHost : JsProxyHost
             }
             throw new NotSupportedException("A promise cannot be converted to " + t.Name + " by the browser backend.");
         }
+        // A value tuple the generated code registered, and the built-in list types the engine converts without a registration: a script array, element by element.
+        if (TupleMaker<T>.Create is { } makeTuple)
+        {
+            return ItemsOf(raw) is { } tupleItems ? makeTuple(this, tupleItems) : default!;
+        }
+        if (t == typeof(IReadOnlyList<string>))
+        {
+            return (T)(object)ListOf<string>(raw)!;
+        }
+        if (t == typeof(IReadOnlyList<double>))
+        {
+            return (T)(object)ListOf<double>(raw)!;
+        }
+        if (t == typeof(IReadOnlyList<bool>))
+        {
+            return (T)(object)ListOf<bool>(raw)!;
+        }
+        if (t == typeof(IReadOnlyList<JsValue>))
+        {
+            return (T)(object)ListOf<JsValue>(raw)!;
+        }
+        if (t == typeof(IReadOnlyList<Dom.Element>))
+        {
+            return (T)(object)ListOf<Dom.Element>(raw)!;
+        }
+        if (t == typeof(IReadOnlyList<Html.HTMLElement>))
+        {
+            return (T)(object)ListOf<Html.HTMLElement>(raw)!;
+        }
+        if (t == typeof(IReadOnlyList<Dom.Node>))
+        {
+            return (T)(object)ListOf<Dom.Node>(raw)!;
+        }
+        // The runtime marshals a script array read as an untyped value as a managed array of its items.
+        if (raw is object?[] array && ListMaker<T>.Create is { } makeFromArray)
+        {
+            var items = new JsValue[array.Length];
+            for (int i = 0; i < items.Length; i++)
+            {
+                items[i] = new JsValue(array[i]);
+            }
+            return makeFromArray(this, items);
+        }
+        // The runtime hands a script Date back as a .NET DateTime (an instant, kind UTC); an Invalid Date arrives as null or an out-of-range value, which the object path below reports.
+        if (raw is DateTime instantValue && (core == typeof(DateTimeOffset) || core == typeof(DateTime)))
+        {
+            DateTimeOffset instantOffset = new(instantValue.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(instantValue, DateTimeKind.Utc) : instantValue);
+            return core == typeof(DateTime) ? (T)(object)instantOffset.UtcDateTime : (T)(object)instantOffset;
+        }
         if (raw is not JSObject page)
         {
             if (raw is null && !core.IsValueType)
             {
                 return default!;
             }
-            throw new InvalidCastException("The page value is not an object and cannot be a " + t.Name + ".");
+            throw new InvalidCastException("The page value (" + (raw?.GetType().Name ?? "null") + ") is not an object and cannot be a " + t.Name + ".");
+        }
+        if (core == typeof(DateTimeOffset) || core == typeof(DateTime))
+        {
+            double ms = Js.ToDouble(PageCalls.Invoke(page, "getTime", []));
+            if (double.IsNaN(ms))
+            {
+                return inner is not null ? default! : throw new InvalidOperationException("The page value is an Invalid Date, which has no " + core.Name + "; read it as a nullable type or a JsValue.");
+            }
+
+            // The .NET range is years 1 to 9999; a Date reaches further (+-8.64e15 ms), so a value outside it is a typed error, not a wrapped one.
+            if (ms < -62135596800000d || ms > 253402300799999d)
+            {
+                throw new InvalidCastException("The Date " + ms.ToString(System.Globalization.CultureInfo.InvariantCulture) + " ms is outside the years 1 to 9999 that " + core.Name + " holds.");
+            }
+
+            DateTimeOffset instant = DateTimeOffset.FromUnixTimeMilliseconds((long)ms);
+            return core == typeof(DateTime) ? (T)(object)instant.UtcDateTime : (T)(object)instant;
         }
         if (typeof(PlatformObject).IsAssignableFrom(core))
         {
@@ -338,11 +459,48 @@ internal sealed class BrowserProxyHost : JsProxyHost
             var entries = new KeyValuePair<string, JsValue>[keys.Length];
             for (int i = 0; i < keys.Length; i++)
             {
-                entries[i] = new(keys[i], new JsValue(Interop.Get(page, keys[i])));
+                entries[i] = new(keys[i], new JsValue(PageCalls.Get(page, keys[i])));
             }
             return makeMap(this, entries);
         }
         throw new NotSupportedException("A page value cannot be converted to " + t.Name + " by the browser backend.");
+    }
+
+    // The items of a script array, however the runtime handed it over (a managed array of its items, or the array object itself); null for null or undefined.
+    private static JsValue[]? ItemsOf(object? raw)
+    {
+        object?[]? items = raw switch
+        {
+            null => null,
+            object?[] array => array,
+            JSObject page when Interop.IsArray(page) => Interop.ToAnyArray(page),
+            _ => throw new InvalidCastException("The page value (" + raw.GetType().Name + ") is not an array."),
+        };
+        if (items is null)
+        {
+            return null;
+        }
+        var values = new JsValue[items.Length];
+        for (int i = 0; i < values.Length; i++)
+        {
+            values[i] = new JsValue(items[i]);
+        }
+        return values;
+    }
+
+    private TItem[]? ListOf<TItem>(object? raw)
+    {
+        JsValue[]? items = ItemsOf(raw);
+        if (items is null)
+        {
+            return null;
+        }
+        var list = new TItem[items.Length];
+        for (int i = 0; i < list.Length; i++)
+        {
+            list[i] = Convert<TItem>(items[i]);
+        }
+        return list;
     }
 
     private static async Task AwaitVoid(Task<object?> pending) => _ = await pending.ConfigureAwait(true);

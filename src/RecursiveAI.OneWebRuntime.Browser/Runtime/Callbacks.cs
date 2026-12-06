@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices.JavaScript;
+using System.Threading.Tasks;
 
 namespace RecursiveAI.OneWebRuntime;
 
@@ -15,7 +16,7 @@ namespace RecursiveAI.OneWebRuntime;
 /// </remarks>
 internal static class Callbacks
 {
-    private static readonly List<Action<object?[]>> s_table = [];
+    private static readonly List<Func<object?[], object?>> s_table = [];
     private static readonly ConditionalWeakTable<Dom.EventListener, JSObject> s_listeners = [];
     private static bool s_installed;
 
@@ -28,9 +29,20 @@ internal static class Callbacks
         }
     }
 
-    internal static JSObject Make(Action<object?[]> action)
+    /// <summary>A page function that runs <paramref name="action"/> with the call's arguments and returns nothing.</summary>
+    internal static JSObject Make(Action<object?[]> action) => Make(args =>
     {
-        s_table.Add(action);
+        action(args);
+        return null;
+    });
+
+    /// <summary>
+    /// A page function that runs <paramref name="function"/> with all the call's arguments and returns its result to the page. The result is
+    /// already in the page's terms (a number, string, boolean, page object, or a <see cref="Task"/> the page sees as a promise).
+    /// </summary>
+    internal static JSObject Make(Func<object?[], object?> function)
+    {
+        s_table.Add(function);
         return Interop.MakeFunction(s_table.Count - 1);
     }
 
@@ -51,15 +63,38 @@ internal static class Callbacks
         return function;
     }
 
-    // The page function packs the id and the kind of each of its first two arguments into one number (see makeFunction in the bridge).
-    private static void Dispatch(int code, JSObject? first, JSObject? second) =>
-        s_table[code >> 4]([Unbox(first, code & 3), Unbox(second, (code >> 2) & 3)]);
-
-    private static object? Unbox(JSObject? value, int kind) => kind switch
+    // The page function passes its id and all its arguments as one array (see makeFunction in the bridge) and returns what this returns.
+    // A .NET exception reaches the page as an Error whose message is the exception's full text, type and stack included (a call from script
+    // into C# keeps its .NET stack), and a failed task rejects the promise the page got with the same text.
+    private static object? Dispatch(int id, JSObject arguments)
     {
-        0 => value,
-        1 => value?.GetPropertyAsDouble("v"),
-        2 => value?.GetPropertyAsString("v"),
-        _ => value?.GetPropertyAsBoolean("v"),
-    };
+        try
+        {
+            object? result = s_table[id](Interop.ToAnyArray(arguments));
+            return result switch
+            {
+                null => null,
+                Task task => Reject(task),
+                _ => Js.Arg(result),
+            };
+        }
+        catch (Exception e) when (e is not JSException)
+        {
+            throw new JSException(PageErrors.Text(e));
+        }
+    }
+
+    private static async Task<object?> Reject(Task task)
+    {
+        try
+        {
+            await task.ConfigureAwait(true);
+        }
+        catch (Exception e) when (e is not JSException)
+        {
+            throw new JSException(PageErrors.Text(e));
+        }
+        // Only a Task<object?> carries a value to the page; the generated callers convert a typed result before they return it.
+        return task is Task<object?> any ? any.Result : null;
+    }
 }

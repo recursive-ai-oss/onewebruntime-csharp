@@ -31,6 +31,7 @@
     <Project Path="tools/Oracle/Oracle.csproj" />
   </Folder>
   <Folder Name="/samples/">
+    <Project Path="samples/Driver/OneWebRuntime.CorpusDriver.csproj" />
     <Project Path="samples/JsComponents.Elements/JsComponents.Elements.csproj" />
     <Project Path="samples/MaterialApp.Elements/MaterialApp.Elements.csproj" />
     <Project Path="samples/MaterialApp/MaterialApp.csproj" />
@@ -56,7 +57,18 @@
     <Project Path="samples/VueApp/VueApp.csproj" />
     <Project Path="samples/RouterApp.Elements/RouterApp.Elements.csproj" />
     <Project Path="samples/RouterApp/RouterApp.csproj" />
-  </Folder>
+      <Project Path="tests/BrowserShells/ChartApp.Shell/ChartApp.Shell.csproj" />
+    <Project Path="tests/BrowserShells/D3App.Shell/D3App.Shell.csproj" />
+    <Project Path="tests/BrowserShells/EditorApp.Shell/EditorApp.Shell.csproj" />
+    <Project Path="tests/BrowserShells/MaterialApp.Shell/MaterialApp.Shell.csproj" />
+    <Project Path="tests/BrowserShells/ReactApp.Shell/ReactApp.Shell.csproj" />
+    <Project Path="tests/BrowserShells/RouterApp.Shell/RouterApp.Shell.csproj" />
+    <Project Path="tests/BrowserShells/ShoelaceApp.Shell/ShoelaceApp.Shell.csproj" />
+    <Project Path="tests/BrowserShells/SolidApp.Shell/SolidApp.Shell.csproj" />
+    <Project Path="tests/BrowserShells/SvelteApp.Shell/SvelteApp.Shell.csproj" />
+    <Project Path="tests/BrowserShells/UtilitiesApp.Shell/UtilitiesApp.Shell.csproj" />
+    <Project Path="tests/BrowserShells/VueApp.Shell/VueApp.Shell.csproj" />
+</Folder>
   <Folder Name="/fuzz/">
     <Project Path="fuzz/OneWebRuntime.Fuzz/OneWebRuntime.Fuzz.csproj" />
   </Folder>

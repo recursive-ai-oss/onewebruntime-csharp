@@ -24,11 +24,11 @@ public partial class HTMLAllCollection : RecursiveAI.OneWebRuntime.PlatformObjec
 
     /// <summary>The IDL operation <c>namedItem</c>.</summary>
     public virtual partial RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.HTMLCollection, global::RecursiveAI.OneWebRuntime.Dom.Element>? NamedItem(string name);
-    public virtual partial RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.HTMLCollection, global::RecursiveAI.OneWebRuntime.Dom.Element>? NamedItem(string name) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAllCollection.NamedItem");
+    public virtual partial RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.HTMLCollection, global::RecursiveAI.OneWebRuntime.Dom.Element>? NamedItem(string name) => global::RecursiveAI.OneWebRuntime.Js.ToUnion<global::RecursiveAI.OneWebRuntime.Dom.HTMLCollection, global::RecursiveAI.OneWebRuntime.Dom.Element>(global::RecursiveAI.OneWebRuntime.Js.Invoke(this, "namedItem", new object?[] { global::RecursiveAI.OneWebRuntime.Js.Arg(name) }));
 
     /// <summary>The IDL operation <c>item</c>.</summary>
     public virtual partial RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.HTMLCollection, global::RecursiveAI.OneWebRuntime.Dom.Element>? Item(string? nameOrIndex);
-    public virtual partial RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.HTMLCollection, global::RecursiveAI.OneWebRuntime.Dom.Element>? Item(string? nameOrIndex) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAllCollection.Item");
+    public virtual partial RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.HTMLCollection, global::RecursiveAI.OneWebRuntime.Dom.Element>? Item(string? nameOrIndex) => global::RecursiveAI.OneWebRuntime.Js.ToUnion<global::RecursiveAI.OneWebRuntime.Dom.HTMLCollection, global::RecursiveAI.OneWebRuntime.Dom.Element>(global::RecursiveAI.OneWebRuntime.Js.Invoke(this, "item", new object?[] { global::RecursiveAI.OneWebRuntime.Js.Arg(nameOrIndex) }));
 
     /// <summary>Overload of <c>item</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.HTMLCollection, global::RecursiveAI.OneWebRuntime.Dom.Element>? Item() => Item(default(string?));

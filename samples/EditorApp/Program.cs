@@ -84,9 +84,9 @@ if (args.Contains("--timing"))
 if (args.Contains("--csharp"))
 {
     // The editor C# makes: a transaction, a selection and what the update listener saw.
-    using var editor = new CSharpEditor(app);
-    editor.Insert(5, "!");
-    editor.Select(0, 5);
+    using var editor = CSharpEditor.CreateAsync(app.Driver).GetAwaiter().GetResult();
+    editor.InsertAsync(5, "!").GetAwaiter().GetResult();
+    editor.SelectAsync(0, 5).GetAwaiter().GetResult();
     Console.WriteLine(editor.Text.Replace("\n", "|"));
     Console.WriteLine(editor.View.State.Selection.Main.From + "-" + editor.View.State.Selection.Main.To);
     Console.WriteLine(string.Join("; ", editor.Updates));
@@ -101,7 +101,7 @@ if (headless || capture is not null)
 {
     try
     {
-        Tour.Run(app, Console.WriteLine, capture);
+        Tour.RunAsync(app.Driver, Console.WriteLine, capture).GetAwaiter().GetResult();
     }
     finally
     {

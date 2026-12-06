@@ -20,7 +20,7 @@ public partial class CSSColor : CSSColorValue
 
     /// <summary>The IDL attribute <c>colorSpace</c>.</summary>
     public virtual partial RecursiveAI.OneWebRuntime.Union<string, CSSKeywordValue> ColorSpace { get; set; }
-    public virtual partial RecursiveAI.OneWebRuntime.Union<string, CSSKeywordValue> ColorSpace { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSColor.ColorSpace"); set => global::RecursiveAI.OneWebRuntime.Js.Set(this, "colorSpace", global::RecursiveAI.OneWebRuntime.Js.Arg(value)); }
+    public virtual partial RecursiveAI.OneWebRuntime.Union<string, CSSKeywordValue> ColorSpace { get => global::RecursiveAI.OneWebRuntime.Js.ToStringOrObject<CSSKeywordValue>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "colorSpace")); set => global::RecursiveAI.OneWebRuntime.Js.Set(this, "colorSpace", global::RecursiveAI.OneWebRuntime.Js.Arg(value)); }
 
     /// <summary>The IDL attribute <c>channels</c>.</summary>
     public virtual partial System.Collections.Generic.IList<RecursiveAI.OneWebRuntime.Union<double, CSSNumericValue, string, CSSKeywordValue>> Channels { get; set; }

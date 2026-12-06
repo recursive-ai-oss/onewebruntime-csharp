@@ -1,3 +1,5 @@
+using RecursiveAI.OneWebRuntime.Corpus;
+using RecursiveAI.OneWebRuntime.Samples;
 using OneApp;
 using OnePlatform;
 using OneRender.Interaction;
@@ -43,6 +45,11 @@ public sealed class VueAppHost : IDisposable
 
     /// <summary>What the page and the C# handlers saw, in order: console output and one line per event.</summary>
     public List<string> Log { get; }
+
+    private IAppDriver? _driver;
+
+    /// <summary>The window as the shared tours and tests drive it.</summary>
+    public IAppDriver Driver => _driver ??= new WindowDriver(_host, Runtime, Shell, Log);
 
     /// <summary>Opens the window (headless by default for tests); the web platform is attached to its document and nothing of it exists until the markup or the app needs script.</summary>
     /// <param name="headless">True for no window system and no GPU (what tests and the harness use).</param>

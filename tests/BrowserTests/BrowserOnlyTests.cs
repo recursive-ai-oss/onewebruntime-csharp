@@ -8,6 +8,7 @@ using RecursiveAI.OneWebRuntime.Dom;
 using RecursiveAI.OneWebRuntime.Fetch;
 using RecursiveAI.OneWebRuntime.Html;
 using RecursiveAI.OneWebRuntime.PlatformTests;
+using RecursiveAI.OneWebRuntime.Proxies;
 
 namespace RecursiveAI.OneWebRuntime.BrowserTests;
 
@@ -27,6 +28,11 @@ internal static class BrowserOnlyTests
         new("proxies.lit_counter_card", false, LitCounterCard),
         new("proxies.tab_container", false, TabContainer),
         new("oneapp.shell_drives_script_elements", false, ShellDrivesScriptElements),
+        new("proxies.page_objects_round_trip_in_arrays_and_objects", false, PageObjectsRoundTrip),
+        new("errors.dom_exception_has_the_spec_name", false, DomExceptionName),
+        new("errors.type_and_range_errors_map_to_dotnet_exceptions", false, TypeAndRangeErrors),
+        new("errors.dotnet_exception_keeps_its_stack_in_the_page", false, DotnetStackInPage),
+        new("errors.stacks_stitch_across_await_both_ways", false, StacksAcrossAwait),
     ];
 
     private static Window Win => BrowserWeb.Window;
@@ -173,5 +179,114 @@ internal static class BrowserOnlyTests
         await BrowserWeb.SettleAsync();
         Check.Equal("tab: 1", shell.Status, "the component's handler saw the tab container's typed event");
         Check.Equal("count-change 0->2 | tab-container-change 1 | tab-container-changed 1", string.Join(" | ", shell.Log), "the handlers' log");
+    }
+
+    // ---- errors across the boundary ----
+
+    // WebIDL 3.14.3: a DOMException is identified by its name; the page's thrown one arrives as a DomException with that name and its legacy code.
+    private static Task DomExceptionName(IPlatformFixture f)
+    {
+        Document doc = f.Document;
+        Element a = doc.GetElementById("a")!;
+        DomException e = ThrownBy<DomException>(() => a.AppendChild(a), "a node cannot be its own child");
+        Check.Equal("HierarchyRequestError", e.Name, "DOM 4.2.3 pre-insert validity: HierarchyRequestError");
+        Check.Equal((ushort)3, e.Code, "the legacy code of HierarchyRequestError");
+        DomException missing = ThrownBy<DomException>(() => a.RemoveChild(doc.CreateElement("i")), "removing a node that is not a child");
+        Check.Equal("NotFoundError", missing.Name, "DOM 4.2.3 remove: NotFoundError");
+        return Task.CompletedTask;
+    }
+
+    // Web IDL 3.2 conversions throw TypeError and RangeError in the page; the engine's bindings throw them from ArgumentException and
+    // ArgumentOutOfRangeException, so C# sees the same exception types on both backends.
+    private static Task TypeAndRangeErrors(IPlatformFixture f)
+    {
+        ArgumentException type = ThrownBy<ArgumentException>(() => _ = new Url.URL("not a url"), "an invalid URL string");
+        Check.True(type is not ArgumentOutOfRangeException, "a TypeError is an ArgumentException, not an out-of-range one");
+        Check.True(type.Data.Contains("page.stack"), "the page's stack text travels with it");
+        ThrownBy<ArgumentOutOfRangeException>(() => BrowserWeb.Evaluate("new Array(-1)"), "a negative array length is a RangeError");
+        return Task.CompletedTask;
+    }
+
+    // An object the page hands to C# comes back to the page as the same object wherever C# puts it: as an argument, in a list, in a list of lists, in a
+    // dictionary, or inside a managed array the page itself handed over (its elements are the page's objects too).
+    private static Task PageObjectsRoundTrip(IPlatformFixture f)
+    {
+        BrowserWeb.Evaluate("window.__owrMake = () => ({ x: 1 }); window.__owrMakeList = () => [{ x: 2 }, [{ x: 3 }]];");
+        BrowserWeb.Evaluate("window.__owrCheck = (one, list, nested, map, fromPage) => [one.x, list[0].x, nested[0][0].x, map.k.x, fromPage[0].x, fromPage[1][0].x, Object.getPrototypeOf(one) === Object.prototype].join();");
+        RecursiveAI.OneEcma.JsValue made = JsBridge.Invoke<RecursiveAI.OneEcma.JsValue>(Win, "__owrMake", []);
+        RecursiveAI.OneEcma.JsValue list = JsBridge.Invoke<RecursiveAI.OneEcma.JsValue>(Win, "__owrMakeList", []);
+        string seen = JsBridge.Invoke<string>(Win, "__owrCheck",
+        [
+            made,
+            new List<RecursiveAI.OneEcma.JsValue> { made },
+            new List<List<RecursiveAI.OneEcma.JsValue>> { new() { made } },
+            new Dictionary<string, RecursiveAI.OneEcma.JsValue> { ["k"] = made },
+            list,
+        ]);
+        Check.Equal("1,1,1,1,2,3,true", seen, "page objects in arguments, lists, nested lists, dictionaries and arrays from the page");
+        return Task.CompletedTask;
+    }
+
+    // A .NET exception thrown inside a callback the page called reaches the page as an Error whose message is the exception's text, stack frames included.
+    private static Task DotnetStackInPage(IPlatformFixture f)
+    {
+        BrowserWeb.Evaluate("window.__owrCatch = (f) => { try { f(); return 'returned'; } catch (e) { return String(e.message); } }");
+        string message = JsBridge.Invoke<string>(Win, "__owrCatch", [ProxyCallback.From(() => ThrowBoom())]);
+        Check.True(message.Contains("System.InvalidOperationException: owr-boom", StringComparison.Ordinal), "the page sees the .NET exception type and message: " + message);
+        Check.True(message.Contains("   at ", StringComparison.Ordinal) && message.Contains(nameof(ThrowBoom), StringComparison.Ordinal), "the page sees the .NET frames: " + message);
+        return Task.CompletedTask;
+    }
+
+    private static void ThrowBoom() => throw new InvalidOperationException("owr-boom");
+
+    // C# awaiting a page promise that rejects sees the mapped exception with the page's stack beside the .NET async frames; a page awaiting a C# task
+    // that faults sees the .NET exception text in its rejection.
+    private static async Task StacksAcrossAwait(IPlatformFixture f)
+    {
+        BrowserWeb.Evaluate("window.__owrReject = () => Promise.reject(new TypeError('owr-async-type'))");
+        ArgumentException rejected = await ThrowsAsync<ArgumentException>(() => JsBridge.InvokeAsync(Win, "__owrReject", []), "a rejected page promise");
+        Check.True(rejected.Message.Contains("owr-async-type", StringComparison.Ordinal), "the TypeError's message");
+        Check.True(((string)rejected.Data["page.stack"]!).Contains("__owrReject", StringComparison.Ordinal), "the page's stack names the page function");
+        Check.True(rejected.StackTrace!.Contains("InvokeAsync", StringComparison.Ordinal), "the .NET stack has the async frames of the call that was awaited: " + rejected.StackTrace);
+
+        BrowserWeb.Evaluate("window.__owrCatchAsync = (f) => Promise.resolve().then(f).then(() => 'resolved', (e) => String(e.message))");
+        string message = await JsBridge.InvokeAsync<string>(Win, "__owrCatchAsync", [ProxyCallback.From<Task<object?>>(FaultLater)]);
+        Check.True(message.Contains("System.InvalidOperationException: owr-async-boom", StringComparison.Ordinal) && message.Contains("   at ", StringComparison.Ordinal), "the page's rejection carries the .NET exception text: " + message);
+    }
+
+    private static async Task<object?> FaultLater()
+    {
+        await Task.Yield();
+        throw new InvalidOperationException("owr-async-boom");
+    }
+
+    private static T ThrownBy<T>(Action action, string what)
+        where T : Exception
+    {
+        try
+        {
+            action();
+        }
+        catch (T e)
+        {
+            return e;
+        }
+
+        throw new CheckFailedException(what + ": nothing of type " + typeof(T).Name + " was thrown");
+    }
+
+    private static async Task<T> ThrowsAsync<T>(Func<Task> action, string what)
+        where T : Exception
+    {
+        try
+        {
+            await action();
+        }
+        catch (T e)
+        {
+            return e;
+        }
+
+        throw new CheckFailedException(what + ": nothing of type " + typeof(T).Name + " was thrown");
     }
 }

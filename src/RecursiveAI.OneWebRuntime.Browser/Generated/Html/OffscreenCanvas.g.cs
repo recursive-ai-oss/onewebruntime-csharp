@@ -42,7 +42,7 @@ public partial class OffscreenCanvas : global::RecursiveAI.OneWebRuntime.Dom.Eve
 
     /// <summary>The IDL operation <c>getContext</c>.</summary>
     public virtual partial RecursiveAI.OneWebRuntime.Union<OffscreenCanvasRenderingContext2D, ImageBitmapRenderingContext>? GetContext(OffscreenRenderingContextId contextId, object? options);
-    public virtual partial RecursiveAI.OneWebRuntime.Union<OffscreenCanvasRenderingContext2D, ImageBitmapRenderingContext>? GetContext(OffscreenRenderingContextId contextId, object? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("OffscreenCanvas.GetContext");
+    public virtual partial RecursiveAI.OneWebRuntime.Union<OffscreenCanvasRenderingContext2D, ImageBitmapRenderingContext>? GetContext(OffscreenRenderingContextId contextId, object? options) => global::RecursiveAI.OneWebRuntime.Js.ToUnion<OffscreenCanvasRenderingContext2D, ImageBitmapRenderingContext>(global::RecursiveAI.OneWebRuntime.Js.Invoke(this, "getContext", new object?[] { global::RecursiveAI.OneWebRuntime.Js.Arg(OffscreenRenderingContextIdExtensions.ToIdlString(contextId)), global::RecursiveAI.OneWebRuntime.Js.Arg(options) }));
 
     /// <summary>The IDL operation <c>transferToImageBitmap</c>.</summary>
     public virtual partial ImageBitmap TransferToImageBitmap();

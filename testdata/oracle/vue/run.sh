@@ -14,7 +14,7 @@ bash tools/Oracle/fetch/fontconfig.sh "$home/fonts" "$work/fonts.conf" >/dev/nul
 dotnet build samples/VueApp -c Debug -v quiet -clp:NoSummary
 dotnet build tools/Oracle -c Debug -v quiet -clp:NoSummary
 rm -rf "$work/fixture" "$work/chrome" "$work/ours"
-sh testdata/oracle/vue/make-fixture.sh "$art/obj/VueApp.Elements/debug/owr-npm" "$work/fixture"
+sh testdata/oracle/vue/make-fixture.sh "$art/obj/VueApp.Elements/debug_net10.0/owr-npm" "$work/fixture"
 # Chrome
 dotnet "$art/bin/Oracle/debug/Oracle.dll" trace run --trace "$work/fixture/trace.json" --out "$work/chrome" --chrome "${chrome% *}" --driver "${chrome#* }" --fontconfig "$work/fonts.conf" --work "$work/profile" --no-sandbox
 # Ours: the sample window, headless, the same steps with real input

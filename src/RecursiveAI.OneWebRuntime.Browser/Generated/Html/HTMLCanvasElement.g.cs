@@ -42,7 +42,7 @@ public partial class HTMLCanvasElement : HTMLElement
 
     /// <summary>The IDL operation <c>getContext</c>.</summary>
     public virtual partial RecursiveAI.OneWebRuntime.Union<CanvasRenderingContext2D, ImageBitmapRenderingContext>? GetContext(string contextId, object? options);
-    public virtual partial RecursiveAI.OneWebRuntime.Union<CanvasRenderingContext2D, ImageBitmapRenderingContext>? GetContext(string contextId, object? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLCanvasElement.GetContext");
+    public virtual partial RecursiveAI.OneWebRuntime.Union<CanvasRenderingContext2D, ImageBitmapRenderingContext>? GetContext(string contextId, object? options) => global::RecursiveAI.OneWebRuntime.Js.ToUnion<CanvasRenderingContext2D, ImageBitmapRenderingContext>(global::RecursiveAI.OneWebRuntime.Js.Invoke(this, "getContext", new object?[] { global::RecursiveAI.OneWebRuntime.Js.Arg(contextId), global::RecursiveAI.OneWebRuntime.Js.Arg(options) }));
 
     /// <summary>The IDL operation <c>toDataURL</c>.</summary>
     public virtual partial string ToDataURL(string type, object? quality);

@@ -125,17 +125,43 @@ public static class NpmBuild
     /// <summary>The name of the archive entry that holds the import map, relative to the base path.</summary>
     public const string ImportMapEntry = "importmap.json";
 
+    /// <summary>
+    /// The absolute URL path the archive is built under for a <c>BaseUrlPath</c>. A path that starts with <c>/</c> is absolute; one that does not (<c>_npm/</c>
+    /// or <c>./_npm/</c>) is relative to the document's base URL (HTML 8.1.5 "document base URL"; Import Maps: addresses resolve against the map's base URL),
+    /// which <paramref name="relative"/> reports. The archive layout and the import map in it use the absolute form either way (<c>/_npm/</c>), so the
+    /// embedded archive and OneWebRuntime's own host read both the same; only the page script <see cref="Tasks.ExtractWebAssets"/> writes re-bases the map.
+    /// </summary>
+    /// <param name="path">The configured path; it must end with <c>/</c> and contain no <c>..</c> segment, query or scheme.</param>
+    /// <param name="relative">True when the configured path was relative.</param>
+    /// <exception cref="NpmBuildException">OWRN001: the path is not usable.</exception>
+    public static string NormalizeBase(string path, out bool relative)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        relative = !path.StartsWith('/');
+        string trimmed = path;
+        while (trimmed.StartsWith("./", StringComparison.Ordinal))
+        {
+            trimmed = trimmed[2..];
+        }
+
+        string absolute = relative ? "/" + trimmed : trimmed;
+        if (!path.EndsWith('/') || absolute.Length < 2 || absolute.Contains("//", StringComparison.Ordinal) || absolute.Contains(':', StringComparison.Ordinal)
+            || absolute.Contains('?', StringComparison.Ordinal) || absolute.Contains('#', StringComparison.Ordinal) || absolute.Contains('\\', StringComparison.Ordinal)
+            || Array.Exists(absolute.Split('/'), s => s == ".." || s == "."))
+        {
+            throw new NpmBuildException("OWRN001", "BaseUrlPath must end with '/', and be an absolute path ('/_npm/') or a path relative to the document ('_npm/'), with no '..', scheme, query or empty segment: " + path);
+        }
+
+        return absolute;
+    }
+
     /// <summary>Runs the step.</summary>
     /// <exception cref="NpmBuildException">A condition that stops the build. Non-fatal findings are in <see cref="NpmBuildResult.Diagnostics"/>.</exception>
     public static async Task<NpmBuildResult> RunAsync(NpmBuildOptions options, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(options);
         var diag = new DiagnosticBag();
-        string baseUrl = options.BaseUrlPath;
-        if (!baseUrl.StartsWith('/') || !baseUrl.EndsWith('/'))
-        {
-            throw new NpmBuildException("OWRN001", "BaseUrlPath must start and end with '/': " + baseUrl);
-        }
+        string baseUrl = NormalizeBase(options.BaseUrlPath, out _);
 
         if (options.Environment is not ("development" or "production"))
         {

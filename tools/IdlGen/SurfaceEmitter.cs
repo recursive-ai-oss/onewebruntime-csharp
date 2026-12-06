@@ -1313,7 +1313,7 @@ internal sealed partial class SurfaceEmitter
         string k = col.KeyType is null ? "uint" : _types.Map(col.KeyType);
         string kvp = "System.Collections.Generic.KeyValuePair<" + k + ", " + v + ">";
         var b = c.Body;
-        void Partial(string name, string sigTail, string retType, string norm, string doc)
+        void Partial(string name, string sigTail, string retType, string norm, string doc, string? browserBody = null)
         {
             string? claimed = Claim(c, name, true, norm, "collection");
             if (claimed is null)
@@ -1325,8 +1325,15 @@ internal sealed partial class SurfaceEmitter
             b.Append("    ").Append(sig).Append(";\n");
             if (!Implemented(c, claimed, norm))
             {
-                c.Stubs++;
-                b.Append("    ").Append(sig).Append(" => ").Append(Throw).Append(CsString(c.Type + "." + claimed)).Append(");\n");
+                if (browserBody is not null)
+                {
+                    b.Append("    ").Append(sig).Append(" => ").Append(browserBody).Append(";\n");
+                }
+                else
+                {
+                    c.Stubs++;
+                    b.Append("    ").Append(sig).Append(" => ").Append(Throw).Append(CsString(c.Type + "." + claimed)).Append(");\n");
+                }
             }
             b.Append('\n');
             c.Members++;
@@ -1365,7 +1372,7 @@ internal sealed partial class SurfaceEmitter
         {
             case IdlCollectionKind.Iterable when col.KeyType is null:
                 c.Bases.Add(enumerable + v + ">");
-                Partial("GetEnumerator", "()", "System.Collections.Generic.IEnumerator<" + v + ">", "", "Returns an enumerator over the values (the IDL value iterator).");
+                Partial("GetEnumerator", "()", "System.Collections.Generic.IEnumerator<" + v + ">", "", "Returns an enumerator over the values (the IDL value iterator).", _browser ? BrowserValueIterator(col.ValueType) : null);
                 b.Append("    System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();\n\n");
                 Plain("Keys", "public " + enumerable + "uint> @NAME@()\n    {\n        uint index = 0;\n        foreach (var item in this)\n        {\n            _ = item;\n            yield return index++;\n        }\n    }", "", "The indices of the values (IDL <c>keys()</c>).");
                 Plain("Values", "public " + enumerable + v + "> @NAME@() => this;", "", "The values (IDL <c>values()</c>).");
@@ -1374,7 +1381,7 @@ internal sealed partial class SurfaceEmitter
                 break;
             case IdlCollectionKind.Iterable:
                 c.Bases.Add(enumerable + kvp + ">");
-                Partial("GetEnumerator", "()", "System.Collections.Generic.IEnumerator<" + kvp + ">", "", "Returns an enumerator over the key and value pairs (the IDL pair iterator).");
+                Partial("GetEnumerator", "()", "System.Collections.Generic.IEnumerator<" + kvp + ">", "", "Returns an enumerator over the key and value pairs (the IDL pair iterator).", _browser ? BrowserPairIterator(col) : null);
                 b.Append("    System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();\n\n");
                 Plain("Keys", "public " + enumerable + k + "> @NAME@()\n    {\n        foreach (var pair in this)\n        {\n            yield return pair.Key;\n        }\n    }", "", "The keys (IDL <c>keys()</c>).");
                 Plain("Values", "public " + enumerable + v + "> @NAME@()\n    {\n        foreach (var pair in this)\n        {\n            yield return pair.Value;\n        }\n    }", "", "The values (IDL <c>values()</c>).");

@@ -1,4 +1,4 @@
-using OnePlatform;
+using RecursiveAI.OneWebRuntime.Corpus;
 
 namespace EditorApp;
 
@@ -25,7 +25,7 @@ public static class Tour
     /// <param name="app">A mounted app.</param>
     /// <param name="sink">Called with each line as it is made.</param>
     /// <param name="captureDirectory">When set, a PNG of the window is written there at the steps the Chrome trace takes pixel snapshots at.</param>
-    public static IReadOnlyList<string> Run(EditorAppHost app, Action<string>? sink = null, string? captureDirectory = null)
+    public static async Task<IReadOnlyList<string>> RunAsync(IAppDriver app, Action<string>? sink = null, string? captureDirectory = null)
     {
         var seen = new List<string>();
         void Note(string step)
@@ -36,73 +36,73 @@ public static class Tour
             if (captureDirectory is not null && step is "mounted" or "typed" or "search found")
             {
                 Directory.CreateDirectory(captureDirectory);
-                app.Capture().SavePng(Path.Combine(captureDirectory, step.Replace(' ', '-') + ".png"));
+                app.Capture(Path.Combine(captureDirectory, step.Replace(' ', '-') + ".png"));
             }
         }
 
         Note("mounted");
 
         // A click puts the caret in the text and focuses the editor.
-        app.ClickAt(At.Line3X, At.Line3Y);
-        app.WaitIdle();
+        await app.ClickAtAsync(At.Line3X, At.Line3Y);
+        await app.WaitIdleAsync();
         Note("caret click");
 
         // A line typed at the end of the line: Enter, then characters.
-        app.Press(Key.End);
-        app.Press(Key.Enter);
-        app.Type("const answer = 42;");
-        app.WaitIdle();
+        await app.PressAsync("End");
+        await app.PressAsync("Enter");
+        await app.TypeAsync("const answer = 42;");
+        await app.WaitIdleAsync();
         Note("typed");
 
         // Shift and the arrow keys select backwards from the caret.
-        for (int i = 0; i < 3; i++) { app.Press(Key.ArrowLeft, Key.LeftShift); }
-        app.WaitIdle();
+        for (int i = 0; i < 3; i++) { await app.PressAsync("ArrowLeft", "Shift"); }
+        await app.WaitIdleAsync();
         Note("selected");
 
-        app.Press(Key.Z, Key.LeftControl);
-        app.WaitIdle();
+        await app.PressAsync("z", "Control");
+        await app.WaitIdleAsync();
         Note("undo");
-        app.Press(Key.Y, Key.LeftControl);
-        app.WaitIdle();
+        await app.PressAsync("y", "Control");
+        await app.WaitIdleAsync();
         Note("redo");
 
         // Completion: on a new line, a word start opens the list and Enter picks.
-        app.Press(Key.Enter);
-        app.Type("fun");
-        app.Pump(() => app.Web.Script.Engine.ToDisplayString(app.Web.Script.Engine.Evaluate("window.__facts().main.completion")) == "active", 3000);
-        app.WaitIdle();
+        await app.PressAsync("Enter");
+        await app.TypeAsync("fun");
+        await app.PumpAsync(() => app.Evaluate("window.__facts().main.completion") == "active", 3000);
+        await app.WaitIdleAsync();
         Note("completion open");
-        app.Press(Key.Enter);
-        app.WaitIdle();
+        await app.PressAsync("Enter");
+        await app.WaitIdleAsync();
         Note("completion picked");
 
         // The search panel: open it, type what to find, and go to the match.
-        app.Press(Key.F, Key.LeftControl);
-        app.WaitIdle();
+        await app.PressAsync("f", "Control");
+        await app.WaitIdleAsync();
         Note("search open");
-        app.Type("item7");
-        app.Press(Key.Enter);
+        await app.TypeAsync("item7");
+        await app.PressAsync("Enter");
         // The find scrolls the match into view: wait for that state, not for a time.
-        app.Pump(() => ScrollTop(app) > 0, 10_000);
-        app.WaitIdle();
+        await app.PumpAsync(() => ScrollTop(app) > 0, 10_000);
+        await app.WaitIdleAsync();
         Note("search found");
-        app.Press(Key.Escape);
-        app.WaitIdle();
+        await app.PressAsync("Escape");
+        await app.WaitIdleAsync();
         Note("search closed");
 
         // Far down by the wheel.
         double before = ScrollTop(app);
-        app.Wheel(At.WheelX, At.WheelY, 40);
-        app.Pump(() => ScrollTop(app) > before, 10_000);
-        app.WaitIdle();
+        await app.WheelAsync(At.WheelX, At.WheelY, 40);
+        await app.PumpAsync(() => ScrollTop(app) > before, 10_000);
+        await app.WaitIdleAsync();
         Note("scrolled");
 
-        app.ClickAt(At.ScrolledX, At.ScrolledY);
-        app.WaitIdle();
+        await app.ClickAtAsync(At.ScrolledX, At.ScrolledY);
+        await app.WaitIdleAsync();
         Note("caret placed");
         return seen;
     }
 
-    private static double ScrollTop(EditorAppHost app) =>
-        double.Parse(app.Web.Script.Engine.ToDisplayString(app.Web.Script.Engine.Evaluate("window.__facts().main.scrollTop")), System.Globalization.CultureInfo.InvariantCulture);
+    private static double ScrollTop(IAppDriver app) =>
+        double.Parse(app.Evaluate("window.__facts().main.scrollTop"), System.Globalization.CultureInfo.InvariantCulture);
 }

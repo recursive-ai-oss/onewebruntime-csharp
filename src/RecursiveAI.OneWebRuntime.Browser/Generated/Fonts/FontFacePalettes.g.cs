@@ -28,7 +28,7 @@ public partial class FontFacePalettes : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>Returns an enumerator over the values (the IDL value iterator).</summary>
     public virtual partial System.Collections.Generic.IEnumerator<FontFacePalette> GetEnumerator();
-    public virtual partial System.Collections.Generic.IEnumerator<FontFacePalette> GetEnumerator() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("FontFacePalettes.GetEnumerator");
+    public virtual partial System.Collections.Generic.IEnumerator<FontFacePalette> GetEnumerator() => global::RecursiveAI.OneWebRuntime.Js.EnumerateObjects<FontFacePalette>(this);
 
     System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
 

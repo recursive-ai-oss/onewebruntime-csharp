@@ -1,4 +1,4 @@
-using OnePlatform;
+using RecursiveAI.OneWebRuntime.Corpus;
 using RecursiveAI.OneWebRuntime.Dom;
 
 namespace MaterialApp;
@@ -11,7 +11,7 @@ public static class Tour
     /// <param name="sink">Called with each line as it is made.</param>
     /// <param name="captureDirectory">When set, a PNG of the window is written there at the steps the Chrome trace takes pixel snapshots at.</param>
     /// <param name="probe">A script expression evaluated after every step whose result is passed to <paramref name="sink"/> as <c>probe: ...</c>, for looking at one thing the facts do not carry.</param>
-    public static IReadOnlyList<string> Run(MaterialAppHost app, Action<string>? sink = null, string? captureDirectory = null, string? probe = null)
+    public static async Task<IReadOnlyList<string>> RunAsync(IAppDriver app, Action<string>? sink = null, string? captureDirectory = null, string? probe = null)
     {
         var seen = new List<string>();
         void Note(string step)
@@ -21,83 +21,83 @@ public static class Tour
             sink?.Invoke(line);
             if (probe is not null)
             {
-                sink?.Invoke("probe: " + app.Web.Script.Engine.ToDisplayString(app.Web.Script.Engine.Evaluate(probe)));
+                sink?.Invoke("probe: " + app.Evaluate(probe));
             }
             string? file = step switch { "mounted" => "mounted", "typed a valid name" => "form", "dialog open" => "dialog", _ => null };
             if (captureDirectory is not null && file is not null)
             {
                 Directory.CreateDirectory(captureDirectory);
-                app.Capture().SavePng(Path.Combine(captureDirectory, file + ".png"));
+                app.Capture(Path.Combine(captureDirectory, file + ".png"));
             }
         }
-        Document doc = app.Web.Document;
+        Document doc = app.Document;
         Element El(string selector) => doc.QuerySelector(selector) ?? throw new InvalidOperationException("No element matches " + selector);
         // A click focuses a field a turn or more later (the component moves focus to its input when the click reaches it); text typed before that goes to the
         // element focused before. Wait for the focus, the state a user would see, before typing.
-        void FocusIn(string selector) => app.WaitFor("document.activeElement === document.querySelector('" + selector + "')");
+        async Task FocusIn(string selector) => await app.WaitForAsync("document.activeElement === document.querySelector('" + selector + "')");
         Note("mounted");
 
         // A text field: typing, then the constraint (minlength and required) as the field reports it.
-        app.Click(El("#name"));
-        FocusIn("#name");
-        app.Type("Al");
+        await app.ClickAsync(El("#name"));
+        await FocusIn("#name");
+        await app.TypeAsync("Al");
         // Wait for the state the step reports (the field's value and its validity), not for a time: typing is delivered turn by turn and a loaded machine takes longer.
-        app.WaitFor("document.querySelector('#name').value === 'Al' && document.querySelector('#name').validity.valid === false");
+        await app.WaitForAsync("document.querySelector('#name').value === 'Al' && document.querySelector('#name').validity.valid === false");
         Note("typed a short name");
-        app.Press(Key.Tab);
+        await app.PressAsync("Tab");
         Note("Tab leaves the name");
         // The same spot again: past the double-click interval, or the press would select the word and the next typing would replace it.
-        app.Pause(600);
-        app.Click(El("#name"));
-        FocusIn("#name");
-        app.Type("a");
-        app.WaitFor("document.querySelector('#name').value === 'Ala' && document.querySelector('#name').validity.valid === true");
+        await app.PauseAsync(600);
+        await app.ClickAsync(El("#name"));
+        await FocusIn("#name");
+        await app.TypeAsync("a");
+        await app.WaitForAsync("document.querySelector('#name').value === 'Ala' && document.querySelector('#name').validity.valid === true");
         Note("typed a valid name");
-        app.Click(El("#email"));
-        FocusIn("#email");
-        app.Type("not-an-address");
+        await app.ClickAsync(El("#email"));
+        await FocusIn("#email");
+        await app.TypeAsync("not-an-address");
         Note("typed a bad email");
 
         // Choices.
-        app.Click(El("#agree"));
+        await app.ClickAsync(El("#agree"));
         Note("checked agree");
-        app.Click(El("#notify"));
+        await app.ClickAsync(El("#notify"));
         Note("switched notify");
-        app.Click(El("#size-s"));
+        await app.ClickAsync(El("#size-s"));
         Note("chose size s");
-        app.Press(Key.ArrowDown);
+        await app.PressAsync("ArrowDown");
         Note("ArrowDown in the radio group");
-        app.Click(El("#chip-a"));
+        await app.ClickAsync(El("#chip-a"));
         Note("selected chip a");
-        app.Click(El("#fav"));
+        await app.ClickAsync(El("#fav"));
         Note("toggled the icon button");
 
         // Tabs and the slider by keyboard.
-        app.Click(El("#tab-two"));
+        await app.ClickAsync(El("#tab-two"));
         Note("clicked the second tab");
-        app.Press(Key.ArrowRight);
+        await app.PressAsync("ArrowRight");
         Note("ArrowRight in the tabs");
-        app.Click(El("#volume"));
+        await app.ClickAsync(El("#volume"));
         Note("clicked the slider");
-        for (int i = 0; i < 5; i++) app.Press(Key.ArrowRight);
+        for (int i = 0; i < 5; i++) await app.PressAsync("ArrowRight");
         Note("ArrowRight five times on the slider");
 
         // The menu and the dialog.
-        app.Click(El("#menu-button"));
-        app.WaitFor("window.__events.includes('menu:opened')");
+        await app.ClickAsync(El("#menu-button"));
+        await app.WaitForAsync("window.__events.includes('menu:opened')");
         Note("menu open");
-        app.Press(Key.ArrowDown);
-        app.Press(Key.Enter);
-        app.WaitFor("window.__events.includes('menu:closed')");
+        await app.PressAsync("ArrowDown");
+        await app.PressAsync("Enter");
+        await app.WaitForAsync("window.__events.includes('menu:closed')");
         Note("menu item chosen");
-        app.Click(El("#open-dialog"));
-        app.WaitFor("window.__events.includes('dialog:opened')");
+        await app.ClickAsync(El("#open-dialog"));
+        await app.WaitForAsync("window.__events.includes('dialog:opened')");
         Note("dialog open");
-        app.Press(Key.Escape);
-        app.WaitFor("window.__events.includes('dialog:closed')");
+        await app.PressAsync("Escape");
+        await app.WaitForAsync("window.__events.includes('dialog:closed')");
         Note("dialog closed by Escape");
 
-        app.Click(El("#submit"));
+        await app.ClickAsync(El("#submit"));
         Note("submitted");
         return seen;
     }

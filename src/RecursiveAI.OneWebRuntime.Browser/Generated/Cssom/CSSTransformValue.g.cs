@@ -36,7 +36,7 @@ public partial class CSSTransformValue : CSSStyleValue, System.Collections.Gener
 
     /// <summary>Returns an enumerator over the values (the IDL value iterator).</summary>
     public virtual partial System.Collections.Generic.IEnumerator<CSSTransformComponent> GetEnumerator();
-    public virtual partial System.Collections.Generic.IEnumerator<CSSTransformComponent> GetEnumerator() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CSSTransformValue.GetEnumerator");
+    public virtual partial System.Collections.Generic.IEnumerator<CSSTransformComponent> GetEnumerator() => global::RecursiveAI.OneWebRuntime.Js.EnumerateObjects<CSSTransformComponent>(this);
 
     System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
 

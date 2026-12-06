@@ -82,7 +82,8 @@ public static class BrowserWeb
     public static JSObject ToJSObject(PlatformObject value)
     {
         ArgumentNullException.ThrowIfNull(value);
-        return value.Handle;
+        // The handle the package keeps is the bridge's box around the page object; the caller gets the page object itself.
+        return Interop.Unbox(value.Handle);
     }
 
     /// <summary>The C# object for a page object, the same instance every time while it is reachable.</summary>
@@ -137,6 +138,24 @@ public static class BrowserWeb
         ArgumentNullException.ThrowIfNull(source);
         Ensure();
         return Interop.AddScript(source, isModule, false);
+    }
+
+    /// <summary>Runs a classic script in the page's global scope now (ECMA-262 19.2.1.1 indirect <c>eval</c>), and returns its completion value as text.</summary>
+    /// <param name="source">The script text; an expression gives its value, a statement list its last value.</param>
+    /// <returns>The completion value converted with <c>String()</c> (<c>undefined</c> for none).</returns>
+    /// <exception cref="ArgumentException">The script throws a <c>TypeError</c> (a <c>DOMException</c> is a <see cref="DomException"/>; other errors are <see cref="JSException"/>).</exception>
+    public static string Evaluate(string source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        Ensure();
+        try
+        {
+            return Interop.Evaluate(source);
+        }
+        catch (JSException e) when (PageErrors.Map(e) is { } mapped)
+        {
+            throw mapped;
+        }
     }
 
     /// <summary>

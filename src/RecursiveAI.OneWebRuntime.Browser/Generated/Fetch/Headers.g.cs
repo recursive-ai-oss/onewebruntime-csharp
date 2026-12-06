@@ -45,7 +45,7 @@ public partial class Headers : RecursiveAI.OneWebRuntime.PlatformObject, System.
 
     /// <summary>Returns an enumerator over the key and value pairs (the IDL pair iterator).</summary>
     public virtual partial System.Collections.Generic.IEnumerator<System.Collections.Generic.KeyValuePair<string, string>> GetEnumerator();
-    public virtual partial System.Collections.Generic.IEnumerator<System.Collections.Generic.KeyValuePair<string, string>> GetEnumerator() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Headers.GetEnumerator");
+    public virtual partial System.Collections.Generic.IEnumerator<System.Collections.Generic.KeyValuePair<string, string>> GetEnumerator() => global::RecursiveAI.OneWebRuntime.Js.EnumerateStringPairs(this);
 
     System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
 

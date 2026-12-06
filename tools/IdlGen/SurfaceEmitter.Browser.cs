@@ -28,6 +28,9 @@ internal sealed partial class SurfaceEmitter
         Any,
         ListString,
         ListObj,
+        UnionObj,
+        UnionObjString,
+        ByteUnion,
         Unsupported,
     }
 
@@ -89,7 +92,28 @@ internal sealed partial class SurfaceEmitter
             case IdlTypeKind.Union:
                 // A union that collapses to one C# type (Trusted Types leave only the string) is that type.
                 var members = _types.UnionMemberTypes(t);
-                return members.Count == 1 && members[0] == "string" ? new(BKind.String, "string", t.Nullable || t.Arguments.Any(a => a.Nullable)) : new(BKind.Unsupported, "", false);
+                if (members.Count == 1 && members[0] == "string")
+                {
+                    return new(BKind.String, "string", t.Nullable || t.Arguments.Any(a => a.Nullable));
+                }
+                // (Uint8ClampedArray or Float16Array), the pixels of an ImageData: read as the bytes the page holds.
+                if (members.Count == 2 && members[0] == "System.Memory<byte>" && members[1] == "System.Memory<System.Half>")
+                {
+                    return new(BKind.ByteUnion, _types.Map(t with { Nullable = false }), false);
+                }
+                // A union of two interfaces is the one the page's object is (Web IDL 3.2.24: the value's platform object type picks the member).
+                if (members.Count == 2 && t.Arguments.Count(a => { var m = Classify(a); return m.Kind == BKind.Obj && !m.Nullable; }) == 2)
+                {
+                    return new(BKind.UnionObj, _types.Map(t with { Nullable = false }), t.Nullable);
+                }
+                // A union of an interface and a string (FormDataEntryValue: a File or a string): a string is the page's string, an object the platform object it is.
+                if (members.Count == 2 && !t.Nullable && !t.Arguments.Any(a => a.Nullable)
+                    && t.Arguments.Count(a => Classify(a) is { Kind: BKind.String, Nullable: false }) == 1
+                    && t.Arguments.Count(a => Classify(a) is { Kind: BKind.Obj, Nullable: false }) == 1)
+                {
+                    return new(BKind.UnionObjString, _types.Map(t with { Nullable = false }), false);
+                }
+                return new(BKind.Unsupported, "", false);
             default:
                 return new(BKind.Unsupported, "", false);
         }
@@ -117,6 +141,17 @@ internal sealed partial class SurfaceEmitter
                 return t.Nullable ? JsClass + ".ToObject<" + t.Cs + ">(" + raw + ")" : JsClass + ".ToObjectNotNull<" + t.Cs + ">(" + raw + ")";
             case BKind.Any:
                 return t.Nullable ? JsClass + ".ToAny(" + raw + ")" : JsClass + ".ToAny(" + raw + ")!";
+            case BKind.UnionObj:
+                // Both members are named in the generic call by the C# type of the union: Union<A, B> gives A and B.
+                return JsClass + ".ToUnion<" + t.Cs[(t.Cs.IndexOf('<') + 1)..^1] + ">(" + raw + ")" + (t.Nullable ? "" : "!.Value");
+            case BKind.UnionObjString:
+                // Union<Interface, string> or Union<string, Interface>, by the order the C# type names them.
+                string pair = t.Cs[(t.Cs.IndexOf('<') + 1)..^1];
+                return pair.EndsWith(", string", StringComparison.Ordinal)
+                    ? JsClass + ".ToObjectOrString<" + pair[..^8] + ">(" + raw + ")"
+                    : JsClass + ".ToStringOrObject<" + pair[8..] + ">(" + raw + ")";
+            case BKind.ByteUnion:
+                return JsClass + ".ToByteUnion(" + raw + ")";
             default:
                 return null;
         }
@@ -155,6 +190,36 @@ internal sealed partial class SurfaceEmitter
                 }
                 return null;
         }
+    }
+
+    // The enumerator of a value iterator over strings or interfaces: the page's own iterator, read into a list (Web IDL 3.7.10: the iterable's values in order).
+    private string? BrowserValueIterator(IdlType valueType)
+    {
+        var t = Classify(valueType);
+        return t.Kind switch
+        {
+            BKind.String when !t.Nullable => JsClass + ".EnumerateStrings(this)",
+            BKind.Obj when !t.Nullable => JsClass + ".EnumerateObjects<" + t.Cs + ">(this)",
+            _ => null,
+        };
+    }
+
+    // A pair iterator over strings (Headers, URLSearchParams): the page's entries as key and value pairs; with a value that is an interface or a string
+    // (FormData), the page's values converted one by one.
+    private string? BrowserPairIterator(IdlCollection col)
+    {
+        if (col.KeyType is null || Classify(col.KeyType) is not { Kind: BKind.String, Nullable: false })
+        {
+            return null;
+        }
+        var value = Classify(col.ValueType);
+        if (value is { Kind: BKind.String, Nullable: false })
+        {
+            return JsClass + ".EnumerateStringPairs(this)";
+        }
+        return value.Kind == BKind.UnionObjString && FromRaw(value, "__r") is { } convert
+            ? JsClass + ".EnumerateEntries<" + value.Cs + ">(this, static __r => " + convert + ")"
+            : null;
     }
 
     private string? ArgsArray(IReadOnlyList<IdlArgument> args)
