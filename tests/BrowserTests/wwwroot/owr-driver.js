@@ -166,8 +166,38 @@
     await frame();
   };
 
-  // Text typed into the focused element: the editing command a keyboard's text input runs, which fires beforeinput and input as a user's typing does.
+  // Real key events, when the runner offers the browser's input pipeline (window.__owrInputChannel): the page queues them and waits until they are sent.
+  let inputId = 0;
+  function nativeInput(steps) {
+    const id = ++inputId;
+    window.__owrInputQueue.push({ id, steps });
+    return new Promise((resolve) => {
+      const timer = setInterval(() => { if (window.__owrInputDone >= id) { clearInterval(timer); resolve(); } }, 4);
+    });
+  }
+
+  const key = (type, params) => ({ cmd: 'Input.dispatchKeyEvent', params: Object.assign({ type }, params) });
+
+  // The key events of one typed character: keyDown with its text (which also inserts it), then keyUp. A character outside ASCII is inserted as text.
+  function charEvents(ch) {
+    if (ch.charCodeAt(0) > 126 || ch === '\n') return [{ cmd: 'Input.insertText', params: { text: ch } }];
+    const upper = ch.toUpperCase();
+    const isLetter = /^[a-zA-Z]$/.test(ch);
+    const isDigit = /^[0-9]$/.test(ch);
+    const code = isLetter ? 'Key' + upper : isDigit ? 'Digit' + ch : ch === ' ' ? 'Space' : '';
+    const vk = isLetter || isDigit ? upper.charCodeAt(0) : ch === ' ' ? 32 : ch.charCodeAt(0);
+    const base = { key: ch, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk };
+    return [key('keyDown', Object.assign({ text: ch, unmodifiedText: ch, modifiers: isLetter && ch !== ch.toLowerCase() ? 8 : 0 }, base)), key('keyUp', base)];
+  }
+
+  // Text typed into the focused element: with the runner's input pipeline, the key presses of a keyboard (keydown, beforeinput, input and keyup per character);
+  // without it, the editing command a keyboard's text input runs, which fires beforeinput and input.
   window.__owrType = async (text) => {
+    if (window.__owrInputChannel) {
+      await nativeInput(Array.from(text).flatMap(charEvents));
+      await frame();
+      return;
+    }
     const el = activeDeep();
     if (!document.execCommand('insertText', false, text) && (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) {
       const proto = el instanceof HTMLInputElement ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype;
@@ -190,6 +220,13 @@
   window.__owrPress = async (key, mods) => {
     const el = activeDeep();
     const m = new Set(mods);
+    // Tab moves focus the way the browser does it (through shadow trees, in tabindex order), which a script cannot reproduce.
+    if (key === 'Tab' && window.__owrInputChannel) {
+      const base = { key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9, modifiers: m.has('Shift') ? 8 : 0 };
+      await nativeInput([{ cmd: 'Input.dispatchKeyEvent', params: Object.assign({ type: 'rawKeyDown' }, base) }, { cmd: 'Input.dispatchKeyEvent', params: Object.assign({ type: 'keyUp' }, base) }]);
+      await frame();
+      return;
+    }
     const init = {
       key, code: CODES[key] || (key.length === 1 ? 'Key' + key.toUpperCase() : key), bubbles: true, cancelable: true, composed: true, view: window,
       ctrlKey: m.has('Control'), shiftKey: m.has('Shift'), altKey: m.has('Alt'), metaKey: m.has('Meta'),

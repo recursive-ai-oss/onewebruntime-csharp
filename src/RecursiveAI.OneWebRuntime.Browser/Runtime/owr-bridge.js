@@ -69,7 +69,8 @@ export function newObject() { return new Box({}); }
 // functions).
 class Box { constructor(f) { this.f = f; } }
 const boxes = new WeakMap();
-const needsBox = (v) => typeof v === 'function' || v instanceof Error;
+// A typed array or buffer is boxed too: the runtime has no untyped marshalling for one.
+const needsBox = (v) => typeof v === 'function' || v instanceof Error || ArrayBuffer.isView(v) || v instanceof ArrayBuffer;
 const box = (v) => {
   if (Array.isArray(v)) return v.some(needsBox) ? v.map((x) => box(x)) : v;
   if (!needsBox(v)) return v;
@@ -150,6 +151,7 @@ export function iteratePairs(o) { const out = []; for (const [k, v] of o) { out.
 
 // The bytes a typed array, DataView or ArrayBuffer covers, as a plain array of numbers (a copy).
 export function bytesOf(v) {
+  v = open(v);
   return Array.from(ArrayBuffer.isView(v) ? new Uint8Array(v.buffer, v.byteOffset, v.byteLength) : new Uint8Array(v));
 }
 

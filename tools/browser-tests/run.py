@@ -41,6 +41,11 @@ FLAGS = [
 # Installed before any page script runs: everything the page reports as an error ends up in one list the driver reads.
 HOOK = """
 window.__owrErrors = [];
+// Typing and Tab go through the browser's own input pipeline: the driver in the page queues the key events and the runner sends them (a trusted key event
+// fires keydown, keypress, beforeinput, input and keyup, makes a user edit of the field, and moves focus the way a user's Tab does).
+window.__owrInputChannel = true;
+window.__owrInputQueue = [];
+window.__owrInputDone = 0;
 window.addEventListener('error', e => window.__owrErrors.push('uncaught: ' + e.message + ' @ ' + e.filename + ':' + e.lineno));
 window.addEventListener('unhandledrejection', e => window.__owrErrors.push('unhandled rejection: ' + (e.reason && (e.reason.stack || e.reason.message) || e.reason)));
 const __ce = console.error.bind(console);
@@ -163,16 +168,29 @@ class Driver:
         return self.call(method, "/session/" + self.session + path, body)
 
 
+def send_input(d, request):
+    """Sends the key events the page queued to the browser's input pipeline, then tells the page they are done. Only Input commands are accepted."""
+    for step in request.get("steps", []):
+        if not str(step.get("cmd", "")).startswith("Input."):
+            raise SystemExit("the page asked for a command that is not input: " + str(step.get("cmd")))
+        d.sess("POST", "/goog/cdp/execute", {"cmd": step["cmd"], "params": step.get("params", {})})
+    d.sess("POST", "/execute/sync", {"script": "window.__owrInputDone = arguments[0];", "args": [request["id"]]})
+
+
 def run_page(d, url, timeout):
     """Opens a page and returns (the results the page published or None, the page's errors and severe log entries)."""
     d.sess("POST", "/url", {"url": url})
     results = None
     deadline = time.time() + timeout
     while time.time() < deadline:
-        results = d.sess("POST", "/execute/sync", {"script": "return window.__owrResults || null;", "args": []})
+        got = d.sess("POST", "/execute/sync", {"script": "return [window.__owrResults || null, (window.__owrInputQueue || []).shift() || null];", "args": []})
+        results, request = got[0], got[1]
         if results:
             break
-        time.sleep(0.25)
+        if request:
+            send_input(d, request)
+        else:
+            time.sleep(0.01)
     errors = d.sess("POST", "/execute/sync", {"script": "return window.__owrErrors || [];", "args": []}) or []
     try:
         logs = d.sess("POST", "/se/log", {"type": "browser"}) or []

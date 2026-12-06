@@ -41,7 +41,7 @@ internal static class Program
             }
             catch (Exception ex)
             {
-                one.Add((sample + "/" + chosen.Name, "fail", ex.ToString()));
+                one.Add((sample + "/" + chosen.Name, "fail", "page facts: " + PageFacts() + "\n" + ex));
             }
 
             Publish(one, chosen.AllowedPageError);
@@ -67,6 +67,19 @@ internal static class Program
         }
 
         Publish(results);
+    }
+
+    // The page's own account of its state when a test failed, for the log.
+    private static string PageFacts()
+    {
+        try
+        {
+            return BrowserWeb.Evaluate("typeof window.__facts === 'function' ? JSON.stringify(window.__facts()).slice(0, 1200) : 'no facts'");
+        }
+        catch (Exception e)
+        {
+            return "(unavailable: " + e.Message + ")";
+        }
     }
 
     private static Dictionary<string, string> ParseQuery(string search)

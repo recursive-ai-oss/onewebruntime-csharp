@@ -394,6 +394,12 @@ internal sealed class BrowserProxyHost : JsProxyHost
             }
             return makeFromArray(this, items);
         }
+        // The runtime hands a script Date back as a .NET DateTime (an instant, kind UTC); an Invalid Date arrives as null or an out-of-range value, which the object path below reports.
+        if (raw is DateTime instantValue && (core == typeof(DateTimeOffset) || core == typeof(DateTime)))
+        {
+            DateTimeOffset instantOffset = new(instantValue.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(instantValue, DateTimeKind.Utc) : instantValue);
+            return core == typeof(DateTime) ? (T)(object)instantOffset.UtcDateTime : (T)(object)instantOffset;
+        }
         if (raw is not JSObject page)
         {
             if (raw is null && !core.IsValueType)

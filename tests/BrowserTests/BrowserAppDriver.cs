@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
@@ -64,6 +65,8 @@ internal sealed class BrowserAppDriver : IAppDriver
         TShell? made = null;
         // The page's own #root belongs to the platform tests; the sample's markup brings its own.
         BrowserWeb.Document.GetElementById("root")?.Remove();
+        // The window's page has no default body margin, and a test that clicks at window coordinates (a chart legend, a text line) relies on it.
+        BrowserWeb.Evaluate("document.head.appendChild(Object.assign(document.createElement('style'), { textContent: 'html, body { margin: 0; }' }))");
         BrowserWeb.Evaluate(
             "window.__owrConsole = []; for (const level of ['log', 'info', 'warn', 'error', 'debug']) { const original = console[level].bind(console); " +
             "console[level] = (...args) => { window.__owrConsole.push('console.' + level + ': ' + args.map(String).join(' ')); original(...args); }; }");
@@ -121,14 +124,14 @@ internal sealed class BrowserAppDriver : IAppDriver
     }
 
     // What the page looked like when a wait gave up: its facts, its focused element and the last lines it logged, so the step that stalled can be told from the log.
-    private static string Snapshot()
+    private string Snapshot()
     {
         try
         {
             string facts = BrowserWeb.Evaluate("typeof window.__facts === 'function' ? JSON.stringify(window.__facts()) : 'no facts'");
             string active = BrowserWeb.Evaluate("(() => { let a = document.activeElement; while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement; return a ? a.localName + (a.id ? '#' + a.id : '') : 'none'; })()");
             string log = BrowserWeb.Evaluate("(window.__owrConsole || []).slice(-8).join(' | ')");
-            return "facts: " + (facts.Length > 1500 ? facts[..1500] + "..." : facts) + "\nfocused: " + active + "\nlog: " + log;
+            return "facts: " + (facts.Length > 1500 ? facts[..1500] + "..." : facts) + "\nfocused: " + active + "\nlog: " + log + "\nshell log: " + string.Join(" | ", ShellLog.TakeLast(8));
         }
         catch (Exception e)
         {
