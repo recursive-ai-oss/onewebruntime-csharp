@@ -651,6 +651,7 @@ public partial class XMLHttpRequest
         FetchResponseData response;
         SynchronizationContext? previous = SynchronizationContext.Current;
         SynchronizationContext.SetSynchronizationContext(null);
+        using IDisposable blocking = WebContext.EnterBlockingWait();
         try
         {
             response = FetchEngine.FetchAsync(context, request, controller).GetAwaiter().GetResult();
