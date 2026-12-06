@@ -54,61 +54,71 @@ internal static class ScriptValues
             },
             proto => { Object.defineProperty(proto, Symbol.iterator, { value: arrayValues, writable: true, configurable: true }); },
             // Web IDL 3.10 observable array exotic object: a Proxy over an empty Array whose traps keep the host's list the one source of truth.
+            // Nothing here may be reached through a built-in the page can replace: the built-ins are captured now, the handler and the descriptors
+            // it returns have a null prototype (the spec's handler is OrdinaryObjectCreate(null)), and the traps use no iterators, no method lookups
+            // on arrays or functions, and read descriptor fields as own properties only.
             (len, get, set, setLen, del) => {
-              const P = Proxy, R = Reflect, own = Object.prototype.hasOwnProperty;
+              const P = Proxy, R = Reflect, hasOwn = Object.hasOwn, isInteger = Number.isInteger, str = String;
+              const rDefine = R.defineProperty, rDelete = R.deleteProperty, rGet = R.get, rGetOwn = R.getOwnPropertyDescriptor, rHas = R.has, rKeys = R.ownKeys, rSet = R.set;
               const index = p => {
                 if (typeof p !== 'string' || p === '') { return -1; }
                 const n = +p;
-                return Number.isInteger(n) && n >= 0 && n < 4294967295 && String(n) === p ? n : -1;
+                return isInteger(n) && n >= 0 && n < 4294967295 && str(n) === p ? n : -1;
               };
-              const accessor = d => own.call(d, 'get') || own.call(d, 'set');
+              const accessor = d => hasOwn(d, 'get') || hasOwn(d, 'set');
+              const is = (d, k, v) => hasOwn(d, k) && d[k] === v;
+              const desc = (value, enumerable, configurable) => ({ __proto__: null, value, writable: true, enumerable, configurable });
               const target = [];
               return new P(target, {
+                __proto__: null,
                 defineProperty(t, p, d) {
                   if (p === 'length') {
-                    if (accessor(d) || d.configurable === true || d.enumerable === true || d.writable === false) { return false; }
-                    return own.call(d, 'value') ? setLen(d.value) : true;
+                    if (accessor(d) || is(d, 'configurable', true) || is(d, 'enumerable', true) || is(d, 'writable', false)) { return false; }
+                    return hasOwn(d, 'value') ? setLen(d.value) : true;
                   }
-                  if (index(p) >= 0) {
-                    if (accessor(d) || d.configurable === false || d.enumerable === false || d.writable === false) { return false; }
-                    return own.call(d, 'value') ? set(index(p), d.value) : true;
+                  const i = index(p);
+                  if (i >= 0) {
+                    if (accessor(d) || is(d, 'configurable', false) || is(d, 'enumerable', false) || is(d, 'writable', false)) { return false; }
+                    return hasOwn(d, 'value') ? set(i, d.value) : true;
                   }
-                  return R.defineProperty(t, p, d);
+                  return rDefine(t, p, d);
                 },
                 deleteProperty(t, p) {
                   if (p === 'length') { return false; }
-                  if (index(p) >= 0) { return del(index(p)); }
-                  return R.deleteProperty(t, p);
+                  const i = index(p);
+                  if (i >= 0) { return del(i); }
+                  return rDelete(t, p);
                 },
                 get(t, p, r) {
                   if (p === 'length') { return len(); }
                   const i = index(p);
                   if (i >= 0) { return i >= len() ? undefined : get(i); }
-                  return R.get(t, p, r);
+                  return rGet(t, p, r);
                 },
                 getOwnPropertyDescriptor(t, p) {
-                  if (p === 'length') { return { value: len(), writable: true, enumerable: false, configurable: false }; }
+                  if (p === 'length') { return { __proto__: null, value: len(), writable: true, enumerable: false, configurable: false }; }
                   const i = index(p);
-                  if (i >= 0) { return i >= len() ? undefined : { value: get(i), writable: true, enumerable: true, configurable: true }; }
-                  return R.getOwnPropertyDescriptor(t, p);
+                  if (i >= 0) { return i >= len() ? undefined : desc(get(i), true, true); }
+                  return rGetOwn(t, p);
                 },
                 has(t, p) {
                   if (p === 'length') { return true; }
                   const i = index(p);
                   if (i >= 0) { return i < len(); }
-                  return R.has(t, p);
+                  return rHas(t, p);
                 },
                 ownKeys(t) {
-                  const keys = [], n = len();
-                  for (let i = 0; i < n; i++) { keys.push(String(i)); }
-                  for (const k of R.ownKeys(t)) { keys.push(k); }
+                  const keys = [], n = len(), own = rKeys(t);
+                  for (let i = 0; i < n; i++) { rDefine(keys, i, desc(str(i), true, true)); }
+                  for (let i = 0; i < own.length; i++) { rDefine(keys, n + i, desc(own[i], true, true)); }
                   return keys;
                 },
                 preventExtensions() { return false; },
                 set(t, p, v, r) {
                   if (p === 'length') { return setLen(v); }
-                  if (index(p) >= 0) { return set(index(p), v); }
-                  return R.set(t, p, v, r);
+                  const i = index(p);
+                  if (i >= 0) { return set(i, v); }
+                  return rSet(t, p, v, r);
                 },
               });
             },
