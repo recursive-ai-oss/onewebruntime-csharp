@@ -19,6 +19,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="build/RecursiveAI.OneWebRuntime.targets" Pack="true" PackagePath="build;buildTransitive" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="OneWebRuntime.Tests" />
     <InternalsVisibleTo Include="OneWebRuntime.Fuzz" />
     <InternalsVisibleTo Include="AotSmoke" />

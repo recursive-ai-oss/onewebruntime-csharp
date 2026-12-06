@@ -69,13 +69,16 @@ if (args.SkipWhile(a => a != "--eval").Skip(1).FirstOrDefault() is { } script)
 
 if (args.Contains("--timing"))
 {
-    // Indicative timing: when the editors were ready on the page's clock, and how long 100 typed characters took, as the page's own clock saw them.
+    // Indicative timing: when the editors were ready on the page's clock, and how long the typed characters took (100, or --chars N), as the page's own clock saw them.
     string Run(string code) => app.Web.Script.Engine.ToDisplayString(app.Web.Script.Engine.Evaluate(code));
     Console.WriteLine("ready: " + Run("JSON.stringify({ readyAt: window.__readyAt })"));
     app.ClickAt(200, 70);
     app.WaitIdle();
     double start = double.Parse(Run("String(performance.now())"), System.Globalization.CultureInfo.InvariantCulture);
-    app.Type(string.Concat(Enumerable.Repeat("abcdefghij", 10)));
+    // --chars N types N characters instead of 100.
+    int charIndex = Array.IndexOf(args, "--chars");
+    int chars = charIndex >= 0 && charIndex + 1 < args.Length ? int.Parse(args[charIndex + 1], System.Globalization.CultureInfo.InvariantCulture) : 100;
+    app.Type(string.Concat(Enumerable.Repeat("abcdefghij", (chars + 9) / 10))[..chars]);
     app.WaitIdle();
     Console.WriteLine("typed: " + Run("JSON.stringify({ start: " + start.ToString(System.Globalization.CultureInfo.InvariantCulture) + ", lastActivity: window.__lastActivity(), length: window.__views['main-editor'].state.doc.length })"));
     return 0;

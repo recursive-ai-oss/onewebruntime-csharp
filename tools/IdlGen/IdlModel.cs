@@ -234,8 +234,12 @@ internal sealed class IdlModel
                         diagnostics.Add($"{p.Source}: partial {(p.IsMixin ? "interface mixin" : "interface")} {p.Name} has no primary definition");
                         break;
                     }
+                    // Web IDL §2.2: [LegacyOverrideBuiltIns] on a partial interface is an attribute of the interface (HTML puts it on its partial
+                    // Document), so the named properties of the interface win over its prototype chain.
+                    var interfaceAttrs = primary.ExtAttrs.Any(a => a.Name == "LegacyOverrideBuiltIns") ? primary.ExtAttrs : [.. primary.ExtAttrs, .. p.ExtAttrs.Where(a => a.Name == "LegacyOverrideBuiltIns")];
                     table[p.Name] = primary with
                     {
+                        ExtAttrs = interfaceAttrs,
                         Members = [.. primary.Members, .. InheritPartialAttrs(p.Members, p.ExtAttrs, m => m.ExtAttrs, (m, e) => m with { ExtAttrs = e })],
                     };
                     break;

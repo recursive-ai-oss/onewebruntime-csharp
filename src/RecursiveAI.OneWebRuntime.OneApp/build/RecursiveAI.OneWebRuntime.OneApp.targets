@@ -1,0 +1,10 @@
+<Project>
+  <!--
+    <OneWebRuntimeScript>false</OneWebRuntimeScript> in a published app that wires the adapter but never runs script or uses JavaScript elements:
+    the trimmer then drops the script environment (document, engine, realm, bindings) from the app. A window that tries to use script throws
+    NotSupportedException. Default: on.
+  -->
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="RecursiveAI.OneWebRuntime.OneApp.Script" Value="false" Trim="true" Condition="'$(OneWebRuntimeScript)' == 'false'" />
+  </ItemGroup>
+</Project>

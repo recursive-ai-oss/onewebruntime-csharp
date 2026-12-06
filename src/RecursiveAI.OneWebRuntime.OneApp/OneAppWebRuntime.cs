@@ -91,7 +91,7 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
     }
 
     /// <summary>Whether the script environment exists yet.</summary>
-    public bool HasScript => _web?.HasScript == true;
+    public bool HasScript => OneAppFeatures.Script && _web?.HasScript == true;
 
     /// <summary>The window this runtime serves; null until <see cref="Bind"/> (or <see cref="AppHostExtensions.UseWebRuntime(AppHost, OneAppWebRuntime)"/>).</summary>
     public AppWindow? Window => _window;
@@ -185,7 +185,7 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
         ArgumentNullException.ThrowIfNull(page);
         _page = page;
         Bitmaps.Attach(page);
-        if (_web is { HasPage: false } web)
+        if (OneAppFeatures.Script && _web is { HasPage: false } web)
         {
             web.AttachPage(page);
         }
@@ -207,6 +207,12 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
         }
 
         _window = window;
+        if (!OneAppFeatures.Script)
+        {
+            // No script environment can exist, so there is no rendering step to run and no canvas to draw.
+            return;
+        }
+
         // HTML §8.1.7.3 "update the rendering": once per frame the window draws, before it paints. Does nothing until script exists.
         window.BeforeFrame += OnBeforeFrame;
         // A canvas script drew into keeps its place in the page: the window draws the new pixels without laying the page out again.
@@ -215,13 +221,24 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
         Bitmaps.SizeChanged += window.Invalidate;
     }
 
-    private void OnBeforeFrame() => _web?.RenderingOpportunity();
+    private void OnBeforeFrame()
+    {
+        if (OneAppFeatures.Script)
+        {
+            _web?.RenderingOpportunity();
+        }
+    }
 
     private IResourceResolver CreateResolver() =>
         _resolver = _options.Assets is { } assembly ? new AssemblyResolver(assembly, _options.Url, _options.Resolver) : _options.Resolver ?? DenyAllResolver.Instance;
 
     private WebPage CreateWeb(MutableDocument? known = null)
     {
+        if (!OneAppFeatures.Script)
+        {
+            throw OneAppFeatures.ScriptOff();
+        }
+
         ObjectDisposedException.ThrowIf(_disposed, this);
         MutableDocument document = known ?? _page?.MutableDocument ?? throw new InvalidOperationException("The window has no document yet: pass OneAppWebRuntime.Setup as AppOptions.Setup, or use the runtime after a template has used a custom element.");
         var options = new WebPageOptions
@@ -273,6 +290,11 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
     /// <exception cref="InvalidOperationException">The window has no page yet.</exception>
     public void DefineComponents()
     {
+        if (!OneAppFeatures.Script)
+        {
+            throw OneAppFeatures.ScriptOff();
+        }
+
         WebPage web = Web;
         RecursiveAI.OneWebRuntime.Html.CustomElementRegistry registry = web.Window.CustomElements;
         foreach (string tag in _components.Tags)
@@ -309,7 +331,7 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
         configure?.Invoke(options);
         _components.Define(tag, () => create());
         _definitions[tag] = new OneUiDefinition { Tag = tag, Create = () => create(), ShadowDom = options.ShadowDom, Params = options.Params };
-        if (HasScript)
+        if (OneAppFeatures.Script && HasScript)
         {
             DefineComponents();
         }
@@ -325,6 +347,11 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
     /// <inheritdoc />
     object IElementInterop.GetProxy(MutableNode element, string tag)
     {
+        if (!OneAppFeatures.Script)
+        {
+            throw OneAppFeatures.ScriptOff();
+        }
+
         // The proxy is the document's element itself: the typed class when one is registered for the tag, else the plain HTMLElement.
         // One object per node, the one script sees, so identity holds both ways.
         return WebOf(element).Script.Wrap(element) ?? throw new InvalidOperationException("The element is not part of the window's document.");
@@ -333,6 +360,11 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
     /// <inheritdoc />
     void IElementInterop.SetProperty(MutableNode element, string name, object? value)
     {
+        if (!OneAppFeatures.Script)
+        {
+            throw OneAppFeatures.ScriptOff();
+        }
+
         Node node = WebOf(element).Script.Wrap(element) ?? throw new InvalidOperationException("The element is not part of the window's document.");
         // A string for a proxy property goes through the proxy's own text conversion first: an enum member name ("Dark") becomes the script value
         // the declaration maps it to ("dark"), a number or boolean typed as text parses. Other values keep the type the component gave
@@ -348,6 +380,11 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
     /// <inheritdoc />
     void IElementInterop.AddListener(MutableNode element, string type)
     {
+        if (!OneAppFeatures.Script)
+        {
+            return;
+        }
+
         // The window already delivers the events it knows (pointer, key, input, focus) to components itself; script-defined events
         // reach component handlers through the element's own listener, which raises them the way a page event is raised.
         if (Ui.DomEvents.PayloadOf(type) is not null || _events is null || _listening.ContainsKey((element, type)))
@@ -399,7 +436,7 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
         }
 
         _disposed = true;
-        if (_window is { } window)
+        if (OneAppFeatures.Script && _window is { } window)
         {
             window.BeforeFrame -= OnBeforeFrame;
             if (_bitmaps is { } bitmaps)
@@ -415,8 +452,11 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
         }
 
         _listening.Clear();
-        _web?.Dispose();
-        _web = null;
+        if (OneAppFeatures.Script)
+        {
+            _web?.Dispose();
+            _web = null;
+        }
     }
 }
 

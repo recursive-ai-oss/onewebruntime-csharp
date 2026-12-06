@@ -240,6 +240,7 @@ internal static class DocumentJs
         internal WebRealm Realm => realm;
 
         public override bool SupportsNamed => true;
+        public override bool OverrideBuiltIns => true;
         public override bool TryGetNamed(JsHostObject self, string name, out JsValue value)
         {
             // A getter with a non-nullable result reports an unsupported name by throwing; script sees no property.

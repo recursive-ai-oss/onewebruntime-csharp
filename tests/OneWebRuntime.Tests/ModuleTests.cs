@@ -159,6 +159,24 @@ public sealed class ModuleTests
     }
 
     [Fact]
+    public void A_url_imported_as_javascript_and_as_json_is_two_modules()
+    {
+        // HTML "fetch a single module script": the module map is keyed by URL and type, so the JSON import of a JavaScript file is its own
+        // (failing) module and must not be answered with the JavaScript module that is already loading.
+        var env = new Env();
+        env.Resolver.Add(Root + "self.js", "import './self.js' with { type: 'json' }; log('no');");
+        Assert.True(Import(env, "self.js").IsFaulted);
+        Assert.Empty(env.Log);
+
+        var both = new Env();
+        both.Resolver
+            .Add(Root + "both.js", "import j from './x.json' with { type: 'json' }; import './x.json' with { type: 'json' }; log(typeof j);")
+            .Add(Root + "x.json", "{}", "application/json");
+        Assert.True(Import(both, "both.js").IsCompletedSuccessfully);
+        Assert.Equal(["object"], both.Log);
+    }
+
+    [Fact]
     public void Self_referencing_and_cyclic_modules_load_once()
     {
         var env = new Env();

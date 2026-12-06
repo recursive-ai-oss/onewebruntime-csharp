@@ -4,6 +4,19 @@
 
 Nothing of the web platform loads until a window needs it: an app that references the package but whose templates use no custom element and that runs no script creates no script environment (`OneAppWebRuntime.HasScript` stays false).
 
+## What a published app carries
+
+NativeAOT and the trimmer keep whatever the app's code can reach, whether or not it runs. The adapter's window hooks reach the script environment (document, engine, realm, the bindings of every spec group), so an app that wires the adapter carries them even if no script ever runs; making construction lazy does not change that. Two build properties let an app say what it does not use:
+
+```xml
+<PropertyGroup>
+  <OneWebRuntimeScript>false</OneWebRuntimeScript>   <!-- wired but never runs script: the script environment is removed; a window that tries to use script throws NotSupportedException -->
+  <OneWebRuntimeExcludeGroups>Svg;IndexedDb;Crypto;Animations;Clipboard</OneWebRuntimeExcludeGroups>   <!-- script on, these groups' bindings removed -->
+</PropertyGroup>
+```
+
+Both become feature switches (`RuntimeHostConfigurationOption`, `Trim="true"`), so a build that does not set them has everything on. An excluded group's globals are undefined in script. The C# types of an excluded group stay while `Window` and `Document` members name them (`window.Crypto`, `window.IndexedDB`), so the saving is the script bindings and what only they reach. `tools/size-check.sh` publishes the four shapes (no adapter, wired, wired with script off, script on with groups left out) and prints the sizes.
+
 ## Set up
 
 One runtime serves one window. Wire it into the window's options and create the host:

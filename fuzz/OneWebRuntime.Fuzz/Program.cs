@@ -15,7 +15,7 @@ internal static class Program
     {
         if (args.Length == 0)
         {
-            Console.Error.WriteLine("usage: libfuzzer | smoke SECONDS SEED | run FILE | bindings SECONDS SEED | url-libfuzzer | url-mutate SECONDS SEED [SEEDDIR] | url-run FILE | events-libfuzzer | events-mutate SECONDS SEED | header-libfuzzer | header-mutate SECONDS SEED");
+            Console.Error.WriteLine("usage: libfuzzer | smoke SECONDS SEED | run FILE | bindings SECONDS SEED | url-libfuzzer | url-mutate SECONDS SEED [SEEDDIR] | url-run FILE | events-libfuzzer | events-mutate SECONDS SEED | header-libfuzzer | header-mutate SECONDS SEED | modules-libfuzzer | modules-mutate SECONDS SEED [SEEDDIR] | modules-run FILE");
             return 2;
         }
         switch (args[0])
@@ -38,6 +38,14 @@ internal static class Program
                 return 0;
             case "header-mutate":
                 return UrlFuzz.Mutate(int.Parse(args[1], System.Globalization.CultureInfo.InvariantCulture), int.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture), null, NetTargets.HeaderSeeds, b => NetTargets.HeaderValue(b));
+            case "modules-libfuzzer":
+                SharpFuzz.Fuzzer.LibFuzzer.Run(span => ModuleModel.Run(span));
+                return 0;
+            case "modules-run":
+                ModuleModel.Run(File.ReadAllBytes(args[1]));
+                return 0;
+            case "modules-mutate":
+                return UrlFuzz.Mutate(int.Parse(args[1], System.Globalization.CultureInfo.InvariantCulture), int.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture), args.Length > 3 ? args[3] : null, ModuleModel.Seeds, b => ModuleModel.Run(b));
             case "libfuzzer":
                 SharpFuzz.Fuzzer.LibFuzzer.Run(span => Target(span));
                 return 0;

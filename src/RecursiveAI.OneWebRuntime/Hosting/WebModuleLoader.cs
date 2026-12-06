@@ -285,8 +285,15 @@ public sealed class WebModuleLoader : IModuleLoader
             }
         }
 
+        // The module map is keyed by URL and type (HTML "fetch a single module script"), and the engine caches by id: a JSON or CSS import of a
+        // URL that is also imported as JavaScript must not be answered with the JavaScript module, so the id carries the type.
+        if (type != ModuleType.JavaScript && !id.Contains('#', StringComparison.Ordinal))
+        {
+            id += type == ModuleType.Json ? "#module-type=json" : "#module-type=css";
+        }
+
         var moduleRequest = new ModuleRequest(WithoutFragment(url), type, [.. request.Attributes]);
-        ModuleFetchOptions? options = _entryOptions.GetValueOrDefault(id);
+        ModuleFetchOptions? options = _entryOptions.GetValueOrDefault(WithoutFragment(url).AbsoluteUri);
         Uri referrer = Uri.TryCreate(request.ReferrerId ?? request.ReferrerName, UriKind.Absolute, out Uri? r) ? r : DocumentUrl;
         _inFlight++;
         Task<ModuleScript> pending = FetchModuleAsync(moduleRequest, ModuleDestination.Script, referrer, options).AsTask();
