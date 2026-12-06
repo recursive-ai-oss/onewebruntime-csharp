@@ -5,6 +5,10 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="BenchmarkDotNet" />
+    <!-- The comparators of the speed rows, used only through their public APIs and only here: nothing under src/ references them. -->
+    <PackageReference Include="AngleSharp" />
+    <PackageReference Include="AngleSharp.Js" />
+    <PackageReference Include="Jint" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime/RecursiveAI.OneWebRuntime.csproj" />

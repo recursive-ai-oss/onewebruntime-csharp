@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- A URL imported both as JavaScript and as a JSON or CSS module is two modules (the module map is keyed by URL and type): the typed import used to be answered with the JavaScript module that was already loading, so a wrong or missing `type` attribute could not fail the graph.
 - Typing in an editing host went nowhere when a script replaced the text node under the caret (an editor re-rendering its line) and the platform's selection only moved to the parent: the renderer kept a selection in nodes that were gone. The renderer is now given the selection before the next key when its own is missing or out of the tree. A line typed into CodeMirror lost its tail now and then.
 - Script elements made by `innerHTML`, `outerHTML`, `insertAdjacentHTML` and the `*HTMLUnsafe` methods are "already started" and do not run when inserted (HTML §13.4); those of `createContextualFragment` still do.
 - In an XML document `insertAdjacentHTML` and `createContextualFragment` parse XML in the namespaces in scope, and `createContextualFragment` uses a new `body` as context for an HTML document's `html` element.
@@ -13,6 +14,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- Speed rows against AngleSharp with its Jint integration (`bench/`, method in `bench/README.md`), a fuzz target for the module loader (random module graphs, import maps, failing and delayed fetches; `modules-mutate`, `modules-libfuzzer`, `modules-run`), `tools/size-check.sh` (what the web platform costs a C#-only OneApp app under NativeAOT) and `--chars` for the editor sample's timing.
 - `document.execCommand` runs the editing commands the renderer supports (`insertText`, `delete`, `forwardDelete`, `insertParagraph`, `insertLineBreak`, `selectAll`, `undo`, `redo`) through the new `IInputLayout.ExecCommand`; `Element.currentCSSZoom` reports the effective `zoom`.
 - `RecursiveAI.OneWebRuntime.Browser`: the web API over the real DOM in `browser-wasm`. The same public surface, generated from the same Web IDL (`IdlGen surface --backend browser`), forwards every member to the page through a small bridge; platform objects keep one C# instance per page object; listeners, dictionaries, `Promise` ↔ `Task`, `AbortSignal.Token`, script, module and import map loading, and the typed proxies of the proxy generator work over the page. `tests/PlatformTests` is test source that runs on the engine and in the browser; `tests/BrowserTests` and `tools/browser-tests/run.py` run it in headless Chrome for Testing. See docs/browser.md.
 - `RecursiveAI.OneWebRuntime.Browser.OneApp`: typed proxies of script elements in OneUI components that run in OneApp's browser host (`WithWebProxies`). `.Build` serves a library's npm modules as static web assets (`OwrNpmAssets`, `_npm/importmap.js`).
