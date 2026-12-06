@@ -41,16 +41,22 @@ internal sealed class BindingModel
         "StackOverflow", "OutOfMemoryException", "ArrayTypeMismatchException", "NullReference",
     ];
 
-    private readonly ScriptingContext _context;
+    private ScriptingContext _context;
     private readonly QueueContext _queue = new();
     private int _runs;
 
-    public BindingModel()
+    public BindingModel() => _context = Create();
+
+    private ScriptingContext Create()
     {
         var document = MutableDocument.Parse("<div id=a class='x y'><p id=b>text</p><input id=c></div>");
-        _context = new ScriptingContext(new WebHost { SynchronizationContext = _queue }, new Uri("https://example.test/"), document);
-        _context.Engine.Evaluate(Prelude);
+        // Page realms are unbounded by default; this target keeps the engine's 2 GiB bound on purpose, so an input that allocates without
+        // limit ends in a limit report instead of exhausting the machine. Many small inputs also add up to it (it is a total over the realm's
+        // life), which the runner handles by starting a new realm and replaying the input there.
+        var context = new ScriptingContext(new WebHost { SynchronizationContext = _queue, ScriptLimits = new EngineLimits { MaxAllocatedBytes = 2L << 30 } }, new Uri("https://example.test/"), document);
+        context.Engine.Evaluate(Prelude);
         _queue.Drain();
+        return context;
     }
 
     private const string Prelude = """
@@ -82,9 +88,24 @@ internal sealed class BindingModel
     {
         if (++_runs % 2000 == 0)
         {
-            // The document accumulates changes; restart the tree now and then so the state stays small.
-            _context.Engine.Evaluate("document.getElementById('a').replaceChildren();");
-            _queue.Drain();
+            // The document accumulates changes; restart the tree now and then so the state stays small. An earlier input may have removed the
+            // fixture element (the program is free to remove, replace or detach any node), and a page would see the same null from
+            // getElementById, so the model starts a new page instead of treating its own reset as a finding.
+            bool restarted = false;
+            try
+            {
+                restarted = _context.Engine.ToDisplayString(_context.Engine.Evaluate("(() => { const a = document.getElementById('a'); if (a === null) { return false; } a.replaceChildren(); return true; })()")) != "true";
+                _queue.Drain();
+            }
+            catch (JsException)
+            {
+                restarted = true;
+            }
+
+            if (restarted)
+            {
+                _context = Create();
+            }
         }
         var program = new StringBuilder("const r = [];\n");
         for (int i = 0; i + 5 < data.Length && i < 120; i += 6)

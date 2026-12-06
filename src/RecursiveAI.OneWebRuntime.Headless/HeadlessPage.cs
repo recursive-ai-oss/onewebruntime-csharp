@@ -562,9 +562,7 @@ public sealed class HeadlessPage : IDisposable
         int drainGrace = 250;
         while (true)
         {
-            while (_sync.RunNext())
-            {
-            }
+            RunQueuedTasks();
 
             // A resolver answer may still be on its way back from the thread pool; wait for it (bounded) before calling the condition unmet.
             if (until is null || until() || !WaitForExternalOperations(ref drainGrace))
@@ -600,12 +598,21 @@ public sealed class HeadlessPage : IDisposable
         return result;
     }
 
+    // Runs what is queued without moving the clock, for at most StepBudget tasks. Tasks that keep queueing tasks (a chain of database
+    // requests, a promise loop through the host) never let a timer come due on a clock that only moves when the queue is empty, so an
+    // unbounded drain would never return and the caller's own time limits would never be consulted. What is left stays queued for
+    // the next run, which counts its steps and reports StopReason.StepBudget.
+    private void RunQueuedTasks()
+    {
+        for (long steps = 0; steps < _options.StepBudget && _sync.RunNext(); steps++)
+        {
+        }
+    }
+
     private void OnLoop(Action steps)
     {
         _context.Loop.QueueTask(TaskSource.DomManipulation, steps);
-        while (_sync.RunNext())
-        {
-        }
+        RunQueuedTasks();
     }
 
     // ---- input ----
@@ -628,9 +635,7 @@ public sealed class HeadlessPage : IDisposable
     {
         ArgumentNullException.ThrowIfNull(steps);
         _context.Loop.QueueTask(TaskSource.UserInteraction, () => steps(Input));
-        while (_sync.RunNext())
-        {
-        }
+        RunQueuedTasks();
     }
 
     // ---- capture ----

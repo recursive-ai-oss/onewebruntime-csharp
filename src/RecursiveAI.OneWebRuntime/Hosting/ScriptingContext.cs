@@ -76,7 +76,7 @@ public sealed partial class ScriptingContext
         // HTML 7.2.2 and ECMA-262 9.6: the realm's global object is the Window platform object, made by the engine's global factory; script sees
         // it through a WindowProxy, which is also the realm's global this value.
         WebRealm? created = null;
-        Engine = new ScriptEngine(new ScriptEngineOptions { Host = _scriptHost, ThrowOnUnhandledRejection = false, CreateGlobal = r => CreateWindowGlobal(r, host, out created) });
+        Engine = new ScriptEngine(new ScriptEngineOptions { Host = _scriptHost, ThrowOnUnhandledRejection = false, Limits = host.ScriptLimits ?? RealmLimits.ForApplicationScript(), CreateGlobal = r => CreateWindowGlobal(r, host, out created) });
         Realm = created!;
         foreach (BindingGroup group in WindowGroups())
         {

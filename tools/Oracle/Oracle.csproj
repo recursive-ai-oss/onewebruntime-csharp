@@ -3,6 +3,10 @@
     <OutputType>Exe</OutputType>
     <AssemblyName>Oracle</AssemblyName>
     <RootNamespace>RecursiveAI.OneWebRuntime.Oracle</RootNamespace>
+    <!-- A long run crashed the process with a null dereference inside the runtime's on-stack-replacement patchpoint helper, called from an
+         unoptimized method that was looping (JSON.stringify of a large value). Methods with loops are compiled fully optimized from the
+         start instead, so no patchpoint exists. Test tooling only; the libraries leave the runtime's tiering alone. -->
+    <TieredCompilationQuickJitForLoops>false</TieredCompilationQuickJitForLoops>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="RecursiveAI.OneRender" />

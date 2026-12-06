@@ -69,7 +69,7 @@ internal sealed class PreloadedResolver(IResourceResolver inner, PreloadedBody b
 /// </remarks>
 internal sealed class WorkerAgent : IDisposable
 {
-    private static int s_live;
+    private static readonly List<Thread> s_threads = [];
     private static readonly ConditionalWeakTable<IStorageResolver, SharedRegistry> Registries = new();
 
     private readonly WebHost _host;
@@ -127,8 +127,22 @@ internal sealed class WorkerAgent : IDisposable
         _thread = new Thread(Main) { IsBackground = true, Name = "OneWebRuntime worker " + spec.Name };
     }
 
-    /// <summary>The number of worker threads that have started and not yet finished, across the process: a leak check for tests and hosts.</summary>
-    internal static int LiveCount => Volatile.Read(ref s_live);
+    /// <summary>
+    /// The number of worker threads that have started and not yet exited, across the process: a leak check for tests and hosts. A thread counts
+    /// until the runtime reports it dead, not until its last task ends: it keeps its stack and thread-local state, and with them whatever the
+    /// worker's realm left reachable, until then, so a caller that sees zero can collect garbage and expect the realms to be gone.
+    /// </summary>
+    internal static int LiveCount
+    {
+        get
+        {
+            lock (s_threads)
+            {
+                s_threads.RemoveAll(static t => !t.IsAlive);
+                return s_threads.Count;
+            }
+        }
+    }
 
     /// <summary>Starts a dedicated worker. <paramref name="insideState"/> is the worker end of the implicit port pair.</summary>
     internal static WorkerAgent StartDedicated(WebHost host, WorkerSpec spec, PreloadedBody? preloaded, PortState insideState, HtmlEventLoop ownerLoop, EventTarget workerObject)
@@ -197,8 +211,11 @@ internal sealed class WorkerAgent : IDisposable
 
     private void Start()
     {
-        Interlocked.Increment(ref s_live);
         _thread.Start();
+        lock (s_threads)
+        {
+            s_threads.Add(_thread);
+        }
     }
 
     /// <summary>Hands a client's port to a shared worker: a <c>connect</c> event fires at its global scope once the script has run (HTML §10.2.5 step 12.2).</summary>
@@ -385,7 +402,6 @@ internal sealed class WorkerAgent : IDisposable
         finally
         {
             Cleanup(context);
-            Interlocked.Decrement(ref s_live);
         }
     }
 

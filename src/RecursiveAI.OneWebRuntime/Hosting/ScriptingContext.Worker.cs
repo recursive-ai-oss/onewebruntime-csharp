@@ -57,7 +57,7 @@ public sealed partial class ScriptingContext
         Modules = new WebModuleLoader(resolver, Loop, scriptUrl);
         _scriptHost = new WebScriptHost(host, Loop, Modules);
         WebRealm? created = null;
-        Engine = new ScriptEngine(new ScriptEngineOptions { Host = _scriptHost, ThrowOnUnhandledRejection = false, CreateGlobal = r => CreateWorkerGlobal(r, host, kind, out created) });
+        Engine = new ScriptEngine(new ScriptEngineOptions { Host = _scriptHost, ThrowOnUnhandledRejection = false, Limits = host.ScriptLimits ?? RealmLimits.ForApplicationScript(), CreateGlobal = r => CreateWorkerGlobal(r, host, kind, out created) });
         Realm = created!;
         foreach (BindingGroup group in WorkerGroups())
         {
