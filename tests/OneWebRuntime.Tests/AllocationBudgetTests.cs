@@ -8,20 +8,31 @@ using Xunit;
 namespace RecursiveAI.OneWebRuntime.Tests;
 
 /// <summary>
-/// The script engine's allocation limit is a running total of the bytes a realm has requested over its whole life, not live memory. A
-/// long-lived realm (a fuzz target that serves millions of inputs, a page that runs for hours) therefore reaches it however small each
-/// task is, and a new realm starts from zero. Harnesses and hosts that recycle realms rely on both halves.
+/// The script engine counts allocation and fuel as totals over a realm's whole life and never gives them back. A page that stays open
+/// must not be ended by such a budget, so page and worker realms run without them unless the host sets limits of its own.
 /// </summary>
 public sealed class AllocationBudgetTests
 {
-    private static ScriptingContext NewPage() =>
-        new(new WebHost { SynchronizationContext = new ManualSynchronizationContext() }, new Uri("https://example.test/"), MutableDocument.Parse("<div id=a></div>"));
+    private const string Chunk = "'x'.repeat(40000000).length"; // charges 80 MB each time it runs; the string is garbage straight away
+
+    private static ScriptingContext NewPage(EngineLimits? limits = null) =>
+        new(new WebHost { SynchronizationContext = new ManualSynchronizationContext(), ScriptLimits = limits }, new Uri("https://example.test/"), MutableDocument.Parse("<div id=a></div>"));
 
     [Fact]
-    public void The_allocation_limit_counts_requests_across_evaluations_and_a_new_realm_starts_again()
+    public void A_page_realm_survives_far_more_than_the_engines_default_allocation_budget()
     {
         ScriptingContext page = NewPage();
-        const string Chunk = "'x'.repeat(40000000).length"; // charges 80 MB each time it runs; the string is garbage straight away
+        for (int i = 0; i < 60; i++) // 4.8 GB requested in total, over twice the engine's 2 GiB default
+        {
+            page.Engine.Evaluate(Chunk);
+        }
+    }
+
+    [Fact]
+    public void A_host_that_sets_limits_gets_the_lifetime_budget_and_a_new_realm_starts_again()
+    {
+        var limits = new EngineLimits { MaxAllocatedBytes = 2L << 30 };
+        ScriptingContext page = NewPage(limits);
         int runs = 0;
         JsLimitException? limit = null;
         while (limit is null && runs < 100)
@@ -40,9 +51,17 @@ public sealed class AllocationBudgetTests
         Assert.NotNull(limit);
         Assert.Equal(LimitKind.Memory, limit!.Kind);
         Assert.InRange(runs, 10, 40);
+        NewPage(limits).Engine.Evaluate(Chunk);
+    }
 
-        // The same work in a fresh realm succeeds: the budget was the realm's history, not this input.
-        ScriptingContext fresh = NewPage();
-        fresh.Engine.Evaluate(Chunk);
+    [Fact]
+    public void Fuel_is_unbounded_by_default_and_the_host_can_still_bound_it()
+    {
+        // The engine's default is 4e9 steps, which takes minutes to spend; the test checks that the limit the host sets reaches the realm and
+        // that the default does not stop a loop of the same size.
+        const string Loop = "let n = 0; for (let i = 0; i < 3000000; i++) { n += i; } n";
+        var thrown = Assert.Throws<JsLimitException>(() => NewPage(new EngineLimits { Fuel = 1_000_000 }).Engine.Evaluate(Loop));
+        Assert.Equal(LimitKind.Fuel, thrown.Kind);
+        NewPage().Engine.Evaluate(Loop);
     }
 }

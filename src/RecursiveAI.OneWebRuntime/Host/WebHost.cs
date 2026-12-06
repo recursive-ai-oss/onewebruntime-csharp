@@ -38,6 +38,13 @@ public sealed class WebHost
     /// </summary>
     public TimeSpan ScriptTimeout { get; init; }
 
+    /// <summary>
+    /// The engine's resource limits for every page and worker realm of this host. Default <see langword="null"/>: the fuel and allocation budgets
+    /// are effectively unbounded, because the engine counts them as totals over a realm's whole life and a long-lived page must not be ended
+    /// by a lifetime budget; the depth and string-length limits keep the engine's defaults. A host that runs script it does not trust sets its own.
+    /// </summary>
+    public RecursiveAI.OneEcma.EngineLimits? ScriptLimits { get; init; }
+
     /// <summary>The system clipboard behind <c>navigator.clipboard</c> and the clipboard events. Default none: the page's clipboard calls reject with <c>NotAllowedError</c>.</summary>
     public IClipboardHost? Clipboard { get; init; }
 

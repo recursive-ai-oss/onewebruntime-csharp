@@ -48,7 +48,10 @@ internal sealed class BindingModel
     public BindingModel()
     {
         var document = MutableDocument.Parse("<div id=a class='x y'><p id=b>text</p><input id=c></div>");
-        _context = new ScriptingContext(new WebHost { SynchronizationContext = _queue }, new Uri("https://example.test/"), document);
+        // Page realms are unbounded by default; this target keeps the engine's 2 GiB bound on purpose, so an input that allocates without
+        // limit ends in a limit report instead of exhausting the machine. Many small inputs also add up to it (it is a total over the realm's
+        // life), which the runner handles by starting a new realm and replaying the input there.
+        _context = new ScriptingContext(new WebHost { SynchronizationContext = _queue, ScriptLimits = new EngineLimits { MaxAllocatedBytes = 2L << 30 } }, new Uri("https://example.test/"), document);
         _context.Engine.Evaluate(Prelude);
         _queue.Drain();
     }
