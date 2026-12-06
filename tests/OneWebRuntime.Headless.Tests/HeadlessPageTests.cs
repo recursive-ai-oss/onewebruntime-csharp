@@ -154,6 +154,16 @@ public sealed class HeadlessPageTests
     }
 
     [Fact]
+    public void A_chain_of_tasks_that_starts_during_load_does_not_keep_the_page_from_loading()
+    {
+        // Each message queues the next, so the queue is never empty and the clock, which moves only when it is, never reaches the timer.
+        // Loading must still return, and the run that follows must end on the step budget.
+        using HeadlessPage page = Pages.Open("<script>const c = new MessageChannel(); c.port1.onmessage = () => c.port2.postMessage(0); c.port2.postMessage(0); setTimeout(() => console.log('timer'), 0);</script>", stepBudget: 500);
+        RunResult r = page.RunUntilIdle();
+        Assert.Equal(StopReason.StepBudget, r.Reason);
+    }
+
+    [Fact]
     public void An_endless_interval_ends_on_the_time_limit()
     {
         using HeadlessPage page = Pages.Open("<script>setInterval(() => {}, 100);</script>");
