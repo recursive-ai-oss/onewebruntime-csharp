@@ -8,6 +8,9 @@
     <EnableAotAnalyzer>true</EnableAotAnalyzer>
     <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
     <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <!-- On macOS, stripping runs dsymutil, which warns that the runtime's prebuilt static libraries name a clang module cache that only
+         existed on the machine that built them; with warnings as errors that fails the smoke publish. The smoke test needs no debug map. -->
+    <StripSymbols Condition="$(RuntimeIdentifier.StartsWith('osx'))">false</StripSymbols>
     <!-- SmokeMode: Baseline (touches nothing of the library), DomOnly (the Dom binding group) or Script (a whole script environment). -->
     <SmokeMode Condition="'$(SmokeMode)' == ''">Script</SmokeMode>
     <DefineConstants Condition="'$(SmokeMode)' == 'Script'">$(DefineConstants);SMOKE_SCRIPT</DefineConstants>
