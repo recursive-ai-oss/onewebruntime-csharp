@@ -23,7 +23,7 @@ fontconf=$("$repo/tools/Oracle/fetch/fontconfig.sh" "$home/fonts" "$work/fonts.c
 
 rm -rf -- "$work/fixture" "$work/chrome"
 mkdir -p "$work/fixture" "$work/chrome"
-sh "$here/make-fixture.sh" "$art/obj/EditorApp.Elements/$lower/owr-npm" "$work/fixture" timing.json
+sh "$here/make-fixture.sh" "$art/obj/EditorApp.Elements/${lower}_net10.0/owr-npm" "$work/fixture" timing.json
 "$art/bin/Oracle/debug/Oracle" trace run --trace "$work/fixture/trace.json" --out "$work/chrome" --fontconfig "$fontconf"
 "$art/bin/EditorApp/$lower/EditorApp" --headless --timing > "$work/ours.txt"
 

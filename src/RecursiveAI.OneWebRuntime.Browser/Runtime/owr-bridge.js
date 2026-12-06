@@ -11,6 +11,7 @@ export function setKnown(names) { for (const n of names) known.add(n); }
 
 // A stable number per page object, so one object has one C# instance even when the runtime hands out a new proxy for it.
 export function idOf(o) {
+  o = open(o);
   let id = ids.get(o);
   if (id === undefined) { id = nextId++; ids.set(o, id); }
   return id;
@@ -18,6 +19,7 @@ export function idOf(o) {
 
 // The nearest interface the C# side knows, found along the prototype chain (a custom element class from script reports HTMLElement).
 export function typeName(o) {
+  o = open(o);
   for (let p = Object.getPrototypeOf(o); p !== null; p = Object.getPrototypeOf(p)) {
     if (!Object.prototype.hasOwnProperty.call(p, 'constructor')) continue;
     const c = p.constructor;
@@ -28,6 +30,7 @@ export function typeName(o) {
 
 // The tag name of a custom element (a name with a dash), which is how a typed proxy class is chosen for it.
 export function tagName(o) {
+  o = open(o);
   const n = o.localName;
   return typeof n === 'string' && n.includes('-') ? n : null;
 }
@@ -36,7 +39,8 @@ export function tagName(o) {
 // Any other Error keeps its name, message and the page's stack text (owr-err:<name>:<message length>:<message><stack>), so C# can map TypeError and
 // RangeError to their .NET exceptions and a failure awaited from C# shows the page's frames beside the .NET ones.
 function convert(e) {
-  if (e instanceof Error && String(e.message).startsWith('owr-')) return e;
+  // An error already described (it crossed the bridge before, as a nested call) passes through as it is.
+  if (e instanceof Error && /^owr-(err|dom):/.test(String(e.message))) return e;
   if (e instanceof DOMException) return new Error('owr-dom:' + e.name + ':' + e.code + ':' + e.message);
   if (e instanceof Error) {
     const m = String(e.message);
@@ -55,19 +59,23 @@ function trim(a) {
 }
 
 export function global(name) { return globalThis[name]; }
-export function arrayOf(items) { return items.map((v) => (v instanceof FnBox ? v.f : v)); }
+export function arrayOf(items) { return items.map((v) => (v instanceof Box ? v.f : v)); }
 export function newObject() { return {}; }
-// The runtime cannot hand a script function to managed code as an untyped value (it refuses a JSObject proxy for a function), so a function that
-// crosses as a result travels in a box, one per function so its identity holds, and every call that takes a target or an argument opens the box.
-class FnBox { constructor(f) { this.f = f; } }
+// The runtime cannot hand a script function or Error to managed code as an untyped value (it refuses a function, and turns an Error into an exception
+// object), so such a value that crosses as a result travels in a box, one per value so its identity holds, and every call that takes a target or an
+// argument opens the box. An array result crosses as a managed array of its items, so a value inside it needs its box too (Solid's signal is a pair of
+// functions).
+class Box { constructor(f) { this.f = f; } }
 const boxes = new WeakMap();
+const needsBox = (v) => typeof v === 'function' || v instanceof Error;
 const box = (v) => {
-  if (typeof v !== 'function') return v;
+  if (Array.isArray(v)) return v.some(needsBox) ? v.map((x) => box(x)) : v;
+  if (!needsBox(v)) return v;
   let b = boxes.get(v);
-  if (!b) { b = new FnBox(v); boxes.set(v, b); }
+  if (!b) { b = new Box(v); boxes.set(v, b); }
   return b;
 };
-const open = (v) => (v instanceof FnBox ? v.f : v);
+const open = (v) => (v instanceof Box ? v.f : v);
 const openAll = (a) => a.map(open);
 
 function _construct(name, a) { return box(new globalThis[name](...trim(a))); }
@@ -92,7 +100,10 @@ export function call(f, a) { return box(open(f)(...openAll(a))); }
 // A page function that calls back into C# with the id the C# side gave it. All its arguments cross, as one array, and the C# result comes back
 // as the function's result (a promise when C# returned a task).
 export function makeFunction(id) {
-  return (...a) => dispatcher(id, a);
+  return (...a) => {
+    const r = dispatcher(id, a);
+    return r instanceof Promise ? r.then(open) : open(r);
+  };
 }
 
 // This module is loaded from a data: URL, so a path specifier would resolve against that; make it absolute against the page first.

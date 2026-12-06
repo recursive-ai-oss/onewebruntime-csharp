@@ -84,6 +84,7 @@ What differs from the native run, per entry:
 - **Chart:** the canvas capture test (`The_window_paints_the_charts_canvas_bitmaps_into_a_capture`) is native-only.
 - **Utilities:** the host-clock test is native-only; the schema test is given a dictionary where the native one also feeds a script-made object.
 - **Vue:** the development/production pair is native-only (two builds of one page).
+- **Pointer and keyboard emulation:** a click is a press, a task for the page's own work (a field losing focus can show an error and move what follows), then a release at the same point on whatever is there now, and the click goes to the nearest common ancestor of the two (UI Events), as in Chrome; a text control commits an edit with a `change` event when focus leaves it, on Tab, or on Enter before its form submits (a browser's own `change` for the same value is dropped); a wheel turn that no handler cancels scrolls the nearest scrollable ancestor.
 - **Editor, Material, Shoelace:** typing and keys go through the emulated defaults; a difference in an editor's reaction to a dispatched `beforeinput` shows as a failure of that step.
 
 ## Building and running the tests

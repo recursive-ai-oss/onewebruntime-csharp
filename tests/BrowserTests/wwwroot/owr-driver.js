@@ -65,17 +65,44 @@
     return el;
   }
 
+  // A text control commits an edit with a change event when focus leaves it or Enter submits its form (HTML, the change event of input elements). The edit
+  // was made with an editing command, so the page's change handlers are told here, before focus moves; a change the browser fires itself for the same
+  // value afterwards is dropped so a handler hears it once.
+  const isTextControl = (el) => el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && !['checkbox', 'radio', 'button', 'submit', 'reset', 'file', 'range', 'color', 'hidden', 'image'].includes(el.type));
+  document.addEventListener('focusin', (e) => { if (isTextControl(e.target)) e.target.__owrCommitted = e.target.value; }, true);
+  window.addEventListener('change', (e) => {
+    if (!isTextControl(e.target)) return;
+    if (e.isTrusted && e.target.__owrCommitted === e.target.value) e.stopImmediatePropagation();
+    else e.target.__owrCommitted = e.target.value;
+  }, true);
+  function commitEdit(el) {
+    if (isTextControl(el) && el.__owrCommitted !== undefined && el.__owrCommitted !== el.value) el.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
   function press(el, x, y) {
     pointer('pointerdown', el, x, y, 1); mouse('mousedown', el, x, y, 1);
     // The default action of a primary press (UI Events): the nearest focusable ancestor takes focus, or focus leaves the page's controls.
     const f = focusTarget(el);
+    if (f !== activeDeep()) commitEdit(activeDeep());
     if (f) f.focus(); else if (document.activeElement && document.activeElement !== document.body) activeDeep().blur();
   }
 
-  function release(el, x, y, click) {
+  // Releasing the primary button at (x, y). The pointer is where it was pressed, but the page may have changed under it since (a field that lost focus
+  // can show an error and move what follows), so the release lands on whatever is there now, and the click goes to the nearest inclusive ancestor
+  // the press and the release share (UI Events, click: the common ancestor), which is what a user's click does.
+  function release(pressed, x, y, click) {
+    const el = deepElementFromPoint(x, y) || pressed;
     pointer('pointerup', el, x, y, 0); mouse('mouseup', el, x, y, 0);
-    if (click) mouse('click', el, x, y, 0, { detail: 1 });
+    if (!click) return;
+    let common = el;
+    const path = new Set();
+    for (let n = pressed; n; n = n.parentNode || n.host) path.add(n);
+    while (common && !path.has(common)) common = common.parentNode || common.host;
+    if (common && common.nodeType === 1) mouse('click', common, x, y, 0, { detail: 1 });
   }
+
+  // The task a user's hold of the button takes: the page's own work after the press (focus changes, framework updates) happens before the release.
+  const hold = () => new Promise((resolve) => setTimeout(resolve, 0));
 
   window.__owrFrame = frame;
 
@@ -91,6 +118,7 @@
     const landed = deepElementFromPoint(c.x, c.y);
     const target = landed && (el.contains(landed) || (el.shadowRoot && el.shadowRoot.contains(landed)) || el === landed) ? landed : el;
     press(target, c.x, c.y);
+    await hold();
     release(target, c.x, c.y, true);
     await frame();
   };
@@ -98,13 +126,33 @@
   window.__owrClickAt = async (x, y) => {
     const el = moveTo(x, y, 0);
     press(el, x, y);
+    await hold();
     release(el, x, y, true);
     await frame();
   };
 
+  // The nearest ancestor that can scroll in the wheel's direction (CSSOM View: a scrolling box, overflow auto or scroll, whose content is larger than it).
+  function scrollableFor(el, dx, dy) {
+    for (let n = el; n; n = n.parentNode || n.host) {
+      if (n.nodeType !== 1) continue;
+      const style = getComputedStyle(n);
+      const canY = dy !== 0 && /auto|scroll/.test(style.overflowY) && n.scrollHeight > n.clientHeight && (dy < 0 ? n.scrollTop > 0 : n.scrollTop + n.clientHeight < n.scrollHeight);
+      const canX = dx !== 0 && /auto|scroll/.test(style.overflowX) && n.scrollWidth > n.clientWidth && (dx < 0 ? n.scrollLeft > 0 : n.scrollLeft + n.clientWidth < n.scrollWidth);
+      if (canY || canX) return n;
+    }
+    const root = document.scrollingElement;
+    return root && (dy !== 0 ? root.scrollHeight > root.clientHeight : root.scrollWidth > root.clientWidth) ? root : null;
+  }
+
+  // A wheel turn: the event, then its default action, which scrolls the nearest scrollable ancestor unless a handler cancelled it.
   window.__owrWheel = async (x, y, notches) => {
     const el = moveTo(x, y, 0);
-    el.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, composed: true, view: window, clientX: x, clientY: y, deltaY: notches * 48, deltaMode: 0 }));
+    const event = new WheelEvent('wheel', { bubbles: true, cancelable: true, composed: true, view: window, clientX: x, clientY: y, deltaY: notches * 48, deltaMode: 0 });
+    el.dispatchEvent(event);
+    if (!event.defaultPrevented) {
+      const box = scrollableFor(el, 0, event.deltaY);
+      if (box) box.scrollTop += event.deltaY;
+    }
     await frame();
   };
 
@@ -165,6 +213,7 @@
       case 'Enter':
         if (el instanceof HTMLTextAreaElement || (el.isContentEditable && !text)) document.execCommand('insertParagraph');
         else if (el instanceof HTMLInputElement && el.form && !['checkbox', 'radio', 'button', 'submit', 'reset'].includes(el.type)) {
+          commitEdit(el);
           const submit = el.form.querySelector('button[type=submit],button:not([type]),input[type=submit]');
           if (submit) submit.click(); else if (el.form.querySelectorAll('input:not([type=hidden])').length === 1) el.form.requestSubmit();
         } else if (el instanceof HTMLButtonElement || el instanceof HTMLAnchorElement || (el instanceof HTMLInputElement && ['button', 'submit', 'reset', 'checkbox', 'radio'].includes(el.type))) el.click();
@@ -186,7 +235,7 @@
         const list = focusables();
         const at = list.indexOf(el);
         const next = list[(at + (m.has('Shift') ? list.length - 1 : 1)) % list.length];
-        if (next) next.focus();
+        if (next) { commitEdit(el); next.focus(); }
         break;
       }
       default: break;
