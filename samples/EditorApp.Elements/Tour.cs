@@ -42,6 +42,11 @@ public static class Tour
 
         Note("mounted");
 
+        // The editor's "Mod" key is Command where the page reports an Apple platform and Control elsewhere, and redo is then
+        // Shift+Command+Z rather than Control+Y, so the keys a user presses depend on what navigator.platform says.
+        bool apple = app.Evaluate("navigator.platform").StartsWith("Mac", StringComparison.Ordinal);
+        string mod = apple ? "Meta" : "Control";
+
         // A click puts the caret in the text and focuses the editor.
         await app.ClickAtAsync(At.Line3X, At.Line3Y);
         await app.WaitIdleAsync();
@@ -59,10 +64,10 @@ public static class Tour
         await app.WaitIdleAsync();
         Note("selected");
 
-        await app.PressAsync("z", "Control");
+        await app.PressAsync("z", mod);
         await app.WaitIdleAsync();
         Note("undo");
-        await app.PressAsync("y", "Control");
+        if (apple) { await app.PressAsync("z", mod, "Shift"); } else { await app.PressAsync("y", mod); }
         await app.WaitIdleAsync();
         Note("redo");
 
@@ -77,7 +82,7 @@ public static class Tour
         Note("completion picked");
 
         // The search panel: open it, type what to find, and go to the match.
-        await app.PressAsync("f", "Control");
+        await app.PressAsync("f", mod);
         await app.WaitIdleAsync();
         Note("search open");
         await app.TypeAsync("item7");
