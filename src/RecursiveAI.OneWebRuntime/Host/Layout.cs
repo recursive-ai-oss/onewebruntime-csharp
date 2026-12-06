@@ -477,6 +477,17 @@ public interface IInputLayout
     /// <param name="element">The element.</param>
     bool HasPointerCapture(int pointerId, MutableNode element) => false;
 
+    /// <summary>
+    /// Runs an editing command the way <c>document.execCommand</c> does (HTML §6.8.? and the execCommand draft): <c>insertText</c> (with the value),
+    /// <c>delete</c>, <c>forwardDelete</c>, <c>insertParagraph</c>, <c>insertLineBreak</c>, <c>selectAll</c>, <c>undo</c> and <c>redo</c>, on the editing
+    /// host or text control that holds the selection, firing the same <c>beforeinput</c> and <c>input</c> events the keys do (<c>historyUndo</c> and
+    /// <c>historyRedo</c> for the last two). Default: no command is supported.
+    /// </summary>
+    /// <param name="commandId">The command name, in any case.</param>
+    /// <param name="value">The argument of <c>insertText</c>; ignored by the others.</param>
+    /// <returns>False when the command is unsupported, nothing is being edited, a listener canceled <c>beforeinput</c> or there was nothing to do.</returns>
+    bool ExecCommand(string commandId, string value) => false;
+
     /// <summary>The window's distance from the screen's origin in CSS pixels, which <c>screenX</c> and <c>screenY</c> add to the viewport position (CSSOM View §4). Default 0; a host sets it from its window's place.</summary>
     double ScreenOffsetX { get => 0; set { } }
 

@@ -842,13 +842,9 @@ public partial class Range
     protected virtual partial DocumentFragment CreateContextualFragmentCore(string @string)
     {
         ArgumentNullException.ThrowIfNull(@string);
-        var node = _startNode.MNode;
-        var element = node.Kind == NodeKind.Element ? node : node.Parent;
-        if (element.IsNull || element.Kind != NodeKind.Element)
-        {
-            element = Ctx.Document.CreateElement("body");
-        }
-        return Node.Run(() => (DocumentFragment)Wrap(MarkupFragments.Parse(Ctx.Document, @string, element)));
+        // HTML §13.4 createContextualFragment: the context is the start node's element (a new body when there is none or it is an HTML
+        // document's html element); an XML document parses with the XML fragment algorithm.
+        return Node.Run(() => (DocumentFragment)Wrap(Ctx.Document.CreateContextualFragment(_startNode.MNode, @string)));
     }
 }
 

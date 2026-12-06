@@ -55,59 +55,8 @@ internal static class SvgGeometry
             ? element.Ctx.Styles.ResolvedValue(element, null, property, style, computedOnly: true)
             : null;
 
-    // Workaround: OneHtml applies SVG presentation attributes in its cascade.
-    // SVG 2 §6.? presentation attributes: the properties below can be set by an attribute of the same name, which counts as an author rule of
-    // specificity zero. The style engine does not apply these attributes yet, so they are applied here. A value the style rules declared on the
-    // element wins (it differs from what the element would inherit, or from the initial value); otherwise the attribute does; otherwise the
-    // parent's value. The approximation is a rule that declares exactly the inherited value, where the attribute then wins.
-    private static readonly Dictionary<string, (bool Inherited, string Initial)> s_presentation = new(StringComparer.Ordinal)
-    {
-        ["font-size"] = (true, ""),
-        ["font-family"] = (true, ""),
-        ["font-weight"] = (true, ""),
-        ["font-style"] = (true, ""),
-        ["text-anchor"] = (true, "start"),
-        ["fill-rule"] = (true, "nonzero"),
-        ["stroke"] = (true, "none"),
-        ["stroke-width"] = (true, "1px"),
-        ["display"] = (false, "inline"),
-    };
-
-    /// <summary>The computed value of a property for an element, with presentation attributes applied for the properties in <c>s_presentation</c>; null when the element has no computed style.</summary>
-    internal static string? Computed(Element element, string property)
-    {
-        string? css = RawComputed(element, property);
-        if (css is null || !s_presentation.TryGetValue(property, out var info) || element is not SVGElement)
-        {
-            return css;
-        }
-
-        return Presented(element, property, css, info.Inherited, info.Initial);
-    }
-
-    private static string Presented(Element e, string property, string css, bool inherited, string initial)
-    {
-        string? attr = e.MNode.GetAttribute(property);
-        if (!inherited)
-        {
-            return css == initial && attr is { Length: > 0 } ? attr.Trim() : css;
-        }
-
-        Element? parent = e.ParentElement;
-        string? parentCss = parent is null ? null : RawComputed(parent, property);
-        bool declaredHere = parentCss is null ? css != initial : css != parentCss;
-        if (declaredHere)
-        {
-            return css;
-        }
-
-        if (attr is { Length: > 0 } && attr.Trim() is var value && (property != "font-size" || SVGLength.TryParse(value, out _, out ushort unit) && unit is SVGLength.SvgLengthtypeNumber or SVGLength.SvgLengthtypePx))
-        {
-            return property == "font-size" && !value.EndsWith("px", StringComparison.Ordinal) ? value + "px" : value;
-        }
-
-        return parent is SVGElement && parentCss is not null ? Presented(parent, property, parentCss, inherited, initial) : css;
-    }
+    /// <summary>The computed value of a property for an element (presentation attributes are part of the cascade, SVG 2 §6.6); null when the element has no computed style.</summary>
+    internal static string? Computed(Element element, string property) => RawComputed(element, property);
 
     /// <summary>The element's computed font size in CSS pixels; 16 when it has no computed style (not connected).</summary>
     internal static double FontSize(Element? element)

@@ -65,6 +65,23 @@ public sealed class MutableLayerAdoptionTests
     }
 
     [Fact]
+    public void Fragments_in_an_XML_document_use_the_XML_parser_with_the_namespaces_in_scope()
+    {
+        string log = Run("""
+            const d = new DOMParser().parseFromString('<a xmlns="urn:x" xmlns:p="urn:p"><b/></a>', 'application/xml');
+            const a = d.documentElement;
+            a.insertAdjacentHTML('beforeend', '<c><p:d/></c>');
+            console.log(a.lastChild.localName, a.lastChild.namespaceURI, a.lastChild.firstChild.namespaceURI);
+            const r = d.createRange();
+            r.selectNodeContents(a);
+            const f = r.createContextualFragment('<html xmlns="http://www.w3.org/1999/xhtml"><body><i/></body></html>');
+            console.log(f.firstChild.localName, f.firstChild.firstChild.localName);
+            try { a.insertAdjacentHTML('beforeend', '<c>'); } catch (e) { console.log(e.name); }
+            """);
+        Assert.Equal("c urn:x urn:p|html body|SyntaxError", log);
+    }
+
+    [Fact]
     public void XMLSerializer_writes_HTML_elements_with_their_namespace_and_self_closes_void_elements()
     {
         string log = Run("""

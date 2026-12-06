@@ -169,7 +169,12 @@ public sealed class ScriptElements : MutationHooks
     /// <inheritdoc />
     public override void InsertionSteps(MutableNode inserted)
     {
-        if (ParserDepth > 0 && IsScript(inserted))
+        if (IsScript(inserted) && Dom.MarkupFragments.InsertingParsedFragment)
+        {
+            // HTML §13.4: the fragment parser marks the script elements it makes as "already started", so they never run.
+            GetEntry(inserted).AlreadyStarted = true;
+        }
+        else if (ParserDepth > 0 && IsScript(inserted))
         {
             MarkParserInserted(inserted);
         }

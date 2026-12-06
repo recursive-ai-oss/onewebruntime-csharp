@@ -364,7 +364,7 @@ public partial class ShadowRoot
         set
         {
             ArgumentNullException.ThrowIfNull(value);
-            Run(() => MarkupFragments.SetInner(Doc, MNode, value));
+            RunInert(() => MarkupFragments.SetInner(Doc, MNode, value));
         }
     }
 }

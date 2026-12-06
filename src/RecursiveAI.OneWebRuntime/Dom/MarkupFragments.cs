@@ -10,6 +10,26 @@ namespace RecursiveAI.OneWebRuntime.Dom;
 /// </summary>
 internal static class MarkupFragments
 {
+    [System.ThreadStatic]
+    private static int s_inertDepth;
+
+    /// <summary>True while nodes made by the fragment parser are being inserted: script elements among them are "already started" (HTML §13.4).</summary>
+    internal static bool InsertingParsedFragment => s_inertDepth > 0;
+
+    /// <summary>Runs <paramref name="insert"/>, which inserts nodes the fragment parser made.</summary>
+    internal static void Inert(System.Action insert)
+    {
+        s_inertDepth++;
+        try
+        {
+            insert();
+        }
+        finally
+        {
+            s_inertDepth--;
+        }
+    }
+
     /// <summary>Parses <paramref name="markup"/> as the content of <paramref name="context"/>; XML syntax in an XML document.</summary>
     public static MutableNode Parse(MutableDocument doc, string markup, MutableNode context, bool allowDeclarativeShadowRoots = false) =>
         doc.IsXmlDocument ? doc.ParseXmlFragment(markup, context) : doc.ParseFragment(markup, context, allowDeclarativeShadowRoots);
@@ -57,24 +77,7 @@ internal static class MarkupFragments
             return;
         }
 
-        bool beside = position is InsertPosition.BeforeBegin or InsertPosition.AfterEnd;
-        MutableNode parent = element.Parent;
-        MutableNode context = beside ? (parent.Kind == NodeKind.Element ? parent : doc.CreateElement("body")) : element;
-        MutableNode fragment = doc.ParseXmlFragment(markup, context);
-        switch (position)
-        {
-            case InsertPosition.BeforeBegin:
-                parent.InsertBefore(fragment, element);
-                break;
-            case InsertPosition.AfterBegin:
-                element.PrependChild(fragment);
-                break;
-            case InsertPosition.BeforeEnd:
-                element.AppendChild(fragment);
-                break;
-            default:
-                parent.InsertBefore(fragment, element.NextSibling);
-                break;
-        }
+        // HTML §13.4: the XML fragment parsing algorithm, in the context the nodes go into.
+        element.InsertAdjacentXml(position, markup);
     }
 }
