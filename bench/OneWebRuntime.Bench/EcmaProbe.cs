@@ -85,6 +85,7 @@ internal static class EcmaProbe
             Measure("OneHtml CreateElement(span)", 10_000, i => nodes[i] = md.CreateElement("span"));
             Measure("OneHtml SetTextContent", 10_000, i => nodes[i].SetTextContent("x" + i));
             Measure("OneHtml AppendChild", 10_000, i => root.AppendChild(nodes[i]));
+            Measure("OneHtml SetTextContent again (text node replaced)", 10_000, i => nodes[i].SetTextContent("y" + i));
             long b0 = GC.GetAllocatedBytesForCurrentThread();
             var w = Stopwatch.StartNew();
             md.Commit();
