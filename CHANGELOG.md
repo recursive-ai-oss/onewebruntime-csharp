@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- A worker thread now counts as live until the runtime reports it dead, not until its last task ends. While a finished worker's thread is still winding down it keeps its realm reachable, so a leak check that saw zero workers and collected could still find every realm; the fifty-workers test failed that way on a slow-to-exit platform.
+
 ### Changed
 
 - Moves to OneHtml 1.9.1 (the document has no focused area while blur and focusout run, as observed in Chrome; cheaper event dispatch and commits), OneEcma 1.3.0 and OneRender 1.7.0 (with OneImage 1.11.6: strokes wider than the radius of their curve cover what the pen sweeps; the inline formatting commands such as `bold` now run through `execCommand`). OneRender no longer adjusts focus during blur, so focus and focusin fire again after a control loses focus to another. Adopted style sheets are applied lazily, which makes a NativeAOT app smaller, and `StaticRange` comes from the DOM layer.

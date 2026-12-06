@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using RecursiveAI.OneEcma;
 
 namespace RecursiveAI.OneWebRuntime.Fuzz;
 
@@ -15,7 +16,7 @@ internal static class Program
     {
         if (args.Length == 0)
         {
-            Console.Error.WriteLine("usage: libfuzzer | smoke SECONDS SEED | run FILE | bindings SECONDS SEED | url-libfuzzer | url-mutate SECONDS SEED [SEEDDIR] | url-run FILE | events-libfuzzer | events-mutate SECONDS SEED | header-libfuzzer | header-mutate SECONDS SEED | modules-libfuzzer | modules-mutate SECONDS SEED [SEEDDIR] | modules-run FILE");
+            Console.Error.WriteLine("usage: libfuzzer | smoke SECONDS SEED | run FILE | bindings SECONDS SEED | bindings-run FILE | url-libfuzzer | url-mutate SECONDS SEED [SEEDDIR] | url-run FILE | events-libfuzzer | events-mutate SECONDS SEED | header-libfuzzer | header-mutate SECONDS SEED | modules-libfuzzer | modules-mutate SECONDS SEED [SEEDDIR] | modules-run FILE");
             return 2;
         }
         switch (args[0])
@@ -52,6 +53,10 @@ internal static class Program
             case "bindings":
                 // Arbitrary values through the generated bindings over a real document: bindings SECONDS SEED.
                 return Bindings(double.Parse(args[1], System.Globalization.CultureInfo.InvariantCulture), int.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture));
+            case "bindings-run":
+                // One input on a fresh model: bindings-run FILE.
+                new BindingModel().Execute(File.ReadAllBytes(args[1]));
+                return 0;
             case "run":
                 Target(File.ReadAllBytes(args[1]));
                 return 0;
@@ -75,6 +80,7 @@ internal static class Program
         var model = new BindingModel();
         var watch = Stopwatch.StartNew();
         long runs = 0;
+        int recycled = 0;
         string crashDirectory = Path.Combine(AppContext.BaseDirectory, "crashes");
         while (watch.Elapsed.TotalSeconds < seconds)
         {
@@ -82,7 +88,20 @@ internal static class Program
             random.NextBytes(input);
             try
             {
-                model.Execute(input);
+                try
+                {
+                    model.Execute(input);
+                }
+                catch (JsLimitException e) when (e.Kind == LimitKind.Memory)
+                {
+                    // The engine's allocation limit is a running total of bytes requested over the life of a realm (nothing is given
+                    // back when objects die), so one realm that serves millions of inputs reaches it however small each input is. That
+                    // is the budget doing its job, not an input that allocates without bound. Start a new realm and run the same input
+                    // there: only an input that exceeds the limit on its own is a finding.
+                    recycled++;
+                    model = new BindingModel();
+                    model.Execute(input);
+                }
             }
             catch (Exception e)
             {
@@ -93,8 +112,12 @@ internal static class Program
                 return 1;
             }
             runs++;
+            if (runs % 250_000 == 0)
+            {
+                Console.WriteLine("inputs: " + runs + ", realms started over the allocation limit: " + recycled + ", live managed MB: " + (GC.GetTotalMemory(true) >> 20));
+            }
         }
-        Console.WriteLine("inputs: " + runs + " in " + watch.Elapsed.TotalSeconds.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " s, no crash");
+        Console.WriteLine("inputs: " + runs + " in " + watch.Elapsed.TotalSeconds.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " s, no crash; realms started over the allocation limit: " + recycled);
         return 0;
     }
 
