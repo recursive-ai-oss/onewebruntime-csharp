@@ -38,7 +38,7 @@ A few type names (`Range`, `File`, `Text`, `Attr`, `Comment`) are also names of 
 | `T?` | `T?` |
 | `Promise<T>` | `Task<T>`; `Promise<undefined>` → `Task` |
 | `sequence<T>`, `FrozenArray<T>` | `IReadOnlyList<T>` |
-| `ObservableArray<T>` | `IList<T>` |
+| `ObservableArray<T>` | `IList<T>` (the live list; script gets one observable array exotic object over it, Web IDL §3.10, whose element writes and removals call the list's own members) |
 | `record<K, V>` | `IReadOnlyDictionary<K, V>` |
 | `async_sequence<T>` | `IAsyncEnumerable<T>` |
 | union `(A or B)` | `RecursiveAI.OneWebRuntime.Union<A, B>`. Typedefs resolve, nested unions flatten, a nullable member makes the union nullable, members that map to the same C# type collapse (`DOMString or USVString` is `string`), and one member left is that type. |

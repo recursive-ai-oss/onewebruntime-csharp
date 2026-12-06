@@ -33,6 +33,11 @@ internal static class Program
             return EcmaProbe.Run();
         }
 
+        if (args.Length >= 1 && args[0] == "--rows")
+        {
+            return RowsRunner.Run(args);
+        }
+
         if (args.Length >= 2 && args[0] == "--self")
         {
             return SelfProbe.Run(args);
@@ -57,12 +62,13 @@ internal static class Program
             return 0;
         }
 
-        // Every iteration builds a fresh document, so each invocation is one run of a row (Monitoring), after three warm-up iterations.
+        // Every iteration builds a fresh document, so each invocation is one run of a row (Monitoring), after ten warm-up iterations (enough for
+        // the hot paths to reach their final JIT tier at these run lengths) and a full collection outside the timing.
         // The benchmarks run in this process: the rows are not worth a generated project per row, and the comparator packages restore here.
         Job job = Job.Default
             .WithStrategy(RunStrategy.Monitoring)
             .WithLaunchCount(1)
-            .WithWarmupCount(3)
+            .WithWarmupCount(10)
             .WithIterationCount(15)
             .WithToolchain(InProcessNoEmitToolchain.Instance);
         IConfig config = DefaultConfig.Instance.AddJob(job);

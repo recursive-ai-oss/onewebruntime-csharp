@@ -115,6 +115,20 @@ internal static class Binder
         return e;
     }
 
+    /// <summary>Runs host code called from a script trap (an observable array's) inside the member-call seams, with the usual exception mapping.</summary>
+    public static T Guard<T>(WebRealm realm, Func<T> body)
+    {
+        using var scope = new CallScope(realm, false);
+        try
+        {
+            return body();
+        }
+        catch (Exception e) when (e is not (JsException or JsLimitException))
+        {
+            throw ErrorMap.Map(realm, e) ?? Rethrow(e);
+        }
+    }
+
     /// <summary>The seams around one member call: the custom element reactions scope and the host's ambient scope.</summary>
     private readonly struct CallScope : IDisposable
     {

@@ -62,6 +62,7 @@ public class Rows
         _theirs?.Dispose();
         _theirs = Engines.Create("AngleSharp");
         _theirs.Load(_html, ScriptOfRow);
+        Quiesce();
     }
 
     [IterationSetup(Target = nameof(OneWebRuntime))]
@@ -70,6 +71,14 @@ public class Rows
         _ours?.Dispose();
         _ours = Engines.Create("OneWebRuntime");
         _ours.Load(_html, ScriptOfRow);
+        Quiesce();
+    }
+
+    // A full blocking collection outside the timing, so the garbage of the previous iteration's document is not collected inside this one.
+    private static void Quiesce()
+    {
+        GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
+        GC.WaitForPendingFinalizers();
     }
 
     [Benchmark(Baseline = true)]

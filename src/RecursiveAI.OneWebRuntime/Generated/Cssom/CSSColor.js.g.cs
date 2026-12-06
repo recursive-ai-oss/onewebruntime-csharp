@@ -26,7 +26,7 @@ internal static class CSSColorJs
         });
         created = iface;
         Binder.Attribute(realm, iface, "colorSpace", self => JsUnions.O2(realm, ((CSSColor)self.Target).ColorSpace), (self, value) => ((CSSColor)self.Target).ColorSpace = JsUnions.U2(new Arg(realm, "CSSColor.ColorSpace", "ColorSpace { set; }", "colorSpace"), value), JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "channels", self => Out.Array(realm, ((CSSColor)self.Target).Channels, static (WebRealm r, RecursiveAI.OneWebRuntime.Union<double, CSSNumericValue, string, CSSKeywordValue> x) => JsUnions.O3(r, x)), (self, value) => ((CSSColor)self.Target).Channels = Conv.Sequence(new Arg(realm, "CSSColor.Channels", "Channels { set; }", "channels"), value, static (Arg ea, JsValue ev) => JsUnions.U3(ea, ev)), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "channels", self => ObservableArrays.Get(realm, self.Target, "channels", "CSSColor.Channels", "Channels[]", () => ((CSSColor)self.Target).Channels, static (WebRealm r, RecursiveAI.OneWebRuntime.Union<double, CSSNumericValue, string, CSSKeywordValue> x) => JsUnions.O3(r, x), static (Arg ea, JsValue ev) => JsUnions.U3(ea, ev)), (self, value) => ((CSSColor)self.Target).Channels = Conv.Sequence(new Arg(realm, "CSSColor.Channels", "Channels { set; }", "channels"), value, static (Arg ea, JsValue ev) => JsUnions.U3(ea, ev)), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "alpha", self => JsUnions.O4(realm, ((CSSColor)self.Target).Alpha), (self, value) => ((CSSColor)self.Target).Alpha = JsUnions.U4(new Arg(realm, "CSSColor.Alpha", "Alpha { set; }", "alpha"), value), JsExtendedAttributes.None);
         return iface;
     }
