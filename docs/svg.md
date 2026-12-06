@@ -11,7 +11,7 @@
 
 ## Deviations and limits
 
-- **Presentation attributes.** The style engine does not yet apply SVG presentation attributes, so the geometry reads `font-size`, `font-family`, `font-weight`, `font-style`, `text-anchor`, `fill-rule`, `stroke`, `stroke-width` and `display` through `SvgGeometry.Computed`, which lets the attribute count as an author rule of specificity zero (a style rule that declares a different value wins). `getComputedStyle` itself does not see them.
+- **Presentation attributes** are part of the style engine's cascade (SVG 2 §6.6): `fill`, `font-size`, `text-anchor`, `stroke-width`, `transform` and the rest are hints of zero specificity, so `getComputedStyle` and the geometry read one answer and the geometry reads nothing from attributes itself.
 - **Not live.** Items of an `SVGPointList` are `DOMPoint`s and the base value of an `SVGAnimatedRect` is a `DOMRect`: changing one does not write the attribute; the list's own methods do.
 - **Not modelled.** CSS `transform` on SVG elements in the CTM, `use` shadow trees, markers and clipping in `getBBox`, line caps and joins in `isPointInStroke`, per-character `x`/`y`/`rotate` lists and `tspan` positions in text metrics, `SVGMarkerElement.orientType` and the SVG elements of the filter IDL file (not in the generated tier), `SVGPathSegment` objects as plain dictionaries in `setPathData`, SMIL.
 - **Inline SVG hit testing.** `elementFromPoint` and the pointer events of a window reach the shape under the point (`pointer-events` honoured), the outermost `svg` where no shape is hit (`SvgHitTests`).
@@ -28,7 +28,7 @@ Revision `ffc4686d`, files fully passing / subtests passed, our engine in the he
 | svg/geometry | 0 / 27 | 2 / 24 | animations of `cx`, `cy`, `r` (SMIL and Web Animations composition) |
 | svg/path | 0 / 8 | 10 / 116 | `getPathData`/`setPathData` (a proposal), path animation |
 | svg/text | 1 / 3 | 6 / 33 | per-character rotation and positions of `tspan` and `textPath`, `getCurrentTime` (SMIL) |
-| svg/styling | 2 / 35 | 7 / 106 | presentation attributes in the style engine (`getComputedStyle`) |
+| svg/styling | 2 / 35 | 7 / 106 | measured before presentation attributes joined the cascade; rerun for the new floor |
 | svg/interact | 6 / 3627 | 8 / 3707 | hit testing inside inline SVG (`pointer-events` on fill and stroke), the layout engine's |
 
 svg/geometry passes three fewer subtests than before: some passed only because the elements were plain `Element`s. Reftests are not run by our runner.

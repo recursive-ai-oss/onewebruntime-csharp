@@ -118,6 +118,17 @@ public sealed class LayoutQueryTests
     }
 
     [Fact]
+    public void Current_css_zoom_is_the_product_of_the_zoom_of_the_element_and_its_ancestors()
+    {
+        var env = new LayoutEnv("<!doctype html><body style='margin:0'><div id=a style='zoom:2;width:50px;height:10px'><div id=b style='zoom:1.5;width:10px;height:10px'></div></div><div id=n style='display:none'></div></body>");
+        Assert.Equal("2", env.Window.GetComputedStyle(env.Id("a")).GetPropertyValue("zoom"));
+        Assert.Equal(2.0, env.Id("a").CurrentCSSZoom);
+        Assert.Equal(3.0, env.Id("b").CurrentCSSZoom);
+        // CSSOM View: an element without a box reports 1.
+        Assert.Equal(1.0, env.Id("n").CurrentCSSZoom);
+    }
+
+    [Fact]
     public void A_positioned_ancestor_is_the_offset_parent_and_offsets_are_relative_to_its_padding_edge()
     {
         var env = new LayoutEnv(Boxes);

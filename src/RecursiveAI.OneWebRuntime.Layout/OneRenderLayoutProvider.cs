@@ -794,6 +794,15 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     }
 
     /// <inheritdoc/>
+    public bool ExecCommand(string commandId, string value)
+    {
+        Sync();
+        bool ran = _page.ExecCommand(commandId, value, out _);
+        Touched();
+        return ran;
+    }
+
+    /// <inheritdoc/>
     public bool TryGetDocumentSelection(out MutableNode anchorNode, out int anchorOffset, out MutableNode focusNode, out int focusOffset)
     {
         // No Sync: this is read while the renderer is dispatching the input that moved the selection, and it holds the selection already.

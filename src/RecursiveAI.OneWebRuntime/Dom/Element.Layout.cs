@@ -43,10 +43,44 @@ public partial class Element
     public virtual partial int ScrollHeight => Layout?.ScrollHeight(MNode) ?? 0;
 
     /// <summary>
-    /// Implements <c>currentCSSZoom</c> (CSSOM View): the effective zoom of the element, the product of the <c>zoom</c> values of it and its ancestors. The
-    /// renderer does not lay out with the <c>zoom</c> property, so every element is at 1, which is also the answer for an element without a box.
+    /// Implements <c>currentCSSZoom</c> (CSSOM View §7.1): the effective zoom of the element, the product of the computed <c>zoom</c> of it and of its
+    /// ancestors (CSS Viewport §5, a percentage is its number); 1 for an element without a box.
     /// </summary>
-    public virtual partial double CurrentCSSZoom => 1;
+    public virtual partial double CurrentCSSZoom
+    {
+        get
+        {
+            if (Layout is not { } layout || !layout.HasBox(MNode))
+            {
+                return 1;
+            }
+
+            double zoom = 1;
+            for (Element? e = this; e is not null; e = e.ParentElement ?? (e.ParentNode as ShadowRoot)?.Host)
+            {
+                zoom *= ZoomOf(layout, e);
+            }
+
+            return zoom;
+        }
+    }
+
+    private static double ZoomOf(ILayoutProvider layout, Element e)
+    {
+        string? text = layout.GetResolvedValue(e.MNode, null, "zoom")?.Trim();
+        if (string.IsNullOrEmpty(text))
+        {
+            return 1;
+        }
+
+        bool percent = text.EndsWith('%');
+        if (!double.TryParse(percent ? text.AsSpan(0, text.Length - 1) : text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double v) || !double.IsFinite(v) || v <= 0)
+        {
+            return 1;
+        }
+
+        return percent ? v / 100 : v;
+    }
 
     /// <summary>Implements <c>clientTop</c>: the top border width, rounded.</summary>
     public virtual partial int ClientTop => Layout?.ClientTop(MNode) ?? 0;

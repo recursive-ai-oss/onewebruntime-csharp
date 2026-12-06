@@ -459,7 +459,7 @@ public partial class Selection
     /// </summary>
     internal void PushToRenderer()
     {
-        if (!_toRenderer || _document.Ctx.CreatedInputLayout is not { } layout)
+        if (_document.Ctx.CreatedInputLayout is not { } layout || !(_toRenderer || RendererSelectionIsStale(layout)))
         {
             return;
         }
@@ -480,6 +480,29 @@ public partial class Selection
         finally
         {
             IsPushing = false;
+        }
+    }
+
+    // A script can replace the nodes the caret is in (an editor re-rendering its line after an edit) and leave the platform's selection where the
+    // removal moved it (DOM §5.5 live range removal steps), which is no change the platform notices. The renderer's selection then names nodes that
+    // are gone and typing would find no place, so a selection that is missing or not in the tree counts as out of date.
+    private bool RendererSelectionIsStale(Host.IInputLayout layout)
+    {
+        if (IsEmptyOrDetached)
+        {
+            return false;
+        }
+        if (!layout.TryGetDocumentSelection(out var an, out _, out var fn, out _))
+        {
+            return true;
+        }
+        try
+        {
+            return an.IsNull || fn.IsNull || !an.IsConnected || !fn.IsConnected;
+        }
+        catch (RecursiveAI.OneHtml.Mutation.DomException)
+        {
+            return true;
         }
     }
 

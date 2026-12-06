@@ -476,6 +476,12 @@ public partial class Node
 
     // ---- shared plumbing ----
 
+    /// <summary>
+    /// As <see cref="Run(Action)"/>, for the algorithms that insert nodes made by the HTML or XML fragment parser: a script element they put in a document
+    /// is "already started" and does not run (HTML §13.4, parsing HTML fragments).
+    /// </summary>
+    internal static void RunInert(Action action) => Run(() => MarkupFragments.Inert(action));
+
     internal static void Run(Action action)
     {
         HtmlHooks.ScriptWriteDepth++;

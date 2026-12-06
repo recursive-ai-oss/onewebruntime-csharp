@@ -17,28 +17,28 @@ public partial class Element
     protected virtual partial void SetHTMLUnsafeCore(string html, SetHTMLUnsafeOptions? options)
     {
         ArgumentNullException.ThrowIfNull(html);
-        Run(() => MarkupFragments.SetInnerUnsafe(Doc, MNode, html));
+        RunInert(() => MarkupFragments.SetInnerUnsafe(Doc, MNode, html));
     }
 
     /// <summary>Implements <c>appendHTMLUnsafe</c>: parses <paramref name="html"/> in this element's context and appends the nodes.</summary>
     protected virtual partial void AppendHTMLUnsafeCore(string html, SetHTMLUnsafeOptions? options)
     {
         ArgumentNullException.ThrowIfNull(html);
-        Run(() => FragmentTarget.AppendChild(MarkupFragments.Parse(Doc, html, MNode, true)));
+        RunInert(() => FragmentTarget.AppendChild(MarkupFragments.Parse(Doc, html, MNode, true)));
     }
 
     /// <summary>Implements <c>prependHTMLUnsafe</c>: parses <paramref name="html"/> in this element's context and inserts the nodes first.</summary>
     protected virtual partial void PrependHTMLUnsafeCore(string html, SetHTMLUnsafeOptions? options)
     {
         ArgumentNullException.ThrowIfNull(html);
-        Run(() => FragmentTarget.PrependChild(MarkupFragments.Parse(Doc, html, MNode, true)));
+        RunInert(() => FragmentTarget.PrependChild(MarkupFragments.Parse(Doc, html, MNode, true)));
     }
 
     /// <summary>Implements <c>beforeHTMLUnsafe</c>: parses in the parent's context and inserts the nodes before this element.</summary>
     protected virtual partial void BeforeHTMLUnsafeCore(string html, SetHTMLUnsafeOptions? options)
     {
         ArgumentNullException.ThrowIfNull(html);
-        Run(() =>
+        RunInert(() =>
         {
             var parent = MNode.Parent;
             if (parent.IsNull)
@@ -53,7 +53,7 @@ public partial class Element
     protected virtual partial void AfterHTMLUnsafeCore(string html, SetHTMLUnsafeOptions? options)
     {
         ArgumentNullException.ThrowIfNull(html);
-        Run(() =>
+        RunInert(() =>
         {
             var parent = MNode.Parent;
             if (parent.IsNull)
@@ -68,7 +68,7 @@ public partial class Element
     protected virtual partial void ReplaceWithHTMLUnsafeCore(string html, SetHTMLUnsafeOptions? options)
     {
         ArgumentNullException.ThrowIfNull(html);
-        Run(() =>
+        RunInert(() =>
         {
             var parent = MNode.Parent;
             if (parent.IsNull)
@@ -89,21 +89,21 @@ public partial class ShadowRoot
     protected virtual partial void SetHTMLUnsafeCore(string html, SetHTMLUnsafeOptions? options)
     {
         ArgumentNullException.ThrowIfNull(html);
-        Run(() => MarkupFragments.SetInnerUnsafe(Doc, MNode, html));
+        RunInert(() => MarkupFragments.SetInnerUnsafe(Doc, MNode, html));
     }
 
     /// <summary>Implements <c>appendHTMLUnsafe</c>.</summary>
     protected virtual partial void AppendHTMLUnsafeCore(string html, SetHTMLUnsafeOptions? options)
     {
         ArgumentNullException.ThrowIfNull(html);
-        Run(() => MNode.AppendChild(MarkupFragments.Parse(Doc, html, MNode.Host, true)));
+        RunInert(() => MNode.AppendChild(MarkupFragments.Parse(Doc, html, MNode.Host, true)));
     }
 
     /// <summary>Implements <c>prependHTMLUnsafe</c>.</summary>
     protected virtual partial void PrependHTMLUnsafeCore(string html, SetHTMLUnsafeOptions? options)
     {
         ArgumentNullException.ThrowIfNull(html);
-        Run(() => MNode.PrependChild(MarkupFragments.Parse(Doc, html, MNode.Host, true)));
+        RunInert(() => MNode.PrependChild(MarkupFragments.Parse(Doc, html, MNode.Host, true)));
     }
 
     /// <summary>Implements <c>getHTML(options)</c>: the serialization of the root's children, with shadow roots written as the options say.</summary>
