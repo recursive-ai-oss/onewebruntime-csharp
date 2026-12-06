@@ -27,6 +27,20 @@ public sealed class DictionaryMemberReadTests
     }
 
     [Fact]
+    public void Plain_data_members_and_getters_mixed_in_one_dictionary_keep_the_read_order()
+    {
+        var env = new Env(MutableDocument.Parse("<div id=d></div>"));
+        env.Script("""
+            const order = [];
+            const init = { bubbles: true, get cancelable() { order.push('cancelable'); return true; }, composed: true };
+            const e = new Event('x', init);
+            log(order.join(',') + ' ' + e.bubbles + ' ' + e.cancelable + ' ' + e.composed);
+            """);
+        env.Run();
+        Assert.Equal(["cancelable true true true"], env.Log);
+    }
+
+    [Fact]
     public void A_getter_that_throws_reaches_the_script_that_made_the_call_and_nothing_is_made()
     {
         var env = new Env(MutableDocument.Parse("<div id=d></div>"));
