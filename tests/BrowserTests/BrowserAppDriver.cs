@@ -66,7 +66,8 @@ internal sealed class BrowserAppDriver : IAppDriver
         // The page's own #root belongs to the platform tests; the sample's markup brings its own.
         BrowserWeb.Document.GetElementById("root")?.Remove();
         // The window's page has no default body margin, and a test that clicks at window coordinates (a chart legend, a text line) relies on it.
-        BrowserWeb.Evaluate("document.head.appendChild(Object.assign(document.createElement('style'), { textContent: 'html, body { margin: 0; }' }))");
+        // The component's host is the page's root box, as the window's page root is: a block, not the inline box a custom element is by default.
+        BrowserWeb.Evaluate("document.head.appendChild(Object.assign(document.createElement('style'), { textContent: 'html, body { margin: 0; } " + tag + " { display: block; }' }))");
         BrowserWeb.Evaluate(
             "window.__owrConsole = []; for (const level of ['log', 'info', 'warn', 'error', 'debug']) { const original = console[level].bind(console); " +
             "console[level] = (...args) => { window.__owrConsole.push('console.' + level + ': ' + args.map(String).join(' ')); original(...args); }; }");

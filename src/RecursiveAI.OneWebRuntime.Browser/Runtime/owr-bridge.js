@@ -61,6 +61,8 @@ function trim(a) {
 export function global(name) { return globalThis[name]; }
 // The objects and arrays C# builds for a call travel in a box: the runtime marks an object it hands to managed code with a symbol-keyed property of its own,
 // which a library that lists an object's own keys (a schema's shape, say) would read as an entry.
+// The page object inside a box (or the object itself), for managed code that talks to the page directly.
+export function unbox(o) { return open(o); }
 export function arrayOf(items) { return new Box(items.map((v) => (v instanceof Box ? v.f : v))); }
 export function newObject() { return new Box({}); }
 // The runtime cannot hand a script function or Error to managed code as an untyped value (it refuses a function, and turns an Error into an exception
@@ -70,9 +72,9 @@ export function newObject() { return new Box({}); }
 class Box { constructor(f) { this.f = f; } }
 const boxes = new WeakMap();
 // A typed array or buffer is boxed too: the runtime has no untyped marshalling for one.
-const needsBox = (v) => typeof v === 'function' || v instanceof Error || ArrayBuffer.isView(v) || v instanceof ArrayBuffer;
+const needsBox = (v) => typeof v === 'function' || (typeof v === 'object' && v !== null && !(v instanceof Box) && !(v instanceof Date) && !(v instanceof Promise) && !Array.isArray(v));
 const box = (v) => {
-  if (Array.isArray(v)) return v.some(needsBox) ? v.map((x) => box(x)) : v;
+  if (Array.isArray(v)) return v.map((x) => box(x));
   if (!needsBox(v)) return v;
   let b = boxes.get(v);
   if (!b) { b = new Box(v); boxes.set(v, b); }
@@ -143,11 +145,11 @@ export function addScript(source, isModule, isUrl) {
 }
 
 // The values of an object's iterator, and the flattened key and value pairs of a pair iterator (a copy, read once).
-export function iterateStrings(o) { return Array.from(o, String); }
-export function iterateObjects(o) { return Array.from(o); }
+export function iterateStrings(o) { return Array.from(open(o), String); }
+export function iterateObjects(o) { return Array.from(open(o)); }
 // The flattened key and value pairs of a pair iterator whose values are not strings (a File or a string): keys as text, values as they are.
-export function iterateEntries(o) { const out = []; for (const [k, v] of o) { out.push(String(k), v); } return out; }
-export function iteratePairs(o) { const out = []; for (const [k, v] of o) { out.push(String(k), String(v)); } return out; }
+export function iterateEntries(o) { const out = []; for (const [k, v] of open(o)) { out.push(String(k), v); } return out; }
+export function iteratePairs(o) { const out = []; for (const [k, v] of open(o)) { out.push(String(k), String(v)); } return out; }
 
 // The bytes a typed array, DataView or ArrayBuffer covers, as a plain array of numbers (a copy).
 export function bytesOf(v) {

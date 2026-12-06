@@ -112,16 +112,38 @@
   // The task a user's hold of the button takes: the page's own work after the press (focus changes, framework updates) happens before the release.
   const hold = () => new Promise((resolve) => setTimeout(resolve, 0));
 
+  // With the runner's input pipeline the pointer is the browser's own too (Input.dispatchMouseEvent at page coordinates): trusted pointer and mouse events, hover
+  // state, focus on press, label and checkbox activation, caret placement, drag selection and scrolling by the wheel are the browser's, not emulated.
+  const mouseStep = (type, x, y, extra) => ({ cmd: 'Input.dispatchMouseEvent', params: Object.assign({ type, x, y, button: 'none', buttons: 0, modifiers: 0, pointerType: 'mouse' }, extra) });
+  const pressStep = (x, y) => mouseStep('mousePressed', x, y, { button: 'left', buttons: 1, clickCount: 1 });
+  const releaseStep = (x, y) => mouseStep('mouseReleased', x, y, { button: 'left', buttons: 0, clickCount: 1 });
+  const nativeClickSteps = (x, y) => [mouseStep('mouseMoved', x, y, {}), pressStep(x, y), releaseStep(x, y)];
+
   window.__owrFrame = frame;
 
-  window.__owrMoveTo = async (x, y) => { moveTo(x, y, 0); await frame(); };
+  window.__owrMoveTo = async (x, y) => {
+    if (window.__owrInputChannel) { await nativeInput([mouseStep('mouseMoved', x, y, {})]); await frame(); return; }
+    moveTo(x, y, 0);
+    await frame();
+  };
 
-  window.__owrHover = async (el) => { const c = centre(el); moveTo(c.x, c.y, 0); await frame(); };
+  window.__owrHover = async (el) => {
+    const c = centre(el);
+    if (window.__owrInputChannel) { await nativeInput([mouseStep('mouseMoved', c.x, c.y, {})]); await frame(); return; }
+    moveTo(c.x, c.y, 0);
+    await frame();
+  };
 
   // A click on an element: the element itself is the target when it is where the pointer lands, so a click on a host with a shadow tree gets the host.
   window.__owrClick = async (el) => {
     el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     const c = centre(el);
+    if (window.__owrInputChannel) {
+      await nativeInput(nativeClickSteps(c.x, c.y));
+      await frame();
+      trace('click', deepElementFromPoint(c.x, c.y));
+      return;
+    }
     moveTo(c.x, c.y, 0);
     const landed = deepElementFromPoint(c.x, c.y);
     const target = landed && (el.contains(landed) || (el.shadowRoot && el.shadowRoot.contains(landed)) || el === landed) ? landed : el;
@@ -133,6 +155,13 @@
   };
 
   window.__owrClickAt = async (x, y) => {
+    if (window.__owrInputChannel) {
+      await nativeInput(nativeClickSteps(x, y));
+      await frame();
+      const hit = deepElementFromPoint(x, y);
+      trace('click at ' + Math.round(x) + ',' + Math.round(y) + ' (scrollY ' + Math.round(window.scrollY) + ', box top ' + Math.round(hit ? hit.getBoundingClientRect().top : -1) + ', text "' + (hit && hit.textContent || '').slice(0, 24) + '")', hit);
+      return;
+    }
     const el = moveTo(x, y, 0);
     press(el, x, y);
     await hold();
@@ -156,6 +185,12 @@
 
   // A wheel turn: the event, then its default action, which scrolls the nearest scrollable ancestor unless a handler cancelled it.
   window.__owrWheel = async (x, y, notches) => {
+    if (window.__owrInputChannel) {
+      await nativeInput([mouseStep('mouseMoved', x, y, {}), mouseStep('mouseWheel', x, y, { deltaX: 0, deltaY: notches * 48 })]);
+      await frame();
+      trace('wheel ' + notches + ' at ' + Math.round(x) + ',' + Math.round(y), deepElementFromPoint(x, y));
+      return;
+    }
     const el = moveTo(x, y, 0);
     const event = new WheelEvent('wheel', { bubbles: true, cancelable: true, composed: true, view: window, clientX: x, clientY: y, deltaY: notches * 48, deltaMode: 0 });
     el.dispatchEvent(event);
@@ -167,6 +202,15 @@
   };
 
   window.__owrDrag = async (fx, fy, tx, ty) => {
+    if (window.__owrInputChannel) {
+      const steps = [mouseStep('mouseMoved', fx, fy, {}), pressStep(fx, fy)];
+      for (let i = 1; i <= 4; i++) steps.push(mouseStep('mouseMoved', fx + ((tx - fx) * i) / 4, fy + ((ty - fy) * i) / 4, { button: 'left', buttons: 1 }));
+      steps.push(releaseStep(tx, ty));
+      await nativeInput(steps);
+      await frame();
+      trace('drag to ' + Math.round(tx) + ',' + Math.round(ty), deepElementFromPoint(tx, ty));
+      return;
+    }
     let el = moveTo(fx, fy, 0);
     press(el, fx, fy);
     for (let i = 1; i <= 4; i++) {

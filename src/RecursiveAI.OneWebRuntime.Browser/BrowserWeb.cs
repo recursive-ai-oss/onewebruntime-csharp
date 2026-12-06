@@ -82,7 +82,8 @@ public static class BrowserWeb
     public static JSObject ToJSObject(PlatformObject value)
     {
         ArgumentNullException.ThrowIfNull(value);
-        return value.Handle;
+        // The handle the package keeps is the bridge's box around the page object; the caller gets the page object itself.
+        return Interop.Unbox(value.Handle);
     }
 
     /// <summary>The C# object for a page object, the same instance every time while it is reachable.</summary>
