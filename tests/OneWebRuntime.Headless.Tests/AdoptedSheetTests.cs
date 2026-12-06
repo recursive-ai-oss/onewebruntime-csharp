@@ -152,4 +152,37 @@ public sealed class AdoptedSheetTests
             """);
         Assert.Equal("rgb(255, 0, 0)|true 1 true rgb(0, 0, 255)", log);
     }
+
+    // Web IDL 3.10: the array's handler and target are unreachable and the traps use nothing a page can replace.
+    [Fact]
+    public void Patching_built_ins_neither_leaks_the_internals_nor_changes_how_the_array_behaves()
+    {
+        string log = Run(new MapResolver(), """
+            <!doctype html><p id=p>x</p>
+            <script>
+            const a = document.adoptedStyleSheets;
+            let leaked = 0;
+            for (const name of ['getPrototypeOf', 'has', 'value', 'writable', 'enumerable', 'configurable', 'defineProperty', 'ownKeys']) {
+              Object.defineProperty(Object.prototype, name, { __proto__: null, get() { leaked++; return undefined; }, set(v) { leaked++; }, configurable: true });
+            }
+            Array.prototype.push = Array.prototype.indexOf = function () { leaked++; };
+            Array.prototype[Symbol.iterator] = function () { leaked++; throw new Error('patched iterator'); };
+            Function.prototype.call = Function.prototype.apply = function () { leaked++; };
+            Reflect.get = Reflect.set = Reflect.defineProperty = Reflect.ownKeys = Reflect.has = () => { leaked++; };
+            window.Proxy = function () { leaked++; };
+            window.String = function () { leaked++; };
+            Object.getPrototypeOf(a);
+            const s = new CSSStyleSheet(); s.replaceSync('#p { color: red }');
+            const t = new CSSStyleSheet(); t.replaceSync('#p { color: blue }');
+            a.length = 0;
+            a[0] = s; a[1] = t;
+            Object.defineProperty(a, '2', { value: s, writable: true, enumerable: true, configurable: true });
+            const d = Object.getOwnPropertyDescriptor(a, '1');
+            const keys = Object.getOwnPropertyNames(a);
+            delete a[2];
+            console.log(leaked, a.length, a[1] === t, d.enumerable, d.configurable,keys.length, getComputedStyle(document.getElementById('p')).color);
+            </script>
+            """);
+        Assert.Equal("0 2 true true true 4 rgb(0, 0, 255)", log);
+    }
 }
