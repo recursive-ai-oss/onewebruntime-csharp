@@ -106,7 +106,7 @@ Drag and drop runs on these mouse events (`docs/clipboard.md`). Not done: `touch
 
 - **Frames.** Tests that load an `iframe` (`pointerevent_attributes`, `pointerevent_click_is_a_pointerevent`, the `touch-action` iframe files, `html/user-activation` cross-frame files) wait on `contentWindow`, which needs child browsing contexts.
 - **`touch-action`.** The renderer exposes no `touch-action`; the property is not parsed (`parsing/touch-action-*` also need `css/support`, which the fetch script does not take) and scrolling by touch is not driven.
-- **`click()` and keyboard clicks.** The synthetic `click` of `HTMLElement.click()` is OneHtml's synthetic `PointerEvent` (`pointerId` -1, empty `pointerType`, not trusted). Keyboard activation is the renderer's: a trusted `PointerEvent` with an empty `pointerType`, not primary, but with `pointerId` 1 where Chrome reports -1.
+- **`click()` and keyboard clicks.** The synthetic `click` of `HTMLElement.click()` is OneHtml's synthetic `PointerEvent` (`pointerId` -1, empty `pointerType`, not trusted). Keyboard activation is the renderer's and gives the same event, trusted.
 - **Boundary events after removing or re-appending the last-over target** (`pointerevent_after_target_*`, `mouse_boundary_events_after_*`): the renderer does not yet fire the boundary events a removal implies at the next move.
 - **`pointerrawupdate`**, `pointerlock`, `TextEvent` and the `textInput` files, image maps, `SVG` elements made by `createElementNS` (they are plain `Element`s, so `onpointerdown` is `undefined`).
 - **Timing.** `mousemove-action-interpolation` needs intermediate pointer positions during an action with a duration; the driver moves in one step.

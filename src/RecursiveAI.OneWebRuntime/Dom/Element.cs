@@ -290,7 +290,7 @@ public partial class Element
         {
             throw new DomException("The element has no element parent to insert beside.", "NoModificationAllowedError");
         }
-        Run(() => MarkupFragments.InsertAdjacent(Doc, MNode, p, @string));
+        RunInert(() => MarkupFragments.InsertAdjacent(Doc, MNode, p, @string));
     }
 
     /// <summary><c>innerHTML</c> (HTML §8.5): the serialization of the children (shadow roots are not written)..</summary>
@@ -300,7 +300,7 @@ public partial class Element
         set
         {
             ArgumentNullException.ThrowIfNull(value);
-            Run(() => MarkupFragments.SetInner(Doc, MNode, value));
+            RunInert(() => MarkupFragments.SetInner(Doc, MNode, value));
         }
     }
 
@@ -320,7 +320,7 @@ public partial class Element
             {
                 throw new DomException("The element's parent is the document.", "NoModificationAllowedError");
             }
-            Run(() =>
+            RunInert(() =>
             {
                 var context = parent.Kind == NodeKind.Element ? parent : Doc.CreateElement("body");
                 var fragment = MarkupFragments.Parse(Doc, value, context);

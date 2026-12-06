@@ -64,6 +64,27 @@ public sealed class ScriptElementTests
     }
 
     [Fact]
+    public void Scripts_parsed_from_a_fragment_do_not_run_but_those_of_createContextualFragment_do()
+    {
+        var p = new Page();
+        p.Env.Script("""
+            window.ran = [];
+            try {
+            const d = document.createElement('div');
+            document.body.append(d);
+            d.innerHTML = '<script>ran.push("innerHTML")</script>';
+            d.insertAdjacentHTML('beforeend', '<script>ran.push("adjacent")</script>');
+            d.firstChild.outerHTML = '<script>ran.push("outerHTML")</script>';
+            d.appendChild(document.createRange().createContextualFragment('<script>ran.push("contextual")</script>'));
+            const s = document.createElement('script'); s.textContent = 'ran.push("created")'; d.append(s);
+            log(ran.join());
+            } catch (e) { log('ERR ' + e); }
+            """);
+        p.Env.Run();
+        Assert.Equal(["contextual,created"], p.Log);
+    }
+
+    [Fact]
     public void An_inline_classic_script_runs_when_it_becomes_connected_before_the_insertion_returns()
     {
         var p = new Page();

@@ -71,6 +71,28 @@ public sealed class ElementInternalsInputTests
     }
 
     [Fact]
+    public void Clicking_submit_with_an_invalid_form_associated_element_fires_invalid_in_tree_order_and_focuses_the_first()
+    {
+        var env = new InputEnv("<!doctype html><body style='margin:0'><form id=f><input id=r required><x-field id=face name=face></x-field><button id=go>Go</button></form></body>");
+        Script(env, FaceScript);
+        Script(env, "document.getElementById('face').internals.setValidity({valueMissing:true}, 'needed');");
+        var log = new List<string>();
+        env.Document.On("invalid", e => log.Add("invalid@" + ((Element)e.Target!).Id), new AddEventListenerOptions { Capture = true });
+        env.Id("f").On("submit", e => { log.Add("submit"); e.PreventDefault(); });
+        env.Do(i => i.Click(env.Id("go")));
+        // The click path (the renderer's submit validation) agrees with requestSubmit(): every invalid control is told, in tree order, and no submit follows.
+        Assert.Equal(["invalid@r", "invalid@face"], log);
+        Assert.Same(env.Id("r"), env.Document.ActiveElement);
+
+        env.Do(i => i.Click(env.Id("r")));
+        env.Do(i => i.TypeText("v"));
+        log.Clear();
+        env.Do(i => i.Click(env.Id("go")));
+        Assert.Equal(["invalid@face"], log);
+        Assert.Same(env.Id("face"), env.Document.ActiveElement);
+    }
+
+    [Fact]
     public void Keyboard_activation_and_click_fire_a_synthetic_pointer_event()
     {
         var env = new InputEnv("<!doctype html><body><button id=b>b</button></body>");
@@ -86,10 +108,8 @@ public sealed class ElementInternalsInputTests
         env.Do(i => i.PressKey(" "));
         env.Do(_ => b.Click());
         Assert.Equal(3, seen.Count);
-        // An empty pointer type and not primary, as the HTML Standard's synthetic pointer event has. Pointer id -1 is checked for click(), which
-        // is the platform's own; the renderer's keyboard click carries its own id.
-        Assert.All(seen, s => Assert.Contains("type='' primary=False", s));
-        Assert.StartsWith("b id=-1", seen[2]);
+        // Pointer id -1, an empty type and not primary, as the HTML Standard's synthetic pointer event has (observed the same in Chrome 156).
+        Assert.All(seen, s => Assert.StartsWith("b id=-1 type='' primary=False", s));
         Assert.EndsWith("trusted=True", seen[0]);
         Assert.EndsWith("trusted=False", seen[2]);
     }
@@ -119,5 +139,25 @@ public sealed class ElementInternalsInputTests
         Assert.Equal(
             ["beforeinput insertText", "input insertText abcXY", "beforeinput historyUndo", "input historyUndo abc", "beforeinput historyRedo", "input historyRedo abcXY"],
             log);
+    }
+
+    [Fact]
+    public void Typing_continues_after_script_replaces_the_text_node_the_caret_was_in()
+    {
+        var env = new InputEnv("<!doctype html><body style='margin:0'><div id='ed' contenteditable='true' style='white-space:pre;width:300px'><div id=line>x</div></div></body>");
+        Element ed = env.Id("ed");
+        env.Do(i => i.Click(ed));
+        Selection sel = env.Document.GetSelection()!;
+        env.Do(_ => sel.Collapse(env.Id("line").FirstChild, 1));
+        env.Do(i => i.TypeText("a"));
+        Assert.Equal("xa", ed.TextContent);
+        // An editor re-rendering its line: the node under the caret goes, the platform's selection moves to the parent (DOM live range removal
+        // steps) and the script does not set it again. The renderer must be told where the caret is before the next key.
+        env.Do(_ => env.Id("line").InnerHTML = "<span>xa</span>");
+        var log = new List<string>();
+        ed.On("beforeinput", e => log.Add(((InputEvent)e).InputType));
+        env.Do(i => i.TypeText("b"));
+        Assert.Equal(["insertText"], log);
+        Assert.Equal(3, ed.TextContent!.Length);
     }
 }
