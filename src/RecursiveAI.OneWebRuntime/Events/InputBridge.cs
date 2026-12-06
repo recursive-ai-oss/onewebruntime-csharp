@@ -4,6 +4,8 @@ using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneWebRuntime.Dom;
 using RecursiveAI.OneWebRuntime.Html;
 using H = RecursiveAI.OneHtml.Events;
+using StaticRange = RecursiveAI.OneWebRuntime.Dom.StaticRange;
+using StaticRangeInit = RecursiveAI.OneWebRuntime.Dom.StaticRangeInit;
 
 namespace RecursiveAI.OneWebRuntime.Events;
 
