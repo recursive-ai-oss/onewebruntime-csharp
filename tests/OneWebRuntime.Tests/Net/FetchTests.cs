@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using RecursiveAI.OneWebRuntime.Dom;
 using RecursiveAI.OneWebRuntime.Fetch;
@@ -521,6 +522,51 @@ public sealed class FetchTests
         Assert.Equal("abcdef", h.Await(a));
         Assert.Equal("abcdef", h.Await(b));
         Assert.ThrowsAny<ArgumentException>(() => r.Clone());
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void Cloned_streaming_bodies_deliver_everything_to_both_branches_whatever_thread_feeds_them(int order)
+    {
+        // order 0: read the original first; 1: read the clone first; 2: read one branch, pump, then the other (clone read much later).
+        for (int i = 0; i < 300; i++)
+        {
+            using var h = new NetHarness();
+            var pipe = new PipeStream();
+            h.Resolver.Route("https://app.test/t", _ => new ResourceResponse(200, pipe));
+            Response r = h.Await(Fetch("/t"));
+            Response copy = r.Clone();
+            Task producer = Task.Run(() =>
+            {
+                for (int k = 0; k < 6; k++)
+                {
+                    pipe.Push("ab");
+                    if ((k + i) % 3 == 0)
+                    {
+                        Thread.Yield();
+                    }
+                }
+
+                pipe.Complete();
+            });
+            Task<string> first = order == 1 ? copy.Text() : r.Text();
+            if (order == 2)
+            {
+                Assert.Equal("abababababab", h.Await(first));
+                h.Pump(2);
+            }
+
+            Task<string> second = order == 1 ? r.Text() : copy.Text();
+            if (order != 2)
+            {
+                Assert.Equal("abababababab", h.Await(first));
+            }
+
+            Assert.Equal("abababababab", h.Await(second));
+            h.Await(producer);
+        }
     }
 
     [Fact]

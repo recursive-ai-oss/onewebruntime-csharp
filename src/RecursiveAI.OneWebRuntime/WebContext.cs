@@ -80,6 +80,25 @@ internal sealed class WebContext
     /// <summary>A context that queues every task until <see cref="Drain"/> runs it, for deterministic tests and hosts that pump by hand.</summary>
     internal static WebContext CreateManual(string origin = "null") => new(null, origin, manual: true);
 
+    private static readonly System.Threading.AsyncLocal<bool> s_blockingLoop = new();
+
+    /// <summary>
+    /// Marks the code that runs inside the returned scope, and the continuations it starts, as blocking the loop thread while it waits (a
+    /// synchronous XMLHttpRequest, <c>importScripts</c>): awaits through <see cref="OnLoop{T}"/> then resume where they complete instead of
+    /// queueing a loop task that could not run until the wait ends.
+    /// </summary>
+    internal static IDisposable EnterBlockingWait()
+    {
+        bool previous = s_blockingLoop.Value;
+        s_blockingLoop.Value = true;
+        return new BlockingScope(previous);
+    }
+
+    private sealed class BlockingScope(bool previous) : IDisposable
+    {
+        public void Dispose() => s_blockingLoop.Value = previous;
+    }
+
     /// <summary>Makes <paramref name="context"/> current until the returned scope is disposed.</summary>
     internal static IDisposable Enter(WebContext context)
     {
@@ -215,7 +234,10 @@ internal sealed class WebContext
         public void OnCompleted(Action continuation)
         {
             WebContext c = context;
-            if (SynchronizationContext.Current is null)
+            // A caller that blocks the loop thread (a synchronous XHR) declares it, and awaits plainly. Every other caller continues as a loop task,
+            // including one with no synchronization context: a continuation left to the thread pool would touch stream and body state off the
+            // loop (HTML event loops; Streams §4.2 queues every read-request step on the owning agent).
+            if (s_blockingLoop.Value || (SynchronizationContext.Current is null && c.Loop is null))
             {
                 task.ConfigureAwait(false).GetAwaiter().UnsafeOnCompleted(continuation);
                 return;
