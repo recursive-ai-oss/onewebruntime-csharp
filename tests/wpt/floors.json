@@ -119,8 +119,8 @@
       "subtestsPassed": 270
     },
     "html/canvas/element": {
-      "filesFullyPassing": 4,
-      "subtestsPassed": 4
+      "filesFullyPassing": 979,
+      "subtestsPassed": 1604
     },
     "html/canvas/element/canvas-context": {
       "filesFullyPassing": 11,
@@ -199,8 +199,8 @@
       "subtestsPassed": 22
     },
     "html/canvas/offscreen": {
-      "filesFullyPassing": 3,
-      "subtestsPassed": 3
+      "filesFullyPassing": 953,
+      "subtestsPassed": 1034
     },
     "html/canvas/offscreen/canvas-context": {
       "filesFullyPassing": 14,

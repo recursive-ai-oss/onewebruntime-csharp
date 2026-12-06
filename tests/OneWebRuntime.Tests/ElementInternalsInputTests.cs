@@ -130,7 +130,7 @@ public sealed class ElementInternalsInputTests
             inserted = env.Document.ExecCommand("insertText", false, "XY");
             undone = env.Document.ExecCommand("undo");
             redone = env.Document.ExecCommand("redo");
-            unknown = env.Document.ExecCommand("bold");
+            unknown = env.Document.ExecCommand("foreColor", false, "red");
         });
         Assert.True(inserted);
         Assert.True(undone);
