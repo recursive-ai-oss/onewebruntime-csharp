@@ -142,7 +142,17 @@ internal sealed partial class DomHost : IDisposable
     {
         var previous = s_current;
         s_current = this;
-        return new Restore(previous);
+        // Already current (a member call made from script or a listener of this document): there is nothing to restore, so no scope object is made.
+        return ReferenceEquals(previous, this) ? NoScope.Instance : new Restore(previous);
+    }
+
+    private sealed class NoScope : IDisposable
+    {
+        internal static readonly NoScope Instance = new();
+
+        public void Dispose()
+        {
+        }
     }
 
     private sealed class Restore(DomHost? previous) : IDisposable

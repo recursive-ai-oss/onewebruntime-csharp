@@ -128,7 +128,7 @@ public partial class Node
             }
             else if (MNode.Kind is NodeKind.Element or NodeKind.DocumentFragment or NodeKind.ShadowRoot)
             {
-                Run(() => MNode.SetTextContent(text));
+                Run((MNode, text), static s => s.MNode.SetTextContent(s.text));
             }
         }
     }
@@ -189,14 +189,14 @@ public partial class Node
     protected virtual partial Node InsertBeforeCore(Node node, Node? child)
     {
         ArgumentNullException.ThrowIfNull(node);
-        return Run(() => Ctx.Wrap(MNode.InsertBefore(node.MNode, child is null ? default : child.MNode))!);
+        return Run((self: this, node, child), static s => s.self.Ctx.Wrap(s.self.MNode.InsertBefore(s.node.MNode, s.child is null ? default : s.child.MNode))!);
     }
 
     /// <summary>Implements <c>appendChild(node)</c>.</summary>
     protected virtual partial Node AppendChildCore(Node node)
     {
         ArgumentNullException.ThrowIfNull(node);
-        return Run(() => Ctx.Wrap(MNode.AppendChild(node.MNode))!);
+        return Run((self: this, node), static s => s.self.Ctx.Wrap(s.self.MNode.AppendChild(s.node.MNode))!);
     }
 
     /// <summary>Implements <c>replaceChild(node, child)</c>.</summary>
@@ -211,7 +211,7 @@ public partial class Node
     protected virtual partial Node RemoveChildCore(Node child)
     {
         ArgumentNullException.ThrowIfNull(child);
-        return Run(() => Ctx.Wrap(MNode.RemoveChild(child.MNode))!);
+        return Run((self: this, child), static s => s.self.Ctx.Wrap(s.self.MNode.RemoveChild(s.child.MNode))!);
     }
 
     // ---- ParentNode / ChildNode / NonDocumentTypeChildNode helpers shared by Document, DocumentFragment, Element, CharacterData ----
@@ -488,6 +488,41 @@ public partial class Node
         try
         {
             action();
+        }
+        catch (OneHtmlDomException e)
+        {
+            throw DomException.Translate(e);
+        }
+        finally
+        {
+            HtmlHooks.ScriptWriteDepth--;
+        }
+    }
+
+    /// <summary>The same as <see cref="Run{T}(Func{T})"/> with the inputs passed in <paramref name="state"/>, so a hot member makes no closure.</summary>
+    internal static void Run<TState>(TState state, Action<TState> action)
+    {
+        HtmlHooks.ScriptWriteDepth++;
+        try
+        {
+            action(state);
+        }
+        catch (OneHtmlDomException e)
+        {
+            throw DomException.Translate(e);
+        }
+        finally
+        {
+            HtmlHooks.ScriptWriteDepth--;
+        }
+    }
+
+    internal static T Run<TState, T>(TState state, Func<TState, T> func)
+    {
+        HtmlHooks.ScriptWriteDepth++;
+        try
+        {
+            return func(state);
         }
         catch (OneHtmlDomException e)
         {

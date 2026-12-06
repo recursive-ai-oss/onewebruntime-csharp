@@ -103,7 +103,7 @@ public partial class Document
             return Run(() => (Element)Ctx.Wrap(Doc.CreateElement(lower, ElementNamespace.Html, isValue, registry.Core))!);
         }
 
-        return Run(() => (Element)Ctx.Wrap(Doc.CreateElementDom(localName, isValue))!);
+        return Run((self: this, localName, isValue), static s => (Element)s.self.Ctx.Wrap(s.self.Doc.CreateElementDom(s.localName, s.isValue))!);
     }
 
     /// <summary>Implements <c>createElementNS(namespace, qualifiedName, options)</c> (DOM §4.5: validate and extract, then create).</summary>
