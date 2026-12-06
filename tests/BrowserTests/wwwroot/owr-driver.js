@@ -36,6 +36,14 @@
     return a && a !== document.body ? a : document.body;
   }
 
+  // A short account of what each input did, for a failure's log: what was pressed or clicked and what had focus afterwards.
+  const describe = (el) => (el ? el.localName + (el.id ? '#' + el.id : '') : 'none');
+  window.__owrTrace = [];
+  function trace(what, el) {
+    window.__owrTrace.push(what + (el ? ' on ' + describe(el) : '') + ' -> focus ' + describe(activeDeep()));
+    if (window.__owrTrace.length > 40) window.__owrTrace.shift();
+  }
+
   function mouse(type, el, x, y, buttons, extra) {
     el.dispatchEvent(new MouseEvent(type, Object.assign({ bubbles: true, cancelable: true, composed: true, view: window, clientX: x, clientY: y, button: 0, buttons }, extra)));
   }
@@ -121,6 +129,7 @@
     await hold();
     release(target, c.x, c.y, true);
     await frame();
+    trace('click', target);
   };
 
   window.__owrClickAt = async (x, y) => {
@@ -129,6 +138,7 @@
     await hold();
     release(el, x, y, true);
     await frame();
+    trace('click at ' + Math.round(x) + ',' + Math.round(y) + ' (scrollY ' + Math.round(window.scrollY) + ', box top ' + Math.round(el.getBoundingClientRect().top) + ', text "' + (el.textContent || '').slice(0, 24) + '")', el);
   };
 
   // The nearest ancestor that can scroll in the wheel's direction (CSSOM View: a scrolling box, overflow auto or scroll, whose content is larger than it).
@@ -196,6 +206,7 @@
     if (window.__owrInputChannel) {
       await nativeInput(Array.from(text).flatMap(charEvents));
       await frame();
+      trace('type "' + text + '"', activeDeep());
       return;
     }
     const el = activeDeep();
@@ -247,6 +258,7 @@
     if (window.__owrInputChannel) {
       await nativeInput(keyPressEvents(key, m));
       await frame();
+      trace('key ' + key + (m.size ? ' +' + Array.from(m).join('+') : ''), el);
       return;
     }
     const init = {

@@ -74,7 +74,7 @@ internal static class Program
     {
         try
         {
-            return BrowserWeb.Evaluate("typeof window.__facts === 'function' ? JSON.stringify(window.__facts()).slice(0, 1200) : 'no facts'");
+            return BrowserWeb.Evaluate("typeof window.__facts === 'function' ? JSON.stringify(window.__facts()).slice(0, 1200) + ' || input: ' + (window.__owrTrace || []).slice(-14).join(' ; ') : 'no facts'");
         }
         catch (Exception e)
         {

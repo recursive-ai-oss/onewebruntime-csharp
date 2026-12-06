@@ -31,10 +31,9 @@ public static class RouterCorpus
 
         await app.AwaitAsync(RouterApp.Router.AppModule.Router.Navigate("/users/2"));
         await app.WaitIdleAsync("window.__router.state.initialized && window.__router.state.navigation.state === 'idle'");
-        // The page's own account first, so a mismatch below is known to be the proxy's read and not the navigation.
-        Expect.Equal("/users/2", app.Evaluate("window.__router.state.location.pathname"));
+        // The page's own account beside the proxy's read: a mismatch names which of the two is behind.
         RouterState state = RouterApp.Router.AppModule.Router.State;
-        Expect.Equal("/users/2", state.Location.Pathname);
+        Expect.Equal("page /users/2, proxy /users/2", "page " + app.Evaluate("window.__router.state.location.pathname") + ", proxy " + state.Location.Pathname);
         Expect.Equal("PUSH", state.HistoryAction);
         Expect.Equal("idle", state.Navigation.State);
         Expect.Equal("2", state.Matches[^1].Params["id"]);

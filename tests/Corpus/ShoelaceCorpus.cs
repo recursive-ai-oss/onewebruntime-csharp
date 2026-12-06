@@ -30,7 +30,8 @@ public static class ShoelaceCorpus
         Expect.Equal("Ada", typed["slForm"]!["name"]!.GetValue<string>());
         Expect.Equal("sl-input#sl-name > input#input", typed["focus"]!.GetValue<string>());
         Expect.True(typed["slName"]!["valid"]!.GetValue<bool>());
-        Expect.Equal("yes", Step(lines, "checked-agree")["slForm"]!["agree"]!.GetValue<string>());
+        JsonNode agreed = Step(lines, "checked-agree")["slForm"]!;
+        Expect.Equal("yes", agreed["agree"]?.GetValue<string>() ?? "agree is not in the form data: " + agreed.ToJsonString());
         Expect.Equal("on", Step(lines, "switched-notify")["slForm"]!["notify"]!.GetValue<string>());
 
         // The dialog opens through Web Animations (finish events), traps focus inside, and closing it gives focus back to its opener.
