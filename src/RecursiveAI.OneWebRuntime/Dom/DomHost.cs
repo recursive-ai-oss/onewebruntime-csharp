@@ -143,8 +143,16 @@ internal sealed partial class DomHost : IDisposable
         var previous = s_current;
         s_current = this;
         // Already current (a member call made from script or a listener of this document): there is nothing to restore, so no scope object is made.
-        return ReferenceEquals(previous, this) ? NoScope.Instance : new Restore(previous);
+        if (ReferenceEquals(previous, this))
+        {
+            return NoScope.Instance;
+        }
+        // Script called from the host with no document current (a window's own input, a bare engine call) is the common way in: that scope has
+        // nothing to restore but "none", so one object per document serves every call.
+        return previous is null ? _restoreNone ??= new Restore(null) : new Restore(previous);
     }
+
+    private IDisposable? _restoreNone;
 
     private sealed class NoScope : IDisposable
     {
