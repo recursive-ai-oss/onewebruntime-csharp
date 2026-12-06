@@ -138,7 +138,11 @@ public sealed class WebRealm
         {
             return JsValue.FromObject(proxy);
         }
-        // The wrapper is cached against the C# object in the script realm, weakly, so it lives as long as the object does.
+        // The wrapper is cached against the C# object in the script realm, weakly, so it lives as long as the object does. A hit makes no closure.
+        if (Js.TryGetWrapper(value, out JsHostObject? cached))
+        {
+            return JsValue.FromObject(cached);
+        }
         return JsValue.FromObject(Js.GetWrapper(value, () => CreateWrapper(value)));
     }
 

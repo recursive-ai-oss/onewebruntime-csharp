@@ -44,6 +44,8 @@ dotnet run -c Release --project bench/OneWebRuntime.Bench -- --filter '*ParseNat
 dotnet run -c Release --project bench/OneWebRuntime.Bench -- --probe script.js [KB]     one timed run of a script, with first-chance exception and allocation counts
 ```
 
+`--self ROW|FILE [N] [--alloc] [--anglesharp]` runs one row (or a script file that defines `run()`) N times on fresh documents on one engine and prints the median and minimum time and the allocation per run, with `--alloc` the types the runtime attributes the allocation to; `--ecma` times the script engine's host operations, the mutable document and `innerHTML` on their own, called from C#. Both are for tuning, not for quoting.
+
 `--filter '*Rows*Events10k*'` runs one row; any other BenchmarkDotNet option works.
 
 ## CodeMirror (information)

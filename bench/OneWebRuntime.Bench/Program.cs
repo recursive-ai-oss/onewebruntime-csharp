@@ -28,6 +28,16 @@ internal static class Program
             return agree ? 0 : 1;
         }
 
+        if (args.Length == 1 && args[0] == "--ecma")
+        {
+            return EcmaProbe.Run();
+        }
+
+        if (args.Length >= 2 && args[0] == "--self")
+        {
+            return SelfProbe.Run(args);
+        }
+
         if (args.Length >= 2 && args[0] == "--probe")
         {
             // One run of the script in the file (it defines run()) on each engine, wall time only: for finding what a slow row spends its time on.
