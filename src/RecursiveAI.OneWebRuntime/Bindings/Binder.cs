@@ -128,10 +128,12 @@ internal static class Binder
             _reactions = reactions ? realm.Reactions : null;
             _reactions?.Enter();
             _ambient = realm.EnterCall?.Invoke(realm);
+            realm.HostCallDepth++;
         }
 
         public void Dispose()
         {
+            _realm.HostCallDepth--;
             _ambient?.Dispose();
             _reactions?.Leave();
         }

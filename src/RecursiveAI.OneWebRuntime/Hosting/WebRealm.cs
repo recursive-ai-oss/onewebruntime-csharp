@@ -202,6 +202,12 @@ public sealed class WebRealm
         return made;
     }
 
+    /// <summary>
+    /// How many generated members are running on this realm's thread right now. Above zero means the code is inside a host function the engine
+    /// called, where the engine's marshaling reads (<see cref="JsMarshal.TryMember"/>) are allowed and cheaper than a host operation.
+    /// </summary>
+    internal int HostCallDepth { get; set; }
+
     /// <summary>The helper functions of <see cref="Bindings.ScriptValues"/>, made on first use.</summary>
     internal JsValue[]? ValueHelpers { get; set; }
 

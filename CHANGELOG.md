@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- Faster dictionary arguments from script: the members of an options or init dictionary (`new Event(type, { bubbles: true })`, listener options, and every other dictionary) are read inside the member call the script made, as one property read each without a host operation, which cuts about 1.4 KB of allocation per `new Event(type, init)`. The reads are still a spec `Get`: getters and proxies run in order and a throwing getter reaches the caller. Member calls from script on a document that is not yet the current one no longer allocate a scope object.
+
 ### Fixed
 
 - A worker that had ended stayed listed by the document that started it, which kept its agent and its whole realm (about a megabyte each) alive: a page that made and terminated workers grew without bound. Ended workers are now dropped from their owners.

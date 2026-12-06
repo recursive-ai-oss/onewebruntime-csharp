@@ -379,8 +379,22 @@ internal static class Conv
     }
 
     /// <summary>Reads a dictionary member: <c>undefined</c> when the dictionary is absent or the member is not there.</summary>
-    public static JsValue Member(in Arg a, JsValue dictionary, string name) =>
-        dictionary.AsObject is { } o ? a.Js.Get(o, name) : JsValue.Undefined;
+    public static JsValue Member(in Arg a, JsValue dictionary, string name)
+    {
+        if (dictionary.AsObject is not { } o)
+        {
+            return JsValue.Undefined;
+        }
+        if (a.Realm.HostCallDepth > 0)
+        {
+            // Web IDL 3.2.20 step: Get(O, key), made from inside the host function the script called, which is where the engine's own
+            // marshaling reads it: the property read is the same, without the host operation's record keeping.
+            var conv = default(JsConv);
+            JsMarshal.TryMember(o, name, false, string.Empty, ref conv, out JsValue value);
+            return value;
+        }
+        return a.Js.Get(o, name);
+    }
 
     /// <summary>Checks that a dictionary argument is undefined, null or an object (Web IDL 3.2.20).</summary>
     public static void CheckDictionary(in Arg a, JsValue v)

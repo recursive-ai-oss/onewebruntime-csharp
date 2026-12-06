@@ -29,6 +29,12 @@ internal static class EcmaProbe
         Measure("Call of an empty script function", 200_000, () => js.Call(fn, JsValue.Undefined));
         Measure("Construct of an empty script function", 200_000, () => js.Construct(ctor));
         Measure("NewObject", 200_000, () => js.NewObject());
+        JsValue evCtor = page.Engine.Evaluate("Event");
+        JsValue initObj = page.Engine.Evaluate("({ bubbles: true })");
+        JsValue typeName = JsValue.FromString("ping");
+        Measure("new Event(type) from C# through the engine", 100_000, () => js.Construct(evCtor, typeName));
+        Measure("new Event(type, init) through the engine", 100_000, () => js.Construct(evCtor, typeName, initObj));
+        Dom(page);
         OneHtmlAlone();
         InnerHtmlRepro();
         return 0;
