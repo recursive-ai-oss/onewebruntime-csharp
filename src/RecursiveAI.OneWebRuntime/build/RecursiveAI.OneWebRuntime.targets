@@ -1,0 +1,20 @@
+<Project>
+  <!--
+    Optional spec groups of a published (trimmed or NativeAOT) app. Name the groups to leave out, separated by semicolons:
+
+      <OneWebRuntimeExcludeGroups>Svg;IndexedDb;Crypto;Animations;Clipboard</OneWebRuntimeExcludeGroups>
+
+    Each becomes a feature switch the trimmer treats as false, so the group's script bindings, and the code only they reach, are removed. A script that
+    uses an excluded group's globals sees them undefined. Nothing is excluded by default.
+  -->
+  <PropertyGroup>
+    <_OwrExcluded>;$(OneWebRuntimeExcludeGroups);</_OwrExcluded>
+  </PropertyGroup>
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="RecursiveAI.OneWebRuntime.Group.Svg" Value="false" Trim="true" Condition="$(_OwrExcluded.Contains(';Svg;'))" />
+    <RuntimeHostConfigurationOption Include="RecursiveAI.OneWebRuntime.Group.IndexedDb" Value="false" Trim="true" Condition="$(_OwrExcluded.Contains(';IndexedDb;'))" />
+    <RuntimeHostConfigurationOption Include="RecursiveAI.OneWebRuntime.Group.Crypto" Value="false" Trim="true" Condition="$(_OwrExcluded.Contains(';Crypto;'))" />
+    <RuntimeHostConfigurationOption Include="RecursiveAI.OneWebRuntime.Group.Animations" Value="false" Trim="true" Condition="$(_OwrExcluded.Contains(';Animations;'))" />
+    <RuntimeHostConfigurationOption Include="RecursiveAI.OneWebRuntime.Group.Clipboard" Value="false" Trim="true" Condition="$(_OwrExcluded.Contains(';Clipboard;'))" />
+  </ItemGroup>
+</Project>

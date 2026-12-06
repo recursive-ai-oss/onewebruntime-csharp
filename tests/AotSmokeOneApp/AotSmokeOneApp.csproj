@@ -9,13 +9,19 @@
     <IsAotCompatible>true</IsAotCompatible>
     <TrimmerSingleWarn>false</TrimmerSingleWarn>
     <Adapter Condition="'$(Adapter)' == ''">none</Adapter>
-    <DefineConstants Condition="'$(Adapter)' == 'wired'">$(DefineConstants);WITH_ADAPTER</DefineConstants>
+    <!-- Adapter=lean wires the adapter and turns the script environment off for the publish; Adapter=groups keeps script and leaves out the optional groups. -->
+    <OneWebRuntimeScript Condition="'$(Adapter)' == 'lean'">false</OneWebRuntimeScript>
+    <OneWebRuntimeExcludeGroups Condition="'$(Adapter)' == 'groups'">Svg;IndexedDb;Crypto;Animations;Clipboard</OneWebRuntimeExcludeGroups>
+    <DefineConstants Condition="'$(Adapter)' != 'none'">$(DefineConstants);WITH_ADAPTER</DefineConstants>
   </PropertyGroup>
+  <!-- The project references the adapter's sources, not its package, so the build files the package would bring are imported here. -->
+  <Import Project="../../src/RecursiveAI.OneWebRuntime/build/RecursiveAI.OneWebRuntime.targets" />
+  <Import Project="../../src/RecursiveAI.OneWebRuntime.OneApp/build/RecursiveAI.OneWebRuntime.OneApp.targets" />
   <ItemGroup>
     <PackageReference Include="RecursiveAI.OneApp" />
     <PackageReference Include="RecursiveAI.OneUI" />
   </ItemGroup>
-  <ItemGroup Condition="'$(Adapter)' == 'wired'">
+  <ItemGroup Condition="'$(Adapter)' != 'none'">
     <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.OneApp/RecursiveAI.OneWebRuntime.OneApp.csproj" />
   </ItemGroup>
 </Project>

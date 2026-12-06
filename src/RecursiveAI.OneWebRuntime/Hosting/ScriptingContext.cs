@@ -129,29 +129,52 @@ public sealed partial class ScriptingContext
     }
 
     // Every app-tier group exposed to a Window ([Exposed=Window]); each interface installs only where its own exposure says so.
-    private static BindingGroup[] WindowGroups() =>
-    [
-        global::RecursiveAI.OneWebRuntime.Dom.DomBindings.Group,
-        global::RecursiveAI.OneWebRuntime.Events.EventsBindings.Group,
-        global::RecursiveAI.OneWebRuntime.Html.HtmlBindings.Group,
-        global::RecursiveAI.OneWebRuntime.Timing.TimingBindings.Group,
-        global::RecursiveAI.OneWebRuntime.Geometry.GeometryBindings.Group,
-        global::RecursiveAI.OneWebRuntime.Animations.AnimationsBindings.Group,
-        global::RecursiveAI.OneWebRuntime.Fonts.FontsBindings.Group,
-        global::RecursiveAI.OneWebRuntime.Cssom.CssomBindings.Group,
-        global::RecursiveAI.OneWebRuntime.Observers.ObserversBindings.Group,
-        global::RecursiveAI.OneWebRuntime.Svg.SvgBindings.Group,
-        global::RecursiveAI.OneWebRuntime.Clipboard.ClipboardBindings.Group,
-        global::RecursiveAI.OneWebRuntime.Permissions.PermissionsBindings.Group,
-        global::RecursiveAI.OneWebRuntime.Url.UrlBindings.Group,
-        global::RecursiveAI.OneWebRuntime.Encoding.EncodingBindings.Group,
-        global::RecursiveAI.OneWebRuntime.Streams.StreamsBindings.Group,
-        global::RecursiveAI.OneWebRuntime.Files.FilesBindings.Group,
-        global::RecursiveAI.OneWebRuntime.Fetch.FetchBindings.Group,
-        global::RecursiveAI.OneWebRuntime.Storage.StorageBindings.Group,
-        global::RecursiveAI.OneWebRuntime.IndexedDb.IndexedDbBindings.Group,
-        global::RecursiveAI.OneWebRuntime.Crypto.CryptoBindings.Group,
-    ];
+    private static List<BindingGroup> WindowGroups()
+    {
+        List<BindingGroup> groups = [];
+        groups.Add(global::RecursiveAI.OneWebRuntime.Dom.DomBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Events.EventsBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Html.HtmlBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Timing.TimingBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Geometry.GeometryBindings.Group);
+        if (WebFeatures.Animations)
+        {
+            groups.Add(global::RecursiveAI.OneWebRuntime.Animations.AnimationsBindings.Group);
+        }
+
+        groups.Add(global::RecursiveAI.OneWebRuntime.Fonts.FontsBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Cssom.CssomBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Observers.ObserversBindings.Group);
+        if (WebFeatures.Svg)
+        {
+            groups.Add(global::RecursiveAI.OneWebRuntime.Svg.SvgBindings.Group);
+        }
+
+        if (WebFeatures.Clipboard)
+        {
+            groups.Add(global::RecursiveAI.OneWebRuntime.Clipboard.ClipboardBindings.Group);
+        }
+
+        groups.Add(global::RecursiveAI.OneWebRuntime.Permissions.PermissionsBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Url.UrlBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Encoding.EncodingBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Streams.StreamsBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Files.FilesBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Fetch.FetchBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Storage.StorageBindings.Group);
+        if (WebFeatures.IndexedDb)
+        {
+            groups.Add(global::RecursiveAI.OneWebRuntime.IndexedDb.IndexedDbBindings.Group);
+        }
+
+        if (WebFeatures.Crypto)
+        {
+            groups.Add(global::RecursiveAI.OneWebRuntime.Crypto.CryptoBindings.Group);
+        }
+
+
+        return groups;
+    }
 
     // The engine's global factory (ECMA-262 9.6 InitializeHostDefinedRealm): installs the DOM and HTML interfaces and returns the Window made for them.
     // Only the three prototypes exist while it runs, so it makes the interfaces and the one object and nothing else.

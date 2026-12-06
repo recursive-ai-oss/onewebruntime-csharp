@@ -128,24 +128,35 @@ public sealed partial class ScriptingContext
     public WorkerGlobalScope? WorkerGlobal => _workerGlobal;
 
     // The groups with interfaces exposed to workers ([Exposed=Worker] and the dedicated or shared sets); each interface installs only where its own exposure says so.
-    private static BindingGroup[] WorkerGroups() =>
-    [
-        global::RecursiveAI.OneWebRuntime.Dom.DomBindings.Group,
-        global::RecursiveAI.OneWebRuntime.Events.EventsBindings.Group,
-        global::RecursiveAI.OneWebRuntime.Html.HtmlBindings.Group,
-        global::RecursiveAI.OneWebRuntime.Timing.TimingBindings.Group,
-        global::RecursiveAI.OneWebRuntime.Geometry.GeometryBindings.Group,
-        global::RecursiveAI.OneWebRuntime.Fonts.FontsBindings.Group,
-        global::RecursiveAI.OneWebRuntime.Permissions.PermissionsBindings.Group,
-        global::RecursiveAI.OneWebRuntime.Url.UrlBindings.Group,
-        global::RecursiveAI.OneWebRuntime.Encoding.EncodingBindings.Group,
-        global::RecursiveAI.OneWebRuntime.Streams.StreamsBindings.Group,
-        global::RecursiveAI.OneWebRuntime.Files.FilesBindings.Group,
-        global::RecursiveAI.OneWebRuntime.Fetch.FetchBindings.Group,
-        global::RecursiveAI.OneWebRuntime.Storage.StorageBindings.Group,
-        global::RecursiveAI.OneWebRuntime.IndexedDb.IndexedDbBindings.Group,
-        global::RecursiveAI.OneWebRuntime.Crypto.CryptoBindings.Group,
-    ];
+    private static List<BindingGroup> WorkerGroups()
+    {
+        List<BindingGroup> groups = [];
+        groups.Add(global::RecursiveAI.OneWebRuntime.Dom.DomBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Events.EventsBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Html.HtmlBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Timing.TimingBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Geometry.GeometryBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Fonts.FontsBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Permissions.PermissionsBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Url.UrlBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Encoding.EncodingBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Streams.StreamsBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Files.FilesBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Fetch.FetchBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Storage.StorageBindings.Group);
+        if (WebFeatures.IndexedDb)
+        {
+            groups.Add(global::RecursiveAI.OneWebRuntime.IndexedDb.IndexedDbBindings.Group);
+        }
+
+        if (WebFeatures.Crypto)
+        {
+            groups.Add(global::RecursiveAI.OneWebRuntime.Crypto.CryptoBindings.Group);
+        }
+
+
+        return groups;
+    }
 
     // ECMA-262 9.6 InitializeHostDefinedRealm for a worker: the global object is the worker global scope itself (no WindowProxy, HTML §10.2.1.1).
     private JsObject CreateWorkerGlobal(JsRealm js, WebHost host, Exposure kind, out WebRealm web)
