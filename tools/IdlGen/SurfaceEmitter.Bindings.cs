@@ -754,6 +754,16 @@ internal sealed partial class SurfaceEmitter
             return;
         }
         string get = OutExpr(a.Type, recv + "." + csName, "realm");
+        var attrType = _model.ResolveTypedefs(a.Type);
+        if (!isStatic && !attrType.Nullable && attrType is { Kind: IdlTypeKind.Generic, Name: "ObservableArray" })
+        {
+            // Web IDL 3.2.28 and 3.7.6: the getter returns the attribute's backing observable array exotic object, the same one every time, over the list the C# member returns.
+            var element = attrType.Arguments[0];
+            string elementType = _types.Map(element);
+            get = "ObservableArrays.Get(realm, self.Target, " + CsString(a.Name) + ", " + CsString(member) + ", " + CsString(csName + "[]") + ", () => " + recv + "." + csName
+                + ", static (WebRealm r, " + elementType + " x) => " + OutExpr(element, "x", "r")
+                + ", static (Arg ea, JsValue ev) => " + C(element, "ev", "ea") + ")";
+        }
         if (member == "AbortSignal.Reason")
         {
             // DOM §3.2: the reason is undefined until the signal aborts.

@@ -84,4 +84,72 @@ public sealed class AdoptedSheetTests
             """);
         Assert.Equal(".x { border: solid var(--w) var(--c); border-top-width: calc(var(--w) * 3); }|solid 6px 2px rgb(1, 2, 3)", log);
     }
+
+    // CSSOM 6.2 adoptedStyleSheets is an ObservableArray (Web IDL 3.10): one live array object whose changes reach the cascade.
+    [Fact]
+    public void The_array_is_the_same_object_and_push_splice_index_and_length_changes_reach_the_cascade()
+    {
+        string log = Run(new MapResolver(), """
+            <!doctype html><p id=p>x</p>
+            <script>
+            const mk = css => { const s = new CSSStyleSheet(); s.replaceSync(css); return s; };
+            const a = document.adoptedStyleSheets;
+            const red = mk('#p { color: red }'), blue = mk('#p { color: blue }'), green = mk('#p { color: green }');
+            const color = () => getComputedStyle(document.getElementById('p')).color;
+            console.log(a === document.adoptedStyleSheets, Array.isArray(a), a.length);
+            console.log(a.push(red), color());
+            a.push(blue); console.log(a.length, color());
+            a.splice(1, 1, green); console.log(a[1] === green, color());
+            a[1] = blue; console.log(color());
+            a[2] = green; console.log(a.length, color());
+            try { a[5] = red; console.log('no error'); } catch (e) { console.log(e.constructor.name); }
+            a.length = 1; console.log(a.length, color());
+            console.log(a.pop() === red, a.length, color());
+            a.push(green, red); console.log(JSON.stringify(Object.keys(a)), a.indexOf(red), [...a].length, color());
+            a.length = 0; console.log(color());
+            </script>
+            """);
+        Assert.Equal(
+            "true true 0|1 rgb(255, 0, 0)|2 rgb(0, 0, 255)|true rgb(0, 128, 0)|rgb(0, 0, 255)|3 rgb(0, 128, 0)|no error|1 rgb(255, 0, 0)|true 0 rgb(0, 0, 0)|[\"0\",\"1\"] 1 2 rgb(255, 0, 0)|rgb(0, 0, 0)",
+            log);
+    }
+
+    [Fact]
+    public void A_sheet_that_is_not_constructed_or_was_constructed_for_another_document_is_refused_and_nothing_changes()
+    {
+        string log = Run(new MapResolver(), """
+            <!doctype html><style id=st>p{}</style>
+            <script>
+            const a = document.adoptedStyleSheets;
+            const ok = new CSSStyleSheet();
+            a.push(ok);
+            const name = f => { try { f(); return 'none'; } catch (e) { return e.name; } };
+            console.log(name(() => a.push(document.getElementById('st').sheet)), a.length);
+            console.log(name(() => { a[0] = {}; }), a.length, a[0] === ok);
+            console.log(delete a[0], a.length, Object.isExtensible(a));
+            </script>
+            """);
+        Assert.StartsWith("NotAllowedError 1|TypeError 1 true|", log);
+        Assert.EndsWith("|true 0 true", log);
+    }
+
+    [Fact]
+    public void Shadow_root_arrays_are_observable_too_and_the_array_follows_a_replacing_assignment()
+    {
+        string log = Run(new MapResolver(), """
+            <!doctype html><div id=h></div>
+            <script>
+            const r = document.getElementById('h').attachShadow({mode: 'open'});
+            r.innerHTML = '<b id=b>x</b>';
+            const s1 = new CSSStyleSheet(); s1.replaceSync('b { color: red }');
+            const s2 = new CSSStyleSheet(); s2.replaceSync('b { color: blue }');
+            const a = r.adoptedStyleSheets;
+            const color = () => getComputedStyle(r.getElementById('b')).color;
+            a.push(s1); console.log(color());
+            r.adoptedStyleSheets = [s2];
+            console.log(a === r.adoptedStyleSheets, a.length, a[0] === s2, color());
+            </script>
+            """);
+        Assert.Equal("rgb(255, 0, 0)|true 1 true rgb(0, 0, 255)", log);
+    }
 }

@@ -2,6 +2,11 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <RootNamespace>RecursiveAI.OneWebRuntime.Bench</RootNamespace>
+    <!-- Background collections run on another thread during a timed run; the rows measure the engines, so collect only when asked. -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <!-- Both engines' own code (neither is precompiled) is compiled fully optimized on first call instead of starting at the quick tier, so a run
+         is at its steady speed once the caches are warm, not after the tiering timer has fired. The same setting applies to both engines. -->
+    <TieredCompilationQuickJit>false</TieredCompilationQuickJit>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="BenchmarkDotNet" />

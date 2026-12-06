@@ -53,6 +53,65 @@ internal static class ScriptValues
               if (alias !== undefined) { Object.defineProperty(proto, alias, { value: f, writable: true, configurable: true, enumerable: true }); }
             },
             proto => { Object.defineProperty(proto, Symbol.iterator, { value: arrayValues, writable: true, configurable: true }); },
+            // Web IDL 3.10 observable array exotic object: a Proxy over an empty Array whose traps keep the host's list the one source of truth.
+            (len, get, set, setLen, del) => {
+              const P = Proxy, R = Reflect, own = Object.prototype.hasOwnProperty;
+              const index = p => {
+                if (typeof p !== 'string' || p === '') { return -1; }
+                const n = +p;
+                return Number.isInteger(n) && n >= 0 && n < 4294967295 && String(n) === p ? n : -1;
+              };
+              const accessor = d => own.call(d, 'get') || own.call(d, 'set');
+              const target = [];
+              return new P(target, {
+                defineProperty(t, p, d) {
+                  if (p === 'length') {
+                    if (accessor(d) || d.configurable === true || d.enumerable === true || d.writable === false) { return false; }
+                    return own.call(d, 'value') ? setLen(d.value) : true;
+                  }
+                  if (index(p) >= 0) {
+                    if (accessor(d) || d.configurable === false || d.enumerable === false || d.writable === false) { return false; }
+                    return own.call(d, 'value') ? set(index(p), d.value) : true;
+                  }
+                  return R.defineProperty(t, p, d);
+                },
+                deleteProperty(t, p) {
+                  if (p === 'length') { return false; }
+                  if (index(p) >= 0) { return del(index(p)); }
+                  return R.deleteProperty(t, p);
+                },
+                get(t, p, r) {
+                  if (p === 'length') { return len(); }
+                  const i = index(p);
+                  if (i >= 0) { return i >= len() ? undefined : get(i); }
+                  return R.get(t, p, r);
+                },
+                getOwnPropertyDescriptor(t, p) {
+                  if (p === 'length') { return { value: len(), writable: true, enumerable: false, configurable: false }; }
+                  const i = index(p);
+                  if (i >= 0) { return i >= len() ? undefined : { value: get(i), writable: true, enumerable: true, configurable: true }; }
+                  return R.getOwnPropertyDescriptor(t, p);
+                },
+                has(t, p) {
+                  if (p === 'length') { return true; }
+                  const i = index(p);
+                  if (i >= 0) { return i < len(); }
+                  return R.has(t, p);
+                },
+                ownKeys(t) {
+                  const keys = [], n = len();
+                  for (let i = 0; i < n; i++) { keys.push(String(i)); }
+                  for (const k of R.ownKeys(t)) { keys.push(k); }
+                  return keys;
+                },
+                preventExtensions() { return false; },
+                set(t, p, v, r) {
+                  if (p === 'length') { return setLen(v); }
+                  if (index(p) >= 0) { return set(index(p), v); }
+                  return R.set(t, p, v, r);
+                },
+              });
+            },
           ];
         })()
         """;
@@ -65,7 +124,7 @@ internal static class ScriptValues
         }
 
         var list = realm.Js.Evaluate(HelperSource, "value helpers");
-        var helpers = new JsValue[12];
+        var helpers = new JsValue[13];
         for (int i = 0; i < helpers.Length; i++)
         {
             helpers[i] = realm.Js.Get(list.AsObject!, i.ToString(System.Globalization.CultureInfo.InvariantCulture));
@@ -114,6 +173,10 @@ internal static class ScriptValues
     /// </summary>
     public static void ArrayIterator(WebRealm realm, JsObject prototype) =>
         realm.Js.Call(HelpersOf(realm)[11], JsValue.Undefined, JsValue.FromObject(prototype));
+
+    /// <summary>A Web IDL observable array exotic object (3.10) whose traps call the five host functions: length, get, set, set length, delete.</summary>
+    public static JsValue NewObservableArray(WebRealm realm, JsObject len, JsObject get, JsObject set, JsObject setLength, JsObject delete) =>
+        realm.Js.Call(HelpersOf(realm)[12], JsValue.Undefined, JsValue.FromObject(len), JsValue.FromObject(get), JsValue.FromObject(set), JsValue.FromObject(setLength), JsValue.FromObject(delete));
 
     /// <summary>Makes <c>@@iterator</c> (and <paramref name="alias"/>, when given) on a prototype the very function <paramref name="source"/> is.</summary>
     public static void Alias(WebRealm realm, JsObject prototype, string source, string? alias) =>
