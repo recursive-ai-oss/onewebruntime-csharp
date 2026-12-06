@@ -373,7 +373,7 @@ internal static class Conv
         foreach (JsValue key in js.OwnKeys(obj, true))
         {
             string name = key.AsString;
-            result[name] = convertValue(a.Sub(name), js.Get(obj, name));
+            result[name] = convertValue(a.Sub(name), js.TryGetData(obj, name, out JsValue data) ? data : js.Get(obj, name));
         }
         return result;
     }
@@ -384,6 +384,13 @@ internal static class Conv
         if (dictionary.AsObject is not { } o)
         {
             return JsValue.Undefined;
+        }
+        // A data property (own or inherited) read without running script is the same [[Get]] Web IDL 3.2.20 asks for, since nothing
+        // can observe it. Accessors, proxies, exotic objects, and objects not yet numbered while recording return false and take the
+        // paths below, which run the getter or log the read.
+        if (a.Js.TryGetData(o, name, out JsValue data))
+        {
+            return data;
         }
         if (a.Realm.HostCallDepth > 0)
         {
