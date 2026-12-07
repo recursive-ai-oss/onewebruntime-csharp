@@ -162,7 +162,8 @@ public sealed class ImageTests
         using HeadlessPage page = Open(Files(), html);
         // The wall-clock grace of the idle wait can end before the first decode when other tests keep the pool busy, so wait for the outcome.
         WaitUntil(page, () => page.Console.Count >= 2);
-        Assert.Equal("ok,x EncodingError", Log(page));
+        // HTML img.decode(): each promise settles when its own image's decode finishes; two images have no order between them.
+        Assert.Equal(["ok", "x EncodingError"], Log(page).Split(',').Order().ToArray());
     }
 
     [Fact]

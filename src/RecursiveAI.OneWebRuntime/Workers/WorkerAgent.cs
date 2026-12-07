@@ -70,6 +70,7 @@ internal sealed class PreloadedResolver(IResourceResolver inner, PreloadedBody b
 internal sealed class WorkerAgent : IDisposable
 {
     private static readonly List<Thread> s_threads = [];
+    private static readonly List<WeakReference<ScriptingContext>> s_realms = [];
     private static readonly ConditionalWeakTable<IStorageResolver, SharedRegistry> Registries = new();
 
     private readonly WebHost _host;
@@ -140,6 +141,22 @@ internal sealed class WorkerAgent : IDisposable
             {
                 s_threads.RemoveAll(static t => !t.IsAlive);
                 return s_threads.Count;
+            }
+        }
+    }
+
+    /// <summary>
+    /// The number of worker realms that are still reachable, across the process: a retention check for tests and hosts that does not depend on how
+    /// much else the process allocates. Call it after a full collection.
+    /// </summary>
+    internal static int ReachableRealmCount
+    {
+        get
+        {
+            lock (s_realms)
+            {
+                s_realms.RemoveAll(static r => !r.TryGetTarget(out _));
+                return s_realms.Count;
             }
         }
     }
@@ -381,6 +398,11 @@ internal sealed class WorkerAgent : IDisposable
             }
 
             context.Loop.UnhandledErrorHook = ReportToClients;
+            lock (s_realms)
+            {
+                s_realms.Add(new WeakReference<ScriptingContext>(context));
+            }
+
             lock (_gate)
             {
                 _context = context;

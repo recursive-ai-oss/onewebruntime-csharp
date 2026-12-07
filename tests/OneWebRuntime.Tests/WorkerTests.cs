@@ -98,26 +98,6 @@ public sealed class WorkerTests
         public void UntilLog(int count, int seconds = 15) => Until(() => Lines.Length >= count, seconds);
     }
 
-    // The managed heap after collecting until it stops shrinking (finalizers can free more on a later pass).
-    private static long Settled()
-    {
-        long last = long.MaxValue;
-        for (int i = 0; i < 6; i++)
-        {
-            GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
-            GC.WaitForPendingFinalizers();
-            long now = GC.GetTotalMemory(true);
-            if (now >= last)
-            {
-                return now;
-            }
-
-            last = now;
-        }
-
-        return last;
-    }
-
     private static void UntilWorkersGone(int baseline, int seconds = 15)
     {
         var clock = Stopwatch.StartNew();
@@ -469,25 +449,29 @@ public sealed class WorkerTests
             """);
         p.UntilLog(1, 60);
         UntilWorkersGone(baseline, 30);
-        // A leak is memory that stays reachable, so look at the slope: the first round warms everything up (JIT, caches, the allocator), and what is
-        // left after each further round, with the garbage collected until it stops shrinking, is compared across several rounds. A worker that is still
-        // reachable after terminate() keeps its whole realm (about a megabyte each), so a retained worker adds 25 MB or more every round, while a runtime
-        // that holds memory longer, or collects later, adds a one-off step that the slope divides away.
+        // A leak is a worker realm that stays reachable after terminate(), so count the realms that survive a full collection instead of bytes:
+        // the managed heap also holds whatever other tests of the process allocate meanwhile, and how much a runtime keeps around on another OS.
+        // A retained worker keeps its whole realm (about a megabyte), so a bound of a few realms is far below what 100 retained workers show.
         const int rounds = 4;
-        var retained = new long[rounds + 1];
-        retained[0] = Settled();
         for (int r = 1; r <= rounds; r++)
         {
             p.Script("round();");
             p.UntilLog(r + 1, 60);
             UntilWorkersGone(baseline, 30);
-            retained[r] = Settled();
         }
 
         Assert.Equal(Enumerable.Repeat("round 325", rounds + 1).ToArray(), p.Lines);
         Assert.Equal(baseline, WorkerAgent.LiveCount);
-        long perRound = (retained[rounds] - retained[0]) / rounds;
-        Assert.True(perRound < 4_000_000, "memory grew by " + perRound + " bytes per round of 25 workers: " + string.Join(", ", retained));
+        int reachable = int.MaxValue;
+        for (int i = 0; i < 10 && reachable > 5; i++)
+        {
+            GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
+            GC.WaitForPendingFinalizers();
+            reachable = WorkerAgent.ReachableRealmCount;
+            Thread.Sleep(20);
+        }
+
+        Assert.True(reachable <= 5, reachable + " of the 125 worker realms are still reachable after terminate()");
     }
 
     [Fact]
