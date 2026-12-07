@@ -64,11 +64,24 @@ public static class Tour
         await app.WaitIdleAsync();
         Note("selected");
 
-        await app.PressAsync("z", mod);
-        await app.WaitIdleAsync();
+        // The editor's history groups the typing into one event when the keys arrive close together in time. On a slow machine the gaps can be
+        // longer than its grouping delay and the typing is then several events, so undo until the typed line is gone and redo as many times:
+        // one press each where the keys came fast, which is what the page's own trace sees.
+        int linesBefore = LineCount(app) - 1;
+        int undone = 0;
+        do
+        {
+            await app.PressAsync("z", mod);
+            await app.WaitIdleAsync();
+            undone++;
+        }
+        while (LineCount(app) > linesBefore && undone < 40);
         Note("undo");
-        if (apple) { await app.PressAsync("z", mod, "Shift"); } else { await app.PressAsync("y", mod); }
-        await app.WaitIdleAsync();
+        for (int i = 0; i < undone; i++)
+        {
+            if (apple) { await app.PressAsync("z", mod, "Shift"); } else { await app.PressAsync("y", mod); }
+            await app.WaitIdleAsync();
+        }
         Note("redo");
 
         // Completion: on a new line, a word start opens the list and Enter picks.
@@ -107,6 +120,8 @@ public static class Tour
         Note("caret placed");
         return seen;
     }
+
+    private static int LineCount(IAppDriver app) => app.Facts()!.AsObject()["main"]!.AsObject()["lines"]!.GetValue<int>();
 
     private static double ScrollTop(IAppDriver app) =>
         double.Parse(app.Evaluate("window.__facts().main.scrollTop"), System.Globalization.CultureInfo.InvariantCulture);

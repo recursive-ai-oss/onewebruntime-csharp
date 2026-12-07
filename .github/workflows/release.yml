@@ -103,7 +103,7 @@ jobs:
       - name: Build
         run: dotnet build OneWebRuntime.slnx -c Release --no-restore
       - name: Test
-        run: dotnet test --solution OneWebRuntime.slnx -c Release --no-build --results-directory "$ONEWEBRUNTIME_ARTIFACTS/TestResults"
+        run: dotnet test --solution OneWebRuntime.slnx -c Release --no-build --max-parallel-test-modules 1 --results-directory "$ONEWEBRUNTIME_ARTIFACTS/TestResults"
 
       - name: Pack
         # The eight shipped packages, from the binaries the tests ran on. Symbols come out as a .snupkg file.

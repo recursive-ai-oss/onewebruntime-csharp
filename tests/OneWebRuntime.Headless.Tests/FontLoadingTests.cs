@@ -68,10 +68,17 @@ public sealed class FontLoadingTests
         Assert.Equal(FontFaceLoadStatus.Unloaded, face.Status);
         Assert.False(p.Fonts.Check("16px Web"));
         Assert.True(p.Fonts.Check("16px NoSuchFamily"));
-        IReadOnlyList<FontFace> loaded = null!;
-        p.RunOnLoop(() => { _ = p.Fonts.Load("16px Web").ContinueWith(t => loaded = t.Result); });
-        p.RunUntilIdle(100);
-        System.Threading.SpinWait.SpinUntil(() => loaded is not null, 2000);
+        Task<IReadOnlyList<FontFace>> load = null!;
+        p.RunOnLoop(() => { load = p.Fonts.Load("16px Web"); });
+        // The font arrives from the resolver on another thread: pump the page until the task completes, however slow the machine is.
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        while (!load.IsCompleted && clock.Elapsed < TimeSpan.FromSeconds(60))
+        {
+            p.RunUntilIdle(100);
+            System.Threading.Thread.Sleep(5);
+        }
+
+        IReadOnlyList<FontFace> loaded = await load;
         Assert.Same(face, Assert.Single(loaded));
         Assert.Equal(FontFaceLoadStatus.Loaded, face.Status);
         Assert.True(p.Fonts.Check("16px Web"));
