@@ -50,9 +50,11 @@ internal sealed partial class DomHost : IDisposable
         _eventHooks = new DomEventHooks(this);
         document.EventHooks = _eventHooks;
         Invokers = new Html.InvokerActivation(this);
+        Hyperlinks = new Html.HyperlinkActivation(this);
         for (var n = document.Root; !n.IsNull; n = NextInTree(n, document.Root))
         {
             Invokers.Register(n);
+            Hyperlinks.Register(n);
         }
     }
 
@@ -90,6 +92,9 @@ internal sealed partial class DomHost : IDisposable
 
     /// <summary>The activation behaviour shared by every invoker button of the document.</summary>
     internal Html.InvokerActivation Invokers { get; }
+
+    /// <summary>The activation behaviour shared by every <c>a</c> and <c>area</c> element of the document.</summary>
+    internal Html.HyperlinkActivation Hyperlinks { get; }
 
     /// <summary>The window of the document, the <c>view</c> of the UI events the platform raises; null for a document without one.</summary>
     internal Html.Window? DefaultView { get; set; }

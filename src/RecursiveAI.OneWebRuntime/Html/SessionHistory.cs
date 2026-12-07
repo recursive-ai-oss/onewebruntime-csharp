@@ -8,8 +8,11 @@ using RecursiveAI.OneWebRuntime.Url;
 namespace RecursiveAI.OneWebRuntime.Html;
 
 /// <summary>One entry of the document's session history (HTML §7.4.1 "session history entry"): its URL, the serialized state of the History API and the scroll restoration mode.</summary>
-internal sealed class SessionHistoryEntry(UrlRecord url, SerializedValue? state, ScrollRestoration scrollRestoration)
+internal sealed class SessionHistoryEntry(UrlRecord url, SerializedValue? state, ScrollRestoration scrollRestoration, long documentId = 0)
 {
+    /// <summary>The document this entry belongs to (HTML "session history entry" document): entries with the same id are traversed without loading anything.</summary>
+    internal long DocumentId { get; } = documentId;
+
     internal UrlRecord Url { get; } = url;
 
     /// <summary>The classic history API state, serialized (StructuredSerializeForStorage).</summary>
@@ -19,27 +22,59 @@ internal sealed class SessionHistoryEntry(UrlRecord url, SerializedValue? state,
 }
 
 /// <summary>
-/// The same-document session history of one script environment (HTML §7.4): the entries that fragment navigations,
+/// The session history of a top-level traversable (HTML §7.4.1 "session history"): the entries of every document it has shown, in order, and the
+/// index of the active one. A document that is not in a <see cref="global::RecursiveAI.OneWebRuntime.Navigation.Navigable"/> has one of its own with only its entries.
+/// </summary>
+internal sealed class TraversableHistory
+{
+    internal List<SessionHistoryEntry> Entries { get; } = [];
+
+    internal int Index { get; set; }
+}
+
+/// <summary>
+/// The session history one document works through (HTML §7.4): the entries that fragment navigations, (HTML §7.4): the entries that fragment navigations,
 /// <c>pushState</c> and <c>replaceState</c> create, the document's current URL, and the steps that move through them. Navigations that
-/// would load another document go to <see cref="INavigationHost"/>.
+/// would load another document go to the <see cref="global::RecursiveAI.OneWebRuntime.Navigation.Navigable"/> that shows the document, or to <see cref="INavigationHost"/> when it
+/// has none.
 /// </summary>
 /// <remarks>
-/// Threading: event-loop thread only. The list holds only this document's entries, so <c>history.length</c> counts them; an embedder
-/// with a larger session history answers <c>back()</c> past the first entry through <see cref="INavigationHost.Traverse"/>.
+/// Threading: event-loop thread only. Without a navigable the list holds only this document's entries, so <c>history.length</c> counts them,
+/// and an embedder with a larger session history answers <c>back()</c> past the first entry through <see cref="INavigationHost.Traverse"/>.
+/// In a navigable the list is the traversable's, shared by every document it shows.
 /// </remarks>
 internal sealed class SessionHistory
 {
     private readonly ScriptingContext _context;
-    private readonly List<SessionHistoryEntry> _entries = [];
-    private int _index;
+    private readonly TraversableHistory _history;
     private object? _stateValue;
+
+    private List<SessionHistoryEntry> _entries => _history.Entries;
+
+    private int _index
+    {
+        get => _history.Index;
+        set => _history.Index = value;
+    }
 
     internal SessionHistory(ScriptingContext context, Uri documentUrl)
     {
         _context = context;
+        _history = new TraversableHistory();
         UrlRecord url = UrlParser.Parse(documentUrl.AbsoluteUri, null) ?? throw new ArgumentException("The document URL is not a valid URL.", nameof(documentUrl));
-        _entries.Add(new SessionHistoryEntry(url, null, ScrollRestoration.Auto));
+        _entries.Add(new SessionHistoryEntry(url, null, ScrollRestoration.Auto, context.DocumentId));
     }
+
+    /// <summary>The history of a document shown by a navigable: the traversable's list, whose active entry already belongs to this document.</summary>
+    internal SessionHistory(ScriptingContext context, TraversableHistory shared)
+    {
+        _context = context;
+        _history = shared;
+        RestoreState(Active);
+    }
+
+    /// <summary>The traversable's history, for the navigable that owns it.</summary>
+    internal TraversableHistory Traversable => _history;
 
     /// <summary>The document's URL (HTML "document's URL").</summary>
     internal UrlRecord Url => _entries[_index].Url;
@@ -76,7 +111,7 @@ internal sealed class SessionHistory
         }
 
         // §7.4.4 the URL and history update steps: no popstate, no hashchange, even when only the fragment differs.
-        var entry = new SessionHistoryEntry(newUrl, serialized, Active.ScrollRestoration);
+        var entry = new SessionHistoryEntry(newUrl, serialized, Active.ScrollRestoration, _context.DocumentId);
         if (replace)
         {
             _entries[_index] = entry;
@@ -122,7 +157,7 @@ internal sealed class SessionHistory
     {
         if (delta == 0)
         {
-            _context.NavigationHost.Navigate(new NavigationRequest(AsUri(Url), NavigationKind.Reload));
+            _context.RequestNavigation(new NavigationRequest(AsUri(Url), NavigationKind.Reload));
             return;
         }
 
@@ -135,7 +170,20 @@ internal sealed class SessionHistory
         int target = _index + delta;
         if (target < 0 || target >= _entries.Count)
         {
-            _context.NavigationHost.Traverse(target < 0 ? target : target - (_entries.Count - 1));
+            // A navigable owns the whole list: a target outside it does nothing (HTML §7.4.6.1 step: no entry at that step). Without one the
+            // document only knows its own entries, and the host may know more.
+            if (_context.Navigable is null)
+            {
+                _context.NavigationHost.Traverse(target < 0 ? target : target - (_entries.Count - 1));
+            }
+
+            return;
+        }
+
+        if (_context.Navigable is { } navigable && _entries[target].DocumentId != _context.DocumentId)
+        {
+            // The entry belongs to another document: a cross-document traversal, which loads it (there is no back/forward cache).
+            navigable.TraverseTo(_context, target);
             return;
         }
 
@@ -156,8 +204,8 @@ internal sealed class SessionHistory
         string destination = url.Serialize();
         if (url.Scheme == "javascript")
         {
-            // javascript: URLs run script in the document; the engine leaves them to the host, like any navigation it cannot do itself.
-            _context.NavigationHost.Navigate(new NavigationRequest(AsUri(url), replace ? NavigationKind.Replace : NavigationKind.Push));
+            // javascript: URLs run script in the document; a navigable does that, and without one the host gets the request.
+            _context.RequestNavigation(new NavigationRequest(AsUri(url), replace ? NavigationKind.Replace : NavigationKind.Push));
             return;
         }
 
@@ -170,14 +218,14 @@ internal sealed class SessionHistory
         }
 
         NavigationKind kind = replace || same ? NavigationKind.Replace : NavigationKind.Push;
-        _context.NavigationHost.Navigate(new NavigationRequest(AsUri(url), kind));
+        _context.RequestNavigation(new NavigationRequest(AsUri(url), kind));
     }
 
     /// <summary>"Navigate to a fragment" (§7.4.2.3): the synchronous half, including the popstate it fires and the hashchange it queues.</summary>
     private void NavigateToFragment(UrlRecord url, bool replace)
     {
         UrlRecord oldUrl = Url;
-        var entry = new SessionHistoryEntry(url, null, Active.ScrollRestoration);
+        var entry = new SessionHistoryEntry(url, null, Active.ScrollRestoration, _context.DocumentId);
         if (replace)
         {
             _entries[_index] = entry;
@@ -193,6 +241,9 @@ internal sealed class SessionHistory
         PublishUrl();
         FireTraversalEvents(oldUrl, entry);
     }
+
+    /// <summary>Moves to an entry of this document (HTML §7.4.6.2 "update document for history step application"), firing popstate and hashchange as they apply.</summary>
+    internal void TraverseInDocument(int target) => ApplyHistoryStep(target);
 
     /// <summary>"Update document for history step application" (§7.4.6.2) for a same-document traversal.</summary>
     private void ApplyHistoryStep(int target)

@@ -38,18 +38,33 @@ public sealed partial class ScriptingContext
     /// <param name="documentUrl">The document's URL: the base of relative script URLs.</param>
     /// <param name="document">The document's mutable tree, or null for a script environment with no DOM (script element behaviour is then off).</param>
     public ScriptingContext(WebHost host, Uri documentUrl, MutableDocument? document = null)
+        : this(host, documentUrl, document, null)
+    {
+    }
+
+    /// <summary>
+    /// Creates the environment of a document whose origin may be inherited (HTML §7.1.1 "origin", the "inherits origin" rule for
+    /// <c>about:blank</c> and <c>about:srcdoc</c>): when <paramref name="creator"/> is given and the URL is <c>about:blank</c>, the
+    /// document takes the creator's origin, and with it the creator's storage partition.
+    /// </summary>
+    internal ScriptingContext(WebHost host, Uri documentUrl, MutableDocument? document, ScriptingContext? creator)
     {
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(documentUrl);
         _host = host;
         _documentUrl = documentUrl;
+        if (creator is not null && documentUrl.Scheme == "about")
+        {
+            _inheritedOrigin = creator.OriginString;
+            _inheritedKey = creator.StorageKey;
+        }
         SynchronizationContext context = host.SynchronizationContext
             ?? SynchronizationContext.Current
             ?? throw new InvalidOperationException("A document with script needs a SynchronizationContext: set WebHost.SynchronizationContext or create the environment on a thread that has one.");
         IScheduler scheduler = host.Scheduler ?? new SystemScheduler(host.Clock);
         var sink = new SerializedConsoleSink(host.Console);
         Loop = new HtmlEventLoop(context, sink) { Owner = this, ScriptTimeout = host.ScriptTimeout };
-        Environment = new WebContext(Loop, WebContext.OriginOf(documentUrl))
+        Environment = new WebContext(Loop, _inheritedOrigin ?? WebContext.OriginOf(documentUrl))
         {
             BaseUrl = documentUrl,
             Resolver = host.Resolver,
@@ -186,7 +201,7 @@ public sealed partial class ScriptingContext
     }
 
     /// <summary>The storage of the document (storage key, Web Storage, IndexedDB, <c>navigator.storage</c>), made on first use.</summary>
-    internal DocumentStorage DocumentStorage => _documentStorage ??= new DocumentStorage(this, _host, _documentUrl);
+    internal DocumentStorage DocumentStorage => _documentStorage ??= new DocumentStorage(this, _host, _documentUrl, _inheritedOrigin);
 
     // HTML "fetch a single module script" for type css: the module's default export is one constructed style sheet made from the text.
     private JsValue MakeCssModule(JsRealm realm, string text, Uri url)

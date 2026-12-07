@@ -37,11 +37,11 @@ internal sealed class DocumentStorage
     private IdbContext? _idb;
     private StorageManager? _manager;
 
-    public DocumentStorage(ScriptingContext context, WebHost host, Uri documentUrl)
+    public DocumentStorage(ScriptingContext context, WebHost host, Uri documentUrl, string? inheritedOrigin = null)
     {
         _context = context;
         _host = host;
-        Origin = OriginOf(documentUrl);
+        Origin = inheritedOrigin ?? OriginOf(documentUrl);
         _session = "session-" + Interlocked.Increment(ref s_sessions).ToString(System.Globalization.CultureInfo.InvariantCulture);
         Url = documentUrl.GetComponents(UriComponents.AbsoluteUri, UriFormat.UriEscaped);
     }

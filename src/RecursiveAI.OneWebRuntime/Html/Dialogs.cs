@@ -374,6 +374,7 @@ internal sealed class HtmlHooks(DomHost owner) : MutationHooks
     public override void InsertionSteps(MutableNode inserted)
     {
         owner.Invokers.Register(inserted);
+        owner.Hyperlinks.Register(inserted);
         owner.ActivateHandlerAttributes(inserted);
         // A range value a script set while the control was detached (a template's content, before its shadow root is attached) could not reach
         // the renderer then: it goes when the control joins the document.

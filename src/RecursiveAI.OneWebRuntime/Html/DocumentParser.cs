@@ -317,6 +317,7 @@ public sealed class DocumentParser
                     {
                         document.UpdateReadiness(DocumentReadyState.Complete);
                         _context.GlobalEventTarget.DispatchEvent(new DomEvent("load"));
+                        _context.LoadEventDispatched?.Invoke();
                     }
 
                     if (_context.Dom?.Images is { Delays: > 0 } images)

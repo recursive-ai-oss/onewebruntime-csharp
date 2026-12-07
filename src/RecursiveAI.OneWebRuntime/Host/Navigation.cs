@@ -14,6 +14,12 @@ public enum NavigationKind
 
     /// <summary>Load the current document's URL again (<c>location.reload()</c>, <c>history.go(0)</c>).</summary>
     Reload,
+
+    /// <summary>
+    /// Move through the session history to an entry that belongs to another document (<c>history.back()</c> and the like). Only an
+    /// <see cref="INavigationPolicy"/> sees this kind; <see cref="NavigationRequest.Url"/> is the URL of the entry the traversal goes to.
+    /// </summary>
+    Traverse,
 }
 
 /// <summary>A navigation that leaves the current document. The document keeps running until the host decides what to do.</summary>
@@ -37,6 +43,42 @@ public interface INavigationHost
     /// <summary>A script asked to move through the session history by <paramref name="delta"/> entries and the target is not one of this document's entries.</summary>
     /// <param name="delta">Entries still to move: negative is back, positive is forward.</param>
     void Traverse(int delta);
+}
+
+/// <summary>What an <see cref="INavigationPolicy"/> decided about a navigation.</summary>
+public enum NavigationDecision
+{
+    /// <summary>The engine performs the navigation.</summary>
+    Proceed,
+
+    /// <summary>Nothing happens: the document stays and the navigation ends as cancelled.</summary>
+    Cancel,
+
+    /// <summary>The host took the navigation over (opened the system browser, say): the document stays and the engine does nothing more.</summary>
+    Handled,
+}
+
+/// <summary>
+/// The host's say over the navigations a <see cref="Navigation.Navigable"/> performs. Set it as <see cref="WebHost.NavigationPolicy"/>; both
+/// members have defaults, so an implementation overrides only what it needs. Without a policy every navigation proceeds and a document is left
+/// without a prompt.
+/// </summary>
+/// <remarks>Called on the event-loop thread, from inside the task that started the navigation. An implementation must not block for long.</remarks>
+public interface INavigationPolicy
+{
+    /// <summary>
+    /// Called before the engine starts a navigation (a link, <c>location</c>, <c>history</c> across documents, <c>reload()</c>, or the C# API),
+    /// before <c>beforeunload</c> fires. A host that opens links to another origin in the system browser answers <see cref="NavigationDecision.Handled"/> for them.
+    /// </summary>
+    /// <param name="request">The navigation: its absolute URL and how it enters the session history.</param>
+    NavigationDecision Decide(NavigationRequest request) => NavigationDecision.Proceed;
+
+    /// <summary>
+    /// Called when a <c>beforeunload</c> listener asked to stay (HTML §7.4.? "prompt to unload a document": it cancelled the event). The host's
+    /// own prompt: return true to leave anyway, false to stay. Without a policy the document is left, because the engine shows no prompt.
+    /// </summary>
+    /// <param name="request">The navigation that would unload the document.</param>
+    bool ConfirmLeave(NavigationRequest request) => true;
 }
 
 /// <summary>The default <see cref="INavigationHost"/>: cross-document navigation does nothing.</summary>

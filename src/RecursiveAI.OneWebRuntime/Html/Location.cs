@@ -21,20 +21,35 @@ public partial class Location
         _scripting = scripting;
     }
 
+    // HTML §7.2.4 CrossOriginProperties: every member asks the access rules first (see OriginAccess).
+    private ScriptingContext Checked(string member, bool write)
+    {
+        ScriptingContext scripting = _scripting ?? throw new InvalidOperationException("This Location has no document.");
+        OriginAccess.CheckLocationAccess(scripting, member, write);
+        return scripting;
+    }
+
     private SessionHistory History => (_scripting ?? throw new InvalidOperationException("This Location has no document.")).SessionHistory;
 
     private UrlRecord Current => History.Url;
 
+    private UrlRecord Read(string member)
+    {
+        Checked(member, false);
+        return Current;
+    }
+
     // A copy of the URL as a URL object, so the component setters follow the URL Standard's setter algorithms.
-    private UrlObject Copy() => UrlObject.Create(Current.Serialize());
+    private UrlObject Copy(string member) => UrlObject.Create(Read(member).Serialize());
 
     private void NavigateTo(UrlRecord url, bool replace = false) => History.Navigate(url, replace);
 
     private static Exception SyntaxError(string value) => WebErrors.Dom("Failed to parse URL from '" + value + "'", "SyntaxError");
 
-    private void SetComponent(Action<UrlObject> apply, string value)
+    private void SetComponent(string member, Action<UrlObject> apply, string value)
     {
-        UrlObject copy = Copy();
+        Checked(member, true);
+        UrlObject copy = Copy(member);
         try
         {
             apply(copy);
@@ -50,63 +65,68 @@ public partial class Location
     /// <summary><c>location.href</c>: the URL serialized. Setting navigates (relative values resolve against the document's URL).</summary>
     public virtual partial string Href
     {
-        get => Current.Serialize();
-        set => NavigateTo(Parse(value));
+        get => Read("href").Serialize();
+        set
+        {
+            Checked("href", true);
+            NavigateTo(Parse(value));
+        }
     }
 
     private UrlRecord Parse(string value) => UrlParser.Parse(value, Current) ?? throw SyntaxError(value);
 
     /// <summary><c>location.origin</c>: the origin serialized, <c>null</c> for an opaque origin.</summary>
-    public virtual partial string Origin => Current.SerializeOrigin();
+    public virtual partial string Origin => Checked("origin", false).OriginString;
 
     /// <summary><c>location.protocol</c>: the scheme and a colon. Setting navigates.</summary>
     public virtual partial string Protocol
     {
-        get => Current.Scheme + ":";
-        set => SetComponent(u => u.Protocol = value, value);
+        get => Read("protocol").Scheme + ":";
+        set => SetComponent("protocol", u => u.Protocol = value, value);
     }
 
     /// <summary><c>location.host</c>: hostname, and port when it is not the scheme's default. Setting navigates.</summary>
     public virtual partial string Host
     {
-        get => Copy().Host;
-        set => SetComponent(u => u.Host = value, value);
+        get => Copy("host").Host;
+        set => SetComponent("host", u => u.Host = value, value);
     }
 
     /// <summary><c>location.hostname</c>. Setting navigates.</summary>
     public virtual partial string Hostname
     {
-        get => Copy().Hostname;
-        set => SetComponent(u => u.Hostname = value, value);
+        get => Copy("hostname").Hostname;
+        set => SetComponent("hostname", u => u.Hostname = value, value);
     }
 
     /// <summary><c>location.port</c>: empty for the default port. Setting navigates.</summary>
     public virtual partial string Port
     {
-        get => Copy().Port;
-        set => SetComponent(u => u.Port = value, value);
+        get => Copy("port").Port;
+        set => SetComponent("port", u => u.Port = value, value);
     }
 
     /// <summary><c>location.pathname</c>. Setting navigates.</summary>
     public virtual partial string Pathname
     {
-        get => Current.SerializePath();
-        set => SetComponent(u => u.Pathname = value, value);
+        get => Read("pathname").SerializePath();
+        set => SetComponent("pathname", u => u.Pathname = value, value);
     }
 
     /// <summary><c>location.search</c>: the query with its <c>?</c>, empty when there is none. Setting navigates.</summary>
     public virtual partial string Search
     {
-        get => Copy().Search;
-        set => SetComponent(u => u.Search = value, value);
+        get => Copy("search").Search;
+        set => SetComponent("search", u => u.Search = value, value);
     }
 
     /// <summary><c>location.hash</c>: the fragment with its <c>#</c>, empty when there is none. Setting a different fragment is a fragment navigation.</summary>
     public virtual partial string Hash
     {
-        get => Copy().Hash;
+        get => Copy("hash").Hash;
         set
         {
+            Checked("hash", true);
             // §7.2.4 hash setter: an unchanged fragment does nothing; the fragment is set to "" and then parsed with the fragment state override.
             UrlRecord copy = Current.Clone();
             string previous = copy.Fragment ?? "";
@@ -123,20 +143,34 @@ public partial class Location
     }
 
     /// <summary><c>location.ancestorOrigins</c>: always empty; a document here has no ancestors.</summary>
-    public virtual partial DOMStringList AncestorOrigins => DOMStringList.Of([]);
+    public virtual partial DOMStringList AncestorOrigins
+    {
+        get
+        {
+            Checked("ancestorOrigins", false);
+            return DOMStringList.Of([]);
+        }
+    }
 
     /// <summary><c>location.assign(url)</c>: navigates to <paramref name="url"/>, adding a history entry.</summary>
     /// <param name="url">A URL, relative to the document's.</param>
-    public virtual partial void Assign(string url) => NavigateTo(Parse(url));
+    public virtual partial void Assign(string url)
+    {
+        Checked("assign", true);
+        NavigateTo(Parse(url));
+    }
 
     /// <summary><c>location.replace(url)</c>: navigates, replacing the current history entry.</summary>
     /// <param name="url">A URL, relative to the document's.</param>
-    public virtual partial void Replace(string url) => NavigateTo(Parse(url), replace: true);
+    public virtual partial void Replace(string url)
+    {
+        Checked("replace", true);
+        NavigateTo(Parse(url), replace: true);
+    }
 
-    /// <summary><c>location.reload()</c>: asks the host to load the document again.</summary>
+    /// <summary><c>location.reload()</c>: loads the document again, through the navigable that shows it or else the host.</summary>
     public virtual partial void Reload() =>
-        (_scripting ?? throw new InvalidOperationException("This Location has no document.")).NavigationHost
-            .Navigate(new RecursiveAI.OneWebRuntime.Host.NavigationRequest(SessionHistory.AsUri(Current), RecursiveAI.OneWebRuntime.Host.NavigationKind.Reload));
+        Checked("reload", true).RequestNavigation(new RecursiveAI.OneWebRuntime.Host.NavigationRequest(SessionHistory.AsUri(Current), RecursiveAI.OneWebRuntime.Host.NavigationKind.Reload));
 }
 
 /// <summary><c>History</c> (HTML §7.2.2): the same-document session history of the window.</summary>

@@ -60,6 +60,13 @@ public sealed class WebHost
     /// <summary>Where navigations that leave the document go (HTML §7.4). Default: <see cref="IgnoreNavigation"/>.</summary>
     public INavigationHost Navigation { get; init; } = IgnoreNavigation.Instance;
 
+    /// <summary>
+    /// The host's veto over the navigations a <see cref="global::RecursiveAI.OneWebRuntime.Navigation.Navigable"/> performs, and its prompt for a cancelled <c>beforeunload</c>.
+    /// Default <see langword="null"/>: every navigation proceeds. A document that no navigable shows never consults it (that path is
+    /// <see cref="Navigation"/>).
+    /// </summary>
+    public INavigationPolicy? NavigationPolicy { get; init; }
+
     /// <summary>The values <c>navigator</c> reports. Default: <see cref="NavigatorInfo"/> defaults.</summary>
     public NavigatorInfo Navigator { get; init; } = new();
 

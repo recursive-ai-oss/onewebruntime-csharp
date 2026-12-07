@@ -20,7 +20,6 @@ public partial class PageTransitionEvent : global::RecursiveAI.OneWebRuntime.Dom
 
     /// <summary>The IDL attribute <c>persisted</c> (read-only).</summary>
     public virtual partial bool Persisted { get; }
-    public virtual partial bool Persisted => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PageTransitionEvent.Persisted");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public PageTransitionEvent(string type, PageTransitionEventInit? eventInitDict) : this()
@@ -29,10 +28,6 @@ public partial class PageTransitionEvent : global::RecursiveAI.OneWebRuntime.Dom
     }
 
     private partial void Construct(string type, PageTransitionEventInit? eventInitDict);
-    private partial void Construct(string type, PageTransitionEventInit? eventInitDict)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PageTransitionEvent constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public PageTransitionEvent(string type) : this(type, default(PageTransitionEventInit?))
