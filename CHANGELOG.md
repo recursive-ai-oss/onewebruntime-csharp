@@ -2,7 +2,19 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.0.0] - 2026-12-06
+
+The first release. It contains the app-tier web platform: the DOM with Shadow DOM and custom elements, HTML elements and forms, the HTML event loop on the host's synchronization context, classic and module scripts with import maps, CSSOM and Web Animations, layout queries, Fetch, XHR, WebSocket and EventSource through a host resolver, storage and IndexedDB, canvas, SVG and workers. Every web API is implemented once in C#; a generator reads the specifications' Web IDL and emits the public typed C# surface and the OneEcma bindings over the same objects, so one platform object is one C# instance and one JavaScript wrapper per realm. The `browser-wasm` backend runs the same C# API over the real DOM, and the build-time npm step and the proxy generator turn npm packages and custom elements into typed C# proxies, with no Node.js at build or run time.
+
+### Known differences from Chrome
+
+- A modal dialog's scrim composites one colour level apart from Chrome on the pixels it covers, because opacity is blended in floating point where Chrome uses 8-bit fixed point. There is no visible difference.
+- A Shoelace popup is positioned 0.013 px from where Chrome puts it.
+- Canvas gradients are not dithered (Chrome dithers), so some pixels differ by one level.
+
+### Added
+
+- The core package's `buildTransitive` props file sets `TieredCompilationQuickJitForLoops` to `false` for apps that reference it, so methods with loops are compiled fully optimized from their first call. A .NET runtime fault in the on-stack-replacement helper can be reached during long, loop-heavy script runs under tiered JIT. NativeAOT apps are unaffected. To opt out, set `<TieredCompilationQuickJitForLoops>true</TieredCompilationQuickJitForLoops>` in the project file.
 
 ### Fixed
 

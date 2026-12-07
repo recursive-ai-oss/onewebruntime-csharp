@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <None Include="build/RecursiveAI.OneWebRuntime.targets" Pack="true" PackagePath="build;buildTransitive" />
+    <None Include="build/RecursiveAI.OneWebRuntime.props" Pack="true" PackagePath="build;buildTransitive" />
   </ItemGroup>
 
   <ItemGroup>

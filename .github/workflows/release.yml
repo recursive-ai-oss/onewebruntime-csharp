@@ -106,9 +106,9 @@ jobs:
         run: dotnet test --solution OneWebRuntime.slnx -c Release --no-build --results-directory "$ONEWEBRUNTIME_ARTIFACTS/TestResults"
 
       - name: Pack
-        # The four shipped packages, from the binaries the tests ran on. Symbols come out as a .snupkg file.
+        # The eight shipped packages, from the binaries the tests ran on. Symbols come out as a .snupkg file.
         run: |
-          for project in RecursiveAI.OneWebRuntime RecursiveAI.OneWebRuntime.Browser RecursiveAI.OneWebRuntime.Generators RecursiveAI.OneWebRuntime.Build; do
+          for project in RecursiveAI.OneWebRuntime RecursiveAI.OneWebRuntime.Browser RecursiveAI.OneWebRuntime.Browser.OneApp RecursiveAI.OneWebRuntime.Build RecursiveAI.OneWebRuntime.Generators RecursiveAI.OneWebRuntime.Headless RecursiveAI.OneWebRuntime.Layout RecursiveAI.OneWebRuntime.OneApp; do
             dotnet pack "src/$project" -c Release --no-build -o "$RUNNER_TEMP/packages"
           done
           ls -l "$RUNNER_TEMP/packages"

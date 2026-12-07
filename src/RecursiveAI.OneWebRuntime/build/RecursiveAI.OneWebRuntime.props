@@ -1,0 +1,14 @@
+<Project>
+  <!--
+    A .NET runtime fault in the on-stack-replacement helper can be reached during long, loop-heavy script runs under tiered JIT. Apps that
+    reference OneWebRuntime therefore compile methods that contain loops fully optimized from their first call instead of starting them at the
+    quick tier. The default applies when the project sets nothing; to opt out, set the property in the project file:
+
+      <TieredCompilationQuickJitForLoops>true</TieredCompilationQuickJitForLoops>
+
+    NativeAOT apps have no JIT and are unaffected.
+  -->
+  <PropertyGroup>
+    <TieredCompilationQuickJitForLoops Condition="'$(TieredCompilationQuickJitForLoops)' == ''">false</TieredCompilationQuickJitForLoops>
+  </PropertyGroup>
+</Project>
