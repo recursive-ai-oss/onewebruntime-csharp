@@ -12,7 +12,28 @@ namespace RecursiveAI.OneWebRuntime.Host;
 public sealed class WebHost
 {
     /// <summary>The seam for every network request and WebSocket. Default <see cref="DenyAllResolver"/>.</summary>
-    public IResourceResolver Resolver { get; init; } = DenyAllResolver.Instance;
+    public IResourceResolver Resolver
+    {
+        get => _resolver;
+        init => _resolver = value;
+    }
+
+    private IResourceResolver _resolver = DenyAllResolver.Instance;
+
+    /// <summary>
+    /// The cookie store every page of this host shares (RFC 6265bis): <c>document.cookie</c> reads and writes it, and requests through <see cref="Resolver"/> carry its
+    /// cookies and add the ones responses set, subject to credentials mode, <c>SameSite</c> and the third-party policy. Default: a new in-memory <see cref="global::RecursiveAI.OneWebRuntime.Cookies.CookieJar"/>.
+    /// A host seeds, reads and clears it from C#, and persists it with <see cref="global::RecursiveAI.OneWebRuntime.Cookies.CookiePersistence"/>.
+    /// </summary>
+    public global::RecursiveAI.OneWebRuntime.Cookies.CookieJar Cookies { get; init; } = new global::RecursiveAI.OneWebRuntime.Cookies.CookieJar();
+
+    /// <summary>A copy of this host whose resolver is <paramref name="resolver"/>: how a document puts the cookie store in front of the host's resolver for everything it loads.</summary>
+    internal WebHost WithResolver(IResourceResolver resolver)
+    {
+        var copy = (WebHost)MemberwiseClone();
+        copy._resolver = resolver;
+        return copy;
+    }
 
     /// <summary>The seam for every storage location. Default: a new <see cref="InMemoryStorageResolver"/> per host.</summary>
     public IStorageResolver Storage { get; init; } = new InMemoryStorageResolver();
