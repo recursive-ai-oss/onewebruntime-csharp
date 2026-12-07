@@ -13,6 +13,12 @@ public sealed class HeadlessOptions
     /// <summary>How permissions such as <c>clipboard-read</c> are asked. Default: every request is denied.</summary>
     public RecursiveAI.OneWebRuntime.Host.IPermissionPrompt? Permissions { get; init; }
 
+    /// <summary>
+    /// The host's say over the page's navigations and its prompt for a cancelled <c>beforeunload</c> (see <see cref="RecursiveAI.OneWebRuntime.Host.INavigationPolicy"/>).
+    /// Default none: every navigation proceeds and the page is left without a prompt.
+    /// </summary>
+    public RecursiveAI.OneWebRuntime.Host.INavigationPolicy? NavigationPolicy { get; init; }
+
     /// <summary>Where every request goes: the document itself, scripts, style sheets, <c>fetch()</c>. Required. Nothing else reaches the network or the disk.</summary>
     public required IResourceResolver Resolver { get; init; }
 

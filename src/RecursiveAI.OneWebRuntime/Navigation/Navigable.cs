@@ -41,14 +41,16 @@ public sealed class Navigable
     private long _navigationIds;
     private bool _loading;
 
-    private Navigable(WebHost host)
+    private Navigable(WebHost host, ScriptingContext? existing)
     {
         _host = host;
         _proxy = new WindowProxy(this);
         History = new TraversableHistory();
-        // The initial about:blank document (HTML §7.3.1 "create a new top-level traversable"): an empty document with its own opaque origin.
-        var context = new ScriptingContext(host, new Uri("about:blank"), MutableDocument.Parse(string.Empty), null) { Navigable = this };
-        History.Entries.Add(new SessionHistoryEntry(UrlParser.Parse("about:blank", null)!, null, ScrollRestoration.Auto, context.DocumentId));
+        // The initial document (HTML §7.3.1 "create a new top-level traversable"): an empty about:blank with its own opaque origin, or the
+        // document the host already built.
+        ScriptingContext context = existing ?? new ScriptingContext(host, new Uri("about:blank"), MutableDocument.Parse(string.Empty), null);
+        context.Navigable = this;
+        History.Entries.Add(new SessionHistoryEntry(UrlParser.Parse(context.DocumentUrl.AbsoluteUri, null) ?? UrlParser.Parse("about:blank", null)!, null, ScrollRestoration.Auto, context.DocumentId));
         _active = context;
         _proxyObject = context.WindowProxyObject;
     }
@@ -59,7 +61,25 @@ public sealed class Navigable
     public static Navigable Create(WebHost host)
     {
         ArgumentNullException.ThrowIfNull(host);
-        return new Navigable(host);
+        return new Navigable(host, null);
+    }
+
+    /// <summary>
+    /// Makes a navigable of a document the host built itself (a headless page parses its first document with its own steps): the document becomes
+    /// the first entry of a new session history and from now on navigates through the returned navigable. Call it before any script of the
+    /// document uses <c>history</c> or <c>location</c>.
+    /// </summary>
+    /// <param name="document">The environment of the document; its <see cref="ScriptingContext.Navigable"/> must not be taken.</param>
+    /// <exception cref="InvalidOperationException">The document already belongs to a navigable or already used its session history.</exception>
+    public static Navigable Adopt(ScriptingContext document)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        if (document.Navigable is not null || document.HasSessionHistory)
+        {
+            throw new InvalidOperationException("The document already belongs to a navigable or has used its own session history.");
+        }
+
+        return new Navigable(document.Host, document);
     }
 
     internal TraversableHistory History { get; }
@@ -109,6 +129,9 @@ public sealed class Navigable
 
     /// <summary>Raised when a new document became the active one, after the old one was unloaded and before it starts parsing.</summary>
     public event Action<ScriptingContext>? DocumentActivated;
+
+    /// <summary>Raised after the new document's <c>load</c> event and <c>pageshow</c>, just before the navigation's task completes.</summary>
+    public event Action<ScriptingContext>? DocumentLoaded;
 
     // ---- starting a navigation ---------------------------------------------------------------------------------------------
 
@@ -486,6 +509,7 @@ public sealed class Navigable
             _loading = false;
             var shown = new PageTransitionEvent("pageshow", new PageTransitionEventInit { Persisted = false });
             context.WindowObject.DispatchEventReportingErrors(shown, context.Loop);
+            DocumentLoaded?.Invoke(context);
             pending.Done.TrySetResult(new NavigationResult(NavigationOutcome.Completed, context.DocumentUrl));
         };
         DocumentParser loader = context.Parser!;

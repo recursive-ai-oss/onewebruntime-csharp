@@ -19,6 +19,7 @@ using RecursiveAI.OneWebRuntime.Host;
 using RecursiveAI.OneWebRuntime.Hosting;
 using RecursiveAI.OneWebRuntime.Html;
 using RecursiveAI.OneWebRuntime.Layout;
+using RecursiveAI.OneWebRuntime.Navigation;
 
 namespace RecursiveAI.OneWebRuntime.Headless;
 
@@ -67,7 +68,7 @@ public sealed class HeadlessPage : IDisposable
     private readonly HeadlessOptions _options;
     private readonly ManualSynchronizationContext _sync = new();
     private readonly IResourceResolver _resolver;
-    private readonly ScriptingContext _context;
+    private ScriptingContext _context;
     private readonly OneRenderLayoutFactory _layout;
     private readonly ImageStore _images;
     private readonly CanvasBitmaps _canvases;
@@ -81,7 +82,6 @@ public sealed class HeadlessPage : IDisposable
     private HeadlessPage(Uri url, HeadlessOptions options, string html, string? xmlContentType)
     {
         _options = options;
-        Url = url;
         Clock = options.Clock ?? new ManualClock(new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero));
         _recording = options.Console is null ? new RecordingConsole() : null;
         _resolver = new SyncResolver(options.Resolver, options.ResolverWaitMilliseconds);
@@ -125,27 +125,50 @@ public sealed class HeadlessPage : IDisposable
             Layout = _layout,
             ImageDecoder = imageDecoder,
             Clipboard = options.Clipboard,
+            NavigationPolicy = options.NavigationPolicy,
             Permissions = options.Permissions ?? (PermissionStore = new RecursiveAI.OneWebRuntime.Host.PermissionStore { DefaultState = RecursiveAI.OneWebRuntime.Host.PermissionState.Prompt }),
         };
         // The document is built by the incremental parser as the page loads, so scripts see it grow (HTML §13.2).
         _html = html;
+        MutableDocument document;
         if (xmlContentType is null)
         {
             _parser = new IncrementalParser(new IncrementalParserOptions { ContentType = "text/html; charset=utf-8" });
-            Document = _parser.Document;
+            document = _parser.Document;
         }
         else
         {
             // HTML §13.3: a response of an XML type is parsed by the XML parser; a text that is not well-formed gives the error document.
-            Document = MutableDocument.ParseXml(html, xmlContentType);
+            document = MutableDocument.ParseXml(html, xmlContentType);
         }
 
-        _context = new ScriptingContext(host, url, Document);
+        _context = new ScriptingContext(host, url, document);
+        // The page navigates by itself: a link, location or history traversal across documents loads the next document here, in this page.
+        Navigable = Navigable.Adopt(_context);
+        Navigable.DocumentCreated += c => c.Loop.ExceptionObserver = _uncaught.Add;
+        Navigable.DocumentActivated += c =>
+        {
+            _context = c;
+            _input = null;
+        };
+        Navigable.DocumentLoaded += c =>
+        {
+            // As for the first document, the live page is made once the document has its elements.
+            _ = c.DocumentObject!.DocumentElement?.GetBoundingClientRect();
+            _loaded = true;
+            _frameOwed = true;
+        };
         // The layout seam adds every rendering step of the document: resize, scroll, animations on the host clock, observers, layout and the fonts checkpoint.
     }
 
-    /// <summary>The address the document was loaded from.</summary>
-    public Uri Url { get; }
+    /// <summary>The address of the document the page shows now: where it was loaded from until a navigation changes it.</summary>
+    public Uri Url => _context.DocumentUrl;
+
+    /// <summary>
+    /// The navigable the page is: it shows one document at a time, keeps the session history and performs cross-document navigation (see
+    /// <see cref="Navigable"/>). <see cref="Script"/>, <see cref="Document"/>, <see cref="View"/> and the rest follow the document it shows now.
+    /// </summary>
+    public Navigable Navigable { get; }
 
     /// <summary>The permissions the page was given when <see cref="HeadlessOptions.Permissions"/> was left out: every one denied until the test sets it. Null when the options named their own.</summary>
     public RecursiveAI.OneWebRuntime.Host.PermissionStore? PermissionStore { get; private set; }
@@ -153,8 +176,8 @@ public sealed class HeadlessPage : IDisposable
     /// <summary>The clock and scheduler the page runs on.</summary>
     public ManualClock Clock { get; }
 
-    /// <summary>The document's mutable tree: the OneHtml layer under the DOM objects.</summary>
-    public MutableDocument Document { get; }
+    /// <summary>The mutable tree of the document the page shows now: the OneHtml layer under the DOM objects.</summary>
+    public MutableDocument Document => _context.Document!;
 
     /// <summary>The script environment: the event loop, the realm, the window. Use it to run script or reach the engine.</summary>
     public ScriptingContext Script => _context;
@@ -419,13 +442,20 @@ public sealed class HeadlessPage : IDisposable
         long steps = 0;
         long budget = _options.StepBudget;
         double interval = _options.FrameIntervalMilliseconds;
-        long stops = _context.Loop.ScriptStops;
+        // Script stops are counted per document loop; a navigation inside the run changes the loop that counts them.
+        ScriptingContext counted = _context;
+        long stops = counted.Loop.ScriptStops;
         int graceMs = 250;
         while (true)
         {
             while (_sync.RunNext())
             {
-                if (_context.Loop.ScriptStops != stops)
+                if (!ReferenceEquals(counted, _context))
+                {
+                    counted = _context;
+                    stops = counted.Loop.ScriptStops;
+                }
+                if (counted.Loop.ScriptStops != stops)
                 {
                     return new RunResult(StopReason.ScriptTimeout, steps + 1, Clock.MonotonicMilliseconds - start);
                 }
@@ -477,7 +507,12 @@ public sealed class HeadlessPage : IDisposable
             {
                 RenderingUpdateAt(next);
             }
-            if (_context.Loop.ScriptStops != stops)
+            if (!ReferenceEquals(counted, _context))
+            {
+                counted = _context;
+                stops = counted.Loop.ScriptStops;
+            }
+            if (counted.Loop.ScriptStops != stops)
             {
                 return new RunResult(StopReason.ScriptTimeout, steps, Clock.MonotonicMilliseconds - start);
             }

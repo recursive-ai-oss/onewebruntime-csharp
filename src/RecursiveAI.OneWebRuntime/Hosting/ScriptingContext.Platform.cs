@@ -89,8 +89,11 @@ public sealed partial class ScriptingContext
     /// <summary>The session history of the document, made on first use: the traversable's when a navigable shows it, else its own.</summary>
     internal SessionHistory SessionHistory => _history ??= Navigable is { } navigable ? new SessionHistory(this, navigable.History) : new SessionHistory(this, _documentUrl);
 
+    /// <summary>True once the document used its session history (a navigable cannot adopt it then).</summary>
+    internal bool HasSessionHistory => _history is not null;
+
     /// <summary>The navigable that shows this document, or null when it is a document on its own (the host then decides what a navigation does).</summary>
-    internal Navigation.Navigable? Navigable { get; set; }
+    public Navigation.Navigable? Navigable { get; internal set; }
 
     /// <summary>A number no other document of the process has: what session history entries use to say which document they belong to.</summary>
     internal long DocumentId { get; } = System.Threading.Interlocked.Increment(ref s_documents);
