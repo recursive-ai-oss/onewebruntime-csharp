@@ -41,6 +41,8 @@ public sealed partial class ScriptingContext
     {
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(documentUrl);
+        // Everything this document loads goes through the host's resolver by way of the cookie store (cookies are sent and stored per request).
+        host = host.WithResolver(new CookieResolver(host.Resolver, host.Cookies, host.Clock, () => _documentUrl));
         _host = host;
         _documentUrl = documentUrl;
         SynchronizationContext context = host.SynchronizationContext
