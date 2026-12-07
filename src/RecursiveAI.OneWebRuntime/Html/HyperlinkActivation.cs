@@ -12,7 +12,7 @@ namespace RecursiveAI.OneWebRuntime.Html;
 /// cancelled navigates the document's navigable to the link's URL.
 /// </summary>
 /// <remarks>
-/// Only a document shown by a <see cref="Navigation.Navigable"/> follows links: a document on its own leaves them to its host, which may have its own
+/// Only a document shown by a <see cref="global::RecursiveAI.OneWebRuntime.Navigation.Navigable"/> follows links: a document on its own leaves them to its host, which may have its own
 /// idea of what a click on a link does. Links with a <c>target</c> other than <c>_self</c>, <c>_parent</c> and <c>_top</c> (a named or new browsing context)
 /// and links with a <c>download</c> attribute do nothing yet. <c>rel=noopener</c> and referrer attributes are not consulted.
 /// </remarks>
