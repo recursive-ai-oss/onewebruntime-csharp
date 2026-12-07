@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Navigation across documents (HTML §7.3, §7.4): `Navigable` is a top-level traversable with a shared session history, a stable `WindowProxy` and one realm per document. Links, `location`, `history.go` across documents and `reload()` fetch through the resolver, fire `beforeunload`, `pagehide`, `unload`, `pageshow` and `load` in order, and a later navigation supersedes an earlier one. See `docs/navigation.md`.
+- `INavigationPolicy` and `WebHost.NavigationPolicy`: a host can veto or take over a navigation (for example open an external link in the system browser) and answers the prompt for a cancelled `beforeunload`. `HeadlessOptions.NavigationPolicy`, `HeadlessPage.Navigable`, `ScriptingContext.Navigable`.
+- `OneAppWebRuntimeOptions.Navigation` and `NavigationPolicy`, and `WebPageOptions.Navigation`: where a navigation that leaves a host-owned document goes.
+- `NavigationKind.Traverse`.
+
+### Changed
+
+- Headless pages navigate between documents by default. `location.origin` of an `about:blank` document is its creator's origin.
+
 ## [1.0.0] - 2026-12-06
 
 The first release. It contains the app-tier web platform: the DOM with Shadow DOM and custom elements, HTML elements and forms, the HTML event loop on the host's synchronization context, classic and module scripts with import maps, CSSOM and Web Animations, layout queries, Fetch, XHR, WebSocket and EventSource through a host resolver, storage and IndexedDB, canvas, SVG and workers. Every web API is implemented once in C#; a generator reads the specifications' Web IDL and emits the public typed C# surface and the OneEcma bindings over the same objects, so one platform object is one C# instance and one JavaScript wrapper per realm. The `browser-wasm` backend runs the same C# API over the real DOM, and the build-time npm step and the proxy generator turn npm packages and custom elements into typed C# proxies, with no Node.js at build or run time.

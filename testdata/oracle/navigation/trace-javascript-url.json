@@ -1,0 +1,18 @@
+{
+  "name": "navigation-javascript-url",
+  "page": "a.html",
+  "viewport": { "width": 300, "height": 200, "dpr": 1 },
+  "clock": "real",
+  "steps": [
+    { "op": "eval", "label": "clear", "expr": "sessionStorage.clear(), 1" },
+    { "op": "click", "target": "#jsvoid" },
+    { "op": "eval", "label": "void result: same document, history unchanged", "expr": "[location.pathname, history.length, sessionStorage.getItem('log')]" },
+    { "op": "click", "target": "#js" },
+    { "op": "wait", "until": "!!document.getElementById('jsdoc')", "timeoutMs": 3000 },
+    { "op": "eval", "label": "string result: new document; its URL and history length", "expr": "[location.href, history.length, document.readyState, sessionStorage.getItem('log')]" },
+    { "op": "eval", "label": "history.back from the javascript: document", "expr": "history.back(), 1" },
+    { "op": "wait", "until": "false", "timeoutMs": 600 },
+    { "op": "eval", "label": "where back went", "expr": "[location.href, history.length, sessionStorage.getItem('log')]" },
+    { "op": "snapshot", "label": "end", "observe": { "dom": true } }
+  ]
+}

@@ -6,7 +6,7 @@ History and Location (same document), messaging, Web Crypto, timing and Navigato
 
 - `SessionHistory` holds this document's entries only; `history.length` counts them.
 - Fragment navigation (`location.hash`, `location.assign("#x")`): new entry, `popstate` fired synchronously, `hashchange` queued as a DOM-manipulation task. `pushState`/`replaceState` fire nothing. `go/back/forward` queue a history-traversal task that fires `popstate`, then queues `hashchange` when the fragment differs.
-- Anything else (other path/query, other document, `reload()`, `go(0)`, traversal past the ends) goes to `WebHost.Navigation` (`INavigationHost`); the default ignores it. `RecordingNavigation` is for tests.
+- Anything else (other path/query, other document, `reload()`, `go(0)`, traversal past the ends) is performed by the `Navigable` showing the document (see `navigation.md`; `history.length` then counts the whole session history); a document no navigable shows hands it to `WebHost.Navigation` (`INavigationHost`), whose default ignores it. `RecordingNavigation` is for tests.
 - `pushState` URL rules follow "can have its URL rewritten"; `history.state` is a structured clone, the same object until the entry changes.
 - Not done: `:target` (waits for OneHtml's host-fed target), the Navigation API.
 - Deviation, observed in Chrome 156: a `setTimeout(0)` set right after `history.back()` can run before the traversal; here the traversal task is queued first and runs first.

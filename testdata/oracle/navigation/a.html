@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>a</title>
+<script src="log.js"></script>
+<script>owrNavWatch('a');</script>
+<button id="go" onclick="
+  Promise.resolve().then(() => owrNav('a microtask'));
+  setTimeout(() => owrNav('a timeout0'), 0);
+  owrNav('a before-assign');
+  location.href = 'b.html';
+  owrNav('a after-assign');">go</button>
+<button id="js" onclick="owrNav('a js-before'); location.href = &quot;javascript:'<p id=jsdoc>made</p>'&quot;; owrNav('a js-after');">js</button>
+<button id="jsvoid" onclick="location.href = 'javascript:void(0)'; owrNav('a jsvoid-after');">jsvoid</button>

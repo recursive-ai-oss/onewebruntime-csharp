@@ -51,6 +51,20 @@ public sealed class OneAppWebRuntimeOptions
     /// run; the window draws their bitmaps through <see cref="OneAppWebRuntime.ImageSource"/>.
     /// </summary>
     public ICanvasHost? Canvas { get; init; }
+
+    /// <summary>
+    /// What a navigation that leaves the window's document means (HTML §7.4.2): <c>location.assign</c> to another document, <c>reload()</c>,
+    /// <c>history.back()</c> past the document's own entries. OneApp owns the window's document, so the engine cannot swap it for another one;
+    /// the host acts instead. Default: ignored.
+    /// </summary>
+    public INavigationHost? Navigation { get; init; }
+
+    /// <summary>
+    /// A veto and take-over for those navigations, asked before <see cref="Navigation"/>: answer <see cref="NavigationDecision.Handled"/> after opening
+    /// the address in the system browser, say. Default: none, so every request reaches <see cref="Navigation"/>. OneApp has no shell seam to open an
+    /// external address, so no default does it.
+    /// </summary>
+    public INavigationPolicy? NavigationPolicy { get; init; }
 }
 
 /// <summary>
@@ -249,6 +263,7 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
             Scheduler = _options.Scheduler,
             Console = _options.Console,
             Canvas = CreateCanvasHost(),
+            Navigation = new PolicyNavigation(_options.NavigationPolicy, _options.Navigation),
             // Script changed the document outside input handling: re-sync the page and draw.
             Changed = () => _window?.Invalidate(),
         };
@@ -561,4 +576,20 @@ public static class AppHostExtensions
         runtime.Bind(window);
         return window;
     }
+}
+
+/// <summary>Asks the host's <see cref="INavigationPolicy"/> before passing a navigation to its <see cref="INavigationHost"/>.</summary>
+internal sealed class PolicyNavigation(INavigationPolicy? policy, INavigationHost? inner) : INavigationHost
+{
+    public void Navigate(NavigationRequest request)
+    {
+        if (policy?.Decide(request) is NavigationDecision.Cancel or NavigationDecision.Handled)
+        {
+            return;
+        }
+
+        inner?.Navigate(request);
+    }
+
+    public void Traverse(int delta) => inner?.Traverse(delta);
 }

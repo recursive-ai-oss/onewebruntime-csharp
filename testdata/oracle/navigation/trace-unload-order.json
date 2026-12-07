@@ -1,0 +1,13 @@
+{
+  "name": "navigation-unload-order",
+  "page": "a.html",
+  "viewport": { "width": 300, "height": 200, "dpr": 1 },
+  "clock": "real",
+  "steps": [
+    { "op": "eval", "label": "clear", "expr": "sessionStorage.clear(), 1" },
+    { "op": "click", "target": "#go" },
+    { "op": "wait", "until": "location.pathname.endsWith('/b.html') && document.readyState === 'complete'", "timeoutMs": 3000 },
+    { "op": "eval", "label": "order of events across the two documents", "expr": "sessionStorage.getItem('log') + 'length=' + history.length" },
+    { "op": "snapshot", "label": "after", "observe": { "dom": true } }
+  ]
+}
