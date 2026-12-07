@@ -39,6 +39,7 @@ public sealed class Navigable
     private JsObject? _proxyObject;
     private Pending? _pending;
     private long _navigationIds;
+    private bool _loading;
 
     private Navigable(WebHost host)
     {
@@ -74,6 +75,9 @@ public sealed class Navigable
 
     /// <summary>The window of the active document.</summary>
     public Window ActiveWindow => _active.WindowObject;
+
+    /// <summary>True from the start of a navigation until it ends: its response is being fetched, or the new document is loading.</summary>
+    public bool IsNavigating => _pending is not null || _loading;
 
     /// <summary>The number of entries in the session history (<c>history.length</c>), counting every document.</summary>
     public int HistoryLength => History.Entries.Count;
@@ -353,7 +357,9 @@ public sealed class Navigable
                 }
         }
 
-        var request = new ResourceRequest(url, ResourceKind.Document) { Mode = "navigate", InitiatorOrigin = pending.Source?.OriginString };
+        // The fragment is not part of what is requested (Fetch "fetch" step: the request URL's fragment is not sent).
+        Uri requested = url.Fragment.Length > 0 ? new UriBuilder(url) { Fragment = string.Empty }.Uri : url;
+        var request = new ResourceRequest(requested, ResourceKind.Document) { Mode = "navigate", InitiatorOrigin = pending.Source?.OriginString };
         using ResourceResponse response = await _host.Resolver.FetchAsync(request, token).ConfigureAwait(false);
         using var buffer = new MemoryStream();
         await response.Body.CopyToAsync(buffer, token).ConfigureAwait(false);
@@ -368,7 +374,7 @@ public sealed class Navigable
         }
 
         // A redirect keeps the fragment of the URL it started from (URL Standard / Fetch "HTTP-redirect fetch").
-        Uri final = response.FinalUrl ?? url;
+        Uri final = response.FinalUrl ?? requested;
         if (final.Fragment.Length == 0 && url.Fragment.Length > 0)
         {
             final = new UriBuilder(final) { Fragment = url.Fragment[1..] }.Uri;
@@ -470,12 +476,14 @@ public sealed class Navigable
         }
 
         _pending = null;
+        _loading = true;
         DocumentActivated?.Invoke(context);
 
         // The load (HTML §13.2.? "the end"): the parser's own steps fire DOMContentLoaded and load; pageshow follows load (§7.4.? "completely finish loading").
         context.LoadEventDispatched = () =>
         {
             context.LoadEventDispatched = null;
+            _loading = false;
             var shown = new PageTransitionEvent("pageshow", new PageTransitionEventInit { Persisted = false });
             context.WindowObject.DispatchEventReportingErrors(shown, context.Loop);
             pending.Done.TrySetResult(new NavigationResult(NavigationOutcome.Completed, context.DocumentUrl));
