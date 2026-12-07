@@ -534,15 +534,17 @@ public sealed class CookieJar
     private static (bool SameSite, bool ThirdParty, string PartitionSite) Classify(Uri url, CookieContext context)
     {
         string urlSite = SiteOf(url);
-        if (context.TopLevelUrl is null || context.IsTopLevelNavigation)
+        if (context.TopLevelUrl is null)
         {
-            // No top-level document (a host request) or the navigation itself: the request is first-party.
+            // No top-level document (a request the host made): the request is first-party.
             return (true, false, urlSite);
         }
 
         string top = SiteOf(context.TopLevelUrl);
         bool sameSite = urlSite == top && (context.InitiatorUrl is null || SiteOf(context.InitiatorUrl) == top);
-        return (sameSite, urlSite != top, top);
+        // A top-level navigation makes its own URL the new top-level site, so what it loads is first-party; whether it is same-site with the page it left
+        // still decides which SameSite cookies go along.
+        return context.IsTopLevelNavigation ? (sameSite, false, urlSite) : (sameSite, urlSite != top, top);
     }
 
     private bool ShadowsSecureCookie(string host, bool hostIsIp, string name, string path, DateTimeOffset now)
