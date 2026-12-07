@@ -376,7 +376,7 @@ internal sealed class NetHarness : IDisposable
         }
     }
 
-    /// <summary>Runs the loop until the task finishes (at most 10 seconds) and returns its result; rethrows its exception.</summary>
+    /// <summary>Runs the loop until the task finishes (at most 60 seconds: the limit only catches a hang, not a slow machine) and returns its result; rethrows its exception.</summary>
     public T Await<T>(Task<T> task)
     {
         Wait(task);
@@ -399,7 +399,7 @@ internal sealed class NetHarness : IDisposable
 
     private void Wait(Task task)
     {
-        DateTime end = DateTime.UtcNow.AddSeconds(10);
+        DateTime end = DateTime.UtcNow.AddSeconds(60);
         while (!task.IsCompleted)
         {
             if (Sync.RunUntilEmpty() == 0)
@@ -416,10 +416,10 @@ internal sealed class NetHarness : IDisposable
         Sync.RunUntilEmpty();
     }
 
-    /// <summary>Runs the loop until the condition holds (at most 10 seconds).</summary>
+    /// <summary>Runs the loop until the condition holds (at most 60 seconds: the limit only catches a hang, not a slow machine).</summary>
     public void PumpUntil(Func<bool> condition)
     {
-        DateTime end = DateTime.UtcNow.AddSeconds(10);
+        DateTime end = DateTime.UtcNow.AddSeconds(60);
         while (!condition())
         {
             if (Sync.RunUntilEmpty() == 0)

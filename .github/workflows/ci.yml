@@ -38,7 +38,7 @@ jobs:
       - name: Build
         run: dotnet build OneWebRuntime.slnx -c Release
       - name: Test
-        run: dotnet test --solution OneWebRuntime.slnx -c Release --no-build
+        run: dotnet test --solution OneWebRuntime.slnx -c Release --no-build --max-parallel-test-modules 1
       - name: Native AOT toolchain (Linux)
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang zlib1g-dev

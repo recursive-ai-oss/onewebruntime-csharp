@@ -295,6 +295,8 @@ public sealed class ScriptElementTests
         p.Env.WaitAndRun();
         Assert.Equal(2, p.Log.Count); // still waiting for the end of parsing
         p.Scripts.DocumentFinishedParsing();
+        // The scripts' bodies arrive from the resolver on other threads; wait for them instead of assuming they have by now.
+        p.Env.RunUntil(() => p.Log.Count >= 6);
         p.Env.Run();
         Assert.Equal(["inline", "blocking", "defer1", "defer2", "module", "inline-module"], p.Log);
     }

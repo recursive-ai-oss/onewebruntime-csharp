@@ -128,6 +128,30 @@ internal sealed class Env
         Run();
     }
 
+    /// <summary>
+    /// Runs the loop until <paramref name="condition"/> holds, waiting for work that arrives from other threads (resolver reads, task continuations).
+    /// The limit only catches a hang, so it is generous: how fast a machine delivers that work is not what a test checks.
+    /// </summary>
+    public void RunUntil(Func<bool> condition, int seconds = 60)
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        while (true)
+        {
+            Run();
+            if (condition())
+            {
+                return;
+            }
+
+            if (clock.Elapsed > TimeSpan.FromSeconds(seconds))
+            {
+                throw new TimeoutException("The condition did not hold within " + seconds + " s.");
+            }
+
+            Thread.Sleep(1);
+        }
+    }
+
     /// <summary>Runs <paramref name="source"/> as a classic script inside a loop task, then runs the loop until it is quiet.</summary>
     public void Script(string source, string name = "test.js")
     {
