@@ -8,8 +8,8 @@
     <PackageVersion Include="RecursiveAI.OneRender.Image" Version="1.7.0" />
     <PackageVersion Include="RecursiveAI.OneEcma" Version="1.3.0" />
     <PackageVersion Include="RecursiveAI.OneUI" Version="1.3.0" />
-    <PackageVersion Include="RecursiveAI.OneApp" Version="1.3.0" />
-    <PackageVersion Include="RecursiveAI.OneApp.Browser" Version="1.3.0" />
+    <PackageVersion Include="RecursiveAI.OneApp" Version="1.4.0" />
+    <PackageVersion Include="RecursiveAI.OneApp.Browser" Version="1.4.0" />
     <PackageVersion Include="RecursiveAI.OneLite" Version="1.0.0" />
   </ItemGroup>
   <ItemGroup Label="Compile-time only (never reach a consumer)">

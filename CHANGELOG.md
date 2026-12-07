@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- Moves to OneApp and OneApp.Browser 1.4.0 (with OnePlatform 1.4.0). Packing now checks the public API of every package against 1.0.0, so an unintended breaking change fails the pack.
+- Documents the .NET runtime fault behind the `TieredCompilationQuickJitForLoops` default: [dotnet/runtime#138846](https://github.com/dotnet/runtime/issues/138846).
+
 ## [1.0.0] - 2026-12-06
 
 The first release. It contains the app-tier web platform: the DOM with Shadow DOM and custom elements, HTML elements and forms, the HTML event loop on the host's synchronization context, classic and module scripts with import maps, CSSOM and Web Animations, layout queries, Fetch, XHR, WebSocket and EventSource through a host resolver, storage and IndexedDB, canvas, SVG and workers. Every web API is implemented once in C#; a generator reads the specifications' Web IDL and emits the public typed C# surface and the OneEcma bindings over the same objects, so one platform object is one C# instance and one JavaScript wrapper per realm. The `browser-wasm` backend runs the same C# API over the real DOM, and the build-time npm step and the proxy generator turn npm packages and custom elements into typed C# proxies, with no Node.js at build or run time.

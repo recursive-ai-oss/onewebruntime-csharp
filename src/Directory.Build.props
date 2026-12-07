@@ -41,8 +41,8 @@
     <RepositoryType>git</RepositoryType>
     <RepositoryUrl>https://github.com/recursive-ai-oss/onewebruntime-csharp</RepositoryUrl>
     <PackageProjectUrl>https://recursiveai.org/onewebruntime/</PackageProjectUrl>
-    <!-- Packing fails on an API that breaks its own compatibility rules. The first version has no baseline to compare with;
-         once a version is published, set PackageValidationBaselineVersion to it so later packs fail on an unintended breaking change. -->
+    <!-- Packing fails on an unintended breaking change against the last published version. Move the baseline to each new release. -->
+    <PackageValidationBaselineVersion>1.0.0</PackageValidationBaselineVersion>
     <EnablePackageValidation>true</EnablePackageValidation>
   </PropertyGroup>
 

@@ -1,6 +1,6 @@
 <Project>
   <!--
-    A .NET runtime fault in the on-stack-replacement helper can be reached during long, loop-heavy script runs under tiered JIT. Apps that
+    A .NET runtime fault in the on-stack-replacement helper (https://github.com/dotnet/runtime/issues/138846) can be reached during long, loop-heavy script runs under tiered JIT. Apps that
     reference OneWebRuntime therefore compile methods that contain loops fully optimized from their first call instead of starting them at the
     quick tier. The default applies when the project sets nothing; to opt out, set the property in the project file:
 
