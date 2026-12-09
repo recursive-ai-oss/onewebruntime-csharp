@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
-- `performance.timeOrigin` and the zero of `performance.now()` are the moment the page or worker environment was created, as High Resolution Time defines them, instead of the moment script first read `performance`. A page that read `performance` late no longer sees a short clock. `Event.timeStamp` (which was `0` for events made by script or C#), the `requestAnimationFrame` timestamp and the timestamps of focus events now use the same zero, so they compare directly with `performance.now()`.
+- `performance.timeOrigin` and the zero of `performance.now()` are the moment the page or worker environment was created, as High Resolution Time defines them, instead of the moment script first read `performance`. A page that read `performance` late no longer sees a short clock. `Event.timeStamp` (which was `0` for events made by script or C#), the `requestAnimationFrame` timestamp and the timestamps of focus events now use the same zero, so they compare directly with `performance.now()`. Pointer, mouse, wheel, keyboard, text-input and composition events given through `PageInput` are stamped on that zero too, where they had carried the host clock's raw reading.
 
 ### Changed
 

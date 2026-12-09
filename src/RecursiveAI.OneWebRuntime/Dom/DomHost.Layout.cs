@@ -98,6 +98,11 @@ internal sealed partial class LayoutServices
                         throw;
                     }
 
+                    if (_provider is ITimeOriginSink sink && _host.Scripting is { } scripting)
+                    {
+                        sink.TimeOriginMonotonic = scripting.Environment.TimeOriginMonotonic;
+                    }
+
                     _provider.Changed += OnProviderChanged;
                     _lastWidth = _provider.ViewportWidth;
                     _lastHeight = _provider.ViewportHeight;

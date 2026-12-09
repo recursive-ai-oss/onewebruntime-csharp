@@ -18,9 +18,10 @@ namespace RecursiveAI.OneWebRuntime.Tests;
 /// <summary>A page on the real event loop with a manual host context and clock, laid out by OneRender. Frames run when the test says so.</summary>
 internal sealed class LayoutEnv
 {
-    public LayoutEnv(string html, double width = 800, double height = 600, double dpr = 1, bool layout = true, double screenX = 0, double screenY = 0)
+    public LayoutEnv(string html, double width = 800, double height = 600, double dpr = 1, bool layout = true, double screenX = 0, double screenY = 0, double clockStartMs = 0)
     {
         Clock = new ManualClock(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        Clock.Advance(TimeSpan.FromMilliseconds(clockStartMs));
         Host = new ManualSynchronizationContext();
         Console = new RecordingConsole();
         var media = new MediaEnvironment();

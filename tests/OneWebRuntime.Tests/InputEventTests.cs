@@ -16,9 +16,9 @@ namespace RecursiveAI.OneWebRuntime.Tests;
 /// <summary>A laid-out page with input given through <see cref="PageInput"/>, every call run as a user-interaction task of the real loop.</summary>
 internal sealed class InputEnv
 {
-    public InputEnv(string html, double width = 400, double height = 260, double screenX = 0, double screenY = 0)
+    public InputEnv(string html, double width = 400, double height = 260, double screenX = 0, double screenY = 0, double clockStartMs = 0)
     {
-        Env = new LayoutEnv(html, width, height, screenX: screenX, screenY: screenY);
+        Env = new LayoutEnv(html, width, height, screenX: screenX, screenY: screenY, clockStartMs: clockStartMs);
         // The layout provider is made by the first thing that needs it; input needs it before any query.
         _ = Env.Document.DocumentElement!.GetBoundingClientRect();
         Input = new PageInput(Env.Factory.Current!, Env.Clock);
@@ -157,6 +157,34 @@ public sealed class InputEventTests
         <div id=big><div id=tall></div></div>
         </body></html>
         """;
+
+    [Fact]
+    public void Input_event_timeStamps_are_relative_to_the_time_origin_like_performance_now()
+    {
+        // The host clock is far from zero when the document is created, so a raw clock reading would be thousands of milliseconds off.
+        var env = new InputEnv(Page, clockStartMs: 987_654);
+        env.Advance(3000);
+        var stamps = new Dictionary<string, (double Stamp, double Now)>();
+        double Now() => env.Env.Window.Performance.Now();
+        foreach (string type in new[] { "click", "keydown", "input", "pointerdown", "wheel" })
+        {
+            Element target = type == "keydown" || type == "input" ? env.Id("inp") : type == "wheel" ? env.Id("big") : env.Id("btn");
+            string t = type;
+            target.On(t, e => stamps[t] = (e.TimeStamp, Now()));
+        }
+        env.Do(i => i.Click(env.Id("btn")));
+        env.Do(i => i.Click(env.Id("inp")));
+        env.Advance(20);
+        env.Do(i => i.PressKey("a"));
+        env.Do(i => i.TypeText("b"));
+        env.Do(i => i.Wheel(20, 210, 0, 30));
+        foreach (string type in new[] { "click", "keydown", "input", "pointerdown", "wheel" })
+        {
+            Assert.True(stamps.TryGetValue(type, out var s), type + " was not seen");
+            Assert.True(s.Now >= 3000, "performance.now() counts from the document's creation");
+            Assert.InRange(s.Stamp, s.Now - 16, s.Now + 16);
+        }
+    }
 
     private static string FixtureHtml()
     {
