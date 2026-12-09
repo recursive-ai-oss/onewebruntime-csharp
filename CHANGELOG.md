@@ -2,7 +2,11 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.0.1] - 2026-12-08
+
+### Fixed
+
+- `performance.timeOrigin` and the zero of `performance.now()` are the moment the page or worker environment was created, as High Resolution Time defines them, instead of the moment script first read `performance`. A page that read `performance` late no longer sees a short clock. `Event.timeStamp` (which was `0` for events made by script or C#), the `requestAnimationFrame` timestamp and the timestamps of focus events now use the same zero, so they compare directly with `performance.now()`.
 
 ### Changed
 

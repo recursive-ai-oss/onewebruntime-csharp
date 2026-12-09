@@ -22,7 +22,6 @@ public partial class Performance
     ];
 
     private readonly ScriptingContext? _context;
-    private readonly double _originMonotonic;
     private readonly double _originEpoch;
     private readonly List<PerformanceEntry> _buffer = [];
     private readonly List<PerformanceObserver> _observers = [];
@@ -32,9 +31,8 @@ public partial class Performance
         : this()
     {
         _context = context;
-        Host.IClock clock = context.Host.Clock;
-        _originMonotonic = clock.MonotonicMilliseconds;
-        _originEpoch = (clock.UtcNow - DateTimeOffset.UnixEpoch).TotalMilliseconds;
+        // Read the environment's origin, not the clock: Performance is created on first use, long after the environment.
+        _originEpoch = context.Environment.TimeOriginEpoch;
     }
 
     private ScriptingContext Env => _context ?? throw new InvalidOperationException("This Performance has no document.");
@@ -43,7 +41,7 @@ public partial class Performance
     public virtual partial double TimeOrigin => _originEpoch;
 
     /// <summary><c>performance.now()</c> (High Resolution Time §5.2): milliseconds since <see cref="TimeOrigin"/>, never decreasing.</summary>
-    public virtual partial double Now() => Math.Max(0, Env.Host.Clock.MonotonicMilliseconds - _originMonotonic);
+    public virtual partial double Now() => Env.Environment.HighResNow();
 
     /// <summary><c>performance.toJSON()</c>: an object with <c>timeOrigin</c>.</summary>
     public virtual partial object ToJSON() => new Dictionary<string, object?> { ["timeOrigin"] = TimeOrigin };
