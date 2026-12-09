@@ -97,6 +97,9 @@ internal sealed partial class DomHost : IDisposable
     /// <summary>The script environment of the document, for steps that queue tasks on its event loop; null for a document without one.</summary>
     internal Hosting.ScriptingContext? Scripting { get; set; }
 
+    /// <summary>The current time as a <c>DOMHighResTimeStamp</c> relative to the document's time origin, for events the platform stamps itself.</summary>
+    internal double HighResNow => Scripting?.Environment.HighResNow() ?? Seams.Clock.MonotonicMilliseconds;
+
     private Html.UserActivationState? _activation;
     private Html.DragDropController? _dragDrop;
 

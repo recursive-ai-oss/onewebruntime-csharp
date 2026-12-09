@@ -389,7 +389,7 @@ public partial class HTMLElement
         }
         else
         {
-            OneFocus.Unfocus(MNode, Ctx.Seams.Clock.MonotonicMilliseconds, Ctx.EventHooks);
+            OneFocus.Unfocus(MNode, Ctx.HighResNow, Ctx.EventHooks);
         }
         if (!before.IsNull && OneFocus.FocusedElement(Ctx.Document).IsNull)
         {
@@ -428,7 +428,7 @@ public partial class HTMLElement
                 return false;
             }
         }
-        else if (!OneFocus.FocusElement(MNode, trigger, Ctx.Seams.Clock.MonotonicMilliseconds, Ctx.EventHooks))
+        else if (!OneFocus.FocusElement(MNode, trigger, Ctx.HighResNow, Ctx.EventHooks))
         {
             return false;
         }
