@@ -202,7 +202,7 @@ public class IsolatedWorldTests
     }
 
     [Fact]
-    public void The_host_calls_awaits_and_holds_objects_in_a_world()
+    public async System.Threading.Tasks.Task The_host_calls_awaits_and_holds_objects_in_a_world()
     {
         var page = new Page();
         DocumentWorld world = page.World;
@@ -220,7 +220,8 @@ public class IsolatedWorldTests
         System.Threading.Tasks.Task<JsValue>? pending = null;
         page.Env.Task(() => pending = world.AwaitAsync(world.Evaluate("new Promise(r => setTimeout(() => r(7), 1))")));
         page.Frames();
-        Assert.Equal(7, pending!.Result.AsNumber);
+        Assert.True(pending!.IsCompletedSuccessfully);
+        Assert.Equal(7, (await pending).AsNumber);
 
         page.Env.Task(() =>
         {
