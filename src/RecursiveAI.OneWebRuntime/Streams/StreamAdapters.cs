@@ -116,6 +116,9 @@ public static class StreamAdapters
                     promise.Reject(e);
                 }
             }),
+            // A read that has already finished queues its task here and now, without a turn through the thread pool.
+            CancellationToken.None,
+            TaskContinuationOptions.ExecuteSynchronously,
             TaskScheduler.Default);
         return promise;
     }

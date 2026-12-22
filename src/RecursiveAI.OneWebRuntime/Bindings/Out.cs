@@ -85,6 +85,8 @@ internal static class Out
                 return view.Source ?? Buffers.FromBytes(realm, view.Memory, true);
             case byte[] bytes:
                 return Buffers.FromBytes(realm, bytes, false);
+            case Memory<byte> when Streams.ReadableStream.TryGetView(o, out Streams.ByteView? chunk):
+                return Buffers.FromChunk(realm, chunk!);
             case Memory<byte> mem:
                 return Buffers.FromBytes(realm, mem, false);
             case IReadOnlyDictionary<string, object?> plain:

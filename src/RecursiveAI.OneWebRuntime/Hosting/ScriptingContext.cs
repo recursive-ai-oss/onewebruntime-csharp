@@ -98,7 +98,7 @@ public sealed partial class ScriptingContext
             // Toggle events and "close" are tasks, and autofocus candidates are flushed in the rendering steps, of this document's loop.
             Dom.DocumentObject.AttachEventLoop(Loop);
         }
-        Modules = new WebModuleLoader(host.Resolver, Loop, documentUrl);
+        Modules = new WebModuleLoader(new Files.BlobUrlResolver(Environment.BlobUrls, host.Resolver), Loop, documentUrl);
         // HTML 7.2.2 and ECMA-262 9.6: the realm's global object is the Window platform object, made by the engine's global factory; script sees
         // it through a WindowProxy, which is also the realm's global this value. The first document of an agent makes the engine; a later one
         // is another realm in it.
