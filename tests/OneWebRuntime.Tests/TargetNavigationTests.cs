@@ -13,7 +13,7 @@ namespace RecursiveAI.OneWebRuntime.Tests;
 /// <summary>Form submission the engine performs, link and form targets, and the windows they open and close.</summary>
 public sealed class TargetNavigationTests
 {
-    private sealed class Rig : IWindowHost
+    private sealed class Rig : IWindowHost, IScriptDialogHandler
     {
         private readonly ManualSynchronizationContext _sync = new();
 
@@ -33,9 +33,19 @@ public sealed class TargetNavigationTests
         {
             var clock = new ManualClock(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
             Host = forms is null
-                ? new WebHost { Clock = clock, Scheduler = clock, SynchronizationContext = _sync, Resolver = Resolver, Windows = this }
-                : new WebHost { Clock = clock, Scheduler = clock, SynchronizationContext = _sync, Resolver = Resolver, Windows = this, FormSubmission = forms };
+                ? new WebHost { Clock = clock, Scheduler = clock, SynchronizationContext = _sync, Resolver = Resolver, Windows = this, Dialogs = this }
+                : new WebHost { Clock = clock, Scheduler = clock, SynchronizationContext = _sync, Resolver = Resolver, Windows = this, Dialogs = this, FormSubmission = forms };
             Main = Navigable.Create(Host);
+        }
+
+        public List<ScriptDialog> Dialogs { get; } = [];
+
+        public bool Leave { get; set; }
+
+        public ValueTask<ScriptDialogAnswer> ShowAsync(ScriptDialog dialog, System.Threading.CancellationToken aborted)
+        {
+            Dialogs.Add(dialog);
+            return new(new ScriptDialogAnswer(Leave));
         }
 
         public Navigable? Open(WindowOpenRequest request)
@@ -351,5 +361,24 @@ public sealed class TargetNavigationTests
         r.Script("a.click(); b.click()", r.Main.Children[0]);
         Assert.Equal("https://app.test/", r.Main.ActiveContext.DocumentUrl.AbsoluteUri);
         Assert.Empty(r.Opened);
+    }
+
+    [Theory]
+    [InlineData("e.preventDefault()")]
+    [InlineData("e.returnValue = false")]
+    public void Beforeunload_asks_through_the_dialog_handler_and_unload_listeners_get_no_dialogs(string refusal)
+    {
+        Rig r = new Rig().Page("/n", "<p>n</p>").Start("<script>addEventListener('beforeunload', e => { alert('no'); " + refusal + "; });" +
+            "addEventListener('pagehide', () => alert('no')); addEventListener('unload', () => alert('no'));</script>");
+        r.Activate();
+        r.Script("location.href = '/n'");
+        Assert.Equal(ScriptDialogKind.BeforeUnload, Assert.Single(r.Dialogs).Kind);
+        Assert.False(r.Main.TryClose());
+        Assert.Equal("https://app.test/", r.Main.ActiveContext.DocumentUrl.AbsoluteUri);
+
+        r.Leave = true;
+        r.Script("location.href = '/n'");
+        Assert.Equal("https://app.test/n", r.Main.ActiveContext.DocumentUrl.AbsoluteUri);
+        Assert.All(r.Dialogs, d => Assert.Equal(ScriptDialogKind.BeforeUnload, d.Kind));
     }
 }

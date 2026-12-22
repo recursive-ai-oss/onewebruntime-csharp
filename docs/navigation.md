@@ -41,6 +41,8 @@ In a document a `Navigable` shows, the engine submits forms itself unless the ho
 
 Links, areas and forms go to their `target` (or `<base target>`): the window itself, a window of that name it is familiar with, or a new one. New windows come from the host (`WebHost.Windows`, an `IWindowHost`); without one nothing opens. A page needs transient user activation, which each new window uses up, unless the host allows popups, and one window and those opened from it can have 20 open at once. `_blank`, `rel=noopener` and `rel=noreferrer` give no opener. `Navigable.Close()` unloads and discards the document; `window.close()` works for a window a page opened or one with a single history entry.
 
+When a `beforeunload` listener cancels, `WebHost.Dialogs` is asked (`ScriptDialogKind.BeforeUnload`) if the page has had a user gesture, else `INavigationPolicy.ConfirmLeave`. `beforeunload`, `pagehide` and `unload` listeners cannot open dialogs or windows. `Navigable.TryClose()` closes with that question; `Close()` does not ask.
+
 A window asks another to navigate through that window's own loop. A `javascript:` URL runs only when the asker has the target's origin, and no page can take a window to a `data:` URL.
 
 `<meta http-equiv=refresh>` and a `Refresh` header navigate after their delay, counted from the end of the load, and replace the history entry; `Navigable.Stop()` cancels a waiting one.
@@ -69,4 +71,4 @@ A page may navigate forever. An unloaded document's scheduled callbacks (timers,
 
 ## Not done
 
-Back/forward cache; `BeforeUnloadEvent.returnValue` strings (a handler's `preventDefault` or return value cancels); form submission in an encoding other than UTF-8; `blob:` navigation; iframes; `window.open`, and `window.opener` in script.
+Back/forward cache; `BeforeUnloadEvent.returnValue` strings (a handler's `preventDefault` or return value cancels); form submission in an encoding other than UTF-8; `blob:` navigation; `window.open`, and `window.opener` in script.

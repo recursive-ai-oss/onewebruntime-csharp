@@ -461,8 +461,28 @@ public sealed partial class Navigable
     private bool ConfirmUnload(ScriptingContext active, NavigationRequest request)
     {
         BeforeUnloadEvent e = BeforeUnloadEvent.Create();
-        active.WindowObject.DispatchEventReportingErrors(e, active.Loop);
-        return !e.DefaultPrevented || (_host.NavigationPolicy?.ConfirmLeave(request) ?? true);
+        active.DialogsBlocked++;
+        try
+        {
+            active.WindowObject.DispatchEventReportingErrors(e, active.Loop);
+        }
+        finally
+        {
+            active.DialogsBlocked--;
+        }
+
+        if (!e.DefaultPrevented)
+        {
+            return true;
+        }
+
+        if (_host.Dialogs is null)
+        {
+            return _host.NavigationPolicy?.ConfirmLeave(request) ?? true;
+        }
+
+        // The prompt is for a page the user has interacted with (HTML "prompt to unload a document"); another is left without asking.
+        return active.Dom?.Activation.HasSticky != true || active.ShowDialog(ScriptDialogKind.BeforeUnload, string.Empty, string.Empty).Accepted;
     }
 
     private void Finish(Pending pending, NavigationOutcome outcome, Uri url, int status = 0, Exception? error = null)
@@ -952,6 +972,7 @@ public sealed partial class Navigable
     private void UnloadDocument(ScriptingContext old)
     {
         Window window = old.WindowObject;
+        old.DialogsBlocked++;
         if (old.PageShowing)
         {
             old.PageShowing = false;

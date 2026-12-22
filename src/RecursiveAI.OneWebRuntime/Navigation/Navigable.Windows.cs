@@ -101,6 +101,34 @@ public sealed partial class Navigable
 
     private bool _destroyed;
 
+    /// <summary>
+    /// Closes the window if its page lets it: <c>beforeunload</c> fires first and, when a listener asks to stay, the user is asked
+    /// (<see cref="WebHost.Dialogs"/>, else <see cref="INavigationPolicy.ConfirmLeave"/>). Returns false when the window stays.
+    /// </summary>
+    public bool TryClose()
+    {
+        if (_destroyed)
+        {
+            return true;
+        }
+
+        if (Parent is not null)
+        {
+            return false;
+        }
+
+        using (_active.MakeCurrent())
+        {
+            if (!ConfirmUnload(_active, new NavigationRequest(new Uri("about:blank"), NavigationKind.Replace)))
+            {
+                return false;
+            }
+        }
+
+        Close();
+        return true;
+    }
+
     // window.close(): HTML §7.3.3. Only a window a page opened, or one with no history, closes, and only where a host can take the tab away.
     internal void CloseFromScript()
     {
@@ -112,13 +140,10 @@ public sealed partial class Navigable
         _closed = true;
         _active.Loop.QueueTask(TaskSource.DomManipulation, () =>
         {
-            if (!ConfirmUnload(_active, new NavigationRequest(new Uri("about:blank"), NavigationKind.Replace)))
+            if (!TryClose())
             {
                 _closed = false;
-                return;
             }
-
-            Close();
         });
     }
 
@@ -152,7 +177,7 @@ public sealed partial class Navigable
         }
 
         Navigable top = Top;
-        if (_host.Windows is not { } windows || top._destroyed || !ReferenceEquals(source, _active) || top._opened.Open >= MaxOpenedWindows
+        if (_host.Windows is not { } windows || top._destroyed || _unloading || top._unloading || !ReferenceEquals(source, _active) || top._opened.Open >= MaxOpenedWindows
             || (source.Sandbox & SandboxFlags.Popups) != 0)
         {
             return null;
