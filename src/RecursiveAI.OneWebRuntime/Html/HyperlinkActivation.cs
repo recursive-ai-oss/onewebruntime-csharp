@@ -1,3 +1,4 @@
+using System.Linq;
 using RecursiveAI.OneHtml;
 using RecursiveAI.OneHtml.Events;
 using RecursiveAI.OneHtml.Mutation;
@@ -14,7 +15,7 @@ namespace RecursiveAI.OneWebRuntime.Html;
 /// <remarks>
 /// Only a document shown by a <see cref="global::RecursiveAI.OneWebRuntime.Navigation.Navigable"/> follows links: a document on its own leaves them to its host, which may have its own
 /// idea of what a click on a link does. Links with a <c>target</c> other than <c>_self</c>, <c>_parent</c> and <c>_top</c> (a named or new browsing context)
-/// and links with a <c>download</c> attribute do nothing yet. <c>rel=noopener</c> and referrer attributes are not consulted.
+/// do nothing yet. <c>rel=noopener</c> and <c>referrerpolicy</c> are not consulted.
 /// </remarks>
 internal sealed class HyperlinkActivation(DomHost owner) : ActivationBehavior
 {
@@ -37,9 +38,9 @@ internal sealed class HyperlinkActivation(DomHost owner) : ActivationBehavior
             return;
         }
 
-        // "Follow the hyperlink": no href, an href that does not parse, a download link or another browsing context's target do nothing here.
+        // "Follow the hyperlink": no href, an href that does not parse or another browsing context's target do nothing here.
         string? href = link.GetAttribute("href");
-        if (href is null || link.HasAttribute("download"))
+        if (href is null)
         {
             return;
         }
@@ -53,7 +54,9 @@ internal sealed class HyperlinkActivation(DomHost owner) : ActivationBehavior
         UrlRecord? url = UrlParser.Parse(href, UrlParser.Parse(link.NodeDocument.BaseUrl, null));
         if (url is not null)
         {
-            scripting.SessionHistory.Navigate(url, replace: false);
+            bool noReferrer = (link.GetAttribute("rel") ?? string.Empty).Split(' ', System.StringSplitOptions.RemoveEmptyEntries)
+                .Any(t => t.Equals("noreferrer", System.StringComparison.OrdinalIgnoreCase));
+            scripting.SessionHistory.Navigate(url, replace: false, link.GetAttribute("download"), noReferrer);
         }
     }
 }

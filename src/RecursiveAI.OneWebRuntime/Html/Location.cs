@@ -42,7 +42,9 @@ public partial class Location
     // A copy of the URL as a URL object, so the component setters follow the URL Standard's setter algorithms.
     private UrlObject Copy(string member) => UrlObject.Create(Read(member).Serialize());
 
-    private void NavigateTo(UrlRecord url, bool replace = false) => History.Navigate(url, replace);
+    // HTML "Location-object navigate": a document that is not completely loaded is replaced, so a redirecting script leaves no entry behind.
+    private void NavigateTo(UrlRecord url, bool replace = false) =>
+        History.Navigate(url, replace || _scripting?.DocumentObject?.ReadyState is { } state && state != DocumentReadyState.Complete);
 
     private static Exception SyntaxError(string value) => WebErrors.Dom("Failed to parse URL from '" + value + "'", "SyntaxError");
 

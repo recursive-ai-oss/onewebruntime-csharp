@@ -145,6 +145,11 @@ public sealed class HeadlessPage : IDisposable
         _context = new ScriptingContext(host, url, document);
         // The page navigates by itself: a link, location or history traversal across documents loads the next document here, in this page.
         Navigable = Navigable.Adopt(_context);
+        foreach (string init in options.InitScripts)
+        {
+            Navigable.InitScripts.Add(init);
+        }
+
         Navigable.DocumentCreated += c => c.Loop.ExceptionObserver = _uncaught.Add;
         Navigable.DocumentActivated += c =>
         {
@@ -287,8 +292,20 @@ public sealed class HeadlessPage : IDisposable
         {
             OnLoop(() => before(this));
         }
+        // A script may navigate while this document loads; the navigable then loads the next one with its own steps.
+        bool Replaced()
+        {
+            if (ReferenceEquals(Navigable.ActiveContext, context))
+            {
+                return false;
+            }
+
+            Drain(null);
+            return true;
+        }
+
         int n = 0;
-        foreach (string init in _options.InitScripts)
+        foreach (string init in Navigable.InitScripts)
         {
             string source = init;
             string name = "init-" + (++n).ToString(System.Globalization.CultureInfo.InvariantCulture) + ".js";
@@ -317,7 +334,12 @@ public sealed class HeadlessPage : IDisposable
                 parser.End();
             });
         }
-        Drain(() => parsed);
+        Drain(() => parsed || !ReferenceEquals(Navigable.ActiveContext, context));
+        if (Replaced())
+        {
+            return;
+        }
+
         ScriptElements scripts = context.Scripts!;
         // The live page is the point of this host; ask for it once the document has its elements.
         OnLoop(() => _ = context.DocumentObject!.DocumentElement?.GetBoundingClientRect());
@@ -325,12 +347,23 @@ public sealed class HeadlessPage : IDisposable
         OnLoop(() => doc.UpdateReadiness(DocumentReadyState.Interactive));
         OnLoop(scripts.DocumentFinishedParsing);
         Drain(null);
+        if (Replaced())
+        {
+            return;
+        }
+
         OnLoop(() => EventDispatcher.Dispatch(new EventTargetRef(Document.Root), new DomEvent("DOMContentLoaded", bubbles: true), Document.EventHooks));
         Drain(null);
+        if (Replaced())
+        {
+            return;
+        }
+
         OnLoop(() =>
         {
             doc.UpdateReadiness(DocumentReadyState.Complete);
             context.GlobalEventTarget.DispatchEvent(new DomEvent("load"));
+            context.WindowObject.DispatchEvent(new RecursiveAI.OneWebRuntime.Html.PageTransitionEvent("pageshow"));
         });
         Drain(null);
         _loaded = true;

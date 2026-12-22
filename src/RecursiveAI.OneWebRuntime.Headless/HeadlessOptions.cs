@@ -65,7 +65,7 @@ public sealed class HeadlessOptions
     /// </summary>
     public TimeSpan ScriptTimeout { get; init; } = TimeSpan.FromSeconds(15);
 
-    /// <summary>Scripts run before any script of the document, each on the page's event loop, in order, as classic scripts. Default none.</summary>
+    /// <summary>Scripts run before any script of every document the page shows (they are the first entries of <c>Navigable.InitScripts</c>), each on the page's event loop, in order, as classic scripts. Default none.</summary>
     public System.Collections.Generic.IReadOnlyList<string> InitScripts { get; init; } = [];
 
     /// <summary>The refresh interval, in virtual milliseconds, between rendering opportunities. Default 1000/60.</summary>

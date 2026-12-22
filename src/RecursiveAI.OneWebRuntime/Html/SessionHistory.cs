@@ -11,7 +11,7 @@ namespace RecursiveAI.OneWebRuntime.Html;
 internal sealed class SessionHistoryEntry(UrlRecord url, SerializedValue? state, ScrollRestoration scrollRestoration, long documentId = 0)
 {
     /// <summary>The document this entry belongs to (HTML "session history entry" document): entries with the same id are traversed without loading anything.</summary>
-    internal long DocumentId { get; } = documentId;
+    internal long DocumentId { get; set; } = documentId;
 
     internal UrlRecord Url { get; } = url;
 
@@ -198,7 +198,9 @@ internal sealed class SessionHistory
     /// </summary>
     /// <param name="url">The destination.</param>
     /// <param name="replace">True for <c>location.replace</c>.</param>
-    internal void Navigate(UrlRecord url, bool replace)
+    /// <param name="download">A link's <c>download</c> name: the response is not shown.</param>
+    /// <param name="noReferrer">A link's <c>noreferrer</c>.</param>
+    internal void Navigate(UrlRecord url, bool replace, string? download = null, bool noReferrer = false)
     {
         UrlRecord current = Url;
         string destination = url.Serialize();
@@ -211,14 +213,14 @@ internal sealed class SessionHistory
 
         // Step "If url equals navigable's active document's URL, and its fragment is non-null": a fragment navigation replaces when nothing changes.
         bool same = destination == current.Serialize();
-        if (url.Fragment is not null && url.Serialize(excludeFragment: true) == current.Serialize(excludeFragment: true))
+        if (download is null && url.Fragment is not null && url.Serialize(excludeFragment: true) == current.Serialize(excludeFragment: true))
         {
             NavigateToFragment(url, replace || same);
             return;
         }
 
         NavigationKind kind = replace || same ? NavigationKind.Replace : NavigationKind.Push;
-        _context.RequestNavigation(new NavigationRequest(AsUri(url), kind));
+        _context.RequestNavigation(new NavigationRequest(AsUri(url), kind) { Referrer = noReferrer ? null : AsUri(current), Download = download });
     }
 
     /// <summary>"Navigate to a fragment" (§7.4.2.3): the synchronous half, including the popstate it fires and the hashchange it queues.</summary>

@@ -126,7 +126,7 @@ public sealed class NavigationTests
             ["A DOMContentLoaded", "A load", "A pageshow false", "A beforeunload", "A pagehide false", "A unload", "B DOMContentLoaded", "B load", "B pageshow false"],
             r.Log);
         Assert.Equal("B", r.Eval("document.getElementById('B').textContent"));
-        Assert.Equal(["about:blank", "https://app.test/a.html", "https://app.test/b.html"], r.Navigable.HistoryUrls.Select(u => u.AbsoluteUri));
+        Assert.Equal(["https://app.test/a.html", "https://app.test/b.html"], r.Navigable.HistoryUrls.Select(u => u.AbsoluteUri));
     }
 
     [Fact]
@@ -174,27 +174,27 @@ public sealed class NavigationTests
         Rig r = new Rig().Page("/a.html", Traced("A")).Page("/b.html", Traced("B")).Start();
         r.Go("/a.html");
         r.Go("/b.html");
-        Assert.Equal("3", r.Eval("String(history.length)"));
+        Assert.Equal("2", r.Eval("String(history.length)"));
         r.ResetLog();
 
         r.Script("history.back()");
         Assert.Equal("https://app.test/a.html", r.Active.DocumentUrl.AbsoluteUri);
-        Assert.Equal(1, r.Navigable.HistoryIndex);
-        Assert.Equal("3", r.Eval("String(history.length)"));
+        Assert.Equal(0, r.Navigable.HistoryIndex);
+        Assert.Equal("2", r.Eval("String(history.length)"));
         Assert.Equal(["B beforeunload", "B pagehide false", "B unload", "A DOMContentLoaded", "A load", "A pageshow false"], r.Log);
         Assert.Equal(2, r.Resolver.Requests.Count(u => u.EndsWith("/a.html", StringComparison.Ordinal)));
 
         r.ResetLog();
         r.Script("history.forward()");
         Assert.Equal("https://app.test/b.html", r.Active.DocumentUrl.AbsoluteUri);
-        Assert.Equal(2, r.Navigable.HistoryIndex);
+        Assert.Equal(1, r.Navigable.HistoryIndex);
         Assert.Equal(["A beforeunload", "A pagehide false", "A unload", "B DOMContentLoaded", "B load", "B pageshow false"], r.Log);
 
         r.Script("history.go(-2)");
-        Assert.Equal("about:blank", r.Active.DocumentUrl.AbsoluteUri);
-        Assert.Equal(0, r.Navigable.HistoryIndex);
+        Assert.Equal("https://app.test/b.html", r.Active.DocumentUrl.AbsoluteUri);
+        Assert.Equal(1, r.Navigable.HistoryIndex);
         r.Script("history.go(-1)");
-        Assert.Equal("about:blank", r.Active.DocumentUrl.AbsoluteUri);
+        Assert.Equal("https://app.test/a.html", r.Active.DocumentUrl.AbsoluteUri);
     }
 
     [Fact]
@@ -203,7 +203,7 @@ public sealed class NavigationTests
         Rig r = new Rig().Page("/a.html", "<p>a</p>").Page("/a2.html", "<p>a2</p>").Page("/b.html", "<p>b</p>").Start();
         r.Go("/a.html");
         r.Script("history.pushState({n: 1}, '', '/a2.html'); location.hash = '#x'; globalThis.seen = []; addEventListener('popstate', e => seen.push(JSON.stringify(e.state)));");
-        Assert.Equal("4", r.Eval("String(history.length)"));
+        Assert.Equal("3", r.Eval("String(history.length)"));
 
         // Entries of the same document are traversed in place, with popstate.
         r.Script("history.back()");
@@ -213,7 +213,7 @@ public sealed class NavigationTests
         Assert.Equal("https://app.test/a2.html#x", r.Active.DocumentUrl.AbsoluteUri);
 
         r.Go("/b.html");
-        Assert.Equal("5", r.Eval("String(history.length)"));
+        Assert.Equal("4", r.Eval("String(history.length)"));
         // The first document is gone (there is no back/forward cache), so each of its entries loads from its own URL, without the fragment.
         r.Script("history.back()");
         Assert.Equal("https://app.test/a2.html#x", r.Active.DocumentUrl.AbsoluteUri);
@@ -222,7 +222,7 @@ public sealed class NavigationTests
         r.Script("history.back()");
         Assert.Equal("https://app.test/a2.html", r.Active.DocumentUrl.AbsoluteUri);
         Assert.Equal("1", r.Eval("String(history.state.n)"));
-        Assert.Equal("5", r.Eval("String(history.length)"));
+        Assert.Equal("4", r.Eval("String(history.length)"));
     }
 
     [Fact]
@@ -327,7 +327,7 @@ public sealed class NavigationTests
         r.Sync.RunUntilEmpty();
         Assert.Equal(NavigationOutcome.Superseded, r.Run(slow).Outcome);
         Assert.Equal("https://app.test/fast.html", r.Active.DocumentUrl.AbsoluteUri);
-        Assert.Equal(2, r.Navigable.HistoryLength);
+        Assert.Equal(1, r.Navigable.HistoryLength);
     }
 
     [Fact]
@@ -347,7 +347,7 @@ public sealed class NavigationTests
         Assert.NotSame(b, r.Active);
         Assert.Equal("https://app.test/b.html", r.Active.DocumentUrl.AbsoluteUri);
         Assert.Equal(2, r.Resolver.Requests.Count(u => u.EndsWith("/b.html", StringComparison.Ordinal)));
-        Assert.Equal(3, r.Navigable.HistoryLength);
+        Assert.Equal(2, r.Navigable.HistoryLength);
         Assert.Equal("1", r.Eval("String(v)"));
     }
 
@@ -412,6 +412,105 @@ public sealed class NavigationTests
         Assert.Equal("broken", r.Eval("document.getElementById('e').textContent"));
         Assert.Equal(NavigationOutcome.Completed, r.Go("/p.png").Outcome);
         Assert.Equal("https://app.test/p.png", r.Eval("document.querySelector('img').src"));
+    }
+
+    [Fact]
+    public void Init_scripts_run_in_every_new_document_before_its_own_scripts()
+    {
+        Rig r = new Rig().Page("/a.html", "<script>console.log('a sees ' + window.injected)</script>")
+            .Page("/b.html", "<script>console.log('b sees ' + window.injected)</script>").Start();
+        r.Navigable.InitScripts.Add("window.injected = location.pathname");
+        r.Go("/a.html");
+        r.Script("location.href = 'b.html'");
+        Assert.Equal(["a sees /a.html", "b sees /b.html"], r.Log);
+    }
+
+    [Fact]
+    public void Leaving_a_shown_document_hides_it_after_pagehide_and_nothing_navigates_from_its_unload()
+    {
+        Rig r = new Rig().Page("/a.html", "<script>addEventListener('pagehide', () => { console.log('pagehide ' + document.visibilityState); location.href = 'c.html'; });"
+            + "document.addEventListener('visibilitychange', () => console.log('visibilitychange ' + document.visibilityState));"
+            + "addEventListener('unload', () => console.log('unload ' + document.hidden));</script>").Page("/b.html", "<p>b</p>").Page("/c.html", "<p>c</p>").Start();
+        r.Go("/a.html");
+        r.Go("/b.html");
+        Assert.Equal(["pagehide visible", "visibilitychange hidden", "unload true"], r.Log);
+        Assert.Equal("https://app.test/b.html", r.Active.DocumentUrl.AbsoluteUri);
+    }
+
+    [Fact]
+    public void A_script_redirect_while_loading_replaces_the_entry()
+    {
+        Rig r = new Rig().Page("/login", "<script>location.href = '/home'</script>").Page("/home", "<p>home</p>").Start();
+        r.Go("/login");
+        r.Settle();
+        Assert.Equal(["https://app.test/home"], r.Navigable.HistoryUrls.Select(u => u.AbsoluteUri));
+    }
+
+    private sealed class Downloads : INavigationPolicy
+    {
+        public List<string> Taken { get; } = [];
+
+        public bool TakeResponse(NavigationRequest request, ResourceResponse response)
+        {
+            using (response)
+            {
+                Taken.Add(request.Download + "|" + new System.IO.StreamReader(response.Body).ReadToEnd());
+            }
+
+            return true;
+        }
+    }
+
+    [Fact]
+    public void A_response_that_is_not_shown_goes_to_the_host_and_the_document_stays()
+    {
+        var downloads = new Downloads();
+        Rig r = new Rig(downloads).Page("/a.html", "<a id=d href=f.txt download=name.txt>d</a>").Page("/f.txt", "text", "text/plain")
+            .Page("/f.zip", "zip", "application/zip").Page("/api", "{}", "application/json").Start();
+        r.Go("/a.html");
+        r.Script("document.getElementById('d').click()");
+        NavigationResult zip = r.Go("/f.zip");
+        Assert.Equal((NavigationOutcome.Handled, 200), (zip.Outcome, zip.Status));
+        Assert.Equal(["name.txt|text", "|zip"], downloads.Taken);
+        Assert.Equal("https://app.test/a.html", r.Active.DocumentUrl.AbsoluteUri);
+        Assert.Equal(NavigationOutcome.Completed, r.Go("/api").Outcome);
+        Assert.Equal("{}", r.Eval("document.body.textContent"));
+    }
+
+    [Fact]
+    public void A_POST_carries_its_body_and_referrer_and_a_reload_sends_it_again()
+    {
+        Rig r = new Rig().Page("/a.html", "<p>a</p>").Page("/post", "<script>console.log(document.referrer)</script>").Start();
+        r.Go("/a.html");
+        var post = new NavigationRequest(new Uri("https://app.test/post"), NavigationKind.Push)
+        {
+            Method = "POST",
+            Body = "q=1"u8.ToArray(),
+            ContentType = "application/x-www-form-urlencoded",
+            Referrer = new Uri("https://app.test/a.html#x"),
+        };
+        Assert.Equal(200, r.Run(r.Navigable.NavigateAsync(post)).Status);
+        r.Run(r.Navigable.ReloadAsync());
+        ResourceRequest[] sent = [.. r.Resolver.Sent.Where(q => q.Url.AbsolutePath == "/post")];
+        Assert.Equal(2, sent.Length);
+        Assert.All(sent, q => Assert.Equal(("POST", "q=1", "https://app.test/a.html"), (q.Method, System.Text.Encoding.ASCII.GetString(q.Body.Span), q.Referrer!.AbsoluteUri)));
+        Assert.Equal(["https://app.test/a.html", "https://app.test/a.html"], r.Log);
+    }
+
+    [Fact]
+    public void Entries_of_one_document_share_the_document_that_was_loaded_again()
+    {
+        Rig r = new Rig().Page("/a.html", "<p>a</p>").Page("/b.html", "<p>b</p>").Start();
+        var same = new List<string>();
+        r.Go("/a.html");
+        r.Script("history.pushState(1, '', '?one')");
+        r.Run(r.Navigable.ReloadAsync());
+        r.Navigable.SameDocumentNavigated += u => same.Add(u.Query);
+        ScriptingContext reloaded = r.Active;
+        r.Script("history.back()");
+        r.Go("https://app.test/a.html#part");
+        Assert.Same(reloaded, r.Active);
+        Assert.Equal(["", ""], same);
     }
 
     [Fact]

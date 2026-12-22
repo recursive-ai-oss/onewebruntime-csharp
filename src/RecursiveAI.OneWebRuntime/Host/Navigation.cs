@@ -25,7 +25,26 @@ public enum NavigationKind
 /// <summary>A navigation that leaves the current document. The document keeps running until the host decides what to do.</summary>
 /// <param name="Url">The absolute destination URL, already parsed against the document's URL.</param>
 /// <param name="Kind">How it enters the session history.</param>
-public sealed record NavigationRequest(Uri Url, NavigationKind Kind);
+public sealed record NavigationRequest(Uri Url, NavigationKind Kind)
+{
+    /// <summary>The request method. Default <c>GET</c>.</summary>
+    public string Method { get; init; } = "GET";
+
+    /// <summary>The request body.</summary>
+    public ReadOnlyMemory<byte> Body { get; init; }
+
+    /// <summary>The <c>Content-Type</c> of <see cref="Body"/>.</summary>
+    public string? ContentType { get; init; }
+
+    /// <summary>
+    /// The address of the document the navigation comes from, or null for none. A navigable sends it as <c>Referer</c> cut down by the
+    /// <c>strict-origin-when-cross-origin</c> policy.
+    /// </summary>
+    public Uri? Referrer { get; init; }
+
+    /// <summary>Set by a link with a <c>download</c> attribute: the file name it suggests (possibly empty). The response is not shown.</summary>
+    public string? Download { get; init; }
+}
 
 /// <summary>
 /// The host's answer to navigations a single document cannot perform itself: <c>location.assign</c> to another document, reload, and
@@ -79,6 +98,15 @@ public interface INavigationPolicy
     /// </summary>
     /// <param name="request">The navigation that would unload the document.</param>
     bool ConfirmLeave(NavigationRequest request) => true;
+
+    /// <summary>
+    /// Offers a response that is not shown in a document: a type the engine does not display, <c>Content-Disposition: attachment</c> or a
+    /// <c>download</c> link. Return true to take it: the host then reads <see cref="ResourceResponse.Body"/> at its own pace and disposes
+    /// the response. The document stays either way.
+    /// </summary>
+    /// <param name="request">The navigation that got the response.</param>
+    /// <param name="response">The response, its body unread.</param>
+    bool TakeResponse(NavigationRequest request, ResourceResponse response) => false;
 }
 
 /// <summary>The default <see cref="INavigationHost"/>: cross-document navigation does nothing.</summary>

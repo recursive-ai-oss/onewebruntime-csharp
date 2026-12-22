@@ -4,5 +4,5 @@ function owrNavWatch(tag) {
   for (const t of ['beforeunload', 'pagehide', 'unload', 'pageshow', 'load', 'DOMContentLoaded', 'popstate', 'hashchange', 'visibilitychange']) {
     window.addEventListener(t, (e) => owrNav(tag + ' ' + t + ' persisted=' + e.persisted + ' state=' + document.readyState + ' vis=' + document.visibilityState), t === 'load' ? false : false);
   }
-  owrNav(tag + ' script history.length=' + history.length);
+  owrNav(tag + ' script');
 }

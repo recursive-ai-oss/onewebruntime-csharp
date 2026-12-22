@@ -23,7 +23,7 @@ namespace RecursiveAI.OneWebRuntime.Navigation;
 /// <remarks>
 /// <para><b>What starts a navigation.</b> <c>location</c> assignments, <c>location.replace</c> and <c>reload()</c>, a click on <c>a</c> or <c>area</c>,
 /// <c>history.go</c> and its relatives when the target entry belongs to another document, a <c>javascript:</c> URL, and the C# methods
-/// <see cref="NavigateAsync"/>, <see cref="ReloadAsync"/> and <see cref="TraverseAsync"/>. A navigation that started later replaces one that is still
+/// <see cref="NavigateAsync(Uri, NavigationKind)"/>, <see cref="ReloadAsync"/> and <see cref="TraverseAsync"/>. A navigation that started later replaces one that is still
 /// loading (HTML §7.4.2.2 step "set the ongoing navigation"). <see cref="WebHost.NavigationPolicy"/> may veto or take over any of them first.</para>
 /// <para><b>Event order</b> when the response arrives: in the old document <c>pagehide</c> then <c>unload</c> (after <c>beforeunload</c>, which fires when the
 /// navigation starts); in the new one <c>DOMContentLoaded</c>, <c>load</c> and <c>pageshow</c>. There is no back/forward cache: going back loads the
@@ -39,7 +39,11 @@ public sealed class Navigable
     private JsObject? _proxyObject;
     private Pending? _pending;
     private long _navigationIds;
-    private bool _loading;
+    private Pending? _loading;
+    private bool _unloading;
+    private bool _initialBlank;
+    // The requests that need more than a GET of their URL to be made again, by the document they produced.
+    private readonly Dictionary<long, NavigationRequest> _resources = [];
 
     private Navigable(WebHost host, ScriptingContext? existing)
     {
@@ -50,6 +54,8 @@ public sealed class Navigable
         // document the host already built.
         ScriptingContext context = existing ?? new ScriptingContext(host, new Uri("about:blank"), MutableDocument.Parse(string.Empty), null);
         context.Navigable = this;
+        _initialBlank = existing is null;
+        context.PageShowing = existing is not null;
         History.Entries.Add(new SessionHistoryEntry(UrlParser.Parse(context.DocumentUrl.AbsoluteUri, null) ?? UrlParser.Parse("about:blank", null)!, null, ScrollRestoration.Auto, context.DocumentId));
         _active = context;
         _proxyObject = context.WindowProxyObject;
@@ -97,7 +103,14 @@ public sealed class Navigable
     public Window ActiveWindow => _active.WindowObject;
 
     /// <summary>True from the start of a navigation until it ends: its response is being fetched, or the new document is loading.</summary>
-    public bool IsNavigating => _pending is not null || _loading;
+    public bool IsNavigating => _pending is not null || _loading is not null;
+
+    /// <summary>
+    /// Classic scripts that run in every document this navigable shows from now on, in order, before any script of the document: what a
+    /// host or an automation tool injects. They run once the document is the active one, so <c>window</c>, <c>history</c> and storage are
+    /// the page's own. A document the host built and gave to <see cref="Adopt"/> is the host's to run them in.
+    /// </summary>
+    public IList<string> InitScripts { get; } = new List<string>();
 
     /// <summary>The number of entries in the session history (<c>history.length</c>), counting every document.</summary>
     public int HistoryLength => History.Entries.Count;
@@ -130,6 +143,23 @@ public sealed class Navigable
     /// <summary>Raised when a new document became the active one, after the old one was unloaded and before it starts parsing.</summary>
     public event Action<ScriptingContext>? DocumentActivated;
 
+    /// <summary>Raised after a new document's <c>DOMContentLoaded</c> event.</summary>
+    public event Action<ScriptingContext>? DocumentContentLoaded;
+
+    /// <summary>
+    /// Raised when the active document's URL or history entry changed without a new document: a fragment navigation, <c>pushState</c>,
+    /// <c>replaceState</c> or a traversal between entries of one document.
+    /// </summary>
+    public event Action<Uri>? SameDocumentNavigated;
+
+    internal void OnSameDocumentNavigation(ScriptingContext source, Uri url)
+    {
+        if (ReferenceEquals(source, _active))
+        {
+            SameDocumentNavigated?.Invoke(url);
+        }
+    }
+
     /// <summary>Raised after the new document's <c>load</c> event and <c>pageshow</c>, just before the navigation's task completes.</summary>
     public event Action<ScriptingContext>? DocumentLoaded;
 
@@ -155,11 +185,50 @@ public sealed class Navigable
             throw new ArgumentException("Use ReloadAsync or TraverseAsync.", nameof(kind));
         }
 
-        return Start(null, new NavigationRequest(url, kind));
+        return NavigateAsync(new NavigationRequest(url, kind));
+    }
+
+    /// <summary>
+    /// Performs <paramref name="request"/>, which may carry a method, a body and a referrer: what a form submission, or a host replaying a
+    /// request, needs. A GET of the active URL with a different fragment scrolls within the document and loads nothing.
+    /// </summary>
+    /// <param name="request">The navigation: an absolute URL and <see cref="NavigationKind.Push"/> or <see cref="NavigationKind.Replace"/>.</param>
+    /// <exception cref="ArgumentException">The URL is not absolute, or the kind is not Push or Replace.</exception>
+    public Task<NavigationResult> NavigateAsync(NavigationRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (!request.Url.IsAbsoluteUri)
+        {
+            throw new ArgumentException("The URL must be absolute.", nameof(request));
+        }
+
+        if (request.Kind is not (NavigationKind.Push or NavigationKind.Replace))
+        {
+            throw new ArgumentException("Use ReloadAsync or TraverseAsync.", nameof(request));
+        }
+
+        if (request.Method == "GET" && request.Download is null && request.Url.Fragment.Length > 0 && !_initialBlank
+            && UrlParser.Parse(request.Url.AbsoluteUri, null) is { } url
+            && url.Serialize(excludeFragment: true) == _active.SessionHistory.Url.Serialize(excludeFragment: true))
+        {
+            _active.SessionHistory.Navigate(url, request.Kind == NavigationKind.Replace);
+            return Task.FromResult(new NavigationResult(NavigationOutcome.Completed, _active.DocumentUrl));
+        }
+
+        return Start(null, request);
     }
 
     /// <summary>Loads the active document's URL again (HTML §7.4.2.? "reload"); the history entry and its state stay.</summary>
     public Task<NavigationResult> ReloadAsync() => Start(null, new NavigationRequest(_active.DocumentUrl, NavigationKind.Reload));
+
+    // A reload or traversal to a document that came from a POST makes the same request again.
+    private NavigationRequest Again(NavigationRequest request, int target)
+    {
+        long document = History.Entries[target < 0 ? History.Index : target].DocumentId;
+        return _resources.TryGetValue(document, out NavigationRequest? made)
+            ? request with { Method = made.Method, Body = made.Body, ContentType = made.ContentType, Referrer = made.Referrer }
+            : request;
+    }
 
     /// <summary>
     /// Moves through the session history by <paramref name="delta"/> entries (HTML §7.4.6.1 "traverse the history by a delta"), like <c>history.go</c>.
@@ -229,6 +298,9 @@ public sealed class Navigable
 
         internal NavigationRequest Request { get; } = request;
 
+        /// <summary>The HTTP status of the response once there is one.</summary>
+        internal int Status { get; set; }
+
         /// <summary>The history index a traversal goes to, else -1.</summary>
         internal int Target { get; } = target;
 
@@ -242,6 +314,22 @@ public sealed class Navigable
     {
         ScriptingContext active = _active;
         Uri stay = active.DocumentUrl;
+        // HTML "navigate": a document that is being unloaded cannot navigate.
+        if (_unloading)
+        {
+            return Task.FromResult(new NavigationResult(NavigationOutcome.Cancelled, stay));
+        }
+
+        if (request.Kind is NavigationKind.Reload or NavigationKind.Traverse)
+        {
+            request = Again(request, target);
+        }
+        else if (_initialBlank)
+        {
+            // HTML "the navigation must be a replace": nothing is kept of the initial about:blank.
+            request = request with { Kind = NavigationKind.Replace };
+        }
+
         if (_host.NavigationPolicy is { } policy)
         {
             switch (policy.Decide(request))
@@ -285,14 +373,14 @@ public sealed class Navigable
         return !e.DefaultPrevented || (_host.NavigationPolicy?.ConfirmLeave(request) ?? true);
     }
 
-    private void Finish(Pending pending, NavigationOutcome outcome, Uri url)
+    private void Finish(Pending pending, NavigationOutcome outcome, Uri url, int status = 0, Exception? error = null)
     {
         if (ReferenceEquals(_pending, pending))
         {
             _pending = null;
         }
 
-        pending.Done.TrySetResult(new NavigationResult(outcome, url));
+        pending.Done.TrySetResult(new NavigationResult(outcome, url, status) { Error = error });
     }
 
     private bool IsLive(Pending pending) => ReferenceEquals(_pending, pending);
@@ -325,7 +413,20 @@ public sealed class Navigable
 
     // ---- the fetch and what its response becomes ---------------------------------------------------------------------------
 
-    private sealed record Response(byte[] Bytes, string MimeType, Uri Url, int Status = 200);
+    private sealed record Response(byte[] Bytes, string MimeType, Uri Url, int Status = 200)
+    {
+        /// <summary>The request a reload has to make again, or null when a GET of the URL is enough.</summary>
+        internal NavigationRequest? Resource { get; init; }
+
+        /// <summary>The referrer that was sent, which <c>document.referrer</c> reports.</summary>
+        internal Uri? Referrer { get; init; }
+
+        /// <summary>Set when the response is not a document to show (and <see cref="Unshown"/> is null).</summary>
+        internal NavigationOutcome? Outcome { get; init; }
+
+        /// <summary>A response the engine does not show, unread: the host is offered it.</summary>
+        internal ResourceResponse? Unshown { get; init; }
+    }
 
     private async Task LoadAsync(Pending pending)
     {
@@ -338,6 +439,7 @@ public sealed class Navigable
             response = await active.Environment.OnLoop(fetch).ConfigureAwait(false);
             if (!IsLive(pending))
             {
+                response?.Unshown?.Dispose();
                 return;
             }
 
@@ -347,9 +449,28 @@ public sealed class Navigable
                 return;
             }
 
-            if (response.Status is 204 or 205)
+            if (response.Unshown is { } unshown)
             {
-                Finish(pending, NavigationOutcome.NoContent, active.DocumentUrl);
+                bool taken = false;
+                try
+                {
+                    taken = _host.NavigationPolicy?.TakeResponse(pending.Request, unshown) ?? false;
+                }
+                finally
+                {
+                    if (!taken)
+                    {
+                        unshown.Dispose();
+                    }
+                }
+
+                Finish(pending, taken ? NavigationOutcome.Handled : NavigationOutcome.Unsupported, active.DocumentUrl, response.Status);
+                return;
+            }
+
+            if (response.Outcome is { } outcome)
+            {
+                Finish(pending, outcome, active.DocumentUrl, response.Status);
                 return;
             }
 
@@ -359,7 +480,7 @@ public sealed class Navigable
         {
             if (IsLive(pending))
             {
-                Finish(pending, NavigationOutcome.Failed, active.DocumentUrl);
+                Finish(pending, NavigationOutcome.Failed, active.DocumentUrl, error: e);
             }
         }
     }
@@ -381,29 +502,99 @@ public sealed class Navigable
         }
 
         // The fragment is not part of what is requested (Fetch "fetch" step: the request URL's fragment is not sent).
+        NavigationRequest navigation = pending.Request;
         Uri requested = url.Fragment.Length > 0 ? new UriBuilder(url) { Fragment = string.Empty }.Uri : url;
-        var request = new ResourceRequest(requested, ResourceKind.Document) { Mode = "navigate", InitiatorOrigin = pending.Source?.OriginString };
-        using ResourceResponse response = await _host.Resolver.FetchAsync(request, token).ConfigureAwait(false);
-        using var buffer = new MemoryStream();
-        await response.Body.CopyToAsync(buffer, token).ConfigureAwait(false);
-        string type = "text/html";
-        foreach (KeyValuePair<string, string> h in response.Headers)
+        Uri? referrer = ReferrerFor(navigation.Referrer, requested);
+        var request = new ResourceRequest(requested, ResourceKind.Document)
         {
-            if (string.Equals(h.Key, "Content-Type", StringComparison.OrdinalIgnoreCase))
+            Mode = "navigate",
+            InitiatorOrigin = pending.Source?.OriginString,
+            Method = navigation.Method,
+            Body = navigation.Body,
+            Headers = navigation.ContentType is { } contentType ? [new("Content-Type", contentType)] : [],
+            Referrer = referrer,
+            Credentials = "include",
+        };
+        ResourceResponse response = await _host.Resolver.FetchAsync(request, token).ConfigureAwait(false);
+        bool handedOn = false;
+        try
+        {
+            string type = "text/html";
+            bool attachment = navigation.Download is not null;
+            foreach (KeyValuePair<string, string> h in response.Headers)
             {
-                type = EssenceOf(h.Value);
-                break;
+                if (string.Equals(h.Key, "Content-Type", StringComparison.OrdinalIgnoreCase))
+                {
+                    type = EssenceOf(h.Value);
+                }
+                else if (string.Equals(h.Key, "Content-Disposition", StringComparison.OrdinalIgnoreCase))
+                {
+                    attachment |= h.Value.TrimStart().StartsWith("attachment", StringComparison.OrdinalIgnoreCase);
+                }
+            }
+
+            if (response.Status is 204 or 205)
+            {
+                return new Response([], type, requested, response.Status) { Outcome = NavigationOutcome.NoContent };
+            }
+
+            // A redirect keeps the fragment of the URL it started from (URL Standard / Fetch "HTTP-redirect fetch").
+            Uri final = response.FinalUrl ?? requested;
+            bool redirected = final != requested;
+            if (final.Fragment.Length == 0 && url.Fragment.Length > 0)
+            {
+                final = new UriBuilder(final) { Fragment = url.Fragment[1..] }.Uri;
+            }
+
+            if (attachment || !IsShown(type))
+            {
+                // Unread, so that a download can stream; the host is asked on the event-loop thread.
+                handedOn = true;
+                return new Response([], type, final, response.Status) { Unshown = response };
+            }
+
+            using var buffer = new MemoryStream();
+            await response.Body.CopyToAsync(buffer, token).ConfigureAwait(false);
+
+            // After a redirect the last request was a GET (or cannot be told from one), so a reload asks for the final URL.
+            NavigationRequest? resource = !redirected && navigation.Method != "GET" ? navigation : null;
+            return new Response(buffer.ToArray(), type, final, response.Status) { Resource = resource, Referrer = referrer };
+        }
+        finally
+        {
+            if (!handedOn)
+            {
+                response.Dispose();
             }
         }
+    }
 
-        // A redirect keeps the fragment of the URL it started from (URL Standard / Fetch "HTTP-redirect fetch").
-        Uri final = response.FinalUrl ?? requested;
-        if (final.Fragment.Length == 0 && url.Fragment.Length > 0)
+    // The types a document can show (HTML "loading a document"): markup, XML, text (with JSON and script) and images.
+    private static bool IsShown(string type) =>
+        type is "text/html" or "application/xhtml+xml" || IsXml(type) || IsText(type) || type.StartsWith("image/", StringComparison.Ordinal);
+
+    private static bool IsXml(string type) => type is "text/xml" or "application/xml" or "application/xhtml+xml" or "image/svg+xml";
+
+    private static bool IsText(string type) =>
+        type is "text/plain" or "text/css" or "text/javascript" or "application/javascript" or "application/json" or "text/vtt"
+        || type.EndsWith("+json", StringComparison.Ordinal);
+
+    // Referrer Policy's default, strict-origin-when-cross-origin, for the request of a navigation.
+    private static Uri? ReferrerFor(Uri? referrer, Uri target)
+    {
+        if (referrer is null || referrer.Scheme is not ("http" or "https") || (referrer.Scheme == "https" && target.Scheme == "http"))
         {
-            final = new UriBuilder(final) { Fragment = url.Fragment[1..] }.Uri;
+            return null;
         }
 
-        return new Response(buffer.ToArray(), type, final, response.Status);
+        var clean = new UriBuilder(referrer) { Fragment = string.Empty, UserName = string.Empty, Password = string.Empty };
+        if (DocumentStorage.OriginOf(referrer) != DocumentStorage.OriginOf(target))
+        {
+            clean.Path = "/";
+            clean.Query = string.Empty;
+        }
+
+        return clean.Uri;
     }
 
     private static string EssenceOf(string contentType)
@@ -421,29 +612,24 @@ public sealed class Navigable
         string? xml = null;
         string markup;
         string text = Decode(response.Bytes);
-        switch (response.MimeType)
+        if (response.MimeType == "text/html")
         {
-            case "text/html":
-                markup = text;
-                break;
-            case "text/xml" or "application/xml" or "application/xhtml+xml" or "image/svg+xml":
-                xml = response.MimeType;
-                markup = text;
-                break;
-            case "text/plain":
-                // A plain text document (HTML §7.4.2.? "plaintext" / "Page displaying text"): the text in a <pre>.
-                markup = "<!DOCTYPE html><html><head><meta name=\"color-scheme\" content=\"light dark\"></head><body><pre style=\"word-wrap: break-word; white-space: pre-wrap;\">" + System.Net.WebUtility.HtmlEncode(text) + "</pre></body></html>";
-                break;
-            default:
-                if (response.MimeType.StartsWith("image/", StringComparison.Ordinal))
-                {
-                    // An image document (HTML §7.4.2.? "Page displaying an image"): the image in an <img>, loaded from the same URL.
-                    markup = "<!DOCTYPE html><html><head><meta name=\"viewport\" content=\"width=device-width\"></head><body><img src=\"" + System.Net.WebUtility.HtmlEncode(response.Url.AbsoluteUri) + "\"></body></html>";
-                    break;
-                }
-
-                Finish(pending, NavigationOutcome.Unsupported, old.DocumentUrl);
-                return;
+            markup = text;
+        }
+        else if (IsXml(response.MimeType))
+        {
+            xml = response.MimeType;
+            markup = text;
+        }
+        else if (IsText(response.MimeType))
+        {
+            // A text document (HTML "loading a text document"): the text in a <pre>.
+            markup = "<!DOCTYPE html><html><head><meta name=\"color-scheme\" content=\"light dark\"></head><body><pre style=\"word-wrap: break-word; white-space: pre-wrap;\">" + System.Net.WebUtility.HtmlEncode(text) + "</pre></body></html>";
+        }
+        else
+        {
+            // An image document (HTML "loading a media document"): the image in an <img>, loaded from the same URL.
+            markup = "<!DOCTYPE html><html><head><meta name=\"viewport\" content=\"width=device-width\"></head><body><img src=\"" + System.Net.WebUtility.HtmlEncode(response.Url.AbsoluteUri) + "\"></body></html>";
         }
 
         MutableDocument document;
@@ -460,10 +646,29 @@ public sealed class Navigable
 
         // about:blank takes its creator's origin (HTML §7.1.1); every other URL has its own.
         var context = new ScriptingContext(_host, response.Url, document, creator) { Navigable = this };
+        context.DocumentObject!.ReferrerOverride = response.Referrer?.AbsoluteUri ?? string.Empty;
         DocumentCreated?.Invoke(context);
 
+        // A document replaced while it was still loading never fires load: whoever waits for it is told.
+        _loading?.Done.TrySetResult(new NavigationResult(NavigationOutcome.Superseded, old.DocumentUrl, _loading.Status));
+        _loading = null;
+
         // Unload the old document (HTML §7.4.? "unload a document"): pagehide, then unload, then its loop and timers end.
-        UnloadDocument(old);
+        _unloading = true;
+        try
+        {
+            UnloadDocument(old);
+        }
+        finally
+        {
+            _unloading = false;
+        }
+
+        _initialBlank = false;
+        if (response.Resource is { } resource)
+        {
+            _resources[context.DocumentId] = resource;
+        }
 
         // The history step (HTML §7.4.6.2 "update the session history with the new entry").
         UrlRecord entryUrl = UrlParser.Parse(response.Url.AbsoluteUri, null) ?? throw new InvalidOperationException("The response URL is not a URL.");
@@ -474,11 +679,13 @@ public sealed class Navigable
                 History.Entries[History.Index] = new SessionHistoryEntry(entryUrl, null, current.ScrollRestoration, context.DocumentId);
                 break;
             case NavigationKind.Reload:
+                Repopulate(current.DocumentId, context.DocumentId);
                 History.Entries[History.Index] = new SessionHistoryEntry(entryUrl, current.State, current.ScrollRestoration, context.DocumentId);
                 break;
             case NavigationKind.Traverse:
                 History.Index = pending.Target;
                 SessionHistoryEntry target = History.Entries[pending.Target];
+                Repopulate(target.DocumentId, context.DocumentId);
                 History.Entries[pending.Target] = new SessionHistoryEntry(entryUrl, target.State, target.ScrollRestoration, context.DocumentId);
                 break;
             default:
@@ -499,19 +706,33 @@ public sealed class Navigable
         }
 
         _pending = null;
-        _loading = true;
+        pending.Status = response.Status;
+        _loading = pending;
+        // This task belongs to the old document's loop: what the host and the init scripts run is the new document's.
+        using IDisposable scope = context.MakeCurrent();
         DocumentActivated?.Invoke(context);
+        context.ContentLoadedDispatched = () => DocumentContentLoaded?.Invoke(context);
 
         // The load (HTML §13.2.? "the end"): the parser's own steps fire DOMContentLoaded and load; pageshow follows load (§7.4.? "completely finish loading").
         context.LoadEventDispatched = () =>
         {
             context.LoadEventDispatched = null;
-            _loading = false;
+            if (ReferenceEquals(_loading, pending))
+            {
+                _loading = null;
+            }
+
+            context.PageShowing = true;
             var shown = new PageTransitionEvent("pageshow", new PageTransitionEventInit { Persisted = false });
             context.WindowObject.DispatchEventReportingErrors(shown, context.Loop);
             DocumentLoaded?.Invoke(context);
-            pending.Done.TrySetResult(new NavigationResult(NavigationOutcome.Completed, context.DocumentUrl));
+            pending.Done.TrySetResult(new NavigationResult(NavigationOutcome.Completed, context.DocumentUrl, response.Status));
         };
+        for (int i = 0; i < InitScripts.Count; i++)
+        {
+            context.RunClassicScript(InitScripts[i], "init-" + (i + 1).ToString(System.Globalization.CultureInfo.InvariantCulture) + ".js");
+        }
+
         DocumentParser loader = context.Parser!;
         if (parser is null)
         {
@@ -532,11 +753,34 @@ public sealed class Navigable
         return reader.ReadToEnd();
     }
 
-    // HTML §7.4.? "unload a document" for a top-level document: pagehide (persisted false), unload, then the document is discarded.
+    // Entries that shared a document share the one that was loaded for any of them again (HTML: they share a document state).
+    private void Repopulate(long from, long to)
+    {
+        foreach (SessionHistoryEntry entry in History.Entries)
+        {
+            if (entry.DocumentId == from)
+            {
+                entry.DocumentId = to;
+            }
+        }
+
+        if (_resources.Remove(from, out NavigationRequest? made))
+        {
+            _resources[to] = made;
+        }
+    }
+
+    // HTML "unload a document" for a top-level document: pagehide (persisted false), visibility hidden, unload, then it is discarded.
     private static void UnloadDocument(ScriptingContext old)
     {
         Window window = old.WindowObject;
-        window.DispatchEventReportingErrors(new PageTransitionEvent("pagehide", new PageTransitionEventInit { Persisted = false }), old.Loop);
+        if (old.PageShowing)
+        {
+            old.PageShowing = false;
+            window.DispatchEventReportingErrors(new PageTransitionEvent("pagehide", new PageTransitionEventInit { Persisted = false }), old.Loop);
+            old.HideDocument();
+        }
+
         window.DispatchEventReportingErrors(new Dom.Event("unload"), old.Loop);
         old.Discard();
     }

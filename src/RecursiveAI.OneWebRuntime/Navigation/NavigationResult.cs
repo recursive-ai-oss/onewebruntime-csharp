@@ -11,7 +11,7 @@ public enum NavigationOutcome
     /// <summary>A <c>beforeunload</c> listener asked to stay and the host's prompt agreed, or <see cref="Host.INavigationPolicy"/> answered <see cref="Host.NavigationDecision.Cancel"/>. The document stays.</summary>
     Cancelled,
 
-    /// <summary>The host took the navigation over (<see cref="Host.NavigationDecision.Handled"/>). The document stays.</summary>
+    /// <summary>The host took over the navigation (<see cref="Host.NavigationDecision.Handled"/>) or its response (<see cref="Host.INavigationPolicy.TakeResponse"/>). The document stays.</summary>
     Handled,
 
     /// <summary>A navigation that started later took its place before this one finished (HTML §7.4.2: the latest navigation wins).</summary>
@@ -33,4 +33,9 @@ public enum NavigationOutcome
 /// <summary>The end of a navigation.</summary>
 /// <param name="Outcome">How it ended.</param>
 /// <param name="Url">The URL of the document that is active now (the new one for <see cref="NavigationOutcome.Completed"/>, otherwise the one that stayed).</param>
-public sealed record NavigationResult(NavigationOutcome Outcome, Uri Url);
+/// <param name="Status">The HTTP status of the response, or 0 when there was none. A 4xx or 5xx response is shown like any other.</param>
+public sealed record NavigationResult(NavigationOutcome Outcome, Uri Url, int Status = 0)
+{
+    /// <summary>Why the request failed, for <see cref="NavigationOutcome.Failed"/> when the resolver or the body threw.</summary>
+    public Exception? Error { get; init; }
+}

@@ -147,6 +147,8 @@ public sealed partial class ScriptingContext
         {
             Dom.DocumentUrl = _documentUrl;
         }
+
+        Navigable?.OnSameDocumentNavigation(this, _documentUrl);
     }
 
     /// <summary>
@@ -192,6 +194,15 @@ public sealed partial class ScriptingContext
 
     /// <summary>Called after the window's <c>load</c> event was dispatched (HTML §7.4.? "completely finish loading"), with its listeners done.</summary>
     internal Action? LoadEventDispatched { get; set; }
+
+    /// <summary>Called after <c>DOMContentLoaded</c> was dispatched by the parser's last steps.</summary>
+    internal Action? ContentLoadedDispatched { get; set; }
+
+    /// <summary>HTML "page showing": true from <c>pageshow</c> until <c>pagehide</c>.</summary>
+    internal bool PageShowing { get; set; }
+
+    /// <summary>Makes the document hidden for good, firing <c>visibilitychange</c> (HTML "unload a document").</summary>
+    internal void HideDocument() => DocumentObject?.Hide();
 
     /// <summary>
     /// Makes <paramref name="proxy"/>, the WindowProxy of the browsing context, this realm's <c>window</c>, <c>self</c> and global this value

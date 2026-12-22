@@ -10,10 +10,11 @@ All notable changes to this project are documented here. The format follows [Kee
 - `INavigationPolicy` and `WebHost.NavigationPolicy`: a host can veto or take over a navigation (for example open an external link in the system browser) and answers the prompt for a cancelled `beforeunload`. `HeadlessOptions.NavigationPolicy`, `HeadlessPage.Navigable`, `ScriptingContext.Navigable`.
 - `OneAppWebRuntimeOptions.Navigation` and `NavigationPolicy`, and `WebPageOptions.Navigation`: where a navigation that leaves a host-owned document goes.
 - `NavigationKind.Traverse`.
+- `Navigable.InitScripts`, `DocumentContentLoaded` and `SameDocumentNavigated`; `NavigateAsync(NavigationRequest)`; `NavigationRequest.Method`, `Body`, `ContentType`, `Referrer` and `Download`; `NavigationResult.Status` and `Error`; `INavigationPolicy.TakeResponse` for downloads.
 
 ### Changed
 
-- Headless pages navigate between documents by default. `location.origin` of an `about:blank` document is its creator's origin.
+- Headless pages navigate between documents by default. `location.origin` of an `about:blank` document is its creator's origin. Headless `InitScripts` run in every document the page shows.
 
 ## [1.0.1] - 2026-12-08
 

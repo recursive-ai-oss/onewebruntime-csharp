@@ -64,6 +64,18 @@ public sealed class NavigationHeadlessTests
         Assert.Equal(["https://headless.test/b.html"], policy.Taken);
     }
 
+    [Fact]
+    public void A_redirect_by_script_while_the_first_document_loads_shows_the_target_with_the_init_scripts()
+    {
+        var files = new MapResolver().Add("/b.html", "<script>console.log('b ' + window.injected)</script>");
+        files.Add("/index.html", "<script>location.href = '/b.html'</script>");
+        using HeadlessPage page = HeadlessPage.Load(new System.Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = files, InitScripts = ["window.injected = location.pathname"] });
+        page.RunUntilIdle();
+        Assert.Equal("https://headless.test/b.html", page.Url.AbsoluteUri);
+        Assert.Equal("b /b.html", Log(page));
+        Assert.Equal(1, page.Navigable.HistoryLength);
+    }
+
     private sealed class Taker : RecursiveAI.OneWebRuntime.Host.INavigationPolicy
     {
         public System.Collections.Generic.List<string> Taken { get; } = [];

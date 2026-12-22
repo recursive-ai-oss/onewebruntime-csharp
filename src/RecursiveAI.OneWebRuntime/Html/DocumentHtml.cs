@@ -117,13 +117,29 @@ public partial class Document
     }
 
     /// <summary>Implements <c>visibilityState</c>: the page host's answer.</summary>
-    public virtual partial DocumentVisibilityState VisibilityState => Ctx.Seams.Page.Visibility;
+    public virtual partial DocumentVisibilityState VisibilityState => _unloaded ? DocumentVisibilityState.Hidden : Ctx.Seams.Page.Visibility;
+
+    private bool _unloaded;
+
+    internal void Hide()
+    {
+        DocumentVisibilityState before = VisibilityState;
+        _unloaded = true;
+        _lastVisibility = DocumentVisibilityState.Hidden;
+        if (before != DocumentVisibilityState.Hidden)
+        {
+            Fire.Simple(this, "visibilitychange", bubbles: true);
+        }
+    }
 
     /// <summary>Implements <c>hidden</c>.</summary>
-    public virtual partial bool Hidden => Ctx.Seams.Page.Visibility == DocumentVisibilityState.Hidden;
+    public virtual partial bool Hidden => VisibilityState == DocumentVisibilityState.Hidden;
 
     /// <summary>Implements <c>referrer</c>: the page host's answer.</summary>
-    public virtual partial string Referrer => Ctx.Seams.Page.Referrer;
+    public virtual partial string Referrer => ReferrerOverride ?? Ctx.Seams.Page.Referrer;
+
+    // What a navigable's request sent; null for a document the host built.
+    internal string? ReferrerOverride { get; set; }
 
     /// <summary>Implements <c>cookie</c>: cookies belong to the origin model, which this library does not have yet, so reads give the empty string and writes are ignored.</summary>
     public virtual partial string Cookie

@@ -7,19 +7,34 @@ HTML §7.3 (navigables), §7.4 (navigating, session history), §7.1.1 (origins),
 - `Navigable` (`OneWebRuntime.Navigation`) is a top-level traversable: it owns the session history and shows one document at a time. `Navigable.Create(host)` makes an empty one; `Navigable.Adopt(context)` makes an existing `ScriptingContext` its first document. The headless page adopts one by default (`HeadlessPage.Navigable`).
 - One `ScriptingContext` (engine, realm, `Window`, event loop state) per document. The navigable owns one `WindowProxy`: the C# object and the JS object keep their identity across navigations; the JS one is retargeted at each new global.
 - Session history is one list shared by every document of the navigable. Entries remember their document id; a traversal within one document's entries happens in place, any other entry is loaded again through the navigable (there is no back/forward cache, so the URL is refetched and `history.state` restored; `pageshow.persisted` is always false).
-- C# API: `NavigateAsync(url, kind)`, `ReloadAsync()`, `TraverseAsync(delta)`, `HistoryLength`, `HistoryIndex`, `HistoryUrls`, `DocumentCreated`/`DocumentActivated`/`DocumentLoaded`. A navigation started while another is pending supersedes it (`NavigationOutcome.Superseded`).
+- A navigation started while another is pending supersedes it (`NavigationOutcome.Superseded`), and so does one whose document replaces a document that was still loading.
+
+## C# API
+
+- Start: `NavigateAsync(url, kind)` or `NavigateAsync(NavigationRequest)` with `Method`, `Body`, `ContentType` and `Referrer`; `ReloadAsync()`; `TraverseAsync(delta)`. The task gives a `NavigationResult`: outcome, URL, HTTP `Status` and, for a failed request, `Error`.
+- History: `HistoryLength`, `HistoryIndex`, `HistoryUrls`; go to entry `i` with `TraverseAsync(i - HistoryIndex)`.
+- Events: `DocumentCreated` (environment exists), `DocumentActivated` (commit), `DocumentContentLoaded`, `DocumentLoaded` (after `load` and `pageshow`), `SameDocumentNavigated` (fragment, `pushState`, `replaceState`, in-document traversal).
+- `InitScripts` run in every new document once it is the active one, before its own scripts.
 
 ## Navigate
 
-Fragment-only navigations and `pushState` stay in the document. Everything else goes through the navigable: fetch through the resolver, then by content type: HTML is parsed into a new document; `text/plain` and `image/*` get a generated document; XML types are handled; other types end as `NavigationOutcome.Unsupported` (no download seam). 4xx and 5xx responses show their body. The `Referer` header is not sent. Only BOM and UTF-8 decoding is done.
+Fragment navigations and `pushState` stay in the document. Everything else goes through the navigable and `WebHost.Resolver`.
 
-Order, as the spec gives it: policy `Decide`; `beforeunload` (cancelled: the policy's `ConfirmLeave`, default leave); fetch; `pagehide` and `unload` on the old document, which is then discarded (timers cleared, workers terminated, queued tasks dropped); the new document is created, parsed, `DOMContentLoaded`, `pageshow`, `load`. `javascript:` URLs run in the current document; a string result replaces the document with a history Replace, other results change nothing. `about:blank` inherits the creator's origin; `data:` documents have an opaque origin.
+- What is shown: HTML; XML types; `text/plain`, CSS, JavaScript, JSON and `text/vtt` as text; images. 4xx and 5xx responses show their body. 204 and 205 leave the document (`NoContent`). Only BOM and UTF-8 decoding is done.
+- Anything else, `Content-Disposition: attachment` and links with a `download` attribute are offered unread to `INavigationPolicy.TakeResponse`, which is how a host downloads. Nobody taking it ends as `Unsupported`.
+- Links and `location` send `Referer` under `strict-origin-when-cross-origin` (none for `rel=noreferrer`), and `document.referrer` reports it. A `Referrer-Policy` header, `referrerpolicy` attributes and the policy across redirects are not applied.
+- A reload, or a traversal to a document that came from a POST, sends the same request again without asking; `Decide` sees the method and can refuse. A redirected POST is reloaded as a GET of the final URL.
+- Entries that shared a document keep sharing the one loaded again for any of them.
 
-Unverified against Chrome (traces in `testdata/oracle/navigation`): `beforeunload` is fired synchronously in the navigating task; a `javascript:` string result replaces the entry and skips `beforeunload`.
+Order: policy `Decide`; `beforeunload` (cancelled: `ConfirmLeave`, default leave); fetch; then on the old document `pagehide`, `visibilitychange` (hidden) and `unload`, after which it is discarded (timers cleared, workers terminated, queued tasks dropped) and cannot navigate; the new document is created, init scripts run, it is parsed, `DOMContentLoaded`, `load`, `pageshow`.
+
+`beforeunload` fires inside the navigating task, before the script that navigated continues, as Chrome does; the specification queues a task for it.
+
+`javascript:` URLs run in the current document. A string result replaces the document and always replaces the history entry (HTML "the navigation must be a replace"); other results change nothing. The first navigation away from the initial `about:blank` replaces it, and so does a `location` navigation from a document that has not finished loading. `about:blank` inherits the creator's origin; `data:` documents have an opaque origin.
 
 ## Host seams
 
-`WebHost.NavigationPolicy` (`INavigationPolicy`): `Decide(request)` answers `Proceed`, `Cancel` or `Handled` before anything happens (open an external link in the system browser, answer `Handled`), and `ConfirmLeave` is the prompt when `beforeunload` was cancelled. `WebHost.Navigation` (`INavigationHost`) still receives navigations of a document that no navigable shows, so existing hosts keep working.
+`WebHost.NavigationPolicy` (`INavigationPolicy`): `Decide(request)` answers `Proceed`, `Cancel` or `Handled` before anything happens (open an external link in the system browser, answer `Handled`), `ConfirmLeave` is the prompt when `beforeunload` was cancelled, and `TakeResponse` receives downloads. `WebHost.Navigation` (`INavigationHost`) still receives navigations of a document that no navigable shows, so existing hosts keep working.
 
 ## Hosts
 
@@ -33,4 +48,4 @@ Unverified against Chrome (traces in `testdata/oracle/navigation`): `beforeunloa
 
 ## Not done
 
-Back/forward cache; `BeforeUnloadEvent.returnValue` strings (a handler's `preventDefault` or return value cancels); legacy encodings; downloads; `blob:` navigation; named and `_blank` link targets and `download` links (nothing happens); `visibilitychange` on unload; document `contentType` for plain-text and image documents.
+Back/forward cache; `BeforeUnloadEvent.returnValue` strings (a handler's `preventDefault` or return value cancels); legacy encodings; `blob:` navigation; named and `_blank` link targets (nothing happens); transient user activation; iframes, form submission and `window.open`.
