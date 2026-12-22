@@ -28,6 +28,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - `animationstart`, `animationend`, `transitionend` and their siblings are `AnimationEvent` and `TransitionEvent` objects with `animationName`, `propertyName`, `elapsedTime` and `pseudoElement`.
 - `<link rel=preload>` and `rel=prefetch` request the resource and fire `load` or `error`, so a preload that turns itself into a style sheet in `onload` applies.
 - `link.relList.supports()` answers instead of throwing.
+- A linked style sheet applies, fires `load` and lets scripts run only after the sheets it `@import`s have arrived; before, script and `getComputedStyle` could see it without them.
 - A plain object or a document as a request body, and script chunks of a `ReadableStream` body, are read as Web IDL says. Setting an enumeration attribute to an unknown value is ignored. `WebSocket.send(null)` sends `null`. An empty `IntersectionObserver` margin means `0px`.
 - `unhandledrejection` and `rejectionhandled` events are `PromiseRejectionEvent` objects with `promise` and `reason`, where listeners saw neither.
 - `document.all` is no longer visible to script, where reading it threw.
