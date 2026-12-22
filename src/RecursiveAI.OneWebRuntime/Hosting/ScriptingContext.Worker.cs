@@ -73,7 +73,7 @@ public sealed partial class ScriptingContext
         Console = new WebConsole(sink, host.Clock);
         InstallConsoleHooks();
         _scriptHost.PrintSink = text => Console.Log(text);
-        InstallConsole();
+        InstallConsole(Realm.Js);
         InstallWebPlatform();
     }
 
