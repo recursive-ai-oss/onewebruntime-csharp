@@ -359,6 +359,12 @@ public sealed class WebScriptHost : DefaultHost, IJsJobQueueHost
     private readonly HtmlEventLoop _loop;
     private readonly WebModuleLoader _modules;
 
+    // A weak-reference collection point is a full blocking collection, so its price grows with the live heap. The engine's default of
+    // 8 MiB of new allocation between two of them made a script-heavy page that holds a WeakRef collect after nearly every task. When a
+    // weak target dies is unspecified (ECMA-262 §9.9), so wait for growth in proportion to the heap: the cost per allocated byte stays bounded.
+    /// <inheritdoc/>
+    protected override long WeakCollectionGrowthBytes => Math.Max(64L << 20, GC.GetTotalMemory(forceFullCollection: false) / 2);
+
     /// <summary>Creates the host.</summary>
     /// <param name="host">The web host seams (clock, console).</param>
     /// <param name="loop">The document's event loop.</param>
