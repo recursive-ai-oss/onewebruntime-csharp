@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneWebRuntime.Html;
+using OneFocus = RecursiveAI.OneHtml.Events.Focus;
 
 namespace RecursiveAI.OneWebRuntime.Dom;
 
@@ -583,6 +585,14 @@ public partial class Selection
         {
             range.SetStart(focus, (uint)fo);
             range.SetEnd(anchor, (uint)ao);
+        }
+        // A focused text control's selection is reported at the control's place in the document. Its selectionchange is the one at the control, so
+        // the document gets none of its own (observed in Chrome).
+        MutableNode focused = OneFocus.FocusedElement(_document.Ctx.Document);
+        if (!focused.IsNull && layout.TryGetTextSelection(focused, out _, out _))
+        {
+            SetRange(range, SelectionDirection.Forwards, notify: false);
+            return;
         }
         // The user moved the selection: the event is scheduled here, so that it does not wait for the renderer's next frame.
         SetRange(range, order > 0 ? SelectionDirection.Backwards : SelectionDirection.Forwards, notify: true);

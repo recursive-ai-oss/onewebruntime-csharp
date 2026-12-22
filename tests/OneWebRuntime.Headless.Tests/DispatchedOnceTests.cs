@@ -95,9 +95,8 @@ public sealed class DispatchedOnceTests
     {
         using HeadlessPage page = Open("<form id=f><input id=i required><button id=b>go</button><button id=r type=reset>reset</button></form>");
         Take(page);
-        // Reporting the invalid field focuses it, which places the caret in it (its selectionchange) and moves the document selection to the field (the
-        // document's own).
-        Assert.Equal("click:b invalid:i selectionchange:i selectionchange:doc", Act(page, i => i.ClickAt(5, 25)));
+        // Reporting the invalid field focuses it, which places the caret in it (its selectionchange).
+        Assert.Equal("click:b invalid:i selectionchange:i", Act(page, i => i.ClickAt(5, 25)));
         Assert.Equal("click:r reset:f", Act(page, i => i.ClickAt(5, 45)));
     }
 
