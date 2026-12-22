@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace RecursiveAI.OneWebRuntime.Host;
 
@@ -104,9 +106,24 @@ public interface IMediaPlayer : IDisposable
     /// <summary>Frames decoded and dropped since the source was opened.</summary>
     (long Total, long Dropped, long Corrupted) FrameCounts { get; }
 
-    /// <summary>Opens a whole resource. Bytes that are no playable media end in an <c>error</c> event and a non-zero <see cref="ErrorCode"/>, not an exception.</summary>
+    /// <summary>Opens a resource: whole in memory, or a stream that reads by ranges (see <see cref="CanStream"/>). Bytes that are no playable media end in an <c>error</c> event and a non-zero <see cref="ErrorCode"/>, not an exception.</summary>
     /// <param name="stream">A seekable stream, which the player owns from here on.</param>
     void Open(Stream stream);
+
+    /// <summary>
+    /// Whether <see cref="Open(Stream)"/> may be given a stream that fetches the resource by byte ranges as it is read. Such a player reads it
+    /// from threads of its own after opening: a read blocks until the bytes are there, and throws <see cref="IOException"/> if it is made on
+    /// the event loop's thread and they are not. False, the default, gets the whole resource.
+    /// </summary>
+    bool CanStream => false;
+
+    /// <summary>
+    /// Called before <see cref="Open(Stream)"/> with a stream that fetches by ranges. Reads, on other threads than the calling one, everything
+    /// <see cref="Open(Stream)"/> will read, without changing this player.
+    /// </summary>
+    /// <param name="stream">The stream that <see cref="Open(Stream)"/> will be given.</param>
+    /// <param name="cancellationToken">The load was given up.</param>
+    Task PrepareAsync(Stream stream, CancellationToken cancellationToken) => Task.CompletedTask;
 
     /// <summary>Attaches a media source made by <see cref="IMediaPlayback.CreateMediaSource"/>.</summary>
     void Open(IMediaSourceBackend source);
