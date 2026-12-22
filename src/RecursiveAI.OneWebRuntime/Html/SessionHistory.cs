@@ -13,6 +13,9 @@ internal sealed class SessionHistoryEntry(UrlRecord url, SerializedValue? state,
     /// <summary>The document this entry belongs to (HTML "session history entry" document): entries with the same id are traversed without loading anything.</summary>
     internal long DocumentId { get; set; } = documentId;
 
+    /// <summary>The navigable whose entry this is.</summary>
+    internal global::RecursiveAI.OneWebRuntime.Navigation.Navigable? Owner { get; set; }
+
     /// <summary>The request that has to be made again to load this entry, or null when a GET of the URL is enough.</summary>
     internal NavigationRequest? Resource { get; set; }
 
@@ -30,45 +33,128 @@ internal sealed class SessionHistoryEntry(UrlRecord url, SerializedValue? state,
 /// </summary>
 internal sealed class TraversableHistory
 {
+    /// <summary>Forgets every entry but the active one, and what it takes to request it again: a closed window keeps nothing.</summary>
+    internal void KeepOnlyCurrent()
+    {
+        SessionHistoryEntry current = Entries[Index];
+        current.Resource = null;
+        Entries.Clear();
+        Entries.Add(current);
+        Index = 0;
+    }
+
+    // The steps of the traversable (HTML §7.4.1): at each, one navigable's entry changed.
     internal List<SessionHistoryEntry> Entries { get; } = [];
 
     internal int Index { get; set; }
 
+    // What a navigable showed before its first step: a frame's first document is not one.
+    private readonly Dictionary<object, SessionHistoryEntry> _initial = [];
+
     // Browsers keep at most this many, so a page that pushes forever stays bounded.
     private const int Limit = 50;
 
-    /// <summary>Adds an entry after the active one, dropping the forward entries and, past the limit, the oldest.</summary>
-    internal void Push(SessionHistoryEntry entry)
+    private static readonly object Alone = new();
+
+    internal void SetInitial(global::RecursiveAI.OneWebRuntime.Navigation.Navigable? owner, SessionHistoryEntry entry)
     {
+        entry.Owner = owner;
+        _initial[(object?)owner ?? Alone] = entry;
+    }
+
+    private int IndexAt(global::RecursiveAI.OneWebRuntime.Navigation.Navigable? owner, int step)
+    {
+        for (int i = step; i >= 0; i--)
+        {
+            if (ReferenceEquals(Entries[i].Owner, owner))
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>The entry <paramref name="owner"/> is at when the traversable is at <paramref name="step"/>.</summary>
+    internal SessionHistoryEntry At(global::RecursiveAI.OneWebRuntime.Navigation.Navigable? owner, int step) =>
+        IndexAt(owner, step) is var i && i >= 0 ? Entries[i] : _initial[(object?)owner ?? Alone];
+
+    /// <summary>Puts <paramref name="entry"/> in place of the one <paramref name="owner"/> is at.</summary>
+    internal void Replace(global::RecursiveAI.OneWebRuntime.Navigation.Navigable? owner, int step, SessionHistoryEntry entry)
+    {
+        entry.Owner = owner;
+        int i = IndexAt(owner, step);
+        if (i >= 0)
+        {
+            Entries[i] = entry;
+        }
+        else
+        {
+            _initial[(object?)owner ?? Alone] = entry;
+        }
+    }
+
+    // A push drops the forward entries, then adds this one.
+    internal void Push(global::RecursiveAI.OneWebRuntime.Navigation.Navigable? owner, SessionHistoryEntry entry)
+    {
+        entry.Owner = owner;
         Entries.RemoveRange(Index + 1, Entries.Count - Index - 1);
         Entries.Add(entry);
         if (Entries.Count > Limit)
         {
+            _initial[(object?)Entries[0].Owner ?? Alone] = Entries[0];
             Entries.RemoveAt(0);
         }
 
         Index = Entries.Count - 1;
     }
+
+    // Entries that shared a document share the one that was loaded for any of them again (HTML: they share a document state).
+    internal void Repopulate(long from, long to)
+    {
+        foreach (SessionHistoryEntry entry in Entries)
+        {
+            if (entry.DocumentId == from)
+            {
+                entry.DocumentId = to;
+            }
+        }
+
+        foreach (SessionHistoryEntry entry in _initial.Values)
+        {
+            if (entry.DocumentId == from)
+            {
+                entry.DocumentId = to;
+            }
+        }
+    }
+
+    /// <summary>Takes a removed frame's entries out of the history.</summary>
+    internal void Remove(global::RecursiveAI.OneWebRuntime.Navigation.Navigable owner)
+    {
+        for (int i = Entries.Count - 1; i >= 0; i--)
+        {
+            if (ReferenceEquals(Entries[i].Owner, owner))
+            {
+                Entries.RemoveAt(i);
+                if (i <= Index)
+                {
+                    Index--;
+                }
+            }
+        }
+
+        _initial.Remove(owner);
+    }
 }
 
-/// <summary>
-/// The session history one document works through (HTML §7.4): the entries that fragment navigations, (HTML §7.4): the entries that fragment navigations,
-/// <c>pushState</c> and <c>replaceState</c> create, the document's current URL, and the steps that move through them. Navigations that
-/// would load another document go to the <see cref="global::RecursiveAI.OneWebRuntime.Navigation.Navigable"/> that shows the document, or to <see cref="INavigationHost"/> when it
-/// has none.
-/// </summary>
-/// <remarks>
-/// Threading: event-loop thread only. Without a navigable the list holds only this document's entries, so <c>history.length</c> counts them,
-/// and an embedder with a larger session history answers <c>back()</c> past the first entry through <see cref="INavigationHost.Traverse"/>.
-/// In a navigable the list is the traversable's, shared by every document it shows.
-/// </remarks>
 internal sealed class SessionHistory
 {
     private readonly ScriptingContext _context;
     private readonly TraversableHistory _history;
     private object? _stateValue;
 
-    private List<SessionHistoryEntry> _entries => _history.Entries;
+    private readonly global::RecursiveAI.OneWebRuntime.Navigation.Navigable? _owner;
 
     private int _index
     {
@@ -81,7 +167,7 @@ internal sealed class SessionHistory
         _context = context;
         _history = new TraversableHistory();
         UrlRecord url = UrlParser.Parse(documentUrl.AbsoluteUri, null) ?? throw new ArgumentException("The document URL is not a valid URL.", nameof(documentUrl));
-        _entries.Add(new SessionHistoryEntry(url, null, ScrollRestoration.Auto, context.DocumentId));
+        _history.Entries.Add(new SessionHistoryEntry(url, null, ScrollRestoration.Auto, context.DocumentId));
     }
 
     /// <summary>The history of a document shown by a navigable: the traversable's list, whose active entry already belongs to this document.</summary>
@@ -89,6 +175,7 @@ internal sealed class SessionHistory
     {
         _context = context;
         _history = shared;
+        _owner = context.Navigable;
         RestoreState(Active);
     }
 
@@ -96,11 +183,11 @@ internal sealed class SessionHistory
     internal TraversableHistory Traversable => _history;
 
     /// <summary>The document's URL (HTML "document's URL").</summary>
-    internal UrlRecord Url => _entries[_index].Url;
+    internal UrlRecord Url => Active.Url;
 
-    internal int Length => _entries.Count;
+    internal int Length => _history.Entries.Count;
 
-    internal SessionHistoryEntry Active => _entries[_index];
+    internal SessionHistoryEntry Active => _history.At(_owner, _index);
 
     /// <summary>The value <c>history.state</c> returns: the deserialized state of the active entry, the same object until the entry changes.</summary>
     internal object? State => _stateValue;
@@ -133,11 +220,11 @@ internal sealed class SessionHistory
         var entry = new SessionHistoryEntry(newUrl, serialized, Active.ScrollRestoration, _context.DocumentId);
         if (replace)
         {
-            _entries[_index] = entry;
+            _history.Replace(_owner, _index, entry);
         }
         else
         {
-            _history.Push(entry);
+            _history.Push(_owner, entry);
         }
 
         RestoreState(entry);
@@ -185,26 +272,26 @@ internal sealed class SessionHistory
     private void Traverse(int delta)
     {
         int target = _index + delta;
-        if (target < 0 || target >= _entries.Count)
+        if (target < 0 || target >= _history.Entries.Count)
         {
             // A navigable owns the whole list: a target outside it does nothing (HTML §7.4.6.1 step: no entry at that step). Without one the
             // document only knows its own entries, and the host may know more.
             if (_context.Navigable is null)
             {
-                _context.NavigationHost.Traverse(target < 0 ? target : target - (_entries.Count - 1));
+                _context.NavigationHost.Traverse(target < 0 ? target : target - (_history.Entries.Count - 1));
             }
 
             return;
         }
 
-        if (_context.Navigable is { } navigable && _entries[target].DocumentId != _context.DocumentId)
+        if (_context.Navigable is { } navigable)
         {
-            // The entry belongs to another document: a cross-document traversal, which loads it (there is no back/forward cache).
-            navigable.TraverseTo(_context, target);
+            // Every navigable whose entry differs at that step goes to it, this one's frames and parents among them.
+            _ = navigable.Top.ApplyStep(target, _context);
             return;
         }
 
-        ApplyHistoryStep(target);
+        ApplyHistoryStep(target, Active);
     }
 
     // ---- navigation (HTML §7.4.2) ------------------------------------------------------------------------------------------
@@ -256,11 +343,11 @@ internal sealed class SessionHistory
         var entry = new SessionHistoryEntry(url, null, Active.ScrollRestoration, _context.DocumentId);
         if (replace)
         {
-            _entries[_index] = entry;
+            _history.Replace(_owner, _index, entry);
         }
         else
         {
-            _history.Push(entry);
+            _history.Push(_owner, entry);
         }
 
         _stateValue = null;
@@ -270,14 +357,14 @@ internal sealed class SessionHistory
     }
 
     /// <summary>Moves to an entry of this document (HTML §7.4.6.2 "update document for history step application"), firing popstate and hashchange as they apply.</summary>
-    internal void TraverseInDocument(int target) => ApplyHistoryStep(target);
+    internal void TraverseInDocument(int target, SessionHistoryEntry previous) => ApplyHistoryStep(target, previous);
 
     /// <summary>"Update document for history step application" (§7.4.6.2) for a same-document traversal.</summary>
-    private void ApplyHistoryStep(int target)
+    private void ApplyHistoryStep(int target, SessionHistoryEntry previous)
     {
-        UrlRecord oldUrl = Url;
-        SessionHistoryEntry entry = _entries[target];
-        bool changed = !ReferenceEquals(entry, Active);
+        UrlRecord oldUrl = previous.Url;
+        SessionHistoryEntry entry = _history.At(_owner, target);
+        bool changed = !ReferenceEquals(entry, previous);
         _index = target;
         if (!changed)
         {

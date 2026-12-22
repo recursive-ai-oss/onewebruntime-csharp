@@ -142,9 +142,7 @@ public partial class HTMLTrackElement : HTMLElement
 
     /// <summary>The IDL attribute <c>readyState</c> (read-only).</summary>
     public virtual partial ushort ReadyState { get; }
-    public virtual partial ushort ReadyState => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTrackElement.ReadyState");
 
     /// <summary>The IDL attribute <c>track</c> (read-only).</summary>
     public virtual partial TextTrack Track { get; }
-    public virtual partial TextTrack Track => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLTrackElement.Track");
 }

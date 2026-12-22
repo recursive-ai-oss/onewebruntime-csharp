@@ -37,4 +37,7 @@ public partial class VideoTrack : RecursiveAI.OneWebRuntime.PlatformObject
     /// <summary>The IDL attribute <c>selected</c>.</summary>
     public virtual partial bool Selected { get; set; }
     public virtual partial bool Selected { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("VideoTrack.Selected"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("VideoTrack.Selected"); }
+
+    /// <summary>The IDL attribute <c>sourceBuffer</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Media.SourceBuffer? SourceBuffer { get; }
 }

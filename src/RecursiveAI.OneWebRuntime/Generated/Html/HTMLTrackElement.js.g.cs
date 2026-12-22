@@ -33,6 +33,8 @@ internal static class HTMLTrackElementJs
         Binder.Attribute(realm, iface, "srclang", self => Out.Str(((HTMLTrackElement)self.Target).Srclang), (self, value) => ((HTMLTrackElement)self.Target).Srclang = Conv.DomString(new Arg(realm, "HTMLTrackElement.Srclang", "Srclang { set; }", "srclang"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "label", self => Out.Str(((HTMLTrackElement)self.Target).Label), (self, value) => ((HTMLTrackElement)self.Target).Label = Conv.DomString(new Arg(realm, "HTMLTrackElement.Label", "Label { set; }", "label"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "default", self => Out.Bool(((HTMLTrackElement)self.Target).Default), (self, value) => ((HTMLTrackElement)self.Target).Default = Conv.Boolean(value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "readyState", self => Out.Number(((HTMLTrackElement)self.Target).ReadyState), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "track", self => Out.Platform(realm, ((HTMLTrackElement)self.Target).Track), null, JsExtendedAttributes.None);
         return iface;
     }
 }

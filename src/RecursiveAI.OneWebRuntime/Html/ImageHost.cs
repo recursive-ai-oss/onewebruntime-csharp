@@ -34,6 +34,8 @@ internal sealed class ImageHost : MutationHooks
         public string Key = string.Empty;       // the same without the fragment, the key of the list of available images
         public RequestState State;
         public DecodedImage Image;
+        public bool Opaque;                     // cross-origin without CORS: a canvas it is drawn on can no longer be read
+        public string AvailableKey = string.Empty;
         public double Density = 1;
         public CancellationTokenSource? Cancel;
         public bool Delaying;
@@ -71,7 +73,7 @@ internal sealed class ImageHost : MutationHooks
     private readonly DomHost _host;
     private readonly IImageDecoder _decoder;
     private readonly Dictionary<ulong, Entry> _entries = [];
-    private readonly Dictionary<string, (DecodedImage Image, double Density)> _available = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (DecodedImage Image, double Density, bool Opaque)> _available = new(StringComparer.Ordinal);
     private readonly List<Action> _idleCallbacks = [];
     private int _delays;
     private int _pruneAt = 1024;
@@ -408,19 +410,21 @@ internal sealed class ImageHost : MutationHooks
         }
 
         // The list of available images: the element is at once completely available, and load fires from a task.
-        if (_available.TryGetValue(key, out var known))
+        // The list of available images is keyed by the CORS mode too (HTML): a no-cors copy does not satisfy a crossorigin image.
+        string available = e.Node.GetAttribute("crossorigin") is { } mode ? mode.ToLowerInvariant() + "\n" + key : key;
+        if (_available.TryGetValue(available, out var known))
         {
             CancelPending(e);
             CancelRequest(e.Current);
             e.LazyRequest = null;
-            var ready = new Request { Url = url, Key = key, State = RequestState.CompletelyAvailable, Image = known.Image, Density = density };
+            var ready = new Request { Url = url, Key = key, State = RequestState.CompletelyAvailable, Image = known.Image, Opaque = known.Opaque, Density = density };
             e.Current = ready;
             Announce(e);
             QueueEvent(e, ready, "load", delaying: false);
             return;
         }
 
-        var request = new Request { Url = url, Key = key, Density = density };
+        var request = new Request { Url = url, Key = key, AvailableKey = available, Density = density };
         CancelPending(e);
         if (e.Current.State is RequestState.Unavailable or RequestState.Broken)
         {
@@ -593,7 +597,7 @@ internal sealed class ImageHost : MutationHooks
         };
         loop.BeginExternal();
         request.ExternalHeld = 1;
-        Task<(Uri Final, byte[]? Bytes)> fetch = FetchAsync(_host.Seams.Resolver, resource, token);
+        Task<(Uri Final, byte[]? Bytes, bool Opaque)> fetch = FetchAsync(_host.Seams.Resolver, resource, token);
         fetch.ContinueWith(
             (t, _) =>
             {
@@ -621,20 +625,20 @@ internal sealed class ImageHost : MutationHooks
         }
     }
 
-    private static async Task<(Uri Final, byte[]? Bytes)> FetchAsync(IResourceResolver resolver, ResourceRequest request, CancellationToken token)
+    private static async Task<(Uri Final, byte[]? Bytes, bool Opaque)> FetchAsync(IResourceResolver resolver, ResourceRequest request, CancellationToken token)
     {
         if (request.Url.Scheme == "data")
         {
             // Fetch §4.2 scheme fetch, "data": the engine decodes it; the host never sees it.
             Url.UrlRecord? record = Url.UrlParser.Parse(request.Url.AbsoluteUri, null);
             Fetch.DataUrl.Result? result = record is null ? null : Fetch.DataUrl.Process(record);
-            return (request.Url, result?.Body);
+            return (request.Url, result?.Body, false);
         }
 
         using ResourceResponse response = await resolver.FetchAsync(request, token).ConfigureAwait(false);
         if (response.Status is < 200 or > 299)
         {
-            return (request.Url, null);
+            return (request.Url, null, false);
         }
 
         using var buffer = new MemoryStream();
@@ -644,17 +648,20 @@ internal sealed class ImageHost : MutationHooks
         {
             if (buffer.Length + read > MaxBodyBytes)
             {
-                return (request.Url, null);
+                return (request.Url, null, false);
             }
 
             buffer.Write(chunk, 0, read);
         }
 
-        return (response.FinalUrl ?? request.Url, buffer.ToArray());
+        return (response.FinalUrl ?? request.Url, buffer.ToArray(), response.Opaque);
     }
 
     // The networking task of a finished fetch: HTML §4.8.4.3 "update the image data" step "wait for the fetch" through "queue an element task".
-    private void Fetched(Entry e, Request request, Task<(Uri Final, byte[]? Bytes)> task)
+    /// <summary>True when the image the element shows came from another origin without CORS.</summary>
+    internal bool IsOpaque(MutableNode element) => _entries.TryGetValue(element.Key, out Entry? e) && e.Current.Opaque;
+
+    private void Fetched(Entry e, Request request, Task<(Uri Final, byte[]? Bytes, bool Opaque)> task)
     {
         if (request.Settled || (request != e.Current && request != e.Pending))
         {
@@ -670,6 +677,7 @@ internal sealed class ImageHost : MutationHooks
                 if (ok)
                 {
                     request.Image = image;
+                    request.Opaque = task.Result.Opaque;
                 }
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -693,7 +701,7 @@ internal sealed class ImageHost : MutationHooks
                 _available.Clear();
             }
 
-            _available[request.Key] = (request.Image, request.Density);
+            _available[request.AvailableKey] = (request.Image, request.Density, request.Opaque);
         }
 
         if (request == e.Current)

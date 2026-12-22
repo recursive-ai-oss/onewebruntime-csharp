@@ -42,6 +42,10 @@ Element.convertQuadFromNode: type CSSPseudoElement is outside the generated grou
 Element.convertRectFromNode: type CSSPseudoElement is outside the generated groups
 HTMLMediaElement.srcObject: type MediaStream is outside the generated groups
 KeyframeAnimationOptions.trigger: type AnimationTrigger is outside the generated groups
+MediaCapabilitiesDecodingInfo.keySystemAccess: type MediaKeySystemAccess is outside the generated groups
+MediaCapabilitiesKeySystemConfiguration.distinctiveIdentifier: type MediaKeysRequirement is outside the generated groups
+MediaCapabilitiesKeySystemConfiguration.persistentState: type MediaKeysRequirement is outside the generated groups
+MediaSource.handle: type MediaSourceHandle is outside the generated groups
 PageRevealEvent.viewTransition: type ViewTransition is outside the generated groups
 PageRevealEventInit.viewTransition: type ViewTransition is outside the generated groups
 PageSwapEvent.viewTransition: type ViewTransition is outside the generated groups

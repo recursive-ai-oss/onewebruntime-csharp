@@ -79,7 +79,8 @@ public partial class URL
     /// Creates a <c>blob:</c> URL for the blob in the current settings object's blob URL store (File API §8.3 <c>createObjectURL</c>); the URL
     /// stays valid until <see cref="RevokeObjectURL"/> or the end of the document.
     /// </summary>
-    public static partial string CreateObjectURL(Files.Blob obj) => WebContext.Current.BlobUrls.Create(obj);
+    public static partial string CreateObjectURL(Union<Files.Blob, Media.MediaSource> obj) =>
+        obj.Index == 1 ? WebContext.Current.BlobUrls.Create(obj.As1()) : WebContext.Current.BlobUrls.Create(obj.As2());
 
     /// <summary>Revokes a blob URL (File API §8.3 <c>revokeObjectURL</c>); an unknown URL is ignored.</summary>
     public static partial void RevokeObjectURL(string url) => WebContext.Current.BlobUrls.Revoke(url);

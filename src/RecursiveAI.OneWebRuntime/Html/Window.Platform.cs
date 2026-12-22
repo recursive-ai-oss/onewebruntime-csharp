@@ -61,7 +61,8 @@ public partial class Window
         }
         else if (targetOrigin == "/")
         {
-            required = senderOrigin;
+            // An opaque origin equals only itself.
+            required = senderOrigin == "null" && !OriginAccess.SameOrigin(incumbent, Scripting) ? "none" : senderOrigin;
         }
         else
         {
@@ -78,7 +79,7 @@ public partial class Window
         ScriptingContext target = Scripting;
         // HTML "window post message steps": source is the sender's window. Another environment's window cannot be handed over as it is.
         Union<Window, MessagePort>? source = null;
-        if (ReferenceEquals(incumbent, target))
+        if (ReferenceEquals(incumbent, target) || incumbent.Navigable is not null)
         {
             source = incumbent.WindowObject;
         }

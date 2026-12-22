@@ -18,6 +18,9 @@ internal interface ICanvasBitmapOwner
     /// <summary>The output bitmap; null when the canvas has no pixels (zero width or height) or the host cannot make one this large.</summary>
     ICanvasSurface? Surface { get; }
 
+    // HTML §4.12.5.6 the origin-clean flag: once cross-origin pixels are drawn, script may not read the bitmap.
+    bool OriginClean { get; set; }
+
     /// <summary>The color <c>currentcolor</c> means.</summary>
     CanvasColor CurrentColor { get; }
 
@@ -236,6 +239,11 @@ internal sealed class Canvas2DEngine
 
     private object? StyleIn(FillOrStrokeStyle v)
     {
+        if (v.Index == 3 && !v.As3().OriginClean)
+        {
+            _owner.OriginClean = false;
+        }
+
         switch (v.Index)
         {
             case 2:
@@ -561,15 +569,35 @@ internal sealed class Canvas2DEngine
     internal static CanvasGradient CreateConicGradient(double startAngle, double x, double y) => CanvasGradient.Create(CanvasPaintKind.ConicGradient, [x, y, startAngle]);
 
     // The pixels a source gives, as a surface the caller must not keep: null when the source has none yet (an image still loading).
-    private ICanvasSurface? SourceSurface(CanvasImageSource source, bool forPattern)
+    internal static void CheckOriginClean(ICanvasBitmapOwner owner)
     {
+        if (!owner.OriginClean)
+        {
+            throw WebErrors.Dom("The canvas holds cross-origin data.", "SecurityError");
+        }
+    }
+
+    // An image of another origin taints what it is drawn on, unless CORS allowed the page to read it.
+    internal static bool IsOriginClean(HTMLImageElement image) => image.Ctx.Images is { } images
+        ? !images.IsOpaque(image.MNode)
+        : image.GetAttribute("crossorigin") is not null || image.Ctx.DocumentUrl is not { } document
+            || !Uri.TryCreate(document, image.Src, out Uri? src) || src.Scheme is not ("http" or "https") || Fetch.Cors.OriginOf(src) == WebContext.OriginOf(document);
+
+    private ICanvasSurface? SourceSurface(CanvasImageSource source, bool forPattern, out bool originClean)
+    {
+        originClean = true;
         switch (source.Index)
         {
             case 1:
+                originClean = IsOriginClean(source.As1());
                 return _owner.CanvasHost?.GetImage(source.As1());
+            case 3:
+                return _owner.CanvasHost is { } frames ? source.As3().FrameSurface(frames, out originClean) : null;
+
             case 4:
                 {
                     HTMLCanvasElement c = source.As4();
+                    originClean = ((ICanvasBitmapOwner)c).OriginClean;
                     if (c.Width == 0 || c.Height == 0)
                     {
                         throw WebErrors.Dom("The image argument is a canvas element with a width or height of 0.", "InvalidStateError");
@@ -581,12 +609,14 @@ internal sealed class Canvas2DEngine
             case 5:
                 {
                     ImageBitmap b = source.As5();
+                    originClean = b.OriginClean;
                     return b.Surface ?? throw WebErrors.Dom("The image source is detached.", "InvalidStateError");
                 }
 
             case 6:
                 {
                     OffscreenCanvas o = source.As6();
+                    originClean = ((ICanvasBitmapOwner)o).OriginClean;
                     if (o.Width == 0 || o.Height == 0)
                     {
                         throw WebErrors.Dom("The image argument is a canvas with a width or height of 0.", "InvalidStateError");
@@ -623,8 +653,8 @@ internal sealed class Canvas2DEngine
                 throw WebErrors.Dom("The provided type ('" + repetition + "') is not recognized.", "SyntaxError");
         }
 
-        ICanvasSurface? src = SourceSurface(image, true);
-        return src is null ? null : CanvasPattern.Create(src.Clone(), rx, ry);
+        ICanvasSurface? src = SourceSurface(image, true, out bool originClean);
+        return src is null ? null : CanvasPattern.Create(src.Clone(), rx, ry, originClean);
     }
 
     // ---- state for operations ----
@@ -981,11 +1011,13 @@ internal sealed class Canvas2DEngine
 
     private void DrawImageCore(CanvasImageSource image, CanvasRect? src, double dx, double dy, double? dw, double? dh)
     {
-        ICanvasSurface? source = SourceSurface(image, false);
+        ICanvasSurface? source = SourceSurface(image, false, out bool originClean);
         if (source is null || !CanDraw(out ICanvasSurface s))
         {
             return;
         }
+
+        _owner.OriginClean &= originClean;
 
         if (!double.IsFinite(dx) || !double.IsFinite(dy) || (dw is { } w0 && !double.IsFinite(w0)) || (dh is { } h0 && !double.IsFinite(h0))
             || (src is { } sr && (!double.IsFinite(sr.X) || !double.IsFinite(sr.Y) || !double.IsFinite(sr.Width) || !double.IsFinite(sr.Height))))
@@ -1069,6 +1101,7 @@ internal sealed class Canvas2DEngine
 
     internal ImageData GetImageData(int sx, int sy, int sw, int sh, ImageDataSettings? settings)
     {
+        CheckOriginClean(_owner);
         if (sw == 0 || sh == 0)
         {
             throw WebErrors.Dom("The source width and height must be nonzero.", "IndexSizeError");

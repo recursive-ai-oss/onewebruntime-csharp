@@ -26,6 +26,12 @@ public sealed partial class ScriptingContext
     /// <param name="loopContext">The synchronization context of the thread the environment is created on and runs on.</param>
     internal ScriptingContext(WebHost host, IResourceResolver resolver, Uri scriptUrl, Exposure kind, string name, SynchronizationContext loopContext)
     {
+        // A data: worker has an opaque origin of its own, not the one of the document whose resolver it was given.
+        if (scriptUrl.Scheme == "data" && resolver is Fetch.CorsResolver shared)
+        {
+            resolver = new Fetch.CorsResolver(shared.Inner, () => "null");
+        }
+
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(resolver);
         ArgumentNullException.ThrowIfNull(scriptUrl);
@@ -55,6 +61,7 @@ public sealed partial class ScriptingContext
         _workerGlobal.AdoptHostTarget(GlobalEventTarget);
         Loop.GlobalTarget = GlobalEventTarget;
         Modules = new WebModuleLoader(new Files.BlobUrlResolver(Environment.BlobUrls, resolver), Loop, scriptUrl);
+        Agent = new ScriptAgent(Loop.MicrotaskQueue);
         _scriptHost = new WebScriptHost(host, Loop, Modules);
         WebRealm? created = null;
         Engine = new ScriptEngine(new ScriptEngineOptions { Host = _scriptHost, ThrowOnUnhandledRejection = false, Limits = host.ScriptLimits ?? RealmLimits.ForApplicationScript(), CreateGlobal = r => CreateWorkerGlobal(r, host, kind, out created) });
@@ -72,7 +79,7 @@ public sealed partial class ScriptingContext
         Idle = new IdleCallbackService(Loop, host.Clock, scheduler);
         Console = new WebConsole(sink, host.Clock);
         InstallConsoleHooks();
-        _scriptHost.PrintSink = text => Console.Log(text);
+        _scriptHost!.PrintSink = text => Console.Log(text);
         InstallConsole(Realm.Js);
         InstallWebPlatform();
     }
@@ -148,6 +155,7 @@ public sealed partial class ScriptingContext
         groups.Add(global::RecursiveAI.OneWebRuntime.Geometry.GeometryBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Fonts.FontsBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Permissions.PermissionsBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Media.MediaBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Url.UrlBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Encoding.EncodingBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Streams.StreamsBindings.Group);

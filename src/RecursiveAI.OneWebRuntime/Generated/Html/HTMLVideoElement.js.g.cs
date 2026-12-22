@@ -30,6 +30,23 @@ internal static class HTMLVideoElementJs
         Binder.Attribute(realm, iface, "videoHeight", self => Out.Number(((HTMLVideoElement)self.Target).VideoHeight), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "poster", self => Out.Str(((HTMLVideoElement)self.Target).Poster), (self, value) => ((HTMLVideoElement)self.Target).Poster = Conv.UsvString(new Arg(realm, "HTMLVideoElement.Poster", "Poster { set; }", "poster"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "playsInline", self => Out.Bool(((HTMLVideoElement)self.Target).PlaysInline), (self, value) => ((HTMLVideoElement)self.Target).PlaysInline = Conv.Boolean(value), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "getVideoPlaybackQuality", 0, (self, args) => Op_getVideoPlaybackQuality(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
+    }
+
+    private static JsValue Op_getVideoPlaybackQuality(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (HTMLVideoElement)self!.Target;
+        int n = args.Length;
+        if (n > 0) { n = 0; }
+        switch (n)
+        {
+            case 0:
+            {
+            return Out.Platform(realm, target.GetVideoPlaybackQuality());
+            }
+            default:
+                throw Binder.TooFew("HTMLVideoElement.GetVideoPlaybackQuality", "GetVideoPlaybackQuality()", 0, n);
+        }
     }
 }

@@ -70,6 +70,10 @@ public partial class HTMLVideoElement : HTMLMediaElement
     protected virtual partial bool PlaysInlineCore { get; set; }
     protected virtual partial bool PlaysInlineCore { get => global::RecursiveAI.OneWebRuntime.Js.ToBool(global::RecursiveAI.OneWebRuntime.Js.Get(this, "playsInline")); set => global::RecursiveAI.OneWebRuntime.Js.Set(this, "playsInline", global::RecursiveAI.OneWebRuntime.Js.Arg(value)); }
 
+    /// <summary>The IDL operation <c>getVideoPlaybackQuality</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Media.VideoPlaybackQuality GetVideoPlaybackQuality();
+    public virtual partial global::RecursiveAI.OneWebRuntime.Media.VideoPlaybackQuality GetVideoPlaybackQuality() => global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<global::RecursiveAI.OneWebRuntime.Media.VideoPlaybackQuality>(global::RecursiveAI.OneWebRuntime.Js.Invoke(this, "getVideoPlaybackQuality", global::System.Array.Empty<object?>()));
+
     /// <summary>Makes the object for a page object of this interface; the runtime attaches the page object.</summary>
     internal static global::RecursiveAI.OneWebRuntime.PlatformObject OwrCreateHTMLVideoElement() => new HTMLVideoElement();
 }

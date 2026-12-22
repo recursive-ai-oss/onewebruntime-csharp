@@ -23,6 +23,7 @@ internal static class AudioTrackJs
             Parent = parent,
         });
         created = iface;
+        Binder.Attribute(realm, iface, "sourceBuffer", self => (((AudioTrack)self.Target).SourceBuffer is { } x1 ? Out.Platform(realm, x1) : JsValue.Null), null, JsExtendedAttributes.None);
         return iface;
     }
 }

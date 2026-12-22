@@ -23,6 +23,7 @@ internal static class VideoTrackJs
             Parent = parent,
         });
         created = iface;
+        Binder.Attribute(realm, iface, "sourceBuffer", self => (((VideoTrack)self.Target).SourceBuffer is { } x1 ? Out.Platform(realm, x1) : JsValue.Null), null, JsExtendedAttributes.None);
         return iface;
     }
 }

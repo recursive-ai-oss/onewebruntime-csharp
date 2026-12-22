@@ -32,9 +32,7 @@ public partial class MediaError : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>code</c> (read-only).</summary>
     public virtual partial ushort Code { get; }
-    public virtual partial ushort Code => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MediaError.Code");
 
     /// <summary>The IDL attribute <c>message</c> (read-only).</summary>
     public virtual partial string Message { get; }
-    public virtual partial string Message => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("MediaError.Message");
 }

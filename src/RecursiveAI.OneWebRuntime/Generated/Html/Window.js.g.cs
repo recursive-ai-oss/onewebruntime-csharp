@@ -1006,13 +1006,13 @@ internal static class WindowJs
             case 1:
             {
             var a0 = new Arg(realm, "Window.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, ImageBitmapOptions? options)", "image");
-            return Out.Promise(realm, target.CreateImageBitmap(JsUnions.U21(a0, args[0])), static (WebRealm r, ImageBitmap x) => Out.Platform(r, x));
+            return Out.Promise(realm, target.CreateImageBitmap(JsUnions.U22(a0, args[0])), static (WebRealm r, ImageBitmap x) => Out.Platform(r, x));
             }
             case 2:
             {
             var a0 = new Arg(realm, "Window.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, ImageBitmapOptions? options)", "image");
             var a1 = new Arg(realm, "Window.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, ImageBitmapOptions? options)", "options");
-            return Out.Promise(realm, target.CreateImageBitmap(JsUnions.U21(a0, args[0]), (args[1].IsUndefined ? default(ImageBitmapOptions?) : ImageBitmapOptionsJs.FromJs(a1, args[1]))), static (WebRealm r, ImageBitmap x) => Out.Platform(r, x));
+            return Out.Promise(realm, target.CreateImageBitmap(JsUnions.U22(a0, args[0]), (args[1].IsUndefined ? default(ImageBitmapOptions?) : ImageBitmapOptionsJs.FromJs(a1, args[1]))), static (WebRealm r, ImageBitmap x) => Out.Platform(r, x));
             }
             case 5:
             {
@@ -1021,7 +1021,7 @@ internal static class WindowJs
             var a2 = new Arg(realm, "Window.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, int sx, int sy, int sw, int sh, ImageBitmapOptions? options)", "sy");
             var a3 = new Arg(realm, "Window.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, int sx, int sy, int sw, int sh, ImageBitmapOptions? options)", "sw");
             var a4 = new Arg(realm, "Window.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, int sx, int sy, int sw, int sh, ImageBitmapOptions? options)", "sh");
-            return Out.Promise(realm, target.CreateImageBitmap(JsUnions.U21(a0, args[0]), Conv.Long(a1, args[1]), Conv.Long(a2, args[2]), Conv.Long(a3, args[3]), Conv.Long(a4, args[4])), static (WebRealm r, ImageBitmap x) => Out.Platform(r, x));
+            return Out.Promise(realm, target.CreateImageBitmap(JsUnions.U22(a0, args[0]), Conv.Long(a1, args[1]), Conv.Long(a2, args[2]), Conv.Long(a3, args[3]), Conv.Long(a4, args[4])), static (WebRealm r, ImageBitmap x) => Out.Platform(r, x));
             }
             case 6:
             {
@@ -1031,7 +1031,7 @@ internal static class WindowJs
             var a3 = new Arg(realm, "Window.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, int sx, int sy, int sw, int sh, ImageBitmapOptions? options)", "sw");
             var a4 = new Arg(realm, "Window.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, int sx, int sy, int sw, int sh, ImageBitmapOptions? options)", "sh");
             var a5 = new Arg(realm, "Window.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, int sx, int sy, int sw, int sh, ImageBitmapOptions? options)", "options");
-            return Out.Promise(realm, target.CreateImageBitmap(JsUnions.U21(a0, args[0]), Conv.Long(a1, args[1]), Conv.Long(a2, args[2]), Conv.Long(a3, args[3]), Conv.Long(a4, args[4]), (args[5].IsUndefined ? default(ImageBitmapOptions?) : ImageBitmapOptionsJs.FromJs(a5, args[5]))), static (WebRealm r, ImageBitmap x) => Out.Platform(r, x));
+            return Out.Promise(realm, target.CreateImageBitmap(JsUnions.U22(a0, args[0]), Conv.Long(a1, args[1]), Conv.Long(a2, args[2]), Conv.Long(a3, args[3]), Conv.Long(a4, args[4]), (args[5].IsUndefined ? default(ImageBitmapOptions?) : ImageBitmapOptionsJs.FromJs(a5, args[5]))), static (WebRealm r, ImageBitmap x) => Out.Platform(r, x));
             }
             default:
                 throw Binder.TooFew("Window.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, ImageBitmapOptions? options)", 1, n);

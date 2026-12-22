@@ -25,6 +25,12 @@ public sealed class HeadlessOptions
     /// </summary>
     public RecursiveAI.OneWebRuntime.Host.INavigationPolicy? NavigationPolicy { get; init; }
 
+    /// <summary>
+    /// Makes the windows that links, forms and <c>window.open</c> ask for; without it none opens. A window it makes is a
+    /// <see cref="RecursiveAI.OneWebRuntime.Navigation.Navigable"/>, not another <see cref="HeadlessPage"/>.
+    /// </summary>
+    public RecursiveAI.OneWebRuntime.Host.IWindowHost? Windows { get; init; }
+
     /// <summary>Where every request goes: the document itself, scripts, style sheets, <c>fetch()</c>. Required. Nothing else reaches the network or the disk.</summary>
     public required IResourceResolver Resolver { get; init; }
 
@@ -95,4 +101,7 @@ public sealed class HeadlessOptions
     /// load event. Default true. False keeps images unloaded for script (they still paint when the resolver serves them).
     /// </summary>
     public bool LoadImages { get; init; } = true;
+
+    /// <summary>The media player behind <c>video</c>, <c>audio</c> and Media Source Extensions (<see cref="WebHost.Playback"/>). Default: none, so no format can be played.</summary>
+    public IMediaPlayback? Playback { get; init; }
 }

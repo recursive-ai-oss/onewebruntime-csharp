@@ -39,26 +39,30 @@ public enum WebGroups
     Html = 4096,
     /// <summary>The <c>IndexedDb</c> group.</summary>
     IndexedDb = 8192,
+    /// <summary>The <c>Media</c> group.</summary>
+    Media = 16384,
     /// <summary>The <c>Observers</c> group.</summary>
-    Observers = 16384,
+    Observers = 32768,
     /// <summary>The <c>Permissions</c> group.</summary>
-    Permissions = 32768,
+    Permissions = 65536,
     /// <summary>The <c>Storage</c> group.</summary>
-    Storage = 65536,
+    Storage = 131072,
     /// <summary>The <c>Streams</c> group.</summary>
-    Streams = 131072,
+    Streams = 262144,
     /// <summary>The <c>Svg</c> group.</summary>
-    Svg = 262144,
+    Svg = 524288,
     /// <summary>The <c>Timing</c> group.</summary>
-    Timing = 524288,
+    Timing = 1048576,
     /// <summary>The <c>Url</c> group.</summary>
-    Url = 1048576,
+    Url = 2097152,
     /// <summary>The <c>Webauthn</c> group.</summary>
-    Webauthn = 2097152,
+    Webauthn = 4194304,
+    /// <summary>The <c>Webvtt</c> group.</summary>
+    Webvtt = 8388608,
     /// <summary>The <c>Workers</c> group.</summary>
-    Workers = 4194304,
+    Workers = 16777216,
     /// <summary>Every group.</summary>
-    All = 8388607,
+    All = 33554431,
 }
 
 internal static partial class Registry
@@ -122,6 +126,10 @@ internal static partial class Registry
         {
             RegisterIndexedDb();
         }
+        if ((groups & WebGroups.Media) != 0)
+        {
+            RegisterMedia();
+        }
         if ((groups & WebGroups.Observers) != 0)
         {
             RegisterObservers();
@@ -153,6 +161,10 @@ internal static partial class Registry
         if ((groups & WebGroups.Webauthn) != 0)
         {
             RegisterWebauthn();
+        }
+        if ((groups & WebGroups.Webvtt) != 0)
+        {
+            RegisterWebvtt();
         }
         if ((groups & WebGroups.Workers) != 0)
         {

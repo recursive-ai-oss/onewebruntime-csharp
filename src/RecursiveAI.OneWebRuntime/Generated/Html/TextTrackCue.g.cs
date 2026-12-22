@@ -20,23 +20,18 @@ public partial class TextTrackCue : global::RecursiveAI.OneWebRuntime.Dom.EventT
 
     /// <summary>The IDL attribute <c>track</c> (read-only).</summary>
     public virtual partial TextTrack? Track { get; }
-    public virtual partial TextTrack? Track => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextTrackCue.Track");
 
     /// <summary>The IDL attribute <c>id</c>.</summary>
     public virtual partial string Id { get; set; }
-    public virtual partial string Id { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextTrackCue.Id"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextTrackCue.Id"); }
 
     /// <summary>The IDL attribute <c>startTime</c>.</summary>
     public virtual partial double StartTime { get; set; }
-    public virtual partial double StartTime { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextTrackCue.StartTime"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextTrackCue.StartTime"); }
 
     /// <summary>The IDL attribute <c>endTime</c>.</summary>
     public virtual partial double EndTime { get; set; }
-    public virtual partial double EndTime { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextTrackCue.EndTime"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextTrackCue.EndTime"); }
 
     /// <summary>The IDL attribute <c>pauseOnExit</c>.</summary>
     public virtual partial bool PauseOnExit { get; set; }
-    public virtual partial bool PauseOnExit { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextTrackCue.PauseOnExit"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextTrackCue.PauseOnExit"); }
 
     /// <summary>Raised for the <c>enter</c> event (the IDL attribute <c>onenter</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Enter

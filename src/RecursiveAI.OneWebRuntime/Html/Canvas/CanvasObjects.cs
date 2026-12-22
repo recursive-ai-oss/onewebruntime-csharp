@@ -215,7 +215,10 @@ public partial class CanvasPattern
 
     internal CanvasTransform Transform { get; private set; } = CanvasTransform.Identity;
 
-    internal static CanvasPattern Create(ICanvasSurface image, bool repeatX, bool repeatY) => new() { Image = image, RepeatX = repeatX, RepeatY = repeatY };
+    internal bool OriginClean { get; private set; } = true;
+
+    internal static CanvasPattern Create(ICanvasSurface image, bool repeatX, bool repeatY, bool originClean) =>
+        new() { Image = image, RepeatX = repeatX, RepeatY = repeatY, OriginClean = originClean };
 
     /// <summary>Implements <c>setTransform</c>: a matrix with a non-finite element is ignored.</summary>
     public virtual partial void SetTransform(DOMMatrix2DInit? transform)
@@ -282,7 +285,9 @@ public partial class ImageBitmap
 {
     internal ICanvasSurface? Surface { get; private set; }
 
-    internal static ImageBitmap Create(ICanvasSurface surface) => new() { Surface = surface };
+    internal bool OriginClean { get; private set; } = true;
+
+    internal static ImageBitmap Create(ICanvasSurface surface, bool originClean = true) => new() { Surface = surface, OriginClean = originClean };
 
     /// <summary>Implements <c>width</c>: 0 once the bitmap is closed.</summary>
     public virtual partial uint Width => Surface is null ? 0 : (uint)Surface.Width;

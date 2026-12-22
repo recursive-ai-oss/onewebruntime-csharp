@@ -28,7 +28,8 @@ public sealed partial class ScriptingContext
 {
     private readonly WebHost _host;
     private readonly Window? _window;
-    private readonly WebScriptHost _scriptHost;
+    private readonly WebScriptHost? _scriptHost;
+    private readonly Html.FrameElements? _frameElements;
     private Uri _documentUrl;
     private DocumentStorage? _documentStorage;
 
@@ -47,16 +48,23 @@ public sealed partial class ScriptingContext
     /// <c>about:blank</c> and <c>about:srcdoc</c>): when <paramref name="creator"/> is given and the URL is <c>about:blank</c>, the
     /// document takes the creator's origin, and with it the creator's storage partition.
     /// </summary>
-    internal ScriptingContext(WebHost host, Uri documentUrl, MutableDocument? document, ScriptingContext? creator)
+    internal ScriptingContext(WebHost host, Uri documentUrl, MutableDocument? document, ScriptingContext? creator, ScriptAgent? agent = null, Navigation.Navigable? navigable = null)
     {
+        // Set before anything reads it: the document's origin, cookies and storage depend on where it is.
+        Navigable = navigable;
+        Sandbox = navigable?.Sandbox ?? Navigation.SandboxFlags.None;
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(documentUrl);
         // Everything this document loads goes through the host's resolver by way of the cookie store (cookies are sent and stored per request).
         HostAsGiven = host;
-        host = host.WithResolver(new CookieResolver(host.Resolver, host.Cookies, host.CookieHandling, host.Clock, () => _documentUrl));
+        host = host.WithResolver(new Fetch.CorsResolver(new CookieResolver(host.Resolver, host.Cookies, host.CookieHandling, host.Clock, () => CookieSiteUrl(_documentUrl!)), () => OriginString));
         _host = host;
         _documentUrl = documentUrl;
-        if (creator is not null && documentUrl.Scheme == "about")
+        if ((Sandbox & Navigation.SandboxFlags.Origin) != 0)
+        {
+            _inheritedOrigin = "null";
+        }
+        else if (creator is not null && documentUrl.Scheme == "about")
         {
             _inheritedOrigin = creator.OriginString;
             _inheritedKey = creator.StorageKey;
@@ -66,7 +74,8 @@ public sealed partial class ScriptingContext
             ?? throw new InvalidOperationException("A document with script needs a SynchronizationContext: set WebHost.SynchronizationContext or create the environment on a thread that has one.");
         var scheduler = _scheduler = new DocumentScheduler(host.Scheduler ?? new SystemScheduler(host.Clock));
         var sink = new SerializedConsoleSink(host.Console);
-        Loop = new HtmlEventLoop(context, sink) { Owner = this, ScriptTimeout = host.ScriptTimeout };
+        Loop = new HtmlEventLoop(context, sink, agent?.Microtasks) { Owner = this, ScriptTimeout = host.ScriptTimeout };
+        Agent = agent ?? new ScriptAgent(Loop.MicrotaskQueue);
         Environment = new WebContext(Loop, _inheritedOrigin ?? WebContext.OriginOf(documentUrl))
         {
             BaseUrl = documentUrl,
@@ -90,19 +99,37 @@ public sealed partial class ScriptingContext
             Dom.DocumentObject.AttachEventLoop(Loop);
         }
         Modules = new WebModuleLoader(new Files.BlobUrlResolver(Environment.BlobUrls, host.Resolver), Loop, documentUrl);
-        _scriptHost = new WebScriptHost(host, Loop, Modules);
         // HTML 7.2.2 and ECMA-262 9.6: the realm's global object is the Window platform object, made by the engine's global factory; script sees
-        // it through a WindowProxy, which is also the realm's global this value.
+        // it through a WindowProxy, which is also the realm's global this value. The first document of an agent makes the engine; a later one
+        // is another realm in it.
         WebRealm? created = null;
-        Engine = new ScriptEngine(new ScriptEngineOptions { Host = _scriptHost, ThrowOnUnhandledRejection = false, Limits = host.ScriptLimits ?? RealmLimits.ForApplicationScript(), CreateGlobal = r => CreateWindowGlobal(r, host, out created) });
+        JsRealm realm;
+        if (agent is null)
+        {
+            _scriptHost = new WebScriptHost(host, Loop, Modules) { Agent = Agent, Document = this };
+            Engine = Agent.Engine = new ScriptEngine(new ScriptEngineOptions { Host = _scriptHost, ThrowOnUnhandledRejection = false, Limits = host.ScriptLimits ?? RealmLimits.ForApplicationScript(), CreateGlobal = r => CreateWindowGlobal(r, host, out created) });
+            realm = Engine.MainRealm;
+        }
+        else
+        {
+            _scriptHost = null;
+            Engine = agent.Engine;
+            realm = Engine.CreateRealm(r => CreateWindowGlobal(r, host, out created));
+        }
+
+        Agent.Add(realm, this);
+        _counted = true;
+        Agent.Documents++;
+        Agent.LiveDocuments++;
         Realm = created!;
         foreach (BindingGroup group in WindowGroups())
         {
             Realm.Install(group);
         }
         Modules.Engine = Engine;
-        JsObject proxy = Engine.MainRealm.NewWindowProxy(Engine.MainRealm.Global);
-        Engine.MainRealm.SetGlobalThisValue(proxy);
+        Modules.Realm = realm;
+        JsObject proxy = realm.NewWindowProxy(realm.Global);
+        realm.SetGlobalThisValue(proxy);
         Realm.GlobalProxy = proxy;
         if (Dom is not null)
         {
@@ -117,7 +144,11 @@ public sealed partial class ScriptingContext
         Idle = new IdleCallbackService(Loop, host.Clock, scheduler);
         Console = new WebConsole(sink, host.Clock);
         InstallConsoleHooks();
-        _scriptHost.PrintSink = text => Console.Log(text);
+        if (_scriptHost is not null)
+        {
+            _scriptHost.PrintSink = text => Console.Log(text);
+        }
+
         InstallGlobals(Realm.Js);
         InstallConsole(Realm.Js);
         InstallWebPlatform();
@@ -139,12 +170,20 @@ public sealed partial class ScriptingContext
             document.MutationObserverMicrotaskRequested = () => Loop.QueueMicrotask(document.NotifyMutationObservers);
             document.MutationObserverExceptionReporter = e => Loop.ReportException(ErrorReport.FromException(e));
             Scripts = new ScriptElements(this, document);
+            Refresh = new Html.DeclarativeRefresh(this, document);
+            _frameElements = new Html.FrameElements(this, document);
             Dom!.CurrentScriptSource = () => Scripts.CurrentScript;
             Dom.ParserSource = () => Parser!;
             // Event handler content attributes already in the tree (a document parsed before its script environment) are activated now (HTML §8.1.8.1).
             Dom.ActivateHandlerAttributes();
         }
     }
+
+    /// <summary>
+    /// Disposes the media players of the document, with their decoders and audio devices. A host that attaches its own document calls it when the
+    /// document goes away (closed or navigated from).
+    /// </summary>
+    public void ReleaseMedia() => Dom?.Media?.Dispose();
 
     // Every app-tier group exposed to a Window ([Exposed=Window]); each interface installs only where its own exposure says so.
     private static List<BindingGroup> WindowGroups()
@@ -177,6 +216,8 @@ public sealed partial class ScriptingContext
         groups.Add(global::RecursiveAI.OneWebRuntime.Workers.WorkersBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.CredentialManagement.CredentialManagementBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Webauthn.WebauthnBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Media.MediaBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Webvtt.WebvttBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Url.UrlBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Encoding.EncodingBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Streams.StreamsBindings.Group);
@@ -444,7 +485,7 @@ public sealed partial class ScriptingContext
         {
             Modules.SetEntryOptions(url, options);
         }
-        JsValue promise = Enter(() => Engine.ImportModule(url.AbsoluteUri));
+        JsValue promise = Enter(() => Modules.Import(url.AbsoluteUri));
         return Bridge.ToTask(Realm, promise);
     }
 
@@ -452,7 +493,7 @@ public sealed partial class ScriptingContext
     internal bool InScriptEntry => _scriptDepth > 0;
 
     /// <summary>Starts an inline or fetched entry module by id and returns the engine's promise for its namespace.</summary>
-    internal JsValue StartModule(string id) => Enter(() => Engine.ImportModule(id));
+    internal JsValue StartModule(string id) => Enter(() => Modules.Import(id));
 
     // ---- console and globals ----
 

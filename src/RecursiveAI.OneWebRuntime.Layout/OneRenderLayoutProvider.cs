@@ -90,6 +90,24 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
     /// <summary>Raised when a provider is made.</summary>
     public event Action<OneRenderLayoutProvider>? Created;
 
+    // Set on the factory of a frame: its viewport follows the frame element.
+    private Func<(double Width, double Height)>? FrameSize { get; init; }
+
+    /// <inheritdoc/>
+    /// <remarks>A frame's documents are laid out with this factory's fonts, sheets and images; <c>img</c> source choices and canvas pixels are the top page's alone.</remarks>
+    public ILayoutProviderFactory? ForFrame(MediaEnvironment media, Func<(double Width, double Height)> size) => new OneRenderLayoutFactory
+    {
+        DevicePixelRatio = DevicePixelRatio,
+        ScreenOffsetX = ScreenOffsetX,
+        ScreenOffsetY = ScreenOffsetY,
+        StylesheetBytes = StylesheetBytes,
+        Images = Images ?? Canvases?.Images,
+        Fonts = Fonts,
+        Scrollbars = Scrollbars,
+        Media = media,
+        FrameSize = size,
+    };
+
     /// <inheritdoc/>
     public ILayoutProvider Create(MutableDocument document, Uri documentUrl)
     {
@@ -160,6 +178,7 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
         };
         provider.ScreenOffsetX = ScreenOffsetX;
         provider.ScreenOffsetY = ScreenOffsetY;
+        provider.FrameSize = FrameSize;
         Current = provider;
         Created?.Invoke(provider);
         return provider;
@@ -306,8 +325,22 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     }
 
     // Commits the document's pending edits and lays them out, counting the change.
+    internal Func<(double Width, double Height)>? FrameSize { get; set; }
+
     private void Sync()
     {
+        if (FrameSize is { } size)
+        {
+            (double width, double height) = size();
+            width = Math.Clamp(width, 1, InteractivePage.MaxViewportSize);
+            height = Math.Clamp(height, 1, InteractivePage.MaxViewportSize);
+            if (width != _page.ViewportWidth || height != _page.ViewportHeight)
+            {
+                _page.Resize(width, height);
+                Touched();
+            }
+        }
+
         if (_imagesChanged)
         {
             _imagesChanged = false;

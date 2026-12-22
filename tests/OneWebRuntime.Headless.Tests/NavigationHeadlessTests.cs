@@ -94,6 +94,8 @@ public sealed class NavigationHeadlessTests
     [Theory]
     [InlineData("<script>location.reload()</script>")]
     [InlineData(Busy)]
+    [InlineData("<meta http-equiv=refresh content=0>" + Busy)]
+    [InlineData("<meta http-equiv=Refresh content='0; url=index.html'>")]
     public void A_page_that_reloads_forever_stays_bounded_and_can_be_left(string html)
     {
         var files = new MapResolver().Add("/index.html", html).Add("/b.html", Second);
@@ -119,6 +121,44 @@ public sealed class NavigationHeadlessTests
         Assert.Equal("/b.html", page.Url.AbsolutePath);
     }
 
+    [Theory]
+    [InlineData("5;url=/b.html", "/b.html")]
+    [InlineData(" 5.9 , URL = 'b.html'ignored", "/b.html")]
+    [InlineData("5 b.html", "/b.html")]
+    [InlineData(".5;url=\"b.html", "/b.html")]
+    [InlineData("5;urn.html", "/urn.html")]
+    [InlineData("soon; url=b.html", null)]
+    [InlineData("5url=b.html", null)]
+    [InlineData("5; url=javascript:console.log('ran')", null)]
+    public void A_meta_refresh_goes_after_its_delay_and_replaces_the_entry(string content, string? path)
+    {
+        var files = new MapResolver().Add("/b.html", Second).Add("/urn.html", Second);
+        using HeadlessPage page = Pages.Open(files, "<meta http-equiv=refresh content=\"" + content.Replace("\"", "&quot;") + "\">");
+        if (!content.StartsWith('.'))
+        {
+            page.RunUntilIdle(4_000);
+            Assert.Equal("/index.html", page.Url.AbsolutePath);
+        }
+
+        page.RunUntilIdle(10_000);
+        Assert.Equal(path ?? "/index.html", page.Url.AbsolutePath);
+        Assert.Equal(1, page.Navigable.HistoryLength);
+    }
+
+    [Fact]
+    public void The_first_refresh_wins_one_added_by_script_counts_and_stop_cancels_it()
+    {
+        var files = new MapResolver().Add("/b.html", Second).Add("/c.html", Second);
+        using HeadlessPage page = Pages.Open(files, "<p>p</p>");
+        Eval(page, "document.head.innerHTML = '<meta http-equiv=refresh content=\"2;url=b.html\"><meta http-equiv=refresh content=\"1;url=c.html\">'");
+        page.RunUntilIdle(5_000);
+        Assert.Equal("/b.html", page.Url.AbsolutePath);
+        Eval(page, "const m = document.createElement('meta'); m.httpEquiv = 'refresh'; m.content = '2;url=c.html'; document.head.append(m)");
+        page.Navigable.Stop();
+        page.RunUntilIdle(5_000);
+        Assert.Equal("/b.html", page.Url.AbsolutePath);
+    }
+
     [Fact]
     public void Pageshow_fires_at_load_on_the_first_document()
     {
@@ -139,6 +179,39 @@ public sealed class NavigationHeadlessTests
         Assert.Equal("0", Eval(page, "String(scrollY)"));
         Eval(page, "location.hash = 'named'");
         Assert.NotEqual("0", Eval(page, "String(scrollY)"));
+    }
+
+    [Fact]
+    public void The_first_document_is_fetched_with_the_seeded_cookies_and_its_own_are_kept()
+    {
+        var jar = new RecursiveAI.OneWebRuntime.Cookies.CookieJar();
+        var resolver = new CookieEcho();
+        var url = new System.Uri(Pages.Root, "index.html");
+        using (HeadlessPage.Load(url, new HeadlessOptions { Resolver = resolver, Cookies = jar }))
+        {
+        }
+
+        using HeadlessPage again = HeadlessPage.Load(url, new HeadlessOptions { Resolver = resolver, Cookies = jar });
+        Assert.Equal([null, "seen=1"], resolver.Sent);
+        Assert.Equal("seen=1", Eval(again, "document.cookie"));
+    }
+
+    private sealed class CookieEcho : RecursiveAI.OneWebRuntime.Host.IResourceResolver
+    {
+        public System.Collections.Generic.List<string?> Sent { get; } = [];
+
+        public System.Threading.Tasks.ValueTask<RecursiveAI.OneWebRuntime.Host.ResourceResponse> FetchAsync(RecursiveAI.OneWebRuntime.Host.ResourceRequest request, System.Threading.CancellationToken cancellationToken)
+        {
+            Sent.Add(request.Headers.FirstOrDefault(h => h.Key.Equals("cookie", System.StringComparison.OrdinalIgnoreCase)).Value);
+            return new(new RecursiveAI.OneWebRuntime.Host.ResourceResponse(200, new System.IO.MemoryStream("<p>x</p>"u8.ToArray()))
+            {
+                FinalUrl = request.Url,
+                Headers = [new("Content-Type", "text/html"), new("Set-Cookie", "seen=1; Secure")],
+            });
+        }
+
+        public System.Threading.Tasks.ValueTask<RecursiveAI.OneWebRuntime.Host.IWebSocketChannel> ConnectWebSocketAsync(System.Uri url, System.Collections.Generic.IReadOnlyList<string> protocols, string? initiatorOrigin, System.Threading.CancellationToken cancellationToken) =>
+            throw new RecursiveAI.OneWebRuntime.Host.ResourceResolverException("no sockets");
     }
 
     private sealed class Taker : RecursiveAI.OneWebRuntime.Host.INavigationPolicy

@@ -38,6 +38,10 @@ public partial class VideoTrack : RecursiveAI.OneWebRuntime.PlatformObject
     public virtual partial bool Selected { get; set; }
     public virtual partial bool Selected { get => global::RecursiveAI.OneWebRuntime.Js.ToBool(global::RecursiveAI.OneWebRuntime.Js.Get(this, "selected")); set => global::RecursiveAI.OneWebRuntime.Js.Set(this, "selected", global::RecursiveAI.OneWebRuntime.Js.Arg(value)); }
 
+    /// <summary>The IDL attribute <c>sourceBuffer</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Media.SourceBuffer? SourceBuffer { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.Media.SourceBuffer? SourceBuffer => global::RecursiveAI.OneWebRuntime.Js.ToObject<global::RecursiveAI.OneWebRuntime.Media.SourceBuffer>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "sourceBuffer"));
+
     /// <summary>Makes the object for a page object of this interface; the runtime attaches the page object.</summary>
     internal static global::RecursiveAI.OneWebRuntime.PlatformObject OwrCreateVideoTrack() => new VideoTrack();
 }
