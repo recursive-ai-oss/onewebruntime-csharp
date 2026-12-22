@@ -25,7 +25,11 @@ internal static class TextControlSync
                 layout.SetRangeValue(control.MNode, value);
                 return;
             }
-            layout.SetTextValue(control.MNode, value);
+            // HTML §4.10.5.4: the caret moves to the end only when the value changes. A composition still ends, so its preedit goes.
+            if (layout.IsComposing || layout.GetTextValue(control.MNode) != value)
+            {
+                layout.SetTextValue(control.MNode, value);
+            }
         }
     }
 
