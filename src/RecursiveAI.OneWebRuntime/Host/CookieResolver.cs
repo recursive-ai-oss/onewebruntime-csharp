@@ -77,7 +77,9 @@ internal sealed class CookieResolver(IResourceResolver inner, CookieJar jar, Coo
         {
             if (!(toGet && h.Key.StartsWith("content-", StringComparison.OrdinalIgnoreCase)) && !(crossOrigin && string.Equals(h.Key, "authorization", StringComparison.OrdinalIgnoreCase)))
             {
-                headers.Add(h);
+                // A redirect through another origin than the one that asked hides who asked (Fetch "redirect-tainted origin").
+                bool tainted = crossOrigin && string.Equals(h.Key, "origin", StringComparison.OrdinalIgnoreCase) && h.Value != r.Url.GetLeftPart(UriPartial.Authority);
+                headers.Add(tainted ? new(h.Key, "null") : h);
             }
         }
 

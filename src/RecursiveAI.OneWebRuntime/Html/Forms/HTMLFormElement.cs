@@ -267,8 +267,14 @@ public partial class HTMLFormElement
         string enctype = Pick(submitter, "formenctype", "enctype", ["application/x-www-form-urlencoded", "multipart/form-data", "text/plain"], "application/x-www-form-urlencoded");
         string action = submitter?.GetAttribute("formaction") is { Length: > 0 } fa ? Reflect.GetUrl(submitter, "formaction") : Action;
         string target = submitter?.GetAttribute("formtarget") ?? GetAttribute("target") ?? NodeDocument.BaseTarget;
-        Ctx.Seams.FormSubmission.Submit(new FormSubmission(this, submitter, method, action, enctype, target, entries.Snapshot()));
-
+        if (Ctx.Seams.FormSubmission is NoFormSubmission)
+        {
+            Navigate(method, action, enctype, target, entries);
+        }
+        else
+        {
+            Ctx.Seams.FormSubmission.Submit(new FormSubmission(this, submitter, method, action, enctype, target, entries.Snapshot()));
+        }
     }
 
     private string Pick(HTMLElement? submitter, string submitterAttr, string formAttr, string[] keywords, string fallback)

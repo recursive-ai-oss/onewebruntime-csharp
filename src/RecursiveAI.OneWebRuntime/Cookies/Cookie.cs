@@ -167,7 +167,8 @@ public sealed class CookieContext
     public static CookieContext ForRequest(ResourceRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        Uri? initiator = request.InitiatorOrigin is { } origin && Uri.TryCreate(origin, UriKind.Absolute, out Uri? parsed) ? parsed : null;
+        // "null" is an opaque initiator: same-site with nothing.
+        Uri? initiator = request.InitiatorOrigin is { } origin && Uri.TryCreate(origin == "null" ? "about:blank" : origin, UriKind.Absolute, out Uri? parsed) ? parsed : null;
         return new CookieContext
         {
             TopLevelUrl = request.TopLevelUrl ?? initiator,

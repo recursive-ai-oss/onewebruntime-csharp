@@ -134,6 +134,9 @@ public sealed class WebHost
     /// <summary>Receives form submissions (HTML §4.10.21.3). The default does nothing: navigation is the host's.</summary>
     public IFormSubmissionHandler FormSubmission { get; init; } = NoFormSubmission.Instance;
 
+    /// <summary>Makes new windows for <c>window.open</c> and link and form targets. Default none: nothing opens.</summary>
+    public IWindowHost? Windows { get; init; }
+
     /// <summary>Image state and decoding for <c>img</c> elements. The default has no image loaded.</summary>
     public IImageSource Images { get; init; } = NoImages.Instance;
 

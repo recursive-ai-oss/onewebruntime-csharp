@@ -1,8 +1,11 @@
+using System;
 using System.Linq;
 using RecursiveAI.OneHtml;
 using RecursiveAI.OneHtml.Events;
 using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneWebRuntime.Dom;
+using RecursiveAI.OneWebRuntime.Host;
+using RecursiveAI.OneWebRuntime.Navigation;
 using RecursiveAI.OneWebRuntime.Url;
 using Element = RecursiveAI.OneWebRuntime.Dom.Element;
 
@@ -14,8 +17,7 @@ namespace RecursiveAI.OneWebRuntime.Html;
 /// </summary>
 /// <remarks>
 /// Only a document shown by a <see cref="global::RecursiveAI.OneWebRuntime.Navigation.Navigable"/> follows links: a document on its own leaves them to its host, which may have its own
-/// idea of what a click on a link does. Links with a <c>target</c> other than <c>_self</c>, <c>_parent</c> and <c>_top</c> (a named or new browsing context)
-/// do nothing yet. <c>rel=noopener</c> and <c>referrerpolicy</c> are not consulted.
+/// idea of what a click on a link does. A <c>target</c> goes to the window of that name or to a new one. <c>referrerpolicy</c> is not consulted.
 /// </remarks>
 internal sealed class HyperlinkActivation(DomHost owner) : ActivationBehavior
 {
@@ -45,18 +47,45 @@ internal sealed class HyperlinkActivation(DomHost owner) : ActivationBehavior
             return;
         }
 
-        string target = (link.GetAttribute("target") ?? string.Empty).Trim();
-        if (target.Length > 0 && !target.Equals("_self", System.StringComparison.OrdinalIgnoreCase) && !target.Equals("_top", System.StringComparison.OrdinalIgnoreCase) && !target.Equals("_parent", System.StringComparison.OrdinalIgnoreCase))
+        UrlRecord? url = UrlParser.Parse(href, UrlParser.Parse(link.NodeDocument.BaseUrl, null));
+        if (url is null)
         {
             return;
         }
 
-        UrlRecord? url = UrlParser.Parse(href, UrlParser.Parse(link.NodeDocument.BaseUrl, null));
-        if (url is not null)
+        // A download stays in this window whatever the target says.
+        string? download = link.GetAttribute("download");
+        string target = download is null ? LinkTarget.Of(link.GetAttribute("target") ?? link.NodeDocument.BaseTarget) : string.Empty;
+        LinkTarget.Relation(link.GetAttribute("rel"), target, out bool noOpener, out bool noReferrer);
+        Uri? address = url.Scheme == "about" && url.Serialize().StartsWith("about:blank", StringComparison.Ordinal) ? null : SessionHistory.AsUri(url);
+        Navigable navigable = scripting.Navigable;
+        Navigable? chosen = navigable.ChooseTarget(scripting, target, address, noOpener, noReferrer, out bool created);
+        if (chosen == navigable)
         {
-            bool noReferrer = (link.GetAttribute("rel") ?? string.Empty).Split(' ', System.StringSplitOptions.RemoveEmptyEntries)
-                .Any(t => t.Equals("noreferrer", System.StringComparison.OrdinalIgnoreCase));
-            scripting.SessionHistory.Navigate(url, replace: false, link.GetAttribute("download"), noReferrer);
+            scripting.SessionHistory.Navigate(url, replace: false, download, noReferrer);
         }
+        else if (chosen is not null && !(created && address is null))
+        {
+            var request = new NavigationRequest(SessionHistory.AsUri(url), NavigationKind.Push)
+            {
+                Referrer = noReferrer ? null : scripting.DocumentUrl,
+            };
+            chosen.NavigateFrom(scripting, request);
+        }
+    }
+}
+
+/// <summary>The target and <c>rel</c> rules links and forms share (HTML §4.6.? "get an element's target" and "get an element's noopener").</summary>
+internal static class LinkTarget
+{
+    /// <summary>The target name, with what looks like unclosed markup turned into a new window.</summary>
+    internal static string Of(string target) => target.AsSpan().IndexOfAny('\t', '\n', '\r') >= 0 && target.Contains('<', StringComparison.Ordinal) ? "_blank" : target;
+
+    internal static void Relation(string? rel, string target, out bool noOpener, out bool noReferrer)
+    {
+        string[] tokens = (rel ?? string.Empty).Split([' ', '\t', '\n', '\r', '\f'], StringSplitOptions.RemoveEmptyEntries);
+        noReferrer = tokens.Contains("noreferrer", StringComparer.OrdinalIgnoreCase);
+        noOpener = noReferrer || tokens.Contains("noopener", StringComparer.OrdinalIgnoreCase)
+            || (!tokens.Contains("opener", StringComparer.OrdinalIgnoreCase) && target.Equals("_blank", StringComparison.OrdinalIgnoreCase));
     }
 }

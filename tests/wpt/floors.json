@@ -314,6 +314,10 @@
       "filesFullyPassing": 245,
       "subtestsPassed": 3619
     },
+    "html/semantics/forms/form-submission-0": {
+      "filesFullyPassing": 5,
+      "subtestsPassed": 31
+    },
     "html/semantics/interactive-elements": {
       "filesFullyPassing": 42,
       "subtestsPassed": 363
