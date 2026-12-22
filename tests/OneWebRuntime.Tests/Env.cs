@@ -27,6 +27,9 @@ internal sealed class TestResolver : IResourceResolver
         return this;
     }
 
+    /// <summary>URLs answered with <c>X-Content-Type-Options: nosniff</c>.</summary>
+    public HashSet<string> NoSniff { get; } = [];
+
     /// <summary>Holds the response for <paramref name="url"/> until the returned source is completed.</summary>
     public TaskCompletionSource Hold(string url)
     {
@@ -53,6 +56,11 @@ internal sealed class TestResolver : IResourceResolver
         {
             headers.Add(new KeyValuePair<string, string>("Content-Type", file.Type));
         }
+        if (NoSniff.Contains(key))
+        {
+            headers.Add(new KeyValuePair<string, string>("X-Content-Type-Options", "nosniff"));
+        }
+
         return new ResourceResponse(file.Status, new MemoryStream(System.Text.Encoding.UTF8.GetBytes(file.Body))) { Headers = headers, FinalUrl = request.Url };
     }
 
