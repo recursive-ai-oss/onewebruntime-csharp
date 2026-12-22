@@ -46,6 +46,7 @@ internal static class NavigatorJs
         Binder.Attribute(realm, iface, "pdfViewerEnabled", self => Out.Bool(((Navigator)self.Target).PdfViewerEnabled), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "hardwareConcurrency", self => Out.Number(((Navigator)self.Target).HardwareConcurrency), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "storage", self => Out.Platform(realm, ((Navigator)self.Target).Storage), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "webdriver", self => Out.Bool(((Navigator)self.Target).Webdriver), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "sendBeacon", 1, (self, args) => Op_sendBeacon(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "taintEnabled", 0, (self, args) => Op_taintEnabled(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "javaEnabled", 0, (self, args) => Op_javaEnabled(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);

@@ -41,6 +41,15 @@ public sealed class SiteApiTests
     }
 
     [Fact]
+    public void Navigator_webdriver_is_false_by_default_and_not_undefined()
+    {
+        string log = Run("""
+            <script>console.log(navigator.webdriver, 'webdriver' in navigator, typeof Object.getOwnPropertyDescriptor(Navigator.prototype, 'webdriver').get);</script>
+            """);
+        Assert.Equal("false true function", log);
+    }
+
+    [Fact]
     public void A_preloaded_style_sheet_can_apply_itself_on_load()
     {
         var files = new MapResolver().Add("/a.css", "#d{color:red}", "text/css");

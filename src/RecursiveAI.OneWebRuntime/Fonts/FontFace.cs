@@ -624,7 +624,7 @@ public partial class FontFace
                     bytes = null;
                     continue;
                 }
-                using ResourceResponse response = await fonts.Host.Seams.Resolver.FetchAsync(new ResourceRequest(url, ResourceKind.Font), default);
+                using ResourceResponse response = await fonts.Host.Seams.Resolver.FetchAsync(new ResourceRequest(url, ResourceKind.Font) { InitiatorOrigin = fonts.Host.InitiatorOrigin }, default);
                 if (response.Status is < 200 or >= 300)
                 {
                     continue;

@@ -88,8 +88,8 @@ public partial class Navigator
     /// <summary><c>navigator.hardwareConcurrency</c>: from <see cref="NavigatorInfo.HardwareConcurrency"/>.</summary>
     public virtual partial ulong HardwareConcurrency => (ulong)Math.Max(1, Info.HardwareConcurrency);
 
-    /// <summary><c>navigator.webdriver</c> (WebDriver §10.2): from <see cref="NavigatorInfo.Webdriver"/>. Hand-written; the WebDriver IDL is not in the generated groups.</summary>
-    public virtual bool Webdriver => Info.Webdriver;
+    /// <summary><c>navigator.webdriver</c> (WebDriver §10.2): from <see cref="NavigatorInfo.Webdriver"/>.</summary>
+    public virtual partial bool Webdriver => Info.Webdriver;
 
     /// <summary><c>navigator.taintEnabled()</c>: always false.</summary>
     public virtual partial bool TaintEnabled() => false;
