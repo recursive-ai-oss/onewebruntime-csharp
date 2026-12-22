@@ -45,7 +45,7 @@ public partial class XPathExpression
         ArgumentNullException.ThrowIfNull(expression);
         XExpr parsed = XPathParser.Parse(expression, prefix =>
             prefix == "xml" ? "http://www.w3.org/XML/1998/namespace"
-            : resolver?.LookupNamespaceURI(prefix) is { Length: > 0 } uri ? uri
+            : resolver?.LookupNamespaceURI(prefix) is { } uri ? uri
             : throw WebErrors.Dom("The namespace prefix '" + prefix + "' cannot be resolved.", "NamespaceError"));
         return new XPathExpression { _expression = parsed };
     }

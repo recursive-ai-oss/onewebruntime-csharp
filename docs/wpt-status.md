@@ -415,3 +415,28 @@ Run with `oracle wpt run --engine owr`; the runner's pages have an in-memory cli
 | html/editing/dnd | 195 | 173 | 135 | 322 | 268 | 46 | 8 |
 
 What fails, by reason: tests that load an iframe or open a window (`detached-iframe`, the `images` tests that drop into an iframe, `drop`, cross-origin drags: website tier); `clipboardchange` and the stale or cached `getType()` checks (tentative); `clipboard-copy-selection-line-break` (the selection's text with line breaks); text selection, canvas and image drags that need a drag image or a hit-tested non-element source; `dropzone`; `idlharness` (needs `WebIDLParser.js`).
+
+## `css/cssom-view`, `css/selectors`, `html/semantics/scripting-1`, `domxpath`
+
+Run with `oracle wpt run --engine owr --workers`; floors are in `tests/wpt/floors.json`.
+
+| Directory | files | fully passing | subtests | passed |
+|---|---|---|---|---|
+| css/cssom-view | 231 | 130 | 2,513 | 1,665 |
+| css/selectors | 296 | 186 | 5,063 | 4,591 |
+| html/semantics/scripting-1 | 557 | 226 | 3,847 | 2,159 |
+| domxpath | 34 | 25 | 142 | 118 |
+
+What fails, commonest first:
+
+- **css/cssom-view**: `scrollWidth`/`scrollHeight` with negative margins and under `contain: layout` (layout engine, about 370 subtests);
+  tests that resize or look into an `iframe` (`matchMedia` change events among them); smooth and interruptible scrolling (scrolls are
+  instant); `GeometryUtils` (`convertQuadFromNode` and the others, not implemented); scrolling in vertical and sideways writing modes;
+  `elementsFromPoint` in SVG and tables; `scrollParent`; a promise-returning operation called on the wrong object throws instead of
+  rejecting.
+- **css/selectors**: invalid `An+B` arguments are accepted; the `:focus-visible` heuristics; `:dir()` on form controls; tentative
+  class prefix selectors.
+- **html/semantics/scripting-1**: text module scripts and `<template for>` (proposals, not implemented); CSS module scripts that wait on
+  `@import` or a charset; tests that need `iframe`, `document.write` into another document or the test server's Python handlers and
+  delays; moving a script between documents; XHTML parsing.
+- **domxpath**: tests in another realm (`iframe`), and non-ASCII names in HTML documents.

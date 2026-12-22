@@ -155,4 +155,81 @@ public sealed class SiteApiTests
             """);
         Assert.Equal("true true", log);
     }
+
+    [Fact]
+    public void An_empty_script_the_parser_made_runs_once_it_is_given_a_source_or_text()
+    {
+        var files = new MapResolver().Add("/a.js", "console.log('loaded')", "text/javascript");
+        string log = Run("""
+            <script id=a></script><script id=b></script><script>
+            b.appendChild(document.createTextNode("console.log('text')")); a.src = '/a.js';
+            </script>
+            """, files);
+        Assert.Equal("text|loaded", log);
+    }
+
+    [Fact]
+    public void Script_types_with_parameters_and_other_event_handler_scripts_do_not_run()
+    {
+        string log = Run("""
+            <script type="text/javascript;charset=utf-8">console.log('no')</script>
+            <script for=document event=onclick>console.log('no')</script>
+            <script for=window event=onload type=" Text/JavaScript ">console.log('yes')</script>
+            """);
+        Assert.Equal("yes", log);
+    }
+
+    [Fact]
+    public void Scripts_and_modules_load_from_blob_urls()
+    {
+        string log = Run("""
+            <script>
+            const url = t => URL.createObjectURL(new Blob([t], { type: 'text/javascript' }));
+            const s = document.createElement('script'); s.src = url("console.log('classic')");
+            s.onload = e => import(url('export default "module"')).then(m => console.log(e.isTrusted, m.default));
+            document.body.append(s);
+            </script>
+            """);
+        Assert.Equal("classic|true module", log);
+    }
+
+    [Fact]
+    public void A_style_sheet_applies_what_it_imports()
+    {
+        var files = new MapResolver().Add("/c/a.css", "@import url(\"b.css\")", "text/css").Add("/c/b.css", "#d{position:fixed}", "text/css");
+        string log = Run("""
+            <link rel=stylesheet href=/c/a.css><div id=d></div><script>console.log(getComputedStyle(d).position)</script>
+            """, files);
+        Assert.Equal("fixed", log);
+    }
+
+    [Fact]
+    public void A_byte_stream_gives_script_views_not_bare_buffers()
+    {
+        var files = new MapResolver().Add("/data.json", "{}", "application/json");
+        string log = Run("""
+            <script>(async () => {
+              const v = (await (await fetch('/data.json')).body.getReader().read()).value;
+              console.log(v.constructor.name, v.length);
+              const r = new Blob(['abcd']).stream().getReader({ mode: 'byob' });
+              const b = (await r.read(new Uint16Array(new ArrayBuffer(8), 2, 2))).value;
+              console.log(b.constructor.name, b.byteOffset, b.length, b.buffer.byteLength, b[0]);
+            })();</script>
+            """, files);
+        Assert.Equal("Uint8Array 2|Uint16Array 2 2 8 25185", log);
+    }
+
+    [Fact]
+    public void A_quirks_document_scrolls_its_body_and_an_xpath_prefix_may_name_no_namespace()
+    {
+        // A document parsed without a doctype is in quirks mode.
+        string log = Run("""
+            <script>
+            const quirks = new DOMParser().parseFromString('<p>x</p>', 'text/html');
+            console.log(quirks.scrollingElement === quirks.body, document.scrollingElement === document.documentElement);
+            console.log(document.evaluate('count(//x:p)', quirks, () => '', XPathResult.NUMBER_TYPE).numberValue);
+            </script>
+            """);
+        Assert.Equal("true true|0", log);
+    }
 }

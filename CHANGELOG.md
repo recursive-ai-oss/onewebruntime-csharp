@@ -17,6 +17,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - `moveBefore`, `navigator.sendBeacon`, `navigator.permissions`, `navigator.plugins` and `mimeTypes` (empty), `screen.orientation`, `document.domain` and the `queryCommand*` methods, `script.text`, `title.text`, `style.disabled`, `image.x`/`y`, `input.files`, `map.areas` and the `window` bar objects. These threw or were missing.
 - `performance.timing`, `performance.navigation` and the `navigation` performance entry.
 - `<video>` and `<audio>` elements answer as a browser that can play no format does: paused, `canPlayType` empty, `play()` rejected with `NotSupportedError`.
+- Character encodings: documents and classic scripts are decoded by byte order mark, `Content-Type` charset and `<meta>` declaration, with windows-1252 as the HTML default, and `document.characterSet` reports the encoding.
 - `CompressionStream`, `DecompressionStream`, `TransitionEvent` and the `ontransition*` handlers.
 - Cookies (RFC 6265bis): `CookieJar`, `WebHost.Cookies` and `document.cookie`, partitioned cookies, the public suffix list and `CookiePersistence`. See [docs/cookies.md](docs/cookies.md).
 - The jar works without a document: `AttachCookies`, `StoreCookies`, `IncludesCredentials`, `CookieContext.ForRequest`, `RemoveWhere`, `Cookie.AppliesTo`.
@@ -34,6 +35,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- `document.scrollingElement` is the body in quirks mode, and an XPath prefix resolver may answer the empty namespace.
+- A byte stream's chunk reaches script as a `Uint8Array` (a BYOB read as the kind of view it was given), not as an `ArrayBuffer`.
+- Reading a `Blob`'s stream, or awaiting a body that is already there, no longer takes a turn through the thread pool, so a headless page is not reported idle with the read still on its way.
+- Scripts: an empty or data block script from the parser runs once script gives it text or a source; a script `type` with parameters and a `for`/`event` script for another target do not run; script `load`/`error` events are trusted; classic and module scripts load from `blob:` URLs.
+- A linked style sheet fires `load`, and stops blocking scripts, only once the sheets it imports have arrived.
 - `FrozenArray` attributes (`navigator.languages`, `event.ports`, ...) return a frozen array, the same one while the elements are unchanged.
 - `getComputedStyle` reads every property: shorthands such as `textAlign`, `whiteSpace`, `background`, `font` and `transition`, and `style.float`; flow-relative properties follow the writing mode; the renderer's resolved values give used grid tracks, `matrix()` transforms, quoted `font-family` and `0px` for an `auto` minimum size.
 - Style sheets, images and fonts load from `data:` URLs in the headless and OneApp hosts.
@@ -42,7 +48,6 @@ All notable changes to this project are documented here. The format follows [Kee
 - `<link rel=preload>` and `rel=prefetch` request the resource and fire `load` or `error`, so a preload that turns itself into a style sheet in `onload` applies.
 - `link.relList.supports()` answers instead of throwing.
 - `<img sizes>` accepts `min()`, `max()` and `clamp()`; such an image used to fall back to its `src`.
-- A linked style sheet applies, fires `load` and lets scripts run only after the sheets it `@import`s have arrived; before, script and `getComputedStyle` could see it without them.
 - A plain object or a document as a request body, and script chunks of a `ReadableStream` body, are read as Web IDL says. Setting an enumeration attribute to an unknown value is ignored. `WebSocket.send(null)` sends `null`. An empty `IntersectionObserver` margin means `0px`.
 - `unhandledrejection` and `rejectionhandled` events are `PromiseRejectionEvent` objects with `promise` and `reason`, where listeners saw neither.
 - `document.all` is no longer visible to script, where reading it threw.

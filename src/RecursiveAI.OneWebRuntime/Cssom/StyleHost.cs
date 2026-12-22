@@ -614,12 +614,6 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
 
     private void LinkFetched(MutableNode link, string url, Task<FetchedText> task)
     {
-        if (task.IsCompletedSuccessfully)
-        {
-            LinkFetchedCore(link, url, task);
-            return;
-        }
-
         try
         {
             LinkFetchedCore(link, url, task);
@@ -628,142 +622,62 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         {
             ScriptBlockingChanged?.Invoke();
         }
-    }
-
-    // HTML "link type stylesheet": the sheet's imports are its critical subresources, so the sheet applies, the element fires
-    // load and scripts stop waiting only when they have arrived (or failed) too.
-    private void LinkLoaded(MutableNode link, string url, string text)
-    {
-        try
-        {
-            if (_entries.TryGetValue(link.Key, out Entry? e) && e.Url == url)
-            {
-                e.Loading = false;
-            }
-
-            if (!link.IsStale)
-            {
-                _linkText[url] = text;
-                _resources++;
-                _dirty = true;
-                _host.Loop?.NoteWork();
-                Fire(link, "load");
-            }
-        }
-        finally
-        {
-            ScriptBlockingChanged?.Invoke();
-        }
-    }
-
-    // Fetches every import below a sheet's text that is not at hand yet, then calls `then`. `seen` covers the whole tree of one
-    // link, so each sheet is read once however often it is imported.
-    private void WhenImportsLoaded(string url, string text, int depth, HashSet<string> seen, Action then)
-    {
-        if (depth >= MaxImportDepth || !text.Contains("@import", StringComparison.OrdinalIgnoreCase))
-        {
-            then();
-            return;
-        }
-
-        var imports = new List<string>();
-        foreach (CSSRule r in CSSStyleSheet.CreateOwned(this, null, text, string.Empty, url, null).Store.Items)
-        {
-            if (r is CSSImportRule rule)
-            {
-                if (ResolveUrl(rule.Href, url) is { } target && seen.Add(target))
-                {
-                    imports.Add(target);
-                }
-            }
-            else if (r is not CSSLayerStatementRule)
-            {
-                break;
-            }
-        }
-
-        int pending = 1;
-        void Done()
-        {
-            if (--pending == 0)
-            {
-                then();
-            }
-        }
-
-        foreach (string target in imports)
-        {
-            pending++;
-            if (_linkText.TryGetValue(target, out string? have))
-            {
-                WhenImportsLoaded(target, have, depth + 1, seen, Done);
-            }
-            else if (!FetchImport(target, () =>
-            {
-                if (_linkText.TryGetValue(target, out string? got))
-                {
-                    WhenImportsLoaded(target, got, depth + 1, seen, Done);
-                }
-                else
-                {
-                    Done();
-                }
-            }))
-            {
-                Done();
-            }
-        }
-
-        Done();
-    }
-
-    // Requests an imported sheet, once however many rules ask; `settled` runs on the loop when it has arrived or failed.
-    private bool FetchImport(string url, Action settled)
-    {
-        if (_host.Loop is not { } loop)
-        {
-            return false;
-        }
-
-        if (!_importWaiters.TryGetValue(url, out List<Action>? waiters))
-        {
-            _importWaiters[url] = waiters = [];
-            var request = SheetRequest(url, null, string.Empty);
-            Task<FetchedText> fetch = ScriptFetcher.FetchTextAsync(_host.Seams.Resolver, request, CancellationToken.None).AsTask();
-            fetch.ContinueWith(
-                (task, _) => loop.QueueTask(TaskSource.Networking, () => ImportFetched(url, task)),
-                null,
-                CancellationToken.None,
-                TaskContinuationOptions.ExecuteSynchronously,
-                TaskScheduler.Default);
-        }
-
-        waiters.Add(settled);
-        return true;
     }
 
     private void LinkFetchedCore(MutableNode link, string url, Task<FetchedText> task)
     {
-        if (task.IsCompletedSuccessfully)
-        {
-            string text = task.Result.Text;
-            WhenImportsLoaded(url, text, 0, new HashSet<string>(StringComparer.Ordinal) { url }, () => LinkLoaded(link, url, text));
-            return;
-        }
-
-        if (_entries.TryGetValue(link.Key, out Entry? e) && e.Url == url)
-        {
-            e.Loading = false;
-        }
-
-        if (!link.IsStale)
+        Entry? e = _entries.TryGetValue(link.Key, out Entry? found) && found.Url == url ? found : null;
+        if (link.IsStale)
         {
             if (e is not null)
             {
+                e.Loading = false;
+            }
+
+            return;
+        }
+
+        if (task.IsCompletedSuccessfully)
+        {
+            _linkText[url] = task.Result.Text;
+            _resources++;
+            _dirty = true;
+            _host.Loop?.NoteWork();
+            // HTML §4.6.7 "stylesheet": the sheets it imports are critical subresources, so the link is loaded (and stops
+            // blocking scripts) only when they have arrived.
+            Sync();
+            if (_importWaiters.Count == 0)
+            {
+                Loaded();
+            }
+            else
+            {
+                _afterImports.Add(() =>
+                {
+                    Loaded();
+                    ScriptBlockingChanged?.Invoke();
+                });
+            }
+        }
+        else
+        {
+            if (e is not null)
+            {
+                e.Loading = false;
                 e.Failed = true;
             }
 
             Fire(link, "error");
+        }
+
+        void Loaded()
+        {
+            if (e is not null)
+            {
+                e.Loading = false;
+            }
+
+            Fire(link, "load");
         }
     }
 
@@ -781,6 +695,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
     private const int MaxImportDepth = 8;
 
     private readonly Dictionary<string, List<Action>> _importWaiters = new(StringComparer.Ordinal);
+    private readonly List<Action> _afterImports = [];
 
     /// <summary>
     /// CSSOM §6.4.2 / CSS Cascade §2: fetches the sheet of each top-level <c>@import</c> rule of <paramref name="sheet"/> through the resolver
@@ -821,16 +736,23 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
             {
                 Attach(sheet, rule, url, text, depth, chain);
             }
-            else
+            else if (_host.Loop is { } loop)
             {
-                var inChain = new HashSet<string>(chain, StringComparer.Ordinal);
-                FetchImport(url, () =>
+                if (!_importWaiters.TryGetValue(url, out List<Action>? waiters))
                 {
-                    if (_linkText.TryGetValue(url, out string? got))
-                    {
-                        Attach(sheet, rule, url, got, depth, inChain);
-                    }
-                });
+                    _importWaiters[url] = waiters = [];
+                    var request = SheetRequest(url, null, string.Empty);
+                    Task<FetchedText> fetch = ScriptFetcher.FetchTextAsync(_host.Seams.Resolver, request, CancellationToken.None).AsTask();
+                    fetch.ContinueWith(
+                        (task, _) => loop.QueueTask(TaskSource.Networking, () => ImportFetched(url, task)),
+                        null,
+                        CancellationToken.None,
+                        TaskContinuationOptions.ExecuteSynchronously,
+                        TaskScheduler.Default);
+                }
+
+                var inChain = new HashSet<string>(chain, StringComparer.Ordinal);
+                waiters.Add(() => Attach(sheet, rule, url, _linkText[url], depth, inChain));
             }
         }
     }
@@ -839,20 +761,40 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
     {
         List<Action>? waiters = _importWaiters.GetValueOrDefault(url);
         _importWaiters.Remove(url);
-        if (task.IsCompletedSuccessfully)
+        if (!task.IsCompletedSuccessfully)
         {
-            _linkText[url] = task.Result.Text;
-            _resources++;
-            _dirty = true;
-            _host.Loop?.NoteWork();
+            ImportsSettled();
+            return;
         }
 
+        _linkText[url] = task.Result.Text;
+        _resources++;
+        _dirty = true;
+        _host.Loop?.NoteWork();
         if (waiters is not null)
         {
             foreach (Action a in waiters)
             {
                 a();
             }
+        }
+
+        ImportsSettled();
+    }
+
+    // Links waiting for their imports are told once no import is on its way.
+    private void ImportsSettled()
+    {
+        if (_importWaiters.Count > 0 || _afterImports.Count == 0)
+        {
+            return;
+        }
+
+        Action[] ready = [.. _afterImports];
+        _afterImports.Clear();
+        foreach (Action a in ready)
+        {
+            a();
         }
     }
 
