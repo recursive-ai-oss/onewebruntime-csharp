@@ -218,4 +218,18 @@ public sealed class SiteApiTests
             """, files);
         Assert.Equal("Uint8Array 2|Uint16Array 2 2 8 25185", log);
     }
+
+    [Fact]
+    public void A_quirks_document_scrolls_its_body_and_an_xpath_prefix_may_name_no_namespace()
+    {
+        // A document parsed without a doctype is in quirks mode.
+        string log = Run("""
+            <script>
+            const quirks = new DOMParser().parseFromString('<p>x</p>', 'text/html');
+            console.log(quirks.scrollingElement === quirks.body, document.scrollingElement === document.documentElement);
+            console.log(document.evaluate('count(//x:p)', quirks, () => '', XPathResult.NUMBER_TYPE).numberValue);
+            </script>
+            """);
+        Assert.Equal("true true|0", log);
+    }
 }

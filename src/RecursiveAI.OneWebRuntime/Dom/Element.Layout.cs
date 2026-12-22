@@ -211,8 +211,8 @@ public partial class Document
 {
     private ILayoutProvider? Layout => Ctx.Layout;
 
-    /// <summary>Implements <c>scrollingElement</c> (CSSOM View §6.2): the root element. Quirks-mode documents, which name the body, are not told apart.</summary>
-    public virtual partial Element? ScrollingElement => DocumentElement;
+    /// <summary>Implements <c>scrollingElement</c> (CSSOM View §6.2): the root element, or in quirks mode the body element (whether the body is itself scrollable is not considered).</summary>
+    public virtual partial Element? ScrollingElement => CompatMode == "BackCompat" ? Body : DocumentElement;
 
     /// <summary>Implements <c>elementFromPoint(x, y)</c>: the topmost element at a viewport point, or null outside the viewport or without layout.</summary>
     public virtual partial Element? ElementFromPoint(double x, double y) => PointQueries.ElementFromPoint(Ctx, MNode, x, y);
