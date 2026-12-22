@@ -142,6 +142,12 @@ public static class PageScripts
     public static IReadOnlyList<string> For(bool virtualClock) =>
         virtualClock ? ["window.__owrVirtual = true;", Init] : [Init];
 
+    /// <summary>The seeded randomness both sides of a recorded page load run with.</summary>
+    public static string SiteEnvironment { get; } = Read("Oracle.site-env.js");
+
+    /// <summary>The script that measures a loaded page.</summary>
+    public static string SiteFacts { get; } = Read("Oracle.site-facts.js");
+
     private static string Read(string name)
     {
         using Stream s = typeof(PageScripts).Assembly.GetManifestResourceStream(name) ?? throw new InvalidOperationException("missing resource " + name);
