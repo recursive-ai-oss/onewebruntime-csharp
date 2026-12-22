@@ -236,11 +236,16 @@ internal sealed class WebContext
     /// <summary>The non-generic form of <see cref="OnLoop{T}"/>.</summary>
     internal LoopTask<bool> OnLoop(System.Threading.Tasks.Task task) => new(this, WaitAsBool(task));
 
-    private static async System.Threading.Tasks.Task<bool> WaitAsBool(System.Threading.Tasks.Task task)
-    {
-        await task.ConfigureAwait(false);
-        return true;
-    }
+    // As above: no await, whose continuation may leave the loop thread for the pool.
+    private static System.Threading.Tasks.Task<bool> WaitAsBool(System.Threading.Tasks.Task task) => task.ContinueWith(
+        static t =>
+        {
+            t.GetAwaiter().GetResult();
+            return true;
+        },
+        System.Threading.CancellationToken.None,
+        System.Threading.Tasks.TaskContinuationOptions.ExecuteSynchronously,
+        System.Threading.Tasks.TaskScheduler.Default);
 
     /// <summary>Awaits a task and resumes in a loop task; the result or exception is the task's.</summary>
     internal readonly struct LoopTask<T>(WebContext context, System.Threading.Tasks.Task<T> task) : System.Runtime.CompilerServices.ICriticalNotifyCompletion
@@ -284,30 +289,26 @@ internal sealed class WebContext
                 return;
             }
 
-            bool hops = task.IsCompleted;
-            if (hops)
+            Action queued = () =>
             {
-                c.BeginExternal();
+                using (Enter(c))
+                {
+                    continuation();
+                }
+            };
+            if (task.IsCompleted)
+            {
+                c.QueueTask(TaskSource.Networking, queued);
+                return;
             }
 
-            task.ConfigureAwait(false).GetAwaiter().UnsafeOnCompleted(() =>
-            {
-                Action queued = () =>
-                {
-                    using (Enter(c))
-                    {
-                        continuation();
-                    }
-                };
-                if (hops)
-                {
-                    c.QueueTaskEnding(TaskSource.Networking, queued);
-                }
-                else
-                {
-                    c.QueueTask(TaskSource.Networking, queued);
-                }
-            });
+            // Not an awaiter: with a synchronization context current where the task completes, an awaiter's continuation goes to the thread
+            // pool, and a host that runs the loop until it is idle cannot see it there.
+            _ = task.ContinueWith(
+                _ => c.QueueTask(TaskSource.Networking, queued),
+                System.Threading.CancellationToken.None,
+                System.Threading.Tasks.TaskContinuationOptions.ExecuteSynchronously,
+                System.Threading.Tasks.TaskScheduler.Default);
         }
 
         /// <inheritdoc />
