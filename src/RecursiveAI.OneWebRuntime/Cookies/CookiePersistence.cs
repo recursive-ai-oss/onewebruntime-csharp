@@ -129,7 +129,7 @@ public static class CookiePersistence
                     Created = Num(item, "created") is { } cr ? FromMs(cr) ?? now : now,
                     LastAccessed = Num(item, "accessed") is { } ac ? FromMs(ac) ?? now : now,
                 };
-                if (!cookie.IsExpiredAt(now))
+                if (cookie.IsWellFormed() && !cookie.IsExpiredAt(now))
                 {
                     jar.Add(cookie, now);
                     added++;

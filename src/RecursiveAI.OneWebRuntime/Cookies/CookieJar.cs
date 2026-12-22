@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
+using RecursiveAI.OneWebRuntime.Host;
 
 namespace RecursiveAI.OneWebRuntime.Cookies;
 
@@ -36,7 +37,11 @@ public sealed class CookieJarOptions
 /// jar belongs to a <see cref="Host.WebHost"/> and is shared by every page of that host. Cookies are partitioned by top-level site when they carry the
 /// <c>Partitioned</c> attribute, and unpartitioned cookies of a cross-site context are blocked by default (<see cref="ThirdPartyCookiePolicy"/>).
 /// </summary>
-/// <remarks>Thread-safe. Times are passed in, so the jar follows the host's clock.</remarks>
+/// <remarks>
+/// Thread-safe: one jar may be shared by pages running on their own threads and by the host. It needs no document: an HTTP client asks for the header of a URL
+/// with <see cref="GetCookieHeader"/> and stores each <c>Set-Cookie</c> with <see cref="SetFromHeader"/>, or does both for a <see cref="ResourceRequest"/> with
+/// <see cref="AttachCookies"/> and <see cref="StoreCookies"/>. Times are passed in, so the jar follows the host's clock.
+/// </remarks>
 public sealed class CookieJar
 {
     private const int MaxNameValueBytes = 4096;
@@ -47,6 +52,7 @@ public sealed class CookieJar
     private readonly Dictionary<string, List<Cookie>> _byDomain = new(StringComparer.Ordinal);
     private readonly CookieJarOptions _options;
     private int _count;
+    private long _sequence;
 
     /// <summary>Creates an empty jar.</summary>
     /// <param name="options">Limits and policy; the defaults when <see langword="null"/>.</param>
@@ -95,7 +101,9 @@ public sealed class CookieJar
         ArgumentNullException.ThrowIfNull(url);
         string host = HostOf(url);
         string? registrable = IsIpHost(url) ? null : PublicSuffixList.GetRegistrableDomain(host);
-        return url.Scheme + "://" + (registrable ?? host);
+        // A WebSocket belongs to the same site as the HTTP scheme it is opened over.
+        string scheme = url.Scheme switch { "ws" => "http", "wss" => "https", _ => url.Scheme };
+        return scheme + "://" + (registrable ?? host);
     }
 
     internal static string HostOf(Uri url)
@@ -488,6 +496,7 @@ public sealed class CookieJar
                 {
                     HostOnly = hostOnly, Path = path, Expires = expires, Secure = p.Secure, HttpOnly = p.HttpOnly, SameSite = p.SameSite, PartitionKey = partition,
                     Created = existing?.Created ?? now, LastAccessed = now,
+                    Sequence = existing?.Sequence ?? 0,
                 };
                 if (existing is not null)
                 {
@@ -583,6 +592,11 @@ public sealed class CookieJar
 
     private void Insert(Cookie c)
     {
+        if (c.Sequence == 0)
+        {
+            c.Sequence = ++_sequence;
+        }
+
         if (!_byDomain.TryGetValue(c.Domain, out List<Cookie>? bucket))
         {
             _byDomain[c.Domain] = bucket = [];
@@ -681,30 +695,140 @@ public sealed class CookieJar
     }
 
     /// <summary>
-    /// Adds or replaces a cookie directly, as a host does for a login it handled in C#. Nothing is checked beyond what the cookie's own members say: the
-    /// caller is trusted, so a <c>Secure</c> cookie for an insecure host or an <c>HttpOnly</c> one is accepted. An expired cookie removes its predecessor.
+    /// Adds or replaces a cookie directly, as a host does for a login it handled in C# or for a client that sets cookies with every attribute. The caller is
+    /// trusted: the storage model's rules are not applied, so a <c>Secure</c> cookie for an insecure host or an <c>HttpOnly</c> one is accepted. The cookie
+    /// replaces the one with the same name, domain, path and partition, and an expired cookie removes it.
     /// </summary>
     /// <param name="cookie">The cookie. <see cref="Cookie.Created"/> and <see cref="Cookie.LastAccessed"/> are set to <paramref name="now"/> when they are unset.</param>
     /// <param name="now">The current time.</param>
+    /// <exception cref="ArgumentException">
+    /// The domain is not a lower-case ASCII host without a leading dot, the path does not start with <c>/</c>, or the name or value holds a character that
+    /// would change the meaning of a <c>Cookie</c> header (a control character, <c>;</c>, or <c>=</c> in the name).
+    /// </exception>
     public void Add(Cookie cookie, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(cookie);
+        if (!cookie.IsWellFormed())
+        {
+            throw new ArgumentException("The cookie's name, value, domain or path is not valid.", nameof(cookie));
+        }
+
+        bool changed = false;
         lock (_gate)
         {
             Cookie? existing = Find(cookie.Domain, cookie.Name, cookie.Path, cookie.PartitionKey);
             if (existing is not null)
             {
                 Remove(existing);
+                changed = true;
             }
 
             if (!cookie.IsExpiredAt(now))
             {
-                Insert(cookie.With(cookie.Created == default ? existing?.Created ?? now : cookie.Created, cookie.LastAccessed == default ? now : cookie.LastAccessed));
+                Cookie stored = cookie.With(cookie.Created == default ? existing?.Created ?? now : cookie.Created, cookie.LastAccessed == default ? now : cookie.LastAccessed);
+                stored.Sequence = existing?.Sequence ?? 0;
+                Insert(stored);
                 Evict(cookie.Domain, now);
+                changed = true;
             }
         }
 
-        Changed?.Invoke(this, EventArgs.Empty);
+        if (changed)
+        {
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    // ---- requests ----
+
+    /// <summary>
+    /// Whether a request carries cookies and its response may set them (Fetch's credentials decision): <c>include</c> and navigations yes, <c>omit</c> no,
+    /// <c>same-origin</c> when the request goes to the origin that made it, and a <c>no-cors</c> subresource (a script or an image) also cross-origin.
+    /// </summary>
+    /// <param name="request">The request.</param>
+    public static bool IncludesCredentials(ResourceRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        switch (request.Credentials)
+        {
+            case "include":
+                return true;
+            case "omit":
+                return false;
+        }
+
+        if (request.Mode == "navigate"
+            || (request.Mode == "no-cors" && request.Kind is ResourceKind.Script or ResourceKind.Style or ResourceKind.Image or ResourceKind.Font or ResourceKind.Other))
+        {
+            return true;
+        }
+
+        Uri? initiator = request.InitiatorOrigin is { } o && Uri.TryCreate(o, UriKind.Absolute, out Uri? parsed) ? parsed : request.TopLevelUrl;
+        return initiator is null || (initiator.Scheme == request.Url.Scheme && initiator.IdnHost == request.Url.IdnHost && initiator.Port == request.Url.Port);
+    }
+
+    /// <summary>
+    /// The request with the <c>Cookie</c> header the jar gives it, or the request itself when it carries no cookies. A host whose resolver does the cookie
+    /// handling calls this for every hop before sending and <see cref="StoreCookies"/> for every response.
+    /// </summary>
+    /// <param name="request">The request, with <see cref="ResourceRequest.TopLevelUrl"/> set when a page made it.</param>
+    /// <param name="now">The current time.</param>
+    public ResourceRequest AttachCookies(ResourceRequest request, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (!Enabled || !IncludesCredentials(request))
+        {
+            return request;
+        }
+
+        string header = GetCookieHeader(request.Url, CookieContext.ForRequest(request), now);
+        if (header.Length == 0)
+        {
+            return request;
+        }
+
+        var headers = new List<KeyValuePair<string, string>>(request.Headers.Count + 1);
+        foreach (KeyValuePair<string, string> h in request.Headers)
+        {
+            if (!string.Equals(h.Key, "Cookie", StringComparison.OrdinalIgnoreCase))
+            {
+                headers.Add(h);
+            }
+        }
+
+        headers.Add(new KeyValuePair<string, string>("Cookie", header));
+        return request.Copy(headers: headers);
+    }
+
+    /// <summary>
+    /// Stores the cookies of a response's <c>Set-Cookie</c> headers, one header per entry of <see cref="ResourceResponse.Headers"/>, for the URL the response
+    /// came from, if the request includes credentials.
+    /// </summary>
+    /// <param name="request">The request that was sent.</param>
+    /// <param name="response">Its response.</param>
+    /// <param name="now">The current time.</param>
+    /// <returns>The number of headers that changed the jar.</returns>
+    public int StoreCookies(ResourceRequest request, ResourceResponse response, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(response);
+        if (!Enabled || !IncludesCredentials(request))
+        {
+            return 0;
+        }
+
+        int stored = 0;
+        CookieContext? context = null;
+        foreach (KeyValuePair<string, string> h in response.Headers)
+        {
+            if (string.Equals(h.Key, "Set-Cookie", StringComparison.OrdinalIgnoreCase)
+                && SetFromHeader(h.Value, response.FinalUrl ?? request.Url, context ??= CookieContext.ForRequest(request), now))
+            {
+                stored++;
+            }
+        }
+
+        return stored;
     }
 
     // ---- reading ----
@@ -839,7 +963,13 @@ public sealed class CookieJar
             result.Sort(static (a, b) =>
             {
                 int byPath = b.Path.Length.CompareTo(a.Path.Length);
-                return byPath != 0 ? byPath : a.Created.CompareTo(b.Created);
+                if (byPath != 0)
+                {
+                    return byPath;
+                }
+
+                int byCreation = a.Created.CompareTo(b.Created);
+                return byCreation != 0 ? byCreation : a.Sequence.CompareTo(b.Sequence);
             });
 
             if (touch)
@@ -915,6 +1045,43 @@ public sealed class CookieJar
         }
 
         return removed;
+    }
+
+    /// <summary>Removes the cookies <paramref name="match"/> selects, for a host that deletes by name and URL, by partition or by any other attribute.</summary>
+    /// <param name="match">Returns true for a cookie to remove. Called while the jar is locked, so it should only look at the cookie.</param>
+    /// <returns>The number removed.</returns>
+    public int RemoveWhere(Predicate<Cookie> match)
+    {
+        ArgumentNullException.ThrowIfNull(match);
+        int n;
+        lock (_gate)
+        {
+            var chosen = new List<Cookie>();
+            foreach (List<Cookie> bucket in _byDomain.Values)
+            {
+                foreach (Cookie c in bucket)
+                {
+                    if (match(c))
+                    {
+                        chosen.Add(c);
+                    }
+                }
+            }
+
+            foreach (Cookie c in chosen)
+            {
+                Remove(c);
+            }
+
+            n = chosen.Count;
+        }
+
+        if (n > 0)
+        {
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+
+        return n;
     }
 
     /// <summary>Removes every cookie.</summary>

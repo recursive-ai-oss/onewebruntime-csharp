@@ -1,4 +1,5 @@
 using System;
+using RecursiveAI.OneWebRuntime.Host;
 
 namespace RecursiveAI.OneWebRuntime.Cookies;
 
@@ -81,10 +82,62 @@ public sealed class Cookie
     /// <param name="now">The time to test against.</param>
     public bool IsExpiredAt(DateTimeOffset now) => Expires is { } e && e <= now;
 
+    /// <summary>
+    /// Whether the URL is one this cookie is for: the domain, path and <c>Secure</c> rules of the retrieval model, leaving out <c>SameSite</c>, <c>HttpOnly</c>,
+    /// partitioning and expiry, which depend on who asks and when.
+    /// </summary>
+    /// <param name="url">An absolute URL.</param>
+    public bool AppliesTo(Uri url)
+    {
+        ArgumentNullException.ThrowIfNull(url);
+        string host = CookieJar.HostOf(url);
+        bool ip = url.HostNameType is UriHostNameType.IPv4 or UriHostNameType.IPv6;
+        return (HostOnly ? host == Domain : CookieJar.DomainMatches(host, Domain, ip))
+            && CookieJar.PathMatches(url.AbsolutePath.Length == 0 ? "/" : url.AbsolutePath, Path)
+            && (!Secure || CookieJar.IsSecureUrl(url));
+    }
+
+    // The order of storing, which decides between cookies created at the same instant.
+    internal long Sequence { get; set; }
+
+    internal bool IsWellFormed()
+    {
+        if (Domain.Length == 0 || Domain[0] == '.' || Path.Length == 0 || Path[0] != '/')
+        {
+            return false;
+        }
+
+        foreach (char c in Domain)
+        {
+            if (c is <= ' ' or >= (char)0x7F or '/' or ';' || char.IsAsciiLetterUpper(c))
+            {
+                return false;
+            }
+        }
+
+        foreach (char c in Name)
+        {
+            if ((c < ' ' && c != '\t') || c is (char)0x7F or ';' or '=')
+            {
+                return false;
+            }
+        }
+
+        foreach (char c in Value)
+        {
+            if ((c < ' ' && c != '\t') || c is (char)0x7F or ';')
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     internal Cookie With(DateTimeOffset created, DateTimeOffset lastAccessed) => new(Name, Value, Domain)
     {
         HostOnly = HostOnly, Path = Path, Expires = Expires, Secure = Secure, HttpOnly = HttpOnly, SameSite = SameSite, PartitionKey = PartitionKey,
-        Created = created, LastAccessed = lastAccessed,
+        Created = created, LastAccessed = lastAccessed, Sequence = Sequence,
     };
 }
 
@@ -105,4 +158,22 @@ public sealed class CookieContext
 
     /// <summary>True for a request made through an HTTP API (Fetch, XHR, navigation); false for <c>document.cookie</c>, which cannot read or write <c>HttpOnly</c> cookies.</summary>
     public bool IsHttpApi { get; init; } = true;
+
+    /// <summary>
+    /// The context of a request a resolver was handed. Without a <see cref="ResourceRequest.TopLevelUrl"/> the initiator's origin stands for it, and a request
+    /// with neither, one the host or the user started, is first-party.
+    /// </summary>
+    /// <param name="request">The request.</param>
+    public static CookieContext ForRequest(ResourceRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        Uri? initiator = request.InitiatorOrigin is { } origin && Uri.TryCreate(origin, UriKind.Absolute, out Uri? parsed) ? parsed : null;
+        return new CookieContext
+        {
+            TopLevelUrl = request.TopLevelUrl ?? initiator,
+            InitiatorUrl = initiator,
+            IsTopLevelNavigation = request.Kind == ResourceKind.Document && request.Mode == "navigate",
+            IsSafeMethod = request.Method is "GET" or "HEAD",
+        };
+    }
 }

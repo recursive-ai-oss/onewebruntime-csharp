@@ -708,5 +708,8 @@ public sealed class HeadlessPage : IDisposable
 
         public ValueTask<IWebSocketChannel> ConnectWebSocketAsync(Uri url, IReadOnlyList<string> protocols, string? initiatorOrigin, CancellationToken cancellationToken) =>
             inner.ConnectWebSocketAsync(url, protocols, initiatorOrigin, cancellationToken);
+
+        public ValueTask<IWebSocketChannel> ConnectWebSocketAsync(ResourceRequest handshake, IReadOnlyList<string> protocols, CancellationToken cancellationToken) =>
+            inner.ConnectWebSocketAsync(handshake, protocols, cancellationToken);
     }
 }

@@ -7,111 +7,104 @@ using RecursiveAI.OneWebRuntime.Cookies;
 namespace RecursiveAI.OneWebRuntime.Host;
 
 /// <summary>
-/// Puts the cookie store between the engine and the host's resolver, for one document: Fetch's "append a request <c>Cookie</c> header" before a request goes out
-/// and "set cookies from the response" (RFC 6265bis §5.7, from the <c>Set-Cookie</c> headers) when the response comes back. Every request the engine makes goes
-/// through this one place, and so does each hop of a redirect (the engine follows them itself, one resolver call per hop). The cookies never leave the process
-/// except through the resolver the host supplied.
+/// Stands between the engine and the host's resolver, for one document. It names the top-level document on every request and, when the engine handles cookies
+/// (<see cref="CookieHandling.Engine"/>), attaches them before a request goes out and stores the response's (RFC 6265bis, Fetch "HTTP network or cache
+/// fetch"). <c>fetch()</c> and XMLHttpRequest follow redirects above this, one call per hop; for the other subresources the hops are followed here, because a
+/// resolver that follows them would carry one URL's cookies to the next and hide what the hops set.
 /// </summary>
-internal sealed class CookieResolver(IResourceResolver inner, CookieJar jar, IClock clock, Func<Uri?> topLevelUrl) : IResourceResolver
+internal sealed class CookieResolver(IResourceResolver inner, CookieJar jar, CookieHandling handling, IClock clock, Func<Uri?> topLevelUrl) : IResourceResolver
 {
-    public async ValueTask<ResourceResponse> FetchAsync(ResourceRequest request, CancellationToken cancellationToken)
+    private const int MaxRedirects = 20;
+
+    public ValueTask<ResourceResponse> FetchAsync(ResourceRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        Uri url = request.Url;
-        if (!jar.Enabled || url.Scheme is not ("http" or "https"))
+        if (request.Url.Scheme is not ("http" or "https"))
         {
-            return await inner.FetchAsync(request, cancellationToken).ConfigureAwait(false);
+            return inner.FetchAsync(request, cancellationToken);
         }
 
-        Uri? top = topLevelUrl();
-        CookieContext context = ContextOf(request, top);
-        bool include = IncludesCredentials(request, top);
-        ResourceRequest outgoing = request;
-        if (include)
+        if (request.TopLevelUrl is null && topLevelUrl() is { } top)
         {
-            string header = jar.GetCookieHeader(url, context, clock.UtcNow);
-            if (header.Length > 0)
+            request = request.Copy(topLevelUrl: top);
+        }
+
+        return handling == CookieHandling.Resolver || !jar.Enabled ? inner.FetchAsync(request, cancellationToken) : FetchWithCookiesAsync(request, cancellationToken);
+    }
+
+    private async ValueTask<ResourceResponse> FetchWithCookiesAsync(ResourceRequest request, CancellationToken cancellationToken)
+    {
+        bool follow = request.Redirect == "follow";
+        ResourceRequest hop = follow ? request.Copy(redirect: "manual") : request;
+        for (int redirects = 0; ; redirects++)
+        {
+            ResourceResponse response = await inner.FetchAsync(jar.AttachCookies(hop, clock.UtcNow), cancellationToken).ConfigureAwait(false);
+            jar.StoreCookies(hop, response, clock.UtcNow);
+            if (!follow)
             {
-                outgoing = WithHeader(request, "Cookie", header);
+                return response;
             }
-        }
 
-        ResourceResponse response = await inner.FetchAsync(outgoing, cancellationToken).ConfigureAwait(false);
-        if (include)
-        {
-            foreach (KeyValuePair<string, string> h in response.Headers)
+            if (response.Status is not (301 or 302 or 303 or 307 or 308) || Header(response, "Location") is not { } location)
             {
-                if (string.Equals(h.Key, "set-cookie", StringComparison.OrdinalIgnoreCase))
-                {
-                    jar.SetFromHeader(h.Value, url, context, clock.UtcNow);
-                }
+                return response.FinalUrl is null && redirects > 0
+                    ? new ResourceResponse(response.Status, response.Body) { StatusText = response.StatusText, FinalUrl = hop.Url, Headers = response.Headers }
+                    : response;
             }
-        }
 
-        return response;
+            response.Dispose();
+            if (redirects >= MaxRedirects || !Uri.TryCreate(hop.Url, location, out Uri? target) || target.Scheme is not ("http" or "https"))
+            {
+                throw new ResourceResolverException("The redirect from " + hop.Url + " cannot be followed.");
+            }
+
+            hop = Redirected(hop, target, response.Status);
+        }
     }
 
-    public ValueTask<IWebSocketChannel> ConnectWebSocketAsync(Uri url, IReadOnlyList<string> protocols, string? initiatorOrigin, CancellationToken cancellationToken) =>
-        inner.ConnectWebSocketAsync(url, protocols, initiatorOrigin, cancellationToken);
-
-    private static CookieContext ContextOf(ResourceRequest request, Uri? top)
+    // Fetch "HTTP-redirect fetch": the method rewrite of 301, 302 and 303, and no Authorization header across origins.
+    private static ResourceRequest Redirected(ResourceRequest r, Uri target, int status)
     {
-        Uri? initiator = null;
-        if (request.InitiatorOrigin is { } origin && Uri.TryCreate(origin, UriKind.Absolute, out Uri? parsed) && (top is null || !Same(parsed, top)))
+        bool toGet = (status is 301 or 302 && r.Method == "POST") || (status == 303 && r.Method is not ("GET" or "HEAD"));
+        if (!toGet && r.BodyStream is not null)
         {
-            initiator = parsed;
+            throw new ResourceResolverException("A streamed request body cannot be sent again after a redirect.");
         }
 
-        return new CookieContext
-        {
-            TopLevelUrl = top,
-            InitiatorUrl = initiator,
-            IsTopLevelNavigation = request.Kind == ResourceKind.Document && request.Mode == "navigate",
-            IsSafeMethod = request.Method is "GET" or "HEAD",
-            IsHttpApi = true,
-        };
-    }
-
-    private static bool Same(Uri a, Uri b) => a.Scheme == b.Scheme && a.Host == b.Host && a.Port == b.Port;
-
-    // Fetch "HTTP network or cache fetch" step: whether credentials are included. "include" always, "omit" never, and "same-origin" when the request goes to the
-    // origin that made it. A no-cors subresource (script, image) sends cookies cross-origin as well, which is how those requests have always worked. The CORS check of
-    // a cross-origin response that was sent with credentials (Access-Control-Allow-Credentials) is made on the response by the engine, on top of this decision.
-    internal static bool IncludesCredentials(ResourceRequest request, Uri? top)
-    {
-        switch (request.Credentials)
-        {
-            case "include":
-                return true;
-            case "omit":
-                return false;
-        }
-
-        if (request.Mode == "no-cors" && request.Kind is ResourceKind.Script or ResourceKind.Style or ResourceKind.Image or ResourceKind.Font or ResourceKind.Other)
-        {
-            return true;
-        }
-
-        Uri? initiator = request.InitiatorOrigin is { } o && Uri.TryCreate(o, UriKind.Absolute, out Uri? p) ? p : top;
-        return initiator is null || Same(initiator, request.Url);
-    }
-
-    private static ResourceRequest WithHeader(ResourceRequest r, string name, string value)
-    {
-        var headers = new List<KeyValuePair<string, string>>(r.Headers.Count + 1);
+        bool crossOrigin = r.Url.Scheme != target.Scheme || r.Url.IdnHost != target.IdnHost || r.Url.Port != target.Port;
+        var headers = new List<KeyValuePair<string, string>>(r.Headers.Count);
         foreach (KeyValuePair<string, string> h in r.Headers)
         {
-            if (!string.Equals(h.Key, name, StringComparison.OrdinalIgnoreCase))
+            if (!(toGet && h.Key.StartsWith("content-", StringComparison.OrdinalIgnoreCase)) && !(crossOrigin && string.Equals(h.Key, "authorization", StringComparison.OrdinalIgnoreCase)))
             {
                 headers.Add(h);
             }
         }
 
-        headers.Add(new KeyValuePair<string, string>(name, value));
-        return new ResourceRequest(r.Url, r.Kind)
+        return r.Copy(url: target, headers: headers, method: toGet ? "GET" : null, dropBody: toGet);
+    }
+
+    private static string? Header(ResourceResponse response, string name)
+    {
+        foreach (KeyValuePair<string, string> h in response.Headers)
         {
-            Method = r.Method, Headers = headers, Body = r.Body, BodyStream = r.BodyStream, InitiatorOrigin = r.InitiatorOrigin, Mode = r.Mode, Credentials = r.Credentials,
-            Redirect = r.Redirect, Cache = r.Cache, Keepalive = r.Keepalive, Referrer = r.Referrer, Integrity = r.Integrity,
-        };
+            if (string.Equals(h.Key, name, StringComparison.OrdinalIgnoreCase))
+            {
+                return h.Value;
+            }
+        }
+
+        return null;
+    }
+
+    public ValueTask<IWebSocketChannel> ConnectWebSocketAsync(Uri url, IReadOnlyList<string> protocols, string? initiatorOrigin, CancellationToken cancellationToken)
+    {
+        var handshake = new ResourceRequest(url, ResourceKind.Other) { InitiatorOrigin = initiatorOrigin, TopLevelUrl = topLevelUrl(), Mode = "websocket", Credentials = "include" };
+        if (handling == CookieHandling.Engine)
+        {
+            handshake = jar.AttachCookies(handshake, clock.UtcNow);
+        }
+
+        return inner.ConnectWebSocketAsync(handshake, protocols, cancellationToken);
     }
 }
