@@ -39,6 +39,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - `navigator.webdriver` is visible to script, with the value of `NavigatorInfo.Webdriver` (false by default). Script read `undefined` before.
 - An input event no longer reports the position or key of an earlier one on a page that had not asked for layout.
 - No microtask checkpoint runs while script is on the stack. A listener called from a string timer or an idle callback, for example by a synchronous `XMLHttpRequest`, ran one, which failed with "ClearKeptObjects can only be called from the host's event loop".
+- Setting `location.protocol` to something that is not a scheme throws `SyntaxError`, and a result that is not `http` or `https` does nothing. Both used to navigate to the unchanged URL, so a page that did this while loading could reload itself forever.
 
 ## [1.0.1] - 2026-12-08
 
