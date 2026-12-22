@@ -25,7 +25,7 @@ internal static class CSSContainerRuleJs
         created = iface;
         Binder.Attribute(realm, iface, "containerName", self => Out.Str(((CSSContainerRule)self.Target).ContainerName), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "containerQuery", self => Out.Str(((CSSContainerRule)self.Target).ContainerQuery), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "conditions", self => Out.Array(realm, ((CSSContainerRule)self.Target).Conditions, static (WebRealm r, CSSContainerCondition x) => CSSContainerConditionJs.ToJs(r, x)), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "conditions", self => Out.FrozenArray(realm, self.Target, "conditions", ((CSSContainerRule)self.Target).Conditions, static (WebRealm r, CSSContainerCondition x) => CSSContainerConditionJs.ToJs(r, x)), null, JsExtendedAttributes.None);
         return iface;
     }
 }

@@ -43,6 +43,12 @@ public sealed class WebPageOptions
     /// promise job changed the DOM): ask the host to draw a frame. Default: none.
     /// </summary>
     public Action? Changed { get; init; }
+
+    /// <summary>
+    /// Where navigations that leave the document go (HTML §7.4.2). The host owns the document this page is attached to, so the engine cannot replace it
+    /// with the next one; the host decides what a navigation means. Default: ignored.
+    /// </summary>
+    public INavigationHost? Navigation { get; init; }
 }
 
 /// <summary>
@@ -212,6 +218,7 @@ public sealed class WebPage : IDisposable
             Console = _options.Console ?? DiscardConsole.Instance,
             Media = media,
             Layout = _layout,
+            Navigation = _options.Navigation ?? IgnoreNavigation.Instance,
         };
         var context = new ScriptingContext(host, _options.Url, _document);
         _context = context;

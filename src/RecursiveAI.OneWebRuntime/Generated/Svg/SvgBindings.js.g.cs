@@ -39,7 +39,6 @@ public static class SvgBindings
          SVGTransformJs.Binding,
          SVGTransformListJs.Binding,
          SVGUnitTypesJs.Binding,
-         ShadowAnimationJs.Binding,
          SVGElementJs.Binding,
          SVGClipPathElementJs.Binding,
          SVGDescElementJs.Binding,
@@ -78,7 +77,7 @@ public static class SvgBindings
          SVGTextPositioningElementJs.Binding,
          SVGTSpanElementJs.Binding,
          SVGTextElementJs.Binding],
-        [global::RecursiveAI.OneWebRuntime.Animations.AnimationsBindings.Group, global::RecursiveAI.OneWebRuntime.Dom.DomBindings.Group],
+        [global::RecursiveAI.OneWebRuntime.Dom.DomBindings.Group],
         InstallGlobals);
 
     private static void InstallGlobals(WebRealm realm)

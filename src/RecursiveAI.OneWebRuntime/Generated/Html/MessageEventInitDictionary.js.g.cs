@@ -30,7 +30,7 @@ internal static class MessageEventInitJs
             LastEventId = m4.IsUndefined ? "" : Conv.DomString(a.Sub("lastEventId"), m4),
             Origin = m5.IsUndefined ? "" : Conv.UsvString(a.Sub("origin"), m5),
             Ports = m6.IsUndefined ? [] : Conv.Sequence(a.Sub("ports"), m6, static (Arg ea, JsValue ev) => Conv.Interface<MessagePort>(ea, ev, MessagePortJs.Brand)),
-            Source = m7.IsUndefined ? null : (m7.IsNullish ? default(RecursiveAI.OneWebRuntime.Union<Window, MessagePort>?) : (RecursiveAI.OneWebRuntime.Union<Window, MessagePort>?)JsUnions.U18(a.Sub("source"), m7)),
+            Source = m7.IsUndefined ? null : (m7.IsNullish ? default(RecursiveAI.OneWebRuntime.Union<Window, MessagePort>?) : (RecursiveAI.OneWebRuntime.Union<Window, MessagePort>?)JsUnions.U17(a.Sub("source"), m7)),
         };
     }
 
@@ -49,7 +49,7 @@ internal static class MessageEventInitJs
         realm.Js.DefineData(obj, "ports", Out.Array(realm, value.Ports, static (WebRealm r, MessagePort x) => Out.Platform(r, x)));
         if (value.Source is { } m1)
         {
-            realm.Js.DefineData(obj, "source", JsUnions.O18(realm, m1));
+            realm.Js.DefineData(obj, "source", JsUnions.O17(realm, m1));
         }
         else
         {

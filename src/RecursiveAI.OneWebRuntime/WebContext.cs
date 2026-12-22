@@ -23,7 +23,9 @@ internal sealed class WebContext
 
     // The synchronization context of the thread that created the context: the loop thread of a host that has a context but no
     // event loop object. Tasks queued from a pool thread (a finished read, a timer) must go back to it, not run where they were queued.
-    private readonly SynchronizationContext? _sync = SynchronizationContext.Current;
+    // Only for a context without a loop: with one, keeping the creator's context would keep the document that created this one
+    // (a navigation builds the next document inside a task of the previous one).
+    private readonly SynchronizationContext? _sync;
 
     /// <summary>Creates a context over an event loop (or none) for the given serialized origin.</summary>
     internal WebContext(IEventLoop? loop = null, string origin = "null", bool manual = false)
@@ -31,6 +33,7 @@ internal sealed class WebContext
         _manual = manual;
         Origin = origin;
         Loop = loop;
+        _sync = loop is null ? SynchronizationContext.Current : null;
         BlobUrls = new BlobUrlStore(origin);
     }
 

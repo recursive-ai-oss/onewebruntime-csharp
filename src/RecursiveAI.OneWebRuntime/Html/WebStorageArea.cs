@@ -182,7 +182,8 @@ internal sealed class WebStorageArea
         {
             return;
         }
-        if (_loop is null)
+        // The area outlives the document that made it; that document's loop takes no more tasks.
+        if (_loop is null or HtmlEventLoop { IsDiscarded: true })
         {
             Flush();
         }

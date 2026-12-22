@@ -35,7 +35,6 @@ internal static class SVGMarkerElementJs
         Binder.Attribute(realm, iface, "markerUnits", self => Out.Platform(realm, ((SVGMarkerElement)self.Target).MarkerUnits), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "markerWidth", self => Out.Platform(realm, ((SVGMarkerElement)self.Target).MarkerWidth), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "markerHeight", self => Out.Platform(realm, ((SVGMarkerElement)self.Target).MarkerHeight), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "orientType", self => Out.Platform(realm, ((SVGMarkerElement)self.Target).OrientType), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "orientAngle", self => Out.Platform(realm, ((SVGMarkerElement)self.Target).OrientAngle), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "orient", self => Out.Str(((SVGMarkerElement)self.Target).Orient), (self, value) => ((SVGMarkerElement)self.Target).Orient = Conv.DomString(new Arg(realm, "SVGMarkerElement.Orient", "Orient { set; }", "orient"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "viewBox", self => Out.Platform(realm, ((SVGMarkerElement)self.Target).ViewBox), null, JsExtendedAttributes.None);

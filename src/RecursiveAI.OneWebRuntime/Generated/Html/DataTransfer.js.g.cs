@@ -28,7 +28,7 @@ internal static class DataTransferJs
         Binder.Attribute(realm, iface, "dropEffect", self => Out.Str(((DataTransfer)self.Target).DropEffect), (self, value) => ((DataTransfer)self.Target).DropEffect = Conv.DomString(new Arg(realm, "DataTransfer.DropEffect", "DropEffect { set; }", "dropEffect"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "effectAllowed", self => Out.Str(((DataTransfer)self.Target).EffectAllowed), (self, value) => ((DataTransfer)self.Target).EffectAllowed = Conv.DomString(new Arg(realm, "DataTransfer.EffectAllowed", "EffectAllowed { set; }", "effectAllowed"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "items", self => Out.Platform(realm, ((DataTransfer)self.Target).Items), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "types", self => Out.Array(realm, ((DataTransfer)self.Target).Types, static (WebRealm r, string x) => Out.Str(x)), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "types", self => Out.FrozenArray(realm, self.Target, "types", ((DataTransfer)self.Target).Types, static (WebRealm r, string x) => Out.Str(x)), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "files", self => Out.Platform(realm, ((DataTransfer)self.Target).Files), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "setDragImage", 3, (self, args) => Op_setDragImage(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getData", 1, (self, args) => Op_getData(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);

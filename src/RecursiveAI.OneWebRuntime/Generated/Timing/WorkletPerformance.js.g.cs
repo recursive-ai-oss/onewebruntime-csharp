@@ -23,23 +23,6 @@ internal static class WorkletPerformanceJs
             Parent = parent,
         });
         created = iface;
-        Binder.Operation(realm, iface, "now", 0, (self, args) => Op_now(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
-    }
-
-    private static JsValue Op_now(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
-    {
-        var target = (WorkletPerformance)self!.Target;
-        int n = args.Length;
-        if (n > 0) { n = 0; }
-        switch (n)
-        {
-            case 0:
-            {
-            return Out.Number(target.Now());
-            }
-            default:
-                throw Binder.TooFew("WorkletPerformance.Now", "Now()", 0, n);
-        }
     }
 }

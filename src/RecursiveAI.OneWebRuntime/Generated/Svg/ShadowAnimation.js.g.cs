@@ -23,7 +23,6 @@ internal static class ShadowAnimationJs
             Parent = parent,
         });
         created = iface;
-        Binder.Attribute(realm, iface, "sourceAnimation", self => Out.Platform(realm, ((ShadowAnimation)self.Target).SourceAnimation), null, JsExtendedAttributes.None);
         return iface;
     }
 }

@@ -23,31 +23,6 @@ internal static class WorkletJs
             Parent = parent,
         });
         created = iface;
-        Binder.Operation(realm, iface, "addModule", 1, (self, args) => Op_addModule(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, promise: true);
         return iface;
-    }
-
-    private static JsValue Op_addModule(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
-    {
-        var target = (Worklet)self!.Target;
-        int n = args.Length;
-        if (n > 2) { n = 2; }
-        if (n < 1) { throw Binder.TooFew("Worklet.AddModule", "AddModule(string moduleURL, WorkletOptions? options)", 1, n); }
-        switch (n)
-        {
-            case 1:
-            {
-            var a0 = new Arg(realm, "Worklet.AddModule", "AddModule(string moduleURL, WorkletOptions? options)", "moduleURL");
-            return Out.Promise(realm, target.AddModule(Conv.UsvString(a0, args[0])));
-            }
-            case 2:
-            {
-            var a0 = new Arg(realm, "Worklet.AddModule", "AddModule(string moduleURL, WorkletOptions? options)", "moduleURL");
-            var a1 = new Arg(realm, "Worklet.AddModule", "AddModule(string moduleURL, WorkletOptions? options)", "options");
-            return Out.Promise(realm, target.AddModule(Conv.UsvString(a0, args[0]), (args[1].IsUndefined ? default(WorkletOptions?) : WorkletOptionsJs.FromJs(a1, args[1]))));
-            }
-            default:
-                throw Binder.TooFew("Worklet.AddModule", "AddModule(string moduleURL, WorkletOptions? options)", 1, n);
-        }
     }
 }

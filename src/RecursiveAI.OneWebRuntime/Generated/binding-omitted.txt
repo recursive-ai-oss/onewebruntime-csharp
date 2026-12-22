@@ -1,0 +1,306 @@
+AnimationEffect.after()
+AnimationEffect.before()
+AnimationEffect.nextSibling
+AnimationEffect.parent
+AnimationEffect.previousSibling
+AnimationEffect.remove()
+AnimationEffect.replace()
+AnimationNodeList.item()
+AnimationNodeList.length
+AudioTrack.enabled
+AudioTrack.id
+AudioTrack.kind
+AudioTrack.label
+AudioTrack.language
+CSSSupportsConditionRule.name
+CharacterData.afterHTML()
+CharacterData.afterHTMLUnsafe()
+CharacterData.beforeHTML()
+CharacterData.beforeHTMLUnsafe()
+CharacterData.replaceWithHTML()
+CharacterData.replaceWithHTMLUnsafe()
+CharacterData.streamAfterHTML()
+CharacterData.streamAfterHTMLUnsafe()
+CharacterData.streamBeforeHTML()
+CharacterData.streamBeforeHTMLUnsafe()
+CharacterData.streamReplaceWithHTML()
+CharacterData.streamReplaceWithHTMLUnsafe()
+ClipboardChangeEvent.changeId
+ClipboardChangeEvent.types
+ContainerQueryList.matches
+ContainerQueryList.query
+Document.all
+Document.ariaNotify()
+Document.exitPointerLock()
+Document.parseHTML()
+Document.pointerLockElement
+Element.afterHTML()
+Element.appendHTML()
+Element.beforeHTML()
+Element.matchContainer()
+Element.prependHTML()
+Element.replaceWithHTML()
+Element.requestPointerLock()
+Element.setHTML()
+Element.streamAfterHTML()
+Element.streamAfterHTMLUnsafe()
+Element.streamAppendHTML()
+Element.streamAppendHTMLUnsafe()
+Element.streamBeforeHTML()
+Element.streamBeforeHTMLUnsafe()
+Element.streamHTML()
+Element.streamHTMLUnsafe()
+Element.streamPrependHTML()
+Element.streamPrependHTMLUnsafe()
+Element.streamReplaceWithHTML()
+Element.streamReplaceWithHTMLUnsafe()
+FetchLaterResult.activated
+FileReaderSync.readAsArrayBuffer()
+FileReaderSync.readAsBinaryString()
+FileReaderSync.readAsDataURL()
+FileReaderSync.readAsText()
+FontFace.features
+FontFace.palettes
+FontFace.variations
+FontFacePalette.length
+FontFacePalette.usableWithDarkBackground
+FontFacePalette.usableWithLightBackground
+FontFacePalettes.length
+FontFaceVariationAxis.axisTag
+FontFaceVariationAxis.defaultValue
+FontFaceVariationAxis.maximumValue
+FontFaceVariationAxis.minimumValue
+FontFaceVariationAxis.name
+GroupEffect.append()
+GroupEffect.children
+GroupEffect.clone()
+GroupEffect.firstChild
+GroupEffect.lastChild
+GroupEffect.prepend()
+HTMLAllCollection.item()
+HTMLAllCollection.length
+HTMLAllCollection.namedItem()
+HTMLElement.scrollParent
+HTMLEmbedElement.getSVGDocument()
+HTMLFrameElement.contentDocument
+HTMLFrameElement.contentWindow
+HTMLIFrameElement.contentDocument
+HTMLIFrameElement.contentWindow
+HTMLIFrameElement.getSVGDocument()
+HTMLMediaElement.addTextTrack()
+HTMLMediaElement.getStartDate()
+HTMLTrackElement.readyState
+HTMLTrackElement.track
+KeyframeEffect.iterationComposite
+MediaError.code
+MediaError.message
+MimeType.description
+MimeType.enabledPlugin
+MimeType.suffixes
+MimeType.type
+NavigateEvent.canIntercept
+NavigateEvent.destination
+NavigateEvent.downloadRequest
+NavigateEvent.formData
+NavigateEvent.hasUAVisualTransition
+NavigateEvent.hashChange
+NavigateEvent.info
+NavigateEvent.intercept()
+NavigateEvent.navigationType
+NavigateEvent.scroll()
+NavigateEvent.signal
+NavigateEvent.sourceElement
+NavigateEvent.userInitiated
+Navigation.activation
+Navigation.back()
+Navigation.canGoBack
+Navigation.canGoForward
+Navigation.currentEntry
+Navigation.entries()
+Navigation.forward()
+Navigation.navigate()
+Navigation.reload()
+Navigation.transition
+Navigation.traverseTo()
+Navigation.updateCurrentEntry()
+NavigationActivation.entry
+NavigationActivation.from
+NavigationActivation.navigationType
+NavigationCurrentEntryChangeEvent.from
+NavigationCurrentEntryChangeEvent.navigationType
+NavigationDestination.getState()
+NavigationDestination.id
+NavigationDestination.index
+NavigationDestination.key
+NavigationDestination.sameDocument
+NavigationDestination.url
+NavigationHistoryEntry.getState()
+NavigationHistoryEntry.id
+NavigationHistoryEntry.index
+NavigationHistoryEntry.key
+NavigationHistoryEntry.sameDocument
+NavigationHistoryEntry.url
+NavigationPrecommitController.addHandler()
+NavigationPrecommitController.redirect()
+NavigationTransition.committed
+NavigationTransition.finished
+NavigationTransition.from
+NavigationTransition.navigationType
+NavigationTransition.to
+Navigator.registerProtocolHandler()
+Navigator.unregisterProtocolHandler()
+NotRestoredReasonDetails.reason
+NotRestoredReasonDetails.toJSON()
+NotRestoredReasons.children
+NotRestoredReasons.id
+NotRestoredReasons.name
+NotRestoredReasons.reasons
+NotRestoredReasons.src
+NotRestoredReasons.toJSON()
+NotRestoredReasons.url
+Origin.from()
+Origin.isSameOrigin()
+Origin.isSameSite()
+Origin.opaque
+PageSwapEvent.activation
+PerformanceTimingConfidence.randomizedTriggerRate
+PerformanceTimingConfidence.toJSON()
+PerformanceTimingConfidence.value
+Plugin.description
+Plugin.filename
+Plugin.item()
+Plugin.length
+Plugin.name
+Plugin.namedItem()
+ProcessingInstruction.getAttribute()
+ProcessingInstruction.getAttributeNames()
+ProcessingInstruction.hasAttribute()
+ProcessingInstruction.hasAttributes()
+ProcessingInstruction.removeAttribute()
+ProcessingInstruction.setAttribute()
+ProcessingInstruction.toggleAttribute()
+QuotaExceededError.quota
+QuotaExceededError.requested
+Request.textStream()
+Response.textStream()
+SVGAElement.hash
+SVGAElement.host
+SVGAElement.hostname
+SVGAElement.origin
+SVGAElement.password
+SVGAElement.pathname
+SVGAElement.port
+SVGAElement.protocol
+SVGAElement.referrerPolicy
+SVGAElement.search
+SVGAElement.username
+SVGMarkerElement.orientType
+Sanitizer.allowAttribute()
+Sanitizer.allowElement()
+Sanitizer.allowProcessingInstruction()
+Sanitizer.get()
+Sanitizer.removeAttribute()
+Sanitizer.removeElement()
+Sanitizer.removeProcessingInstruction()
+Sanitizer.removeUnsafe()
+Sanitizer.replaceElementWithChildren()
+Sanitizer.setComments()
+Sanitizer.setDataAttributes()
+Sanitizer.setJavascriptURLs()
+ShadowAnimation.sourceAnimation
+ShadowRoot.appendHTML()
+ShadowRoot.pointerLockElement
+ShadowRoot.prependHTML()
+ShadowRoot.setHTML()
+ShadowRoot.streamAppendHTML()
+ShadowRoot.streamAppendHTMLUnsafe()
+ShadowRoot.streamHTML()
+ShadowRoot.streamHTMLUnsafe()
+ShadowRoot.streamPrependHTML()
+ShadowRoot.streamPrependHTMLUnsafe()
+SubtleCrypto.decapsulateBits()
+SubtleCrypto.decapsulateKey()
+SubtleCrypto.encapsulateBits()
+SubtleCrypto.encapsulateKey()
+SubtleCrypto.getPublicKey()
+SubtleCrypto.supports()
+TextEvent.data
+TextEvent.initTextEvent()
+TextTrack.activeCues
+TextTrack.addCue()
+TextTrack.cues
+TextTrack.id
+TextTrack.inBandMetadataTrackDispatchType
+TextTrack.kind
+TextTrack.label
+TextTrack.language
+TextTrack.mode
+TextTrack.removeCue()
+TextTrackCue.endTime
+TextTrackCue.id
+TextTrackCue.pauseOnExit
+TextTrackCue.startTime
+TextTrackCue.track
+TextTrackCueList.getCueById()
+TextTrackCueList.length
+TrackEvent.track
+VideoTrack.id
+VideoTrack.kind
+VideoTrack.label
+VideoTrack.language
+VideoTrack.selected
+Window.fetchLater()
+Window.navigation
+WorkerGlobalScope.createImageBitmap()
+WorkerGlobalScope.fonts
+WorkerNavigator.permissions
+Worklet.addModule()
+WorkletPerformance.now()
+XSLTProcessor.clearParameters()
+XSLTProcessor.getParameter()
+XSLTProcessor.importStylesheet()
+XSLTProcessor.removeParameter()
+XSLTProcessor.reset()
+XSLTProcessor.setParameter()
+XSLTProcessor.transformToDocument()
+XSLTProcessor.transformToFragment()
+interface AnimationNodeList
+interface AudioTrack
+interface CSSSupportsConditionRule
+interface ClipboardChangeEvent
+interface ContainerQueryList
+interface FetchLaterResult
+interface FileReaderSync
+interface FontFacePalette
+interface FontFacePalettes
+interface FontFaceVariationAxis
+interface FontFaceVariations
+interface HTMLAllCollection
+interface MimeType
+interface NavigateEvent
+interface Navigation
+interface NavigationActivation
+interface NavigationCurrentEntryChangeEvent
+interface NavigationDestination
+interface NavigationHistoryEntry
+interface NavigationPrecommitController
+interface NavigationTransition
+interface NotRestoredReasonDetails
+interface NotRestoredReasons
+interface Origin
+interface PageRevealEvent
+interface PageSwapEvent
+interface PerformanceTimingConfidence
+interface Plugin
+interface QuotaExceededError
+interface Sanitizer
+interface ShadowAnimation
+interface TextEvent
+interface TextTrack
+interface TextTrackCue
+interface TextTrackCueList
+interface TrackEvent
+interface VideoTrack
+interface Worklet
+interface WorkletPerformance
+interface XSLTProcessor
