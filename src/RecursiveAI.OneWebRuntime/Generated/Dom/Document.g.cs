@@ -1404,15 +1404,12 @@ public partial class Document : Node
 
     /// <summary>The IDL operation <c>createExpression</c>.</summary>
     public virtual partial XPathExpression CreateExpression(string expression, XPathNSResolver? resolver);
-    public virtual partial XPathExpression CreateExpression(string expression, XPathNSResolver? resolver) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.CreateExpression");
 
     /// <summary>The IDL operation <c>createNSResolver</c>.</summary>
     public virtual partial Node CreateNSResolver(Node nodeResolver);
-    public virtual partial Node CreateNSResolver(Node nodeResolver) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.CreateNSResolver");
 
     /// <summary>The IDL operation <c>evaluate</c>.</summary>
     public virtual partial XPathResult Evaluate(string expression, Node contextNode, XPathNSResolver? resolver, ushort type, XPathResult? result);
-    public virtual partial XPathResult Evaluate(string expression, Node contextNode, XPathNSResolver? resolver, ushort type, XPathResult? result) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Evaluate");
 
     /// <summary>The IDL operation <c>ariaNotify</c>.</summary>
     public virtual partial void AriaNotify(string announcement, global::RecursiveAI.OneWebRuntime.WaiAria.AriaNotificationOptions? options);

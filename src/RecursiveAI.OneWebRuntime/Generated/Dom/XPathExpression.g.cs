@@ -20,7 +20,6 @@ public partial class XPathExpression : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL operation <c>evaluate</c>.</summary>
     public virtual partial XPathResult Evaluate(Node contextNode, ushort type, XPathResult? result);
-    public virtual partial XPathResult Evaluate(Node contextNode, ushort type, XPathResult? result) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XPathExpression.Evaluate");
 
     /// <summary>Overload of <c>evaluate</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public XPathResult Evaluate(Node contextNode) => Evaluate(contextNode, (ushort)0, null);

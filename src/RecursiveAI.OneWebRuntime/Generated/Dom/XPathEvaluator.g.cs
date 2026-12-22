@@ -21,15 +21,12 @@ public partial class XPathEvaluator : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL operation <c>createExpression</c>.</summary>
     public virtual partial XPathExpression CreateExpression(string expression, XPathNSResolver? resolver);
-    public virtual partial XPathExpression CreateExpression(string expression, XPathNSResolver? resolver) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XPathEvaluator.CreateExpression");
 
     /// <summary>The IDL operation <c>createNSResolver</c>.</summary>
     public virtual partial Node CreateNSResolver(Node nodeResolver);
-    public virtual partial Node CreateNSResolver(Node nodeResolver) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XPathEvaluator.CreateNSResolver");
 
     /// <summary>The IDL operation <c>evaluate</c>.</summary>
     public virtual partial XPathResult Evaluate(string expression, Node contextNode, XPathNSResolver? resolver, ushort type, XPathResult? result);
-    public virtual partial XPathResult Evaluate(string expression, Node contextNode, XPathNSResolver? resolver, ushort type, XPathResult? result) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XPathEvaluator.Evaluate");
 
     /// <summary>Overload of <c>createExpression</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public XPathExpression CreateExpression(string expression) => CreateExpression(expression, null);
@@ -50,8 +47,4 @@ public partial class XPathEvaluator : RecursiveAI.OneWebRuntime.PlatformObject
     }
 
     private partial void Construct();
-    private partial void Construct()
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XPathEvaluator constructor");
-    }
 }

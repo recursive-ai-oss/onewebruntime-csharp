@@ -50,37 +50,28 @@ public partial class XPathResult : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>resultType</c> (read-only).</summary>
     public virtual partial ushort ResultType { get; }
-    public virtual partial ushort ResultType => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XPathResult.ResultType");
 
     /// <summary>The IDL attribute <c>numberValue</c> (read-only).</summary>
     public virtual partial double NumberValue { get; }
-    public virtual partial double NumberValue => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XPathResult.NumberValue");
 
     /// <summary>The IDL attribute <c>stringValue</c> (read-only).</summary>
     public virtual partial string StringValue { get; }
-    public virtual partial string StringValue => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XPathResult.StringValue");
 
     /// <summary>The IDL attribute <c>booleanValue</c> (read-only).</summary>
     public virtual partial bool BooleanValue { get; }
-    public virtual partial bool BooleanValue => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XPathResult.BooleanValue");
 
     /// <summary>The IDL attribute <c>singleNodeValue</c> (read-only).</summary>
     public virtual partial Node? SingleNodeValue { get; }
-    public virtual partial Node? SingleNodeValue => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XPathResult.SingleNodeValue");
 
     /// <summary>The IDL attribute <c>invalidIteratorState</c> (read-only).</summary>
     public virtual partial bool InvalidIteratorState { get; }
-    public virtual partial bool InvalidIteratorState => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XPathResult.InvalidIteratorState");
 
     /// <summary>The IDL attribute <c>snapshotLength</c> (read-only).</summary>
     public virtual partial uint SnapshotLength { get; }
-    public virtual partial uint SnapshotLength => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XPathResult.SnapshotLength");
 
     /// <summary>The IDL operation <c>iterateNext</c>.</summary>
     public virtual partial Node? IterateNext();
-    public virtual partial Node? IterateNext() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XPathResult.IterateNext");
 
     /// <summary>The IDL operation <c>snapshotItem</c>.</summary>
     public virtual partial Node? SnapshotItem(uint index);
-    public virtual partial Node? SnapshotItem(uint index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("XPathResult.SnapshotItem");
 }
