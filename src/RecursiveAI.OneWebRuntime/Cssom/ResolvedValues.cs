@@ -151,6 +151,10 @@ internal sealed partial class StyleHost
             return style.GetComputedValue("aspect-ratio") is "auto" or "" ? value : "auto";
         }
 
+        private static bool IsBorderWidthOrStyle(string name) => name.StartsWith("border-", StringComparison.Ordinal)
+            && !name.StartsWith("border-image-", StringComparison.Ordinal)
+            && (name.EndsWith("-width", StringComparison.Ordinal) || name.EndsWith("-style", StringComparison.Ordinal));
+
         private static readonly string[] s_math = ["calc(", "calc-mix(", "min(", "max(", "clamp(", "sign(", "abs(", "round(", "mod(", "rem(", "pow(", "sqrt(", "hypot(", "exp(", "log(", "sin(", "cos(", "tan(", "progress("];
 
         // The properties whose resolved value is the used one (CSSOM §9), and those the renderer serializes as browsers do or computes from
@@ -172,7 +176,9 @@ internal sealed partial class StyleHost
             bool other = host.Registrations.Count == 0
                 && (name is "display" or "float" or "font-family" or "word-spacing" or "outline-width" or "background-image" or "filter" or "backdrop-filter"
                         or "cursor" or "mask-image" or "list-style-image" or "text-wrap-mode" or "white-space-collapse" or "color" or "counter-increment" or "counter-reset" or "counter-set" or "fill" or "stroke"
-                    || name.EndsWith("-color", StringComparison.Ordinal));
+                    || name.EndsWith("-color", StringComparison.Ordinal)
+                    // The border attribute of a table or an image is the renderer's to apply.
+                    || IsBorderWidthOrStyle(name));
             // A math function the cascade could not work out: the renderer, which knows the font and the box sizes, does.
             bool math = Array.Exists(s_math, f => computed.Contains(f, StringComparison.Ordinal));
             if (!layout && !other && !math)
@@ -213,7 +219,8 @@ internal sealed partial class StyleHost
             if (name.StartsWith("border-", StringComparison.Ordinal) && name.EndsWith("-width", StringComparison.Ordinal) && name != "border-image-width")
             {
                 // CSS Backgrounds 3 §4.1: a border with style none or hidden has a computed width of 0; keyword widths are thin 1px, medium 3px, thick 5px.
-                string borderStyle = style.GetComputedValue(name[..^5] + "style").Trim();
+                string side = name[..^5] + "style";
+                string borderStyle = (Used(side) ?? style.GetComputedValue(side)).Trim();
                 value = borderStyle is "" or "none" or "hidden" ? "0px" : value switch { "thin" => "1px", "medium" => "3px", "thick" => "5px", _ => value };
             }
 

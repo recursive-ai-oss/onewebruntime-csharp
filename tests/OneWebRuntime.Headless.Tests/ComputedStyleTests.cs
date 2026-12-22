@@ -31,6 +31,21 @@ public sealed class ComputedStyleTests
     }
 
     [Fact]
+    public void A_tables_border_attribute_of_zero_gives_no_border()
+    {
+        string log = Run("""
+            <table id=a border=0 width=300><tr><td id=b>x</td></tr></table><table id=c border=2><tr><td id=d>x</td></tr></table>
+            <img id=i border=3 width=10 height=10><script>
+            for (const e of [a, b, c, d, i]) {
+              const s = getComputedStyle(e);
+              console.log(s.borderTopWidth, s.borderTopStyle);
+            }
+            </script>
+            """);
+        Assert.Equal("0px none|0px none|2px outset|1px inset|3px solid", log);
+    }
+
+    [Fact]
     public void Longhands_are_resolved_and_serialized()
     {
         string log = Run("""
