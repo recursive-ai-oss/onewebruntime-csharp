@@ -136,6 +136,16 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
         {
             choices.ChoicesChanged += provider.ImagesChanged;
         }
+
+        provider.Unwire = () =>
+        {
+            if (ImageDecoder is { } wired)
+            {
+                wired.ChoicesChanged -= provider.ImagesChanged;
+            }
+
+            Canvases?.Detach(document);
+        };
         provider.ScreenOffsetX = ScreenOffsetX;
         provider.ScreenOffsetY = ScreenOffsetY;
         Current = provider;
@@ -148,8 +158,17 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
 /// The layout of one document on OneRender's <see cref="InteractivePage"/>. Every query commits the document's pending edits and
 /// brings the page up to date first (CSSOM View §6 "update style and layout"); the page itself stays available for painting and input.
 /// </summary>
-public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLayout, Host.ITimeOriginSink
+public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLayout, Host.ITimeOriginSink, Host.IDiscardableLayout
 {
+    // Set by the factory: undoes what it wired from longer-lived objects to this layout.
+    internal Action? Unwire { get; set; }
+
+    void Host.IDiscardableLayout.Discard()
+    {
+        Unwire?.Invoke();
+        Unwire = null;
+    }
+
     // The host clock's reading at the document's time origin; input times are given to the page relative to it (see PageInput).
     internal double TimeOrigin { get; private set; }
 

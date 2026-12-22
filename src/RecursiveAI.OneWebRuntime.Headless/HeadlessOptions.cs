@@ -10,11 +10,20 @@ public sealed class HeadlessOptions
     /// <summary>The page's cookie store. Default none: a new, empty one for the page.</summary>
     public RecursiveAI.OneWebRuntime.Cookies.CookieJar? Cookies { get; init; }
 
+    /// <summary>Answers <c>alert</c>, <c>confirm</c> and <c>prompt</c>; null (the default) dismisses them.</summary>
+    public RecursiveAI.OneWebRuntime.Host.IScriptDialogHandler? Dialogs { get; init; }
+
     /// <summary>The system clipboard behind <c>navigator.clipboard</c> and the clipboard events. Default none.</summary>
     public RecursiveAI.OneWebRuntime.Host.IClipboardHost? Clipboard { get; init; }
 
     /// <summary>How permissions such as <c>clipboard-read</c> are asked. Default: every request is denied.</summary>
     public RecursiveAI.OneWebRuntime.Host.IPermissionPrompt? Permissions { get; init; }
+
+    /// <summary>
+    /// The host's say over the page's navigations and its prompt for a cancelled <c>beforeunload</c> (see <see cref="RecursiveAI.OneWebRuntime.Host.INavigationPolicy"/>).
+    /// Default none: every navigation proceeds and the page is left without a prompt.
+    /// </summary>
+    public RecursiveAI.OneWebRuntime.Host.INavigationPolicy? NavigationPolicy { get; init; }
 
     /// <summary>Where every request goes: the document itself, scripts, style sheets, <c>fetch()</c>. Required. Nothing else reaches the network or the disk.</summary>
     public required IResourceResolver Resolver { get; init; }
@@ -62,7 +71,7 @@ public sealed class HeadlessOptions
     /// </summary>
     public TimeSpan ScriptTimeout { get; init; } = TimeSpan.FromSeconds(15);
 
-    /// <summary>Scripts run before any script of the document, each on the page's event loop, in order, as classic scripts. Default none.</summary>
+    /// <summary>Scripts run before any script of every document the page shows (they are the first entries of <c>Navigable.InitScripts</c>), each on the page's event loop, in order, as classic scripts. Default none.</summary>
     public System.Collections.Generic.IReadOnlyList<string> InitScripts { get; init; } = [];
 
     /// <summary>The refresh interval, in virtual milliseconds, between rendering opportunities. Default 1000/60.</summary>

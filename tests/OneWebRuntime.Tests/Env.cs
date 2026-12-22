@@ -19,6 +19,8 @@ internal sealed class TestResolver : IResourceResolver
 
     public List<string> Requests { get; } = [];
 
+    public List<ResourceRequest> Sent { get; } = [];
+
     public TestResolver Add(string url, string body, string type = "text/javascript", int status = 200)
     {
         _files[url] = (body, type, status);
@@ -37,6 +39,7 @@ internal sealed class TestResolver : IResourceResolver
     {
         string key = request.Url.AbsoluteUri;
         Requests.Add(key);
+        Sent.Add(request);
         if (_gates.TryGetValue(key, out TaskCompletionSource? gate))
         {
             await gate.Task.ConfigureAwait(false);
