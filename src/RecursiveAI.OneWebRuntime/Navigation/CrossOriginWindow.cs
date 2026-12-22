@@ -110,7 +110,7 @@ internal static class CrossOriginWindow
         {
             // Relative to the document that asked; javascript: URLs are for the same origin only, and this is not.
             ScriptingContext from = asker.Agent.Running(asker);
-            UrlRecord? url = UrlParser.Parse(js.ToDisplayString(args[0]), UrlParser.Parse(from.DocumentObject!.BaseUrl, null));
+            UrlRecord? url = UrlParser.Parse(js.ToDisplayString(args[0]), UrlParser.Parse(from.DocumentObject!.BaseUrl, null), from.DocumentObject.UrlEncoding);
             if (url is null)
             {
                 throw WebErrors.Dom("Failed to parse the URL.", "SyntaxError");

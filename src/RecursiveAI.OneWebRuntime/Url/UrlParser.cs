@@ -1,3 +1,4 @@
+using RecursiveAI.OneWebRuntime.Encoding;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -40,9 +41,13 @@ internal static class UrlParser
     /// <summary>The URL parser: basic URL parse with no state override. Returns null on failure.</summary>
     internal static UrlRecord? Parse(string input, UrlRecord? baseUrl) => BasicParse(input, baseUrl, null, UrlParserState.None);
 
+    /// <summary>HTML "encoding-parse a URL": the query of a special URL, ws and wss apart, is encoded in the document's legacy encoding.</summary>
+    internal static UrlRecord? Parse(string input, UrlRecord? baseUrl, WebEncoding? encoding) =>
+        BasicParse(input, baseUrl, null, UrlParserState.None, encoding);
+
     /// <summary>The basic URL parser (§4.4). With a state override it modifies <paramref name="url"/> in place.</summary>
     /// <returns>The URL, or null on failure. With an override the return is <paramref name="url"/> unless the algorithm failed.</returns>
-    internal static UrlRecord? BasicParse(string input, UrlRecord? baseUrl, UrlRecord? url, UrlParserState stateOverride)
+    internal static UrlRecord? BasicParse(string input, UrlRecord? baseUrl, UrlRecord? url, UrlParserState stateOverride, WebEncoding? encoding = null)
     {
         bool hasOverride = stateOverride != UrlParserState.None;
         if (url is null)
@@ -717,7 +722,9 @@ internal static class UrlParser
                     if ((!hasOverride && c == '#') || c == -1)
                     {
                         PercentEncodeSet set = url.IsSpecial ? PercentEncodeSet.SpecialQuery : PercentEncodeSet.Query;
-                        url.Query += PercentEncoding.EncodeString(buffer.ToString(), set);
+                        url.Query += encoding is not null && url.IsSpecial && url.Scheme is not ("ws" or "wss")
+                            ? PercentEncoding.EncodeString(buffer.ToString(), set, encoding)
+                            : PercentEncoding.EncodeString(buffer.ToString(), set);
                         buffer.Clear();
                         if (c == '#')
                         {

@@ -196,7 +196,7 @@ public sealed partial class Navigable
 
         Uri? url = null;
         if (_element.GetAttribute("src") is { Length: > 0 } src
-            && UrlParser.Parse(src, UrlParser.Parse(parent.DocumentObject!.BaseUrl, null)) is { } record)
+            && UrlParser.Parse(src, UrlParser.Parse(parent.DocumentObject!.BaseUrl, null), parent.DocumentObject.UrlEncoding) is { } record)
         {
             _ = Uri.TryCreate(record.Serialize(), UriKind.Absolute, out url);
         }

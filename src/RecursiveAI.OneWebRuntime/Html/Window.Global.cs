@@ -143,7 +143,7 @@ public partial class Window
         UrlRecord? address = null;
         if (url.Length > 0)
         {
-            address = UrlParser.Parse(url, UrlParser.Parse(source.DocumentObject?.BaseUrl ?? source.DocumentUrl.AbsoluteUri, null))
+            address = UrlParser.Parse(url, UrlParser.Parse(source.DocumentObject?.BaseUrl ?? source.DocumentUrl.AbsoluteUri, null), source.DocumentObject?.UrlEncoding)
                 ?? throw WebErrors.Dom("Failed to execute 'open' on 'Window': Unable to open a window with invalid URL '" + url + "'.", "SyntaxError");
         }
 

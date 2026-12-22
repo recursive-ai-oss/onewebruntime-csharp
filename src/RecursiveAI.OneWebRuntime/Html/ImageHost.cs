@@ -464,13 +464,13 @@ internal sealed class ImageHost : MutationHooks
         }
     }
 
-    private static Uri? ParseUrl(Uri baseUrl, string text)
+    private Uri? ParseUrl(Uri baseUrl, string text)
     {
         try
         {
             // URL Standard basic URL parser, so a leading C0 control or a no-break space behaves as in a browser (System.Uri trims and escapes differently).
             Url.UrlRecord? baseRecord = Url.UrlParser.Parse(baseUrl.AbsoluteUri, null);
-            Url.UrlRecord? record = baseRecord is null ? null : Url.UrlParser.Parse(text, baseRecord);
+            Url.UrlRecord? record = baseRecord is null ? null : Url.UrlParser.Parse(text, baseRecord, _host.DocumentObject.UrlEncoding);
             return record is null ? null : new Uri(record.Serialize(), UriKind.Absolute);
         }
         catch (UriFormatException)

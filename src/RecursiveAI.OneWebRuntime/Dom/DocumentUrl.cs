@@ -57,7 +57,7 @@ public partial class Document
                 var href = b.GetAttribute("href");
                 if (href is not null)
                 {
-                    return UrlResolution.Resolve(href, fallback) ?? fallback;
+                    return UrlResolution.Resolve(href, fallback, UrlEncoding) ?? fallback;
                 }
             }
             return fallback;

@@ -1,3 +1,4 @@
+using RecursiveAI.OneWebRuntime.Encoding;
 using System;
 using System.Collections.Generic;
 using RecursiveAI.OneHtml;
@@ -22,6 +23,9 @@ public partial class Document
 
     // What the document's bytes were decoded as; UTF-8 for one that script or the host made from characters.
     internal string EncodingName { get; set; } = "UTF-8";
+
+    /// <summary>The legacy encoding the document's URL queries and forms are sent in; null for UTF-8.</summary>
+    internal WebEncoding? UrlEncoding => EncodingName == "UTF-8" ? null : Encoders.Output(WebEncoding.ForLabel(EncodingName));
 
     /// <summary>Implements <c>characterSet</c>: the encoding the document was decoded with.</summary>
     public virtual partial string CharacterSet => EncodingName;

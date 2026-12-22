@@ -15,7 +15,7 @@ internal static class Hyperlink
     private static UrlObject? Url(Element e)
     {
         string? href = e.GetAttribute("href");
-        return href is null ? null : UrlObject.TryCreate(href, e.NodeDocument.BaseUrl);
+        return href is null ? null : UrlObject.TryCreate(href, e.NodeDocument.BaseUrl, e.NodeDocument.UrlEncoding);
     }
 
     public static string Href(Element e)

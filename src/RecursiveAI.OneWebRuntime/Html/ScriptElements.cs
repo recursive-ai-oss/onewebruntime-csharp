@@ -291,7 +291,7 @@ public sealed class ScriptElements : MutationHooks
         if (st.HasSrc)
         {
             string src = el.GetAttribute("src") ?? "";
-            if (src.Length == 0 || kind == ScriptKind.ImportMap || !Uri.TryCreate(baseUrl, src, out Uri? url))
+            if (src.Length == 0 || kind == ScriptKind.ImportMap || !UrlResolution.TryResolve(baseUrl, src, _context.DocumentObject?.UrlEncoding, out Uri? url))
             {
                 QueueEvent(st, "error");
                 return;

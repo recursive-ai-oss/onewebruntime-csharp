@@ -541,4 +541,35 @@ public sealed class TargetNavigationTests
         Assert.Equal("<html><head></head><body></body></html>", r.Eval("seen"));
         Assert.Equal("<html><head></head><body><p>written</p></body></html> complete", r.Eval("w.document.documentElement.outerHTML + ' ' + w.document.readyState"));
     }
+
+    [Theory]
+    [InlineData("windows-1252", "\u00e9\u20ac\u65e5", "%E9%80%26%2326085%3B")]
+    [InlineData("shift_jis", "\u65e5\uff71\u2212", "%93%FA%B1%81|")]
+    [InlineData("euc-jp", "\u65e5\uff71", "%C6%FC%8E%B1")]
+    [InlineData("iso-2022-jp", "\u65e5a\u00a5\u00e9", "%1B$BF|%1B(Ba%1B(J\\%26%23233%3B%1B(B")]
+    [InlineData("euc-kr", "\uac00", "%B0%A1")]
+    [InlineData("big5", "\u4e2d\u5341", "%A4%A4%A4Q")]
+    [InlineData("gbk", "\u4e2d\u20ac\ud83d\ude00", "%D6%D0%80%26%23128512%3B")]
+    [InlineData("gb18030", "\u4e2d\u20ac\ud83d\ude00", "%D6%D0%A2%E3%949%FC6")]
+    public void A_url_query_takes_the_document_encoding(string charset, string text, string query)
+    {
+        Rig r = new Rig().Start($"<meta charset={charset}><a id=a></a>");
+        r.Script($"a.setAttribute('href', '/p?{text}')");
+        Assert.Equal("?" + query, r.Eval("a.search"));
+    }
+
+    [Fact]
+    public void Elements_and_location_encode_queries_and_scripted_requests_stay_utf8()
+    {
+        Rig r = new Rig().Page("/go?%93%FA", "<p>got</p>").Start(
+            "<meta charset=shift_jis><img id=i><form id=f></form><a id=a href=''></a>");
+        Assert.Equal("https://app.test/x?%93%FA https://app.test/x?%93%FA https://app.test/x?%E6%97%A5 /%E6%97%A5", r.Eval(
+            "i.setAttribute('src', '/x?\u65e5'); f.setAttribute('action', '/x?\u65e5'); [i.src, f.action, new URL('/x?\u65e5', location).href, new URL('https://app.test/\u65e5').pathname].join(' ')"));
+        r.Script("history.pushState(null, '', '/h?\u65e5')");
+        Assert.Equal("?%93%FA", r.Eval("location.search"));
+        r.Script("fetch('/y?\u65e5').catch(() => {})");
+        Assert.Equal("?%E6%97%A5", r.Last.Url.Query);
+        r.Script("location.href = '/go?\u65e5'");
+        Assert.Equal("https://app.test/go?%93%FA", r.Last.Url.AbsoluteUri);
+    }
 }

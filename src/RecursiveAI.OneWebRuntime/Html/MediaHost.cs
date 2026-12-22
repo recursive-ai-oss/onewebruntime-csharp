@@ -556,7 +556,7 @@ internal sealed class MediaHost : MutationHooks, IDisposable
     private Uri? Resolve(string? src)
     {
         Uri? baseUrl = _host.Scripting?.Environment.BaseUrl ?? _host.DocumentUrl;
-        if (src is null || baseUrl is null || Url.UrlParser.Parse(src, Url.UrlParser.Parse(baseUrl.AbsoluteUri, null)) is not { } record)
+        if (src is null || baseUrl is null || Url.UrlParser.Parse(src, Url.UrlParser.Parse(baseUrl.AbsoluteUri, null), _host.DocumentObject?.UrlEncoding) is not { } record)
         {
             return null;
         }
