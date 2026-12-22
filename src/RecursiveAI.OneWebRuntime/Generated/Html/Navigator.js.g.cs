@@ -38,7 +38,7 @@ internal static class NavigatorJs
         Binder.Attribute(realm, iface, "vendorSub", self => Out.Str(((Navigator)self.Target).VendorSub), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "oscpu", self => Out.Str(((Navigator)self.Target).Oscpu), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "language", self => Out.Str(((Navigator)self.Target).Language), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "languages", self => Out.Array(realm, ((Navigator)self.Target).Languages, static (WebRealm r, string x) => Out.Str(x)), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "languages", self => Out.FrozenArray(realm, self.Target, "languages", ((Navigator)self.Target).Languages, static (WebRealm r, string x) => Out.Str(x)), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "onLine", self => Out.Bool(((Navigator)self.Target).OnLine), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "cookieEnabled", self => Out.Bool(((Navigator)self.Target).CookieEnabled), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "plugins", self => Out.Platform(realm, ((Navigator)self.Target).Plugins), null, JsExtendedAttributes.None);
@@ -49,8 +49,6 @@ internal static class NavigatorJs
         Binder.Attribute(realm, iface, "webdriver", self => Out.Bool(((Navigator)self.Target).Webdriver), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "sendBeacon", 1, (self, args) => Op_sendBeacon(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "taintEnabled", 0, (self, args) => Op_taintEnabled(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "registerProtocolHandler", 2, (self, args) => Op_registerProtocolHandler(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "unregisterProtocolHandler", 2, (self, args) => Op_unregisterProtocolHandler(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "javaEnabled", 0, (self, args) => Op_javaEnabled(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
     }
@@ -92,46 +90,6 @@ internal static class NavigatorJs
             }
             default:
                 throw Binder.TooFew("Navigator.TaintEnabled", "TaintEnabled()", 0, n);
-        }
-    }
-
-    private static JsValue Op_registerProtocolHandler(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
-    {
-        var target = (Navigator)self!.Target;
-        int n = args.Length;
-        if (n > 2) { n = 2; }
-        if (n < 2) { throw Binder.TooFew("Navigator.RegisterProtocolHandler", "RegisterProtocolHandler(string scheme, string url)", 2, n); }
-        switch (n)
-        {
-            case 2:
-            {
-            var a0 = new Arg(realm, "Navigator.RegisterProtocolHandler", "RegisterProtocolHandler(string scheme, string url)", "scheme");
-            var a1 = new Arg(realm, "Navigator.RegisterProtocolHandler", "RegisterProtocolHandler(string scheme, string url)", "url");
-            target.RegisterProtocolHandler(Conv.DomString(a0, args[0]), Conv.UsvString(a1, args[1]));
-            return JsValue.Undefined;
-            }
-            default:
-                throw Binder.TooFew("Navigator.RegisterProtocolHandler", "RegisterProtocolHandler(string scheme, string url)", 2, n);
-        }
-    }
-
-    private static JsValue Op_unregisterProtocolHandler(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
-    {
-        var target = (Navigator)self!.Target;
-        int n = args.Length;
-        if (n > 2) { n = 2; }
-        if (n < 2) { throw Binder.TooFew("Navigator.UnregisterProtocolHandler", "UnregisterProtocolHandler(string scheme, string url)", 2, n); }
-        switch (n)
-        {
-            case 2:
-            {
-            var a0 = new Arg(realm, "Navigator.UnregisterProtocolHandler", "UnregisterProtocolHandler(string scheme, string url)", "scheme");
-            var a1 = new Arg(realm, "Navigator.UnregisterProtocolHandler", "UnregisterProtocolHandler(string scheme, string url)", "url");
-            target.UnregisterProtocolHandler(Conv.DomString(a0, args[0]), Conv.UsvString(a1, args[1]));
-            return JsValue.Undefined;
-            }
-            default:
-                throw Binder.TooFew("Navigator.UnregisterProtocolHandler", "UnregisterProtocolHandler(string scheme, string url)", 2, n);
         }
     }
 

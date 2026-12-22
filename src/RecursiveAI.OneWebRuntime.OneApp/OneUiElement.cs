@@ -115,7 +115,7 @@ public sealed class OneUiElement : CustomElement
     public Ui.Component? Component => _component;
 
     /// <summary>The component context the component is mounted in; null when there is no component.</summary>
-    public Ui.UiContext? Context => _context;
+    public new Ui.UiContext? Context => _context;
 
     /// <summary>The attributes this element class observes, in lower case.</summary>
     internal IEnumerable<string> ObservedAttributes => _definition.Params.Keys;

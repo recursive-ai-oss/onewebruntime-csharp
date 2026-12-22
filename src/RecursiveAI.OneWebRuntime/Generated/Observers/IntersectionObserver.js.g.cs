@@ -28,7 +28,7 @@ internal static class IntersectionObserverJs
         Binder.Attribute(realm, iface, "root", self => (((IntersectionObserver)self.Target).Root is { } x1 ? JsUnions.O1(realm, x1) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "rootMargin", self => Out.Str(((IntersectionObserver)self.Target).RootMargin), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "scrollMargin", self => Out.Str(((IntersectionObserver)self.Target).ScrollMargin), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "thresholds", self => Out.Array(realm, ((IntersectionObserver)self.Target).Thresholds, static (WebRealm r, double x) => Out.Number(x)), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "thresholds", self => Out.FrozenArray(realm, self.Target, "thresholds", ((IntersectionObserver)self.Target).Thresholds, static (WebRealm r, double x) => Out.Number(x)), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "delay", self => Out.Number(((IntersectionObserver)self.Target).Delay), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "trackVisibility", self => Out.Bool(((IntersectionObserver)self.Target).TrackVisibility), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "observe", 1, (self, args) => Op_observe(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);

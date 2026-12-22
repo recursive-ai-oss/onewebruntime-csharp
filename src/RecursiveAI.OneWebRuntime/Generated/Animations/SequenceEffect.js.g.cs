@@ -21,36 +21,10 @@ internal static class SequenceEffectJs
         var iface = js.DefineInterface(new JsInterfaceDefinition("SequenceEffect", Brand)
         {
             Parent = parent,
-            Constructor = (args, newTarget) => Binder.Construct(realm, created!, args, newTarget, ConstructCore),
-            ConstructorLength = 1,
         });
         created = iface;
         Binder.Operation(realm, iface, "clone", 0, (self, args) => Op_clone(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
-    }
-
-    private static JsValue ConstructCore(WebRealm realm, JsInterface iface, System.ReadOnlySpan<JsValue> args, JsObject newTarget)
-    {
-        // Web IDL 3.7.1: the object is created from the arguments, with the prototype of new.target.
-        int n = args.Length;
-        if (n > 2) { n = 2; }
-        if (n < 1) { throw Binder.TooFew("SequenceEffect constructor", "SequenceEffect(System.Collections.Generic.IReadOnlyList<AnimationEffect>? children, RecursiveAI.OneWebRuntime.Union<double, EffectTiming>? timing)", 1, n); }
-        switch (n)
-        {
-            case 1:
-            {
-            var a0 = new Arg(realm, "SequenceEffect constructor", "SequenceEffect(System.Collections.Generic.IReadOnlyList<AnimationEffect>? children, RecursiveAI.OneWebRuntime.Union<double, EffectTiming>? timing)", "children");
-            return JsValue.FromObject(iface.NewObject(new SequenceEffect((args[0].IsNullish ? default(System.Collections.Generic.IReadOnlyList<AnimationEffect>?) : (System.Collections.Generic.IReadOnlyList<AnimationEffect>?)Conv.Sequence(a0, args[0], static (Arg ea, JsValue ev) => Conv.Interface<AnimationEffect>(ea, ev, AnimationEffectJs.Brand)))), newTarget));
-            }
-            case 2:
-            {
-            var a0 = new Arg(realm, "SequenceEffect constructor", "SequenceEffect(System.Collections.Generic.IReadOnlyList<AnimationEffect>? children, RecursiveAI.OneWebRuntime.Union<double, EffectTiming>? timing)", "children");
-            var a1 = new Arg(realm, "SequenceEffect constructor", "SequenceEffect(System.Collections.Generic.IReadOnlyList<AnimationEffect>? children, RecursiveAI.OneWebRuntime.Union<double, EffectTiming>? timing)", "timing");
-            return JsValue.FromObject(iface.NewObject(new SequenceEffect((args[0].IsNullish ? default(System.Collections.Generic.IReadOnlyList<AnimationEffect>?) : (System.Collections.Generic.IReadOnlyList<AnimationEffect>?)Conv.Sequence(a0, args[0], static (Arg ea, JsValue ev) => Conv.Interface<AnimationEffect>(ea, ev, AnimationEffectJs.Brand))), (args[1].IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<double, EffectTiming>?) : JsUnions.U2(a1, args[1]))), newTarget));
-            }
-            default:
-                throw Binder.TooFew("SequenceEffect constructor", "SequenceEffect(System.Collections.Generic.IReadOnlyList<AnimationEffect>? children, RecursiveAI.OneWebRuntime.Union<double, EffectTiming>? timing)", 1, n);
-        }
     }
 
     private static JsValue Op_clone(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)

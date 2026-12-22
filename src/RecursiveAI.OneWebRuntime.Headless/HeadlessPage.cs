@@ -394,6 +394,10 @@ public sealed class HeadlessPage : IDisposable
         {
             return null;
         }
+        if (abs.Scheme == "data")
+        {
+            return Fetch.DataUrl.Read(abs);
+        }
         try
         {
             // The renderer's sheets and images are no-cors requests with credentials, made by this document.

@@ -16,7 +16,7 @@ public readonly record struct CssPropertyName(string Name, string Property);
 /// the Web IDL, so this table is what a binding layer uses to expose them. The list is built on first use from OneHtml's property table
 /// (the properties the cascade supports) and never changes afterwards.
 /// </summary>
-/// <remarks>Threading: immutable once built; safe from any thread. The <c>float</c> property has only <c>cssFloat</c>, an IDL attribute.</remarks>
+/// <remarks>Threading: immutable once built; safe from any thread. <c>float</c> reads as <c>float</c> here and as the IDL attribute <c>cssFloat</c>.</remarks>
 public static class CssPropertyNames
 {
     private static readonly object s_gate = new();
@@ -78,10 +78,7 @@ public static class CssPropertyNames
             var names = new List<string>();
             foreach (PropertyInfo p in PropertyTable.All)
             {
-                if (p.Name != "float")
-                {
-                    names.Add(p.Name);
-                }
+                names.Add(p.Name);
             }
 
             names.Sort(StringComparer.Ordinal);
@@ -89,7 +86,7 @@ public static class CssPropertyNames
             var map = new Dictionary<string, string>(names.Count * 3, StringComparer.Ordinal);
             foreach (string name in names)
             {
-                if (name.StartsWith("--", StringComparison.Ordinal))
+                if (name.StartsWith("--", StringComparison.Ordinal) || name.EndsWith("-tbd", StringComparison.Ordinal))
                 {
                     continue;
                 }

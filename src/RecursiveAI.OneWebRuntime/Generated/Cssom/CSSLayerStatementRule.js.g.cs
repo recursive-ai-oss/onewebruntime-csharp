@@ -23,7 +23,7 @@ internal static class CSSLayerStatementRuleJs
             Parent = parent,
         });
         created = iface;
-        Binder.Attribute(realm, iface, "nameList", self => Out.Array(realm, ((CSSLayerStatementRule)self.Target).NameList, static (WebRealm r, string x) => Out.Str(x)), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "nameList", self => Out.FrozenArray(realm, self.Target, "nameList", ((CSSLayerStatementRule)self.Target).NameList, static (WebRealm r, string x) => Out.Str(x)), null, JsExtendedAttributes.None);
         return iface;
     }
 }

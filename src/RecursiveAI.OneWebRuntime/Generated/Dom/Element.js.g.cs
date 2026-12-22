@@ -65,28 +65,28 @@ internal static class ElementJs
         Binder.Attribute(realm, iface, "ariaColIndex", self => (((Element)self.Target).AriaColIndex is { } x19 ? Out.Str(x19) : JsValue.Null), (self, value) => ((Element)self.Target).AriaColIndex = (value.IsNullish ? default(string?) : (string?)Conv.DomString(new Arg(realm, "Element.AriaColIndex", "AriaColIndex { set; }", "ariaColIndex"), value)), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "ariaColIndexText", self => (((Element)self.Target).AriaColIndexText is { } x20 ? Out.Str(x20) : JsValue.Null), (self, value) => ((Element)self.Target).AriaColIndexText = (value.IsNullish ? default(string?) : (string?)Conv.DomString(new Arg(realm, "Element.AriaColIndexText", "AriaColIndexText { set; }", "ariaColIndexText"), value)), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "ariaColSpan", self => (((Element)self.Target).AriaColSpan is { } x21 ? Out.Str(x21) : JsValue.Null), (self, value) => ((Element)self.Target).AriaColSpan = (value.IsNullish ? default(string?) : (string?)Conv.DomString(new Arg(realm, "Element.AriaColSpan", "AriaColSpan { set; }", "ariaColSpan"), value)), JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "ariaControlsElements", self => (((Element)self.Target).AriaControlsElements is { } x22 ? Out.Array(realm, x22, static (WebRealm r, Element x) => Out.Platform(r, x)) : JsValue.Null), (self, value) => ((Element)self.Target).AriaControlsElements = (value.IsNullish ? default(System.Collections.Generic.IReadOnlyList<Element>?) : (System.Collections.Generic.IReadOnlyList<Element>?)Conv.Sequence(new Arg(realm, "Element.AriaControlsElements", "AriaControlsElements { set; }", "ariaControlsElements"), value, static (Arg ea, JsValue ev) => Conv.Interface<Element>(ea, ev, ElementJs.Brand))), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "ariaControlsElements", self => Out.FrozenArray(realm, self.Target, "ariaControlsElements", ((Element)self.Target).AriaControlsElements, static (WebRealm r, Element x) => Out.Platform(r, x)), (self, value) => ((Element)self.Target).AriaControlsElements = (value.IsNullish ? default(System.Collections.Generic.IReadOnlyList<Element>?) : (System.Collections.Generic.IReadOnlyList<Element>?)Conv.Sequence(new Arg(realm, "Element.AriaControlsElements", "AriaControlsElements { set; }", "ariaControlsElements"), value, static (Arg ea, JsValue ev) => Conv.Interface<Element>(ea, ev, ElementJs.Brand))), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "ariaCurrent", self => (((Element)self.Target).AriaCurrent is { } x23 ? Out.Str(x23) : JsValue.Null), (self, value) => ((Element)self.Target).AriaCurrent = (value.IsNullish ? default(string?) : (string?)Conv.DomString(new Arg(realm, "Element.AriaCurrent", "AriaCurrent { set; }", "ariaCurrent"), value)), JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "ariaDescribedByElements", self => (((Element)self.Target).AriaDescribedByElements is { } x24 ? Out.Array(realm, x24, static (WebRealm r, Element x) => Out.Platform(r, x)) : JsValue.Null), (self, value) => ((Element)self.Target).AriaDescribedByElements = (value.IsNullish ? default(System.Collections.Generic.IReadOnlyList<Element>?) : (System.Collections.Generic.IReadOnlyList<Element>?)Conv.Sequence(new Arg(realm, "Element.AriaDescribedByElements", "AriaDescribedByElements { set; }", "ariaDescribedByElements"), value, static (Arg ea, JsValue ev) => Conv.Interface<Element>(ea, ev, ElementJs.Brand))), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "ariaDescribedByElements", self => Out.FrozenArray(realm, self.Target, "ariaDescribedByElements", ((Element)self.Target).AriaDescribedByElements, static (WebRealm r, Element x) => Out.Platform(r, x)), (self, value) => ((Element)self.Target).AriaDescribedByElements = (value.IsNullish ? default(System.Collections.Generic.IReadOnlyList<Element>?) : (System.Collections.Generic.IReadOnlyList<Element>?)Conv.Sequence(new Arg(realm, "Element.AriaDescribedByElements", "AriaDescribedByElements { set; }", "ariaDescribedByElements"), value, static (Arg ea, JsValue ev) => Conv.Interface<Element>(ea, ev, ElementJs.Brand))), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "ariaDescription", self => (((Element)self.Target).AriaDescription is { } x25 ? Out.Str(x25) : JsValue.Null), (self, value) => ((Element)self.Target).AriaDescription = (value.IsNullish ? default(string?) : (string?)Conv.DomString(new Arg(realm, "Element.AriaDescription", "AriaDescription { set; }", "ariaDescription"), value)), JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "ariaDetailsElements", self => (((Element)self.Target).AriaDetailsElements is { } x26 ? Out.Array(realm, x26, static (WebRealm r, Element x) => Out.Platform(r, x)) : JsValue.Null), (self, value) => ((Element)self.Target).AriaDetailsElements = (value.IsNullish ? default(System.Collections.Generic.IReadOnlyList<Element>?) : (System.Collections.Generic.IReadOnlyList<Element>?)Conv.Sequence(new Arg(realm, "Element.AriaDetailsElements", "AriaDetailsElements { set; }", "ariaDetailsElements"), value, static (Arg ea, JsValue ev) => Conv.Interface<Element>(ea, ev, ElementJs.Brand))), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "ariaDetailsElements", self => Out.FrozenArray(realm, self.Target, "ariaDetailsElements", ((Element)self.Target).AriaDetailsElements, static (WebRealm r, Element x) => Out.Platform(r, x)), (self, value) => ((Element)self.Target).AriaDetailsElements = (value.IsNullish ? default(System.Collections.Generic.IReadOnlyList<Element>?) : (System.Collections.Generic.IReadOnlyList<Element>?)Conv.Sequence(new Arg(realm, "Element.AriaDetailsElements", "AriaDetailsElements { set; }", "ariaDetailsElements"), value, static (Arg ea, JsValue ev) => Conv.Interface<Element>(ea, ev, ElementJs.Brand))), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "ariaDisabled", self => (((Element)self.Target).AriaDisabled is { } x27 ? Out.Str(x27) : JsValue.Null), (self, value) => ((Element)self.Target).AriaDisabled = (value.IsNullish ? default(string?) : (string?)Conv.DomString(new Arg(realm, "Element.AriaDisabled", "AriaDisabled { set; }", "ariaDisabled"), value)), JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "ariaErrorMessageElements", self => (((Element)self.Target).AriaErrorMessageElements is { } x28 ? Out.Array(realm, x28, static (WebRealm r, Element x) => Out.Platform(r, x)) : JsValue.Null), (self, value) => ((Element)self.Target).AriaErrorMessageElements = (value.IsNullish ? default(System.Collections.Generic.IReadOnlyList<Element>?) : (System.Collections.Generic.IReadOnlyList<Element>?)Conv.Sequence(new Arg(realm, "Element.AriaErrorMessageElements", "AriaErrorMessageElements { set; }", "ariaErrorMessageElements"), value, static (Arg ea, JsValue ev) => Conv.Interface<Element>(ea, ev, ElementJs.Brand))), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "ariaErrorMessageElements", self => Out.FrozenArray(realm, self.Target, "ariaErrorMessageElements", ((Element)self.Target).AriaErrorMessageElements, static (WebRealm r, Element x) => Out.Platform(r, x)), (self, value) => ((Element)self.Target).AriaErrorMessageElements = (value.IsNullish ? default(System.Collections.Generic.IReadOnlyList<Element>?) : (System.Collections.Generic.IReadOnlyList<Element>?)Conv.Sequence(new Arg(realm, "Element.AriaErrorMessageElements", "AriaErrorMessageElements { set; }", "ariaErrorMessageElements"), value, static (Arg ea, JsValue ev) => Conv.Interface<Element>(ea, ev, ElementJs.Brand))), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "ariaExpanded", self => (((Element)self.Target).AriaExpanded is { } x29 ? Out.Str(x29) : JsValue.Null), (self, value) => ((Element)self.Target).AriaExpanded = (value.IsNullish ? default(string?) : (string?)Conv.DomString(new Arg(realm, "Element.AriaExpanded", "AriaExpanded { set; }", "ariaExpanded"), value)), JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "ariaFlowToElements", self => (((Element)self.Target).AriaFlowToElements is { } x30 ? Out.Array(realm, x30, static (WebRealm r, Element x) => Out.Platform(r, x)) : JsValue.Null), (self, value) => ((Element)self.Target).AriaFlowToElements = (value.IsNullish ? default(System.Collections.Generic.IReadOnlyList<Element>?) : (System.Collections.Generic.IReadOnlyList<Element>?)Conv.Sequence(new Arg(realm, "Element.AriaFlowToElements", "AriaFlowToElements { set; }", "ariaFlowToElements"), value, static (Arg ea, JsValue ev) => Conv.Interface<Element>(ea, ev, ElementJs.Brand))), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "ariaFlowToElements", self => Out.FrozenArray(realm, self.Target, "ariaFlowToElements", ((Element)self.Target).AriaFlowToElements, static (WebRealm r, Element x) => Out.Platform(r, x)), (self, value) => ((Element)self.Target).AriaFlowToElements = (value.IsNullish ? default(System.Collections.Generic.IReadOnlyList<Element>?) : (System.Collections.Generic.IReadOnlyList<Element>?)Conv.Sequence(new Arg(realm, "Element.AriaFlowToElements", "AriaFlowToElements { set; }", "ariaFlowToElements"), value, static (Arg ea, JsValue ev) => Conv.Interface<Element>(ea, ev, ElementJs.Brand))), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "ariaHasPopup", self => (((Element)self.Target).AriaHasPopup is { } x31 ? Out.Str(x31) : JsValue.Null), (self, value) => ((Element)self.Target).AriaHasPopup = (value.IsNullish ? default(string?) : (string?)Conv.DomString(new Arg(realm, "Element.AriaHasPopup", "AriaHasPopup { set; }", "ariaHasPopup"), value)), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "ariaHidden", self => (((Element)self.Target).AriaHidden is { } x32 ? Out.Str(x32) : JsValue.Null), (self, value) => ((Element)self.Target).AriaHidden = (value.IsNullish ? default(string?) : (string?)Conv.DomString(new Arg(realm, "Element.AriaHidden", "AriaHidden { set; }", "ariaHidden"), value)), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "ariaInvalid", self => (((Element)self.Target).AriaInvalid is { } x33 ? Out.Str(x33) : JsValue.Null), (self, value) => ((Element)self.Target).AriaInvalid = (value.IsNullish ? default(string?) : (string?)Conv.DomString(new Arg(realm, "Element.AriaInvalid", "AriaInvalid { set; }", "ariaInvalid"), value)), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "ariaKeyShortcuts", self => (((Element)self.Target).AriaKeyShortcuts is { } x34 ? Out.Str(x34) : JsValue.Null), (self, value) => ((Element)self.Target).AriaKeyShortcuts = (value.IsNullish ? default(string?) : (string?)Conv.DomString(new Arg(realm, "Element.AriaKeyShortcuts", "AriaKeyShortcuts { set; }", "ariaKeyShortcuts"), value)), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "ariaLabel", self => (((Element)self.Target).AriaLabel is { } x35 ? Out.Str(x35) : JsValue.Null), (self, value) => ((Element)self.Target).AriaLabel = (value.IsNullish ? default(string?) : (string?)Conv.DomString(new Arg(realm, "Element.AriaLabel", "AriaLabel { set; }", "ariaLabel"), value)), JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "ariaLabelledByElements", self => (((Element)self.Target).AriaLabelledByElements is { } x36 ? Out.Array(realm, x36, static (WebRealm r, Element x) => Out.Platform(r, x)) : JsValue.Null), (self, value) => ((Element)self.Target).AriaLabelledByElements = (value.IsNullish ? default(System.Collections.Generic.IReadOnlyList<Element>?) : (System.Collections.Generic.IReadOnlyList<Element>?)Conv.Sequence(new Arg(realm, "Element.AriaLabelledByElements", "AriaLabelledByElements { set; }", "ariaLabelledByElements"), value, static (Arg ea, JsValue ev) => Conv.Interface<Element>(ea, ev, ElementJs.Brand))), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "ariaLabelledByElements", self => Out.FrozenArray(realm, self.Target, "ariaLabelledByElements", ((Element)self.Target).AriaLabelledByElements, static (WebRealm r, Element x) => Out.Platform(r, x)), (self, value) => ((Element)self.Target).AriaLabelledByElements = (value.IsNullish ? default(System.Collections.Generic.IReadOnlyList<Element>?) : (System.Collections.Generic.IReadOnlyList<Element>?)Conv.Sequence(new Arg(realm, "Element.AriaLabelledByElements", "AriaLabelledByElements { set; }", "ariaLabelledByElements"), value, static (Arg ea, JsValue ev) => Conv.Interface<Element>(ea, ev, ElementJs.Brand))), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "ariaLevel", self => (((Element)self.Target).AriaLevel is { } x37 ? Out.Str(x37) : JsValue.Null), (self, value) => ((Element)self.Target).AriaLevel = (value.IsNullish ? default(string?) : (string?)Conv.DomString(new Arg(realm, "Element.AriaLevel", "AriaLevel { set; }", "ariaLevel"), value)), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "ariaLive", self => (((Element)self.Target).AriaLive is { } x38 ? Out.Str(x38) : JsValue.Null), (self, value) => ((Element)self.Target).AriaLive = (value.IsNullish ? default(string?) : (string?)Conv.DomString(new Arg(realm, "Element.AriaLive", "AriaLive { set; }", "ariaLive"), value)), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "ariaModal", self => (((Element)self.Target).AriaModal is { } x39 ? Out.Str(x39) : JsValue.Null), (self, value) => ((Element)self.Target).AriaModal = (value.IsNullish ? default(string?) : (string?)Conv.DomString(new Arg(realm, "Element.AriaModal", "AriaModal { set; }", "ariaModal"), value)), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "ariaMultiLine", self => (((Element)self.Target).AriaMultiLine is { } x40 ? Out.Str(x40) : JsValue.Null), (self, value) => ((Element)self.Target).AriaMultiLine = (value.IsNullish ? default(string?) : (string?)Conv.DomString(new Arg(realm, "Element.AriaMultiLine", "AriaMultiLine { set; }", "ariaMultiLine"), value)), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "ariaMultiSelectable", self => (((Element)self.Target).AriaMultiSelectable is { } x41 ? Out.Str(x41) : JsValue.Null), (self, value) => ((Element)self.Target).AriaMultiSelectable = (value.IsNullish ? default(string?) : (string?)Conv.DomString(new Arg(realm, "Element.AriaMultiSelectable", "AriaMultiSelectable { set; }", "ariaMultiSelectable"), value)), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "ariaOrientation", self => (((Element)self.Target).AriaOrientation is { } x42 ? Out.Str(x42) : JsValue.Null), (self, value) => ((Element)self.Target).AriaOrientation = (value.IsNullish ? default(string?) : (string?)Conv.DomString(new Arg(realm, "Element.AriaOrientation", "AriaOrientation { set; }", "ariaOrientation"), value)), JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "ariaOwnsElements", self => (((Element)self.Target).AriaOwnsElements is { } x43 ? Out.Array(realm, x43, static (WebRealm r, Element x) => Out.Platform(r, x)) : JsValue.Null), (self, value) => ((Element)self.Target).AriaOwnsElements = (value.IsNullish ? default(System.Collections.Generic.IReadOnlyList<Element>?) : (System.Collections.Generic.IReadOnlyList<Element>?)Conv.Sequence(new Arg(realm, "Element.AriaOwnsElements", "AriaOwnsElements { set; }", "ariaOwnsElements"), value, static (Arg ea, JsValue ev) => Conv.Interface<Element>(ea, ev, ElementJs.Brand))), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "ariaOwnsElements", self => Out.FrozenArray(realm, self.Target, "ariaOwnsElements", ((Element)self.Target).AriaOwnsElements, static (WebRealm r, Element x) => Out.Platform(r, x)), (self, value) => ((Element)self.Target).AriaOwnsElements = (value.IsNullish ? default(System.Collections.Generic.IReadOnlyList<Element>?) : (System.Collections.Generic.IReadOnlyList<Element>?)Conv.Sequence(new Arg(realm, "Element.AriaOwnsElements", "AriaOwnsElements { set; }", "ariaOwnsElements"), value, static (Arg ea, JsValue ev) => Conv.Interface<Element>(ea, ev, ElementJs.Brand))), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "ariaPlaceholder", self => (((Element)self.Target).AriaPlaceholder is { } x44 ? Out.Str(x44) : JsValue.Null), (self, value) => ((Element)self.Target).AriaPlaceholder = (value.IsNullish ? default(string?) : (string?)Conv.DomString(new Arg(realm, "Element.AriaPlaceholder", "AriaPlaceholder { set; }", "ariaPlaceholder"), value)), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "ariaPosInSet", self => (((Element)self.Target).AriaPosInSet is { } x45 ? Out.Str(x45) : JsValue.Null), (self, value) => ((Element)self.Target).AriaPosInSet = (value.IsNullish ? default(string?) : (string?)Conv.DomString(new Arg(realm, "Element.AriaPosInSet", "AriaPosInSet { set; }", "ariaPosInSet"), value)), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "ariaPressed", self => (((Element)self.Target).AriaPressed is { } x46 ? Out.Str(x46) : JsValue.Null), (self, value) => ((Element)self.Target).AriaPressed = (value.IsNullish ? default(string?) : (string?)Conv.DomString(new Arg(realm, "Element.AriaPressed", "AriaPressed { set; }", "ariaPressed"), value)), JsExtendedAttributes.None);
@@ -130,7 +130,6 @@ internal static class ElementJs
         Binder.Operation(realm, iface, "getElementsByClassName", 1, (self, args) => Op_getElementsByClassName(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "insertAdjacentElement", 2, (self, args) => Op_insertAdjacentElement(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "insertAdjacentText", 2, (self, args) => Op_insertAdjacentText(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "matchContainer", 1, (self, args) => Op_matchContainer(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "computedStyleMap", 0, (self, args) => Op_computedStyleMap(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getClientRects", 0, (self, args) => Op_getClientRects(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getBoundingClientRect", 0, (self, args) => Op_getBoundingClientRect(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
@@ -139,24 +138,14 @@ internal static class ElementJs
         Binder.Operation(realm, iface, "scroll", 0, (self, args) => Op_scroll(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, promise: true);
         Binder.Operation(realm, iface, "scrollTo", 0, (self, args) => Op_scrollTo(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, promise: true);
         Binder.Operation(realm, iface, "scrollBy", 0, (self, args) => Op_scrollBy(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, promise: true);
-        Binder.Operation(realm, iface, "setHTML", 1, (self, args) => Op_setHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "appendHTML", 1, (self, args) => Op_appendHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "prependHTML", 1, (self, args) => Op_prependHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "streamHTML", 0, (self, args) => Op_streamHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "streamAppendHTML", 0, (self, args) => Op_streamAppendHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "streamPrependHTML", 0, (self, args) => Op_streamPrependHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "setHTMLUnsafe", 1, (self, args) => Op_setHTMLUnsafe(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "appendHTMLUnsafe", 1, (self, args) => Op_appendHTMLUnsafe(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "prependHTMLUnsafe", 1, (self, args) => Op_prependHTMLUnsafe(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "streamHTMLUnsafe", 0, (self, args) => Op_streamHTMLUnsafe(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "streamAppendHTMLUnsafe", 0, (self, args) => Op_streamAppendHTMLUnsafe(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "streamPrependHTMLUnsafe", 0, (self, args) => Op_streamPrependHTMLUnsafe(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getHTML", 0, (self, args) => Op_getHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "insertAdjacentHTML", 2, (self, args) => Op_insertAdjacentHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "setPointerCapture", 1, (self, args) => Op_setPointerCapture(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "releasePointerCapture", 1, (self, args) => Op_releasePointerCapture(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "hasPointerCapture", 1, (self, args) => Op_hasPointerCapture(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "requestPointerLock", 0, (self, args) => Op_requestPointerLock(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, promise: true);
         Binder.Operation(realm, iface, "getBoxQuads", 0, (self, args) => Op_getBoxQuads(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "prepend", 0, (self, args) => Op_prepend(realm, JsValue.Undefined, self, args), JsExtendedAttributes.Unscopable);
         Binder.Operation(realm, iface, "append", 0, (self, args) => Op_append(realm, JsValue.Undefined, self, args), JsExtendedAttributes.Unscopable);
@@ -164,18 +153,9 @@ internal static class ElementJs
         Binder.Operation(realm, iface, "moveBefore", 2, (self, args) => Op_moveBefore(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "querySelector", 1, (self, args) => Op_querySelector(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "querySelectorAll", 1, (self, args) => Op_querySelectorAll(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "beforeHTML", 1, (self, args) => Op_beforeHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "afterHTML", 1, (self, args) => Op_afterHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "replaceWithHTML", 1, (self, args) => Op_replaceWithHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "streamBeforeHTML", 0, (self, args) => Op_streamBeforeHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "streamAfterHTML", 0, (self, args) => Op_streamAfterHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "streamReplaceWithHTML", 0, (self, args) => Op_streamReplaceWithHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "beforeHTMLUnsafe", 1, (self, args) => Op_beforeHTMLUnsafe(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "afterHTMLUnsafe", 1, (self, args) => Op_afterHTMLUnsafe(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "replaceWithHTMLUnsafe", 1, (self, args) => Op_replaceWithHTMLUnsafe(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "streamBeforeHTMLUnsafe", 0, (self, args) => Op_streamBeforeHTMLUnsafe(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "streamAfterHTMLUnsafe", 0, (self, args) => Op_streamAfterHTMLUnsafe(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "streamReplaceWithHTMLUnsafe", 0, (self, args) => Op_streamReplaceWithHTMLUnsafe(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "before", 0, (self, args) => Op_before(realm, JsValue.Undefined, self, args), JsExtendedAttributes.Unscopable);
         Binder.Operation(realm, iface, "after", 0, (self, args) => Op_after(realm, JsValue.Undefined, self, args), JsExtendedAttributes.Unscopable);
         Binder.Operation(realm, iface, "replaceWith", 0, (self, args) => Op_replaceWith(realm, JsValue.Undefined, self, args), JsExtendedAttributes.Unscopable);
@@ -653,24 +633,6 @@ internal static class ElementJs
         }
     }
 
-    private static JsValue Op_matchContainer(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
-    {
-        var target = (Element)self!.Target;
-        int n = args.Length;
-        if (n > 1) { n = 1; }
-        if (n < 1) { throw Binder.TooFew("Element.MatchContainer", "MatchContainer(string query)", 1, n); }
-        switch (n)
-        {
-            case 1:
-            {
-            var a0 = new Arg(realm, "Element.MatchContainer", "MatchContainer(string query)", "query");
-            return Out.Platform(realm, target.MatchContainer(Conv.DomString(a0, args[0])));
-            }
-            default:
-                throw Binder.TooFew("Element.MatchContainer", "MatchContainer(string query)", 1, n);
-        }
-    }
-
     private static JsValue Op_computedStyleMap(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
     {
         var target = (Element)self!.Target;
@@ -842,147 +804,6 @@ internal static class ElementJs
         }
     }
 
-    private static JsValue Op_setHTML(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
-    {
-        var target = (Element)self!.Target;
-        int n = args.Length;
-        if (n > 2) { n = 2; }
-        if (n < 1) { throw Binder.TooFew("Element.SetHTML", "SetHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", 1, n); }
-        switch (n)
-        {
-            case 1:
-            {
-            var a0 = new Arg(realm, "Element.SetHTML", "SetHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", "html");
-            target.SetHTML(Conv.DomString(a0, args[0]));
-            return JsValue.Undefined;
-            }
-            case 2:
-            {
-            var a0 = new Arg(realm, "Element.SetHTML", "SetHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", "html");
-            var a1 = new Arg(realm, "Element.SetHTML", "SetHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", "options");
-            target.SetHTML(Conv.DomString(a0, args[0]), (args[1].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions?) : global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptionsJs.FromJs(a1, args[1])));
-            return JsValue.Undefined;
-            }
-            default:
-                throw Binder.TooFew("Element.SetHTML", "SetHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", 1, n);
-        }
-    }
-
-    private static JsValue Op_appendHTML(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
-    {
-        var target = (Element)self!.Target;
-        int n = args.Length;
-        if (n > 2) { n = 2; }
-        if (n < 1) { throw Binder.TooFew("Element.AppendHTML", "AppendHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", 1, n); }
-        switch (n)
-        {
-            case 1:
-            {
-            var a0 = new Arg(realm, "Element.AppendHTML", "AppendHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", "html");
-            target.AppendHTML(Conv.DomString(a0, args[0]));
-            return JsValue.Undefined;
-            }
-            case 2:
-            {
-            var a0 = new Arg(realm, "Element.AppendHTML", "AppendHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", "html");
-            var a1 = new Arg(realm, "Element.AppendHTML", "AppendHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", "options");
-            target.AppendHTML(Conv.DomString(a0, args[0]), (args[1].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions?) : global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptionsJs.FromJs(a1, args[1])));
-            return JsValue.Undefined;
-            }
-            default:
-                throw Binder.TooFew("Element.AppendHTML", "AppendHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", 1, n);
-        }
-    }
-
-    private static JsValue Op_prependHTML(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
-    {
-        var target = (Element)self!.Target;
-        int n = args.Length;
-        if (n > 2) { n = 2; }
-        if (n < 1) { throw Binder.TooFew("Element.PrependHTML", "PrependHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", 1, n); }
-        switch (n)
-        {
-            case 1:
-            {
-            var a0 = new Arg(realm, "Element.PrependHTML", "PrependHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", "html");
-            target.PrependHTML(Conv.DomString(a0, args[0]));
-            return JsValue.Undefined;
-            }
-            case 2:
-            {
-            var a0 = new Arg(realm, "Element.PrependHTML", "PrependHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", "html");
-            var a1 = new Arg(realm, "Element.PrependHTML", "PrependHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", "options");
-            target.PrependHTML(Conv.DomString(a0, args[0]), (args[1].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions?) : global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptionsJs.FromJs(a1, args[1])));
-            return JsValue.Undefined;
-            }
-            default:
-                throw Binder.TooFew("Element.PrependHTML", "PrependHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", 1, n);
-        }
-    }
-
-    private static JsValue Op_streamHTML(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
-    {
-        var target = (Element)self!.Target;
-        int n = args.Length;
-        if (n > 1) { n = 1; }
-        switch (n)
-        {
-            case 0:
-            {
-            return Out.Platform(realm, target.StreamHTML());
-            }
-            case 1:
-            {
-            var a0 = new Arg(realm, "Element.StreamHTML", "StreamHTML(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", "options");
-            return Out.Platform(realm, target.StreamHTML((args[0].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions?) : global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptionsJs.FromJs(a0, args[0]))));
-            }
-            default:
-                throw Binder.TooFew("Element.StreamHTML", "StreamHTML(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", 0, n);
-        }
-    }
-
-    private static JsValue Op_streamAppendHTML(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
-    {
-        var target = (Element)self!.Target;
-        int n = args.Length;
-        if (n > 1) { n = 1; }
-        switch (n)
-        {
-            case 0:
-            {
-            return Out.Platform(realm, target.StreamAppendHTML());
-            }
-            case 1:
-            {
-            var a0 = new Arg(realm, "Element.StreamAppendHTML", "StreamAppendHTML(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", "options");
-            return Out.Platform(realm, target.StreamAppendHTML((args[0].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions?) : global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptionsJs.FromJs(a0, args[0]))));
-            }
-            default:
-                throw Binder.TooFew("Element.StreamAppendHTML", "StreamAppendHTML(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", 0, n);
-        }
-    }
-
-    private static JsValue Op_streamPrependHTML(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
-    {
-        var target = (Element)self!.Target;
-        int n = args.Length;
-        if (n > 1) { n = 1; }
-        switch (n)
-        {
-            case 0:
-            {
-            return Out.Platform(realm, target.StreamPrependHTML());
-            }
-            case 1:
-            {
-            var a0 = new Arg(realm, "Element.StreamPrependHTML", "StreamPrependHTML(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", "options");
-            return Out.Platform(realm, target.StreamPrependHTML((args[0].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions?) : global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptionsJs.FromJs(a0, args[0]))));
-            }
-            default:
-                throw Binder.TooFew("Element.StreamPrependHTML", "StreamPrependHTML(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", 0, n);
-        }
-    }
-
     private static JsValue Op_setHTMLUnsafe(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
     {
         var target = (Element)self!.Target;
@@ -1058,69 +879,6 @@ internal static class ElementJs
             }
             default:
                 throw Binder.TooFew("Element.PrependHTMLUnsafe", "PrependHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", 1, n);
-        }
-    }
-
-    private static JsValue Op_streamHTMLUnsafe(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
-    {
-        var target = (Element)self!.Target;
-        int n = args.Length;
-        if (n > 1) { n = 1; }
-        switch (n)
-        {
-            case 0:
-            {
-            return Out.Platform(realm, target.StreamHTMLUnsafe());
-            }
-            case 1:
-            {
-            var a0 = new Arg(realm, "Element.StreamHTMLUnsafe", "StreamHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", "options");
-            return Out.Platform(realm, target.StreamHTMLUnsafe((args[0].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?) : global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptionsJs.FromJs(a0, args[0]))));
-            }
-            default:
-                throw Binder.TooFew("Element.StreamHTMLUnsafe", "StreamHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", 0, n);
-        }
-    }
-
-    private static JsValue Op_streamAppendHTMLUnsafe(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
-    {
-        var target = (Element)self!.Target;
-        int n = args.Length;
-        if (n > 1) { n = 1; }
-        switch (n)
-        {
-            case 0:
-            {
-            return Out.Platform(realm, target.StreamAppendHTMLUnsafe());
-            }
-            case 1:
-            {
-            var a0 = new Arg(realm, "Element.StreamAppendHTMLUnsafe", "StreamAppendHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", "options");
-            return Out.Platform(realm, target.StreamAppendHTMLUnsafe((args[0].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?) : global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptionsJs.FromJs(a0, args[0]))));
-            }
-            default:
-                throw Binder.TooFew("Element.StreamAppendHTMLUnsafe", "StreamAppendHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", 0, n);
-        }
-    }
-
-    private static JsValue Op_streamPrependHTMLUnsafe(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
-    {
-        var target = (Element)self!.Target;
-        int n = args.Length;
-        if (n > 1) { n = 1; }
-        switch (n)
-        {
-            case 0:
-            {
-            return Out.Platform(realm, target.StreamPrependHTMLUnsafe());
-            }
-            case 1:
-            {
-            var a0 = new Arg(realm, "Element.StreamPrependHTMLUnsafe", "StreamPrependHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", "options");
-            return Out.Platform(realm, target.StreamPrependHTMLUnsafe((args[0].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?) : global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptionsJs.FromJs(a0, args[0]))));
-            }
-            default:
-                throw Binder.TooFew("Element.StreamPrependHTMLUnsafe", "StreamPrependHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", 0, n);
         }
     }
 
@@ -1218,27 +976,6 @@ internal static class ElementJs
             }
             default:
                 throw Binder.TooFew("Element.HasPointerCapture", "HasPointerCapture(int pointerId)", 1, n);
-        }
-    }
-
-    private static JsValue Op_requestPointerLock(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
-    {
-        var target = (Element)self!.Target;
-        int n = args.Length;
-        if (n > 1) { n = 1; }
-        switch (n)
-        {
-            case 0:
-            {
-            return Out.Promise(realm, target.RequestPointerLock());
-            }
-            case 1:
-            {
-            var a0 = new Arg(realm, "Element.RequestPointerLock", "RequestPointerLock(global::RecursiveAI.OneWebRuntime.Pointerlock.PointerLockOptions? options)", "options");
-            return Out.Promise(realm, target.RequestPointerLock((args[0].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Pointerlock.PointerLockOptions?) : global::RecursiveAI.OneWebRuntime.Pointerlock.PointerLockOptionsJs.FromJs(a0, args[0]))));
-            }
-            default:
-                throw Binder.TooFew("Element.RequestPointerLock", "RequestPointerLock(global::RecursiveAI.OneWebRuntime.Pointerlock.PointerLockOptions? options)", 0, n);
         }
     }
 
@@ -1412,147 +1149,6 @@ internal static class ElementJs
         }
     }
 
-    private static JsValue Op_beforeHTML(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
-    {
-        var target = (Element)self!.Target;
-        int n = args.Length;
-        if (n > 2) { n = 2; }
-        if (n < 1) { throw Binder.TooFew("Element.BeforeHTML", "BeforeHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", 1, n); }
-        switch (n)
-        {
-            case 1:
-            {
-            var a0 = new Arg(realm, "Element.BeforeHTML", "BeforeHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", "html");
-            target.BeforeHTML(Conv.DomString(a0, args[0]));
-            return JsValue.Undefined;
-            }
-            case 2:
-            {
-            var a0 = new Arg(realm, "Element.BeforeHTML", "BeforeHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", "html");
-            var a1 = new Arg(realm, "Element.BeforeHTML", "BeforeHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", "options");
-            target.BeforeHTML(Conv.DomString(a0, args[0]), (args[1].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions?) : global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptionsJs.FromJs(a1, args[1])));
-            return JsValue.Undefined;
-            }
-            default:
-                throw Binder.TooFew("Element.BeforeHTML", "BeforeHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", 1, n);
-        }
-    }
-
-    private static JsValue Op_afterHTML(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
-    {
-        var target = (Element)self!.Target;
-        int n = args.Length;
-        if (n > 2) { n = 2; }
-        if (n < 1) { throw Binder.TooFew("Element.AfterHTML", "AfterHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", 1, n); }
-        switch (n)
-        {
-            case 1:
-            {
-            var a0 = new Arg(realm, "Element.AfterHTML", "AfterHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", "html");
-            target.AfterHTML(Conv.DomString(a0, args[0]));
-            return JsValue.Undefined;
-            }
-            case 2:
-            {
-            var a0 = new Arg(realm, "Element.AfterHTML", "AfterHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", "html");
-            var a1 = new Arg(realm, "Element.AfterHTML", "AfterHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", "options");
-            target.AfterHTML(Conv.DomString(a0, args[0]), (args[1].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions?) : global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptionsJs.FromJs(a1, args[1])));
-            return JsValue.Undefined;
-            }
-            default:
-                throw Binder.TooFew("Element.AfterHTML", "AfterHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", 1, n);
-        }
-    }
-
-    private static JsValue Op_replaceWithHTML(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
-    {
-        var target = (Element)self!.Target;
-        int n = args.Length;
-        if (n > 2) { n = 2; }
-        if (n < 1) { throw Binder.TooFew("Element.ReplaceWithHTML", "ReplaceWithHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", 1, n); }
-        switch (n)
-        {
-            case 1:
-            {
-            var a0 = new Arg(realm, "Element.ReplaceWithHTML", "ReplaceWithHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", "html");
-            target.ReplaceWithHTML(Conv.DomString(a0, args[0]));
-            return JsValue.Undefined;
-            }
-            case 2:
-            {
-            var a0 = new Arg(realm, "Element.ReplaceWithHTML", "ReplaceWithHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", "html");
-            var a1 = new Arg(realm, "Element.ReplaceWithHTML", "ReplaceWithHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", "options");
-            target.ReplaceWithHTML(Conv.DomString(a0, args[0]), (args[1].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions?) : global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptionsJs.FromJs(a1, args[1])));
-            return JsValue.Undefined;
-            }
-            default:
-                throw Binder.TooFew("Element.ReplaceWithHTML", "ReplaceWithHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", 1, n);
-        }
-    }
-
-    private static JsValue Op_streamBeforeHTML(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
-    {
-        var target = (Element)self!.Target;
-        int n = args.Length;
-        if (n > 1) { n = 1; }
-        switch (n)
-        {
-            case 0:
-            {
-            return Out.Platform(realm, target.StreamBeforeHTML());
-            }
-            case 1:
-            {
-            var a0 = new Arg(realm, "Element.StreamBeforeHTML", "StreamBeforeHTML(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", "options");
-            return Out.Platform(realm, target.StreamBeforeHTML((args[0].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions?) : global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptionsJs.FromJs(a0, args[0]))));
-            }
-            default:
-                throw Binder.TooFew("Element.StreamBeforeHTML", "StreamBeforeHTML(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", 0, n);
-        }
-    }
-
-    private static JsValue Op_streamAfterHTML(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
-    {
-        var target = (Element)self!.Target;
-        int n = args.Length;
-        if (n > 1) { n = 1; }
-        switch (n)
-        {
-            case 0:
-            {
-            return Out.Platform(realm, target.StreamAfterHTML());
-            }
-            case 1:
-            {
-            var a0 = new Arg(realm, "Element.StreamAfterHTML", "StreamAfterHTML(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", "options");
-            return Out.Platform(realm, target.StreamAfterHTML((args[0].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions?) : global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptionsJs.FromJs(a0, args[0]))));
-            }
-            default:
-                throw Binder.TooFew("Element.StreamAfterHTML", "StreamAfterHTML(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", 0, n);
-        }
-    }
-
-    private static JsValue Op_streamReplaceWithHTML(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
-    {
-        var target = (Element)self!.Target;
-        int n = args.Length;
-        if (n > 1) { n = 1; }
-        switch (n)
-        {
-            case 0:
-            {
-            return Out.Platform(realm, target.StreamReplaceWithHTML());
-            }
-            case 1:
-            {
-            var a0 = new Arg(realm, "Element.StreamReplaceWithHTML", "StreamReplaceWithHTML(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", "options");
-            return Out.Platform(realm, target.StreamReplaceWithHTML((args[0].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions?) : global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptionsJs.FromJs(a0, args[0]))));
-            }
-            default:
-                throw Binder.TooFew("Element.StreamReplaceWithHTML", "StreamReplaceWithHTML(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options)", 0, n);
-        }
-    }
-
     private static JsValue Op_beforeHTMLUnsafe(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
     {
         var target = (Element)self!.Target;
@@ -1628,69 +1224,6 @@ internal static class ElementJs
             }
             default:
                 throw Binder.TooFew("Element.ReplaceWithHTMLUnsafe", "ReplaceWithHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", 1, n);
-        }
-    }
-
-    private static JsValue Op_streamBeforeHTMLUnsafe(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
-    {
-        var target = (Element)self!.Target;
-        int n = args.Length;
-        if (n > 1) { n = 1; }
-        switch (n)
-        {
-            case 0:
-            {
-            return Out.Platform(realm, target.StreamBeforeHTMLUnsafe());
-            }
-            case 1:
-            {
-            var a0 = new Arg(realm, "Element.StreamBeforeHTMLUnsafe", "StreamBeforeHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", "options");
-            return Out.Platform(realm, target.StreamBeforeHTMLUnsafe((args[0].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?) : global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptionsJs.FromJs(a0, args[0]))));
-            }
-            default:
-                throw Binder.TooFew("Element.StreamBeforeHTMLUnsafe", "StreamBeforeHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", 0, n);
-        }
-    }
-
-    private static JsValue Op_streamAfterHTMLUnsafe(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
-    {
-        var target = (Element)self!.Target;
-        int n = args.Length;
-        if (n > 1) { n = 1; }
-        switch (n)
-        {
-            case 0:
-            {
-            return Out.Platform(realm, target.StreamAfterHTMLUnsafe());
-            }
-            case 1:
-            {
-            var a0 = new Arg(realm, "Element.StreamAfterHTMLUnsafe", "StreamAfterHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", "options");
-            return Out.Platform(realm, target.StreamAfterHTMLUnsafe((args[0].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?) : global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptionsJs.FromJs(a0, args[0]))));
-            }
-            default:
-                throw Binder.TooFew("Element.StreamAfterHTMLUnsafe", "StreamAfterHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", 0, n);
-        }
-    }
-
-    private static JsValue Op_streamReplaceWithHTMLUnsafe(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
-    {
-        var target = (Element)self!.Target;
-        int n = args.Length;
-        if (n > 1) { n = 1; }
-        switch (n)
-        {
-            case 0:
-            {
-            return Out.Platform(realm, target.StreamReplaceWithHTMLUnsafe());
-            }
-            case 1:
-            {
-            var a0 = new Arg(realm, "Element.StreamReplaceWithHTMLUnsafe", "StreamReplaceWithHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", "options");
-            return Out.Platform(realm, target.StreamReplaceWithHTMLUnsafe((args[0].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions?) : global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptionsJs.FromJs(a0, args[0]))));
-            }
-            default:
-                throw Binder.TooFew("Element.StreamReplaceWithHTMLUnsafe", "StreamReplaceWithHTMLUnsafe(global::RecursiveAI.OneWebRuntime.Html.SetHTMLUnsafeOptions? options)", 0, n);
         }
     }
 
