@@ -1,6 +1,6 @@
 # Generated surface coverage
 
-Counts per spec group namespace. Members are the generated members (attributes, operations, constants, events, indexers, constructors); stubs are members still without behaviour. `dropped.txt` lists what could not be emitted and why; `binding-gaps.txt` lists the script-side members that have no binding yet.
+Counts per spec group namespace. Members are the generated members (attributes, operations, constants, events, indexers, constructors); stubs are members still without behaviour. `dropped.txt` lists what could not be emitted and why; `binding-gaps.txt` lists the script-side members that have no binding yet; `binding-omitted.txt` lists what script does not see because nothing implements it.
 
 | Namespace | Interfaces | Dictionaries | Enums | Callbacks | Namespaces | Members | Stubs |
 |---|---|---|---|---|---|---|---|

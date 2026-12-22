@@ -49,7 +49,6 @@ internal static class RequestJs
         Binder.Operation(realm, iface, "formData", 0, (self, args) => Op_formData(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, promise: true);
         Binder.Operation(realm, iface, "json", 0, (self, args) => Op_json(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, promise: true);
         Binder.Operation(realm, iface, "text", 0, (self, args) => Op_text(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, promise: true);
-        Binder.Operation(realm, iface, "textStream", 0, (self, args) => Op_textStream(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
     }
 
@@ -186,22 +185,6 @@ internal static class RequestJs
             }
             default:
                 throw Binder.TooFew("Request.Text", "Text()", 0, n);
-        }
-    }
-
-    private static JsValue Op_textStream(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
-    {
-        var target = (Request)self!.Target;
-        int n = args.Length;
-        if (n > 0) { n = 0; }
-        switch (n)
-        {
-            case 0:
-            {
-            return Out.Platform(realm, target.TextStream());
-            }
-            default:
-                throw Binder.TooFew("Request.TextStream", "TextStream()", 0, n);
         }
     }
 }

@@ -23,7 +23,6 @@ internal static class FetchLaterResultJs
             Parent = parent,
         });
         created = iface;
-        Binder.Attribute(realm, iface, "activated", self => Out.Bool(((FetchLaterResult)self.Target).Activated), null, JsExtendedAttributes.None);
         return iface;
     }
 }

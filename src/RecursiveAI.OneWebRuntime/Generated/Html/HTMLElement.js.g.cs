@@ -28,7 +28,7 @@ internal static class HTMLElementJs
         Binder.Attribute(realm, iface, "lang", self => Out.Str(((HTMLElement)self.Target).Lang), (self, value) => ((HTMLElement)self.Target).Lang = Conv.DomString(new Arg(realm, "HTMLElement.Lang", "Lang { set; }", "lang"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "translate", self => Out.Bool(((HTMLElement)self.Target).Translate), (self, value) => ((HTMLElement)self.Target).Translate = Conv.Boolean(value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "dir", self => Out.Str(((HTMLElement)self.Target).Dir), (self, value) => ((HTMLElement)self.Target).Dir = Conv.DomString(new Arg(realm, "HTMLElement.Dir", "Dir { set; }", "dir"), value), JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "hidden", self => (((HTMLElement)self.Target).Hidden is { } x1 ? JsUnions.O9(realm, x1) : JsValue.Null), (self, value) => ((HTMLElement)self.Target).Hidden = (value.IsNullish ? default(RecursiveAI.OneWebRuntime.Union<bool, double, string>?) : (RecursiveAI.OneWebRuntime.Union<bool, double, string>?)JsUnions.U9(new Arg(realm, "HTMLElement.Hidden", "Hidden { set; }", "hidden"), value)), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "hidden", self => (((HTMLElement)self.Target).Hidden is { } x1 ? JsUnions.O8(realm, x1) : JsValue.Null), (self, value) => ((HTMLElement)self.Target).Hidden = (value.IsNullish ? default(RecursiveAI.OneWebRuntime.Union<bool, double, string>?) : (RecursiveAI.OneWebRuntime.Union<bool, double, string>?)JsUnions.U8(new Arg(realm, "HTMLElement.Hidden", "Hidden { set; }", "hidden"), value)), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "inert", self => Out.Bool(((HTMLElement)self.Target).Inert), (self, value) => ((HTMLElement)self.Target).Inert = Conv.Boolean(value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "accessKey", self => Out.Str(((HTMLElement)self.Target).AccessKey), (self, value) => ((HTMLElement)self.Target).AccessKey = Conv.DomString(new Arg(realm, "HTMLElement.AccessKey", "AccessKey { set; }", "accessKey"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "accessKeyLabel", self => Out.Str(((HTMLElement)self.Target).AccessKeyLabel), null, JsExtendedAttributes.None);
@@ -43,8 +43,7 @@ internal static class HTMLElementJs
         Binder.Attribute(realm, iface, "popover", self => (((HTMLElement)self.Target).Popover is { } x2 ? Out.Str(x2) : JsValue.Null), (self, value) => ((HTMLElement)self.Target).Popover = (value.IsNullish ? default(string?) : (string?)Conv.DomString(new Arg(realm, "HTMLElement.Popover", "Popover { set; }", "popover"), value)), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "headingOffset", self => Out.Number(((HTMLElement)self.Target).HeadingOffset), (self, value) => ((HTMLElement)self.Target).HeadingOffset = Conv.ULong(new Arg(realm, "HTMLElement.HeadingOffset", "HeadingOffset { set; }", "headingOffset"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "headingReset", self => Out.Bool(((HTMLElement)self.Target).HeadingReset), (self, value) => ((HTMLElement)self.Target).HeadingReset = Conv.Boolean(value), JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "scrollParent", self => (((HTMLElement)self.Target).ScrollParent is { } x3 ? Out.Platform(realm, x3) : JsValue.Null), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "offsetParent", self => (((HTMLElement)self.Target).OffsetParent is { } x4 ? Out.Platform(realm, x4) : JsValue.Null), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "offsetParent", self => (((HTMLElement)self.Target).OffsetParent is { } x3 ? Out.Platform(realm, x3) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "offsetTop", self => Out.Number(((HTMLElement)self.Target).OffsetTop), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "offsetLeft", self => Out.Number(((HTMLElement)self.Target).OffsetLeft), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "offsetWidth", self => Out.Number(((HTMLElement)self.Target).OffsetWidth), null, JsExtendedAttributes.None);
@@ -257,7 +256,7 @@ internal static class HTMLElementJs
             case 1:
             {
             var a0 = new Arg(realm, "HTMLElement.TogglePopover", "TogglePopover(RecursiveAI.OneWebRuntime.Union<TogglePopoverOptions, bool>? options)", "options");
-            return Out.Bool(target.TogglePopover((args[0].IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<TogglePopoverOptions, bool>?) : JsUnions.U10(a0, args[0]))));
+            return Out.Bool(target.TogglePopover((args[0].IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<TogglePopoverOptions, bool>?) : JsUnions.U9(a0, args[0]))));
             }
             default:
                 throw Binder.TooFew("HTMLElement.TogglePopover", "TogglePopover(RecursiveAI.OneWebRuntime.Union<TogglePopoverOptions, bool>? options)", 0, n);

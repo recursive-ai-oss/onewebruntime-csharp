@@ -23,24 +23,6 @@ internal static class NotRestoredReasonDetailsJs
             Parent = parent,
         });
         created = iface;
-        Binder.Attribute(realm, iface, "reason", self => Out.Str(((NotRestoredReasonDetails)self.Target).Reason), null, JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "toJSON", 0, (self, args) => Op_toJSON(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
-    }
-
-    private static JsValue Op_toJSON(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
-    {
-        var target = (NotRestoredReasonDetails)self!.Target;
-        int n = args.Length;
-        if (n > 0) { n = 0; }
-        switch (n)
-        {
-            case 0:
-            {
-            return Out.Any(realm, target.ToJSON());
-            }
-            default:
-                throw Binder.TooFew("NotRestoredReasonDetails.ToJSON", "ToJSON()", 0, n);
-        }
     }
 }

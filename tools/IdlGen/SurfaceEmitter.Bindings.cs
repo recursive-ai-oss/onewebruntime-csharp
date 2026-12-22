@@ -26,6 +26,15 @@ internal sealed partial class SurfaceEmitter
 
     private readonly Dictionary<string, string> _groupSource = new(StringComparer.Ordinal);
 
+    // Interfaces none of whose members or constructors does anything.
+    private readonly HashSet<string> _withoutBehaviour = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Members and interfaces script does not get because nothing implements them: a page's own feature test (<c>'x' in window</c>,
+    /// <c>if (element.method)</c>) then takes its fallback path instead of calling something that throws.
+    /// </summary>
+    public List<string> Omitted { get; } = [];
+
     /// <summary>What the bindings cannot do yet, as <c>Type.member: reason</c>; each entry throws a TypeError from script.</summary>
     public List<string> BindingGaps { get; } = [];
 
@@ -618,6 +627,9 @@ internal sealed partial class SurfaceEmitter
         bool isGlobal = iface.HasExtAttr("Global");
         var attrs = c.All.OfType<IdlAttribute>().Where(a => c.Names.ContainsKey(a)).ToList();
         var ops = c.All.OfType<IdlOperation>().Where(o => c.Names.ContainsKey(o) && o.Name is not null).ToList();
+        NoteBehaviour(c, attrs, ops);
+        attrs = Bound(c, attrs);
+        ops = BoundOperations(c, ops);
         var handler = BuildLegacyHandler(c, methods);
         if (handler is null && parentName is not null && _handlerOf.TryGetValue(parentName, out var inheritedHandler))
         {
@@ -634,7 +646,7 @@ internal sealed partial class SurfaceEmitter
         body.Append("        var iface = js.DefineInterface(new JsInterfaceDefinition(").Append(CsString(iface.Name)).Append(", Brand)\n        {\n            Parent = parent,\n");
         if (ctorText.Length > 0)
         {
-            body.Append("            Constructor = (args, newTarget) => Binder.Construct(realm, created!, args, newTarget, ConstructCore),\n            ConstructorLength = ").Append(Naming.Invariant(c.Ctors.Count == 0 ? 0 : c.Ctors.Min(k => RequiredCount(k.Arguments)))).Append(",\n");
+            body.Append("            Constructor = (args, newTarget) => Binder.Construct(realm, created!, args, newTarget, ConstructCore),\n            ConstructorLength = ").Append(Naming.Invariant(c.Ctors.Where(k => !c.Unbound.Contains(k)).Min(k => RequiredCount(k.Arguments)))).Append(",\n");
         }
         else if (c.All.OfType<IdlConstructor>().Any(k => k.HasExtAttr("HTMLConstructor")))
         {
@@ -681,7 +693,10 @@ internal sealed partial class SurfaceEmitter
             body.Append("        Binder.Operation(realm, iface, \"toString\", 0, (self, args) => Out.Str(((").Append(T).Append(")self.Target).ToString()));\n");
         }
 
-        BuildCollection(c, body);
+        if (c.CollectionParts == 0 || c.CollectionStubs < c.CollectionParts)
+        {
+            BuildCollection(c, body);
+        }
 
         if (iface.GetExtAttr("LegacyFactoryFunction") is { } factory && factory.Form == ExtAttrForm.NamedArgList && AvailableAll(factory.Arguments.Select(a => a.Type), out _))
         {
@@ -718,6 +733,46 @@ internal sealed partial class SurfaceEmitter
         }
         list.Add((iface.Name, iface.Source, iface, parentName));
         return sb.ToString();
+    }
+
+    private List<IdlAttribute> Bound(Ctx c, List<IdlAttribute> attrs)
+    {
+        Omitted.AddRange(attrs.Where(c.Unbound.Contains).Select(a => c.Type + "." + a.Name));
+        return attrs.Where(a => !c.Unbound.Contains(a)).ToList();
+    }
+
+    // An operation stays when any of its overloads does something; the others keep throwing their not-implemented error.
+    private List<IdlOperation> BoundOperations(Ctx c, List<IdlOperation> ops)
+    {
+        var kept = ops.Where(o => !c.Unbound.Contains(o)).Select(o => (o.Name, o.IsStatic)).ToHashSet();
+        Omitted.AddRange(ops.Where(o => !kept.Contains((o.Name, o.IsStatic))).Select(o => c.Type + "." + o.Name + "()"));
+        return ops.Where(o => kept.Contains((o.Name, o.IsStatic))).ToList();
+    }
+
+    // An interface has behaviour unless it declares something and all of it is unimplemented. Event handler attributes do not
+    // count either way (nothing fires the events of an interface that does nothing), and constants are usable as they are.
+    private void NoteBehaviour(Ctx c, List<IdlAttribute> attrs, List<IdlOperation> ops)
+    {
+        var declared = attrs.Where(a => !Naming.IsEventHandlerAttribute(a)).Cast<object>().Concat(ops).Concat(c.Ctors).ToList();
+        bool something = declared.Count > 0 || c.CollectionParts > 0;
+        if (something && declared.TrueForAll(c.Unbound.Contains) && c.CollectionStubs == c.CollectionParts
+            && !c.All.OfType<IdlConst>().Any() && !c.All.OfType<IdlConstructor>().Any(k => k.HasExtAttr("HTMLConstructor")))
+        {
+            _withoutBehaviour.Add(c.Type);
+        }
+    }
+
+    // Of the interfaces without behaviour, the ones script can do without: no hand-written code creates or derives from them,
+    // and the same is true of every interface that inherits from them.
+    private HashSet<string> OmittedInterfaces()
+    {
+        var omitted = _withoutBehaviour.Where(n => !_classes.Constructed.Contains(n) && !_classes.Bases.Values.Any(b => b.Contains(n))).ToHashSet(StringComparer.Ordinal);
+        var bound = _groupInterfaces.Values.SelectMany(l => l).ToList();
+        while (omitted.RemoveWhere(n => bound.Exists(i => i.Parent == n && !omitted.Contains(i.Name))) > 0)
+        {
+        }
+
+        return omitted;
     }
 
     // The script arguments of a callback call: a variadic last parameter is spread, one script argument per element.
@@ -772,6 +827,12 @@ internal sealed partial class SurfaceEmitter
                 + ", static (WebRealm r, " + elementType + " x) => " + OutExpr(element, "x", "r")
                 + ", static (Arg ea, JsValue ev) => " + C(element, "ev", "ea") + ")";
         }
+        if (!isStatic && attrType is { Kind: IdlTypeKind.Generic, Name: "FrozenArray" })
+        {
+            var element = attrType.Arguments[0];
+            get = "Out.FrozenArray(realm, self.Target, " + CsString(a.Name) + ", " + recv + "." + csName + ", static (WebRealm r, " + _types.Map(element) + " x) => " + OutExpr(element, "x", "r") + ")";
+        }
+
         if (member == "AbortSignal.Reason")
         {
             // DOM §3.2: the reason is undefined until the signal aborts.
@@ -863,12 +924,13 @@ internal sealed partial class SurfaceEmitter
 
     private string BuildConstructor(Ctx c, StringBuilder methods)
     {
-        if (c.Ctors.Count == 0)
+        var bound = c.Ctors.Where(k => !c.Unbound.Contains(k)).ToList();
+        if (bound.Count == 0)
         {
             return "";
         }
         string T = c.Type;
-        var ovs = c.Ctors.Select(k => new Ov(new IdlOperation(null, IdlType.Named("undefined"), k.Arguments, IdlSpecial.None, false, [], ""), T, k.Arguments, RequiredCount(k.Arguments), k.Arguments.Count > 0 && k.Arguments[^1].Variadic)).ToList();
+        var ovs = bound.Select(k => new Ov(new IdlOperation(null, IdlType.Named("undefined"), k.Arguments, IdlSpecial.None, false, [], ""), T, k.Arguments, RequiredCount(k.Arguments), k.Arguments.Count > 0 && k.Arguments[^1].Variadic)).ToList();
         var m = new StringBuilder();
         m.Append("\n    private static JsValue ConstructCore(WebRealm realm, JsInterface iface, System.ReadOnlySpan<JsValue> args, JsObject newTarget)\n    {\n        // Web IDL 3.7.1: the object is created from the arguments, with the prototype of new.target.\n");
         var inner = new StringBuilder();
@@ -1331,11 +1393,11 @@ internal sealed partial class SurfaceEmitter
         {
             sb.Append("        ns.Constant(").Append(CsString(k.Name)).Append(", JsValue.FromNumber(").Append(k.Value.Text).Append("));\n");
         }
-        foreach (var a in c.All.OfType<IdlAttribute>().Where(a => c.Names.ContainsKey(a)))
+        foreach (var a in Bound(c, c.All.OfType<IdlAttribute>().Where(a => c.Names.ContainsKey(a)).ToList()))
         {
             sb.Append("        ns.Attribute(").Append(CsString(a.Name)).Append(", (self, args) => ").Append(OutExpr(a.Type, T + "." + c.Names[a], "realm")).Append(");\n");
         }
-        foreach (var group in c.All.OfType<IdlOperation>().Where(o => c.Names.ContainsKey(o) && o.Name is not null).GroupBy(o => o.Name!))
+        foreach (var group in BoundOperations(c, c.All.OfType<IdlOperation>().Where(o => c.Names.ContainsKey(o) && o.Name is not null).ToList()).GroupBy(o => o.Name!))
         {
             var ovs = group.Select(o => new Ov(o, c.Names[o], o.Arguments, RequiredCount(o.Arguments), o.Arguments.Count > 0 && o.Arguments[^1].Variadic)).ToList();
             string method = "Op_" + group.Key.Replace('-', '_');
@@ -1401,10 +1463,12 @@ internal sealed partial class SurfaceEmitter
         {
             AddJs(ns, "JsUnions", _groupSource.GetValueOrDefault(ns, "dom.idl"), "internal static class JsUnions\n{\n" + ub + "}\n");
         }
+        var omittedInterfaces = OmittedInterfaces();
+        Omitted.AddRange(omittedInterfaces.Select(n => "interface " + n));
         foreach (var (ns, list) in _groupInterfaces.OrderBy(k => k.Key, StringComparer.Ordinal))
         {
             string group = ns.Substring(ns.LastIndexOf('.') + 1);
-            var sorted = list.OrderBy(i => Depth(i.Iface!)).ThenBy(i => i.Name, StringComparer.Ordinal).ToList();
+            var sorted = list.Where(i => !omittedInterfaces.Contains(i.Name)).OrderBy(i => Depth(i.Iface!)).ThenBy(i => i.Name, StringComparer.Ordinal).ToList();
             var deps = new SortedSet<string>(StringComparer.Ordinal);
             foreach (var i in sorted)
             {

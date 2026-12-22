@@ -12,13 +12,18 @@ namespace RecursiveAI.OneWebRuntime.IdlGen;
 /// <c>partial</c> declaration in the type's own partial class and re-runs the generator. The scan is lexical: it strips comments and
 /// literals, follows braces to know the enclosing type, and reads each declaration that carries the <c>partial</c> modifier.
 /// A member is identified by its type, name and normalised parameter types (namespaces, nullable marks and parameter names ignored).
+/// Overrides are recorded the same way, with each class's base list and the types hand-written code constructs, so that the
+/// generator can tell a member or an interface with no behaviour anywhere from one that a derived class provides.
 /// </summary>
 internal static class ImplementedScanner
 {
     private static readonly Regex s_token = new(@"@?[A-Za-z_][A-Za-z_0-9]*|=>|::|\S", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     /// <summary>Reads every <c>*.cs</c> file under <paramref name="directory"/> except those in a <c>Generated</c> folder.</summary>
-    public static HashSet<string> ScanDirectory(string directory)
+    public static HashSet<string> ScanDirectory(string directory) => ScanDirectory(directory, new HandWritten());
+
+    /// <summary>As <see cref="ScanDirectory(string)"/>, also filling <paramref name="classes"/>.</summary>
+    public static HashSet<string> ScanDirectory(string directory, HandWritten classes)
     {
         var keys = new HashSet<string>(StringComparer.Ordinal);
         foreach (string path in Directory.EnumerateFiles(directory, "*.cs", SearchOption.AllDirectories))
@@ -28,13 +33,13 @@ internal static class ImplementedScanner
             {
                 continue;
             }
-            Scan(File.ReadAllText(path), keys);
+            Scan(File.ReadAllText(path), keys, classes);
         }
         return keys;
     }
 
     /// <summary>Adds the keys of the partial member declarations in <paramref name="source"/> to <paramref name="keys"/>.</summary>
-    public static void Scan(string source, HashSet<string> keys)
+    public static void Scan(string source, HashSet<string> keys, HandWritten? classes = null)
     {
         var tokens = new List<string>();
         foreach (Match m in s_token.Matches(Blank(source)))
@@ -50,6 +55,21 @@ internal static class ImplementedScanner
             {
                 case "class" or "struct" or "interface" or "record" when i + 1 < tokens.Count && IsIdent(tokens[i + 1]) && !(i > 0 && tokens[i - 1] == "enum"):
                     pendingType = tokens[i + 1];
+                    if (classes is not null)
+                    {
+                        ReadBases(tokens, i + 1, classes);
+                    }
+
+                    break;
+                case "new" when classes is not null && i + 1 < tokens.Count && IsIdent(tokens[i + 1]):
+                    // The last name of a possibly qualified type: new Dom.Range(...).
+                    int last = i + 1;
+                    while (last + 2 < tokens.Count && tokens[last + 1] is "." or "::" && IsIdent(tokens[last + 2]))
+                    {
+                        last += 2;
+                    }
+
+                    classes.Constructed.Add(tokens[last]);
                     break;
                 case "{":
                     stack.Add(pendingType);
@@ -64,7 +84,7 @@ internal static class ImplementedScanner
                 case ";":
                     pendingType = null;
                     break;
-                case "partial":
+                case "partial" or "override":
                     if (stack.Count > 0 && stack[^1] is { } owner && i + 1 < tokens.Count && tokens[i + 1] is not ("class" or "struct" or "interface" or "record"))
                     {
                         i = ReadMember(tokens, i + 1, owner, keys);
@@ -72,6 +92,49 @@ internal static class ImplementedScanner
                     break;
             }
         }
+    }
+
+    // The base list after a class name, past type parameters and a primary constructor.
+    private static void ReadBases(List<string> tokens, int name, HandWritten classes)
+    {
+        int depth = 0;
+        bool inList = false;
+        string? current = null;
+        for (int i = name + 1; i < tokens.Count; i++)
+        {
+            string t = tokens[i];
+            if (t is "(" or "<" or "[")
+            {
+                depth++;
+            }
+            else if (t is ")" or ">" or "]")
+            {
+                depth--;
+            }
+            else if (depth > 0)
+            {
+                continue;
+            }
+            else if (t is ":" && !inList)
+            {
+                inList = true;
+            }
+            else if (t is "{" or ";" or "where")
+            {
+                break;
+            }
+            else if (t is ",")
+            {
+                classes.AddBase(tokens[name], current);
+                current = null;
+            }
+            else if (inList && IsIdent(t))
+            {
+                current = t;
+            }
+        }
+
+        classes.AddBase(tokens[name], current);
     }
 
     private static bool IsIdent(string t) => t.Length > 0 && (char.IsLetter(t[0]) || t[0] == '_' || t[0] == '@');
@@ -274,5 +337,31 @@ internal static class ImplementedScanner
             }
         }
         return sb.ToString();
+    }
+}
+
+/// <summary>What hand-written code declares besides members: who derives from whom, and which types it constructs.</summary>
+internal sealed class HandWritten
+{
+    /// <summary>Class name to the names in its base list.</summary>
+    public Dictionary<string, HashSet<string>> Bases { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>The names that follow <c>new</c>.</summary>
+    public HashSet<string> Constructed { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Records one base of a class.</summary>
+    public void AddBase(string type, string? baseType)
+    {
+        if (baseType is null)
+        {
+            return;
+        }
+
+        if (!Bases.TryGetValue(type, out var set))
+        {
+            Bases[type] = set = new HashSet<string>(StringComparer.Ordinal);
+        }
+
+        set.Add(baseType);
     }
 }

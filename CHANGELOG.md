@@ -26,6 +26,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- Script no longer sees members and interfaces that have no behaviour (`window.navigation`, `element.setHTML`, `iframe.contentWindow`, ...), so feature tests take their fallback path. They existed and threw. The C# members still throw `PlatformMemberNotImplementedException`.
 - Headless pages navigate between documents by default. `location.origin` of an `about:blank` document is its creator's origin. Headless `InitScripts` run in every document the page shows, and `RunOnLoop` runs its steps in the next document when a navigation replaces the current one first.
 - Moves to OneHtml 1.10.0, OneRender 1.8.1, OneApp and OneApp.Browser 1.8.2, OneUI 1.6.1 and OneLite 1.0.1.
 - Requests of a page now carry cookies and `document.cookie` works. Set `CookieJar.Enabled = false` to turn cookies off.
@@ -34,6 +35,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- `FrozenArray` attributes (`navigator.languages`, `event.ports`, ...) return a frozen array, the same one while the elements are unchanged.
+- `getComputedStyle` reads every property: shorthands such as `textAlign`, `whiteSpace`, `background`, `font` and `transition`, and `style.float`; flow-relative properties follow the writing mode; the renderer's resolved values give used grid tracks, `matrix()` transforms, quoted `font-family` and `0px` for an `auto` minimum size.
+- Style sheets, images and fonts load from `data:` URLs in the headless and OneApp hosts.
 - Pages whose script holds a `WeakRef` or a `FinalizationRegistry` no longer force a full garbage collection after almost every task; a collection point now waits until the heap has grown by half (at least 64 MiB).
 - `animationstart`, `animationend`, `transitionend` and their siblings are `AnimationEvent` and `TransitionEvent` objects with `animationName`, `propertyName`, `elapsedTime` and `pseudoElement`.
 - `<link rel=preload>` and `rel=prefetch` request the resource and fire `load` or `error`, so a preload that turns itself into a style sheet in `onload` applies.

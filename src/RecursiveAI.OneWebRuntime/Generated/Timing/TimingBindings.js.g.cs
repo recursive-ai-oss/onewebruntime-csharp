@@ -20,8 +20,6 @@ public static class TimingBindings
          PerformanceObserverJs.Binding,
          PerformanceObserverEntryListJs.Binding,
          PerformanceTimingJs.Binding,
-         PerformanceTimingConfidenceJs.Binding,
-         WorkletPerformanceJs.Binding,
          PerformanceJs.Binding,
          PerformanceMarkJs.Binding,
          PerformanceMeasureJs.Binding,
