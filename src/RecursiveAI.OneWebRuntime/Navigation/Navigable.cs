@@ -738,7 +738,11 @@ public sealed class Navigable
         // This task belongs to the old document's loop: what the host and the init scripts run is the new document's.
         using IDisposable scope = context.MakeCurrent();
         DocumentActivated?.Invoke(context);
-        context.ContentLoadedDispatched = () => DocumentContentLoaded?.Invoke(context);
+        context.ContentLoadedDispatched = () =>
+        {
+            context.ScrollToFragment();
+            DocumentContentLoaded?.Invoke(context);
+        };
 
         // The load (HTML §13.2.? "the end"): the parser's own steps fire DOMContentLoaded and load; pageshow follows load (§7.4.? "completely finish loading").
         context.LoadEventDispatched = () =>

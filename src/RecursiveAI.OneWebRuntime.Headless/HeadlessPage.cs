@@ -353,6 +353,7 @@ public sealed class HeadlessPage : IDisposable
         }
 
         OnLoop(() => EventDispatcher.Dispatch(new EventTargetRef(Document.Root), new DomEvent("DOMContentLoaded", bubbles: true), Document.EventHooks));
+        OnLoop(context.ScrollToFragment);
         Drain(null);
         if (Replaced())
         {

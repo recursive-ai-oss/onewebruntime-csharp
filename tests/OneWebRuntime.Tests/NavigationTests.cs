@@ -505,6 +505,17 @@ public sealed class NavigationTests
         Assert.Single(r.Resolver.Requests);
     }
 
+    [Fact]
+    public void A_URL_that_System_Uri_cannot_hold_fails_like_a_network_error()
+    {
+        Rig r = new Rig().Page("/a.html", "<a id=l href='http://a{b}/'>x</a>").Start();
+        r.Go("/a.html");
+        ScriptingContext page = r.Active;
+        r.Script("for (const f of [() => location.href = 'http://a{b}/', () => location.assign('http://%7B/'), () => location.host = '{{x}}', () => document.getElementById('l').click(), () => history.pushState(1, '', 'a{b}')]) { try { f() } catch (e) { console.log(e.name + ' ' + e.message) } }");
+        Assert.Same(page, r.Active);
+        Assert.Single(r.Resolver.Requests);
+    }
+
     private sealed class Downloads : INavigationPolicy
     {
         public List<string> Taken { get; } = [];

@@ -224,7 +224,7 @@ internal sealed class SessionHistory
         if (url.Scheme == "javascript")
         {
             // javascript: URLs run script in the document; a navigable does that, and without one the host gets the request.
-            _context.RequestNavigation(new NavigationRequest(AsUri(url), replace ? NavigationKind.Replace : NavigationKind.Push));
+            Request(url, replace ? NavigationKind.Replace : NavigationKind.Push);
             return;
         }
 
@@ -237,7 +237,16 @@ internal sealed class SessionHistory
         }
 
         NavigationKind kind = replace || same ? NavigationKind.Replace : NavigationKind.Push;
-        _context.RequestNavigation(new NavigationRequest(AsUri(url), kind) { Referrer = noReferrer ? null : AsUri(current), Download = download });
+        Request(url, kind, noReferrer ? null : AsUri(current), download);
+    }
+
+    // A URL that System.Uri cannot hold cannot be requested: nothing happens, as for a network error.
+    private void Request(UrlRecord url, NavigationKind kind, Uri? referrer = null, string? download = null)
+    {
+        if (Uri.TryCreate(url.Serialize(), UriKind.Absolute, out Uri? uri))
+        {
+            _context.RequestNavigation(new NavigationRequest(uri, kind) { Referrer = referrer, Download = download });
+        }
     }
 
     /// <summary>"Navigate to a fragment" (§7.4.2.3): the synchronous half, including the popstate it fires and the hashchange it queues.</summary>
@@ -256,6 +265,7 @@ internal sealed class SessionHistory
 
         _stateValue = null;
         PublishUrl();
+        _context.ScrollToFragment();
         FireTraversalEvents(oldUrl, entry);
     }
 
@@ -276,6 +286,11 @@ internal sealed class SessionHistory
 
         RestoreState(entry);
         PublishUrl();
+        if (oldUrl.Fragment != entry.Url.Fragment)
+        {
+            _context.ScrollToFragment();
+        }
+
         FireTraversalEvents(oldUrl, entry);
     }
 

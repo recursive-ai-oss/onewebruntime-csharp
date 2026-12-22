@@ -201,6 +201,29 @@ public sealed partial class ScriptingContext
 
     private readonly DocumentScheduler? _scheduler;
 
+    /// <summary>HTML "scroll to the fragment": the element whose id (or <c>a</c> name) the URL's fragment names, or the top.</summary>
+    internal void ScrollToFragment()
+    {
+        if (DocumentObject is not { } document || SessionHistory.Url.Fragment is not { } fragment)
+        {
+            return;
+        }
+
+        string decoded = PercentEncoding.Utf8DecodeWithoutBom(PercentEncoding.Decode(fragment));
+        Dom.Element? target = Find(fragment) ?? Find(decoded);
+        if (target is not null)
+        {
+            _ = target.ScrollIntoView(null);
+        }
+        else if (decoded.Length == 0 || decoded.Equals("top", StringComparison.OrdinalIgnoreCase))
+        {
+            Dom?.Services.ScrollViewport(null, 0);
+        }
+
+        Dom.Element? Find(string name) => name.Length == 0 ? null
+            : document.GetElementById(name) ?? document.QuerySelector("a[name=\"" + name.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"]");
+    }
+
     /// <summary>Called after the window's <c>load</c> event was dispatched (HTML §7.4.? "completely finish loading"), with its listeners done.</summary>
     internal Action? LoadEventDispatched { get; set; }
 

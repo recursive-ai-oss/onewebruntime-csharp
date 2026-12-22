@@ -126,6 +126,21 @@ public sealed class NavigationHeadlessTests
         Assert.Equal("load,pageshow false", Log(page));
     }
 
+    [Fact]
+    public void A_fragment_scrolls_to_its_element_at_load_and_on_navigation()
+    {
+        var files = new MapResolver().Add("/b.html", "<body style=margin:0><div style=height:2000px></div><p id='two words'>t</p><a name=named></a><div style=height:2000px></div>");
+        using HeadlessPage page = Pages.Open(files, First);
+        Eval(page, "location.href = 'b.html#two%20words'");
+        page.RunUntilIdle();
+        // The paragraph follows 2000 px of content and its own 16 px margin.
+        Assert.Equal("2016", Eval(page, "String(Math.round(scrollY))"));
+        Eval(page, "location.hash = 'top'");
+        Assert.Equal("0", Eval(page, "String(scrollY)"));
+        Eval(page, "location.hash = 'named'");
+        Assert.NotEqual("0", Eval(page, "String(scrollY)"));
+    }
+
     private sealed class Taker : RecursiveAI.OneWebRuntime.Host.INavigationPolicy
     {
         public System.Collections.Generic.List<string> Taken { get; } = [];
