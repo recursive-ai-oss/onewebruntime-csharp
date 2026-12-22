@@ -29,7 +29,7 @@ public sealed class SurfaceTests
     {
         var model = IdlModel.FromTexts(("thing.idl", Idl));
         Assert.Empty(model.Diagnostics);
-        var emitter = new SurfaceEmitter(model, new HashSet<string> { "thing.idl" }, new HashSet<string>(implemented));
+        var emitter = new SurfaceEmitter(model, new HashSet<string> { "thing.idl" }, new HashSet<string>(implemented), browser: false, new HandWritten());
         emitter.Emit();
         return emitter.Output;
     }
