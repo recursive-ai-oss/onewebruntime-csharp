@@ -167,6 +167,7 @@ public sealed class HtmlEventLoop : IEventLoop
     private Timer? _watchdog;
     private bool _armed;
     private bool _fired;
+    private bool _suspended;
 
     private bool ArmWatchdog()
     {
@@ -192,7 +193,7 @@ public sealed class HtmlEventLoop : IEventLoop
     {
         lock (_watchLock)
         {
-            if (_armed && !_fired)
+            if (_armed && !_fired && !_suspended)
             {
                 _fired = true;
                 _engine!.Interrupt();
@@ -211,6 +212,19 @@ public sealed class HtmlEventLoop : IEventLoop
                 // The run ended before the stop check that would have consumed the request: withdraw it so it does not end an unrelated task.
                 _fired = false;
                 _engine!.ClearInterrupt();
+            }
+        }
+    }
+
+    // Time the host holds script, in a dialog, is not the script's: the task's budget starts again afterwards.
+    internal void SuspendWatchdog(bool suspended)
+    {
+        lock (_watchLock)
+        {
+            _suspended = suspended;
+            if (_armed && !_fired)
+            {
+                _watchdog!.Change(suspended ? Timeout.InfiniteTimeSpan : ScriptTimeout, Timeout.InfiniteTimeSpan);
             }
         }
     }

@@ -337,7 +337,8 @@ internal static class FetchEngine
             headers.Add(new KeyValuePair<string, string>("Accept", "*/*"));
         }
 
-        if (request.Origin != "null" && (request.Mode == RequestMode.Cors || request.Method is not ("GET" or "HEAD")))
+        // Fetch "append a request Origin header": an opaque origin is sent as "null".
+        if (request.Mode == RequestMode.Cors || request.Method is not ("GET" or "HEAD"))
         {
             headers.Add(new KeyValuePair<string, string>("Origin", request.Origin));
         }

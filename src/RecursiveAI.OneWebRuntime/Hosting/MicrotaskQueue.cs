@@ -46,6 +46,34 @@ internal sealed class MicrotaskQueue : IMicrotasks
         _loop.RequestCheckpoint();
     }
 
+    // Frames marked async are only the stitched history of the code that queued this task.
+    private bool IsScriptRunning()
+    {
+        if (_engine is null || _engine.IsTerminated)
+        {
+            return false;
+        }
+
+        try
+        {
+            foreach (StackFrameInfo frame in _engine.CaptureStack(4, applySourceMaps: false).Frames)
+            {
+                if (!frame.IsAsync)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+        catch (JsLimitException e)
+        {
+            // With nothing running, the call is an entry into the engine and takes a pending stop: end the chain of jobs as the stop asks.
+            _loop.ReportException(ErrorReport.FromException(e));
+            return true;
+        }
+    }
+
     // HTML "run a microtask": an exception is reported and the checkpoint goes on.
     private void Run(Action steps)
     {
@@ -61,7 +89,9 @@ internal sealed class MicrotaskQueue : IMicrotasks
 
     public void PerformCheckpoint()
     {
-        if (_performing)
+        // HTML "clean up after running script": only when the script stack is empty. Script also runs where no entry is counted (a string timer, an
+        // idle callback, a host evaluating on the engine), and the platform can call a listener from there; whoever is outermost checkpoints.
+        if (_performing || IsScriptRunning())
         {
             return;
         }

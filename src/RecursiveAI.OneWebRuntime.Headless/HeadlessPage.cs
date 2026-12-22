@@ -125,6 +125,7 @@ public sealed class HeadlessPage : IDisposable
             Layout = _layout,
             ImageDecoder = imageDecoder,
             Clipboard = options.Clipboard,
+            Dialogs = options.Dialogs,
             Cookies = Cookies = options.Cookies ?? new RecursiveAI.OneWebRuntime.Cookies.CookieJar(),
             Permissions = options.Permissions ?? (PermissionStore = new RecursiveAI.OneWebRuntime.Host.PermissionStore { DefaultState = RecursiveAI.OneWebRuntime.Host.PermissionState.Prompt }),
         };
@@ -327,7 +328,14 @@ public sealed class HeadlessPage : IDisposable
         }
         try
         {
-            using ResourceResponse r = _options.Resolver.FetchAsync(new ResourceRequest(abs, kind), CancellationToken.None).AsTask().GetAwaiter().GetResult();
+            // The renderer's sheets and images are no-cors requests with credentials, made by this document.
+            var request = new ResourceRequest(abs, kind)
+            {
+                Mode = "no-cors",
+                Credentials = "include",
+                InitiatorOrigin = Url.Scheme is "http" or "https" ? Url.GetLeftPart(UriPartial.Authority) : null,
+            };
+            using ResourceResponse r = _options.Resolver.FetchAsync(request, CancellationToken.None).AsTask().GetAwaiter().GetResult();
             if (r.Status >= 400)
             {
                 return null;
