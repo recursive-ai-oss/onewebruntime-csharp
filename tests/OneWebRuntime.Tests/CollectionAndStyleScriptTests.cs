@@ -139,7 +139,7 @@ public sealed class CollectionScriptTests
             const rel = document.createElement('link').relList;
             let other = 'none';
             try { document.createElement('div').classList.supports('a'); } catch (e) { other = e.name; }
-            [rel.supports('modulepreload'), rel.supports('StyleSheet'), rel.supports('preload'), other].join()
+            [rel.supports('modulepreload'), rel.supports('StyleSheet'), rel.supports('manifest'), other].join()
             """));
     }
 
