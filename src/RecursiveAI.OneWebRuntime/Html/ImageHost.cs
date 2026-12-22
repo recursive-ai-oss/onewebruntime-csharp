@@ -439,10 +439,12 @@ internal sealed class ImageHost : MutationHooks
             e.LazyRequest = request;
             e.LazyRestart = restart;
             EnsureLazyStep();
+            Announce(e);
             _host.Services.RequestFrame();
             return;
         }
 
+        Announce(e);
         StartFetch(e, request, resolved);
     }
 
@@ -700,13 +702,14 @@ internal sealed class ImageHost : MutationHooks
         QueueEvent(e, request, ok ? "load" : "error", delaying: true);
     }
 
-    // Tells a decoder that follows elements (layout) which image the element now shows, once it is available.
+    // Tells a decoder that follows elements (layout) which image the element now shows: an empty address while there is none yet.
     private void Announce(Entry e)
     {
         if (_decoder is IImageElementSink sink && !e.Node.IsStale)
         {
             bool available = e.Current.State == RequestState.CompletelyAvailable;
-            sink.ImageChanged(e.Node, available ? e.Current.Url : null, available && e.Current.Density > 0 ? e.Current.Density : 1);
+            bool toCome = e.Current.State == RequestState.Unavailable && e.Current.Url.Length > 0;
+            sink.ImageChanged(e.Node, available ? e.Current.Url : toCome ? string.Empty : null, available && e.Current.Density > 0 ? e.Current.Density : 1);
         }
     }
 

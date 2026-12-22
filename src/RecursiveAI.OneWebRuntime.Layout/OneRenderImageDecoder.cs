@@ -52,7 +52,14 @@ public sealed class OneRenderImageDecoder : IImageDecoder, IImageElementSink
     {
         if (address is null)
         {
-            _chosen.Remove(element.Key);
+            if (!_chosen.Remove(element.Key))
+            {
+                return;
+            }
+        }
+        else if (_chosen.TryGetValue(element.Key, out (string Address, double Density) old) && old == (address, density))
+        {
+            return;
         }
         else
         {
