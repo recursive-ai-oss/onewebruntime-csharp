@@ -37,6 +37,8 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Fixed
 
 - `getBoundingClientRect()` and `getClientRects()` of SVG shapes are the fill geometry, without the stroke, as in browsers; a `<use>` element has the box of what it draws.
+- `crypto.subtle` accepts algorithm and JSON web key dictionaries written as script objects; they were rejected with a `TypeError`.
+- A `fetch()` network error reads `Failed to fetch`, as in browsers; the reason is on the .NET exception's inner exception.
 - `document.scrollingElement` is the body in quirks mode, and an XPath prefix resolver may answer the empty namespace.
 - A byte stream's chunk reaches script as a `Uint8Array` (a BYOB read as the kind of view it was given), not as an `ArrayBuffer`.
 - Reading a `Blob`'s stream, or awaiting a body that is already there, no longer takes a turn through the thread pool, so a headless page is not reported idle with the read still on its way.

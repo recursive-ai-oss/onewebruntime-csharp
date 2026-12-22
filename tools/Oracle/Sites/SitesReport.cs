@@ -107,19 +107,20 @@ internal static partial class SitesReport
     private static IEnumerable<JsonNode> NewErrors(SiteResult chrome, SiteResult ours)
     {
         HashSet<string> theirs = [.. chrome.Errors.Select(Place)];
-        return ours.Errors.Where(e => !theirs.Contains(Place(e)));
+        HashSet<string> theirTexts = [.. chrome.Errors.Select(Text)];
+        // A rejection reported to us without a script position can only be told apart by its text.
+        return ours.Errors.Where(e => e["source"]!.GetValue<string>().Length == 0 ? !theirTexts.Contains(Text(e)) : !theirs.Contains(Place(e)));
 
-        // By script and line, or for an error without them by its text without the prefix the engines word differently.
+        // By script and line, or for an error without them by its text.
         static string Place(JsonNode e)
         {
             string source = e["source"]!.GetValue<string>();
-            if (source.Length > 0 && source != "<anonymous>")
-            {
-                return source + ":" + e["line"]!.GetValue<int>().ToString(CultureInfo.InvariantCulture);
-            }
-            string message = e["message"]!.GetValue<string>();
-            return Normalize(message.Replace("Uncaught (in promise) ", "", StringComparison.Ordinal).Replace("Uncaught ", "", StringComparison.Ordinal));
+            return source.Length > 0 && source != "<anonymous>" ? source + ":" + e["line"]!.GetValue<int>().ToString(CultureInfo.InvariantCulture) : Text(e);
         }
+
+        // Without the prefix the engines word differently.
+        static string Text(JsonNode e) => Normalize(e["message"]!.GetValue<string>()
+            .Replace("Uncaught (in promise) ", "", StringComparison.Ordinal).Replace("Uncaught ", "", StringComparison.Ordinal));
     }
 
     public static SiteDiff Compare(SiteResult reference, SiteResult other, string referencePng, string otherPng)

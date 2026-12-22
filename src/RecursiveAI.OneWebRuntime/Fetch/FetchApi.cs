@@ -56,7 +56,8 @@ internal static class FetchApi
             }
             else if (response.IsNetworkError)
             {
-                completion.TrySetException(WebErrors.TypeError("Failed to fetch" + (string.IsNullOrEmpty(response.ErrorMessage) ? "" : ": " + response.ErrorMessage)));
+                // Scripts compare the message with the one browsers use; the reason stays on the inner exception for the host.
+                completion.TrySetException(new ArgumentException("Failed to fetch", new InvalidOperationException(response.ErrorMessage)));
             }
             else
             {
