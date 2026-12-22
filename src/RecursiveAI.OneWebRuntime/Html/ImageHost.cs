@@ -520,7 +520,7 @@ internal sealed class ImageHost : MutationHooks
         List<ImageCandidate> list = own is null ? [] : ImageSourceSelection.ParseSrcset(own);
         if (src is { Length: > 0 })
         {
-            // The src attribute is the 1x candidate when no candidate has one (and no candidate has a width).
+            // The src attribute is the 1x candidate only when no candidate has that density and none has a width (HTML §4.8.4.3).
             bool anyWidth = false, has1x = false;
             foreach (ImageCandidate c in list)
             {
@@ -531,10 +531,6 @@ internal sealed class ImageHost : MutationHooks
             if (!anyWidth && !has1x)
             {
                 list.Add(new ImageCandidate(src, 0, 1));
-            }
-            else if (anyWidth && list.Count > 0)
-            {
-                list.Add(new ImageCandidate(src, 0, 1)); // ignored beside width candidates
             }
         }
 

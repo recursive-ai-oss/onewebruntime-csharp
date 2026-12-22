@@ -197,6 +197,14 @@ public sealed class ImageTests
     }
 
     [Fact]
+    public void With_width_descriptors_the_src_attribute_is_no_candidate()
+    {
+        // At a 300px slot a.png is 1.33x; src, taken as a 1x candidate, would be nearer the screen's density and win.
+        using HeadlessPage page = Open(Files(), "<img src=c.png srcset=\"a.png 400w\" sizes=300px onload=\"console.log(this.currentSrc.split('/').pop())\">");
+        Assert.Equal("a.png", Log(page));
+    }
+
+    [Fact]
     public void Layout_follows_the_srcset_and_picture_choice()
     {
         // a.png is 4x2, b.png 8x4, c.png 16x8.
