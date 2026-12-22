@@ -243,6 +243,12 @@ public sealed partial class ScriptingContext
             return url;
         }
 
+        // A sandboxed frame without an origin is same-site with nothing.
+        if ((Sandbox & global::RecursiveAI.OneWebRuntime.Navigation.SandboxFlags.Origin) != 0)
+        {
+            return new Uri("https://sandboxed.invalid/");
+        }
+
         for (Navigation.Navigable? n = navigable.Parent; n is not null; n = n.Parent)
         {
             Uri ancestor = n.ActiveContext._documentUrl;

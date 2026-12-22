@@ -106,6 +106,27 @@ public sealed class IframeHeadlessTests
     }
 
     [Fact]
+    public void Cookies_in_a_frame_are_judged_against_the_page_and_third_party_storage_is_apart()
+    {
+        var jar = new RecursiveAI.OneWebRuntime.Cookies.CookieJar();
+        var now = new System.DateTimeOffset(2000, 1, 1, 0, 0, 0, System.TimeSpan.Zero);
+        foreach (string host in new[] { "headless.test", "other.test" })
+        {
+            var url = new System.Uri("https://" + host + "/");
+            var context = new RecursiveAI.OneWebRuntime.Cookies.CookieContext { TopLevelUrl = url };
+            jar.SetFromHeader("strict=1; SameSite=Strict; Secure", url, context, now);
+            jar.SetFromHeader("none=1; SameSite=None; Secure", url, context, now);
+        }
+
+        var files = new MapResolver().Add("/a.html", "<script>localStorage.x = (localStorage.x || '') + 'f'; parent.postMessage(document.cookie + ' ' + localStorage.x, '*')</script>");
+        files.Add("/index.html", "<script>addEventListener('message', e => console.log(e.data))</script><iframe src=a.html></iframe><iframe src=https://other.test/a.html></iframe>");
+        using HeadlessPage page = HeadlessPage.Load(new System.Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = files, Cookies = jar });
+        page.RunUntilIdle();
+        // The jar blocks third-party cookies by default; the frame of another site sees none.
+        Assert.Equal([" f", "strict=1; none=1 f"], page.Console.Select(m => m.Text).Order(System.StringComparer.Ordinal).ToArray());
+    }
+
+    [Fact]
     public void History_back_returns_the_frame_to_its_earlier_document()
     {
         var files = new MapResolver().Add("/a.html", "a").Add("/b.html", "b");

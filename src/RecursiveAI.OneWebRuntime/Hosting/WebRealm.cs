@@ -143,9 +143,10 @@ public sealed class WebRealm
             }
 
             if (value is Dom.Node node && node.Ctx.Scripting is { } theirs && !ReferenceEquals(theirs, own) && theirs.Navigable is not null
-                && ReferenceEquals(theirs.Agent, own.Agent) && ReferenceEquals(own.Realm, this))
+                && ReferenceEquals(own.Realm, this))
             {
-                return theirs.Realm.Wrap(node);
+                // A node of another engine has no way to script; should one be handed over, it is not given out.
+                return ReferenceEquals(theirs.Agent, own.Agent) ? theirs.Realm.Wrap(node) : JsValue.Null;
             }
         }
 
