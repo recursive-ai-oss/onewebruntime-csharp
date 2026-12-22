@@ -170,6 +170,15 @@ internal sealed class StyleHost : MutationHooks, IDisposable
         return found;
     }
 
+    // HTML "create a potential-CORS request": without crossorigin a style sheet is a no-cors request with credentials.
+    private ResourceRequest SheetRequest(string url, string? crossOrigin, string integrity) => new(new Uri(url), ResourceKind.Style)
+    {
+        Integrity = integrity,
+        Mode = crossOrigin is null ? "no-cors" : "cors",
+        Credentials = crossOrigin is null || crossOrigin.Equals("use-credentials", StringComparison.OrdinalIgnoreCase) ? "include" : "same-origin",
+        InitiatorOrigin = _host.InitiatorOrigin,
+    };
+
     private string? ResolveUrl(string href, string? baseUrl = null)
     {
         if (href.Length == 0)
@@ -179,7 +188,9 @@ internal sealed class StyleHost : MutationHooks, IDisposable
 
         try
         {
-            Uri? b = baseUrl is not null ? new Uri(baseUrl, UriKind.Absolute) : _host.DocumentUrl;
+            // HTML "document base URL": the first base element with an href, else the document's address.
+            Uri? b = baseUrl is not null ? new Uri(baseUrl, UriKind.Absolute)
+                : Uri.TryCreate(_host.DocumentObject.BaseUrl, UriKind.Absolute, out Uri? documentBase) ? documentBase : _host.DocumentUrl;
             Uri uri = b is not null ? new Uri(b, href) : new Uri(href, UriKind.Absolute);
             return uri.GetLeftPart(UriPartial.Query);
         }
@@ -529,7 +540,7 @@ internal sealed class StyleHost : MutationHooks, IDisposable
         e.Loading = true;
         e.Url = url;
         string integrity = link.GetAttribute("integrity") ?? string.Empty;
-        var request = new ResourceRequest(new Uri(url), ResourceKind.Style) { Integrity = integrity };
+        var request = SheetRequest(url, link.GetAttribute("crossorigin"), integrity);
         Task<FetchedText> fetch = ScriptFetcher.FetchTextAsync(_host.Seams.Resolver, request, CancellationToken.None).AsTask();
         fetch.ContinueWith(
             (task, _) => loop.QueueTask(TaskSource.Networking, () => LinkFetched(link, url, task)),
@@ -717,7 +728,7 @@ internal sealed class StyleHost : MutationHooks, IDisposable
         if (!_importWaiters.TryGetValue(url, out List<Action>? waiters))
         {
             _importWaiters[url] = waiters = [];
-            var request = new ResourceRequest(new Uri(url), ResourceKind.Style);
+            var request = SheetRequest(url, null, string.Empty);
             Task<FetchedText> fetch = ScriptFetcher.FetchTextAsync(_host.Seams.Resolver, request, CancellationToken.None).AsTask();
             fetch.ContinueWith(
                 (task, _) => loop.QueueTask(TaskSource.Networking, () => ImportFetched(url, task)),

@@ -124,6 +124,7 @@ a OneApp app adds `.OneApp` ([how the pieces fit](docs/oneapp.md)).
   [canvas](docs/canvas.md), [workers](docs/workers.md),
   [embedding in a host](docs/embedding.md),
   [isolated worlds](docs/isolated-worlds.md),
+  [script dialogs](docs/dialogs.md),
   [in the browser](docs/browser.md).
 - **Testing pages:** [the headless host](docs/headless.md),
   [web-platform-tests status](docs/wpt-status.md).

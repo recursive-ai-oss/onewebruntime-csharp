@@ -15,6 +15,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - The jar works without a document: `AttachCookies`, `StoreCookies`, `IncludesCredentials`, `CookieContext.ForRequest`, `RemoveWhere`, `Cookie.AppliesTo`.
 - `WebHost.CookieHandling` chooses whether the engine or the resolver applies cookies; `ResourceRequest.TopLevelUrl`; an overload of `IResourceResolver.ConnectWebSocketAsync` that receives the handshake request with its headers.
 - Headless: `HeadlessOptions.Cookies`, `HeadlessPage.Cookies` and the `test_driver` cookie commands.
+- [Script dialogs](docs/dialogs.md): `WebHost.Dialogs` (and `HeadlessOptions.Dialogs`) receives `alert`, `confirm` and `prompt` and returns the answers; `ScriptingContext.TerminateScript()` ends a page from any thread, also while a dialog waits.
 
 ### Changed
 
@@ -32,6 +33,14 @@ All notable changes to this project are documented here. The format follows [Kee
 - A plain object or a document as a request body, and script chunks of a `ReadableStream` body, are read as Web IDL says. Setting an enumeration attribute to an unknown value is ignored. `WebSocket.send(null)` sends `null`. An empty `IntersectionObserver` margin means `0px`.
 - `unhandledrejection` and `rejectionhandled` events are `PromiseRejectionEvent` objects with `promise` and `reason`, where listeners saw neither.
 - `document.all` is no longer visible to script, where reading it threw.
+- Style sheets, classic and module scripts and fonts are requested with `InitiatorOrigin`. A `link` style sheet or `@import` without `crossorigin` is a `no-cors` request with credentials, and a module script is always a `cors` request.
+- `link` style sheets, `@import` in a document's own sheets and script `src` resolve against the document base URL (`<base href>`).
+- A request from an opaque origin that is `cors` or not `GET`/`HEAD` carries `Origin: null`.
+- A message a window posts to itself has that window as `event.source`.
+- `navigator.webdriver` is visible to script, with the value of `NavigatorInfo.Webdriver` (false by default). Script read `undefined` before.
+- An input event no longer reports the position or key of an earlier one on a page that had not asked for layout.
+- No microtask checkpoint runs while script is on the stack. A listener called from a string timer or an idle callback, for example by a synchronous `XMLHttpRequest`, ran one, which failed with "ClearKeptObjects can only be called from the host's event loop".
+- Setting `location.protocol` to something that is not a scheme throws `SyntaxError`, and a result that is not `http` or `https` does nothing. Both used to navigate to the unchanged URL, so a page that did this while loading could reload itself forever.
 
 ## [1.0.1] - 2026-12-08
 

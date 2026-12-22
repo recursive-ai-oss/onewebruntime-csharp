@@ -100,6 +100,9 @@ public sealed class WebHost
     /// <summary>Answers the layout-dependent half of <c>getComputedStyle</c> ahead of the document's layout provider. Default: none, so the layout provider answers, or the computed value when there is none.</summary>
     public IResolvedStyleProvider? ResolvedStyles { get; init; }
 
+    /// <summary>Shows <c>alert</c>, <c>confirm</c> and <c>prompt</c> and returns the answers; null (the default) dismisses them unseen.</summary>
+    public IScriptDialogHandler? Dialogs { get; init; }
+
     /// <summary>Where navigations that leave the document go (HTML §7.4). Default: <see cref="IgnoreNavigation"/>.</summary>
     public INavigationHost Navigation { get; init; } = IgnoreNavigation.Instance;
 
