@@ -163,7 +163,6 @@ Origin.isSameOrigin()
 Origin.isSameSite()
 Origin.opaque
 PageSwapEvent.activation
-PageTransitionEvent.persisted
 PerformanceTimingConfidence.randomizedTriggerRate
 PerformanceTimingConfidence.toJSON()
 PerformanceTimingConfidence.value
@@ -291,7 +290,6 @@ interface NotRestoredReasons
 interface Origin
 interface PageRevealEvent
 interface PageSwapEvent
-interface PageTransitionEvent
 interface PerformanceTimingConfidence
 interface Plugin
 interface QuotaExceededError

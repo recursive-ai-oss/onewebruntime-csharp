@@ -21,8 +21,35 @@ internal static class PageTransitionEventJs
         var iface = js.DefineInterface(new JsInterfaceDefinition("PageTransitionEvent", Brand)
         {
             Parent = parent,
+            Constructor = (args, newTarget) => Binder.Construct(realm, created!, args, newTarget, ConstructCore),
+            ConstructorLength = 1,
         });
         created = iface;
+        Binder.Attribute(realm, iface, "persisted", self => Out.Bool(((PageTransitionEvent)self.Target).Persisted), null, JsExtendedAttributes.None);
         return iface;
+    }
+
+    private static JsValue ConstructCore(WebRealm realm, JsInterface iface, System.ReadOnlySpan<JsValue> args, JsObject newTarget)
+    {
+        // Web IDL 3.7.1: the object is created from the arguments, with the prototype of new.target.
+        int n = args.Length;
+        if (n > 2) { n = 2; }
+        if (n < 1) { throw Binder.TooFew("PageTransitionEvent constructor", "PageTransitionEvent(string type, PageTransitionEventInit? eventInitDict)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "PageTransitionEvent constructor", "PageTransitionEvent(string type, PageTransitionEventInit? eventInitDict)", "type");
+            return JsValue.FromObject(iface.NewObject(new PageTransitionEvent(Conv.DomString(a0, args[0])), newTarget));
+            }
+            case 2:
+            {
+            var a0 = new Arg(realm, "PageTransitionEvent constructor", "PageTransitionEvent(string type, PageTransitionEventInit? eventInitDict)", "type");
+            var a1 = new Arg(realm, "PageTransitionEvent constructor", "PageTransitionEvent(string type, PageTransitionEventInit? eventInitDict)", "eventInitDict");
+            return JsValue.FromObject(iface.NewObject(new PageTransitionEvent(Conv.DomString(a0, args[0]), (args[1].IsUndefined ? default(PageTransitionEventInit?) : PageTransitionEventInitJs.FromJs(a1, args[1]))), newTarget));
+            }
+            default:
+                throw Binder.TooFew("PageTransitionEvent constructor", "PageTransitionEvent(string type, PageTransitionEventInit? eventInitDict)", 1, n);
+        }
     }
 }

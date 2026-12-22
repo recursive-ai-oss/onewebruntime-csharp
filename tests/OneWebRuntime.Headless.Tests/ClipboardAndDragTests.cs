@@ -254,6 +254,7 @@ public sealed class ClipboardAndDragTests
     public void A_small_move_is_not_a_drag_and_a_link_and_an_image_are_draggable_by_default()
     {
         using HeadlessPage page = Open("<body style='margin:0'><a id=a href='/x' style='position:absolute;left:10px;top:10px;width:60px;height:20px;display:block'>link</a><script>" +
+            "document.addEventListener('click', e => e.preventDefault());" + // a click on a link now navigates the page; this test is about dragging it
             "document.addEventListener('dragstart', e => console.log(e.target.id + ':' + e.dataTransfer.getData('text/uri-list')));</script>");
         page.Interact(i => { i.MoveTo(20, 20); i.PressButton(); i.MoveTo(22, 21); i.ReleaseButton(); });
         Assert.Equal(string.Empty, Log(page));

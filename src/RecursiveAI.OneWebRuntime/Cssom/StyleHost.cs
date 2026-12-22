@@ -32,7 +32,7 @@ namespace RecursiveAI.OneWebRuntime.Cssom;
 /// sheet's text is what the cascade's resolver serves for that URL. The commit that follows restyles.</para>
 /// <para>Threading: event-loop thread only.</para>
 /// </remarks>
-internal sealed class StyleHost : MutationHooks, IDisposable
+internal sealed partial class StyleHost : MutationHooks, IDisposable
 {
     private sealed class Entry(MutableNode node)
     {
@@ -939,121 +939,6 @@ internal sealed class StyleHost : MutationHooks, IDisposable
         }
 
         return ParsePseudo(pseudo) is { } kind ? styles.GetPseudoStyle(node, kind) : null;
-    }
-
-    private static readonly HashSet<string> s_layoutDependent = new(StringComparer.Ordinal)
-    {
-        "width", "height", "margin-top", "margin-right", "margin-bottom", "margin-left", "padding-top", "padding-right", "padding-bottom",
-        "padding-left", "top", "right", "bottom", "left", "block-size", "inline-size", "inset-block-start", "inset-block-end",
-        "inset-inline-start", "inset-inline-end", "margin-block-start", "margin-block-end", "margin-inline-start", "margin-inline-end",
-        "padding-block-start", "padding-block-end", "padding-inline-start", "padding-inline-end", "transform-origin", "perspective-origin",
-    };
-
-    /// <summary>The resolved value of a property (CSSOM §9): from the layout seam for layout-dependent properties, else the computed value; shorthands are rebuilt from their longhands.</summary>
-    public string ResolvedValue(Element element, string? pseudo, string name, ComputedStyle style, bool computedOnly = false)
-    {
-        if (name.StartsWith("--", StringComparison.Ordinal))
-        {
-            if (style.TryGetCustomProperty(name, out string v))
-            {
-                return v;
-            }
-
-            return string.Empty;
-        }
-
-        if (!PropertyTable.TryGet(name, out PropertyInfo? info))
-        {
-            return string.Empty;
-        }
-
-        info = PropertyTable.ResolveAlias(info);
-        if (info.Name is "border" or "border-top" or "border-right" or "border-bottom" or "border-left")
-        {
-            // Width, style and colour of one side, or of all four when they agree; empty when the sides differ (CSSOM §6.7.2 shorthand serialization).
-            string[] sides = info.Name == "border" ? ["top", "right", "bottom", "left"] : [info.Name[7..]];
-            string? joined = null;
-            foreach (string side in sides)
-            {
-                string one = ResolvedValue(element, pseudo, "border-" + side + "-width", style, computedOnly) + " " + ResolvedValue(element, pseudo, "border-" + side + "-style", style, computedOnly)
-                    + " " + ResolvedValue(element, pseudo, "border-" + side + "-color", style, computedOnly);
-                if (joined is not null && joined != one)
-                {
-                    return string.Empty;
-                }
-
-                joined = one;
-            }
-
-            return joined ?? string.Empty;
-        }
-
-        if (info.IsShorthand)
-        {
-            var block = new DeclarationBlock();
-            foreach (string longhand in info.Longhands)
-            {
-                block.Put(new Declaration(longhand, ResolvedValue(element, pseudo, longhand, style, computedOnly), false));
-            }
-
-            return block.GetValue(info.Name);
-        }
-
-        // An animation or transition that drives the property decides its value (Web Animations 1 §4.4.18 / CSS Transitions: computed values include the animated ones).
-        if (!computedOnly && element.MNode.IsConnected && _host.Services.Provider is IAnimationLayout animated
-            && animated.GetAnimatedValue(element.MNode, pseudo, info.Name) is { } driven)
-        {
-            return driven;
-        }
-
-        // computedOnly: the computed value (CSS Typed OM §3.1), which keeps percentages and auto where the resolved value is the used pixels.
-        if (!computedOnly && s_layoutDependent.Contains(info.Name)
-            && (_host.Seams.ResolvedStyles?.GetResolvedValue(element, pseudo, info.Name) ?? (element.MNode.IsConnected ? _host.Layout?.GetResolvedValue(element.MNode, pseudo, info.Name) : null)) is { } used)
-        {
-            return used;
-        }
-
-        string computed = style.GetComputedValue(info.Name);
-        if (info.Name is "border-top-width" or "border-right-width" or "border-bottom-width" or "border-left-width")
-        {
-            // CSS Backgrounds 3 §4.1: a border with style none or hidden has a computed width of 0; keyword widths are thin 1px, medium 3px, thick 5px.
-            string side = info.Name[..^5] + "style";
-            string borderStyle = style.GetComputedValue(side).Trim();
-            if (borderStyle.Length == 0)
-            {
-                borderStyle = "none";
-            }
-
-            computed = borderStyle is "none" or "hidden" ? "0px" : computed switch { "thin" => "1px", "medium" => "3px", "thick" => "5px", _ => computed };
-        }
-        if (CssStrings.IsLengthProperty(info.Name))
-        {
-            double root = 16;
-            if (_snapshot is not null && !_snapshot.Document.DocumentElement.IsNull && _styles is not null)
-            {
-                root = _styles.GetStyle(_snapshot.Document.DocumentElement).FontSizePx;
-            }
-
-            MediaFeatures f = Features;
-            computed = CssStrings.Normalize(CssStrings.ResolveLengths(computed, style.FontSizePx, root, f.Width, f.Height), zeroToPx: true);
-        }
-
-        // CSS Color 4 §15 "serializing <color> values": a computed colour is written in its canonical form (a legacy colour as rgb()/rgba(),
-        // however it was written or whatever var() it came from). Only a value that is one colour is rewritten: keywords such as auto, and lists
-        // such as box-shadow, stay as the cascade gave them.
-        if (!info.IsShorthand && info.Syntax is { } syntax && syntax.Contains("<color>", StringComparison.Ordinal) && computed.Length > 0
-            && CssColor.TryParse(computed, out CssColor color) && !color.IsCurrentColor && color.SystemName is null)
-        {
-            computed = color.ToCss();
-        }
-
-        if (!computedOnly && computed.Equals("currentcolor", StringComparison.OrdinalIgnoreCase) && info.Name != "color")
-        {
-            // CSS Color 4 §9.2: currentcolor computes to itself but resolves, for getComputedStyle, to the used colour.
-            return ResolvedValue(element, pseudo, "color", style);
-        }
-
-        return computed;
     }
 
     // ---- media queries ----
