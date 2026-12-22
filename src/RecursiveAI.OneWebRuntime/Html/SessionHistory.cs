@@ -13,6 +13,9 @@ internal sealed class SessionHistoryEntry(UrlRecord url, SerializedValue? state,
     /// <summary>The document this entry belongs to (HTML "session history entry" document): entries with the same id are traversed without loading anything.</summary>
     internal long DocumentId { get; set; } = documentId;
 
+    /// <summary>The request that has to be made again to load this entry, or null when a GET of the URL is enough.</summary>
+    internal NavigationRequest? Resource { get; set; }
+
     internal UrlRecord Url { get; } = url;
 
     /// <summary>The classic history API state, serialized (StructuredSerializeForStorage).</summary>
@@ -30,6 +33,22 @@ internal sealed class TraversableHistory
     internal List<SessionHistoryEntry> Entries { get; } = [];
 
     internal int Index { get; set; }
+
+    // Browsers keep at most this many, so a page that pushes forever stays bounded.
+    private const int Limit = 50;
+
+    /// <summary>Adds an entry after the active one, dropping the forward entries and, past the limit, the oldest.</summary>
+    internal void Push(SessionHistoryEntry entry)
+    {
+        Entries.RemoveRange(Index + 1, Entries.Count - Index - 1);
+        Entries.Add(entry);
+        if (Entries.Count > Limit)
+        {
+            Entries.RemoveAt(0);
+        }
+
+        Index = Entries.Count - 1;
+    }
 }
 
 /// <summary>
@@ -118,9 +137,7 @@ internal sealed class SessionHistory
         }
         else
         {
-            _entries.RemoveRange(_index + 1, _entries.Count - _index - 1);
-            _entries.Add(entry);
-            _index++;
+            _history.Push(entry);
         }
 
         RestoreState(entry);
@@ -234,9 +251,7 @@ internal sealed class SessionHistory
         }
         else
         {
-            _entries.RemoveRange(_index + 1, _entries.Count - _index - 1);
-            _entries.Add(entry);
-            _index++;
+            _history.Push(entry);
         }
 
         _stateValue = null;

@@ -205,7 +205,7 @@ public sealed class HtmlEventLoop : IEventLoop
         lock (_watchLock)
         {
             _armed = false;
-            _watchdog!.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+            _watchdog?.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
             if (_fired)
             {
                 // The run ended before the stop check that would have consumed the request: withdraw it so it does not end an unrelated task.
@@ -283,6 +283,13 @@ public sealed class HtmlEventLoop : IEventLoop
     /// </summary>
     internal void Discard()
     {
+        lock (_watchLock)
+        {
+            _watchdog?.Dispose();
+            _watchdog = null;
+            _armed = false;
+        }
+
         lock (_gate)
         {
             _discarded = true;

@@ -84,7 +84,21 @@ public partial class Location
     public virtual partial string Protocol
     {
         get => Read("protocol").Scheme + ":";
-        set => SetComponent("protocol", u => u.Protocol = value, value);
+        set
+        {
+            Checked("protocol", true);
+            // A value that is not a scheme is a SyntaxError, and a result that is not HTTP(S) goes nowhere.
+            UrlRecord copy = Current.Clone();
+            if (UrlParser.BasicParse(value + ":", null, copy, UrlParserState.SchemeStart) is null)
+            {
+                throw SyntaxError(value);
+            }
+
+            if (copy.Scheme is "http" or "https")
+            {
+                NavigateTo(copy);
+            }
+        }
     }
 
     /// <summary><c>location.host</c>: hostname, and port when it is not the scheme's default. Setting navigates.</summary>

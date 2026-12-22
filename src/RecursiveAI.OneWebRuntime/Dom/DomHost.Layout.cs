@@ -178,7 +178,7 @@ internal sealed partial class LayoutServices
             return;
         }
         EnsureSteps();
-        _scheduler ??= _host.Seams.Scheduler ?? new SystemScheduler(_host.Seams.Clock);
+        _scheduler ??= _host.Scripting?.Environment.Scheduler ?? _host.Seams.Scheduler ?? new SystemScheduler(_host.Seams.Clock);
         _frameRequested = true;
         _ = _scheduler.RequestFrame(timestamp =>
         {

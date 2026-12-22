@@ -309,6 +309,14 @@ internal sealed partial class DomHost : IDisposable
         _htmlHookRegistration.Dispose();
     }
 
+    /// <summary>Drops what host-wide objects (the media environment, the layout host) hold of a document that was unloaded.</summary>
+    internal void Release()
+    {
+        Dispose();
+        Images?.Release();
+        (_services?.CreatedProvider as IDiscardableLayout)?.Discard();
+    }
+
     /// <summary>The document's object.</summary>
     internal Document DocumentObject => (Document)Wrap(Document.Root)!;
 

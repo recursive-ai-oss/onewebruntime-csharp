@@ -459,6 +459,52 @@ public sealed class NavigationTests
         Assert.Equal("null", other.Eval("String(sessionStorage.getItem('token'))"));
     }
 
+    [Theory]
+    [InlineData("location.reload()")]
+    [InlineData("location.href = location.href")]
+    [InlineData("history.pushState(null, '', '#' + Math.random()); location.reload()")]
+    public void A_page_that_navigates_forever_keeps_no_old_document_and_can_be_stopped(string script)
+    {
+        Rig r = new Rig().Page("/a.html", "<script>const big = new Array(10000).fill(1); " + script + "</script>").Start();
+        var documents = new List<WeakReference>();
+        r.Navigable.DocumentActivated += c => documents.Add(new WeakReference(c));
+        Task<NavigationResult> first = r.Navigable.NavigateAsync(new Uri("https://app.test/a.html"));
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        while (documents.Count < 100 && clock.Elapsed < TimeSpan.FromSeconds(60))
+        {
+            if (!r.Sync.RunNext())
+            {
+                System.Threading.Thread.Sleep(1);
+            }
+        }
+
+        Assert.Equal(100, documents.Count);
+        r.Navigable.Stop();
+        r.Settle();
+        Assert.False(r.Navigable.IsNavigating);
+        Assert.Equal(100, documents.Count);
+        Assert.InRange(r.Navigable.HistoryLength, 1, 50);
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        Assert.InRange(documents.Count(d => d.IsAlive), 0, 3);
+        Assert.True(first.IsCompleted);
+    }
+
+    [Theory]
+    [InlineData("x\u2020")]
+    [InlineData("\u0001")]
+    public void Setting_a_protocol_that_is_no_scheme_throws_and_goes_nowhere(string value)
+    {
+        Rig r = new Rig().Page("/a.html", "<p>a</p>").Start();
+        r.Go("/a.html");
+        ScriptingContext page = r.Active;
+        r.Script("try { location.protocol = '" + value + "' } catch (e) { console.log(e.name) } location.protocol = 'ftp'");
+        Assert.Equal(["SyntaxError"], r.Log);
+        Assert.Same(page, r.Active);
+        Assert.Single(r.Resolver.Requests);
+    }
+
     private sealed class Downloads : INavigationPolicy
     {
         public List<string> Taken { get; } = [];

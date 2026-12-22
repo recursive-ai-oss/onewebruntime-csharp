@@ -85,6 +85,47 @@ public sealed class NavigationHeadlessTests
         Assert.Equal("https://headless.test/b.html", Eval(page, "location.href"));
     }
 
+    // Everything here makes a host-wide object hold something of the document.
+    private const string Busy = "<!doctype html><style>@media (min-width:1px){p{color:red}}</style><p>p</p><img src=x.png loading=lazy><canvas></canvas><script>"
+        + "matchMedia('(min-width:1px)').onchange = () => 1; localStorage.a = 1; addEventListener('storage', () => 1); new BroadcastChannel('c').onmessage = () => 1;"
+        + "document.querySelector('canvas').getContext('2d').fillRect(0, 0, 1, 1); setInterval(() => 1, 10); requestAnimationFrame(() => 1); document.body.offsetHeight;"
+        + "location.reload();</script>";
+
+    [Theory]
+    [InlineData("<script>location.reload()</script>")]
+    [InlineData(Busy)]
+    public void A_page_that_reloads_forever_stays_bounded_and_can_be_left(string html)
+    {
+        var files = new MapResolver().Add("/index.html", html).Add("/b.html", Second);
+        var documents = new System.Collections.Generic.List<System.WeakReference>();
+        using HeadlessPage page = HeadlessPage.Load(new System.Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = files, StepBudget = 20 });
+        page.Navigable.DocumentActivated += c => documents.Add(new System.WeakReference(c));
+        for (int round = 0; documents.Count < 60 && round < 10_000; round++)
+        {
+            page.RunUntilIdle(10);
+        }
+
+        Assert.True(documents.Count >= 60, "the page stopped after " + documents.Count);
+        System.GC.Collect();
+        System.GC.WaitForPendingFinalizers();
+        System.GC.Collect();
+        Assert.InRange(documents.Count(d => d.IsAlive), 0, 3);
+        _ = page.Navigable.NavigateAsync(new System.Uri(Pages.Root, "b.html"));
+        for (int round = 0; page.Url.AbsolutePath != "/b.html" && round < 1_000; round++)
+        {
+            page.RunUntilIdle(10);
+        }
+
+        Assert.Equal("/b.html", page.Url.AbsolutePath);
+    }
+
+    [Fact]
+    public void Pageshow_fires_at_load_on_the_first_document()
+    {
+        using HeadlessPage page = Pages.Open(new MapResolver(), "<script>addEventListener('load', () => console.log('load')); addEventListener('pageshow', e => console.log('pageshow ' + e.persisted));</script>");
+        Assert.Equal("load,pageshow false", Log(page));
+    }
+
     private sealed class Taker : RecursiveAI.OneWebRuntime.Host.INavigationPolicy
     {
         public System.Collections.Generic.List<string> Taken { get; } = [];

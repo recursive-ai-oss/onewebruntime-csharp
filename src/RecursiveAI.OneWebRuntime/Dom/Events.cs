@@ -480,7 +480,7 @@ public partial class AbortSignal : IDisposable
     internal static AbortSignal TimeoutOn(WebHost seams, ulong milliseconds, DomHost? context = null)
     {
         ArgumentNullException.ThrowIfNull(seams);
-        var scheduler = seams.Scheduler ?? throw new InvalidOperationException("The host has no scheduler; AbortSignal.timeout needs one.");
+        var scheduler = (context?.Scripting?.Environment.Scheduler ?? seams.Scheduler) ?? throw new InvalidOperationException("The host has no scheduler; AbortSignal.timeout needs one.");
         var signal = New(context);
         scheduler.Schedule(TimeSpan.FromMilliseconds(milliseconds), () => signal.SignalAbort(new DomException("signal timed out", "TimeoutError")));
         return signal;

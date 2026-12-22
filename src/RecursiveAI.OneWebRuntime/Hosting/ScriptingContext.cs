@@ -61,7 +61,7 @@ public sealed partial class ScriptingContext
         SynchronizationContext context = host.SynchronizationContext
             ?? SynchronizationContext.Current
             ?? throw new InvalidOperationException("A document with script needs a SynchronizationContext: set WebHost.SynchronizationContext or create the environment on a thread that has one.");
-        IScheduler scheduler = host.Scheduler ?? new SystemScheduler(host.Clock);
+        var scheduler = _scheduler = new DocumentScheduler(host.Scheduler ?? new SystemScheduler(host.Clock));
         var sink = new SerializedConsoleSink(host.Console);
         Loop = new HtmlEventLoop(context, sink) { Owner = this, ScriptTimeout = host.ScriptTimeout };
         Environment = new WebContext(Loop, _inheritedOrigin ?? WebContext.OriginOf(documentUrl))

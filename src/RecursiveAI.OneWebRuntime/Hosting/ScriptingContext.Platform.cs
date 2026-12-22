@@ -189,9 +189,17 @@ public sealed partial class ScriptingContext
     {
         Timers.ClearAll();
         TerminateWorkers();
-        _documentStorage?.Flush();
+        _scheduler?.Close();
+        _documentStorage?.Release();
+        BroadcastChannel.CloseAll(this);
+        Dom?.Release();
+        // These hold the navigation that made this document, and through it the document before: a chain of every one of them.
+        LoadEventDispatched = null;
+        ContentLoadedDispatched = null;
         Loop.Discard();
     }
+
+    private readonly DocumentScheduler? _scheduler;
 
     /// <summary>Called after the window's <c>load</c> event was dispatched (HTML §7.4.? "completely finish loading"), with its listeners done.</summary>
     internal Action? LoadEventDispatched { get; set; }

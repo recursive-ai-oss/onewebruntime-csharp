@@ -41,11 +41,10 @@ public sealed class Navigable
     private long _navigationIds;
     private Pending? _loading;
     private bool _unloading;
+    private ScriptingContext? _stopped;
 
     internal string SessionId { get; } = DocumentStorage.NewSessionId();
     private bool _initialBlank;
-    // The requests that need more than a GET of their URL to be made again, by the document they produced.
-    private readonly Dictionary<long, NavigationRequest> _resources = [];
 
     private Navigable(WebHost host, ScriptingContext? existing)
     {
@@ -226,8 +225,7 @@ public sealed class Navigable
     // A reload or traversal to a document that came from a POST makes the same request again.
     private NavigationRequest Again(NavigationRequest request, int target)
     {
-        long document = History.Entries[target < 0 ? History.Index : target].DocumentId;
-        return _resources.TryGetValue(document, out NavigationRequest? made)
+        return History.Entries[target < 0 ? History.Index : target].Resource is { } made
             ? request with { Method = made.Method, Body = made.Body, ContentType = made.ContentType, Referrer = made.Referrer }
             : request;
     }
@@ -273,11 +271,26 @@ public sealed class Navigable
         return done.Task;
     }
 
+    /// <summary>
+    /// Gives up the navigation that is being fetched, if any (it ends as <see cref="NavigationOutcome.Cancelled"/>); the active document stays.
+    /// This is also how a host ends a page that keeps navigating.
+    /// </summary>
+    public void Stop()
+    {
+        // Scripts of a document that is still loading have not all run; what they ask for is given up too.
+        _stopped = _loading is null ? null : _active;
+        if (_pending is { } pending)
+        {
+            pending.Cancel.Cancel();
+            Finish(pending, NavigationOutcome.Cancelled, _active.DocumentUrl);
+        }
+    }
+
     // Called by the document: a navigation it asked for (HTML §7.4.2.2).
     internal void Navigate(ScriptingContext source, NavigationRequest request)
     {
         // A document that is no longer active cannot navigate (HTML "fully active").
-        if (ReferenceEquals(source, _active) && !source.IsDiscarded)
+        if (ReferenceEquals(source, _active) && !source.IsDiscarded && !(_loading is not null && ReferenceEquals(source, _stopped)))
         {
             _ = Start(source, request);
         }
@@ -286,7 +299,7 @@ public sealed class Navigable
     // Called by the document's session history: the target entry belongs to another document.
     internal void TraverseTo(ScriptingContext source, int target)
     {
-        if (ReferenceEquals(source, _active) && !source.IsDiscarded)
+        if (ReferenceEquals(source, _active) && !source.IsDiscarded && !(_loading is not null && ReferenceEquals(source, _stopped)))
         {
             _ = Start(source, new NavigationRequest(SessionHistory.AsUri(History.Entries[target].Url), NavigationKind.Traverse), target);
         }
@@ -296,7 +309,8 @@ public sealed class Navigable
     {
         internal long Id { get; } = id;
 
-        internal ScriptingContext? Source { get; } = source;
+        /// <summary>The document that asked, until the response is committed.</summary>
+        internal ScriptingContext? Source { get; set; } = source;
 
         internal NavigationRequest Request { get; } = request;
 
@@ -438,7 +452,17 @@ public sealed class Navigable
             Task<Response?> fetch = FetchAsync(pending, pending.Cancel.Token);
             Response? response;
             // The continuation runs as a task of the document that is still active, so ordering against its timers and messages is the event loop's.
-            response = await active.Environment.OnLoop(fetch).ConfigureAwait(false);
+            // An answer that is already there takes its place in the loop's queue now; OnLoop would send it through the thread pool first,
+            // behind whatever the host queues next.
+            if (fetch.IsCompleted)
+            {
+                await active.Environment.SwitchToLoopAsync();
+                response = await fetch.ConfigureAwait(false);
+            }
+            else
+            {
+                response = await active.Environment.OnLoop(fetch).ConfigureAwait(false);
+            }
             if (!IsLive(pending))
             {
                 response?.Unshown?.Dispose();
@@ -667,10 +691,6 @@ public sealed class Navigable
         }
 
         _initialBlank = false;
-        if (response.Resource is { } resource)
-        {
-            _resources[context.DocumentId] = resource;
-        }
 
         // The history step (HTML §7.4.6.2 "update the session history with the new entry").
         UrlRecord entryUrl = UrlParser.Parse(response.Url.AbsoluteUri, null) ?? throw new InvalidOperationException("The response URL is not a URL.");
@@ -682,19 +702,23 @@ public sealed class Navigable
                 break;
             case NavigationKind.Reload:
                 Repopulate(current.DocumentId, context.DocumentId);
-                History.Entries[History.Index] = new SessionHistoryEntry(entryUrl, current.State, current.ScrollRestoration, context.DocumentId);
+                History.Entries[History.Index] = new SessionHistoryEntry(entryUrl, current.State, current.ScrollRestoration, context.DocumentId) { Resource = current.Resource };
                 break;
             case NavigationKind.Traverse:
                 History.Index = pending.Target;
                 SessionHistoryEntry target = History.Entries[pending.Target];
                 Repopulate(target.DocumentId, context.DocumentId);
-                History.Entries[pending.Target] = new SessionHistoryEntry(entryUrl, target.State, target.ScrollRestoration, context.DocumentId);
+                History.Entries[pending.Target] = new SessionHistoryEntry(entryUrl, target.State, target.ScrollRestoration, context.DocumentId) { Resource = target.Resource };
                 break;
             default:
-                History.Entries.RemoveRange(History.Index + 1, History.Entries.Count - History.Index - 1);
-                History.Entries.Add(new SessionHistoryEntry(entryUrl, null, ScrollRestoration.Auto, context.DocumentId));
-                History.Index++;
+                History.Push(new SessionHistoryEntry(entryUrl, null, ScrollRestoration.Auto, context.DocumentId));
                 break;
+        }
+
+        // A reload or traversal keeps what its entry had; a new or replaced entry takes this response's request.
+        if (response.Resource is { } resource)
+        {
+            History.Entries[History.Index].Resource = resource;
         }
 
         _active = context;
@@ -709,6 +733,7 @@ public sealed class Navigable
 
         _pending = null;
         pending.Status = response.Status;
+        pending.Source = null;
         _loading = pending;
         // This task belongs to the old document's loop: what the host and the init scripts run is the new document's.
         using IDisposable scope = context.MakeCurrent();
@@ -766,10 +791,6 @@ public sealed class Navigable
             }
         }
 
-        if (_resources.Remove(from, out NavigationRequest? made))
-        {
-            _resources[to] = made;
-        }
     }
 
     // HTML "unload a document" for a top-level document: pagehide (persisted false), visibility hidden, unload, then it is discarded.

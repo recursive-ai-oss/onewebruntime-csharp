@@ -11,6 +11,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - `OneAppWebRuntimeOptions.Navigation` and `NavigationPolicy`, and `WebPageOptions.Navigation`: where a navigation that leaves a host-owned document goes.
 - `NavigationKind.Traverse`.
 - `Navigable.InitScripts`, `DocumentContentLoaded` and `SameDocumentNavigated`; `NavigateAsync(NavigationRequest)`; `NavigationRequest.Method`, `Body`, `ContentType`, `Referrer` and `Download`; `NavigationResult.Status` and `Error`; `INavigationPolicy.TakeResponse` for downloads.
+- `Navigable.Stop()`. A replaced document is released: its timers, frame requests, subscriptions and channels are withdrawn, and the session history keeps at most 50 entries, so a page that navigates forever stays bounded.
 
 ### Changed
 

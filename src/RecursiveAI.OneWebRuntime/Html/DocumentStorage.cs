@@ -74,11 +74,13 @@ internal sealed class DocumentStorage
 
     internal static string NewSessionId() => "session-" + Interlocked.Increment(ref s_sessions).ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-    // The writes a document still has queued, when its loop is about to drop them.
-    internal void Flush()
+    // The writes a document still has queued, when its loop is about to drop them; the areas outlive it and must not hold on to it.
+    internal void Release()
     {
         _local?.Area.Flush();
         _session_?.Area.Flush();
+        _local?.Detach();
+        _session_?.Detach();
     }
 
     private Storage MakeStorage(StorageKind kind, string partition)

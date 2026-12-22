@@ -78,6 +78,14 @@ internal sealed class ImageHost : MutationHooks
     private bool _lazyStepAdded;
     private bool _mediaHooked;
 
+    internal void Release()
+    {
+        if (_mediaHooked)
+        {
+            _host.Seams.Media.Changed -= OnEnvironmentChanged;
+        }
+    }
+
     internal ImageHost(DomHost host, IImageDecoder decoder)
     {
         _host = host;

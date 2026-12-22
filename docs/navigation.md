@@ -14,6 +14,7 @@ HTML §7.3 (navigables), §7.4 (navigating, session history), §7.1.1 (origins),
 - Start: `NavigateAsync(url, kind)` or `NavigateAsync(NavigationRequest)` with `Method`, `Body`, `ContentType` and `Referrer`; `ReloadAsync()`; `TraverseAsync(delta)`. The task gives a `NavigationResult`: outcome, URL, HTTP `Status` and, for a failed request, `Error`.
 - History: `HistoryLength`, `HistoryIndex`, `HistoryUrls`; go to entry `i` with `TraverseAsync(i - HistoryIndex)`.
 - Events: `DocumentCreated` (environment exists), `DocumentActivated` (commit), `DocumentContentLoaded`, `DocumentLoaded` (after `load` and `pageshow`), `SameDocumentNavigated` (fragment, `pushState`, `replaceState`, in-document traversal).
+- `Stop()` gives up the navigation being fetched. It is how a host ends a page that keeps reloading itself; what the scripts of a document still loading ask for after it is ignored too.
 - `InitScripts` run in every new document once it is the active one, before its own scripts.
 
 ## Navigate
@@ -32,6 +33,10 @@ Order: policy `Decide`; `beforeunload` (cancelled: `ConfirmLeave`, default leave
 `beforeunload` fires inside the navigating task, before the script that navigated continues, as Chrome does; the specification queues a task for it.
 
 `javascript:` URLs run in the current document. A string result replaces the document and always replaces the history entry (HTML "the navigation must be a replace"); other results change nothing. The first navigation away from the initial `about:blank` replaces it, and so does a `location` navigation from a document that has not finished loading. `about:blank` inherits the creator's origin; `data:` documents have an opaque origin.
+
+## Bounded
+
+A page may navigate forever. An unloaded document's scheduled callbacks (timers, frame requests, timeouts) are cancelled, its subscriptions to host-wide objects (media environment, storage areas, `BroadcastChannel`, image and canvas sources) are undone, and nothing keeps it reachable. The session history holds at most 50 entries; the oldest is dropped. A host that runs the loop itself bounds each run (`HeadlessOptions.StepBudget`).
 
 ## Host seams
 
