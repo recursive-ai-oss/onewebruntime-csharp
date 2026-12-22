@@ -35,6 +35,8 @@ Order: policy `Decide`; `beforeunload` (cancelled: `ConfirmLeave`, default leave
 
 `javascript:` URLs run in the current document. A string result replaces the document and always replaces the history entry (HTML "the navigation must be a replace"); other results change nothing. The first navigation away from the initial `about:blank` replaces it, and so does a `location` navigation from a document that has not finished loading. `about:blank` inherits the creator's origin; `data:` documents have an opaque origin.
 
+`<meta http-equiv=refresh>` and a `Refresh` header navigate after their delay, counted from the end of the load, and replace the history entry; `Navigable.Stop()` cancels a waiting one.
+
 ## Bounded
 
 A page may navigate forever. An unloaded document's scheduled callbacks (timers, frame requests, timeouts) are cancelled, its subscriptions to host-wide objects (media environment, storage areas, `BroadcastChannel`, image and canvas sources) are undone, and nothing keeps it reachable. The session history holds at most 50 entries; the oldest is dropped. A host that runs the loop itself bounds each run (`HeadlessOptions.StepBudget`).

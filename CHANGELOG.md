@@ -18,6 +18,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - `performance.timing`, `performance.navigation` and the `navigation` performance entry.
 - `<video>` and `<audio>` elements answer as a browser that can play no format does: paused, `canPlayType` empty, `play()` rejected with `NotSupportedError`.
 - Headless: the first document is fetched through the cookie store, and after a redirect the page has the final URL.
+- `<meta http-equiv=refresh>` and the `Refresh` header.
 - Character encodings: documents and classic scripts are decoded by byte order mark, `Content-Type` charset and `<meta>` declaration, with windows-1252 as the HTML default, and `document.characterSet` reports the encoding.
 - `CompressionStream`, `DecompressionStream`, `TransitionEvent` and the `ontransition*` handlers.
 - Cookies (RFC 6265bis): `CookieJar`, `WebHost.Cookies` and `document.cookie`, partitioned cookies, the public suffix list and `CookiePersistence`. See [docs/cookies.md](docs/cookies.md).

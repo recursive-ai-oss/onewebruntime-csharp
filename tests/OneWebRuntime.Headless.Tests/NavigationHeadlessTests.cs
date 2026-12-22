@@ -94,6 +94,8 @@ public sealed class NavigationHeadlessTests
     [Theory]
     [InlineData("<script>location.reload()</script>")]
     [InlineData(Busy)]
+    [InlineData("<meta http-equiv=refresh content=0>" + Busy)]
+    [InlineData("<meta http-equiv=Refresh content='0; url=index.html'>")]
     public void A_page_that_reloads_forever_stays_bounded_and_can_be_left(string html)
     {
         var files = new MapResolver().Add("/index.html", html).Add("/b.html", Second);
@@ -116,6 +118,44 @@ public sealed class NavigationHeadlessTests
             page.RunUntilIdle(10);
         }
 
+        Assert.Equal("/b.html", page.Url.AbsolutePath);
+    }
+
+    [Theory]
+    [InlineData("5;url=/b.html", "/b.html")]
+    [InlineData(" 5.9 , URL = 'b.html'ignored", "/b.html")]
+    [InlineData("5 b.html", "/b.html")]
+    [InlineData(".5;url=\"b.html", "/b.html")]
+    [InlineData("5;urn.html", "/urn.html")]
+    [InlineData("soon; url=b.html", null)]
+    [InlineData("5url=b.html", null)]
+    [InlineData("5; url=javascript:console.log('ran')", null)]
+    public void A_meta_refresh_goes_after_its_delay_and_replaces_the_entry(string content, string? path)
+    {
+        var files = new MapResolver().Add("/b.html", Second).Add("/urn.html", Second);
+        using HeadlessPage page = Pages.Open(files, "<meta http-equiv=refresh content=\"" + content.Replace("\"", "&quot;") + "\">");
+        if (!content.StartsWith('.'))
+        {
+            page.RunUntilIdle(4_000);
+            Assert.Equal("/index.html", page.Url.AbsolutePath);
+        }
+
+        page.RunUntilIdle(10_000);
+        Assert.Equal(path ?? "/index.html", page.Url.AbsolutePath);
+        Assert.Equal(1, page.Navigable.HistoryLength);
+    }
+
+    [Fact]
+    public void The_first_refresh_wins_one_added_by_script_counts_and_stop_cancels_it()
+    {
+        var files = new MapResolver().Add("/b.html", Second).Add("/c.html", Second);
+        using HeadlessPage page = Pages.Open(files, "<p>p</p>");
+        Eval(page, "document.head.innerHTML = '<meta http-equiv=refresh content=\"2;url=b.html\"><meta http-equiv=refresh content=\"1;url=c.html\">'");
+        page.RunUntilIdle(5_000);
+        Assert.Equal("/b.html", page.Url.AbsolutePath);
+        Eval(page, "const m = document.createElement('meta'); m.httpEquiv = 'refresh'; m.content = '2;url=c.html'; document.head.append(m)");
+        page.Navigable.Stop();
+        page.RunUntilIdle(5_000);
         Assert.Equal("/b.html", page.Url.AbsolutePath);
     }
 

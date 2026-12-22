@@ -139,6 +139,7 @@ public sealed partial class ScriptingContext
             document.MutationObserverMicrotaskRequested = () => Loop.QueueMicrotask(document.NotifyMutationObservers);
             document.MutationObserverExceptionReporter = e => Loop.ReportException(ErrorReport.FromException(e));
             Scripts = new ScriptElements(this, document);
+            Refresh = new Html.DeclarativeRefresh(this, document);
             Dom!.CurrentScriptSource = () => Scripts.CurrentScript;
             Dom.ParserSource = () => Parser!;
             // Event handler content attributes already in the tree (a document parsed before its script environment) are activated now (HTML §8.1.8.1).

@@ -279,6 +279,7 @@ public sealed class Navigable
     {
         // Scripts of a document that is still loading have not all run; what they ask for is given up too.
         _stopped = _loading is null ? null : _active;
+        _active.Refresh?.Cancel();
         if (_pending is { } pending)
         {
             pending.Cancel.Cancel();
@@ -437,6 +438,9 @@ public sealed class Navigable
         /// <summary>The whole <c>Content-Type</c>, whose charset says how to read <see cref="Bytes"/>.</summary>
         internal string? ContentType { get; init; }
 
+        /// <summary>The <c>Refresh</c> header.</summary>
+        internal string? Refresh { get; init; }
+
         /// <summary>The referrer that was sent, which <c>document.referrer</c> reports.</summary>
         internal Uri? Referrer { get; init; }
 
@@ -552,6 +556,7 @@ public sealed class Navigable
         {
             string type = "text/html";
             string? contentType = null;
+            string? refresh = null;
             bool attachment = navigation.Download is not null;
             foreach (KeyValuePair<string, string> h in response.Headers)
             {
@@ -559,6 +564,10 @@ public sealed class Navigable
                 {
                     type = EssenceOf(h.Value);
                     contentType = h.Value;
+                }
+                else if (string.Equals(h.Key, "Refresh", StringComparison.OrdinalIgnoreCase))
+                {
+                    refresh ??= h.Value;
                 }
                 else if (string.Equals(h.Key, "Content-Disposition", StringComparison.OrdinalIgnoreCase))
                 {
@@ -591,7 +600,7 @@ public sealed class Navigable
 
             // After a redirect the last request was a GET (or cannot be told from one), so a reload asks for the final URL.
             NavigationRequest? resource = !redirected && navigation.Method != "GET" ? navigation : null;
-            return new Response(buffer.ToArray(), type, final, response.Status) { ContentType = contentType, Resource = resource, Referrer = referrer };
+            return new Response(buffer.ToArray(), type, final, response.Status) { ContentType = contentType, Refresh = refresh, Resource = resource, Referrer = referrer };
         }
         finally
         {
@@ -683,6 +692,10 @@ public sealed class Navigable
         context.DocumentObject!.ReferrerOverride = response.Referrer?.AbsoluteUri ?? string.Empty;
         context.DocumentObject.EncodingName = response.MimeType.StartsWith("image/", StringComparison.Ordinal) && !IsXml(response.MimeType) ? "UTF-8" : decoded.Encoding;
         DocumentCreated?.Invoke(context);
+        if (response.Refresh is { } refresh)
+        {
+            context.Refresh?.Declare(refresh);
+        }
 
         // A document replaced while it was still loading never fires load: whoever waits for it is told.
         _loading?.Done.TrySetResult(new NavigationResult(NavigationOutcome.Superseded, old.DocumentUrl, _loading.Status));

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using OneRender;
@@ -262,6 +263,10 @@ public sealed class HeadlessPage : IDisposable
         DocumentDecoding.Result decoded = DocumentDecoding.Decode(buffer.ToArray(), contentType, xml ?? "text/html");
         var page = new HeadlessPage(response.FinalUrl ?? url, options, clock, jar, decoded.Text, xml);
         page.DomDocument.EncodingName = decoded.Encoding;
+        if (response.Headers.FirstOrDefault(h => h.Key.Equals("Refresh", StringComparison.OrdinalIgnoreCase)).Value is { } refresh)
+        {
+            page.Script.Refresh?.Declare(refresh);
+        }
         try
         {
             page.RunLoad();
@@ -374,6 +379,7 @@ public sealed class HeadlessPage : IDisposable
         {
             doc.UpdateReadiness(DocumentReadyState.Complete);
             context.GlobalEventTarget.DispatchEvent(new DomEvent("load"));
+            context.Refresh?.Loaded();
             context.WindowObject.DispatchEvent(new RecursiveAI.OneWebRuntime.Html.PageTransitionEvent("pageshow"));
         });
         Drain(null);

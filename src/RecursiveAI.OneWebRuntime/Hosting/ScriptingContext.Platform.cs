@@ -204,6 +204,9 @@ public sealed partial class ScriptingContext
 
     private readonly DocumentScheduler? _scheduler;
 
+    /// <summary>The pending <c>meta</c> or header refresh of the document; null without a document.</summary>
+    internal DeclarativeRefresh? Refresh { get; private set; }
+
     /// <summary>HTML "scroll to the fragment": the element whose id (or <c>a</c> name) the URL's fragment names, or the top.</summary>
     internal void ScrollToFragment()
     {
