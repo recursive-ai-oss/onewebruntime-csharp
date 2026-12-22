@@ -41,7 +41,7 @@ public partial class CloseEvent
 }
 
 /// <summary>
-/// Behaviour of <c>WebSocket</c> (WebSockets Standard §3). The resolver opens the connection (<see cref="IResourceResolver.ConnectWebSocketAsync"/>)
+/// Behaviour of <c>WebSocket</c> (WebSockets Standard §3). The resolver opens the connection (<see cref="IResourceResolver.ConnectWebSocketAsync(ResourceRequest, IReadOnlyList{string}, CancellationToken)"/>)
 /// and hands back an <see cref="IWebSocketChannel"/>; the object sends and receives through it and raises the events in the order the
 /// standard gives, each from a networking task of the event loop. Nothing blocks the loop thread.
 /// </summary>

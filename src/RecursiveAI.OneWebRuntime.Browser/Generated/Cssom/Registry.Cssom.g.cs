@@ -86,6 +86,7 @@ internal static partial class Registry
         global::RecursiveAI.OneWebRuntime.Js.Register("StylePropertyMapReadOnly", global::RecursiveAI.OneWebRuntime.Cssom.StylePropertyMapReadOnly.OwrCreateStylePropertyMapReadOnly);
         global::RecursiveAI.OneWebRuntime.Js.Register("StyleSheet", global::RecursiveAI.OneWebRuntime.Cssom.StyleSheet.OwrCreateStyleSheet);
         global::RecursiveAI.OneWebRuntime.Js.Register("StyleSheetList", global::RecursiveAI.OneWebRuntime.Cssom.StyleSheetList.OwrCreateStyleSheetList);
+        global::RecursiveAI.OneWebRuntime.Js.Register("TransitionEvent", global::RecursiveAI.OneWebRuntime.Cssom.TransitionEvent.OwrCreateTransitionEvent);
         global::RecursiveAI.OneWebRuntime.Js.Register("VisualViewport", global::RecursiveAI.OneWebRuntime.Cssom.VisualViewport.OwrCreateVisualViewport);
     }
 }

@@ -45,7 +45,7 @@ public partial class ErrorEvent
     private string? _typeErrorMessage;
 
     /// <summary>The error as a script value in <paramref name="realm"/>: a thrown value as is, a DOM exception wrapped, and a TypeError the mutable layer raised made in the realm.</summary>
-    internal JsValue ErrorValueIn(Hosting.WebRealm realm) => _typeErrorMessage is { } m && _error is null ? realm.Js.NewException("TypeError", m).Value : _error switch { JsValue v => v, null => JsValue.Null, PlatformObject p => realm.Wrap(p), _ => JsValue.Null };
+    internal JsValue ErrorValueIn(Hosting.WebRealm realm) => _typeErrorMessage is { } m && _error is null ? realm.Js.NewException("TypeError", m).Value : _error switch { JsValue v => realm.Localize is { } localize ? localize(v) : v, null => JsValue.Null, PlatformObject p => realm.Wrap(p), _ => JsValue.Null };
 
     /// <summary>Implements <c>message</c>.</summary>
     public virtual partial string Message => _message;

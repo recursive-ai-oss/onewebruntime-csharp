@@ -24,7 +24,7 @@ internal static class HistoryJs
         });
         created = iface;
         Binder.Attribute(realm, iface, "length", self => Out.Number(((History)self.Target).Length), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "scrollRestoration", self => Out.Str(ScrollRestorationExtensions.ToIdlString(((History)self.Target).ScrollRestoration)), (self, value) => ((History)self.Target).ScrollRestoration = Conv.Enum<ScrollRestoration>(new Arg(realm, "History.ScrollRestoration", "ScrollRestoration { set; }", "scrollRestoration"), value, ScrollRestorationExtensions.TryParse, "ScrollRestoration"), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "scrollRestoration", self => Out.Str(ScrollRestorationExtensions.ToIdlString(((History)self.Target).ScrollRestoration)), (self, value) => { if (Conv.TryEnum<ScrollRestoration>(new Arg(realm, "History.ScrollRestoration", "ScrollRestoration { set; }", "scrollRestoration"), value, ScrollRestorationExtensions.TryParse, out var parsed)) { ((History)self.Target).ScrollRestoration = parsed; } }, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "state", self => Out.Any(realm, ((History)self.Target).State), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "go", 0, (self, args) => Op_go(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "back", 0, (self, args) => Op_back(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);

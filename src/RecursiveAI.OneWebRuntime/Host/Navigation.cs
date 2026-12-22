@@ -99,7 +99,7 @@ public sealed class NavigatorInfo
     /// <summary><c>navigator.hardwareConcurrency</c>. Default: the process's processor count; at least 1.</summary>
     public int HardwareConcurrency { get; init; } = Math.Max(1, Environment.ProcessorCount);
 
-    /// <summary><c>navigator.cookieEnabled</c>. Default false: the app tier has no cookie jar.</summary>
+    /// <summary><c>navigator.cookieEnabled</c>. Default false; <c>navigator.cookieEnabled</c> is also true whenever the host's cookie jar is enabled, which it is by default, so a host only sets this to report cookies on without a jar.</summary>
     public bool CookieEnabled { get; init; }
 
     /// <summary><c>navigator.webdriver</c> (WebDriver §10.2). Default false.</summary>

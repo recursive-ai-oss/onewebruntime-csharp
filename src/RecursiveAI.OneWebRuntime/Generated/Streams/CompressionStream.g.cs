@@ -20,11 +20,9 @@ public partial class CompressionStream : RecursiveAI.OneWebRuntime.PlatformObjec
 
     /// <summary>The IDL attribute <c>readable</c> (read-only).</summary>
     public virtual partial ReadableStream Readable { get; }
-    public virtual partial ReadableStream Readable => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CompressionStream.Readable");
 
     /// <summary>The IDL attribute <c>writable</c> (read-only).</summary>
     public virtual partial WritableStream Writable { get; }
-    public virtual partial WritableStream Writable => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CompressionStream.Writable");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public CompressionStream(CompressionFormat format) : this()
@@ -33,8 +31,4 @@ public partial class CompressionStream : RecursiveAI.OneWebRuntime.PlatformObjec
     }
 
     private partial void Construct(CompressionFormat format);
-    private partial void Construct(CompressionFormat format)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("CompressionStream constructor");
-    }
 }

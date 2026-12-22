@@ -48,7 +48,7 @@ public sealed class HeadlessEngineAdapter : IEngineAdapter, IHarnessEngine
             // A page under test has a clipboard of its own, as a browser under automation has: tests set the permissions through test_driver.
             Clipboard = new RecursiveAI.OneWebRuntime.Host.InMemoryClipboard(),
         };
-        HeadlessPage page = HeadlessPage.Load(new Uri(OwrEngineAdapter.Origin + spec.PathAndQuery), options, cancellationToken);
+        HeadlessPage page = HeadlessPage.Load(PageUrl(spec), options, cancellationToken);
         return Task.FromResult<IEnginePage>(new Page(page));
     }
 
@@ -68,7 +68,7 @@ public sealed class HeadlessEngineAdapter : IEngineAdapter, IHarnessEngine
             // A page under test has a clipboard of its own, as a browser under automation has: tests set the permissions through test_driver.
             Clipboard = new RecursiveAI.OneWebRuntime.Host.InMemoryClipboard(),
         };
-        using TestHarnessRun run = TestHarnessRun.Load(new Uri(OwrEngineAdapter.Origin + spec.PathAndQuery), options, new TestHarnessOptions { TimeoutMilliseconds = timeoutMilliseconds }, cancellationToken);
+        using TestHarnessRun run = TestHarnessRun.Load(PageUrl(spec), options, new TestHarnessOptions { TimeoutMilliseconds = timeoutMilliseconds }, cancellationToken);
         HarnessResult result = run.Run();
         // OWR_WPT_CONSOLE=<file> appends what each page wrote to the console, to see why a test failed or timed out.
         if (Environment.GetEnvironmentVariable("OWR_WPT_CONSOLE") is { Length: > 0 } log)
@@ -80,6 +80,11 @@ public sealed class HeadlessEngineAdapter : IEngineAdapter, IHarnessEngine
 
     /// <inheritdoc/>
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
+    // The cookie tests tell secure from insecure pages by the scheme, as the WPT server serves a file without ".https." over http.
+    private static Uri PageUrl(PageSpec spec) => new(spec.PathAndQuery.StartsWith("/cookies/", StringComparison.Ordinal) && !spec.PathAndQuery.Contains(".https.", StringComparison.Ordinal)
+        ? "http://oracle.test" + spec.PathAndQuery
+        : OwrEngineAdapter.Origin + spec.PathAndQuery);
 
     private sealed class Page(HeadlessPage page) : IEnginePage, IVirtualTimePage
     {
@@ -225,7 +230,7 @@ public sealed class HeadlessEngineAdapter : IEngineAdapter, IHarnessEngine
     {
         public async ValueTask<HostResponse> FetchAsync(HostRequest request, CancellationToken cancellationToken)
         {
-            if ((inner as IServerHandlers)?.Handle(request) is { } answer)
+            if ((WptCookieHandlers.Answer(request) ?? (inner as IServerHandlers)?.Handle(request)) is { } answer)
             {
                 return answer;
             }
@@ -234,7 +239,8 @@ public sealed class HeadlessEngineAdapter : IEngineAdapter, IHarnessEngine
             {
                 return new HostResponse(404) { FinalUrl = request.Url };
             }
-            return new HostResponse(found.Status, new MemoryStream(found.Body))
+            byte[] bytes = request.Url.AbsolutePath == "/cookies/resources/cookie-helper.sub.js" ? WptCookieHandlers.Substitute(found.Body) : found.Body;
+            return new HostResponse(found.Status, new MemoryStream(bytes))
             {
                 StatusText = found.Status == 200 ? "OK" : "",
                 FinalUrl = request.Url,
