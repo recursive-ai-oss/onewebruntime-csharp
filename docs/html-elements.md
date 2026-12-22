@@ -53,4 +53,4 @@ Focus follows §6.6 on OneHtml's focus helpers: `focus()`/`blur()` with the `foc
 
 ## Not covered yet
 
-File inputs (no `FileList`), the `Option()` and `Image()` factory functions as bindings (the behaviour exists), `nonce` hiding, a validation bubble.
+A file picker (a file input has the files that script or the host puts in `files`), the `Option()` and `Image()` factory functions as bindings (the behaviour exists), `nonce` hiding, a validation bubble.
