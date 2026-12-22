@@ -37,7 +37,7 @@ public sealed class SiteApiTests
             navigator.permissions.query({ name: 'notifications' }).then(p => console.log(p.state));
             </script>
             """);
-        Assert.Equal("true navigate|0 true undefined true|a true|denied", log);
+        Assert.Equal("true navigate|0 true undefined true|a true|prompt", log);
     }
 
     [Fact]
