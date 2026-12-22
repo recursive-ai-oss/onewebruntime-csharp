@@ -209,18 +209,38 @@ internal static class Multipart
     internal const int MaxParts = 100_000;
 
     /// <summary>Encodes the entries (HTML "multipart/form-data encoding algorithm"): string values with newlines as CRLF, names and file names with <c>"</c>, CR and LF percent-escaped.</summary>
-    internal static byte[] Serialize(FormData form, string boundary)
+    internal static byte[] Serialize(FormData form, string boundary, WebEncoding? encoding = null)
     {
         using MemoryStream output = new();
-        void Text(string s) => output.Write(new UTF8Encoding(false).GetBytes(s));
+        void Text(string s) => output.Write(Encoders.Encode(s, encoding));
+
+        // Names and file names are escaped after they are encoded: a byte of a two-byte character is escaped like any other.
+        void Quoted(string s)
+        {
+            foreach (byte b in Encoders.Encode(s, encoding))
+            {
+                if (b is (byte)'\n' or (byte)'\r' or (byte)'"')
+                {
+                    output.Write(b == '\n' ? "%0A"u8 : b == '\r' ? "%0D"u8 : "%22"u8);
+                }
+                else
+                {
+                    output.WriteByte(b);
+                }
+            }
+        }
         foreach (KeyValuePair<string, Union<File, string>> entry in form)
         {
             Text("--" + boundary + "\r\n");
-            Text("Content-Disposition: form-data; name=\"" + Escape(NormalizeNewlines(entry.Key)) + "\"");
+            Text("Content-Disposition: form-data; name=\"");
+            Quoted(NormalizeNewlines(entry.Key));
+            Text("\"");
             if (entry.Value.Is1)
             {
                 File file = entry.Value.As1();
-                Text("; filename=\"" + Escape(file.Name) + "\"\r\n");
+                Text("; filename=\"");
+                Quoted(file.Name);
+                Text("\"\r\n");
                 Text("Content-Type: " + (file.Type.Length == 0 ? "application/octet-stream" : file.Type) + "\r\n\r\n");
                 output.Write(file.Bytes_.Span);
             }
@@ -237,8 +257,6 @@ internal static class Multipart
     }
 
     private static string NormalizeNewlines(string s) => s.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').Replace("\n", "\r\n", StringComparison.Ordinal);
-
-    private static string Escape(string s) => s.Replace("\n", "%0A", StringComparison.Ordinal).Replace("\r", "%0D", StringComparison.Ordinal).Replace("\"", "%22", StringComparison.Ordinal);
 
     /// <summary>
     /// Fetch "multipart/form-data parser" (§5.?): parses a body into entries. Returns null when the body is not well-formed

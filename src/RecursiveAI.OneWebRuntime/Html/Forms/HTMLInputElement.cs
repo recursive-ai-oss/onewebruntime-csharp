@@ -709,7 +709,7 @@ public partial class HTMLInputElement
     }
 
     /// <summary>The entry list contribution of an <c>input</c> (HTML §4.10.21.4).</summary>
-    internal void AppendEntries(Fetch.FormData entries, HTMLElement? submitter)
+    internal void AppendEntries(Fetch.FormData entries, HTMLElement? submitter, string encodingName)
     {
         var t = TypeKeyword;
         var name = GetAttribute("name") ?? string.Empty;
@@ -737,7 +737,7 @@ public partial class HTMLInputElement
         }
         if (t == "hidden" && name == "_charset_")
         {
-            entries.AppendEntry(name, "UTF-8");
+            entries.AppendEntry(name, encodingName);
             return;
         }
         if (t == "file")

@@ -542,6 +542,48 @@ public sealed class TargetNavigationTests
         Assert.Equal("<html><head></head><body><p>written</p></body></html> complete", r.Eval("w.document.documentElement.outerHTML + ' ' + w.document.readyState"));
     }
 
+    // Text: e-acute is in none of these; U+65E5 is 93 FA in Shift_JIS; "a b" shows the separators stay.
+    private static string Sjis(string form) => "<meta charset=shift_jis>" + form
+        + "<script>for (const i of f.querySelectorAll('[data-v]')) i.value = '\\u65e5 \\u00e9';</script>";
+
+    [Fact]
+    public void A_form_of_a_legacy_document_is_submitted_in_its_encoding()
+    {
+        const string Fields = "<input name=q data-v><input type=hidden name=_charset_></form>";
+        const string Encoded = "q=%93%FA+%26%23233%3B&_charset_=Shift_JIS";
+        Rig r = new Rig().Page($"/to?{Encoded}", "<p>got</p>").Start(Sjis("<form id=f action=/to>" + Fields));
+        r.Script("f.requestSubmit()");
+        Assert.Equal("https://app.test/to?" + Encoded, r.Last.Url.AbsoluteUri);
+
+        r = new Rig().Page("/to", "<p>got</p>").Start(Sjis("<form id=f action=/to method=post>" + Fields));
+        r.Script("f.requestSubmit()");
+        Assert.Equal(Encoded, r.Body);
+
+        r = new Rig().Page("/to", "<p>got</p>").Start(Sjis("<form id=f action=/to method=post enctype=text/plain>" + Fields));
+        r.Script("f.requestSubmit()");
+        Assert.Equal("q=\u0093\u00fa &#233;\r\n_charset_=Shift_JIS\r\n", System.Text.Encoding.Latin1.GetString(r.Last.Body.Span));
+
+        r = new Rig().Page("/to", "<p>got</p>").Start(Sjis("<form id=f action=/to method=post enctype=multipart/form-data><input name='\"' data-v></form>")
+            .Replace("name='\"'", "name='&quot;&#x65e5;'", StringComparison.Ordinal));
+        r.Script("const d = new DataTransfer(); d.items.add(new File(['x'], '\u65e5.txt')); const i = document.createElement('input'); i.type = 'file'; i.name = 'u'; i.files = d.files; f.append(i); f.requestSubmit()");
+        string body = System.Text.Encoding.Latin1.GetString(r.Last.Body.Span);
+        Assert.Contains("name=\"%22\u0093\u00fa\"\r\n\r\n\u0093\u00fa &#233;\r\n", body);
+        Assert.Contains("filename=\"\u0093\u00fa.txt\"", body);
+    }
+
+    [Theory]
+    [InlineData("shift_jis", "bogus utf-8", "%E6%97%A5")]
+    [InlineData("utf-8", "bogus euc-jp shift_jis", "%C6%FC")]
+    [InlineData("shift_jis", "bogus", "%E6%97%A5")]
+    [InlineData("utf-8", "utf-16", "%E6%97%A5")]
+    public void Accept_charset_chooses_the_encoding_of_a_submission(string document, string accepted, string sent)
+    {
+        Rig r = new Rig().Page("/to?q=" + sent, "<p>got</p>").Start(
+            $"<meta charset={document}><form id=f action=/to accept-charset='{accepted}'><input name=q></form>");
+        r.Script("f.q.value = '\u65e5'; f.requestSubmit()");
+        Assert.Equal("https://app.test/to?q=" + sent, r.Last.Url.AbsoluteUri);
+    }
+
     [Theory]
     [InlineData("windows-1252", "\u00e9\u20ac\u65e5", "%E9%80%26%2326085%3B")]
     [InlineData("shift_jis", "\u65e5\uff71\u2212", "%93%FA%B1%81|")]

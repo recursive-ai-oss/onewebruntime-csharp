@@ -1,3 +1,4 @@
+using RecursiveAI.OneWebRuntime.Encoding;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -14,10 +15,10 @@ public partial class HTMLFormElement
     // A form has one planned navigation: submitting again before it starts replaces it.
     private int _plannedSubmission;
 
-    private void Navigate(string method, string action, string enctype, string target, Fetch.FormData entries)
+    private void Navigate(string method, string action, string enctype, string target, Fetch.FormData entries, WebEncoding? encoding)
     {
         if (Ctx.Scripting is not { Navigable: { } navigable } scripting
-            || UrlParser.Parse(action, UrlParser.Parse(NodeDocument.BaseUrl, null)) is not { } url)
+            || UrlParser.Parse(action, UrlParser.Parse(NodeDocument.BaseUrl, null), NodeDocument.UrlEncoding) is not { } url)
         {
             return;
         }
@@ -34,7 +35,7 @@ public partial class HTMLFormElement
             {
                 string boundary = "----formdata-onewebruntime-" + Guid.NewGuid().ToString("N");
                 contentType = enctype + "; boundary=" + boundary;
-                body = Fetch.Multipart.Serialize(entries, boundary);
+                body = Fetch.Multipart.Serialize(entries, boundary, encoding);
             }
             else if (enctype == "text/plain")
             {
@@ -45,18 +46,18 @@ public partial class HTMLFormElement
                 }
 
                 contentType = enctype;
-                body = System.Text.Encoding.UTF8.GetBytes(text.ToString());
+                body = Encoders.Encode(text.ToString(), encoding);
             }
             else
             {
                 contentType = enctype;
-                body = System.Text.Encoding.UTF8.GetBytes(FormUrlEncoded.Serialize(Pairs(entries)));
+                body = System.Text.Encoding.ASCII.GetBytes(FormUrlEncoded.Serialize(Pairs(entries), encoding));
             }
         }
         else if (method == "get" && (http || url.Scheme is "data" or "mailto"))
         {
             // "Mutate action URL": the entries replace the query.
-            url.Query = FormUrlEncoded.Serialize(Pairs(entries));
+            url.Query = FormUrlEncoded.Serialize(Pairs(entries), encoding);
         }
 
         Uri? destination = url.Scheme == "about" && url.Serialize().StartsWith("about:blank", StringComparison.Ordinal) ? null : SessionHistory.AsUri(url);

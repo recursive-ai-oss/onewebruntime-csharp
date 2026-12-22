@@ -47,6 +47,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- Form submission uses the form's encoding (`accept-charset`, else the document's), with `_charset_` naming it and numeric character references for what it lacks.
 - URL queries of a document in a legacy encoding (links, `src`, `action`, `location`, `history`, `window.open`, `<meta http-equiv=refresh>`) are encoded in that encoding, not UTF-8.
 - A classic `<script>` without `crossorigin` from another origin is requested with credentials, as images and style sheets are.
 - The document of a window that `window.open` has just returned has `html`, `head` and `body` at once.

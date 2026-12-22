@@ -1,3 +1,4 @@
+using RecursiveAI.OneWebRuntime.Encoding;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -247,7 +248,8 @@ public partial class HTMLFormElement
         {
             return;
         }
-        var entries = ConstructEntryList(submitter);
+        var encoding = SubmissionEncoding();
+        var entries = ConstructEntryList(submitter, encoding?.Name ?? "UTF-8");
         if (entries is null)
         {
             return;
@@ -268,12 +270,31 @@ public partial class HTMLFormElement
 
         if (Ctx.Seams.FormSubmission is NoFormSubmission)
         {
-            Navigate(method, action, enctype, target, entries);
+            Navigate(method, action, enctype, target, entries, encoding);
         }
         else
         {
             Ctx.Seams.FormSubmission.Submit(new FormSubmission(this, submitter, method, action, enctype, target, entries.Snapshot()));
         }
+    }
+
+    // HTML "picking an encoding for the form": the first encoding accept-charset names, or the document's; null for UTF-8.
+    private WebEncoding? SubmissionEncoding()
+    {
+        if (GetAttribute("accept-charset") is not { } accepted)
+        {
+            return NodeDocument.UrlEncoding;
+        }
+
+        foreach (string label in accepted.Split([' ', '\t', '\n', '\f', '\r'], StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (WebEncoding.ForLabel(label) is { } encoding)
+            {
+                return Encoders.Output(encoding);
+            }
+        }
+
+        return null;
     }
 
     private string Pick(HTMLElement? submitter, string submitterAttr, string formAttr, string[] keywords, string fallback)
@@ -321,7 +342,7 @@ public partial class HTMLFormElement
     /// <c>FormData</c> over the same list so listeners can edit it, then normalizes newlines. Returns null when the list is already being
     /// constructed (step 1).
     /// </summary>
-    internal Fetch.FormData? ConstructEntryList(HTMLElement? submitter)
+    internal Fetch.FormData? ConstructEntryList(HTMLElement? submitter, string encodingName = "UTF-8")
     {
         if (_constructingEntryList)
         {
@@ -340,7 +361,7 @@ public partial class HTMLFormElement
                 switch (c)
                 {
                     case HTMLInputElement i:
-                        i.AppendEntries(entries, submitter);
+                        i.AppendEntries(entries, submitter, encodingName);
                         break;
                     case HTMLSelectElement s:
                         s.AppendEntries(entries);
