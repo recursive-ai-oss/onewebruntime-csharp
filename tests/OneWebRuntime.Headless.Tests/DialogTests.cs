@@ -67,10 +67,10 @@ public sealed class DialogTests
     public void A_host_can_close_the_page_while_a_dialog_waits()
     {
         HeadlessPage? page = null;
-        bool cancelled = false;
+        var cancelled = new ManualResetEventSlim();
         var dialogs = new Dialogs((_, aborted) =>
         {
-            aborted.Register(() => cancelled = true);
+            aborted.Register(cancelled.Set);
             Task.Run(async () =>
             {
                 await Task.Delay(20);
@@ -81,7 +81,7 @@ public sealed class DialogTests
         using (page = Load("<script>function go() { confirm('stay?'); for (;;) { alert('again'); } }</script>", dialogs))
         {
             page.RunOnLoop(() => page.Script.RunClassicScript("go()", "go.js"));
-            Assert.True(cancelled);
+            Assert.True(cancelled.Wait(TimeSpan.FromSeconds(10)));
             Assert.Single(dialogs.Shown);
         }
     }
