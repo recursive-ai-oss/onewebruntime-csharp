@@ -501,4 +501,34 @@ public sealed class TargetNavigationTests
         Assert.Equal(shown ? url : "about:blank", r.Main.Children[0].ActiveContext.DocumentUrl.AbsoluteUri);
         Assert.Equal("true", r.Eval("String(window.loaded)"));
     }
+
+    private const string Upload = "<form id=f action=/to method=post enctype=multipart/form-data><input type=file id=i name=f multiple required></form>"
+        + "<script>function pick(...names) { const d = new DataTransfer(); for (const n of names) d.items.add(new File(['in ' + n], n, {type: 'text/plain'})); i.files = d.files; }</script>";
+
+    [Fact]
+    public void A_file_input_submits_every_selected_file()
+    {
+        Rig r = new Rig().Page("/to", "<p>got</p>").Start(Upload);
+        r.Script("pick('a.txt', 'b.txt'); f.requestSubmit()");
+        string type = r.Header("Content-Type");
+        string boundary = "--" + type[(type.IndexOf('=', StringComparison.Ordinal) + 1)..];
+        string Part(string n) => boundary + "\r\nContent-Disposition: form-data; name=\"f\"; filename=\"" + n + "\"\r\nContent-Type: text/plain\r\n\r\nin " + n + "\r\n";
+        Assert.Equal(Part("a.txt") + Part("b.txt") + boundary + "--\r\n", r.Body);
+    }
+
+    [Fact]
+    public void A_file_input_has_its_files_in_form_data_value_and_validity_until_it_is_cleared()
+    {
+        Rig r = new Rig().Start(Upload);
+        const string State = "[...new FormData(f).getAll('f')].map(x => x.name + ':' + x.type + ':' + x.size).join() + '|' + i.value + '|' + i.checkValidity() + '|' + i.files.length";
+        const string Empty = ":application/octet-stream:0||false|0";
+        Assert.Equal(Empty, r.Eval(State));
+        r.Script("pick('a.txt', 'b.txt')");
+        Assert.Equal("a.txt:text/plain:8,b.txt:text/plain:8|C:\\fakepath\\a.txt|true|2", r.Eval(State));
+        foreach (string clear in new[] { "i.value = ''", "f.reset()", "i.type = 'text'; i.value = 'typed'; i.type = 'file'" })
+        {
+            r.Script("pick('a.txt'); " + clear);
+            Assert.Equal(Empty, r.Eval(State));
+        }
+    }
 }
