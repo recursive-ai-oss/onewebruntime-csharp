@@ -41,6 +41,8 @@ public sealed class Navigable
     private long _navigationIds;
     private Pending? _loading;
     private bool _unloading;
+
+    internal string SessionId { get; } = DocumentStorage.NewSessionId();
     private bool _initialBlank;
     // The requests that need more than a GET of their URL to be made again, by the document they produced.
     private readonly Dictionary<long, NavigationRequest> _resources = [];

@@ -189,6 +189,7 @@ public sealed partial class ScriptingContext
     {
         Timers.ClearAll();
         TerminateWorkers();
+        _documentStorage?.Flush();
         Loop.Discard();
     }
 

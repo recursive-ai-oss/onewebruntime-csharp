@@ -652,7 +652,19 @@ public sealed class HeadlessPage : IDisposable
     public void RunOnLoop(Action steps)
     {
         ArgumentNullException.ThrowIfNull(steps);
-        OnLoop(steps);
+        // A navigation queued before the steps may replace the document first, and its loop drops them: they run in the next one.
+        bool ran = false;
+        HtmlEventLoop loop;
+        do
+        {
+            loop = _context.Loop;
+            OnLoop(() =>
+            {
+                ran = true;
+                steps();
+            });
+        }
+        while (!ran && !ReferenceEquals(loop, _context.Loop));
     }
 
     /// <summary>As <see cref="RunOnLoop(Action)"/>, returning what <paramref name="steps"/> returns.</summary>
@@ -662,7 +674,7 @@ public sealed class HeadlessPage : IDisposable
     {
         ArgumentNullException.ThrowIfNull(steps);
         T result = default!;
-        OnLoop(() => result = steps());
+        RunOnLoop(() => { result = steps(); });
         return result;
     }
 

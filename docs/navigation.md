@@ -24,6 +24,7 @@ Fragment navigations and `pushState` stay in the document. Everything else goes 
 - Anything else, `Content-Disposition: attachment` and links with a `download` attribute are offered unread to `INavigationPolicy.TakeResponse`, which is how a host downloads. Nobody taking it ends as `Unsupported`.
 - Links and `location` send `Referer` under `strict-origin-when-cross-origin` (none for `rel=noreferrer`), and `document.referrer` reports it. A `Referrer-Policy` header, `referrerpolicy` attributes and the policy across redirects are not applied.
 - A reload, or a traversal to a document that came from a POST, sends the same request again without asking; `Decide` sees the method and can refuse. A redirected POST is reloaded as a GET of the final URL.
+- `sessionStorage` belongs to the navigable: its documents share it, another navigable has its own.
 - Entries that shared a document keep sharing the one loaded again for any of them.
 
 Order: policy `Decide`; `beforeunload` (cancelled: `ConfirmLeave`, default leave); fetch; then on the old document `pagehide`, `visibilitychange` (hidden) and `unload`, after which it is discarded (timers cleared, workers terminated, queued tasks dropped) and cannot navigate; the new document is created, init scripts run, it is parsed, `DOMContentLoaded`, `load`, `pageshow`.

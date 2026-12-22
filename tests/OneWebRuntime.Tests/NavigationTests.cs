@@ -446,6 +446,19 @@ public sealed class NavigationTests
         Assert.Equal(["https://app.test/home"], r.Navigable.HistoryUrls.Select(u => u.AbsoluteUri));
     }
 
+    [Fact]
+    public void The_documents_of_a_navigable_share_session_storage_and_another_navigable_does_not()
+    {
+        Rig r = new Rig().Page("/a.html", "<p>a</p>").Page("/b.html", "<p>b</p>").Start();
+        r.Go("/a.html");
+        r.Script("sessionStorage.setItem('token', 't'); addEventListener('pagehide', () => localStorage.setItem('left', 'a'))");
+        r.Go("/b.html");
+        Assert.Equal("t,a", r.Eval("sessionStorage.getItem('token') + ',' + localStorage.getItem('left')"));
+        Rig other = new Rig().Page("/a.html", "<p>a</p>").Start();
+        other.Go("/a.html");
+        Assert.Equal("null", other.Eval("String(sessionStorage.getItem('token'))"));
+    }
+
     private sealed class Downloads : INavigationPolicy
     {
         public List<string> Taken { get; } = [];

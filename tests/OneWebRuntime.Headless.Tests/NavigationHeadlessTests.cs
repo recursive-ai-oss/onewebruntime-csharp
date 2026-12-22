@@ -76,6 +76,15 @@ public sealed class NavigationHeadlessTests
         Assert.Equal(1, page.Navigable.HistoryLength);
     }
 
+    [Fact]
+    public void Steps_queued_behind_a_navigation_run_in_the_document_it_loads()
+    {
+        var files = new MapResolver().Add("/b.html", Second);
+        using HeadlessPage page = Pages.Open(files, First);
+        _ = page.Navigable.NavigateAsync(new System.Uri(Pages.Root, "b.html"));
+        Assert.Equal("https://headless.test/b.html", Eval(page, "location.href"));
+    }
+
     private sealed class Taker : RecursiveAI.OneWebRuntime.Host.INavigationPolicy
     {
         public System.Collections.Generic.List<string> Taken { get; } = [];
