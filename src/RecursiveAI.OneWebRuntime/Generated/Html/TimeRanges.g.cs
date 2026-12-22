@@ -20,13 +20,10 @@ public partial class TimeRanges : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>length</c> (read-only).</summary>
     public virtual partial uint Length { get; }
-    public virtual partial uint Length => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TimeRanges.Length");
 
     /// <summary>The IDL operation <c>start</c>.</summary>
     public virtual partial double Start(uint index);
-    public virtual partial double Start(uint index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TimeRanges.Start");
 
     /// <summary>The IDL operation <c>end</c>.</summary>
     public virtual partial double End(uint index);
-    public virtual partial double End(uint index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TimeRanges.End");
 }

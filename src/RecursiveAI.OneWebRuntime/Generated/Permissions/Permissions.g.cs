@@ -20,5 +20,4 @@ public partial class Permissions : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL operation <c>query</c>.</summary>
     public virtual partial System.Threading.Tasks.Task<PermissionStatus> Query(object permissionDesc);
-    public virtual partial System.Threading.Tasks.Task<PermissionStatus> Query(object permissionDesc) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Permissions.Query");
 }

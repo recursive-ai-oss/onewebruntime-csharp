@@ -101,7 +101,6 @@ public partial class DocumentFragment : Node
 
     /// <summary>The behaviour of <c>MoveBefore</c>, called inside the custom element reactions bracket.</summary>
     protected virtual partial void MoveBeforeCore(Node node, Node? child);
-    protected virtual partial void MoveBeforeCore(Node node, Node? child) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("DocumentFragment.MoveBefore");
 
     /// <summary>The IDL operation <c>querySelector</c>.</summary>
     public virtual partial Element? QuerySelector(string selectors);

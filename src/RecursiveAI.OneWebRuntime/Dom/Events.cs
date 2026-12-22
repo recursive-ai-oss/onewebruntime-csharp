@@ -189,7 +189,7 @@ public partial class Event
         if (e.HostData is not Event wrapper)
         {
             // An event the renderer or the mutable layer made: the typed UI Events payloads get their typed platform object.
-            wrapper = Events.UiEventFactory.Wrap(e) ?? new Event();
+            wrapper = Events.UiEventFactory.Wrap(e) ?? Cssom.MotionEvents.Wrap(e, host) ?? new Event();
             wrapper.Inner = e;
             e.HostData = wrapper;
             if (e.IsTrusted)

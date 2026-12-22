@@ -8,8 +8,7 @@ namespace RecursiveAI.OneWebRuntime.Html;
 
 /// <summary>
 /// <c>Navigator</c> (HTML §8.9.1): the identification, language, connectivity and concurrency values come from the host's
-/// <see cref="NavigatorInfo"/>; <c>storage</c> is Storage Standard §7. <c>plugins</c>, <c>mimeTypes</c> and <c>userActivation</c> are not
-/// implemented.
+/// <see cref="NavigatorInfo"/>; <c>storage</c> is Storage Standard §7. <c>plugins</c> and <c>mimeTypes</c> are empty.
 /// </summary>
 public partial class Navigator
 {
@@ -97,4 +96,42 @@ public partial class Navigator
 
     /// <summary><c>navigator.javaEnabled()</c>: always false.</summary>
     public virtual partial bool JavaEnabled() => false;
+
+    private PluginArray? _plugins;
+    private MimeTypeArray? _mimeTypes;
+    private Permissions.Permissions? _permissions;
+
+    /// <summary><c>plugins</c> (HTML §8.9.1.5): empty.</summary>
+    public virtual partial PluginArray Plugins => _plugins ??= PluginArray.Empty();
+
+    /// <summary><c>mimeTypes</c> (HTML §8.9.1.5): empty.</summary>
+    public virtual partial MimeTypeArray MimeTypes => _mimeTypes ??= MimeTypeArray.Empty();
+
+    /// <summary><c>permissions</c> (Permissions §6).</summary>
+    public virtual partial Permissions.Permissions Permissions => _permissions ??= new Permissions.Permissions(Context);
+
+    /// <summary>
+    /// <c>sendBeacon(url, data)</c> (Beacon §3): a keepalive POST through the host resolver whose response nobody reads. False when the
+    /// body is over the keepalive limit.
+    /// </summary>
+    /// <exception cref="ArgumentException">The URL does not parse or is not http(s).</exception>
+    public virtual partial bool SendBeacon(string url, object? data)
+    {
+        ArgumentNullException.ThrowIfNull(url);
+        Fetch.Request request;
+        try
+        {
+            request = new Fetch.Request(url, new Fetch.RequestInit { Method = "POST", Body = data, Keepalive = true, Credentials = Fetch.RequestCredentials.Include });
+        }
+        catch (ArgumentException) when (data is not null && Uri.TryCreate(new Uri(Context.DocumentObject!.URL), url, out Uri? parsed) && parsed.Scheme is "http" or "https")
+        {
+            return false;
+        }
+        if (!request.Url.StartsWith("http:", StringComparison.Ordinal) && !request.Url.StartsWith("https:", StringComparison.Ordinal))
+        {
+            throw WebErrors.TypeError("Failed to execute 'sendBeacon' on 'Navigator': Beacons are only supported over HTTP(S).");
+        }
+        _ = Fetch.FetchApi.FetchAsync(request, null).ContinueWith(static t => _ = t.Exception, System.Threading.CancellationToken.None, System.Threading.Tasks.TaskContinuationOptions.ExecuteSynchronously, System.Threading.Tasks.TaskScheduler.Default);
+        return true;
+    }
 }

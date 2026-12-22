@@ -46,11 +46,36 @@ internal static class NavigatorJs
         Binder.Attribute(realm, iface, "pdfViewerEnabled", self => Out.Bool(((Navigator)self.Target).PdfViewerEnabled), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "hardwareConcurrency", self => Out.Number(((Navigator)self.Target).HardwareConcurrency), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "storage", self => Out.Platform(realm, ((Navigator)self.Target).Storage), null, JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "sendBeacon", 1, (self, args) => Op_sendBeacon(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "taintEnabled", 0, (self, args) => Op_taintEnabled(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "registerProtocolHandler", 2, (self, args) => Op_registerProtocolHandler(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "unregisterProtocolHandler", 2, (self, args) => Op_unregisterProtocolHandler(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "javaEnabled", 0, (self, args) => Op_javaEnabled(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
+    }
+
+    private static JsValue Op_sendBeacon(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (Navigator)self!.Target;
+        int n = args.Length;
+        if (n > 2) { n = 2; }
+        if (n < 1) { throw Binder.TooFew("Navigator.SendBeacon", "SendBeacon(string url, object? data)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "Navigator.SendBeacon", "SendBeacon(string url, object? data)", "url");
+            return Out.Bool(target.SendBeacon(Conv.UsvString(a0, args[0])));
+            }
+            case 2:
+            {
+            var a0 = new Arg(realm, "Navigator.SendBeacon", "SendBeacon(string url, object? data)", "url");
+            var a1 = new Arg(realm, "Navigator.SendBeacon", "SendBeacon(string url, object? data)", "data");
+            return Out.Bool(target.SendBeacon(Conv.UsvString(a0, args[0]), (args[1].IsUndefined ? null : (args[1].IsNullish ? default(object?) : (object?)Conv.WideUnion(a1, args[1])))));
+            }
+            default:
+                throw Binder.TooFew("Navigator.SendBeacon", "SendBeacon(string url, object? data)", 1, n);
+        }
     }
 
     private static JsValue Op_taintEnabled(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)

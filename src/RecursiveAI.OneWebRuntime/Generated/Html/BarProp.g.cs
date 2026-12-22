@@ -20,5 +20,4 @@ public partial class BarProp : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>visible</c> (read-only).</summary>
     public virtual partial bool Visible { get; }
-    public virtual partial bool Visible => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("BarProp.Visible");
 }

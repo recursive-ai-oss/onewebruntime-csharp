@@ -67,6 +67,10 @@ internal sealed partial class SurfaceEmitter
         "TransformStreamDefaultController.Error",
     };
 
+    // Members the C# surface has and script does not see. document.all would need ECMAScript's [[IsHTMLDDA]] slot (undefined to
+    // typeof and in conditions); without it an object there sends old browser sniffs down the wrong path, and undefined does not.
+    private static readonly HashSet<string> s_scriptHidden = new(StringComparer.Ordinal) { "Document.All" };
+
     // Operations where script's null differs from an absent argument: abort(null) aborts with the reason null, abort() with an AbortError.
     // The C# side receives NullKey for the former.
     private static readonly HashSet<string> s_keepNullMembers = new(StringComparer.Ordinal) { "AbortController.Abort", "AbortSignal.Abort" };
@@ -741,6 +745,10 @@ internal sealed partial class SurfaceEmitter
     {
         string T = c.Type;
         string member = T + "." + csName;
+        if (s_scriptHidden.Contains(member))
+        {
+            return;
+        }
         // [CEReactions] members bracket themselves on the C# side (the public member), so script needs no bracket of its own.
         bool reactions = false;
         bool isStatic = a.IsStatic;

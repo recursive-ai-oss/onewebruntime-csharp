@@ -20,11 +20,9 @@ public partial class VideoTrackList : global::RecursiveAI.OneWebRuntime.Dom.Even
 
     /// <summary>The IDL attribute <c>length</c> (read-only).</summary>
     public virtual partial uint Length { get; }
-    public virtual partial uint Length => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("VideoTrackList.Length");
 
     /// <summary>The IDL attribute <c>selectedIndex</c> (read-only).</summary>
     public virtual partial int SelectedIndex { get; }
-    public virtual partial int SelectedIndex => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("VideoTrackList.SelectedIndex");
 
     /// <summary>Raised for the <c>change</c> event (the IDL attribute <c>onchange</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Change
@@ -49,9 +47,7 @@ public partial class VideoTrackList : global::RecursiveAI.OneWebRuntime.Dom.Even
 
     /// <summary>The IDL operation <c>getTrackById</c>.</summary>
     public virtual partial VideoTrack? GetTrackById(string id);
-    public virtual partial VideoTrack? GetTrackById(string id) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("VideoTrackList.GetTrackById");
 
     /// <summary>The indexed property accessor.</summary>
     public virtual partial VideoTrack this[uint index] { get; }
-    public virtual partial VideoTrack this[uint index] { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("VideoTrackList.this"); }
 }

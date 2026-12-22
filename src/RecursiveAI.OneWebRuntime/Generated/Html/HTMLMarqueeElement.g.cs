@@ -148,7 +148,6 @@ public partial class HTMLMarqueeElement : HTMLElement
 
     /// <summary>The behaviour of <c>Loop</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial int LoopCore { get; set; }
-    protected virtual partial int LoopCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMarqueeElement.Loop"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMarqueeElement.Loop"); }
 
     /// <summary>The IDL attribute <c>scrollAmount</c>.</summary>
     public uint ScrollAmount
@@ -262,9 +261,7 @@ public partial class HTMLMarqueeElement : HTMLElement
 
     /// <summary>The IDL operation <c>start</c>.</summary>
     public virtual partial void Start();
-    public virtual partial void Start() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMarqueeElement.Start");
 
     /// <summary>The IDL operation <c>stop</c>.</summary>
     public virtual partial void Stop();
-    public virtual partial void Stop() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMarqueeElement.Stop");
 }

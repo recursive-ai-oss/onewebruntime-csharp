@@ -90,6 +90,7 @@ public static class HtmlBindings
          PopStateEventJs.Binding,
          PromiseRejectionEventJs.Binding,
          RadioNodeListJs.Binding,
+         ScreenOrientationJs.Binding,
          SharedWorkerJs.Binding,
          StorageEventJs.Binding,
          SubmitEventJs.Binding,

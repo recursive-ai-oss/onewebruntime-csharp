@@ -20,11 +20,9 @@ public partial class PermissionStatus : global::RecursiveAI.OneWebRuntime.Dom.Ev
 
     /// <summary>The IDL attribute <c>state</c> (read-only).</summary>
     public virtual partial PermissionState State { get; }
-    public virtual partial PermissionState State => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PermissionStatus.State");
 
     /// <summary>The IDL attribute <c>name</c> (read-only).</summary>
     public virtual partial string Name { get; }
-    public virtual partial string Name => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PermissionStatus.Name");
 
     /// <summary>Raised for the <c>change</c> event (the IDL attribute <c>onchange</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Change

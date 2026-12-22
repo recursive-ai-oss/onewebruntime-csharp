@@ -16,12 +16,17 @@ public static class TimingBindings
     /// <summary>The group's bindings, created on first use; a group nothing refers to is removed by the trimmer.</summary>
     public static BindingGroup Group => s_group ??= new BindingGroup("Timing",
         [PerformanceEntryJs.Binding,
+         PerformanceNavigationJs.Binding,
          PerformanceObserverJs.Binding,
          PerformanceObserverEntryListJs.Binding,
+         PerformanceTimingJs.Binding,
+         PerformanceTimingConfidenceJs.Binding,
          WorkletPerformanceJs.Binding,
          PerformanceJs.Binding,
          PerformanceMarkJs.Binding,
-         PerformanceMeasureJs.Binding],
+         PerformanceMeasureJs.Binding,
+         PerformanceResourceTimingJs.Binding,
+         PerformanceNavigationTimingJs.Binding],
         [global::RecursiveAI.OneWebRuntime.Dom.DomBindings.Group],
         InstallGlobals);
 

@@ -35,4 +35,7 @@ public partial class Screen : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>pixelDepth</c> (read-only).</summary>
     public virtual partial uint PixelDepth { get; }
+
+    /// <summary>The IDL attribute <c>orientation</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Html.ScreenOrientation Orientation { get; }
 }

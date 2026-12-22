@@ -29,6 +29,7 @@ internal static class ScreenJs
         Binder.Attribute(realm, iface, "height", self => Out.Number(((Screen)self.Target).Height), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "colorDepth", self => Out.Number(((Screen)self.Target).ColorDepth), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "pixelDepth", self => Out.Number(((Screen)self.Target).PixelDepth), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "orientation", self => Out.Platform(realm, ((Screen)self.Target).Orientation), null, JsExtendedAttributes.None);
         return iface;
     }
 }

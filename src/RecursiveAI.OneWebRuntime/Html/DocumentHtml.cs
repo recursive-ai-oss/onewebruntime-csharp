@@ -13,6 +13,8 @@ namespace RecursiveAI.OneWebRuntime.Dom;
 public partial class Document
 {
     private IEventLoop? _loop;
+    internal double DomInteractiveTime;
+    internal double DomCompleteTime;
     private DocumentReadyState _readyState = DocumentReadyState.Complete;
     private DocumentVisibilityState? _lastVisibility;
     private string _designMode = "off";
@@ -93,6 +95,15 @@ public partial class Document
             return;
         }
         _readyState = state;
+        // Navigation Timing's domInteractive and domComplete are the moments the readiness changes.
+        if (state == DocumentReadyState.Interactive)
+        {
+            DomInteractiveTime = Ctx.HighResNow;
+        }
+        else if (state == DocumentReadyState.Complete)
+        {
+            DomCompleteTime = Ctx.HighResNow;
+        }
         Fire.Simple(this, "readystatechange");
     }
 
