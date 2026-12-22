@@ -76,6 +76,13 @@ public partial class Window
 
         SerializedMessage serialized = incumbent.Messaging.Serialize(message, transfer);
         ScriptingContext target = Scripting;
+        // HTML "window post message steps": source is the sender's window. Another environment's window cannot be handed over as it is.
+        Union<Window, MessagePort>? source = null;
+        if (ReferenceEquals(incumbent, target))
+        {
+            source = incumbent.WindowObject;
+        }
+
         target.Loop.QueueTask(TaskSource.PostedMessage, () =>
         {
             if (required is not null && required != target.OriginString)
@@ -87,11 +94,11 @@ public partial class Window
             try
             {
                 object? data = target.Messaging.Deserialize(serialized, out IReadOnlyList<MessagePort> ports);
-                ev = new MessageEvent("message", new MessageEventInit { Data = data, Origin = senderOrigin, Ports = ports }).Trust();
+                ev = new MessageEvent("message", new MessageEventInit { Data = data, Origin = senderOrigin, Source = source, Ports = ports }).Trust();
             }
             catch (Exception e) when (e is DomException or InvalidOperationException)
             {
-                ev = new MessageEvent("messageerror", new MessageEventInit { Origin = senderOrigin }).Trust();
+                ev = new MessageEvent("messageerror", new MessageEventInit { Origin = senderOrigin, Source = source }).Trust();
             }
 
             this.DispatchEventReportingErrors(ev, target.Loop);

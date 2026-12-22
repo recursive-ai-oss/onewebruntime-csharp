@@ -32,6 +32,10 @@ All notable changes to this project are documented here. The format follows [Kee
 - A plain object or a document as a request body, and script chunks of a `ReadableStream` body, are read as Web IDL says. Setting an enumeration attribute to an unknown value is ignored. `WebSocket.send(null)` sends `null`. An empty `IntersectionObserver` margin means `0px`.
 - `unhandledrejection` and `rejectionhandled` events are `PromiseRejectionEvent` objects with `promise` and `reason`, where listeners saw neither.
 - `document.all` is no longer visible to script, where reading it threw.
+- Style sheets, classic and module scripts and fonts are requested with `InitiatorOrigin`. A `link` style sheet or `@import` without `crossorigin` is a `no-cors` request with credentials, and a module script is always a `cors` request.
+- `link` style sheets, `@import` in a document's own sheets and script `src` resolve against the document base URL (`<base href>`).
+- A request from an opaque origin that is `cors` or not `GET`/`HEAD` carries `Origin: null`.
+- A message a window posts to itself has that window as `event.source`.
 
 ## [1.0.1] - 2026-12-08
 

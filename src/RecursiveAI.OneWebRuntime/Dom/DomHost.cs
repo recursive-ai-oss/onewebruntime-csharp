@@ -305,6 +305,11 @@ internal sealed partial class DomHost : IDisposable
     }
 
     /// <summary>The document's object.</summary>
+    // The maker of the document's requests (ResourceRequest.InitiatorOrigin), with or without a script environment.
+    internal string? InitiatorOrigin =>
+        Scripting is { } scripting ? scripting.Environment.InitiatorOrigin
+        : DocumentUrl is { } url && WebContext.OriginOf(url) is var origin && origin != "null" ? origin : null;
+
     internal Document DocumentObject => (Document)Wrap(Document.Root)!;
 
     internal void Candidate(MutableNode detachedRoot)
