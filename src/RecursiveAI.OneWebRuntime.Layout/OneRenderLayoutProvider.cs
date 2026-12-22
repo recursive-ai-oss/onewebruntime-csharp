@@ -128,6 +128,8 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
             Scrollbars = Scrollbars,
             Images = (OneRender.Painting.IImageSource?)elementImages ?? Canvases ?? (OneRender.Painting.IImageSource?)Images,
             Replaced = (OneRender.Tree.IResourceResolver?)elementImages ?? Canvases?.Images ?? Images,
+            // The pointer, hover and preference features of the host's media environment decide the cascade as they decide matchMedia.
+            Media = Media?.Features,
         };
         InteractivePage page = InteractivePage.Create(document, options);
         Canvases?.Attach(page);
@@ -137,8 +139,18 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
             choices.ChoicesChanged += provider.ImagesChanged;
         }
 
+        if (Media is { } environment)
+        {
+            environment.Changed += provider.MediaChanged;
+        }
+
         provider.Unwire = () =>
         {
+            if (Media is { } watched)
+            {
+                watched.Changed -= provider.MediaChanged;
+            }
+
             if (ImageDecoder is { } wired)
             {
                 wired.ChoicesChanged -= provider.ImagesChanged;
@@ -233,6 +245,14 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     {
         _version++;
         SyncMedia();
+        Changed?.Invoke();
+    }
+
+    // The host changed what media queries see; a change of the viewport values alone is one the page made itself.
+    internal void MediaChanged()
+    {
+        _page.SetMedia(_media!.Features);
+        _version++;
         Changed?.Invoke();
     }
 
