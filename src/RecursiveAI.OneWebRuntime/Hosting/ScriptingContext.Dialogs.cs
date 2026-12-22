@@ -24,9 +24,12 @@ public sealed partial class ScriptingContext
         _terminated.Cancel();
     }
 
+    /// <summary>Above zero while the document's <c>beforeunload</c>, <c>pagehide</c> or <c>unload</c> listeners run: no dialogs then (HTML "cannot show simple dialogs").</summary>
+    internal int DialogsBlocked { get; set; }
+
     internal ScriptDialogAnswer ShowDialog(ScriptDialogKind kind, string message, string defaultValue)
     {
-        if (_host.Dialogs is not { } handler || _terminated.IsCancellationRequested)
+        if (_host.Dialogs is not { } handler || _terminated.IsCancellationRequested || DialogsBlocked > 0 || (Sandbox & Navigation.SandboxFlags.Modals) != 0)
         {
             return default;
         }

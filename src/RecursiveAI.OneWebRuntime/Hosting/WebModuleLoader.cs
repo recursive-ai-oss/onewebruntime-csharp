@@ -57,6 +57,14 @@ public sealed class WebModuleLoader : IModuleLoader
     /// <summary>The engine whose requests this loader finishes. Set once, when the document gets script.</summary>
     public ScriptEngine? Engine { get; set; }
 
+    // The realm of the document the loader belongs to; it is not the engine's main realm when documents share the engine.
+    internal JsRealm? Realm { get; set; }
+
+    // The engine imports for its main realm; a script of another realm gets its own by asking itself.
+    internal JsValue Import(string id) => Realm is null || ReferenceEquals(Realm, Engine!.MainRealm)
+        ? Engine!.ImportModule(id)
+        : Realm.Evaluate("import(\"" + System.Text.Json.JsonEncodedText.Encode(id) + "\")", DocumentUrl.AbsoluteUri);
+
     /// <summary>
     /// Makes the value of a CSS module (<c>import sheet from "x.css" with { type: "css" }</c>). The default is a plain object with
     /// <c>cssText</c>; the CSSOM replaces it with a constructable <c>CSSStyleSheet</c>.
@@ -385,6 +393,13 @@ public sealed class WebScriptHost : DefaultHost, IJsJobQueueHost
     /// <summary>Called when script calls the engine's <c>print</c>; the document wires it to <c>console.log</c>.</summary>
     public Action<string>? PrintSink { get; set; }
 
+    // Set when the engine serves documents: a hook then works for whichever of them is running.
+    internal ScriptAgent? Agent { get; init; }
+
+    internal ScriptingContext? Document { get; init; }
+
+    private WebModuleLoader Modules => Document is { } first ? Agent!.Running(first).Modules : _modules;
+
     /// <inheritdoc />
     public override double CurrentTimeMs() => (double)_host.Clock.UtcNow.ToUnixTimeMilliseconds();
 
@@ -428,6 +443,18 @@ public sealed class WebScriptHost : DefaultHost, IJsJobQueueHost
     public JsValue CallJobCallback(HostJobCallback callback, JsValue thisValue, ReadOnlySpan<JsValue> args)
     {
         ArgumentNullException.ThrowIfNull(callback);
+        if (callback.HostDefined is JsRealm realm && Agent?.DocumentOf(realm) is { } document && !ReferenceEquals(document, ScriptingContext.Current))
+        {
+            // A job runs in the settings of its own realm, and not at all once that document is gone (HTML "HostCallJobCallback").
+            if (document.IsDiscarded)
+            {
+                return JsValue.Undefined;
+            }
+
+            using IDisposable scope = document.MakeCurrent();
+            return callback.Invoke(thisValue, args);
+        }
+
         return callback.Invoke(thisValue, args);
     }
 
@@ -437,12 +464,13 @@ public sealed class WebScriptHost : DefaultHost, IJsJobQueueHost
     /// <inheritdoc />
     public override void PromiseRejectionTracker(JsObject promise, bool handled)
     {
-        ScriptEngine? engine = _modules.Engine;
+        WebModuleLoader modules = Modules;
+        ScriptEngine? engine = modules.Engine;
         if (engine is null)
         {
             return;
         }
-        JsRealm realm = engine.MainRealm;
+        JsRealm realm = modules.Realm ?? engine.MainRealm;
         JsValue reason = default;
         Func<string> describe = static () => "";
         if (!handled)
@@ -459,7 +487,7 @@ public sealed class WebScriptHost : DefaultHost, IJsJobQueueHost
     public override void HostLoadImportedModule(ModuleLoadRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        _modules.Load(request);
+        Modules.Load(request);
     }
 
     /// <inheritdoc />
@@ -479,12 +507,13 @@ public sealed class WebScriptHost : DefaultHost, IJsJobQueueHost
     {
         ArgumentNullException.ThrowIfNull(moduleId);
         ArgumentNullException.ThrowIfNull(meta);
-        ScriptEngine? engine = _modules.Engine;
+        WebModuleLoader modules = Modules;
+        ScriptEngine? engine = modules.Engine;
         if (engine is null)
         {
             return;
         }
-        JsRealm realm = engine.MainRealm;
+        JsRealm realm = modules.Realm ?? engine.MainRealm;
         // import.meta.resolve (HTML §8.1.5 "import.meta.resolve(specifier)"): the URL the specifier would load, or a TypeError.
         JsObject resolve = realm.NewFunction("resolve", 1, (_, args) =>
         {
@@ -492,7 +521,7 @@ public sealed class WebScriptHost : DefaultHost, IJsJobQueueHost
             try
             {
                 Uri.TryCreate(moduleId, UriKind.Absolute, out Uri? baseUrl);
-                return JsValue.FromString(_modules.ResolveModuleSpecifier(specifier, baseUrl ?? _modules.DocumentUrl).AbsoluteUri);
+                return JsValue.FromString(modules.ResolveModuleSpecifier(specifier, baseUrl ?? modules.DocumentUrl).AbsoluteUri);
             }
             catch (ModuleResolutionException e)
             {

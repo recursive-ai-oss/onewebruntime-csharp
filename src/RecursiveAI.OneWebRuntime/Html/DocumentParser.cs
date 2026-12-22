@@ -79,6 +79,7 @@ public sealed class DocumentParser
             {
                 // The tree was built before the script environment, so no insertion steps have seen it.
                 _context.Refresh?.InsertionSteps(n);
+                _context.FrameElements?.InsertionSteps(n);
             }
 
             if (n.Kind == NodeKind.Element && n.LocalName == "script" && n.Namespace is ElementNamespace.Html or ElementNamespace.Svg)
@@ -328,13 +329,26 @@ public sealed class DocumentParser
                         _context.Refresh?.Loaded();
                     }
 
+                    // Frames that are loading delay the load event too.
+                    void AfterImages()
+                    {
+                        if (_context.Navigable is { HasLoadingFrames: true } navigable && ReferenceEquals(navigable.ActiveContext, _context))
+                        {
+                            navigable.WhenFramesLoaded(() => _context.Loop.QueueTask(TaskSource.DomManipulation, Complete));
+                        }
+                        else
+                        {
+                            Complete();
+                        }
+                    }
+
                     if (_context.Dom?.Images is { Delays: > 0 } images)
                     {
-                        images.WhenNoDelays(() => _context.Loop.QueueTask(TaskSource.DomManipulation, Complete));
+                        images.WhenNoDelays(() => _context.Loop.QueueTask(TaskSource.DomManipulation, AfterImages));
                     }
                     else
                     {
-                        Complete();
+                        AfterImages();
                     }
                 });
             });

@@ -146,6 +146,10 @@
       "filesFullyPassing": 10,
       "subtestsPassed": 270
     },
+    "html/browsers/windows": {
+      "filesFullyPassing": 9,
+      "subtestsPassed": 27
+    },
     "html/canvas/element": {
       "filesFullyPassing": 979,
       "subtestsPassed": 1604
@@ -317,6 +321,10 @@
     "html/interaction": {
       "filesFullyPassing": 63,
       "subtestsPassed": 353
+    },
+    "html/semantics/embedded-content/the-iframe-element": {
+      "filesFullyPassing": 69,
+      "subtestsPassed": 93
     },
     "html/semantics/embedded-content/the-img-element": {
       "filesFullyPassing": 48,

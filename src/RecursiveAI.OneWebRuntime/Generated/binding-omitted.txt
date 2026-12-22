@@ -84,9 +84,6 @@ HTMLElement.scrollParent
 HTMLEmbedElement.getSVGDocument()
 HTMLFrameElement.contentDocument
 HTMLFrameElement.contentWindow
-HTMLIFrameElement.contentDocument
-HTMLIFrameElement.contentWindow
-HTMLIFrameElement.getSVGDocument()
 HTMLMediaElement.addTextTrack()
 HTMLMediaElement.getStartDate()
 HTMLTrackElement.readyState

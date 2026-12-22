@@ -129,6 +129,7 @@ public sealed class HeadlessPage : IDisposable
             Clipboard = options.Clipboard,
             NavigationPolicy = options.NavigationPolicy,
             Dialogs = options.Dialogs,
+            Windows = options.Windows,
             Cookies = Cookies = jar,
             Permissions = options.Permissions ?? (PermissionStore = new RecursiveAI.OneWebRuntime.Host.PermissionStore { DefaultState = RecursiveAI.OneWebRuntime.Host.PermissionState.Prompt }),
         };

@@ -168,19 +168,21 @@ public partial class Document
             }
 
             global::RecursiveAI.OneWebRuntime.Cookies.CookieJar jar = Ctx.Seams.Cookies;
-            return jar.GetCookieHeader(url!, ScriptCookieContext(url!), Ctx.Seams.Clock.UtcNow);
+            return jar.GetCookieHeader(url!, ScriptCookieContext(url!, Ctx.Scripting), Ctx.Seams.Clock.UtcNow);
         }
         set
         {
             ArgumentNullException.ThrowIfNull(value);
             if (TryCookieUrl(out Uri? url))
             {
-                Ctx.Seams.Cookies.SetFromHeader(value, url!, ScriptCookieContext(url!), Ctx.Seams.Clock.UtcNow);
+                Ctx.Seams.Cookies.SetFromHeader(value, url!, ScriptCookieContext(url!, Ctx.Scripting), Ctx.Seams.Clock.UtcNow);
             }
         }
     }
 
-    private static global::RecursiveAI.OneWebRuntime.Cookies.CookieContext ScriptCookieContext(Uri url) => new() { TopLevelUrl = url, IsHttpApi = false };
+    // In a frame the site for cookies is the page's, so a third-party frame's script sees no SameSite cookies of its own site.
+    private static global::RecursiveAI.OneWebRuntime.Cookies.CookieContext ScriptCookieContext(Uri url, Hosting.ScriptingContext? document) =>
+        new() { TopLevelUrl = document?.CookieSiteUrl(url) ?? url, IsHttpApi = false };
 
     // HTML "cookie-averse Document" then the opaque origin check, in the order the getter and setter steps give.
     private bool TryCookieUrl(out Uri? url)

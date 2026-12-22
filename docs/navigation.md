@@ -39,7 +39,9 @@ Order: policy `Decide`; `beforeunload` (cancelled: `ConfirmLeave`, default leave
 
 In a document a `Navigable` shows, the engine submits forms itself unless the host set `WebHost.FormSubmission`: GET, and POST as URL-encoded, `multipart/form-data` (with files) or `text/plain`, with the submitter's `formaction`, `formmethod`, `formenctype` and `formtarget`. A form has one planned submission; submitting again before it starts replaces it. A POST names its `Origin`. Text is encoded as UTF-8 whatever `accept-charset` says.
 
-Links, areas and forms go to their `target` (or `<base target>`): the window itself, a window of that name it is familiar with, or a new one. New windows come from the host (`WebHost.Windows`, an `IWindowHost`); without one nothing opens. A page needs transient user activation, which each new window uses up, unless the host allows popups, and one window and those opened from it can have 20 open at once. `_blank`, `rel=noopener` and `rel=noreferrer` give no opener. `Navigable.Close()` unloads and discards the document; `window.close()` works for a window a page opened or one with a single history entry.
+Links, areas and forms go to their `target` (or `<base target>`): `_self`, `_parent`, `_top`, a frame or window of that name the document may navigate, or a new window. `window.open` follows the same rules and returns the window (another origin's has only what HTML allows), or null with `noopener`. A frame can open one: it is then the `opener`. A sandboxed frame needs `allow-popups`, and its popup stays sandboxed without `allow-popups-to-escape-sandbox`. A popup of its opener's origin shares its script engine, so objects pass between them. New windows come from the host (`WebHost.Windows`, an `IWindowHost`); without one nothing opens. A page needs transient user activation, which each new window uses up, unless the host allows popups, and one window and those opened from it can have 20 open at once. `_blank`, `rel=noopener` and `rel=noreferrer` give no opener. `Navigable.Close()` unloads and discards the document; `window.close()` works for a window a page opened or one with a single history entry.
+
+When a `beforeunload` listener cancels, `WebHost.Dialogs` is asked (`ScriptDialogKind.BeforeUnload`) if the page has had a user gesture, else `INavigationPolicy.ConfirmLeave`. `beforeunload`, `pagehide` and `unload` listeners cannot open dialogs or windows. `Navigable.TryClose()` closes with that question; `Close()` does not ask.
 
 A window asks another to navigate through that window's own loop. A `javascript:` URL runs only when the asker has the target's origin, and no page can take a window to a `data:` URL.
 
@@ -69,4 +71,4 @@ A page may navigate forever. An unloaded document's scheduled callbacks (timers,
 
 ## Not done
 
-Back/forward cache; `BeforeUnloadEvent.returnValue` strings (a handler's `preventDefault` or return value cancels); form submission in an encoding other than UTF-8; `blob:` navigation; iframes; `window.open`, and `window.opener` in script.
+Back/forward cache; `BeforeUnloadEvent.returnValue` strings (a handler's `preventDefault` or return value cancels); form submission in an encoding other than UTF-8; `blob:` navigation.

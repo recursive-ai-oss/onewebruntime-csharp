@@ -190,6 +190,13 @@ public sealed partial class ScriptingContext
     /// </summary>
     internal void Discard()
     {
+        if (_counted)
+        {
+            _counted = false;
+            Agent.LiveDocuments--;
+        }
+
+        Refresh = null;
         ReleaseMedia();
         Timers.ClearAll();
         TerminateWorkers();
@@ -204,6 +211,102 @@ public sealed partial class ScriptingContext
     }
 
     private readonly DocumentScheduler? _scheduler;
+
+    /// <summary>The script engine and microtask queue this document shares with the others of its origin that can reach it.</summary>
+    internal ScriptAgent Agent { get; private set; } = null!;
+
+    private bool _counted;
+
+    internal Navigation.SandboxFlags Sandbox { get; }
+
+    /// <summary>True in a sandboxed document without <c>allow-scripts</c>: its own scripts and handlers do not run.</summary>
+    internal bool ScriptingDisabled => (Sandbox & Navigation.SandboxFlags.Scripts) != 0;
+
+    internal Html.FrameElements? FrameElements => _frameElements;
+
+    /// <summary>What stands for <paramref name="target"/>'s window in this document: see <see cref="Navigation.Navigable.WindowProxyFor"/>.</summary>
+    internal JsObject WindowProxyFor(Navigation.Navigable target) => target.WindowProxyFor(this);
+
+    /// <summary>The base URL of an about: document: its creator's (HTML §2.4.1 "fallback base URL").</summary>
+    internal string? FallbackBaseUrl { get; set; }
+
+    internal bool HasUserActivation => Dom?.Activation.HasTransient ?? false;
+
+    /// <summary>The script realm of this document. <see cref="Engine"/> may be shared with other documents of its origin.</summary>
+    public JsRealm JsRealm => Realm.Js;
+
+    // The "site for cookies" (RFC 6265bis §5.2): the top-level page's address, or that of the nearest ancestor of another site, so that a
+    // page framed by another site inside its own is third-party too.
+    internal Uri CookieSiteUrl(Uri url)
+    {
+        if (Navigable is not { Parent: not null } navigable)
+        {
+            return url;
+        }
+
+        // A sandboxed frame without an origin is same-site with nothing.
+        if ((Sandbox & global::RecursiveAI.OneWebRuntime.Navigation.SandboxFlags.Origin) != 0)
+        {
+            return new Uri("https://sandboxed.invalid/");
+        }
+
+        for (Navigation.Navigable? n = navigable.Parent; n is not null; n = n.Parent)
+        {
+            Uri ancestor = n.ActiveContext._documentUrl;
+            if (ancestor.Scheme is "http" or "https" && Cookies.CookieJar.SiteOf(ancestor) != Cookies.CookieJar.SiteOf(url))
+            {
+                return ancestor;
+            }
+        }
+
+        return navigable.Top.ActiveContext._documentUrl;
+    }
+
+    // The site a third-party frame's storage is kept under, apart from the same origin's own; null when first-party.
+    internal string? PartitionSite =>
+        Navigable is { Parent: not null } && Uri.TryCreate(OriginString, UriKind.Absolute, out Uri? origin)
+            && CookieSiteUrl(origin) is var site && Cookies.CookieJar.SiteOf(site) != Cookies.CookieJar.SiteOf(origin)
+            ? Cookies.CookieJar.SiteOf(site)
+            : null;
+
+    // window[i] and window[name] for the frames: own accessors of the global, made again when the frames change.
+    internal void DefineFrameAccessors(System.Collections.Generic.IReadOnlyList<Navigation.Navigable> frames)
+    {
+        JsRealm js = Realm.Js;
+        JsValue define = js.Evaluate(
+            "(function (w, made, keys, get) { for (const k of made.splice(0)) delete w[k]; for (const k of keys) { if (k !== '' && !(k in w)) { Object.defineProperty(w, k, { configurable: true, get: () => get(k) }); made.push(k); } } })",
+            "frame-accessors");
+        _frameKeys ??= js.NewArray([]);
+        var keys = new System.Collections.Generic.List<JsValue>();
+        for (int i = 0; i < frames.Count; i++)
+        {
+            keys.Add(JsValue.FromString(i.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        }
+
+        foreach (Navigation.Navigable frame in frames)
+        {
+            keys.Add(JsValue.FromString(frame.Name));
+        }
+
+        JsObject get = js.NewFunction("frame", 1, (_, args) =>
+        {
+            string key = js.ToDisplayString(args[0]);
+            Navigation.Navigable? found = null;
+            for (int i = 0; i < Navigable!.Children.Count; i++)
+            {
+                Navigation.Navigable child = Navigable.Children[i];
+                if (child.Name == key || (found is null && i.ToString(System.Globalization.CultureInfo.InvariantCulture) == key))
+                {
+                    found = child;
+                }
+            }
+
+            return found is null ? JsValue.Undefined : JsValue.FromObject(found.WindowProxyFor(this));
+        });
+        js.Call(define, JsValue.Undefined, JsValue.FromObject(js.Global), JsValue.FromObject(_frameKeys), JsValue.FromObject(js.NewArray(keys.ToArray())), JsValue.FromObject(get));
+    }
+
+    private JsObject? _frameKeys;
 
     /// <summary>The pending <c>meta</c> or header refresh of the document; null without a document.</summary>
     internal DeclarativeRefresh? Refresh { get; private set; }
@@ -249,8 +352,8 @@ public sealed partial class ScriptingContext
     /// </summary>
     internal void AdoptWindowProxy(JsObject proxy)
     {
-        JsRealm.SetWindowProxyTarget(proxy, Engine.MainRealm.Global);
-        Engine.MainRealm.SetGlobalThisValue(proxy);
+        JsRealm.SetWindowProxyTarget(proxy, Realm.Js.Global);
+        Realm.Js.SetGlobalThisValue(proxy);
         Realm.GlobalProxy = proxy;
     }
 

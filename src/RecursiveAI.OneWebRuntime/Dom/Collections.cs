@@ -423,6 +423,12 @@ internal sealed class TokenList : DOMTokenList
     {
         ArgumentNullException.ThrowIfNull(token);
         string? element = _element.MNode.Namespace == OneHtml.ElementNamespace.Html && _attribute == "rel" ? _element.MNode.LocalName : null;
+        if (_attribute == "sandbox" && _element.MNode.LocalName == "iframe" && _element.MNode.Namespace == OneHtml.ElementNamespace.Html)
+        {
+            return token.ToLowerInvariant() is "allow-downloads" or "allow-forms" or "allow-modals" or "allow-pointer-lock" or "allow-popups"
+                or "allow-popups-to-escape-sandbox" or "allow-same-origin" or "allow-scripts" or "allow-top-navigation" or "allow-top-navigation-by-user-activation";
+        }
+
         return element switch
         {
             "link" => token.ToLowerInvariant() is "alternate" or "modulepreload" or "prefetch" or "preload" or "stylesheet",

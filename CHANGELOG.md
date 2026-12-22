@@ -6,8 +6,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- `ScriptDialogKind.BeforeUnload`: with `WebHost.Dialogs` set, a cancelled `beforeunload` of a page the user touched asks it. No dialogs show from unload listeners, and `Navigable.TryClose()` asks before closing.
 - The engine submits forms in a `Navigable`'s document when the host set no `WebHost.FormSubmission` (URL-encoded, multipart with files, `text/plain`).
-- Link and form targets, `<base target>` and named windows. `WebHost.Windows` (`IWindowHost`) makes new windows; `Navigable.Name`, `Opener`, `Close()`, `IsClosed` and `Closed`; `window.close()`.
+- Link and form targets, `<base target>` and named windows. `WebHost.Windows` (`IWindowHost`) makes new windows; `Navigable.Name`, `Opener`, `Close()`, `IsClosed` and `Closed`; `window.close()`. `window.open` returns a window, `opener` works in both directions, and a frame's `target` can name the frames and windows around it. `HeadlessOptions.Windows`.
 - Navigation across documents (HTML §7.3, §7.4): `Navigable` is a top-level traversable with a shared session history, a stable `WindowProxy` and one realm per document. Links, `location`, `history.go` across documents and `reload()` fetch through the resolver, fire `beforeunload`, `pagehide`, `unload`, `pageshow` and `load` in order, and a later navigation supersedes an earlier one. See `docs/navigation.md`.
 - `INavigationPolicy` and `WebHost.NavigationPolicy`: a host can veto or take over a navigation (for example open an external link in the system browser) and answers the prompt for a cancelled `beforeunload`. `HeadlessOptions.NavigationPolicy`, `HeadlessPage.Navigable`, `ScriptingContext.Navigable`.
 - `OneAppWebRuntimeOptions.Navigation` and `NavigationPolicy`, and `WebPageOptions.Navigation`: where a navigation that leaves a host-owned document goes.
@@ -23,6 +24,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - `<video>` and `<audio>` elements answer, without a host player, as a browser that can play no format does: paused, `canPlayType` empty, `play()` rejected with `NotSupportedError`.
 - Headless: the first document is fetched through the cookie store, and after a redirect the page has the final URL.
 - `<meta http-equiv=refresh>` and the `Refresh` header.
+- [Frames](docs/frames.md): `iframe` documents in child navigables, with `contentWindow`, `contentDocument`, `parent`, `top`, `frames`, `postMessage`, cross-origin isolation, `sandbox`, `X-Frame-Options` and joint session history. Not yet painted.
 - `CompressionStream`, `DecompressionStream`, `TransitionEvent` and the `ontransition*` handlers.
 - Cookies (RFC 6265bis): `CookieJar`, `WebHost.Cookies` and `document.cookie`, partitioned cookies, the public suffix list and `CookiePersistence`. See [docs/cookies.md](docs/cookies.md).
 - The jar works without a document: `AttachCookies`, `StoreCookies`, `IncludesCredentials`, `CookieContext.ForRequest`, `RemoveWhere`, `Cookie.AppliesTo`.

@@ -4,7 +4,7 @@ using RecursiveAI.OneWebRuntime.Navigation;
 namespace RecursiveAI.OneWebRuntime.Host;
 
 /// <summary>A page asked for a new top-level window: a link or form with a <c>target</c> that names none, or <c>window.open</c>.</summary>
-/// <param name="Source">The navigable whose document asked.</param>
+/// <param name="Source">The window or frame whose document asked; the new window's <c>opener</c>. <see cref="Navigable.Top"/> is the tab it is in.</param>
 /// <param name="Url">Where the new window goes first, or null when it stays <c>about:blank</c>.</param>
 /// <param name="Name">The window name it gets; empty for <c>_blank</c>.</param>
 public sealed record WindowOpenRequest(Navigable Source, Uri? Url, string Name)
@@ -14,6 +14,21 @@ public sealed record WindowOpenRequest(Navigable Source, Uri? Url, string Name)
 
     /// <summary>The request of the new window carries no referrer.</summary>
     public bool NoReferrer { get; init; }
+
+    /// <summary><c>window.open</c>'s features ask for a popup window rather than a tab.</summary>
+    public bool Popup { get; init; }
+
+    /// <summary>The content width in CSS pixels that <c>window.open</c>'s features ask for, or null. A host may ignore it, like the three below.</summary>
+    public int? Width { get; init; }
+
+    /// <summary>The content height asked for, or null.</summary>
+    public int? Height { get; init; }
+
+    /// <summary>The left screen position asked for, or null.</summary>
+    public int? Left { get; init; }
+
+    /// <summary>The top screen position asked for, or null.</summary>
+    public int? Top { get; init; }
 
     /// <summary>The page had transient user activation, which this request used up.</summary>
     public bool UserActivation { get; init; }

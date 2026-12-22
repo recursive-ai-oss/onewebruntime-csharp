@@ -78,6 +78,9 @@ public sealed class ResourceRequest
     /// </summary>
     public Uri? TopLevelUrl { get; init; }
 
+    /// <summary>True for the document of a frame, which is not a top-level navigation whatever its <see cref="Kind"/>.</summary>
+    public bool IsFrame { get; init; }
+
     /// <summary>The Fetch request mode: <c>cors</c>, <c>no-cors</c>, <c>same-origin</c> or <c>navigate</c>.</summary>
     public string Mode { get; init; } = "cors";
 
@@ -117,6 +120,7 @@ public sealed class ResourceRequest
             BodyStream = dropBody ? null : BodyStream,
             InitiatorOrigin = initiatorOrigin is { Length: 0 } ? InitiatorOrigin : initiatorOrigin,
             TopLevelUrl = topLevelUrl ?? TopLevelUrl,
+            IsFrame = IsFrame,
             Mode = Mode,
             Credentials = credentials ?? Credentials,
             Redirect = redirect ?? Redirect,

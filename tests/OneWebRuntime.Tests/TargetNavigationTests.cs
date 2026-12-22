@@ -13,7 +13,7 @@ namespace RecursiveAI.OneWebRuntime.Tests;
 /// <summary>Form submission the engine performs, link and form targets, and the windows they open and close.</summary>
 public sealed class TargetNavigationTests
 {
-    private sealed class Rig : IWindowHost
+    private sealed class Rig : IWindowHost, IScriptDialogHandler
     {
         private readonly ManualSynchronizationContext _sync = new();
 
@@ -33,9 +33,19 @@ public sealed class TargetNavigationTests
         {
             var clock = new ManualClock(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
             Host = forms is null
-                ? new WebHost { Clock = clock, Scheduler = clock, SynchronizationContext = _sync, Resolver = Resolver, Windows = this }
-                : new WebHost { Clock = clock, Scheduler = clock, SynchronizationContext = _sync, Resolver = Resolver, Windows = this, FormSubmission = forms };
+                ? new WebHost { Clock = clock, Scheduler = clock, SynchronizationContext = _sync, Resolver = Resolver, Windows = this, Dialogs = this }
+                : new WebHost { Clock = clock, Scheduler = clock, SynchronizationContext = _sync, Resolver = Resolver, Windows = this, Dialogs = this, FormSubmission = forms };
             Main = Navigable.Create(Host);
+        }
+
+        public List<ScriptDialog> Dialogs { get; } = [];
+
+        public bool Leave { get; set; }
+
+        public ValueTask<ScriptDialogAnswer> ShowAsync(ScriptDialog dialog, System.Threading.CancellationToken aborted)
+        {
+            Dialogs.Add(dialog);
+            return new(new ScriptDialogAnswer(Leave));
         }
 
         public Navigable? Open(WindowOpenRequest request)
@@ -61,6 +71,12 @@ public sealed class TargetNavigationTests
             return this;
         }
 
+        public void Advance(TimeSpan by)
+        {
+            ((ManualClock)Host.Clock).Advance(by);
+            Settle();
+        }
+
         public void Settle()
         {
             var clock = System.Diagnostics.Stopwatch.StartNew();
@@ -84,7 +100,7 @@ public sealed class TargetNavigationTests
         public string Eval(string source, Navigable? window = null)
         {
             ScriptingContext c = (window ?? Main).ActiveContext;
-            return c.Engine.ToDisplayString(c.Engine.Evaluate(source));
+            return c.Engine.ToDisplayString(c.Realm.Js.Evaluate(source));
         }
 
         // As after a click or a key press.
@@ -272,5 +288,205 @@ public sealed class TargetNavigationTests
 
         r.Script("a.click()");
         Assert.Equal(2, r.Opened.Count);
+    }
+
+    [Fact]
+    public void A_form_in_a_frame_submits_in_that_frame()
+    {
+        Rig r = new Rig().Page("/f", "<form id=f action=/done><input name=q value=1></form>").Page("/done?q=1", "<p>done</p>").Start("<iframe src=/f></iframe>");
+        Navigable frame = Assert.Single(r.Main.Children);
+        r.Script("f.submit()", frame);
+        Assert.Equal("https://app.test/done?q=1", frame.ActiveContext.DocumentUrl.AbsoluteUri);
+        Assert.Equal("https://app.test/", r.Main.ActiveContext.DocumentUrl.AbsoluteUri);
+    }
+
+    [Theory]
+    [InlineData("a", "_parent", 1)]
+    [InlineData("a", "_top", 0)]
+    [InlineData("a", "outer", 1)]
+    [InlineData("a", "side", 3)]
+    [InlineData("f", "_parent", 1)]
+    [InlineData("f", "_top", 0)]
+    [InlineData("f", "outer", 1)]
+    [InlineData("f", "side", 3)]
+    public void Links_and_forms_in_frames_reach_the_window_their_target_names(string element, string target, int expected)
+    {
+        // main > outer > (inner), and side beside outer.
+        Rig r = new Rig()
+            .Page("/outer", "<iframe src=/inner></iframe>")
+            .Page("/inner", "<a id=a href=/to target=" + target + ">a</a><form id=f action=/to target=" + target + "></form>")
+            .Page("/side", "side").Page("/to", "to").Page("/to?", "to")
+            .Start("<iframe name=outer src=/outer></iframe><iframe name=side src=/side></iframe>");
+        Navigable outer = r.Main.Children[0], side = r.Main.Children[1], inner = outer.Children[0];
+        Navigable[] all = [r.Main, outer, inner, side];
+        r.Script(element == "a" ? "a.click()" : "f.submit()", inner);
+        Assert.StartsWith("https://app.test/to", all[expected].ActiveContext.DocumentUrl.AbsoluteUri);
+        Assert.Empty(r.Opened);
+    }
+
+    [Theory]
+    [InlineData("<a id=go href=https://private.test/x>x</a>", "go.click()")]
+    [InlineData("<form id=go action=https://private.test/x method=post></form>", "go.submit()")]
+    [InlineData("<form id=go action=https://private.test/x method=post target=_parent></form>", "go.submit()")]
+    [InlineData("<a id=go href=https://private.test/x target=_top>x</a>", "go.click()")]
+    [InlineData("<a id=go href=https://private.test/x target=side>x</a>", "go.click()")]
+    [InlineData("<meta http-equiv=refresh content='0;url=https://private.test/x'>", "")]
+    [InlineData("", "location = 'https://private.test/x'")]
+    public void A_frames_navigation_always_says_which_origin_asked(string html, string script)
+    {
+        Rig r = new Rig()
+            .Page("https://other.test/f", html)
+            .Page("/side", "side")
+            .Page("https://private.test/x", "private")
+            .Start("<iframe src=https://other.test/f></iframe><iframe name=side src=/side></iframe>");
+        if (script.Length != 0)
+        {
+            Navigable frame = r.Main.Children[0];
+            frame.ActiveContext.Dom!.Activation.Activate();
+            r.Script(script, frame);
+        }
+
+        // The refresh is a timer of the frame's document.
+        r.Advance(TimeSpan.FromSeconds(1));
+        ResourceRequest sent = Assert.Single(r.Resolver.Sent, q => q.Url.Host == "private.test");
+        Assert.Equal("https://other.test", sent.InitiatorOrigin);
+    }
+
+    [Fact]
+    public void A_sandboxed_frame_cannot_target_the_top_or_open_a_window()
+    {
+        Rig r = new Rig { AllowsPopups = true }
+            .Page("/f", "<a id=a href=/to target=_top>a</a><a id=b href=/to target=_blank>b</a>").Page("/to", "to")
+            .Start("<iframe sandbox='allow-scripts' src=/f></iframe>");
+        r.Script("a.click(); b.click()", r.Main.Children[0]);
+        Assert.Equal("https://app.test/", r.Main.ActiveContext.DocumentUrl.AbsoluteUri);
+        Assert.Empty(r.Opened);
+    }
+
+    [Theory]
+    [InlineData("e.preventDefault()")]
+    [InlineData("e.returnValue = false")]
+    public void Beforeunload_asks_through_the_dialog_handler_and_unload_listeners_get_no_dialogs(string refusal)
+    {
+        Rig r = new Rig().Page("/n", "<p>n</p>").Start("<script>addEventListener('beforeunload', e => { alert('no'); " + refusal + "; });" +
+            "addEventListener('pagehide', () => alert('no')); addEventListener('unload', () => alert('no'));</script>");
+        r.Activate();
+        r.Script("location.href = '/n'");
+        Assert.Equal(ScriptDialogKind.BeforeUnload, Assert.Single(r.Dialogs).Kind);
+        Assert.False(r.Main.TryClose());
+        Assert.Equal("https://app.test/", r.Main.ActiveContext.DocumentUrl.AbsoluteUri);
+
+        r.Leave = true;
+        r.Script("location.href = '/n'");
+        Assert.Equal("https://app.test/n", r.Main.ActiveContext.DocumentUrl.AbsoluteUri);
+        Assert.All(r.Dialogs, d => Assert.Equal(ScriptDialogKind.BeforeUnload, d.Kind));
+    }
+
+    [Fact]
+    public void Window_open_asks_the_host_for_a_window_with_its_features_and_needs_a_gesture()
+    {
+        Rig r = new Rig().Page("/n", "<p>n</p>").Start("<p>a</p>");
+        r.Script("window.r = open('/n')");
+        Assert.Empty(r.Opened);
+        Assert.Equal("null", r.Eval("String(window.r)"));
+        r.Activate();
+        r.Script("open('/n', 'login', 'width=400, height = 300px,left=10,noreferrer'); open('/n', 'other')");
+        (WindowOpenRequest request, Navigable window) = Assert.Single(r.Opened);
+        Assert.Equal((400, 300, 10, null), (request.Width, request.Height, request.Left, request.Top));
+        Assert.True(request.Popup && request.NoOpener && request.NoReferrer);
+        Assert.Equal("login", window.Name);
+        Assert.Equal("https://app.test/n", window.ActiveContext.DocumentUrl.AbsoluteUri);
+        Assert.Equal("", r.Eval("document.referrer", window));
+    }
+
+    [Fact]
+    public void Window_open_runs_a_javascript_URL_in_its_blank_window_and_refuses_bad_and_data_URLs()
+    {
+        Rig r = new Rig { AllowsPopups = true }.Start("<p>a</p>");
+        r.Script("open('javascript:void(window.hit=1)'); open('data:text/html,x'); try { open('https://[') } catch (e) { window.error = e.name }");
+        Assert.Equal(2, r.Opened.Count);
+        Assert.Equal("1", r.Eval("String(window.hit)", r.Opened[0].Window));
+        Assert.Equal("about:blank", r.Opened[1].Window.ActiveContext.DocumentUrl.AbsoluteUri);
+        Assert.Equal("SyntaxError", r.Eval("window.error"));
+    }
+
+    [Fact]
+    public void A_popup_of_the_same_origin_shares_objects_with_its_opener_and_is_found_by_name()
+    {
+        Rig r = new Rig { AllowsPopups = true }
+            .Page("/p", "<script>window.made = { list: [1] }; opener.fromPopup = [2]; window.same = opener.document.title</script>")
+            .Start("<title>main</title>");
+        r.Script("window.w = open('/p', 'w')");
+        Navigable popup = Assert.Single(r.Opened).Window;
+        Assert.Equal("true true true main", r.Eval("[w.made.list instanceof w.Array, fromPopup instanceof w.Array, w.opener === window, w.same].join(' ')"));
+        r.Script("window.again = open('', 'w') === w");
+        Assert.Equal("true w", r.Eval("again + ' ' + w.name"));
+        Assert.Single(r.Opened);
+
+        r.Script("w.close()");
+        Assert.Equal("true", r.Eval("String(w.closed)"));
+        Assert.Same(popup, Assert.Single(r.Closed));
+        r.Script("window.w2 = open('/p', 'w')");
+        Assert.Equal(2, r.Opened.Count);
+        Assert.Equal("false", r.Eval("String(w2 === w)"));
+    }
+
+    [Fact]
+    public void A_popup_of_another_origin_has_only_what_html_allows_in_both_directions()
+    {
+        Rig r = new Rig { AllowsPopups = true }
+            .Page("https://other.test/p", "<script>window.secret = 1;" +
+                "const seen = (() => { try { return opener.document.title } catch (e) { return e.name } })();" +
+                "opener.postMessage(seen, '*'); addEventListener('message', e => { if (e.source === opener) close() })</script>")
+            .Start("<title>main</title><script>window.got = []; addEventListener('message', e => got.push(e.data, e.origin, e.source === w))</script>");
+        r.Script("window.w = open('https://other.test/p')");
+        Assert.Equal("SecurityError https://other.test true", r.Eval("got.join(' ')"));
+        Assert.Equal("SecurityError false", r.Eval("(() => { try { return w.secret } catch (e) { return e.name } })() + ' ' + w.closed"));
+        r.Script("w.postMessage('done', '*')");
+        Assert.Equal("true", r.Eval("String(w.closed)"));
+        Assert.Single(r.Closed);
+    }
+
+    [Fact]
+    public void Noopener_gives_no_handle_and_no_opener_and_a_page_can_disown()
+    {
+        Rig r = new Rig { AllowsPopups = true }.Page("/p", "p").Start("");
+        r.Script("window.a = open('/p', '_blank', 'noopener'); window.b = open('/p')");
+        Assert.Equal("null true", r.Eval("String(a) + ' ' + (b.opener === window)"));
+        Assert.Equal("null", r.Eval("String(opener)", r.Opened[0].Window));
+        r.Script("b.opener = null");
+        Assert.Null(r.Opened[1].Window.Opener);
+        Assert.Equal("null", r.Eval("String(b.opener)"));
+    }
+
+    [Fact]
+    public void A_popup_from_a_frame_has_the_frame_as_opener_and_keeps_its_sandbox()
+    {
+        Rig r = new Rig { AllowsPopups = true }
+            .Page("/f", "<script></script>").Page("/p", "<script>window.ran = 1</script>")
+            .Start("<iframe sandbox='allow-scripts allow-same-origin allow-popups' src=/f></iframe><iframe src=/f></iframe>");
+        Navigable sandboxed = r.Main.Children[0], plain = r.Main.Children[1];
+        r.Script("window.w = open('/p')", plain);
+        Assert.Same(plain, r.Opened[0].Window.Opener);
+        Assert.Equal("true 1", r.Eval("[w.opener === window, w.ran].join(' ')", plain));
+        r.Script("window.w = open('/p')", sandboxed);
+        // The popup of a sandbox without allow-popups-to-escape-sandbox is sandboxed: no forms.
+        Assert.True((r.Opened[1].Window.ActiveContext.Sandbox & SandboxFlags.Forms) != 0);
+        Assert.False((r.Opened[0].Window.ActiveContext.Sandbox & SandboxFlags.Forms) != 0);
+    }
+
+    [Theory]
+    [InlineData("DENY", "https://app.test/x", false)]
+    [InlineData("SameOrigin", "https://app.test/x", true)]
+    [InlineData("SAMEORIGIN", "https://other.test/x", false)]
+    [InlineData("SAMEORIGIN, DENY", "https://app.test/x", false)]
+    [InlineData("ALLOW-FROM https://app.test", "https://other.test/x", true)]
+    public void X_Frame_Options_keeps_a_page_out_of_a_frame(string header, string url, bool shown)
+    {
+        Rig r = new Rig();
+        r.Resolver.Add(url, "<p>x</p>", "text/html").Headers(url, new KeyValuePair<string, string>("X-Frame-Options", header));
+        r.Start("<iframe src=" + url + " onload='window.loaded = true'></iframe>");
+        Assert.Equal(shown ? url : "about:blank", r.Main.Children[0].ActiveContext.DocumentUrl.AbsoluteUri);
+        Assert.Equal("true", r.Eval("String(window.loaded)"));
     }
 }

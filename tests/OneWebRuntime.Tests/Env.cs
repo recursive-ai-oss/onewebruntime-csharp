@@ -27,6 +27,14 @@ internal sealed class TestResolver : IResourceResolver
         return this;
     }
 
+    private readonly Dictionary<string, KeyValuePair<string, string>> _headers = [];
+
+    public TestResolver Headers(string url, KeyValuePair<string, string> header)
+    {
+        _headers[url] = header;
+        return this;
+    }
+
     /// <summary>Holds the response for <paramref name="url"/> until the returned source is completed.</summary>
     public TaskCompletionSource Hold(string url)
     {
@@ -52,6 +60,10 @@ internal sealed class TestResolver : IResourceResolver
         if (file.Type.Length > 0)
         {
             headers.Add(new KeyValuePair<string, string>("Content-Type", file.Type));
+        }
+        if (_headers.TryGetValue(key, out KeyValuePair<string, string> extra))
+        {
+            headers.Add(extra);
         }
         return new ResourceResponse(file.Status, new MemoryStream(System.Text.Encoding.UTF8.GetBytes(file.Body))) { Headers = headers, FinalUrl = request.Url };
     }

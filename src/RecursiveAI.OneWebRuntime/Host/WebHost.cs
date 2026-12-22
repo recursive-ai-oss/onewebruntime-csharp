@@ -49,6 +49,16 @@ public sealed class WebHost
     /// </summary>
     public CookieHandling CookieHandling { get; init; }
 
+    // A frame's documents share every seam but layout, which each lays out for itself.
+    internal WebHost ForFrame(Func<(double Width, double Height)> size)
+    {
+        var copy = (WebHost)MemberwiseClone();
+        // Media queries in a frame ask about the frame's viewport.
+        copy._media = new MediaEnvironment { Features = _media.Features };
+        copy._layout = _layout?.ForFrame(copy._media, size);
+        return copy;
+    }
+
     /// <summary>A copy of this host whose resolver is <paramref name="resolver"/>: how a document puts the cookie store in front of the host's resolver for everything it loads.</summary>
     internal WebHost WithResolver(IResourceResolver resolver)
     {
@@ -98,7 +108,13 @@ public sealed class WebHost
     public IPermissionPrompt Permissions { get; init; } = DenyPermissions.Instance;
 
     /// <summary>The display and preference values media queries are evaluated against. Default: a new <see cref="MediaEnvironment"/> with the default values; the host changes its <see cref="MediaEnvironment.Features"/> when the window or the user's settings change.</summary>
-    public MediaEnvironment Media { get; init; } = new MediaEnvironment();
+    public MediaEnvironment Media
+    {
+        get => _media;
+        init => _media = value;
+    }
+
+    private MediaEnvironment _media = new();
 
     /// <summary>The media player behind <c>video</c>, <c>audio</c> and Media Source Extensions. Default: none, so no format can be played.</summary>
     public IMediaPlayback? Playback { get; init; }
@@ -126,7 +142,13 @@ public sealed class WebHost
     /// Makes the layout provider of each document, which answers the layout queries (<c>getBoundingClientRect</c>, <c>offsetWidth</c>, <c>elementFromPoint</c>, scrolling) and
     /// feeds the resize and intersection observers. Default none: documents answer as documents that are not rendered (everything zero).
     /// </summary>
-    public ILayoutProviderFactory? Layout { get; init; }
+    public ILayoutProviderFactory? Layout
+    {
+        get => _layout;
+        init => _layout = value;
+    }
+
+    private ILayoutProviderFactory? _layout;
 
     /// <summary>
     /// The context the HTML event loop runs on: tasks, microtask checkpoints and rendering steps are posted to it, so C# continuations and

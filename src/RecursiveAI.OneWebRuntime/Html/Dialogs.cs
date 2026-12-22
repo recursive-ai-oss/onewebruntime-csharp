@@ -306,7 +306,7 @@ internal sealed class HtmlHooks(DomHost owner) : MutationHooks
             && EventHandlerNames.IsContentAttribute(localName, element.LocalName))
         {
             // HTML §8.1.8.1: an event handler content attribute is an event handler of its element (or, on body, of the Window).
-            if (owner.DefaultView is not null && owner.Wrap(element) is Element target)
+            if (owner.DefaultView is not null && owner.Scripting is not { ScriptingDisabled: true } && owner.Wrap(element) is Element target)
             {
                 EventHandlerAdapter.ContentAttributeChanged(target, localName[2..], value);
             }

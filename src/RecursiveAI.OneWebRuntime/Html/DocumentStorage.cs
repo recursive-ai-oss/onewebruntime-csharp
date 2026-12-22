@@ -67,7 +67,7 @@ internal sealed class DocumentStorage
 
     private static Exception Denied(DomError e) => IdbErrors.ToException(e);
 
-    public Storage Local => _local ??= MakeStorage(StorageKind.LocalStorage, "");
+    public Storage Local => _local ??= MakeStorage(StorageKind.LocalStorage, _context.PartitionSite ?? "");
 
     // One session per top-level traversable: the documents a navigable shows share it (HTML "session storage").
     public Storage Session => _session_ ??= MakeStorage(StorageKind.SessionStorage, _sessionId ??= _context.Navigable?.SessionId ?? NewSessionId());

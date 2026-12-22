@@ -84,7 +84,7 @@ internal sealed partial class DomHost : IDisposable
     /// </summary>
     internal void ActivateHandlerAttributes(MutableNode n)
     {
-        if (DefaultView is null || n.Kind != NodeKind.Element || n.Namespace is not (ElementNamespace.Html or ElementNamespace.Svg))
+        if (DefaultView is null || Scripting is { ScriptingDisabled: true } || n.Kind != NodeKind.Element || n.Namespace is not (ElementNamespace.Html or ElementNamespace.Svg))
         {
             return;
         }

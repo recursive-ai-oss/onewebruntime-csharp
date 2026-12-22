@@ -173,7 +173,7 @@ public sealed class CookieContext
         {
             TopLevelUrl = request.TopLevelUrl ?? initiator,
             InitiatorUrl = initiator,
-            IsTopLevelNavigation = request.Kind == ResourceKind.Document && request.Mode == "navigate",
+            IsTopLevelNavigation = request.Kind == ResourceKind.Document && request.Mode == "navigate" && !request.IsFrame,
             IsSafeMethod = request.Method is "GET" or "HEAD",
         };
     }
