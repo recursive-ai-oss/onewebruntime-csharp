@@ -140,35 +140,85 @@ internal sealed class PreflightCache
 }
 
 /// <summary>
-/// CORS and the referrer for the loads that follow redirects by themselves: scripts, modules, style sheets, fonts, images and worker scripts. It sits
-/// between a document and the resolver, asks for one hop at a time (<c>Redirect = "manual"</c>), checks every hop against the document's
+/// What a document applies to its own requests, between it and the resolver. Every request and WebSocket is held to the mixed content
+/// rules. For the loads that follow redirects by themselves (scripts, modules, style sheets, fonts, images and worker scripts) it also
+/// does CORS and the referrer: it asks for one hop at a time (<c>Redirect = "manual"</c>), checks every hop against the document's
 /// origin and marks a cross-origin <c>no-cors</c> response opaque. <c>fetch()</c> follows its own redirects and does its own checks.
 /// </summary>
-internal sealed class CorsResolver(IResourceResolver inner, Func<string> origin, Func<Uri> documentUrl, Func<string> referrerPolicy) : IResourceResolver
+internal sealed class PolicyResolver(IResourceResolver inner, Func<string> origin, Func<Uri> documentUrl, Func<string> referrerPolicy, Func<bool> secure) : IResourceResolver
 {
     private const int MaxRedirects = 20;
 
     /// <summary>The resolver underneath, for an environment of another origin to wrap again.</summary>
     internal IResourceResolver Inner => inner;
 
+    /// <summary>True when the document may not load insecure content: kept by an environment that wraps <see cref="Inner"/> again.</summary>
+    internal Func<bool> Secure => secure;
+
     public ValueTask<ResourceResponse> FetchAsync(ResourceRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return request.Redirect != "follow" || request.Mode is "navigate" or "websocket" || request.Url.Scheme is not ("http" or "https")
-            ? inner.FetchAsync(request, cancellationToken)
-            : FollowAsync(request, origin(), cancellationToken);
+        if (request.Mode is "navigate" or "websocket")
+        {
+            return inner.FetchAsync(request, cancellationToken);
+        }
+
+        if (request.Redirect == "follow" && request.Url.Scheme is "http" or "https")
+        {
+            return FollowAsync(request, origin(), cancellationToken);
+        }
+
+        Uri url = Secured(request.Url, request);
+        return secure() ? CheckedAsync(url == request.Url ? request : request.Copy(url: url), url != request.Url, cancellationToken) : inner.FetchAsync(request, cancellationToken);
     }
+
+    private async ValueTask<ResourceResponse> CheckedAsync(ResourceRequest request, bool upgraded, CancellationToken cancellationToken)
+    {
+        ResourceResponse response = await inner.FetchAsync(request, cancellationToken).ConfigureAwait(false);
+        // A resolver that followed a redirect all the same must not have left the secure context.
+        if (response.FinalUrl is { } arrived && !Referrers.IsTrustworthy(arrived))
+        {
+            response.Dispose();
+            throw Mixed(arrived);
+        }
+
+        return upgraded && response.FinalUrl is null
+            ? new ResourceResponse(response.Status, response.Body) { StatusText = response.StatusText, FinalUrl = request.Url, Headers = response.Headers }
+            : response;
+    }
+
+    // Mixed Content: on a secure page images, audio and video are asked for over https instead, and everything else is not asked for.
+    private Uri Secured(Uri url, ResourceRequest request)
+    {
+        if (!secure() || Referrers.IsTrustworthy(url))
+        {
+            return url;
+        }
+
+        return request.Kind is ResourceKind.Image or ResourceKind.Media && !request.FromImageSet && Upgrade(url) is { } upgraded ? upgraded : throw Mixed(url);
+    }
+
+    /// <summary>The <c>https</c> form of an <c>http</c> URL, or null: an address by number is not upgraded.</summary>
+    internal static Uri? Upgrade(Uri url) => url.Scheme == "http" && url.HostNameType == UriHostNameType.Dns
+        ? new UriBuilder(url) { Scheme = "https", Port = url.IsDefaultPort ? -1 : url.Port }.Uri
+        : null;
+
+    private static ResourceResolverException Mixed(Uri url) => new("Mixed content: the secure page may not load " + url.GetLeftPart(UriPartial.Path) + ".");
 
     private async ValueTask<ResourceResponse> FollowAsync(ResourceRequest request, string from, CancellationToken cancellationToken)
     {
         Uri url = request.Url;
         bool tainted = false;
         bool cross = false;
+        bool upgraded = false;
         // The referrer is cut down again at every hop, by the policy the last redirect may have changed.
         Uri? referrer = request.Referrer ?? documentUrl();
         string policy = request.ReferrerPolicy ?? referrerPolicy();
         for (int redirects = 0; ; redirects++)
         {
+            Uri asked = url;
+            url = Secured(url, request);
+            upgraded |= url != asked;
             cross |= Cors.OriginOf(url) != from;
             if (cross && request.Mode == "same-origin")
             {
@@ -199,6 +249,11 @@ internal sealed class CorsResolver(IResourceResolver inner, Func<string> origin,
             try
             {
                 // A resolver that followed a redirect all the same: what it arrived at is judged.
+                if (response.FinalUrl is { } last && secure() && !Referrers.IsTrustworthy(last))
+                {
+                    throw Mixed(last);
+                }
+
                 if (response.FinalUrl is { Scheme: "http" or "https" } arrived && Cors.OriginOf(arrived) != from && !cross)
                 {
                     cross = true;
@@ -243,7 +298,7 @@ internal sealed class CorsResolver(IResourceResolver inner, Func<string> origin,
                 return new ResourceResponse(response.Status, response.Body)
                 {
                     StatusText = response.StatusText,
-                    FinalUrl = response.FinalUrl ?? (redirects > 0 ? url : null),
+                    FinalUrl = response.FinalUrl ?? (redirects > 0 || upgraded ? url : null),
                     Headers = response.Headers,
                     Opaque = opaque,
                 };
@@ -259,5 +314,5 @@ internal sealed class CorsResolver(IResourceResolver inner, Func<string> origin,
     }
 
     public ValueTask<IWebSocketChannel> ConnectWebSocketAsync(Uri url, IReadOnlyList<string> protocols, string? initiatorOrigin, CancellationToken cancellationToken) =>
-        inner.ConnectWebSocketAsync(url, protocols, initiatorOrigin, cancellationToken);
+        secure() && !Referrers.IsTrustworthy(url) ? throw Mixed(url) : inner.ConnectWebSocketAsync(url, protocols, initiatorOrigin, cancellationToken);
 }

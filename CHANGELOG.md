@@ -35,6 +35,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Changed
 
 - Referrer Policy: the header, `meta name=referrer`, `referrerpolicy` attributes, `rel=noreferrer`, `RequestInit.referrerPolicy` and redirects decide what each request says about where it comes from, and whether a non-CORS `POST` names its origin. `ScriptingContext.ApplyResponseHeaders` is for hosts that fetch a document themselves.
+- Mixed content is enforced: on a secure page, and in frames inside one, insecure images, audio and video are fetched over `https` and other insecure requests, WebSockets and frames are blocked. Loopback addresses count as secure.
 - CORS is enforced (Fetch Standard): `fetch()`, `XMLHttpRequest` and `EventSource` responses of another origin are checked against `Access-Control-Allow-Origin` and `-Credentials`, requests a form could not make are preflighted (with a cache), and `crossorigin` scripts, modules, style sheets, fonts and images are checked at every redirect. Cross-origin images taint canvases, cross-origin `no-cors` style sheets hide their rules and such scripts report "Script error.". A resolver is asked for these loads with `Redirect = "manual"`, one hop at a time.
 - A page can no longer navigate a window to a `data:` URL; the host can.
 - A request with an opaque initiator (`Origin: null`) is cross-site to the cookie jar.

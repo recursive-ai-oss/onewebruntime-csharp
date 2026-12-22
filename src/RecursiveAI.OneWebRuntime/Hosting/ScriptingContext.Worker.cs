@@ -27,9 +27,9 @@ public sealed partial class ScriptingContext
     internal ScriptingContext(WebHost host, IResourceResolver resolver, Uri scriptUrl, Exposure kind, string name, SynchronizationContext loopContext)
     {
         // A data: worker has an opaque origin of its own, not the one of the document whose resolver it was given.
-        if (scriptUrl.Scheme == "data" && resolver is Fetch.CorsResolver shared)
+        if (scriptUrl.Scheme == "data" && resolver is Fetch.PolicyResolver shared)
         {
-            resolver = new Fetch.CorsResolver(shared.Inner, () => "null", () => scriptUrl, () => string.Empty);
+            resolver = new Fetch.PolicyResolver(shared.Inner, () => "null", () => scriptUrl, () => string.Empty, shared.Secure);
         }
 
         ArgumentNullException.ThrowIfNull(host);

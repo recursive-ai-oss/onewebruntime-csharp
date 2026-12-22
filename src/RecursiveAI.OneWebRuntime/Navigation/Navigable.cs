@@ -690,7 +690,15 @@ public sealed partial class Navigable
         };
         // Through the cookie store, as a document's own requests go; a top-level navigation is first-party to where it goes, a frame's
         // to the page it is in.
-        var cookies = new CookieResolver(_host.Resolver, _host.Cookies, _host.CookieHandling, _host.Clock, () => Parent?._active.CookieSiteUrl(requested) ?? requested);
+        // Mixed Content: a frame of a secure page never sends an insecure request, the first or a redirected one.
+        bool secureFrame = Parent?.ActiveContext.ProhibitsMixedContent == true;
+        if (secureFrame && !Referrers.IsTrustworthy(requested))
+        {
+            _active.Console.Warn("A frame was left empty: a secure page may not frame " + requested.GetLeftPart(UriPartial.Path) + ".");
+            return new Response([], "text/html", requested) { Outcome = NavigationOutcome.Failed };
+        }
+
+        var cookies = new CookieResolver(_host.Resolver, _host.Cookies, _host.CookieHandling, _host.Clock, () => Parent?._active.CookieSiteUrl(requested) ?? requested, secureFrame ? u => !Referrers.IsTrustworthy(u) : null);
         ResourceResponse response = await cookies.FetchAsync(request, token).ConfigureAwait(false);
         bool handedOn = false;
         try
@@ -723,6 +731,13 @@ public sealed partial class Navigable
 
             // A redirect keeps the fragment of the URL it started from (URL Standard / Fetch "HTTP-redirect fetch").
             Uri final = response.FinalUrl ?? requested;
+            // A frame inside a secure page does not show an insecure one, wherever the redirects led.
+            if (!attachment && Parent is { } around && around.ActiveContext.ProhibitsMixedContent && !Referrers.IsTrustworthy(final))
+            {
+                _active.Console.Warn("A frame was left empty: a secure page may not frame " + final.GetLeftPart(UriPartial.Path) + ".");
+                return new Response([], type, requested, response.Status) { Outcome = NavigationOutcome.Failed };
+            }
+
             // A page that may not be framed here shows nothing, as a network error does.
             if (Parent is not null && !attachment && !MayBeFramed(response.Headers, final))
             {

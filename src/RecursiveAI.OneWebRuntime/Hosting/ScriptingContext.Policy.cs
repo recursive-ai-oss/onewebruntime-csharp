@@ -11,6 +11,10 @@ public sealed partial class ScriptingContext
     /// <summary>The document's referrer policy; empty for the default.</summary>
     internal string ReferrerPolicy { get; private set; } = string.Empty;
 
+    // Mixed Content "does settings prohibit mixed security contexts": the document, or one around it, came securely.
+    internal bool ProhibitsMixedContent => OriginString.StartsWith("https:", StringComparison.Ordinal) || DocumentUrl.Scheme == "https"
+        || (Navigable?.Parent?.ActiveContext.ProhibitsMixedContent ?? false);
+
     /// <summary>
     /// Applies the policy headers of the response the document came from (<c>Referrer-Policy</c>). A <c>Navigable</c> does this for the
     /// documents it loads; a host that fetches a document itself calls it before the document's markup is parsed.

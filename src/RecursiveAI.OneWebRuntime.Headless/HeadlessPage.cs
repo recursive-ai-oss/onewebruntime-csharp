@@ -401,6 +401,16 @@ public sealed class HeadlessPage : IDisposable
         {
             return Fetch.DataUrl.Read(abs);
         }
+        // Mixed content, as for the document's own loads: pictures are asked for securely, sheets and fonts not at all.
+        if (Script.ProhibitsMixedContent && !Fetch.Referrers.IsTrustworthy(abs))
+        {
+            if (kind != ResourceKind.Image || Fetch.PolicyResolver.Upgrade(abs) is not { } upgraded)
+            {
+                return null;
+            }
+
+            abs = upgraded;
+        }
         try
         {
             // The renderer's sheets and images are no-cors requests with credentials, made by this document.

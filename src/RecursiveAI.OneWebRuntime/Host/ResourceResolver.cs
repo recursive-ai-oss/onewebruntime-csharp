@@ -110,6 +110,9 @@ public sealed class ResourceRequest
     // The policy of the element or navigation that asked; null for the document's.
     internal string? ReferrerPolicy { get; init; }
 
+    // An image chosen by srcset or picture, which mixed content rules do not upgrade.
+    internal bool FromImageSet { get; init; }
+
     // A copy with some members replaced. The body stream is shared, not copied.
     internal ResourceRequest Copy(Uri? url = null, IReadOnlyList<KeyValuePair<string, string>>? headers = null, Uri? topLevelUrl = null, string? redirect = null, string? method = null, bool dropBody = false, string? credentials = null, string? initiatorOrigin = "", Uri? referrer = null, bool setReferrer = false) =>
         new(url ?? Url, Kind)
@@ -128,6 +131,7 @@ public sealed class ResourceRequest
             Keepalive = Keepalive,
             Referrer = setReferrer ? referrer : Referrer,
             ReferrerPolicy = ReferrerPolicy,
+            FromImageSet = FromImageSet,
             Integrity = Integrity,
         };
 }

@@ -59,11 +59,10 @@ public sealed class ReferrerPolicyTests
     public void By_default_another_origin_learns_the_origin_and_insecure_ones_nothing()
     {
         var server = new Server();
-        using HeadlessPage page = Load(server, "<script src=/same.js></script><img src=https://other.test/i.png><img src=http://other.test/i.png>" +
+        using HeadlessPage page = Load(server, "<script src=/same.js></script><img src=https://other.test/i.png>" +
             "<script>fetch('https://other.test/f')</script>");
         Assert.Equal(Page, server.Referrer("https://app.test/same.js"));
         Assert.Equal("https://app.test/", server.Referrer("https://other.test/i.png"));
-        Assert.Equal("", server.Referrer("http://other.test/i.png"));
         Assert.Equal("https://app.test/", server.Referrer("https://other.test/f"));
     }
 
@@ -103,13 +102,14 @@ public sealed class ReferrerPolicyTests
     [InlineData("<a id=a href=https://other.test/n referrerpolicy=unsafe-url>n</a>", Page)]
     [InlineData("<a id=a href=https://other.test/n rel=noreferrer>n</a>", "")]
     [InlineData("<meta name=referrer content=no-referrer><a id=a href=https://other.test/n>n</a>", "")]
+    [InlineData("<a id=a href=http://other.test/n>n</a>", "")]
     public void A_navigation_follows_the_policy_of_the_link_and_its_document(string html, string expected)
     {
-        var server = new Server().On("https://other.test/n", "<script>console.log('[' + document.referrer + ']')</script>");
+        var server = new Server().On("https://other.test/n", "<script>console.log('[' + document.referrer + ']')</script>").On("http://other.test/n", "<script>console.log('[' + document.referrer + ']')</script>");
         using HeadlessPage page = Load(server, html);
         page.RunOnLoop(() => page.Script.RunClassicScript("a.click()", "t.js"));
         page.RunUntilIdle();
-        Assert.Equal(expected, server.Referrer("https://other.test/n"));
+        Assert.Equal(expected, server.Referrer(html.Contains("href=http:", StringComparison.Ordinal) ? "http://other.test/n" : "https://other.test/n"));
         Assert.Equal("[" + expected + "]", page.Console.Single().Text);
     }
 }

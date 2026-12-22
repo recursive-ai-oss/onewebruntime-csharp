@@ -12,7 +12,7 @@ namespace RecursiveAI.OneWebRuntime.Host;
 /// fetch"). <c>fetch()</c> and XMLHttpRequest follow redirects above this, one call per hop; for the other subresources the hops are followed here, because a
 /// resolver that follows them would carry one URL's cookies to the next and hide what the hops set.
 /// </summary>
-internal sealed class CookieResolver(IResourceResolver inner, CookieJar jar, CookieHandling handling, IClock clock, Func<Uri?> topLevelUrl) : IResourceResolver
+internal sealed class CookieResolver(IResourceResolver inner, CookieJar jar, CookieHandling handling, IClock clock, Func<Uri?> topLevelUrl, Func<Uri, bool>? refuses = null) : IResourceResolver
 {
     private const int MaxRedirects = 20;
 
@@ -38,6 +38,11 @@ internal sealed class CookieResolver(IResourceResolver inner, CookieJar jar, Coo
         ResourceRequest hop = follow ? request.Copy(redirect: "manual") : request;
         for (int redirects = 0; ; redirects++)
         {
+            if (refuses?.Invoke(hop.Url) == true)
+            {
+                throw new ResourceResolverException("Mixed content: " + hop.Url.GetLeftPart(UriPartial.Path) + " may not be requested.");
+            }
+
             ResourceResponse response = await inner.FetchAsync(jar.AttachCookies(hop, clock.UtcNow), cancellationToken).ConfigureAwait(false);
             jar.StoreCookies(hop, response, clock.UtcNow);
             if (!follow)
