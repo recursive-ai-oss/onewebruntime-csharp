@@ -46,6 +46,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- A classic `<script>` without `crossorigin` from another origin is requested with credentials, as images and style sheets are.
 - The document of a window that `window.open` has just returned has `html`, `head` and `body` at once.
 - A file input submitted one empty file whatever was selected: form submission and `new FormData(form)` now carry every file in `files`, `value` names the first, `required` is satisfied, and `value = ""` and reset clear the selection.
 - `document.scrollingElement` is the body in quirks mode, and an XPath prefix resolver may answer the empty namespace.
