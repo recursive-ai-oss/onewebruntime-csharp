@@ -53,6 +53,10 @@ A page may navigate forever. An unloaded document's scheduled callbacks (timers,
 
 `Hosting/OriginAccess.cs` has the shared same-origin check and `CheckLocationAccess` (HTML §7.2.4). It is what iframes use for cross-origin `WindowProxy` access.
 
+## web-platform-tests
+
+`html/browsers/browsing-the-web`, `history` and `origin` have floors in `tests/wpt/floors.json`: 507 files, 87 passing fully and 220 of 1201 subtests. Most of the rest need what is not built: iframes and `window.open` (including most of `navigating-across-documents`, `unloading-documents`, `replace-before-load`, `overlapping-navigations-and-traversals`, `joint-session-history` and `origin/cross-origin-objects`), form submission, the back/forward cache, the Navigation API, the `Origin` object, and a WPT server's `{{...}}` substitutions.
+
 ## Not done
 
 Back/forward cache; `BeforeUnloadEvent.returnValue` strings (a handler's `preventDefault` or return value cancels); legacy encodings; `blob:` navigation; named and `_blank` link targets (nothing happens); transient user activation; iframes, form submission and `window.open`.
