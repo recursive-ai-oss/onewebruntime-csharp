@@ -133,6 +133,22 @@ public sealed class WebRealm
         {
             return JsValue.Null;
         }
+        // A window or a node of another document (a frame's, the parent's) is that document's object, whichever document's script asked
+        // for it: the window through its navigable's proxy, the node wrapped in its own realm.
+        if (Owner is ScriptingContext own && own.Navigable is not null)
+        {
+            if (value is Html.Window window && !ReferenceEquals(window.Scripting, own) && window.Scripting.Navigable is { } navigable)
+            {
+                return JsValue.FromObject(navigable.WindowProxyFor(own));
+            }
+
+            if (value is Dom.Node node && node.Ctx.Scripting is { } theirs && !ReferenceEquals(theirs, own) && theirs.Navigable is not null
+                && ReferenceEquals(theirs.Agent, own.Agent) && ReferenceEquals(own.Realm, this))
+            {
+                return theirs.Realm.Wrap(node);
+            }
+        }
+
         // HTML 7.2.2: script always sees a window through its WindowProxy, never the Window object itself.
         if (GlobalProxy is { } proxy && value is Html.Window)
         {

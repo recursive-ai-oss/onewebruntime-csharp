@@ -56,7 +56,7 @@ internal sealed class DeclarativeRefresh : MutationHooks
     /// <summary>The shared declarative refresh steps over the value of a <c>content</c> attribute or a <c>Refresh</c> header.</summary>
     internal void Declare(string input)
     {
-        if (_declared || !Parse(input, out double seconds, out string url))
+        if (_declared || _context.ScriptingDisabled || !Parse(input, out double seconds, out string url))
         {
             return;
         }

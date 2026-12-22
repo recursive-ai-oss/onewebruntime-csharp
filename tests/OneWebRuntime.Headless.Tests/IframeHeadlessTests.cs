@@ -1,0 +1,122 @@
+using System.Linq;
+using Xunit;
+
+namespace RecursiveAI.OneWebRuntime.Headless.Tests;
+
+/// <summary>Frames load into their own navigables; same-origin documents share objects and another origin's are out of reach.</summary>
+public sealed class IframeHeadlessTests
+{
+    private static string Log(HeadlessPage page) => string.Join(",", page.Console.Select(m => m.Text));
+
+    private static string Eval(HeadlessPage page, string script) =>
+        page.RunOnLoop(() => page.Script.Engine.ToDisplayString(page.Script.Engine.Evaluate(script)));
+
+    private static HeadlessPage Open(MapResolver files, string html)
+    {
+        HeadlessPage page = Pages.Open(files, html);
+        page.RunUntilIdle();
+        return page;
+    }
+
+    [Fact]
+    public void Frames_load_in_order_and_before_their_parent()
+    {
+        var files = new MapResolver()
+            .Add("/a.html", "<script>parent.console.log('a script')</script><iframe srcdoc=\"<script>top.console.log('inner')</script>\" onload=\"top.console.log('inner element')\"></iframe><body onload=\"parent.console.log('a load')\">");
+        using HeadlessPage page = Open(files,
+            "<iframe id=blank onload=\"console.log('blank element')\"></iframe><iframe id=a src=a.html onload=\"console.log('a element')\"></iframe>"
+            + "<script>console.log('parsed'); addEventListener('load', () => console.log('load'))</script>");
+        Assert.Equal("blank element,parsed,a script,inner,inner element,a load,a element,load", Log(page));
+    }
+
+    [Fact]
+    public void Same_origin_documents_share_objects_and_know_each_other()
+    {
+        var files = new MapResolver().Add("/a.html", "<p id=p>in a</p><script>window.made = { list: [1, 2] }; parent.fromChild = [3];</script>");
+        using HeadlessPage page = Open(files, "<iframe id=f name=side src=a.html></iframe>");
+        Assert.Equal("true true true in a true", Eval(page,
+            "const f = document.getElementById('f'), w = f.contentWindow; [w.made.list instanceof w.Array, w.parent === window && w.top === window, w.frameElement === f, f.contentDocument.getElementById('p').textContent, fromChild instanceof w.Array].join(' ')"));
+        Assert.Equal("1 true true true", Eval(page, "[length, frames[0] === w, window.side === w, f.contentDocument === w.document].join(' ')"));
+        Assert.Equal("https://headless.test/a.html b", Eval(page, "const d = f.contentDocument; d.body.append(document.createTextNode('b')); [w.location.href, d.body.lastChild.textContent].join(' ')"));
+        Assert.Equal("0 true ", Eval(page, "f.remove(); [length, w.closed, w.parent].join(' ')"));
+    }
+
+    [Fact]
+    public void Another_origin_gives_only_what_html_allows()
+    {
+        var files = new MapResolver().Add("/a.html",
+            "<p>secret</p><script>window.secret = 1; localStorage.k = 'v'; addEventListener('message', e => { e.source.postMessage([e.data, e.origin, e.source === parent], e.origin) })</script>");
+        using HeadlessPage page = Open(files, "<iframe id=f src=https://other.test/a.html></iframe><script>addEventListener('message', e => console.log(JSON.stringify(e.data) + ' ' + e.origin + ' ' + (e.source === f.contentWindow)))</script>");
+        Assert.Equal("true", Eval(page, "window.w = f.contentWindow; String(f.contentDocument === null)"));
+        foreach (string member in new[] { "w.secret", "w.document", "w.frameElement", "w.localStorage", "w.name", "w.eval", "w.location.href", "w.location.toString", "Object.defineProperty(w, 'x', { value: 1 })", "delete w.location", "w.secret = 2" })
+        {
+            Assert.Equal("SecurityError", Eval(page, "try { " + member + "; 'reached' } catch (e) { e.name }"));
+        }
+
+        Assert.Equal("true true true false ", Eval(page, "[w === f.contentWindow, w.parent === window, w.top === window, w.closed, Object.getPrototypeOf(w)].join(' ')"));
+        Eval(page, "w.postMessage('hi', 'https://wrong.test'); w.postMessage('hello', '*')");
+        page.RunUntilIdle();
+        Assert.Equal("[\"hello\",\"https://headless.test\",true] https://other.test true", Log(page));
+    }
+
+    [Fact]
+    public void The_window_is_the_same_object_as_a_frame_moves_between_origins_and_back()
+    {
+        var files = new MapResolver().Add("/a.html", "<script>window.here = 'a'</script>").Add("/b.html", "<script>window.here = 'b'</script>");
+        using HeadlessPage page = Open(files, "<iframe id=f></iframe><script>window.w = f.contentWindow;</script>");
+        Eval(page, "f.src = 'https://other.test/a.html'");
+        page.RunUntilIdle();
+        Assert.Equal("true SecurityError", Eval(page, "[w === f.contentWindow, (() => { try { return w.here } catch (e) { return e.name } })()].join(' ')"));
+        // javascript: from another origin's asker does not run in the frame.
+        Eval(page, "f.src = \"javascript:parent.console.log('ran')\"");
+        page.RunUntilIdle();
+        Eval(page, "w.location = 'https://headless.test/b.html'");
+        page.RunUntilIdle();
+        Assert.Equal("true b", Eval(page, "[w === f.contentWindow, w.here].join(' ')"));
+        Assert.Equal("", Log(page));
+    }
+
+    [Fact]
+    public void A_sandboxed_frame_is_opaque_and_runs_script_only_when_allowed()
+    {
+        const string child = "<script>parent.postMessage([origin, (() => { try { return parent.document.title } catch (e) { return e.name } })(), (() => { try { localStorage.x = 1; return 'stored' } catch (e) { return e.name } })()], '*')</script>";
+        var files = new MapResolver().Add("/a.html", child);
+        using HeadlessPage page = Open(files, "<script>addEventListener('message', e => console.log(e.origin + ' ' + JSON.stringify(e.data)))</script><iframe sandbox src=a.html></iframe>");
+        Assert.Equal("", Log(page));
+        Eval(page, "const g = document.createElement('iframe'); g.sandbox = 'allow-scripts'; g.src = 'a.html'; document.body.append(g); window.g = g;");
+        page.RunUntilIdle();
+        Assert.Equal("null [\"null\",\"SecurityError\",\"SecurityError\"]", Log(page));
+        Assert.Equal("null", Eval(page, "String(g.contentDocument)"));
+    }
+
+    [Fact]
+    public void History_back_returns_the_frame_to_its_earlier_document()
+    {
+        var files = new MapResolver().Add("/a.html", "a").Add("/b.html", "b");
+        using HeadlessPage page = Open(files, "<iframe id=f src=a.html></iframe>");
+        Eval(page, "f.contentWindow.location.href = 'b.html'");
+        page.RunUntilIdle();
+        Assert.Equal("2 b", Eval(page, "[history.length, f.contentDocument.body.textContent].join(' ')"));
+        Eval(page, "history.back()");
+        page.RunUntilIdle();
+        Assert.Equal("a https://headless.test/index.html", Eval(page, "[f.contentDocument.body.textContent, location.href].join(' ')"));
+    }
+
+    [Fact]
+    public void Removing_frames_releases_them_and_a_page_that_frames_itself_stops()
+    {
+        using HeadlessPage page = Open(new MapResolver(), "<iframe src=index.html></iframe>");
+        Assert.Single(page.Navigable.Children);
+        Assert.Single(page.Navigable.Children[0].Children);
+        Assert.Empty(page.Navigable.Children[0].Children[0].Children);
+
+        var documents = new System.Collections.Generic.List<System.WeakReference>();
+        page.Navigable.FrameAttached += frame => frame.DocumentActivated += c => documents.Add(new System.WeakReference(c));
+        page.RunOnLoop(() => page.Script.Engine.Evaluate("for (let i = 0; i < 20; i++) { const f = document.createElement('iframe'); f.src = 'https://other.test/index.html?' + i; document.body.append(f); f.remove(); }"));
+        page.RunUntilIdle();
+        System.GC.Collect();
+        System.GC.WaitForPendingFinalizers();
+        System.GC.Collect();
+        Assert.Single(page.Navigable.Children);
+    }
+}

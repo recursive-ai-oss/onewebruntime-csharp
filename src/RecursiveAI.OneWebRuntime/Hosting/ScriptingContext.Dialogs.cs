@@ -26,7 +26,7 @@ public sealed partial class ScriptingContext
 
     internal ScriptDialogAnswer ShowDialog(ScriptDialogKind kind, string message, string defaultValue)
     {
-        if (_host.Dialogs is not { } handler || _terminated.IsCancellationRequested)
+        if (_host.Dialogs is not { } handler || _terminated.IsCancellationRequested || (Sandbox & Navigation.SandboxFlags.Modals) != 0)
         {
             return default;
         }

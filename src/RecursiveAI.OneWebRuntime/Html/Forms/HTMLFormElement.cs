@@ -267,6 +267,11 @@ public partial class HTMLFormElement
         string enctype = Pick(submitter, "formenctype", "enctype", ["application/x-www-form-urlencoded", "multipart/form-data", "text/plain"], "application/x-www-form-urlencoded");
         string action = submitter?.GetAttribute("formaction") is { Length: > 0 } fa ? Reflect.GetUrl(submitter, "formaction") : Action;
         string target = submitter?.GetAttribute("formtarget") ?? GetAttribute("target") ?? NodeDocument.BaseTarget;
+        if (Ctx.Scripting is { } sandboxed && (sandboxed.Sandbox & global::RecursiveAI.OneWebRuntime.Navigation.SandboxFlags.Forms) != 0)
+        {
+            return;
+        }
+
         Ctx.Seams.FormSubmission.Submit(new FormSubmission(this, submitter, method, action, enctype, target, entries.Snapshot()));
 
     }

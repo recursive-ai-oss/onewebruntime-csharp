@@ -221,11 +221,9 @@ public partial class HTMLIFrameElement : HTMLElement
 
     /// <summary>The IDL attribute <c>contentDocument</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Document? ContentDocument { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Document? ContentDocument => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.ContentDocument");
 
     /// <summary>The IDL attribute <c>contentWindow</c> (read-only).</summary>
     public virtual partial Window? ContentWindow { get; }
-    public virtual partial Window? ContentWindow => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.ContentWindow");
 
     /// <summary>The IDL attribute <c>align</c>.</summary>
     public string Align
@@ -361,5 +359,4 @@ public partial class HTMLIFrameElement : HTMLElement
 
     /// <summary>The IDL operation <c>getSVGDocument</c>.</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Document? GetSVGDocument();
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Document? GetSVGDocument() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLIFrameElement.GetSVGDocument");
 }

@@ -49,6 +49,14 @@ public sealed class WebHost
     /// </summary>
     public CookieHandling CookieHandling { get; init; }
 
+    // A frame's documents share every seam but layout, which each lays out for itself.
+    internal WebHost ForFrame()
+    {
+        var copy = (WebHost)MemberwiseClone();
+        copy._layout = _layout?.ForFrame();
+        return copy;
+    }
+
     /// <summary>A copy of this host whose resolver is <paramref name="resolver"/>: how a document puts the cookie store in front of the host's resolver for everything it loads.</summary>
     internal WebHost WithResolver(IResourceResolver resolver)
     {
@@ -120,7 +128,13 @@ public sealed class WebHost
     /// Makes the layout provider of each document, which answers the layout queries (<c>getBoundingClientRect</c>, <c>offsetWidth</c>, <c>elementFromPoint</c>, scrolling) and
     /// feeds the resize and intersection observers. Default none: documents answer as documents that are not rendered (everything zero).
     /// </summary>
-    public ILayoutProviderFactory? Layout { get; init; }
+    public ILayoutProviderFactory? Layout
+    {
+        get => _layout;
+        init => _layout = value;
+    }
+
+    private ILayoutProviderFactory? _layout;
 
     /// <summary>
     /// The context the HTML event loop runs on: tasks, microtask checkpoints and rendering steps are posted to it, so C# continuations and

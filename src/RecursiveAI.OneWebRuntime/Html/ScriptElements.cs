@@ -229,6 +229,11 @@ public sealed class ScriptElements : MutationHooks
     /// <param name="el">The script element.</param>
     public void Prepare(MutableNode el)
     {
+        if (_context.ScriptingDisabled)
+        {
+            return;
+        }
+
         Entry st = GetEntry(el);
         if (st.AlreadyStarted)
         {

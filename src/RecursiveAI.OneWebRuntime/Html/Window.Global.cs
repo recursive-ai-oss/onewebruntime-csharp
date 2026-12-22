@@ -28,19 +28,20 @@ public partial class Window
     public virtual partial Window Frames => this;
 
     /// <summary>Implements <c>top</c>: this window; a top-level browsing context is its own top.</summary>
-    public virtual partial Window? Top => this;
+    public virtual partial Window? Top => Scripting.Navigable is { } n ? (n.IsDetached ? null : n.Top.ActiveWindow) : this;
 
     /// <summary>Implements <c>parent</c>: this window for a top-level browsing context (§7.3.3).</summary>
-    public virtual partial Window? Parent => this;
+    public virtual partial Window? Parent => Scripting.Navigable is { } n ? (n.IsDetached ? null : (n.Parent ?? n).ActiveWindow) : this;
 
     /// <summary>Implements <c>length</c>: the number of child browsing contexts, always 0 for now.</summary>
-    public virtual partial uint Length => 0;
+    public virtual partial uint Length => (uint)(Scripting.Navigable is { } n && ReferenceEquals(n.ActiveContext, Scripting) ? n.Children.Count : 0);
 
     /// <summary>Implements <c>frameElement</c>: null for a top-level browsing context.</summary>
-    public virtual partial Element? FrameElement => null;
+    public virtual partial Element? FrameElement =>
+        Scripting.Navigable is { Parent: { } parent, IsDetached: false } n && Hosting.OriginAccess.SameOrigin(Scripting, parent.ActiveContext) ? n.ContainerElement : null;
 
     /// <summary>Implements <c>closed</c>.</summary>
-    public virtual partial bool Closed => false;
+    public virtual partial bool Closed => Scripting.Navigable is { IsDetached: true };
 
     /// <summary>Implements <c>document</c>.</summary>
     /// <exception cref="InvalidOperationException">The script environment was made without a document.</exception>
@@ -49,8 +50,16 @@ public partial class Window
     /// <summary>Implements <c>name</c>: the browsing context name.</summary>
     public virtual partial string Name
     {
-        get => _name;
-        set => _name = value ?? "";
+        get => Scripting.Navigable?.Name ?? _name;
+        set
+        {
+            _name = value ?? "";
+            if (Scripting.Navigable is { } navigable)
+            {
+                navigable.Name = _name;
+                navigable.Parent?.FramesChanged();
+            }
+        }
     }
 
     /// <summary>Implements <c>status</c>.</summary>

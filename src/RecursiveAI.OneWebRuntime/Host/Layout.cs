@@ -338,6 +338,9 @@ public interface ILayoutProviderFactory
     /// <param name="document">The document's mutable tree; the provider follows it.</param>
     /// <param name="documentUrl">The document's address, the base of its relative references.</param>
     ILayoutProvider Create(MutableDocument document, Uri documentUrl);
+
+    /// <summary>The factory for the documents of a frame, or null when frames have no layout.</summary>
+    ILayoutProviderFactory? ForFrame() => null;
 }
 
 /// <summary>What a pointer-capture request did (Pointer Events §10.1 <c>setPointerCapture</c>, §10.2 <c>releasePointerCapture</c>).</summary>
