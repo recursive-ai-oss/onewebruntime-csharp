@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- `link.relList.supports()` answers for `modulepreload` and `stylesheet` instead of throwing a `TypeError`, which stopped the start-up script of many bundled applications.
+
 ## [1.0.1] - 2026-12-08
 
 ### Fixed

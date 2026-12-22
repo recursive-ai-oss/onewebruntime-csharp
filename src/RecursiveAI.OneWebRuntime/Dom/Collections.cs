@@ -417,10 +417,20 @@ internal sealed class TokenList : DOMTokenList
         return true;
     }
 
-    /// <summary>Implements <c>supports(token)</c>. The attributes this list serves define no supported tokens, so it throws as the DOM says.</summary>
-    /// <exception cref="ArgumentException">Always: the platform's TypeError.</exception>
-    public override bool Supports(string token) =>
+    /// <summary>
+    /// Implements <c>supports(token)</c> (DOM §7.1 validation steps). Only <c>link</c>'s <c>rel</c> defines supported tokens here: the link
+    /// types the engine acts on (HTML §4.6.7), <c>modulepreload</c> and <c>stylesheet</c>, compared ASCII case-insensitively.
+    /// </summary>
+    /// <exception cref="ArgumentException">The attribute defines no supported tokens: the platform's TypeError.</exception>
+    public override bool Supports(string token)
+    {
+        ArgumentNullException.ThrowIfNull(token);
+        if (_attribute == "rel" && _element is Html.HTMLLinkElement)
+        {
+            return token.Equals("modulepreload", StringComparison.OrdinalIgnoreCase) || token.Equals("stylesheet", StringComparison.OrdinalIgnoreCase);
+        }
         throw new ArgumentException("The attribute '" + _attribute + "' has no supported tokens.");
+    }
 
     /// <summary>Implements <c>value</c>: the attribute's value, or the empty string.</summary>
     protected override string ValueCore
