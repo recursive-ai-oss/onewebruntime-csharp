@@ -23,25 +23,6 @@ internal static class PerformanceTimingConfidenceJs
             Parent = parent,
         });
         created = iface;
-        Binder.Attribute(realm, iface, "randomizedTriggerRate", self => Out.Number(((PerformanceTimingConfidence)self.Target).RandomizedTriggerRate), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "value", self => Out.Str(PerformanceTimingConfidenceValueExtensions.ToIdlString(((PerformanceTimingConfidence)self.Target).Value)), null, JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "toJSON", 0, (self, args) => Op_toJSON(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
-    }
-
-    private static JsValue Op_toJSON(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
-    {
-        var target = (PerformanceTimingConfidence)self!.Target;
-        int n = args.Length;
-        if (n > 0) { n = 0; }
-        switch (n)
-        {
-            case 0:
-            {
-            return Out.Any(realm, target.ToJSON());
-            }
-            default:
-                throw Binder.TooFew("PerformanceTimingConfidence.ToJSON", "ToJSON()", 0, n);
-        }
     }
 }

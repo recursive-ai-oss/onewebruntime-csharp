@@ -23,11 +23,6 @@ internal static class FontFaceVariationAxisJs
             Parent = parent,
         });
         created = iface;
-        Binder.Attribute(realm, iface, "name", self => Out.Str(((FontFaceVariationAxis)self.Target).Name), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "axisTag", self => Out.Str(((FontFaceVariationAxis)self.Target).AxisTag), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "minimumValue", self => Out.Number(((FontFaceVariationAxis)self.Target).MinimumValue), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "maximumValue", self => Out.Number(((FontFaceVariationAxis)self.Target).MaximumValue), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "defaultValue", self => Out.Number(((FontFaceVariationAxis)self.Target).DefaultValue), null, JsExtendedAttributes.None);
         return iface;
     }
 }

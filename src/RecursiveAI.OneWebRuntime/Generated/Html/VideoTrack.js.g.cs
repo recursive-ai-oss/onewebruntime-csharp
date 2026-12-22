@@ -23,11 +23,6 @@ internal static class VideoTrackJs
             Parent = parent,
         });
         created = iface;
-        Binder.Attribute(realm, iface, "id", self => Out.Str(((VideoTrack)self.Target).Id), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "kind", self => Out.Str(((VideoTrack)self.Target).Kind), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "label", self => Out.Str(((VideoTrack)self.Target).Label), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "language", self => Out.Str(((VideoTrack)self.Target).Language), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "selected", self => Out.Bool(((VideoTrack)self.Target).Selected), (self, value) => ((VideoTrack)self.Target).Selected = Conv.Boolean(value), JsExtendedAttributes.None);
         return iface;
     }
 }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using RecursiveAI.OneEcma;
 using RecursiveAI.OneWebRuntime.Host;
 using RecursiveAI.OneWebRuntime.Html;
 using RecursiveAI.OneWebRuntime.Url;
@@ -40,6 +41,9 @@ public sealed partial class ScriptingContext
     }
 
     internal WebHost Host => _host;
+
+    // The host without this document's cookie resolver, which holds the document: what outlives it keeps this one.
+    internal WebHost HostAsGiven { get; private set; } = null!;
 
     /// <summary>
     /// Tells the document that the user acted on it (HTML §6.4.3 "activation notification"): a host that feeds input to the page some other way than through
@@ -85,8 +89,35 @@ public sealed partial class ScriptingContext
     /// <summary>Where navigations that leave the document go (<see cref="WebHost.Navigation"/>).</summary>
     internal INavigationHost NavigationHost => _host.Navigation;
 
-    /// <summary>The same-document session history, made on first use.</summary>
-    internal SessionHistory SessionHistory => _history ??= new SessionHistory(this, _documentUrl);
+    /// <summary>The session history of the document, made on first use: the traversable's when a navigable shows it, else its own.</summary>
+    internal SessionHistory SessionHistory => _history ??= Navigable is { } navigable ? new SessionHistory(this, navigable.History) : new SessionHistory(this, _documentUrl);
+
+    /// <summary>True once the document used its session history (a navigable cannot adopt it then).</summary>
+    internal bool HasSessionHistory => _history is not null;
+
+    /// <summary>The navigable that shows this document, or null when it is a document on its own (the host then decides what a navigation does).</summary>
+    public Navigation.Navigable? Navigable { get; internal set; }
+
+    /// <summary>A number no other document of the process has: what session history entries use to say which document they belong to.</summary>
+    internal long DocumentId { get; } = System.Threading.Interlocked.Increment(ref s_documents);
+
+    private static long s_documents;
+
+    /// <summary>
+    /// A navigation the document cannot do itself (HTML §7.4.2 "navigate"): a navigable performs it, and a document without one hands it to
+    /// <see cref="WebHost.Navigation"/>.
+    /// </summary>
+    internal void RequestNavigation(NavigationRequest request)
+    {
+        if (Navigable is { } navigable)
+        {
+            navigable.Navigate(this, request);
+        }
+        else
+        {
+            NavigationHost.Navigate(request);
+        }
+    }
 
     /// <summary>The messaging state (ports, clone host), made on first use.</summary>
     internal MessagingHub Messaging => _messaging ??= new MessagingHub(this);
@@ -101,10 +132,14 @@ public sealed partial class ScriptingContext
     public Uri DocumentUrl => _documentUrl;
 
     /// <summary>The document's origin serialized (HTML §7.5.1 "ASCII serialization of an origin"): <c>https://app.test</c>, or <c>null</c> for an opaque origin.</summary>
-    internal string OriginString => DocumentStorage.OriginOf(_documentUrl);
+    internal string OriginString => _inheritedOrigin ?? DocumentStorage.OriginOf(_documentUrl);
+
+    // The origin an about:blank document took from its creator (null when it has its own), and the storage key that goes with it.
+    private readonly string? _inheritedOrigin;
+    private readonly string? _inheritedKey;
 
     /// <summary>What "storage key" compares: the origin, or a key no other environment shares when the origin is opaque.</summary>
-    internal string StorageKey => OriginString == "null" ? _opaqueKey : OriginString;
+    internal string StorageKey => _inheritedKey ?? (OriginString == "null" ? _opaqueKey : OriginString);
 
     /// <summary>The steps that follow a change of the document's URL: relative URLs now resolve against it.</summary>
     internal void OnDocumentUrlChanged(UrlRecord url)
@@ -115,6 +150,8 @@ public sealed partial class ScriptingContext
         {
             Dom.DocumentUrl = _documentUrl;
         }
+
+        Navigable?.OnSameDocumentNavigation(this, _documentUrl);
     }
 
     /// <summary>
@@ -143,4 +180,97 @@ public sealed partial class ScriptingContext
     }
 
     internal bool OnLine => _onLine;
+
+    /// <summary>True once the document was unloaded by its navigable and its loop discarded.</summary>
+    internal bool IsDiscarded => Loop.IsDiscarded;
+
+    /// <summary>
+    /// The unload steps that end a document's life (HTML §7.4.? "unload a document", "destroy a document"): its timers and workers stop and its
+    /// loop accepts no more tasks. The events (<c>pagehide</c>, <c>unload</c>) are fired by the caller before this.
+    /// </summary>
+    internal void Discard()
+    {
+        Timers.ClearAll();
+        TerminateWorkers();
+        _scheduler?.Close();
+        _documentStorage?.Release();
+        BroadcastChannel.CloseAll(this);
+        Dom?.Release();
+        // These hold the navigation that made this document, and through it the document before: a chain of every one of them.
+        LoadEventDispatched = null;
+        ContentLoadedDispatched = null;
+        Loop.Discard();
+    }
+
+    private readonly DocumentScheduler? _scheduler;
+
+    /// <summary>HTML "scroll to the fragment": the element whose id (or <c>a</c> name) the URL's fragment names, or the top.</summary>
+    internal void ScrollToFragment()
+    {
+        if (DocumentObject is not { } document || SessionHistory.Url.Fragment is not { } fragment)
+        {
+            return;
+        }
+
+        string decoded = PercentEncoding.Utf8DecodeWithoutBom(PercentEncoding.Decode(fragment));
+        Dom.Element? target = Find(fragment) ?? Find(decoded);
+        if (target is not null)
+        {
+            _ = target.ScrollIntoView(null);
+        }
+        else if (decoded.Length == 0 || decoded.Equals("top", StringComparison.OrdinalIgnoreCase))
+        {
+            Dom?.Services.ScrollViewport(null, 0);
+        }
+
+        Dom.Element? Find(string name) => name.Length == 0 ? null
+            : document.GetElementById(name) ?? document.QuerySelector("a[name=\"" + name.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"]");
+    }
+
+    /// <summary>Called after the window's <c>load</c> event was dispatched (HTML §7.4.? "completely finish loading"), with its listeners done.</summary>
+    internal Action? LoadEventDispatched { get; set; }
+
+    /// <summary>Called after <c>DOMContentLoaded</c> was dispatched by the parser's last steps.</summary>
+    internal Action? ContentLoadedDispatched { get; set; }
+
+    /// <summary>HTML "page showing": true from <c>pageshow</c> until <c>pagehide</c>.</summary>
+    internal bool PageShowing { get; set; }
+
+    /// <summary>Makes the document hidden for good, firing <c>visibilitychange</c> (HTML "unload a document").</summary>
+    internal void HideDocument() => DocumentObject?.Hide();
+
+    /// <summary>
+    /// Makes <paramref name="proxy"/>, the WindowProxy of the browsing context, this realm's <c>window</c>, <c>self</c> and global this value
+    /// (HTML §7.2.2.1 "set the window of a WindowProxy"): script that kept the proxy from an earlier document now reaches this one.
+    /// </summary>
+    internal void AdoptWindowProxy(JsObject proxy)
+    {
+        JsRealm.SetWindowProxyTarget(proxy, Engine.MainRealm.Global);
+        Engine.MainRealm.SetGlobalThisValue(proxy);
+        Realm.GlobalProxy = proxy;
+    }
+
+    /// <summary>The realm's own WindowProxy.</summary>
+    internal JsObject? WindowProxyObject => Realm.GlobalProxy;
+
+    /// <summary>
+    /// Runs a classic script and returns what it evaluated to (HTML §7.4.? "evaluate a javascript: URL"). An exception is reported like any
+    /// script's and gives false.
+    /// </summary>
+    internal bool TryEvaluateClassic(string source, string name, out JsValue result)
+    {
+        JsValue value = default;
+        try
+        {
+            Enter(() => value = Realm.Js.Evaluate(source, name));
+            result = value;
+            return true;
+        }
+        catch (Exception e) when (e is JsException or JsLimitException)
+        {
+            Loop.ReportException(ErrorReport.FromException(e));
+            result = default;
+            return false;
+        }
+    }
 }

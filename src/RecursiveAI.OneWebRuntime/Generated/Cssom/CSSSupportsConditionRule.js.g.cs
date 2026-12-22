@@ -23,7 +23,6 @@ internal static class CSSSupportsConditionRuleJs
             Parent = parent,
         });
         created = iface;
-        Binder.Attribute(realm, iface, "name", self => Out.Str(((CSSSupportsConditionRule)self.Target).Name), null, JsExtendedAttributes.None);
         return iface;
     }
 }

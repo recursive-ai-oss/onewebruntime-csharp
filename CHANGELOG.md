@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- Navigation across documents (HTML §7.3, §7.4): `Navigable` is a top-level traversable with a shared session history, a stable `WindowProxy` and one realm per document. Links, `location`, `history.go` across documents and `reload()` fetch through the resolver, fire `beforeunload`, `pagehide`, `unload`, `pageshow` and `load` in order, and a later navigation supersedes an earlier one. See `docs/navigation.md`.
+- `INavigationPolicy` and `WebHost.NavigationPolicy`: a host can veto or take over a navigation (for example open an external link in the system browser) and answers the prompt for a cancelled `beforeunload`. `HeadlessOptions.NavigationPolicy`, `HeadlessPage.Navigable`, `ScriptingContext.Navigable`.
+- `OneAppWebRuntimeOptions.Navigation` and `NavigationPolicy`, and `WebPageOptions.Navigation`: where a navigation that leaves a host-owned document goes.
+- `NavigationKind.Traverse`.
+- `Navigable.InitScripts`, `DocumentContentLoaded` and `SameDocumentNavigated`; `NavigateAsync(NavigationRequest)`; `NavigationRequest.Method`, `Body`, `ContentType`, `Referrer` and `Download`; `NavigationResult.Status` and `Error`; `INavigationPolicy.TakeResponse` for downloads.
+- Navigating to a fragment, or loading a URL with one, scrolls to its target.
+- `Navigable.Stop()`. A replaced document is released: its timers, frame requests, subscriptions and channels are withdrawn, and the session history keeps at most 50 entries, so a page that navigates forever stays bounded.
 - XPath 1.0: `document.evaluate`, `XPathEvaluator`, `XPathExpression` and `XPathResult`.
 - `moveBefore`, `navigator.sendBeacon`, `navigator.permissions`, `navigator.plugins` and `mimeTypes` (empty), `screen.orientation`, `document.domain` and the `queryCommand*` methods, `script.text`, `title.text`, `style.disabled`, `image.x`/`y`, `input.files`, `map.areas` and the `window` bar objects. These threw or were missing.
 - `performance.timing`, `performance.navigation` and the `navigation` performance entry.
@@ -15,9 +22,12 @@ All notable changes to this project are documented here. The format follows [Kee
 - The jar works without a document: `AttachCookies`, `StoreCookies`, `IncludesCredentials`, `CookieContext.ForRequest`, `RemoveWhere`, `Cookie.AppliesTo`.
 - `WebHost.CookieHandling` chooses whether the engine or the resolver applies cookies; `ResourceRequest.TopLevelUrl`; an overload of `IResourceResolver.ConnectWebSocketAsync` that receives the handshake request with its headers.
 - Headless: `HeadlessOptions.Cookies`, `HeadlessPage.Cookies` and the `test_driver` cookie commands.
+- [Script dialogs](docs/dialogs.md): `WebHost.Dialogs` (and `HeadlessOptions.Dialogs`) receives `alert`, `confirm` and `prompt` and returns the answers; `ScriptingContext.TerminateScript()` ends a page from any thread, also while a dialog waits.
 
 ### Changed
 
+- Script no longer sees members and interfaces that have no behaviour (`window.navigation`, `element.setHTML`, `iframe.contentWindow`, ...), so feature tests take their fallback path. They existed and threw. The C# members still throw `PlatformMemberNotImplementedException`.
+- Headless pages navigate between documents by default. `location.origin` of an `about:blank` document is its creator's origin. Headless `InitScripts` run in every document the page shows, and `RunOnLoop` runs its steps in the next document when a navigation replaces the current one first.
 - Requests of a page now carry cookies and `document.cookie` works. Set `CookieJar.Enabled = false` to turn cookies off.
 - The engine follows the redirects of scripts, style sheets, images and fonts itself (the resolver is asked with `Redirect = "manual"`), so each hop has its own cookies.
 - [Isolated worlds](docs/isolated-worlds.md): `ScriptingContext.GetOrCreateIsolatedWorld(name)` gives a host a second script world over a document, with the same DOM and event loop and its own globals, built-ins, expandos and event handler attributes. `ScriptWorld` evaluates and calls in a world, awaits its promises, moves nodes between worlds and adds host functions to it.
@@ -26,6 +36,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - Computed style answers the prefixed property names browsers list (`webkitMarginStart`, `webkitFontSmoothing` and the like), writes the `grid` shorthand with template areas and writes more values the way Chrome does.
 - The longhands of `text-emphasis`, `-webkit-text-stroke`, `marker`, `position-try`, `rule`, `scroll-timeline` and `view-timeline` can be read and removed one by one on `element.style`.
+- `FrozenArray` attributes (`navigator.languages`, `event.ports`, ...) return a frozen array, the same one while the elements are unchanged.
 - `getComputedStyle` reads every property: shorthands such as `textAlign`, `whiteSpace`, `background`, `font` and `transition`, and `style.float`; flow-relative properties follow the writing mode; the renderer's resolved values give used grid tracks, `matrix()` transforms, quoted `font-family` and `0px` for an `auto` minimum size.
 - Style sheets, images and fonts load from `data:` URLs in the headless and OneApp hosts.
 - Pages whose script holds a `WeakRef` or a `FinalizationRegistry` no longer force a full garbage collection after almost every task; a collection point now waits until the heap has grown by half (at least 64 MiB).
@@ -35,6 +46,14 @@ All notable changes to this project are documented here. The format follows [Kee
 - A plain object or a document as a request body, and script chunks of a `ReadableStream` body, are read as Web IDL says. Setting an enumeration attribute to an unknown value is ignored. `WebSocket.send(null)` sends `null`. An empty `IntersectionObserver` margin means `0px`.
 - `unhandledrejection` and `rejectionhandled` events are `PromiseRejectionEvent` objects with `promise` and `reason`, where listeners saw neither.
 - `document.all` is no longer visible to script, where reading it threw.
+- Style sheets, classic and module scripts and fonts are requested with `InitiatorOrigin`. A `link` style sheet or `@import` without `crossorigin` is a `no-cors` request with credentials, and a module script is always a `cors` request.
+- `link` style sheets, `@import` in a document's own sheets and script `src` resolve against the document base URL (`<base href>`).
+- A request from an opaque origin that is `cors` or not `GET`/`HEAD` carries `Origin: null`.
+- A message a window posts to itself has that window as `event.source`.
+- `navigator.webdriver` is visible to script, with the value of `NavigatorInfo.Webdriver` (false by default). Script read `undefined` before.
+- An input event no longer reports the position or key of an earlier one on a page that had not asked for layout.
+- No microtask checkpoint runs while script is on the stack. A listener called from a string timer or an idle callback, for example by a synchronous `XMLHttpRequest`, ran one, which failed with "ClearKeptObjects can only be called from the host's event loop".
+- Setting `location.protocol` to something that is not a scheme throws `SyntaxError`, and a result that is not `http` or `https` does nothing. Both used to navigate to the unchanged URL, so a page that did this while loading could reload itself forever.
 
 ## [1.0.1] - 2026-12-08
 

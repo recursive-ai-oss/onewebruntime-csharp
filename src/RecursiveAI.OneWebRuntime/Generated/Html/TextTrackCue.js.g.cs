@@ -23,11 +23,6 @@ internal static class TextTrackCueJs
             Parent = parent,
         });
         created = iface;
-        Binder.Attribute(realm, iface, "track", self => (((TextTrackCue)self.Target).Track is { } x1 ? Out.Platform(realm, x1) : JsValue.Null), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "id", self => Out.Str(((TextTrackCue)self.Target).Id), (self, value) => ((TextTrackCue)self.Target).Id = Conv.DomString(new Arg(realm, "TextTrackCue.Id", "Id { set; }", "id"), value), JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "startTime", self => Out.Number(((TextTrackCue)self.Target).StartTime), (self, value) => ((TextTrackCue)self.Target).StartTime = Conv.Double(new Arg(realm, "TextTrackCue.StartTime", "StartTime { set; }", "startTime"), value), JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "endTime", self => Out.Number(((TextTrackCue)self.Target).EndTime), (self, value) => ((TextTrackCue)self.Target).EndTime = Conv.UnrestrictedDouble(new Arg(realm, "TextTrackCue.EndTime", "EndTime { set; }", "endTime"), value), JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "pauseOnExit", self => Out.Bool(((TextTrackCue)self.Target).PauseOnExit), (self, value) => ((TextTrackCue)self.Target).PauseOnExit = Conv.Boolean(value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "onenter", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "enter"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "enter", value));
         Binder.Attribute(realm, iface, "onexit", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "exit"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "exit", value));
         return iface;

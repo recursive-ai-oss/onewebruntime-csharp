@@ -23,7 +23,6 @@ public static class EventsBindings
          InputEventJs.Binding,
          KeyboardEventJs.Binding,
          MouseEventJs.Binding,
-         TextEventJs.Binding,
          TouchEventJs.Binding,
          PointerEventJs.Binding,
          WheelEventJs.Binding],

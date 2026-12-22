@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -178,6 +179,40 @@ internal static class Out
             list.Add(convert(realm, item));
         }
         return JsValue.FromObject(realm.Js.NewArray(list));
+    }
+
+    private static readonly ConditionalWeakTable<object, Dictionary<(string Name, WebRealm Realm), (List<JsValue> Items, JsValue Array)>> s_frozenAttributes = new();
+
+    /// <summary>
+    /// The value of a <c>FrozenArray</c> attribute (Web IDL 3.2.27): a frozen script array, the same one on every read while the
+    /// elements are the same.
+    /// </summary>
+    public static JsValue FrozenArray<T>(WebRealm realm, object owner, string name, IEnumerable<T>? items, Func<WebRealm, T, JsValue> convert)
+    {
+        if (items is null)
+        {
+            return JsValue.Null;
+        }
+
+        var list = new List<JsValue>();
+        foreach (T item in items)
+        {
+            list.Add(convert(realm, item));
+        }
+
+        var table = s_frozenAttributes.GetOrCreateValue(owner);
+        lock (table)
+        {
+            if (table.TryGetValue((name, realm), out var hit) && hit.Items.SequenceEqual(list))
+            {
+                return hit.Array;
+            }
+
+            var array = JsValue.FromObject(realm.Js.NewArray(list));
+            ScriptValues.Freeze(realm, array);
+            table[(name, realm)] = (list, array);
+            return array;
+        }
     }
 
     /// <summary>A script array of alternating keys and values, <c>[k0, v0, k1, v1, …]</c>, for the iterators of a <c>maplike</c> interface.</summary>

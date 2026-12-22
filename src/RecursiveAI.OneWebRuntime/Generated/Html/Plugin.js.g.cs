@@ -24,12 +24,6 @@ internal static class PluginJs
             LegacyHandler = new global::RecursiveAI.OneWebRuntime.Html.PluginJs.Handler(realm),
         });
         created = iface;
-        Binder.Attribute(realm, iface, "name", self => Out.Str(((Plugin)self.Target).Name), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "description", self => Out.Str(((Plugin)self.Target).Description), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "filename", self => Out.Str(((Plugin)self.Target).Filename), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "length", self => Out.Number(((Plugin)self.Target).Length), null, JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "item", 1, (self, args) => Op_item(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "namedItem", 1, (self, args) => Op_namedItem(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         ScriptValues.ArrayIterator(realm, iface.Prototype);
         return iface;
     }
@@ -83,41 +77,5 @@ internal static class PluginJs
             return true;
         }
         public override void GetSupportedNames(JsHostObject self, System.Collections.Generic.List<string> names) => names.AddRange(((Plugin)self.Target).SupportedPropertyNames);
-    }
-
-    private static JsValue Op_item(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
-    {
-        var target = (Plugin)self!.Target;
-        int n = args.Length;
-        if (n > 1) { n = 1; }
-        if (n < 1) { throw Binder.TooFew("Plugin.Item", "Item(uint index)", 1, n); }
-        switch (n)
-        {
-            case 1:
-            {
-            var a0 = new Arg(realm, "Plugin.Item", "Item(uint index)", "index");
-            return (target.Item(Conv.ULong(a0, args[0])) is { } x3 ? Out.Platform(realm, x3) : JsValue.Null);
-            }
-            default:
-                throw Binder.TooFew("Plugin.Item", "Item(uint index)", 1, n);
-        }
-    }
-
-    private static JsValue Op_namedItem(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
-    {
-        var target = (Plugin)self!.Target;
-        int n = args.Length;
-        if (n > 1) { n = 1; }
-        if (n < 1) { throw Binder.TooFew("Plugin.NamedItem", "NamedItem(string name)", 1, n); }
-        switch (n)
-        {
-            case 1:
-            {
-            var a0 = new Arg(realm, "Plugin.NamedItem", "NamedItem(string name)", "name");
-            return (target.NamedItem(Conv.DomString(a0, args[0])) is { } x4 ? Out.Platform(realm, x4) : JsValue.Null);
-            }
-            default:
-                throw Binder.TooFew("Plugin.NamedItem", "NamedItem(string name)", 1, n);
-        }
     }
 }

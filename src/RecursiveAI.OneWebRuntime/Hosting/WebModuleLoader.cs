@@ -201,8 +201,10 @@ public sealed class WebModuleLoader : IModuleLoader
             var resourceRequest = new ResourceRequest(request.Url, ResourceKind.Script)
             {
                 Referrer = referrer,
+                InitiatorOrigin = _loop.Environment?.InitiatorOrigin,
                 Integrity = options.Integrity,
-                Mode = options.CrossOrigin.Length == 0 ? "no-cors" : "cors",
+                // HTML "fetch a single module script": a module is always a cors request.
+                Mode = "cors",
                 Credentials = options.CrossOrigin == "use-credentials" ? "include" : "same-origin",
             };
             FetchedText fetched = await ScriptFetcher.FetchTextAsync(_resolver, resourceRequest, CancellationToken.None).ConfigureAwait(false);

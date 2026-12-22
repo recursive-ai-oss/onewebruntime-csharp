@@ -1,0 +1,62 @@
+# Navigation across documents
+
+HTML §7.3 (navigables), §7.4 (navigating, session history), §7.1.1 (origins), §7.2.3 (`WindowProxy`).
+
+## Model
+
+- `Navigable` (`OneWebRuntime.Navigation`) is a top-level traversable: it owns the session history and shows one document at a time. `Navigable.Create(host)` makes an empty one; `Navigable.Adopt(context)` makes an existing `ScriptingContext` its first document. The headless page adopts one by default (`HeadlessPage.Navigable`).
+- One `ScriptingContext` (engine, realm, `Window`, event loop state) per document. The navigable owns one `WindowProxy`: the C# object and the JS object keep their identity across navigations; the JS one is retargeted at each new global.
+- Session history is one list shared by every document of the navigable. Entries remember their document id; a traversal within one document's entries happens in place, any other entry is loaded again through the navigable (there is no back/forward cache, so the URL is refetched and `history.state` restored; `pageshow.persisted` is always false).
+- A navigation started while another is pending supersedes it (`NavigationOutcome.Superseded`), and so does one whose document replaces a document that was still loading.
+
+## C# API
+
+- Start: `NavigateAsync(url, kind)` or `NavigateAsync(NavigationRequest)` with `Method`, `Body`, `ContentType` and `Referrer`; `ReloadAsync()`; `TraverseAsync(delta)`. The task gives a `NavigationResult`: outcome, URL, HTTP `Status` and, for a failed request, `Error`.
+- History: `HistoryLength`, `HistoryIndex`, `HistoryUrls`; go to entry `i` with `TraverseAsync(i - HistoryIndex)`.
+- Events: `DocumentCreated` (environment exists), `DocumentActivated` (commit), `DocumentContentLoaded`, `DocumentLoaded` (after `load` and `pageshow`), `SameDocumentNavigated` (fragment, `pushState`, `replaceState`, in-document traversal).
+- `Stop()` gives up the navigation being fetched. It is how a host ends a page that keeps reloading itself; what the scripts of a document still loading ask for after it is ignored too.
+- `InitScripts` run in every new document once it is the active one, before its own scripts.
+
+## Navigate
+
+Fragment navigations and `pushState` stay in the document. Everything else goes through the navigable and `WebHost.Resolver`.
+
+- What is shown: HTML; XML types; `text/plain`, CSS, JavaScript, JSON and `text/vtt` as text; images. 4xx and 5xx responses show their body. 204 and 205 leave the document (`NoContent`). Only BOM and UTF-8 decoding is done.
+- A fragment scrolls to the element with that id, or the `a` with that name, after a fragment navigation and after `DOMContentLoaded`; `:target` does not match yet. A URL that `System.Uri` cannot hold is not requested.
+- Anything else, `Content-Disposition: attachment` and links with a `download` attribute are offered unread to `INavigationPolicy.TakeResponse`, which is how a host downloads. Nobody taking it ends as `Unsupported`.
+- Links and `location` send `Referer` under `strict-origin-when-cross-origin` (none for `rel=noreferrer`), and `document.referrer` reports it. A `Referrer-Policy` header, `referrerpolicy` attributes and the policy across redirects are not applied.
+- A reload, or a traversal to a document that came from a POST, sends the same request again without asking; `Decide` sees the method and can refuse. A redirected POST is reloaded as a GET of the final URL.
+- `sessionStorage` belongs to the navigable: its documents share it, another navigable has its own.
+- Entries that shared a document keep sharing the one loaded again for any of them.
+
+Order: policy `Decide`; `beforeunload` (cancelled: `ConfirmLeave`, default leave); fetch; then on the old document `pagehide`, `visibilitychange` (hidden) and `unload`, after which it is discarded (timers cleared, workers terminated, queued tasks dropped) and cannot navigate; the new document is created, init scripts run, it is parsed, `DOMContentLoaded`, `load`, `pageshow`.
+
+`beforeunload` fires inside the navigating task, before the script that navigated continues, as Chrome does; the specification queues a task for it.
+
+`javascript:` URLs run in the current document. A string result replaces the document and always replaces the history entry (HTML "the navigation must be a replace"); other results change nothing. The first navigation away from the initial `about:blank` replaces it, and so does a `location` navigation from a document that has not finished loading. `about:blank` inherits the creator's origin; `data:` documents have an opaque origin.
+
+## Bounded
+
+A page may navigate forever. An unloaded document's scheduled callbacks (timers, frame requests, timeouts) are cancelled, its subscriptions to host-wide objects (media environment, storage areas, `BroadcastChannel`, image and canvas sources) are undone, and nothing keeps it reachable. The session history holds at most 50 entries; the oldest is dropped. A host that runs the loop itself bounds each run (`HeadlessOptions.StepBudget`).
+
+## Host seams
+
+`WebHost.NavigationPolicy` (`INavigationPolicy`): `Decide(request)` answers `Proceed`, `Cancel` or `Handled` before anything happens (open an external link in the system browser, answer `Handled`), `ConfirmLeave` is the prompt when `beforeunload` was cancelled, and `TakeResponse` receives downloads. `WebHost.Navigation` (`INavigationHost`) still receives navigations of a document that no navigable shows, so existing hosts keep working.
+
+## Hosts
+
+- **Headless**: real navigation by default; `HeadlessOptions.NavigationPolicy`. The WPT harness is injected into the first document only, so a test that navigates its own page loses its results.
+- **OneApp**: the window's document belongs to OneApp's page, so the engine cannot swap it for another: no navigable is adopted. Cross-document navigations reach `OneAppWebRuntimeOptions.NavigationPolicy` and then `.Navigation`; by default they are ignored. OneApp has no shell seam for opening an address in the system browser, so no default does that; a host that wants it implements `INavigationPolicy`. Links are not followed.
+- **Browser (`browser-wasm`)**: the real browser owns navigation; `location` and `history` are the browser's own, and there is no `Navigable`.
+
+## Origin access
+
+`Hosting/OriginAccess.cs` has the shared same-origin check and `CheckLocationAccess` (HTML §7.2.4). It is what iframes use for cross-origin `WindowProxy` access.
+
+## web-platform-tests
+
+`html/browsers/browsing-the-web`, `history` and `origin` have floors in `tests/wpt/floors.json`: 507 files, 87 passing fully and 220 of 1201 subtests. Most of the rest need what is not built: iframes and `window.open` (including most of `navigating-across-documents`, `unloading-documents`, `replace-before-load`, `overlapping-navigations-and-traversals`, `joint-session-history` and `origin/cross-origin-objects`), form submission, the back/forward cache, the Navigation API, the `Origin` object, and a WPT server's `{{...}}` substitutions.
+
+## Not done
+
+Back/forward cache; `BeforeUnloadEvent.returnValue` strings (a handler's `preventDefault` or return value cancels); legacy encodings; `blob:` navigation; named and `_blank` link targets (nothing happens); transient user activation; iframes, form submission and `window.open`.
