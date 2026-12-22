@@ -113,7 +113,8 @@ internal sealed class MediaState(MediaHost host, HTMLMediaElement element)
 // host's players moving.
 internal sealed class MediaHost : MutationHooks, IDisposable
 {
-    internal const int MaxPlayers = 75;
+    // Each open video keeps a handful of decoded frames, about 25 MB at 1080p, so this also bounds their memory.
+    internal const int MaxPlayers = 32;
     internal const long MaxResourceBytes = 256L * 1024 * 1024;
     internal const long MaxDocumentBytes = 384L * 1024 * 1024;
     private const int MaxRedirects = 20;
@@ -678,7 +679,8 @@ internal sealed class MediaHost : MutationHooks, IDisposable
         bool clean = true;
         for (int redirects = 0; redirects <= MaxRedirects; redirects++)
         {
-            if (url.Scheme is not ("http" or "https" or "file"))
+            // Only the first address may be a file: a redirect goes to the network.
+            if (url.Scheme is not ("http" or "https") && (redirects > 0 || url.Scheme != "file"))
             {
                 return (null, false);
             }

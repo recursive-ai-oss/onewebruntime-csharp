@@ -7,6 +7,6 @@ The library does what the page sees: source selection, fetching, `preload`, auto
 - **Fetching.** A resource is fetched whole through `IResourceResolver` (`ResourceKind.Media`) before it opens: at most 256 MiB each and 384 MiB per document. There is no progressive or range playback yet; Media Source is the way to stream.
 - **Autoplay.** `play()` with sound needs a user gesture unless `IMediaPlayback.AllowsAutoplayWithSound`.
 - **Origins.** Media of another origin makes a canvas it is drawn on unreadable, unless it was requested with `crossorigin` and every response allowed that.
-- **Limits.** 75 players per document; elements a page has removed and paused give theirs up.
+- **Limits.** 32 players per document; elements a page has removed and paused give theirs up.
 - **Release.** A host that attaches its own document calls `ScriptingContext.ReleaseMedia` when the document goes away (`HeadlessPage` and `WebPage` do on dispose).
 - **Not done.** `srcObject`, text, audio and video track lists, `MediaSource` in workers, `ManagedMediaSource`, encrypted media. The layout does not paint video frames.
