@@ -18,6 +18,7 @@ public partial class Window
     private string _name = "";
     private string _status = "";
     private object? _opener;
+    private bool _openerReplaced;
 
     internal override DomHost? Context => _scripting?.Dom;
 
@@ -72,11 +73,26 @@ public partial class Window
         set => _status = value ?? "";
     }
 
-    /// <summary>Implements <c>opener</c>: null (no auxiliary browsing contexts yet); a value set by script is kept.</summary>
+    /// <summary>
+    /// Implements <c>opener</c>: the window or frame that opened this one. Setting null lets go of it for good; another value shadows it.
+    /// </summary>
     public virtual partial object? Opener
     {
-        get => _opener;
-        set => _opener = value;
+        get => _openerReplaced ? _opener
+            : Context?.Scripting?.Navigable is { IsClosed: false } navigable && ReferenceEquals(navigable.ActiveContext, Context.Scripting)
+                ? navigable.Opener?.ActiveWindow
+                : null;
+        set
+        {
+            if (value is null && !_openerReplaced)
+            {
+                Context?.Scripting?.Navigable?.Disown();
+                return;
+            }
+
+            _openerReplaced = true;
+            _opener = value;
+        }
     }
 
     /// <summary>Implements <c>event</c> (the current event, DOM §2.2 legacy): not tracked yet, so undefined as outside a dispatch.</summary>
@@ -107,9 +123,9 @@ public partial class Window
     }
 
     /// <summary>
-    /// Implements <c>open()</c> (§7.2.2.1, "window open steps") in a document a <see cref="RecursiveAI.OneWebRuntime.Navigation.Navigable"/> shows: a new window from the host
-    /// (<see cref="WebHost.Windows"/>) or the one <paramref name="target"/> names goes to <paramref name="url"/>. Returns this window when the
-    /// target is itself, and null otherwise: a handle on another window is not supported yet.
+    /// Implements <c>open(url, target, features)</c>: the window or frame <c>target</c> names, or a new one the host makes
+    /// (<see cref="WebHost.Windows"/>), navigated to <c>url</c>. Null when nothing could be opened, and always with <c>noopener</c> or
+    /// <c>noreferrer</c>.
     /// </summary>
     /// <exception cref="DomException"><c>SyntaxError</c> when <paramref name="url"/> is not a URL.</exception>
     public virtual partial Window? Open(string url, string target, string features)
@@ -157,7 +173,8 @@ public partial class Window
             }
         }
 
-        return chosen == opener && ReferenceEquals(source, Scripting) ? this : null;
+        // Script sees it through its WindowProxy, which gives another origin only what HTML allows.
+        return parsed.NoOpener || parsed.NoReferrer ? null : chosen.ActiveWindow;
     }
 
     /// <summary>Implements <c>alert()</c>.</summary>

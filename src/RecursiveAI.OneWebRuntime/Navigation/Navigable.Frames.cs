@@ -458,7 +458,7 @@ public sealed partial class Navigable
     }
 
     // HTML "allowed by sandboxing to navigate" and "familiar with": who may navigate this navigable.
-    private bool MayBeNavigatedBy(ScriptingContext initiator)
+    internal bool MayBeNavigatedBy(ScriptingContext initiator)
     {
         if (initiator.Navigable is not { } source || ReferenceEquals(source, this))
         {

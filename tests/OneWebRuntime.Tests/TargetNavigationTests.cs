@@ -409,4 +409,69 @@ public sealed class TargetNavigationTests
         Assert.Equal("about:blank", r.Opened[1].Window.ActiveContext.DocumentUrl.AbsoluteUri);
         Assert.Equal("SyntaxError", r.Eval("window.error"));
     }
+
+    [Fact]
+    public void A_popup_of_the_same_origin_shares_objects_with_its_opener_and_is_found_by_name()
+    {
+        Rig r = new Rig { AllowsPopups = true }
+            .Page("/p", "<script>window.made = { list: [1] }; opener.fromPopup = [2]; window.same = opener.document.title</script>")
+            .Start("<title>main</title>");
+        r.Script("window.w = open('/p', 'w')");
+        Navigable popup = Assert.Single(r.Opened).Window;
+        Assert.Equal("true true true main", r.Eval("[w.made.list instanceof w.Array, fromPopup instanceof w.Array, w.opener === window, w.same].join(' ')"));
+        r.Script("window.again = open('', 'w') === w");
+        Assert.Equal("true w", r.Eval("again + ' ' + w.name"));
+        Assert.Single(r.Opened);
+
+        r.Script("w.close()");
+        Assert.Equal("true", r.Eval("String(w.closed)"));
+        Assert.Same(popup, Assert.Single(r.Closed));
+        r.Script("window.w2 = open('/p', 'w')");
+        Assert.Equal(2, r.Opened.Count);
+        Assert.Equal("false", r.Eval("String(w2 === w)"));
+    }
+
+    [Fact]
+    public void A_popup_of_another_origin_has_only_what_html_allows_in_both_directions()
+    {
+        Rig r = new Rig { AllowsPopups = true }
+            .Page("https://other.test/p", "<script>window.secret = 1;" +
+                "const seen = (() => { try { return opener.document.title } catch (e) { return e.name } })();" +
+                "opener.postMessage(seen, '*'); addEventListener('message', e => { if (e.source === opener) close() })</script>")
+            .Start("<title>main</title><script>window.got = []; addEventListener('message', e => got.push(e.data, e.origin, e.source === w))</script>");
+        r.Script("window.w = open('https://other.test/p')");
+        Assert.Equal("SecurityError https://other.test true", r.Eval("got.join(' ')"));
+        Assert.Equal("SecurityError false", r.Eval("(() => { try { return w.secret } catch (e) { return e.name } })() + ' ' + w.closed"));
+        r.Script("w.postMessage('done', '*')");
+        Assert.Equal("true", r.Eval("String(w.closed)"));
+        Assert.Single(r.Closed);
+    }
+
+    [Fact]
+    public void Noopener_gives_no_handle_and_no_opener_and_a_page_can_disown()
+    {
+        Rig r = new Rig { AllowsPopups = true }.Page("/p", "p").Start("");
+        r.Script("window.a = open('/p', '_blank', 'noopener'); window.b = open('/p')");
+        Assert.Equal("null true", r.Eval("String(a) + ' ' + (b.opener === window)"));
+        Assert.Equal("null", r.Eval("String(opener)", r.Opened[0].Window));
+        r.Script("b.opener = null");
+        Assert.Null(r.Opened[1].Window.Opener);
+        Assert.Equal("null", r.Eval("String(b.opener)"));
+    }
+
+    [Fact]
+    public void A_popup_from_a_frame_has_the_frame_as_opener_and_keeps_its_sandbox()
+    {
+        Rig r = new Rig { AllowsPopups = true }
+            .Page("/f", "<script></script>").Page("/p", "<script>window.ran = 1</script>")
+            .Start("<iframe sandbox='allow-scripts allow-same-origin allow-popups' src=/f></iframe><iframe src=/f></iframe>");
+        Navigable sandboxed = r.Main.Children[0], plain = r.Main.Children[1];
+        r.Script("window.w = open('/p')", plain);
+        Assert.Same(plain, r.Opened[0].Window.Opener);
+        Assert.Equal("true 1", r.Eval("[w.opener === window, w.ran].join(' ')", plain));
+        r.Script("window.w = open('/p')", sandboxed);
+        // The popup of a sandbox without allow-popups-to-escape-sandbox is sandboxed: no forms.
+        Assert.True((r.Opened[1].Window.ActiveContext.Sandbox & SandboxFlags.Forms) != 0);
+        Assert.False((r.Opened[0].Window.ActiveContext.Sandbox & SandboxFlags.Forms) != 0);
+    }
 }

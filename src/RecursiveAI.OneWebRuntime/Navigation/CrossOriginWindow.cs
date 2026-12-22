@@ -34,7 +34,7 @@ internal static class CrossOriginWindow
           });
 
           const operations = { __proto__: null,
-            close() {}, focus() { focus(); }, blur() {},
+            close() { close(); }, focus() { focus(); }, blur() {},
             postMessage(message) { return post.apply(self, arguments); },
           };
           const replace = { replace(url) { navigate(`${url}`, true); } }.replace;
@@ -74,7 +74,7 @@ internal static class CrossOriginWindow
                 case "top":
                     return Window(target.IsDetached ? null : target.Top);
                 case "opener":
-                    return JsValue.Null;
+                    return Window(target.IsClosed ? null : target.Opener);
                 case "closed":
                     return JsValue.FromBoolean(target.IsClosed);
                 case "length":
@@ -125,10 +125,19 @@ internal static class CrossOriginWindow
             return JsValue.Undefined;
         });
         JsObject focus = js.NewFunction("focus", 0, (_, _) => JsValue.Undefined);
+        JsObject close = js.NewFunction("close", 0, (_, _) =>
+        {
+            if (target.MayBeNavigatedBy(asker.Agent.Running(asker)))
+            {
+                target.CloseFromScript();
+            }
+
+            return JsValue.Undefined;
+        });
         // The asker's own postMessage over a wrapper of the other window that script never gets: it converts and clones in the asker's realm.
         JsValue post = js.Get(js.Global, "postMessage");
         JsObject self = asker.Realm.WrapGlobal(target.ActiveWindow);
         JsValue factory = js.Evaluate(Factory, "cross-origin-window");
-        return js.Call(factory, JsValue.Undefined, JsValue.FromObject(lookup), JsValue.FromObject(names), post, JsValue.FromObject(self), JsValue.FromObject(navigate), JsValue.FromObject(focus)).AsObject!;
+        return js.Call(factory, JsValue.Undefined, JsValue.FromObject(lookup), JsValue.FromObject(names), post, JsValue.FromObject(self), JsValue.FromObject(navigate), JsValue.FromObject(focus), JsValue.FromObject(close)).AsObject!;
     }
 }

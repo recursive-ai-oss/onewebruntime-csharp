@@ -42,6 +42,9 @@ public sealed partial class Navigable
     /// </summary>
     public Navigable? Opener => _opener is { IsClosed: false } opener ? opener : null;
 
+    // window.opener = null.
+    internal void Disown() => _opener = null;
+
     /// <summary>True once the window was closed, by <see cref="Close"/> or by script, or the frame removed; it cannot navigate any more.</summary>
     public bool IsClosed => _closed || IsDetached;
 
@@ -186,6 +189,13 @@ public sealed partial class Navigable
         bool activated = source.Dom?.Activation.TryConsume() ?? false;
         if (!activated && !windows.AllowsPopups)
         {
+            return null;
+        }
+
+        // A popup of the same origin is another document of the opener's script engine, which holds only so many.
+        if (!noOpener && source.Agent.Documents >= MaxDocumentsPerAgent)
+        {
+            source.Console.Warn("A window was not opened: a page's script engine holds " + MaxDocumentsPerAgent + " documents at most.");
             return null;
         }
 
