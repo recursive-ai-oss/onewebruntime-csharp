@@ -103,13 +103,28 @@ internal static partial class SitesReport
     [GeneratedRegex(@"\d+")]
     private static partial Regex Numbers();
 
-    // Errors we raise at a place where Chrome raised none.
-    private static IEnumerable<JsonNode> NewErrors(SiteResult chrome, SiteResult ours)
+    // Errors of ours that none of Chrome's accounts for.
+    internal static IEnumerable<JsonNode> NewErrors(SiteResult chrome, SiteResult ours)
     {
         HashSet<string> theirs = [.. chrome.Errors.Select(Place)];
         HashSet<string> theirTexts = [.. chrome.Errors.Select(Text)];
         // A rejection reported to us without a script position can only be told apart by its text.
-        return ours.Errors.Where(e => e["source"]!.GetValue<string>().Length == 0 ? !theirTexts.Contains(Text(e)) : !theirs.Contains(Place(e)));
+        List<JsonNode> unmatched = [.. ours.Errors.Where(e => e["source"]!.GetValue<string>().Length == 0 ? !theirTexts.Contains(Text(e)) : !theirs.Contains(Place(e)))];
+
+        // The engines do not always name the same position in a script (an inline script's lines, an error thrown again): the same type and
+        // message in the same script is the same error. Each of Chrome's errors excuses one of ours at most, and one that matched by place is used.
+        HashSet<string> places = [.. ours.Errors.Select(Place)];
+        List<JsonNode> spare = [.. chrome.Errors.Where(e => !places.Contains(Place(e)))];
+        return unmatched.Where(e =>
+        {
+            int i = Script(e).Length == 0 ? -1 : spare.FindIndex(c => Script(c) == Script(e) && Message(c) == Message(e));
+            if (i < 0)
+            {
+                return true;
+            }
+            spare.RemoveAt(i);
+            return false;
+        }).ToList();
 
         // By script and line, or for an error without them by its text.
         static string Place(JsonNode e)
@@ -118,9 +133,19 @@ internal static partial class SitesReport
             return source.Length > 0 && source != "<anonymous>" ? source + ":" + e["line"]!.GetValue<int>().ToString(CultureInfo.InvariantCulture) : Text(e);
         }
 
+        static string Text(JsonNode e) => Normalize(Message(e));
+
         // Without the prefix the engines word differently.
-        static string Text(JsonNode e) => Normalize(e["message"]!.GetValue<string>()
-            .Replace("Uncaught (in promise) ", "", StringComparison.Ordinal).Replace("Uncaught ", "", StringComparison.Ordinal));
+        static string Message(JsonNode e) => e["message"]!.GetValue<string>()
+            .Replace("Uncaught (in promise) ", "", StringComparison.Ordinal).Replace("Uncaught ", "", StringComparison.Ordinal);
+
+        // The script an error is in; an inline script, which we name by a fragment on its document's address, is in the document.
+        static string Script(JsonNode e)
+        {
+            string source = e["source"]!.GetValue<string>();
+            int inline = source.IndexOf("#inline-", StringComparison.Ordinal);
+            return source == "<anonymous>" ? "" : inline < 0 ? source : source[..inline];
+        }
     }
 
     public static SiteDiff Compare(SiteResult reference, SiteResult other, string referencePng, string otherPng)
