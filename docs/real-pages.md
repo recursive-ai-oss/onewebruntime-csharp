@@ -18,6 +18,10 @@ recordings are not part of the repository: recordings are other people's content
 
 ## Recording
 
+`record --user-agent <string>` visits with that user agent instead of the browser's own; `live.json` keeps what each visit showed and whether a
+script asked for the user agent. For a slow page, `tools/Oracle/profile-split.py` splits a `dotnet-trace` profile of `sites engine` by library,
+and `owr.json` holds the time, flushes and rebuilds of each stage.
+
 One visit per page, with a fresh profile and the browser's sandbox on. Only public pages: no accounts, no credentials. A page that answers
 with an error status, a bot challenge or a wall gets a `refused.txt` and is left out; take another page rather than working around it.
 

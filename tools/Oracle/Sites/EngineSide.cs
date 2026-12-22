@@ -27,9 +27,34 @@ internal static class EngineSide
         SiteResult result = new() { Status = "ok" };
         Stopwatch clock = Stopwatch.StartNew();
         HeadlessPage? page = null;
+        // Where the time went, stage by stage, with the layout work each did: what a profile of a slow page starts from.
+        JsonObject timing = [];
+        string current = "";
+        long started = 0;
+        int flushes = 0, rebuilds = 0;
+        void Enter(string name)
+        {
+            if (current.Length > 0)
+            {
+                JsonObject stage = new() { ["ms"] = clock.ElapsedMilliseconds - started };
+                if (page is not null)
+                {
+                    stage["flushes"] = page.View.MutationFlushCount - flushes;
+                    stage["rebuilds"] = page.View.MutationRebuildCount - rebuilds;
+                    stage["lastRebuildReason"] = page.View.LastMutationRebuildReason;
+                    (flushes, rebuilds) = (page.View.MutationFlushCount, page.View.MutationRebuildCount);
+                }
+                timing[current] = stage;
+            }
+            (current, started) = (name, clock.ElapsedMilliseconds);
+            if (name.Length > 0)
+            {
+                Stage(name);
+            }
+        }
         try
         {
-            Stage("load");
+            Enter("load");
             page = HeadlessPage.Load(new Uri(recording.Url), new HeadlessOptions
             {
                 Resolver = new Replay(recording),
@@ -38,25 +63,27 @@ internal static class EngineSide
                 Height = ChromeSide.Height,
                 InitScripts = [PageScripts.SiteEnvironment],
             });
-            Stage("settle");
+            Enter("settle");
             RunResult run = page.RunUntilIdle(ChromeSide.SettleMilliseconds);
             if (run.Reason is StopReason.StepBudget or StopReason.ScriptTimeout)
             {
                 result.Status = "no-settle";
                 result.Detail = run.Reason.ToString();
             }
-            Stage("facts");
+            Enter("facts");
             HeadlessPage loaded = page;
             string facts = loaded.RunOnLoop(() => loaded.Script.Realm.Js.Evaluate(PageScripts.SiteFacts, "facts.js").ToString()!);
             result.Facts = JsonNode.Parse(facts);
-            Stage("paint");
+            Enter("paint");
             var image = loaded.Capture();
             File.WriteAllBytes(Path.Combine(output, "owr.png"), Png.Encode(new PixelBuffer(image.Width, image.Height, image.Pixels)));
+            Enter("");
         }
         catch (Exception e)
         {
             // Whatever the engine throws for a page is that page's result.
             result.Status = "exception";
+            Enter("");
             result.Detail = e.GetType().Name + ": " + e.Message + "\n" + string.Join('\n', (e.StackTrace ?? "").Split('\n').Take(12));
         }
         if (page is not null)
@@ -71,6 +98,10 @@ internal static class EngineSide
         result.Served = recording.Served;
         result.Missing.AddRange(recording.Missing.Order(StringComparer.Ordinal));
         result.Milliseconds = clock.ElapsedMilliseconds;
+        timing["allocatedMegabytes"] = GC.GetTotalAllocatedBytes() >> 20;
+        timing["gcPauseMs"] = (long)GC.GetTotalPauseDuration().TotalMilliseconds;
+        timing["gen2Collections"] = GC.CollectionCount(2);
+        result.Timing = timing;
         result.Save(Path.Combine(output, "owr.json"));
     }
 
