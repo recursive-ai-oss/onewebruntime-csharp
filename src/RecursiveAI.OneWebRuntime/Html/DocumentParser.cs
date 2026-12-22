@@ -214,7 +214,7 @@ public sealed class DocumentParser
                     }
                     break;
                 case ParserStatus.EncodingChange:
-                    // Bytes are decoded as UTF-8 unless a byte order mark says otherwise (documented deviation): a late <meta charset> is ignored.
+                    // Only a host that feeds bytes itself gets here; the engine decodes a whole response before parsing (DocumentDecoding).
                     return;
                 default:
                     break;

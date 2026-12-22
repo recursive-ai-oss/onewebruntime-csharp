@@ -21,7 +21,7 @@ HTML §7.3 (navigables), §7.4 (navigating, session history), §7.1.1 (origins),
 
 Fragment navigations and `pushState` stay in the document. Everything else goes through the navigable and `WebHost.Resolver`.
 
-- What is shown: HTML; XML types; `text/plain`, CSS, JavaScript, JSON and `text/vtt` as text; images. 4xx and 5xx responses show their body. 204 and 205 leave the document (`NoContent`). Only BOM and UTF-8 decoding is done.
+- What is shown: HTML; XML types; `text/plain`, CSS, JavaScript, JSON and `text/vtt` as text; images. 4xx and 5xx responses show their body. 204 and 205 leave the document (`NoContent`). Bytes are decoded as HTML says: byte order mark, the `Content-Type` charset, the `<meta>` declaration (looked for in the first 64 KiB), then windows-1252. XML types use their XML declaration and default to UTF-8, as JSON does. `document.characterSet` reports the result, and a classic script without a charset of its own is read in it. Style sheets, modules and workers are read as UTF-8.
 - A fragment scrolls to the element with that id, or the `a` with that name, after a fragment navigation and after `DOMContentLoaded`; `:target` does not match yet. A URL that `System.Uri` cannot hold is not requested.
 - Anything else, `Content-Disposition: attachment` and links with a `download` attribute are offered unread to `INavigationPolicy.TakeResponse`, which is how a host downloads. Nobody taking it ends as `Unsupported`.
 - Links and `location` send `Referer` under `strict-origin-when-cross-origin` (none for `rel=noreferrer`), and `document.referrer` reports it. A `Referrer-Policy` header, `referrerpolicy` attributes and the policy across redirects are not applied.
@@ -59,4 +59,4 @@ A page may navigate forever. An unloaded document's scheduled callbacks (timers,
 
 ## Not done
 
-Back/forward cache; `BeforeUnloadEvent.returnValue` strings (a handler's `preventDefault` or return value cancels); legacy encodings; `blob:` navigation; named and `_blank` link targets (nothing happens); transient user activation; iframes, form submission and `window.open`.
+Back/forward cache; `BeforeUnloadEvent.returnValue` strings (a handler's `preventDefault` or return value cancels); `blob:` navigation; named and `_blank` link targets (nothing happens); transient user activation; iframes, form submission and `window.open`.

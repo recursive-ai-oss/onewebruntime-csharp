@@ -29,7 +29,12 @@ public static class ScriptFetcher
     /// <param name="request">The request; <see cref="ResourceRequest.Integrity"/> carries the metadata.</param>
     /// <param name="cancellationToken">Cancels the fetch.</param>
     /// <exception cref="ResourceResolverException">Network error, a status outside 2xx, a body over the limit or an integrity mismatch.</exception>
-    public static async ValueTask<FetchedText> FetchTextAsync(IResourceResolver resolver, ResourceRequest request, CancellationToken cancellationToken)
+    public static ValueTask<FetchedText> FetchTextAsync(IResourceResolver resolver, ResourceRequest request, CancellationToken cancellationToken) =>
+        FetchTextAsync(resolver, request, null, cancellationToken);
+
+    // With a fallback encoding the body is read as a classic script is (HTML "fetch a classic script"): byte order mark, the response's
+    // charset, then the fallback. Without one it is UTF-8, as modules and workers are.
+    internal static async ValueTask<FetchedText> FetchTextAsync(IResourceResolver resolver, ResourceRequest request, string? fallbackEncoding, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(resolver);
         ArgumentNullException.ThrowIfNull(request);
@@ -79,11 +84,14 @@ public static class ScriptFetcher
         {
             throw new ResourceResolverException("The response for " + request.Url + " does not match its integrity metadata.");
         }
-        if (bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF)
+        int length = bytes.Length;
+        if (fallbackEncoding is null && length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF)
         {
             bytes = bytes[3..];
         }
-        string text = new UTF8Encoding(false, false).GetString(bytes);
+        string text = fallbackEncoding is null
+            ? new UTF8Encoding(false, false).GetString(bytes)
+            : Html.DocumentDecoding.DecodeText(buffer.GetBuffer().AsMemory(0, length), response.Headers, fallbackEncoding);
         return new FetchedText(response.FinalUrl ?? request.Url, MimeEssence(response.Headers), text);
     }
 

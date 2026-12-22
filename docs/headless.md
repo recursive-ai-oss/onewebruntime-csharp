@@ -80,7 +80,7 @@ Order observed and tested: scripts in tree order (a parser-blocking `src` script
 
 Deviations: the document is parsed completely before its first script runs, so an inline script sees the elements after it and
 `document.write` into the parser is not supported (it needs OneHtml's incremental parser; switch the load to it when it is on the
-feed). The document is decoded as UTF-8 (a byte order mark is removed); legacy encodings and `<meta charset>` are not sniffed.
+feed). The document is decoded as a navigation decodes it (byte order mark, `Content-Type` charset, `<meta charset>`, then windows-1252), so a resolver that serves UTF-8 markup should say `charset=utf-8` or the markup should declare it.
 
 ## Rendering updates (HTML §8.1.7.3)
 
