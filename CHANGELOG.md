@@ -11,6 +11,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Fixed
 
 - Setting the selection of a text control from script (`setSelectionRange`, `selectionStart`, `selectionEnd`, `selectionDirection`, `setRangeText`) queues one `select` event when the selection changed, as HTML "set the selection range" says; `setRangeText` on a `textarea` now also moves the visible selection.
+- A OneApp window made from HTML runs the document's `script` elements, in the order HTML gives parser-inserted scripts, and its `web.Web` works as soon as `CreateHost` returns.
 - Events the renderer now fires itself are not dispatched a second time: `select` and `selectionchange` come once, and a `popovertarget` or `commandfor` button runs once per click (the click reports `defaultPrevented` afterwards).
 
 ### Known issues

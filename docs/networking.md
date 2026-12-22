@@ -27,6 +27,7 @@ An application's documents are same-origin with their assets. CORS is not enforc
 - `ResourceResponse` has `Status`, `StatusText`, `Headers`, `FinalUrl` and a streaming `Body`. The engine disposes it.
 - `IWebSocketChannel` gained default members `CloseCode` (`ushort?`) and `CloseReason`; `CloseAsync(1005, …)` means "no status".
 - The default network implementation `NetworkResolver` (over `HttpClient` and `ClientWebSocket`) is opt-in: `new WebHost { Resolver = new NetworkResolver(options) }`. It keeps no cookies or cache, does not enforce CORS, decompresses gzip/deflate/brotli, and refuses what `Allow` refuses (redirect targets included).
+- On Android, OneApp's platform HTTP handler does not support the synchronous `HttpClient.Send`; a resolver there has to use `SendAsync`.
 - Threading: the engine calls the resolver from the loop thread; its tasks may complete anywhere. Response bodies are read on pool threads and handed back through the loop (next section).
 
 ## Resuming on the event loop
