@@ -151,7 +151,7 @@ public sealed partial class Navigable
     /// The rules for choosing a navigable (HTML §7.3.1.7) for a document of this window or frame: itself, a frame or window it may name, or a
     /// new window the host makes. Null when a new window is needed and there is no host for one or it is blocked.
     /// </summary>
-    internal Navigable? ChooseTarget(ScriptingContext source, string name, Uri? url, bool noOpener, bool noReferrer, out bool created)
+    internal Navigable? ChooseTarget(ScriptingContext source, string name, Uri? url, bool noOpener, bool noReferrer, out bool created, WindowFeatures? features = null)
     {
         created = false;
         if (name.Length == 0 || IsKeyword(name, "_self"))
@@ -189,7 +189,17 @@ public sealed partial class Navigable
             return null;
         }
 
-        var request = new WindowOpenRequest(this, url, blank ? string.Empty : name) { NoOpener = noOpener, NoReferrer = noReferrer, UserActivation = activated };
+        var request = new WindowOpenRequest(this, url, blank ? string.Empty : name)
+        {
+            NoOpener = noOpener,
+            NoReferrer = noReferrer,
+            UserActivation = activated,
+            Popup = features?.Popup ?? false,
+            Width = features?.Width,
+            Height = features?.Height,
+            Left = features?.Left,
+            Top = features?.Top,
+        };
         if (windows.Open(request) is not { } window)
         {
             return null;

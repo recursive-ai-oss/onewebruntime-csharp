@@ -381,4 +381,32 @@ public sealed class TargetNavigationTests
         Assert.Equal("https://app.test/n", r.Main.ActiveContext.DocumentUrl.AbsoluteUri);
         Assert.All(r.Dialogs, d => Assert.Equal(ScriptDialogKind.BeforeUnload, d.Kind));
     }
+
+    [Fact]
+    public void Window_open_asks_the_host_for_a_window_with_its_features_and_needs_a_gesture()
+    {
+        Rig r = new Rig().Page("/n", "<p>n</p>").Start("<p>a</p>");
+        r.Script("window.r = open('/n')");
+        Assert.Empty(r.Opened);
+        Assert.Equal("null", r.Eval("String(window.r)"));
+        r.Activate();
+        r.Script("open('/n', 'login', 'width=400, height = 300px,left=10,noreferrer'); open('/n', 'other')");
+        (WindowOpenRequest request, Navigable window) = Assert.Single(r.Opened);
+        Assert.Equal((400, 300, 10, null), (request.Width, request.Height, request.Left, request.Top));
+        Assert.True(request.Popup && request.NoOpener && request.NoReferrer);
+        Assert.Equal("login", window.Name);
+        Assert.Equal("https://app.test/n", window.ActiveContext.DocumentUrl.AbsoluteUri);
+        Assert.Equal("", r.Eval("document.referrer", window));
+    }
+
+    [Fact]
+    public void Window_open_runs_a_javascript_URL_in_its_blank_window_and_refuses_bad_and_data_URLs()
+    {
+        Rig r = new Rig { AllowsPopups = true }.Start("<p>a</p>");
+        r.Script("open('javascript:void(window.hit=1)'); open('data:text/html,x'); try { open('https://[') } catch (e) { window.error = e.name }");
+        Assert.Equal(2, r.Opened.Count);
+        Assert.Equal("1", r.Eval("String(window.hit)", r.Opened[0].Window));
+        Assert.Equal("about:blank", r.Opened[1].Window.ActiveContext.DocumentUrl.AbsoluteUri);
+        Assert.Equal("SyntaxError", r.Eval("window.error"));
+    }
 }

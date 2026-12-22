@@ -1,3 +1,6 @@
+using RecursiveAI.OneWebRuntime.Hosting;
+using RecursiveAI.OneWebRuntime.Url;
+using RecursiveAI.OneWebRuntime.Navigation;
 using System;
 using RecursiveAI.OneWebRuntime.Host;
 using System.Collections.Generic;
@@ -103,8 +106,59 @@ public partial class Window
     {
     }
 
-    /// <summary>Implements <c>open()</c>: popups are not supported, so it returns null (§7.3.3, popup blocked).</summary>
-    public virtual partial Window? Open(string url, string target, string features) => null;
+    /// <summary>
+    /// Implements <c>open()</c> (§7.2.2.1, "window open steps") in a document a <see cref="RecursiveAI.OneWebRuntime.Navigation.Navigable"/> shows: a new window from the host
+    /// (<see cref="WebHost.Windows"/>) or the one <paramref name="target"/> names goes to <paramref name="url"/>. Returns this window when the
+    /// target is itself, and null otherwise: a handle on another window is not supported yet.
+    /// </summary>
+    /// <exception cref="DomException"><c>SyntaxError</c> when <paramref name="url"/> is not a URL.</exception>
+    public virtual partial Window? Open(string url, string target, string features)
+    {
+        ArgumentNullException.ThrowIfNull(url);
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(features);
+        // The entry settings object: the script that called, whose base URL the address is relative to.
+        ScriptingContext source = ScriptingContext.Current ?? Scripting;
+        if (source.Navigable is not { } opener || !ReferenceEquals(opener.ActiveContext, source))
+        {
+            return null;
+        }
+
+        UrlRecord? address = null;
+        if (url.Length > 0)
+        {
+            address = UrlParser.Parse(url, UrlParser.Parse(source.DocumentObject?.BaseUrl ?? source.DocumentUrl.AbsoluteUri, null))
+                ?? throw WebErrors.Dom("Failed to execute 'open' on 'Window': Unable to open a window with invalid URL '" + url + "'.", "SyntaxError");
+        }
+
+        if (address is { Scheme: "about" } && address.Serialize().StartsWith("about:blank", StringComparison.Ordinal))
+        {
+            address = null;
+        }
+
+        WindowFeatures parsed = WindowFeatures.Parse(features);
+        Uri? destination = address is null ? null : SessionHistory.AsUri(address);
+        Navigable? chosen = opener.ChooseTarget(source, target.Length == 0 ? "_blank" : target, destination, parsed.NoOpener, parsed.NoReferrer, out _, parsed);
+        if (chosen is null)
+        {
+            return null;
+        }
+
+        if (destination is not null)
+        {
+            var request = new NavigationRequest(destination, NavigationKind.Push) { Referrer = parsed.NoReferrer ? null : source.DocumentUrl };
+            if (chosen == opener)
+            {
+                chosen.Navigate(source, request);
+            }
+            else
+            {
+                chosen.NavigateFrom(source, request);
+            }
+        }
+
+        return chosen == opener && ReferenceEquals(source, Scripting) ? this : null;
+    }
 
     /// <summary>Implements <c>alert()</c>.</summary>
     public virtual partial void Alert() => Alert(string.Empty);

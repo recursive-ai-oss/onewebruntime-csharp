@@ -71,4 +71,4 @@ A page may navigate forever. An unloaded document's scheduled callbacks (timers,
 
 ## Not done
 
-Back/forward cache; `BeforeUnloadEvent.returnValue` strings (a handler's `preventDefault` or return value cancels); form submission in an encoding other than UTF-8; `blob:` navigation; `window.open`, and `window.opener` in script.
+Back/forward cache; `BeforeUnloadEvent.returnValue` strings (a handler's `preventDefault` or return value cancels); form submission in an encoding other than UTF-8; `blob:` navigation.

@@ -15,6 +15,21 @@ public sealed record WindowOpenRequest(Navigable Source, Uri? Url, string Name)
     /// <summary>The request of the new window carries no referrer.</summary>
     public bool NoReferrer { get; init; }
 
+    /// <summary><c>window.open</c>'s features ask for a popup window rather than a tab.</summary>
+    public bool Popup { get; init; }
+
+    /// <summary>The content width in CSS pixels that <c>window.open</c>'s features ask for, or null. A host may ignore it, like the three below.</summary>
+    public int? Width { get; init; }
+
+    /// <summary>The content height asked for, or null.</summary>
+    public int? Height { get; init; }
+
+    /// <summary>The left screen position asked for, or null.</summary>
+    public int? Left { get; init; }
+
+    /// <summary>The top screen position asked for, or null.</summary>
+    public int? Top { get; init; }
+
     /// <summary>The page had transient user activation, which this request used up.</summary>
     public bool UserActivation { get; init; }
 }
