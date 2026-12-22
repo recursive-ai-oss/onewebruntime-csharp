@@ -13,7 +13,11 @@ namespace RecursiveAI.OneWebRuntime.Hosting;
 /// <param name="Url">The final URL after redirects.</param>
 /// <param name="MimeEssence">The lower-cased <c>type/subtype</c> of the <c>Content-Type</c> header, or empty when there was none.</param>
 /// <param name="Text">The body decoded as UTF-8 without a byte order mark.</param>
-public sealed record FetchedText(Uri Url, string MimeEssence, string Text);
+public sealed record FetchedText(Uri Url, string MimeEssence, string Text)
+{
+    // From a cross-origin no-cors request: usable, not readable by script.
+    internal bool Opaque { get; init; }
+}
 
 /// <summary>Fetching script-like resources through <see cref="IResourceResolver"/> with the checks scripts and modules share.</summary>
 public static class ScriptFetcher
@@ -102,7 +106,7 @@ public static class ScriptFetcher
         string text = fallbackEncoding is null
             ? new UTF8Encoding(false, false).GetString(bytes)
             : Html.DocumentDecoding.DecodeText(buffer.GetBuffer().AsMemory(0, length), response.Headers, fallbackEncoding);
-        return new FetchedText(response.FinalUrl ?? request.Url, essence, text);
+        return new FetchedText(response.FinalUrl ?? request.Url, essence, text) { Opaque = response.Opaque };
     }
 
     // Fetch "should response to request be blocked due to its MIME type?": a tracking pixel named by a script element is not run.

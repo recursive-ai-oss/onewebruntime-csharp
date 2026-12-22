@@ -15,6 +15,9 @@ public enum ScriptDialogKind
 
     /// <summary><c>prompt()</c>: a text, or dismissed.</summary>
     Prompt,
+
+    /// <summary>A <c>beforeunload</c> listener asked to stay: accepted leaves the page, dismissed stays. There is no message.</summary>
+    BeforeUnload,
 }
 
 /// <summary>A dialog a document's script is waiting on.</summary>

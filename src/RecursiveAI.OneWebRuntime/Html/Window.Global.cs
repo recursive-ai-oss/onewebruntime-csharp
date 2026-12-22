@@ -1,3 +1,6 @@
+using RecursiveAI.OneWebRuntime.Hosting;
+using RecursiveAI.OneWebRuntime.Url;
+using RecursiveAI.OneWebRuntime.Navigation;
 using System;
 using RecursiveAI.OneWebRuntime.Host;
 using System.Collections.Generic;
@@ -15,6 +18,7 @@ public partial class Window
     private string _name = "";
     private string _status = "";
     private object? _opener;
+    private bool _openerReplaced;
 
     internal override DomHost? Context => _scripting?.Dom;
 
@@ -28,19 +32,20 @@ public partial class Window
     public virtual partial Window Frames => this;
 
     /// <summary>Implements <c>top</c>: this window; a top-level browsing context is its own top.</summary>
-    public virtual partial Window? Top => this;
+    public virtual partial Window? Top => Scripting.Navigable is { } n ? (n.IsDetached ? null : n.Top.ActiveWindow) : this;
 
     /// <summary>Implements <c>parent</c>: this window for a top-level browsing context (§7.3.3).</summary>
-    public virtual partial Window? Parent => this;
+    public virtual partial Window? Parent => Scripting.Navigable is { } n ? (n.IsDetached ? null : (n.Parent ?? n).ActiveWindow) : this;
 
     /// <summary>Implements <c>length</c>: the number of child browsing contexts, always 0 for now.</summary>
-    public virtual partial uint Length => 0;
+    public virtual partial uint Length => (uint)(Scripting.Navigable is { } n && ReferenceEquals(n.ActiveContext, Scripting) ? n.Children.Count : 0);
 
     /// <summary>Implements <c>frameElement</c>: null for a top-level browsing context.</summary>
-    public virtual partial Element? FrameElement => null;
+    public virtual partial Element? FrameElement =>
+        Scripting.Navigable is { Parent: { } parent, IsDetached: false } n && Hosting.OriginAccess.SameOrigin(Scripting, parent.ActiveContext) ? n.ContainerElement : null;
 
     /// <summary>Implements <c>closed</c>.</summary>
-    public virtual partial bool Closed => false;
+    public virtual partial bool Closed => Context?.Scripting?.Navigable?.IsClosed ?? false;
 
     /// <summary>Implements <c>document</c>.</summary>
     /// <exception cref="InvalidOperationException">The script environment was made without a document.</exception>
@@ -49,8 +54,16 @@ public partial class Window
     /// <summary>Implements <c>name</c>: the browsing context name.</summary>
     public virtual partial string Name
     {
-        get => _name;
-        set => _name = value ?? "";
+        get => Context?.Scripting?.Navigable is { } navigable ? navigable.Name : _name;
+        set
+        {
+            _name = value ?? "";
+            if (Context?.Scripting?.Navigable is { } navigable && ReferenceEquals(navigable.ActiveContext, Context.Scripting))
+            {
+                navigable.Name = _name;
+                navigable.Parent?.FramesChanged();
+            }
+        }
     }
 
     /// <summary>Implements <c>status</c>.</summary>
@@ -60,11 +73,26 @@ public partial class Window
         set => _status = value ?? "";
     }
 
-    /// <summary>Implements <c>opener</c>: null (no auxiliary browsing contexts yet); a value set by script is kept.</summary>
+    /// <summary>
+    /// Implements <c>opener</c>: the window or frame that opened this one. Setting null lets go of it for good; another value shadows it.
+    /// </summary>
     public virtual partial object? Opener
     {
-        get => _opener;
-        set => _opener = value;
+        get => _openerReplaced ? _opener
+            : Context?.Scripting?.Navigable is { IsClosed: false } navigable && ReferenceEquals(navigable.ActiveContext, Context.Scripting)
+                ? navigable.Opener?.ActiveWindow
+                : null;
+        set
+        {
+            if (value is null && !_openerReplaced)
+            {
+                Context?.Scripting?.Navigable?.Disown();
+                return;
+            }
+
+            _openerReplaced = true;
+            _opener = value;
+        }
     }
 
     /// <summary>Implements <c>event</c> (the current event, DOM §2.2 legacy): not tracked yet, so undefined as outside a dispatch.</summary>
@@ -73,10 +101,11 @@ public partial class Window
     /// <summary>Implements <c>originAgentCluster</c>.</summary>
     public virtual partial bool OriginAgentCluster => false;
 
-    /// <summary>Implements <c>close()</c>: a top-level context the script did not open is not closed (§7.3.3 step 4), so nothing happens.</summary>
-    public virtual partial void Close()
-    {
-    }
+    /// <summary>
+    /// Implements <c>close()</c>: a window a page opened, or one with a single history entry, closes when the host makes windows
+    /// (<see cref="WebHost.Windows"/>); otherwise nothing happens (§7.3.3).
+    /// </summary>
+    public virtual partial void Close() => Context?.Scripting?.Navigable?.CloseFromScript();
 
     /// <summary>Implements <c>stop()</c>: nothing is loading.</summary>
     public virtual partial void Stop()
@@ -93,8 +122,60 @@ public partial class Window
     {
     }
 
-    /// <summary>Implements <c>open()</c>: popups are not supported, so it returns null (§7.3.3, popup blocked).</summary>
-    public virtual partial Window? Open(string url, string target, string features) => null;
+    /// <summary>
+    /// Implements <c>open(url, target, features)</c>: the window or frame <c>target</c> names, or a new one the host makes
+    /// (<see cref="WebHost.Windows"/>), navigated to <c>url</c>. Null when nothing could be opened, and always with <c>noopener</c> or
+    /// <c>noreferrer</c>.
+    /// </summary>
+    /// <exception cref="DomException"><c>SyntaxError</c> when <paramref name="url"/> is not a URL.</exception>
+    public virtual partial Window? Open(string url, string target, string features)
+    {
+        ArgumentNullException.ThrowIfNull(url);
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(features);
+        // The entry settings object: the script that called, whose base URL the address is relative to.
+        ScriptingContext source = ScriptingContext.Current ?? Scripting;
+        if (source.Navigable is not { } opener || !ReferenceEquals(opener.ActiveContext, source))
+        {
+            return null;
+        }
+
+        UrlRecord? address = null;
+        if (url.Length > 0)
+        {
+            address = UrlParser.Parse(url, UrlParser.Parse(source.DocumentObject?.BaseUrl ?? source.DocumentUrl.AbsoluteUri, null))
+                ?? throw WebErrors.Dom("Failed to execute 'open' on 'Window': Unable to open a window with invalid URL '" + url + "'.", "SyntaxError");
+        }
+
+        if (address is { Scheme: "about" } && address.Serialize().StartsWith("about:blank", StringComparison.Ordinal))
+        {
+            address = null;
+        }
+
+        WindowFeatures parsed = WindowFeatures.Parse(features);
+        Uri? destination = address is null ? null : SessionHistory.AsUri(address);
+        Navigable? chosen = opener.ChooseTarget(source, target.Length == 0 ? "_blank" : target, destination, parsed.NoOpener, parsed.NoReferrer, out _, parsed);
+        if (chosen is null)
+        {
+            return null;
+        }
+
+        if (destination is not null)
+        {
+            var request = new NavigationRequest(destination, NavigationKind.Push) { Referrer = parsed.NoReferrer ? null : source.DocumentUrl };
+            if (chosen == opener)
+            {
+                chosen.Navigate(source, request);
+            }
+            else
+            {
+                chosen.NavigateFrom(source, request);
+            }
+        }
+
+        // Script sees it through its WindowProxy, which gives another origin only what HTML allows.
+        return parsed.NoOpener || parsed.NoReferrer ? null : chosen.ActiveWindow;
+    }
 
     /// <summary>Implements <c>alert()</c>.</summary>
     public virtual partial void Alert() => Alert(string.Empty);

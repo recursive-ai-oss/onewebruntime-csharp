@@ -90,6 +90,24 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
     /// <summary>Raised when a provider is made.</summary>
     public event Action<OneRenderLayoutProvider>? Created;
 
+    // Set on the factory of a frame: its viewport follows the frame element.
+    private Func<(double Width, double Height)>? FrameSize { get; init; }
+
+    /// <inheritdoc/>
+    /// <remarks>A frame's documents are laid out with this factory's fonts, sheets and images; <c>img</c> source choices and canvas pixels are the top page's alone.</remarks>
+    public ILayoutProviderFactory? ForFrame(MediaEnvironment media, Func<(double Width, double Height)> size) => new OneRenderLayoutFactory
+    {
+        DevicePixelRatio = DevicePixelRatio,
+        ScreenOffsetX = ScreenOffsetX,
+        ScreenOffsetY = ScreenOffsetY,
+        StylesheetBytes = StylesheetBytes,
+        Images = Images ?? Canvases?.Images,
+        Fonts = Fonts,
+        Scrollbars = Scrollbars,
+        Media = media,
+        FrameSize = size,
+    };
+
     /// <inheritdoc/>
     public ILayoutProvider Create(MutableDocument document, Uri documentUrl)
     {
@@ -128,6 +146,8 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
             Scrollbars = Scrollbars,
             Images = (OneRender.Painting.IImageSource?)elementImages ?? Canvases ?? (OneRender.Painting.IImageSource?)Images,
             Replaced = (OneRender.Tree.IResourceResolver?)elementImages ?? Canvases?.Images ?? Images,
+            // The pointer, hover and preference features of the host's media environment decide the cascade as they decide matchMedia.
+            Media = Media?.Features,
         };
         InteractivePage page = InteractivePage.Create(document, options);
         Canvases?.Attach(page);
@@ -137,8 +157,18 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
             choices.ChoicesChanged += provider.ImagesChanged;
         }
 
+        if (Media is { } environment)
+        {
+            environment.Changed += provider.MediaChanged;
+        }
+
         provider.Unwire = () =>
         {
+            if (Media is { } watched)
+            {
+                watched.Changed -= provider.MediaChanged;
+            }
+
             if (ImageDecoder is { } wired)
             {
                 wired.ChoicesChanged -= provider.ImagesChanged;
@@ -148,6 +178,7 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
         };
         provider.ScreenOffsetX = ScreenOffsetX;
         provider.ScreenOffsetY = ScreenOffsetY;
+        provider.FrameSize = FrameSize;
         Current = provider;
         Created?.Invoke(provider);
         return provider;
@@ -236,6 +267,14 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
         Changed?.Invoke();
     }
 
+    // The host changed what media queries see; a change of the viewport values alone is one the page made itself.
+    internal void MediaChanged()
+    {
+        _page.SetMedia(_media!.Features);
+        _version++;
+        Changed?.Invoke();
+    }
+
     private void SyncMedia()
     {
         if (_media is { } m && (m.Features.Width != _page.ViewportWidth || m.Features.Height != _page.ViewportHeight || m.Features.DevicePixelRatio != _page.DevicePixelRatio))
@@ -286,8 +325,22 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     }
 
     // Commits the document's pending edits and lays them out, counting the change.
+    internal Func<(double Width, double Height)>? FrameSize { get; set; }
+
     private void Sync()
     {
+        if (FrameSize is { } size)
+        {
+            (double width, double height) = size();
+            width = Math.Clamp(width, 1, InteractivePage.MaxViewportSize);
+            height = Math.Clamp(height, 1, InteractivePage.MaxViewportSize);
+            if (width != _page.ViewportWidth || height != _page.ViewportHeight)
+            {
+                _page.Resize(width, height);
+                Touched();
+            }
+        }
+
         if (_imagesChanged)
         {
             _imagesChanged = false;

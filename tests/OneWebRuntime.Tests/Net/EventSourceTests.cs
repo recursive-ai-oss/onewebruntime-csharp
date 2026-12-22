@@ -279,7 +279,7 @@ public sealed class EventSourceTests
         using var h = new NetHarness();
         Assert.Equal("SyntaxError", Assert.Throws<RecursiveAI.OneWebRuntime.Dom.DomException>(() => new EventSource("http://[bad")).Name);
         var pipe = new PipeStream();
-        h.Resolver.Route("https://other.test/s", _ => Stream(pipe));
+        h.Resolver.Route("https://other.test/s", _ => new ResourceResponse(200, pipe) { Headers = [new("Content-Type", "text/event-stream"), new("Access-Control-Allow-Origin", "*")] });
         var es = new EventSource("https://other.test/s");
         string? origin = null;
         es.On("message", e => origin = ((MessageEvent)e).Origin);

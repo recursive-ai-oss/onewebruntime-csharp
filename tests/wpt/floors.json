@@ -146,6 +146,10 @@
       "filesFullyPassing": 10,
       "subtestsPassed": 270
     },
+    "html/browsers/windows": {
+      "filesFullyPassing": 9,
+      "subtestsPassed": 27
+    },
     "html/canvas/element": {
       "filesFullyPassing": 979,
       "subtestsPassed": 1604
@@ -318,6 +322,10 @@
       "filesFullyPassing": 63,
       "subtestsPassed": 353
     },
+    "html/semantics/embedded-content/the-iframe-element": {
+      "filesFullyPassing": 69,
+      "subtestsPassed": 93
+    },
     "html/semantics/embedded-content/the-img-element": {
       "filesFullyPassing": 48,
       "subtestsPassed": 725
@@ -325,6 +333,10 @@
     "html/semantics/forms": {
       "filesFullyPassing": 245,
       "subtestsPassed": 3619
+    },
+    "html/semantics/forms/form-submission-0": {
+      "filesFullyPassing": 5,
+      "subtestsPassed": 31
     },
     "html/semantics/interactive-elements": {
       "filesFullyPassing": 42,

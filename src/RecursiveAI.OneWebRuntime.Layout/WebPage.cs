@@ -38,6 +38,9 @@ public sealed class WebPageOptions
     /// </summary>
     public ICanvasHost? Canvas { get; init; }
 
+    /// <summary>The media player behind <c>video</c>, <c>audio</c> and Media Source Extensions (<see cref="WebHost.Playback"/>). Default: none, so no format can be played.</summary>
+    public IMediaPlayback? Playback { get; init; }
+
     /// <summary>
     /// Called on the event-loop thread after a task's commit when the document has edits the host has not drawn yet (a timer callback or a
     /// promise job changed the DOM): ask the host to draw a frame. Default: none.
@@ -211,6 +214,7 @@ public sealed class WebPage : IDisposable
         var host = new WebHost
         {
             Canvas = _options.Canvas,
+            Playback = _options.Playback,
             Resolver = _options.Resolver,
             Clock = _clock = _options.Clock ?? SystemClock.Instance,
             Scheduler = _options.Scheduler,
@@ -275,6 +279,7 @@ public sealed class WebPage : IDisposable
     public void Dispose()
     {
         _disposed = true;
+        _context?.ReleaseMedia();
     }
 
     private sealed class ChangeNotifier(InteractivePage page, Action changed) : ICommitParticipant

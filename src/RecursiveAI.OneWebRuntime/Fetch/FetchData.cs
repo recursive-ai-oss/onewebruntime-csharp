@@ -10,6 +10,19 @@ namespace RecursiveAI.OneWebRuntime.Fetch;
 /// <summary>A Fetch "request" (§2.2.5): the data a <see cref="Request"/> object wraps and the engine's fetch algorithm works on.</summary>
 internal sealed class FetchRequestData
 {
+    // "basic", "cors" or "opaque" (Fetch "response tainting"), and the "redirect-tainted origin" flag, while the request is being fetched.
+    internal string Tainting { get; set; } = "basic";
+
+    internal bool RedirectTainted { get; set; }
+
+    // XHR's use-CORS-preflight flag: listeners on the upload object.
+    internal bool UseCorsPreflight { get; set; }
+
+    // An EventSource request: its headers are all the engine's own, and it is never preflighted.
+    internal bool NoPreflight { get; set; }
+
+    internal string SerializedOrigin => RedirectTainted ? "null" : Origin;
+
     /// <summary>The method, normalized. Default <c>GET</c>.</summary>
     internal string Method { get; set; } = "GET";
 
@@ -79,6 +92,8 @@ internal sealed class FetchRequestData
         Destination = Destination,
         Kind = Kind,
         Origin = Origin,
+            UseCorsPreflight = UseCorsPreflight,
+            NoPreflight = NoPreflight,
         RedirectCount = RedirectCount,
     };
 }

@@ -30,6 +30,10 @@ public partial class Navigator : RecursiveAI.OneWebRuntime.PlatformObject
     public virtual partial UserActivation UserActivation { get; }
     public virtual partial UserActivation UserActivation => global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<UserActivation>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "userActivation"));
 
+    /// <summary>The IDL attribute <c>mediaCapabilities</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Media.MediaCapabilities MediaCapabilities { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.Media.MediaCapabilities MediaCapabilities => global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<global::RecursiveAI.OneWebRuntime.Media.MediaCapabilities>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "mediaCapabilities"));
+
     /// <summary>The IDL attribute <c>permissions</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Permissions.Permissions Permissions { get; }
     public virtual partial global::RecursiveAI.OneWebRuntime.Permissions.Permissions Permissions => global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<global::RecursiveAI.OneWebRuntime.Permissions.Permissions>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "permissions"));
@@ -37,6 +41,10 @@ public partial class Navigator : RecursiveAI.OneWebRuntime.PlatformObject
     /// <summary>The IDL attribute <c>maxTouchPoints</c> (read-only).</summary>
     public virtual partial int MaxTouchPoints { get; }
     public virtual partial int MaxTouchPoints => (int)global::RecursiveAI.OneWebRuntime.Js.ToDouble(global::RecursiveAI.OneWebRuntime.Js.Get(this, "maxTouchPoints"));
+
+    /// <summary>The IDL attribute <c>serviceWorker</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Workers.ServiceWorkerContainer ServiceWorker { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.Workers.ServiceWorkerContainer ServiceWorker => global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<global::RecursiveAI.OneWebRuntime.Workers.ServiceWorkerContainer>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "serviceWorker"));
 
     /// <summary>The IDL attribute <c>appCodeName</c> (read-only).</summary>
     public virtual partial string AppCodeName { get; }

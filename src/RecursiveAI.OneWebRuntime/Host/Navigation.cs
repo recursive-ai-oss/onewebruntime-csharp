@@ -44,6 +44,15 @@ public sealed record NavigationRequest(Uri Url, NavigationKind Kind)
 
     /// <summary>Set by a link with a <c>download</c> attribute: the file name it suggests (possibly empty). The response is not shown.</summary>
     public string? Download { get; init; }
+
+    /// <summary>The frame that navigates; null for the top level.</summary>
+    public global::RecursiveAI.OneWebRuntime.Navigation.Navigable? Frame { get; init; }
+
+    // The markup of an about:srcdoc document.
+    internal string? SourceDocument { get; init; }
+
+    // A form with rel=noreferrer: the request's Origin header is "null".
+    internal bool NoReferrer { get; init; }
 }
 
 /// <summary>

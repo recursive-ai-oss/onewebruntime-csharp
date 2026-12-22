@@ -65,6 +65,7 @@ internal static class HTMLMediaElementJs
         Binder.Operation(realm, iface, "fastSeek", 1, (self, args) => Op_fastSeek(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "play", 0, (self, args) => Op_play(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, promise: true);
         Binder.Operation(realm, iface, "pause", 0, (self, args) => Op_pause(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "addTextTrack", 1, (self, args) => Op_addTextTrack(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
     }
 
@@ -152,6 +153,37 @@ internal static class HTMLMediaElementJs
             }
             default:
                 throw Binder.TooFew("HTMLMediaElement.Pause", "Pause()", 0, n);
+        }
+    }
+
+    private static JsValue Op_addTextTrack(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (HTMLMediaElement)self!.Target;
+        int n = args.Length;
+        if (n > 3) { n = 3; }
+        if (n < 1) { throw Binder.TooFew("HTMLMediaElement.AddTextTrack", "AddTextTrack(TextTrackKind kind, string label, string language)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "HTMLMediaElement.AddTextTrack", "AddTextTrack(TextTrackKind kind, string label, string language)", "kind");
+            return Out.Platform(realm, target.AddTextTrack(Conv.Enum<TextTrackKind>(a0, args[0], TextTrackKindExtensions.TryParse, "TextTrackKind")));
+            }
+            case 2:
+            {
+            var a0 = new Arg(realm, "HTMLMediaElement.AddTextTrack", "AddTextTrack(TextTrackKind kind, string label, string language)", "kind");
+            var a1 = new Arg(realm, "HTMLMediaElement.AddTextTrack", "AddTextTrack(TextTrackKind kind, string label, string language)", "label");
+            return Out.Platform(realm, target.AddTextTrack(Conv.Enum<TextTrackKind>(a0, args[0], TextTrackKindExtensions.TryParse, "TextTrackKind"), (args[1].IsUndefined ? "" : Conv.DomString(a1, args[1]))));
+            }
+            case 3:
+            {
+            var a0 = new Arg(realm, "HTMLMediaElement.AddTextTrack", "AddTextTrack(TextTrackKind kind, string label, string language)", "kind");
+            var a1 = new Arg(realm, "HTMLMediaElement.AddTextTrack", "AddTextTrack(TextTrackKind kind, string label, string language)", "label");
+            var a2 = new Arg(realm, "HTMLMediaElement.AddTextTrack", "AddTextTrack(TextTrackKind kind, string label, string language)", "language");
+            return Out.Platform(realm, target.AddTextTrack(Conv.Enum<TextTrackKind>(a0, args[0], TextTrackKindExtensions.TryParse, "TextTrackKind"), (args[1].IsUndefined ? "" : Conv.DomString(a1, args[1])), (args[2].IsUndefined ? "" : Conv.DomString(a2, args[2]))));
+            }
+            default:
+                throw Binder.TooFew("HTMLMediaElement.AddTextTrack", "AddTextTrack(TextTrackKind kind, string label, string language)", 1, n);
         }
     }
 }
