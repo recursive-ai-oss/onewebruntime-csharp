@@ -25,6 +25,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- Scripts: an empty or data block script from the parser runs once script gives it text or a source; a script `type` with parameters and a `for`/`event` script for another target do not run; script `load`/`error` events are trusted; classic and module scripts load from `blob:` URLs.
+- A linked style sheet fires `load`, and stops blocking scripts, only once the sheets it imports have arrived.
 - `FrozenArray` attributes (`navigator.languages`, `event.ports`, ...) return a frozen array, the same one while the elements are unchanged.
 - Pages whose script holds a `WeakRef` or a `FinalizationRegistry` no longer force a full garbage collection after almost every task; a collection point now waits until the heap has grown by half (at least 64 MiB).
 - `animationstart`, `animationend`, `transitionend` and their siblings are `AnimationEvent` and `TransitionEvent` objects with `animationName`, `propertyName`, `elapsedTime` and `pseudoElement`.

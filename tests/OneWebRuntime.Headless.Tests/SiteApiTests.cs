@@ -146,4 +146,51 @@ public sealed class SiteApiTests
             """);
         Assert.Equal("true true", log);
     }
+
+    [Fact]
+    public void An_empty_script_the_parser_made_runs_once_it_is_given_a_source_or_text()
+    {
+        var files = new MapResolver().Add("/a.js", "console.log('loaded')", "text/javascript");
+        string log = Run("""
+            <script id=a></script><script id=b></script><script>
+            b.appendChild(document.createTextNode("console.log('text')")); a.src = '/a.js';
+            </script>
+            """, files);
+        Assert.Equal("text|loaded", log);
+    }
+
+    [Fact]
+    public void Script_types_with_parameters_and_other_event_handler_scripts_do_not_run()
+    {
+        string log = Run("""
+            <script type="text/javascript;charset=utf-8">console.log('no')</script>
+            <script for=document event=onclick>console.log('no')</script>
+            <script for=window event=onload type=" Text/JavaScript ">console.log('yes')</script>
+            """);
+        Assert.Equal("yes", log);
+    }
+
+    [Fact]
+    public void Scripts_and_modules_load_from_blob_urls()
+    {
+        string log = Run("""
+            <script>
+            const url = t => URL.createObjectURL(new Blob([t], { type: 'text/javascript' }));
+            const s = document.createElement('script'); s.src = url("console.log('classic')");
+            s.onload = e => import(url('export default "module"')).then(m => console.log(e.isTrusted, m.default));
+            document.body.append(s);
+            </script>
+            """);
+        Assert.Equal("classic|true module", log);
+    }
+
+    [Fact]
+    public void A_style_sheet_applies_what_it_imports()
+    {
+        var files = new MapResolver().Add("/c/a.css", "@import url(\"b.css\")", "text/css").Add("/c/b.css", "#d{position:fixed}", "text/css");
+        string log = Run("""
+            <link rel=stylesheet href=/c/a.css><div id=d></div><script>console.log(getComputedStyle(d).position)</script>
+            """, files);
+        Assert.Equal("fixed", log);
+    }
 }
