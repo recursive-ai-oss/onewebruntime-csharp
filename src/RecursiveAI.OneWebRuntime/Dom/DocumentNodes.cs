@@ -20,14 +20,17 @@ public partial class Document
     /// <summary>Implements <c>compatMode</c>: <c>BackCompat</c> in quirks mode, else <c>CSS1Compat</c>.</summary>
     public virtual partial string CompatMode => Doc.CompatMode;
 
-    /// <summary>Implements <c>characterSet</c>: documents here are always UTF-8.</summary>
-    public virtual partial string CharacterSet => "UTF-8";
+    // What the document's bytes were decoded as; UTF-8 for one that script or the host made from characters.
+    internal string EncodingName { get; set; } = "UTF-8";
+
+    /// <summary>Implements <c>characterSet</c>: the encoding the document was decoded with.</summary>
+    public virtual partial string CharacterSet => EncodingName;
 
     /// <summary>Implements <c>charset</c>.</summary>
-    public virtual partial string Charset => "UTF-8";
+    public virtual partial string Charset => EncodingName;
 
     /// <summary>Implements <c>inputEncoding</c>.</summary>
-    public virtual partial string InputEncoding => "UTF-8";
+    public virtual partial string InputEncoding => EncodingName;
 
     /// <summary>Implements <c>defaultView</c> (HTML): the window of the document; null for a document with no browsing context (<c>createHTMLDocument</c>, <c>new Document()</c>).</summary>
     public virtual partial Window? DefaultView => Ctx.DefaultView;
