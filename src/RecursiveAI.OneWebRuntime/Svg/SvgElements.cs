@@ -157,7 +157,7 @@ public partial class SVGElement
             }
             else
             {
-                OneFocus.Unfocus(MNode, Ctx.Seams.Clock.MonotonicMilliseconds, Ctx.EventHooks);
+                OneFocus.Unfocus(MNode, Ctx.HighResNow, Ctx.EventHooks);
             }
         }
     }

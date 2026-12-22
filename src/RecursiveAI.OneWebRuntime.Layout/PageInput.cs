@@ -78,6 +78,9 @@ public sealed class PageInput
 
     private InteractivePage Page => _provider.Page;
 
+    // The time the page stamps events with: relative to the document's time origin, as performance.now() is (DOM §2.2 timeStamp).
+    private double Now => Math.Max(0, _clock.MonotonicMilliseconds - _provider.TimeOrigin);
+
     // ---- pointer ----
 
     /// <summary>Moves the pointer to a viewport position: boundary events and <c>pointermove</c>/<c>mousemove</c> follow.</summary>
@@ -169,7 +172,7 @@ public sealed class PageInput
     {
         (_x, _y) = (x, y);
         _positioned = true;
-        InputOutcome o = Page.HandleWheel(new WheelInput { X = x, Y = y, DeltaX = deltaX, DeltaY = deltaY, Buttons = _buttons, Modifiers = Map(modifiers), Time = _clock.MonotonicMilliseconds });
+        InputOutcome o = Page.HandleWheel(new WheelInput { X = x, Y = y, DeltaX = deltaX, DeltaY = deltaY, Buttons = _buttons, Modifiers = Map(modifiers), Time = Now });
         _provider.Touched();
         return o;
     }
@@ -253,7 +256,7 @@ public sealed class PageInput
             Button = button,
             Buttons = d.Buttons,
             Modifiers = Map(modifiers),
-            Time = _clock.MonotonicMilliseconds,
+            Time = Now,
             PointerId = d.PointerId,
             PointerType = d.PointerType,
             Pressure = d.Pressure,
@@ -281,7 +284,7 @@ public sealed class PageInput
             Button = button,
             Buttons = _buttons,
             Modifiers = Map(modifiers),
-            Time = _clock.MonotonicMilliseconds,
+            Time = Now,
         });
         _provider.Touched();
         return o;
@@ -336,7 +339,7 @@ public sealed class PageInput
             Code = CodeOf(key),
             Repeat = repeat,
             Modifiers = Map(modifiers),
-            Time = _clock.MonotonicMilliseconds,
+            Time = Now,
         });
         _provider.Touched();
         return o;
@@ -368,7 +371,7 @@ public sealed class PageInput
     public InputOutcome InsertText(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
-        InputOutcome o = Page.InsertText(text, _clock.MonotonicMilliseconds);
+        InputOutcome o = Page.InsertText(text, Now);
         _provider.Touched();
         return o;
     }
@@ -379,7 +382,7 @@ public sealed class PageInput
     /// <returns>What happened.</returns>
     public InputOutcome BeginComposition()
     {
-        InputOutcome o = Page.CompositionStart(_clock.MonotonicMilliseconds);
+        InputOutcome o = Page.CompositionStart(Now);
         _provider.Touched();
         return o;
     }
@@ -391,7 +394,7 @@ public sealed class PageInput
     public InputOutcome UpdateComposition(string preedit, int caret = -1)
     {
         ArgumentNullException.ThrowIfNull(preedit);
-        InputOutcome o = Page.CompositionUpdate(preedit, caret, time: _clock.MonotonicMilliseconds);
+        InputOutcome o = Page.CompositionUpdate(preedit, caret, time: Now);
         _provider.Touched();
         return o;
     }
@@ -402,7 +405,7 @@ public sealed class PageInput
     public InputOutcome CommitComposition(string committed)
     {
         ArgumentNullException.ThrowIfNull(committed);
-        InputOutcome o = Page.CompositionEnd(committed, _clock.MonotonicMilliseconds);
+        InputOutcome o = Page.CompositionEnd(committed, Now);
         _provider.Touched();
         return o;
     }

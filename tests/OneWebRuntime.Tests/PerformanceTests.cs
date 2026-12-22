@@ -57,6 +57,42 @@ public sealed class PerformanceTests
     }
 
     [Fact]
+    public void The_time_origin_is_the_creation_of_the_environment_not_the_first_read_of_performance()
+    {
+        var p = new Page();
+        p.Clock.Advance(TimeSpan.FromMilliseconds(250));
+        Performance perf = p.Window.Performance; // first read, 250 ms after the document was created
+        Assert.Equal(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds(), perf.TimeOrigin);
+        Assert.Equal(250, perf.Now());
+    }
+
+    [Fact]
+    public void Event_timeStamp_and_animation_frame_time_agree_with_performance_now_in_one_task()
+    {
+        var p = new Page();
+        p.Clock.Advance(TimeSpan.FromMilliseconds(40));
+        double eventStamp = -1;
+        double now = -1;
+        double frame = -1;
+        double mark = -1;
+        p.Task(() =>
+        {
+            now = p.Window.Performance.Now();
+            eventStamp = new Event("x").TimeStamp;
+            mark = p.Window.Performance.Mark("m").StartTime;
+            p.Window.RequestAnimationFrame(t => frame = t);
+        });
+        Assert.Equal(40, now);
+        Assert.Equal(now, eventStamp);
+        Assert.Equal(now, mark);
+        p.Clock.Advance(TimeSpan.FromMilliseconds(16));
+        p.Clock.RunFrame();
+        p.Sync.RunUntilEmpty();
+        Assert.Equal(56, frame);
+        Assert.Equal(p.Window.Performance.Now(), frame);
+    }
+
+    [Fact]
     public void Marks_and_measures_are_buffered_in_start_time_order()
     {
         var p = new Page();

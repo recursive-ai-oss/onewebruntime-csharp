@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <Description>The web platform for .NET: the DOM, HTML, events, event loop, scripts and modules, CSSOM, Fetch and storage APIs implemented once in C#, with a typed C# surface and the same objects exposed to JavaScript through OneEcma bindings.</Description>
+    <Description>The web platform for .NET, written in C#: JavaScript libraries from npm run inside a .NET app with no browser, WebView or Node.js, and C# works on the same DOM objects through a typed API. The DOM, events, scripts and modules, Fetch, storage, canvas and workers, implemented once for both languages.</Description>
     <PackageTags>web;dom;html;browser;javascript;webidl;nativeaot;trimmable</PackageTags>
     <!-- CA1716, CA1711 and CA1720 ask to rename the type called Event, the Encoding Standard's TextEncoderStream and TextDecoderStream, and IDL arguments called string; they are the web platform names and keep the specification spelling. -->
     <NoWarn>$(NoWarn);CA1716;CA1711;CA1720</NoWarn>

@@ -53,7 +53,31 @@ internal sealed class WebContext
     internal Host.WebHost? Seams { get; init; }
 
     /// <summary>The wall clock; the host's, or the system clock.</summary>
-    internal Host.IClock Clock { get; init; } = Host.SystemClock.Instance;
+    internal Host.IClock Clock
+    {
+        get => _clock;
+        init
+        {
+            _clock = value;
+            // High Resolution Time §4 "time origin": the moment the environment settings object is created, whatever reads it later.
+            TimeOriginMonotonic = value.MonotonicMilliseconds;
+            TimeOriginEpoch = (value.UtcNow - DateTimeOffset.UnixEpoch).TotalMilliseconds;
+        }
+    }
+
+    private readonly Host.IClock _clock = Host.SystemClock.Instance;
+
+    /// <summary>The host clock's monotonic reading when this environment was created: the zero of <see cref="HighResNow"/>.</summary>
+    internal double TimeOriginMonotonic { get; private set; } = Host.SystemClock.Instance.MonotonicMilliseconds;
+
+    /// <summary>The time origin as milliseconds since the Unix epoch (High Resolution Time §5.1 <c>timeOrigin</c>).</summary>
+    internal double TimeOriginEpoch { get; private set; } = (Host.SystemClock.Instance.UtcNow - DateTimeOffset.UnixEpoch).TotalMilliseconds;
+
+    /// <summary>A monotonic reading as a <c>DOMHighResTimeStamp</c>: milliseconds since the time origin, never negative.</summary>
+    internal double RelativeToOrigin(double monotonicMilliseconds) => Math.Max(0, monotonicMilliseconds - TimeOriginMonotonic);
+
+    /// <summary>The current time as a <c>DOMHighResTimeStamp</c> relative to the time origin (High Resolution Time §5.2 "current high resolution time").</summary>
+    internal double HighResNow() => RelativeToOrigin(_clock.MonotonicMilliseconds);
 
     /// <summary>The blob URL store (File API §8.3).</summary>
     internal BlobUrlStore BlobUrls { get; }

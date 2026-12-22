@@ -226,7 +226,7 @@ What the rest needs, by cause:
 | `elementFromPoint` on a text node assigned to a slot (11 subtests) | the layout host answers with the flat-tree parent; CSSOM View wants the text node's parent in the DOM tree |
 | `offsetTop`/`offsetLeft` across shadow boundaries, `offsetParent` of fixed boxes | layout |
 | `:hover` is set after `mouseover` is dispatched (`part/invalidation-part-pseudo`, `hover-invalidates-slotted-descendant`) | input in the renderer; the test driver itself works |
-| `test_driver_internal.get_computed_label`, reftests, `Highlight`/`highlightsFromPoint`, `caretPositionFromPoint` options, `Document.all`, `execCommand`, `WebIDLParser.js` for `idlharness` | not implemented |
+| `test_driver_internal.get_computed_label`, reftests, `Highlight`/`highlightsFromPoint`, `caretPositionFromPoint` options, `Document.all`, `WebIDLParser.js` for `idlharness` | not implemented |
 | `property-reflection*` of reference-target element properties, `popovertarget`/`commandfor`/`interestfor` through a reference target | element-reflecting properties do not resolve a host's reference target yet |
 
 ## HTML semantics: reflection, popovers, dialogs, focus, `innerText`, window platform
@@ -398,7 +398,7 @@ Run with `oracle wpt run --engine owr --dir editing --dir selection --dir input-
 
 What fails, by the number of subtests:
 
-- **`document.execCommand`** is not implemented (`PlatformMemberNotImplementedException`): about 13,000 subtests of `editing/other` and most of `editing/run` (which assert the HTML an editing command makes).
+- **`document.execCommand`** runs `insertText`, `delete`, `forwardDelete`, `insertParagraph`, `insertLineBreak`, `selectAll`, `undo` and `redo` in an editing host, and the inline formatting commands such as `bold` through the renderer; `copy` and `cut` run with transient activation and `paste` is refused. A command the renderer does not support answers false. The `editing/other` and `editing/run` subtests, which assert the exact HTML a command produces, are mostly not expected to pass; the figures in this document predate the commands and were not re-measured.
   Editing commands (`bold`, `delete`, `insertParagraph`, ...) and the DOM an editor's own default actions leave behind are a later piece; the typing default action here makes only `insertText`.
 - **Deleting and splitting by key** (`input-events-get-target-ranges-*`, `editing/other` joins of blocks and white-space preservation): Backspace, Delete and Enter in a `contenteditable` host do nothing by default; an editor that handles them itself (CodeMirror) is unaffected.
 - **Selection modification**: `selectAllChildren` and `addRange` offsets in some documents, and the initial selection of a focused host (`selection/contenteditable/initial-selection-on-focus`): focusing an editing host does not place a caret.

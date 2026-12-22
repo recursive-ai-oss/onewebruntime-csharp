@@ -228,6 +228,8 @@ public sealed class AnimationFrameService : IRenderingStep
         _callbacks.Clear();
         _cancelled.Clear();
         _running = true;
+        // HTML "run the animation frame callbacks": the callback gets the frame time as a DOMHighResTimeStamp, relative to the time origin like performance.now().
+        double frameTime = _loop.Environment?.RelativeToOrigin(timestamp) ?? timestamp;
         try
         {
             foreach (var (id, callback) in batch)
@@ -238,7 +240,7 @@ public sealed class AnimationFrameService : IRenderingStep
                 }
                 try
                 {
-                    callback(timestamp);
+                    callback(frameTime);
                 }
                 catch (Exception e)
                 {

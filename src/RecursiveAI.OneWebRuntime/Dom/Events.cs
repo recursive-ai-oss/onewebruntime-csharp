@@ -157,7 +157,21 @@ public partial class Event
 {
     private DomHost? _host;
 
-    internal DomEvent Inner { get; set; } = null!;
+    internal DomEvent Inner
+    {
+        get => _inner;
+        set
+        {
+            // DOM §2.2 "initialize" step: timeStamp is the current high resolution time at creation; an event the host already stamped keeps its value.
+            if (value is { TimeStamp: 0 } && WebContext.Entered is { } environment)
+            {
+                value.TimeStamp = environment.HighResNow();
+            }
+            _inner = value;
+        }
+    }
+
+    private DomEvent _inner = null!;
 
     /// <summary>
     /// A copy of the payload of a trusted event the renderer raised, taken when the first listener sees it. The renderer reuses one event

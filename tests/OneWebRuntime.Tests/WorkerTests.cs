@@ -22,12 +22,12 @@ public sealed class WorkerTests
 
     private sealed class Page
     {
-        public Page(TimeSpan scriptTimeout = default)
+        public Page(TimeSpan scriptTimeout = default, IClock? clock = null)
         {
             Sync = new ManualSynchronizationContext();
             Resolver = new TestResolver();
             Console = new RecordingConsole();
-            Host = new WebHost { Resolver = Resolver, Console = Console, SynchronizationContext = Sync, ScriptTimeout = scriptTimeout };
+            Host = new WebHost { Resolver = Resolver, Console = Console, SynchronizationContext = Sync, ScriptTimeout = scriptTimeout, Clock = clock ?? SystemClock.Instance };
             Context = new ScriptingContext(Host, new Uri(PageUrl));
             JsRealm js = Context.Realm.Js;
             js.DefineData(js.Global, "log", JsValue.FromObject(js.NewFunction("log", 1, (_, a) =>
@@ -106,6 +106,24 @@ public sealed class WorkerTests
             Assert.True(clock.Elapsed < TimeSpan.FromSeconds(seconds), "worker threads still alive: " + (WorkerAgent.LiveCount - baseline));
             Thread.Sleep(5);
         }
+    }
+
+    [Fact]
+    public void A_worker_time_origin_is_when_its_scope_was_set_up()
+    {
+        int baseline = WorkerAgent.LiveCount;
+        var clock = new ManualClock(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        var p = new Page(clock: clock).Worker("origin.js", """
+            postMessage('ready');
+            onmessage = e => postMessage({ now: performance.now(), origin: performance.timeOrigin, stamp: new Event('x').timeStamp });
+            """);
+        p.Script("const w = new Worker('origin.js'); w.onmessage = e => { if (e.data === 'ready') { log('ready'); } else { log(JSON.stringify(e.data)); w.terminate(); } }; globalThis.w = w;");
+        p.UntilLog(1);
+        clock.Advance(TimeSpan.FromMilliseconds(75)); // the worker has not read performance yet
+        p.Script("w.postMessage(1);");
+        p.UntilLog(2);
+        Assert.Equal("{\"now\":75,\"origin\":" + new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds() + ",\"stamp\":75}", p.Lines[1]);
+        UntilWorkersGone(baseline);
     }
 
     [Fact]

@@ -1,6 +1,6 @@
 # RecursiveAI.OneWebRuntime.Layout
 
-Part of [OneWebRuntime](https://github.com/recursive-ai-oss/onewebruntime-csharp), the web platform for .NET with C# and JavaScript as equals.
+Part of [OneWebRuntime](https://github.com/recursive-ai-oss/onewebruntime-csharp), the web platform for .NET written in C#: JavaScript libraries from npm run inside a .NET app with no browser, WebView or Node.js, and C# works on the same objects through a typed API.
 
 Gives a OneWebRuntime document layout through OneRender: set `WebHost.Layout` to an `OneRenderLayoutFactory`. Documents of hosts that do not reference this package answer layout queries as documents that are not rendered.
 
