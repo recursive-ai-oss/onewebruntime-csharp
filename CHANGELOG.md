@@ -21,6 +21,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - Character encodings: documents and classic scripts are decoded by byte order mark, `Content-Type` charset and `<meta>` declaration, with windows-1252 as the HTML default, and `document.characterSet` reports the encoding.
 - Media playback through a host player (`WebHost.Playback`, `IMediaPlayback`): `<video>`, `<audio>`, `<source>` selection, autoplay rules, Media Source Extensions, Media Capabilities, and `drawImage`/`createImageBitmap` from a video. Cross-origin media taints a canvas. See [docs/media.md](docs/media.md).
 - `<video>` and `<audio>` elements answer, without a host player, as a browser that can play no format does: paused, `canPlayType` empty, `play()` rejected with `NotSupportedError`.
+- Headless: the first document is fetched through the cookie store, and after a redirect the page has the final URL.
+- `<meta http-equiv=refresh>` and the `Refresh` header.
 - `CompressionStream`, `DecompressionStream`, `TransitionEvent` and the `ontransition*` handlers.
 - Cookies (RFC 6265bis): `CookieJar`, `WebHost.Cookies` and `document.cookie`, partitioned cookies, the public suffix list and `CookiePersistence`. See [docs/cookies.md](docs/cookies.md).
 - The jar works without a document: `AttachCookies`, `StoreCookies`, `IncludesCredentials`, `CookieContext.ForRequest`, `RemoveWhere`, `Cookie.AppliesTo`.

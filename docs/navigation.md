@@ -43,6 +43,8 @@ Links, areas and forms go to their `target` (or `<base target>`): the window its
 
 A window asks another to navigate through that window's own loop. A `javascript:` URL runs only when the asker has the target's origin, and no page can take a window to a `data:` URL.
 
+`<meta http-equiv=refresh>` and a `Refresh` header navigate after their delay, counted from the end of the load, and replace the history entry; `Navigable.Stop()` cancels a waiting one.
+
 ## Bounded
 
 A page may navigate forever. An unloaded document's scheduled callbacks (timers, frame requests, timeouts) are cancelled, its subscriptions to host-wide objects (media environment, storage areas, `BroadcastChannel`, image and canvas sources) are undone, and nothing keeps it reachable. The session history holds at most 50 entries; the oldest is dropped. A host that runs the loop itself bounds each run (`HeadlessOptions.StepBudget`).
