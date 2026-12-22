@@ -13,7 +13,11 @@ namespace RecursiveAI.OneWebRuntime.Hosting;
 /// <param name="Url">The final URL after redirects.</param>
 /// <param name="MimeEssence">The lower-cased <c>type/subtype</c> of the <c>Content-Type</c> header, or empty when there was none.</param>
 /// <param name="Text">The body decoded as UTF-8 without a byte order mark.</param>
-public sealed record FetchedText(Uri Url, string MimeEssence, string Text);
+public sealed record FetchedText(Uri Url, string MimeEssence, string Text)
+{
+    // From a cross-origin no-cors request: usable, not readable by script.
+    internal bool Opaque { get; init; }
+}
 
 /// <summary>Fetching script-like resources through <see cref="IResourceResolver"/> with the checks scripts and modules share.</summary>
 public static class ScriptFetcher
@@ -28,7 +32,8 @@ public static class ScriptFetcher
     /// <param name="resolver">The host's resolver.</param>
     /// <param name="request">The request; <see cref="ResourceRequest.Integrity"/> carries the metadata.</param>
     /// <param name="cancellationToken">Cancels the fetch.</param>
-    /// <exception cref="ResourceResolverException">Network error, a status outside 2xx, a body over the limit or an integrity mismatch.</exception>
+    /// <exception cref="ResourceResolverException">Network error, a status outside 2xx, a body over the limit, an integrity mismatch, or a script
+    /// served as audio, an image, video or CSV.</exception>
     public static ValueTask<FetchedText> FetchTextAsync(IResourceResolver resolver, ResourceRequest request, CancellationToken cancellationToken) =>
         FetchTextAsync(resolver, request, null, cancellationToken);
 
@@ -61,12 +66,21 @@ public static class ScriptFetcher
                 body = body[3..];
             }
             int semi = data.MimeType.IndexOf(';', StringComparison.Ordinal);
-            return new FetchedText(request.Url, (semi < 0 ? data.MimeType : data.MimeType[..semi]).Trim().ToLowerInvariant(), new UTF8Encoding(false, false).GetString(body));
+            string dataEssence = (semi < 0 ? data.MimeType : data.MimeType[..semi]).Trim().ToLowerInvariant();
+            CheckScriptType(request, dataEssence);
+            return new FetchedText(request.Url, dataEssence, new UTF8Encoding(false, false).GetString(body));
         }
         using ResourceResponse response = await resolver.FetchAsync(request, cancellationToken).ConfigureAwait(false);
         if (response.Status is < 200 or > 299)
         {
             throw new ResourceResolverException("The request for " + request.Url + " failed with status " + response.Status + ".");
+        }
+        string essence = MimeEssence(response.Headers);
+        CheckScriptType(request, essence);
+        // Fetch "should response to request be blocked due to nosniff?", for classic scripts (the ones read with a fallback encoding).
+        if (fallbackEncoding is not null && !IsJavaScriptMimeType(essence) && IsNoSniff(response.Headers))
+        {
+            throw new ResourceResolverException("The script at " + request.Url + " is served with nosniff and the MIME type \"" + essence + "\", which is not a script type.");
         }
         using var buffer = new MemoryStream();
         byte[] chunk = new byte[16 * 1024];
@@ -92,7 +106,31 @@ public static class ScriptFetcher
         string text = fallbackEncoding is null
             ? new UTF8Encoding(false, false).GetString(bytes)
             : Html.DocumentDecoding.DecodeText(buffer.GetBuffer().AsMemory(0, length), response.Headers, fallbackEncoding);
-        return new FetchedText(response.FinalUrl ?? request.Url, MimeEssence(response.Headers), text);
+        return new FetchedText(response.FinalUrl ?? request.Url, essence, text) { Opaque = response.Opaque };
+    }
+
+    // Fetch "should response to request be blocked due to its MIME type?": a tracking pixel named by a script element is not run.
+    private static void CheckScriptType(ResourceRequest request, string essence)
+    {
+        if (request.Kind is ResourceKind.Script or ResourceKind.Worker
+            && (essence.StartsWith("audio/", StringComparison.Ordinal) || essence.StartsWith("image/", StringComparison.Ordinal)
+                || essence.StartsWith("video/", StringComparison.Ordinal) || essence == "text/csv"))
+        {
+            throw new ResourceResolverException("The script at " + request.Url + " is served with the MIME type \"" + essence + "\" and is not run.");
+        }
+    }
+
+    // Fetch "determine nosniff": the first value of the X-Content-Type-Options list.
+    private static bool IsNoSniff(IReadOnlyList<KeyValuePair<string, string>> headers)
+    {
+        foreach (KeyValuePair<string, string> h in headers)
+        {
+            if (string.Equals(h.Key, "x-content-type-options", StringComparison.OrdinalIgnoreCase))
+            {
+                return h.Value.Split(',')[0].Trim().Equals("nosniff", StringComparison.OrdinalIgnoreCase);
+            }
+        }
+        return false;
     }
 
     /// <summary>The lower-cased MIME essence of the <c>Content-Type</c> among <paramref name="headers"/>, or empty.</summary>

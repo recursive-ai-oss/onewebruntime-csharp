@@ -47,12 +47,19 @@ public sealed class HtmlEventLoop : IEventLoop
     /// <param name="host">The host's context: where the loop's turns are posted. Its thread is the loop thread.</param>
     /// <param name="console">Where reported errors are written; null discards them.</param>
     public HtmlEventLoop(SynchronizationContext host, IConsoleSink? console = null)
+        : this(host, console, null)
+    {
+    }
+
+    // Loops of documents that share an engine share its microtask queue.
+    internal HtmlEventLoop(SynchronizationContext host, IConsoleSink? console, MicrotaskQueue? microtasks)
     {
         ArgumentNullException.ThrowIfNull(host);
         _host = host;
         Console = console ?? DiscardConsole.Instance;
         _context = new LoopContext(this);
-        _microtasks = new MicrotaskQueue(this);
+        _microtasks = microtasks ?? new MicrotaskQueue();
+        _microtasks.Join(this);
         for (int i = 0; i < _queues.Length; i++)
         {
             _queues[i] = new Queue<(long, Action, int)>();
@@ -92,6 +99,8 @@ public sealed class HtmlEventLoop : IEventLoop
 
     /// <inheritdoc />
     public IMicrotasks Microtasks => _microtasks;
+
+    internal MicrotaskQueue MicrotaskQueue => _microtasks;
 
     /// <inheritdoc />
     public bool IsRunningTask { get; private set; }
@@ -432,6 +441,9 @@ public sealed class HtmlEventLoop : IEventLoop
         return true;
     }
 
+    // Script URLs whose errors the page is told nothing about.
+    internal HashSet<string> MutedSources { get; } = new(StringComparer.Ordinal);
+
     // Set when the document has isolated worlds: true for a value (an error, a rejected promise) of one, which fires no event the page could see.
     internal Func<JsValue, bool>? HiddenFromPage { get; set; }
 
@@ -444,7 +456,7 @@ public sealed class HtmlEventLoop : IEventLoop
             // An unresponsive-script stop: the engine ended the run and script cannot see it, so no error event; the jobs the stopped run
             // queued would carry on the same runaway chain, so they go (the engine's contract for a host that owns the queue).
             ScriptStops++;
-            _microtasks.Clear();
+            _microtasks.Leave(this);
             Console.Write(new ConsoleMessage(ConsoleLevel.Error, "Script stopped: " + report.Message, [report.Message], report.Source, report.Line, report.Column, report.Stack));
             ExceptionObserver?.Invoke(report);
             return;
@@ -456,7 +468,7 @@ public sealed class HtmlEventLoop : IEventLoop
             _reporting = true;
             try
             {
-                handled = !target.DispatchEvent(Html.ErrorEvent.FromReport(report).Inner);
+                handled = !target.DispatchEvent(Html.ErrorEvent.FromReport(MutedSources.Contains(report.Source) ? new ErrorReport("Script error.") : report).Inner);
             }
             catch (Exception)
             {

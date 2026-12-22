@@ -10,7 +10,24 @@ namespace RecursiveAI.OneWebRuntime.Url;
 
 internal static class JsUnions
 {
-    internal static RecursiveAI.OneWebRuntime.Union<System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string>>, System.Collections.Generic.IReadOnlyDictionary<string, string>, string> U1(in Arg a, JsValue v)
+    internal static RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.Blob, global::RecursiveAI.OneWebRuntime.Media.MediaSource> U1(in Arg a, JsValue v)
+    {
+        switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Interface, global::RecursiveAI.OneWebRuntime.Files.BlobJs.Brand, false), new TypeTest(TypeKind.Interface, global::RecursiveAI.OneWebRuntime.Media.MediaSourceJs.Brand, false)))
+        {
+            case 0: return new RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.Blob, global::RecursiveAI.OneWebRuntime.Media.MediaSource>((global::RecursiveAI.OneWebRuntime.Files.Blob)Conv.Interface<global::RecursiveAI.OneWebRuntime.Files.Blob>(a, v, global::RecursiveAI.OneWebRuntime.Files.BlobJs.Brand));
+            case 1: return new RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.Blob, global::RecursiveAI.OneWebRuntime.Media.MediaSource>((global::RecursiveAI.OneWebRuntime.Media.MediaSource)Conv.Interface<global::RecursiveAI.OneWebRuntime.Media.MediaSource>(a, v, global::RecursiveAI.OneWebRuntime.Media.MediaSourceJs.Brand));
+            default: throw a.Fail("one of: Blob, MediaSource", v);
+        }
+    }
+
+    internal static JsValue O1(WebRealm realm, RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.Blob, global::RecursiveAI.OneWebRuntime.Media.MediaSource> u)
+    {
+        if (u.Is1) { return Out.Platform(realm, u.As1()); }
+        if (u.Is2) { return Out.Platform(realm, u.As2()); }
+        return JsValue.Undefined;
+    }
+
+    internal static RecursiveAI.OneWebRuntime.Union<System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string>>, System.Collections.Generic.IReadOnlyDictionary<string, string>, string> U2(in Arg a, JsValue v)
     {
         switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Sequence, null, false), new TypeTest(TypeKind.Record, null, false), new TypeTest(TypeKind.String, null, false)))
         {
@@ -21,7 +38,7 @@ internal static class JsUnions
         }
     }
 
-    internal static JsValue O1(WebRealm realm, RecursiveAI.OneWebRuntime.Union<System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string>>, System.Collections.Generic.IReadOnlyDictionary<string, string>, string> u)
+    internal static JsValue O2(WebRealm realm, RecursiveAI.OneWebRuntime.Union<System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string>>, System.Collections.Generic.IReadOnlyDictionary<string, string>, string> u)
     {
         if (u.Is1) { return Out.Array(realm, u.As1(), static (WebRealm r, System.Collections.Generic.IReadOnlyList<string> x) => Out.Array(r, x, static (WebRealm r, string x) => Out.Str(x))); }
         if (u.Is2) { return Out.Record(realm, u.As2(), static (WebRealm r, string x) => Out.Str(x)); }

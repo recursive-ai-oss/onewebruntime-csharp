@@ -83,7 +83,7 @@ internal sealed partial class DomHost : IDisposable
     /// </summary>
     internal void ActivateHandlerAttributes(MutableNode n)
     {
-        if (DefaultView is null || n.Kind != NodeKind.Element || n.Namespace is not (ElementNamespace.Html or ElementNamespace.Svg))
+        if (DefaultView is null || Scripting is { ScriptingDisabled: true } || n.Kind != NodeKind.Element || n.Namespace is not (ElementNamespace.Html or ElementNamespace.Svg))
         {
             return;
         }
@@ -311,6 +311,7 @@ internal sealed partial class DomHost : IDisposable
     /// <summary>Stops the hooks. The document stays usable and its objects stay valid.</summary>
     public void Dispose()
     {
+        Media?.Dispose();
         _styles?.Dispose();
         _hookRegistration.Dispose();
         _htmlHookRegistration.Dispose();
@@ -491,12 +492,12 @@ internal sealed partial class DomHost : IDisposable
 
         public override bool IsInert(MutableNode element) => owner.DocumentObject.IsInertNode(element);
 
-        public override bool BeforeSubmit(MutableNode form, MutableNode submitter) =>
-            (owner.Wrap(form) as Html.HTMLFormElement)?.ValidateBeforeSubmit(owner.Wrap(submitter) as Html.HTMLElement) ?? true;
-
-        // The submit event already ran and was not canceled; the rest of the form submission algorithm (HTML §4.10.21.3) follows.
-        public override void SubmitForm(MutableNode form, MutableNode submitter) =>
-            (owner.Wrap(form) as Html.HTMLFormElement)?.SubmitAfterSubmitEvent(owner.Wrap(submitter) as Html.HTMLElement);
+        // HTML §4.10.21.3 "submit" is all the form's: it validates, fires submit and submits, so the mutable layer is told to do neither.
+        public override bool BeforeSubmit(MutableNode form, MutableNode submitter)
+        {
+            (owner.Wrap(form) as Html.HTMLFormElement)?.SubmitFromButton(owner.Wrap(submitter) as Html.HTMLElement);
+            return false;
+        }
 
         // The reset event was not canceled: run every control's reset algorithm (HTML §4.10.21.? ).
         public override void ResetForm(MutableNode form) => (owner.Wrap(form) as Html.HTMLFormElement)?.ResetControls();

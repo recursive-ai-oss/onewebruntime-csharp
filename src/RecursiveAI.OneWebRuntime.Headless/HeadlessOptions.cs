@@ -25,6 +25,12 @@ public sealed class HeadlessOptions
     /// </summary>
     public RecursiveAI.OneWebRuntime.Host.INavigationPolicy? NavigationPolicy { get; init; }
 
+    /// <summary>
+    /// Makes the windows that links, forms and <c>window.open</c> ask for; without it none opens. A window it makes is a
+    /// <see cref="RecursiveAI.OneWebRuntime.Navigation.Navigable"/>, not another <see cref="HeadlessPage"/>.
+    /// </summary>
+    public RecursiveAI.OneWebRuntime.Host.IWindowHost? Windows { get; init; }
+
     /// <summary>Where every request goes: the document itself, scripts, style sheets, <c>fetch()</c>. Required. Nothing else reaches the network or the disk.</summary>
     public required IResourceResolver Resolver { get; init; }
 
@@ -42,6 +48,13 @@ public sealed class HeadlessOptions
 
     /// <summary>Where the page's console output goes. Default: a <see cref="RecordingConsole"/> reachable as <see cref="HeadlessPage.Console"/>.</summary>
     public IConsoleSink? Console { get; init; }
+
+    /// <summary>
+    /// The display and user preferences media queries see (pointer, hover, color scheme and the like); <see cref="Width"/>,
+    /// <see cref="Height"/> and <see cref="DevicePixelRatio"/> override its viewport values. Default: a light screen with a fine,
+    /// hovering pointer.
+    /// </summary>
+    public RecursiveAI.OneHtml.Css.MediaFeatures? Media { get; init; }
 
     /// <summary>The scrollbars of the viewport and of scroll containers: <c>Classic</c> takes layout space, <c>Hidden</c> none (as a browser run headless draws them). Default <c>Classic</c>.</summary>
     public OneRender.Layout.ScrollbarMode Scrollbars { get; init; } = OneRender.Layout.ScrollbarMode.Classic;
@@ -88,4 +101,7 @@ public sealed class HeadlessOptions
     /// load event. Default true. False keeps images unloaded for script (they still paint when the resolver serves them).
     /// </summary>
     public bool LoadImages { get; init; } = true;
+
+    /// <summary>The media player behind <c>video</c>, <c>audio</c> and Media Source Extensions (<see cref="WebHost.Playback"/>). Default: none, so no format can be played.</summary>
+    public IMediaPlayback? Playback { get; init; }
 }

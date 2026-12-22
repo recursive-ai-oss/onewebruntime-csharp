@@ -57,6 +57,10 @@ public partial class TextTrack : global::RecursiveAI.OneWebRuntime.Dom.EventTarg
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "cuechange", value);
     }
 
+    /// <summary>The IDL attribute <c>sourceBuffer</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Media.SourceBuffer? SourceBuffer { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.Media.SourceBuffer? SourceBuffer => global::RecursiveAI.OneWebRuntime.Js.ToObject<global::RecursiveAI.OneWebRuntime.Media.SourceBuffer>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "sourceBuffer"));
+
     /// <summary>The IDL operation <c>addCue</c>.</summary>
     public virtual partial void AddCue(TextTrackCue cue);
     public virtual partial void AddCue(TextTrackCue cue) => global::RecursiveAI.OneWebRuntime.Js.InvokeVoid(this, "addCue", new object?[] { global::RecursiveAI.OneWebRuntime.Js.Arg(cue) });

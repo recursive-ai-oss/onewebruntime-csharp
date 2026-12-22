@@ -194,15 +194,18 @@ public sealed class WorkerTests
                 importScripts('lib/a.js', 'lib/b.js');
                 var err;
                 try { importScripts('lib/missing.js'); } catch (e) { err = e.name; }
+                var typed;
+                try { importScripts('lib/a.txt'); } catch (e) { typed = e.name; }
                 var bad;
                 try { importScripts('http://['); } catch (e) { bad = e.name; }
-                postMessage(seen.join() + '|' + err + '|' + bad);
+                postMessage(seen.join() + '|' + err + '|' + typed + '|' + bad);
                 """)
             .Worker("lib/a.js", "seen.push('a:' + location.pathname);")
             .Worker("lib/b.js", "seen.push('b');");
+        p.Resolver.Add("https://app.test/dir/lib/a.txt", "seen.push('text')", "text/plain");
         p.Script("const w = new Worker('main.js'); w.onmessage = e => { log(e.data); w.terminate(); };");
         p.UntilLog(1);
-        Assert.Equal("a:/dir/lib/a.js,b|NetworkError|SyntaxError".Replace("a:/dir/lib/a.js", "a:/dir/main.js"), p.Lines[0]);
+        Assert.Equal("a:/dir/lib/a.js,b|NetworkError|NetworkError|SyntaxError".Replace("a:/dir/lib/a.js", "a:/dir/main.js"), p.Lines[0]);
         UntilWorkersGone(baseline);
     }
 

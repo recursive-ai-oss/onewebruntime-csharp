@@ -62,6 +62,14 @@ internal static class EngineSide
                 Clock = new ManualClock(DateTimeOffset.FromUnixTimeMilliseconds(recording.Time)),
                 Width = ChromeSide.Width,
                 Height = ChromeSide.Height,
+                // A browser run headless has no pointing device, so its pages match (hover: none) and (pointer: none).
+                Media = new RecursiveAI.OneHtml.Css.MediaFeatures
+                {
+                    PrimaryPointer = RecursiveAI.OneHtml.Css.PointerCapability.None,
+                    Hover = RecursiveAI.OneHtml.Css.HoverCapability.None,
+                    AnyPointer = RecursiveAI.OneHtml.Css.PointerCapability.None,
+                    AnyHover = RecursiveAI.OneHtml.Css.HoverCapability.None,
+                },
                 InitScripts = [PageScripts.SiteEnvironment],
             });
             Enter("settle");

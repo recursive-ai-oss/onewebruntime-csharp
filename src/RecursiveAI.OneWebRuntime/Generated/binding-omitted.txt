@@ -99,16 +99,8 @@ HTMLElement.scrollParent
 HTMLEmbedElement.getSVGDocument()
 HTMLFrameElement.contentDocument
 HTMLFrameElement.contentWindow
-HTMLIFrameElement.contentDocument
-HTMLIFrameElement.contentWindow
-HTMLIFrameElement.getSVGDocument()
-HTMLMediaElement.addTextTrack()
 HTMLMediaElement.getStartDate()
-HTMLTrackElement.readyState
-HTMLTrackElement.track
 KeyframeEffect.iterationComposite
-MediaError.code
-MediaError.message
 MimeType.description
 MimeType.enabledPlugin
 MimeType.suffixes
@@ -236,6 +228,16 @@ Sanitizer.replaceElementWithChildren()
 Sanitizer.setComments()
 Sanitizer.setDataAttributes()
 Sanitizer.setJavascriptURLs()
+ServiceWorker.postMessage()
+ServiceWorker.scriptURL
+ServiceWorker.state
+ServiceWorkerRegistration.active
+ServiceWorkerRegistration.installing
+ServiceWorkerRegistration.scope
+ServiceWorkerRegistration.unregister()
+ServiceWorkerRegistration.update()
+ServiceWorkerRegistration.updateViaCache
+ServiceWorkerRegistration.waiting
 ShadowAnimation.sourceAnimation
 ShadowRoot.appendHTML()
 ShadowRoot.pointerLockElement
@@ -255,24 +257,16 @@ SubtleCrypto.getPublicKey()
 SubtleCrypto.supports()
 TextEvent.data
 TextEvent.initTextEvent()
-TextTrack.activeCues
-TextTrack.addCue()
-TextTrack.cues
-TextTrack.id
-TextTrack.inBandMetadataTrackDispatchType
-TextTrack.kind
-TextTrack.label
-TextTrack.language
-TextTrack.mode
-TextTrack.removeCue()
-TextTrackCue.endTime
-TextTrackCue.id
-TextTrackCue.pauseOnExit
-TextTrackCue.startTime
-TextTrackCue.track
-TextTrackCueList.getCueById()
-TextTrackCueList.length
-TrackEvent.track
+VTTCue.getCueAsHTML()
+VTTCue.region
+VTTRegion.id
+VTTRegion.lines
+VTTRegion.regionAnchorX
+VTTRegion.regionAnchorY
+VTTRegion.scroll
+VTTRegion.viewportAnchorX
+VTTRegion.viewportAnchorY
+VTTRegion.width
 VideoTrack.id
 VideoTrack.kind
 VideoTrack.label
@@ -294,7 +288,6 @@ XSLTProcessor.setParameter()
 XSLTProcessor.transformToDocument()
 XSLTProcessor.transformToFragment()
 interface AnimationNodeList
-interface AudioTrack
 interface AuthenticatorAssertionResponse
 interface AuthenticatorAttestationResponse
 interface AuthenticatorResponse
@@ -328,13 +321,11 @@ interface PerformanceTimingConfidence
 interface Plugin
 interface QuotaExceededError
 interface Sanitizer
+interface ServiceWorker
+interface ServiceWorkerRegistration
 interface ShadowAnimation
 interface TextEvent
-interface TextTrack
-interface TextTrackCue
-interface TextTrackCueList
-interface TrackEvent
-interface VideoTrack
+interface VTTRegion
 interface Worklet
 interface WorkletPerformance
 interface XSLTProcessor

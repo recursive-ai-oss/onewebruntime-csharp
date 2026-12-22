@@ -229,6 +229,11 @@ public sealed class ScriptElements : MutationHooks
     /// <param name="el">The script element.</param>
     public void Prepare(MutableNode el)
     {
+        if (_context.ScriptingDisabled)
+        {
+            return;
+        }
+
         Entry st = GetEntry(el);
         if (st.AlreadyStarted)
         {
@@ -420,6 +425,12 @@ public sealed class ScriptElements : MutationHooks
         if (task.IsCompletedSuccessfully)
         {
             st.Text = task.Result.Text;
+            if (task.Result.Opaque)
+            {
+                // HTML "muted errors": what goes wrong in a cross-origin script is not described to the page.
+                _loop.MutedSources.Add(st.Url!.AbsoluteUri);
+                _loop.MutedSources.Add(task.Result.Url.AbsoluteUri);
+            }
         }
         else
         {

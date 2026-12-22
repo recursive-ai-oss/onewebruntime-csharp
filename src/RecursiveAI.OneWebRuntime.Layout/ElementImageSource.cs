@@ -68,7 +68,7 @@ internal sealed class ElementImageSource(IImageSource inner, ImageStore store, O
         (string url, double density) = Split(address);
         if (url.Length == 0)
         {
-            image = default;
+            image = default; // a lazy image not fetched: nothing to ask the host for
             return false;
         }
 

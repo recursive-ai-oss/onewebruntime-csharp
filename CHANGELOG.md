@@ -6,8 +6,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- `navigator.serviceWorker`. No service worker runs: `register()` and `ready` stay pending, `controller` is null and there are no registrations. There is no `caches`.
 - Credential Management and Web Authentication as a browser with no authenticator: `navigator.credentials` and `PublicKeyCredential` exist, and a request for a public key credential is refused with `NotAllowedError`.
 - `Element.scrollIntoViewIfNeeded(centerIfNeeded)`, which browsers have and pages use to keep the current item of a sidebar in view without moving what is already in sight.
+- `HeadlessOptions.Media`: the media features (pointer, hover, preferences) a headless page matches.
+- Text tracks: `textTracks`, `addTextTrack`, `TextTrack`, `TextTrackList`, `TextTrackCueList`, `VTTCue`, `TrackEvent`, and `<track>` loading WebVTT files, with cues and their events following playback.
+- `ScriptDialogKind.BeforeUnload`: with `WebHost.Dialogs` set, a cancelled `beforeunload` of a page the user touched asks it. No dialogs show from unload listeners, and `Navigable.TryClose()` asks before closing.
+- The engine submits forms in a `Navigable`'s document when the host set no `WebHost.FormSubmission` (URL-encoded, multipart with files, `text/plain`).
+- Link and form targets, `<base target>` and named windows. `WebHost.Windows` (`IWindowHost`) makes new windows; `Navigable.Name`, `Opener`, `Close()`, `IsClosed` and `Closed`; `window.close()`. `window.open` returns a window, `opener` works in both directions, and a frame's `target` can name the frames and windows around it. `HeadlessOptions.Windows`.
 - Navigation across documents (HTML §7.3, §7.4): `Navigable` is a top-level traversable with a shared session history, a stable `WindowProxy` and one realm per document. Links, `location`, `history.go` across documents and `reload()` fetch through the resolver, fire `beforeunload`, `pagehide`, `unload`, `pageshow` and `load` in order, and a later navigation supersedes an earlier one. See `docs/navigation.md`.
 - `INavigationPolicy` and `WebHost.NavigationPolicy`: a host can veto or take over a navigation (for example open an external link in the system browser) and answers the prompt for a cancelled `beforeunload`. `HeadlessOptions.NavigationPolicy`, `HeadlessPage.Navigable`, `ScriptingContext.Navigable`.
 - `OneAppWebRuntimeOptions.Navigation` and `NavigationPolicy`, and `WebPageOptions.Navigation`: where a navigation that leaves a host-owned document goes.
@@ -18,8 +24,12 @@ All notable changes to this project are documented here. The format follows [Kee
 - XPath 1.0: `document.evaluate`, `XPathEvaluator`, `XPathExpression` and `XPathResult`.
 - `moveBefore`, `navigator.sendBeacon`, `navigator.permissions`, `navigator.plugins` and `mimeTypes` (empty), `screen.orientation`, `document.domain` and the `queryCommand*` methods, `script.text`, `title.text`, `style.disabled`, `image.x`/`y`, `input.files`, `map.areas` and the `window` bar objects. These threw or were missing.
 - `performance.timing`, `performance.navigation` and the `navigation` performance entry.
-- `<video>` and `<audio>` elements answer as a browser that can play no format does: paused, `canPlayType` empty, `play()` rejected with `NotSupportedError`.
 - Character encodings: documents and classic scripts are decoded by byte order mark, `Content-Type` charset and `<meta>` declaration, with windows-1252 as the HTML default, and `document.characterSet` reports the encoding.
+- Media playback through a host player (`WebHost.Playback`, `IMediaPlayback`): `<video>`, `<audio>`, `<source>` selection, autoplay rules, Media Source Extensions, Media Capabilities, and `drawImage`/`createImageBitmap` from a video. Cross-origin media taints a canvas. See [docs/media.md](docs/media.md).
+- `<video>` and `<audio>` elements answer, without a host player, as a browser that can play no format does: paused, `canPlayType` empty, `play()` rejected with `NotSupportedError`.
+- Headless: the first document is fetched through the cookie store, and after a redirect the page has the final URL.
+- `<meta http-equiv=refresh>` and the `Refresh` header.
+- [Frames](docs/frames.md): `iframe` documents in child navigables, with `contentWindow`, `contentDocument`, `parent`, `top`, `frames`, `postMessage`, cross-origin isolation, `sandbox`, `X-Frame-Options` and joint session history. Not yet painted.
 - `CompressionStream`, `DecompressionStream`, `TransitionEvent` and the `ontransition*` handlers.
 - Cookies (RFC 6265bis): `CookieJar`, `WebHost.Cookies` and `document.cookie`, partitioned cookies, the public suffix list and `CookiePersistence`. See [docs/cookies.md](docs/cookies.md).
 - The jar works without a document: `AttachCookies`, `StoreCookies`, `IncludesCredentials`, `CookieContext.ForRequest`, `RemoveWhere`, `Cookie.AppliesTo`.
@@ -29,6 +39,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- CORS is enforced (Fetch Standard): `fetch()`, `XMLHttpRequest` and `EventSource` responses of another origin are checked against `Access-Control-Allow-Origin` and `-Credentials`, requests a form could not make are preflighted (with a cache), and `crossorigin` scripts, modules, style sheets, fonts and images are checked at every redirect. Cross-origin images taint canvases, cross-origin `no-cors` style sheets hide their rules and such scripts report "Script error.". A resolver is asked for these loads with `Redirect = "manual"`, one hop at a time.
+- A page can no longer navigate a window to a `data:` URL; the host can.
+- A request with an opaque initiator (`Origin: null`) is cross-site to the cookie jar.
 - Script no longer sees members and interfaces that have no behaviour (`window.navigation`, `element.setHTML`, `iframe.contentWindow`, ...), so feature tests take their fallback path. They existed and threw. The C# members still throw `PlatformMemberNotImplementedException`.
 - Headless pages navigate between documents by default. `location.origin` of an `about:blank` document is its creator's origin. Headless `InitScripts` run in every document the page shows, and `RunOnLoop` runs its steps in the next document when a navigation replaces the current one first.
 - Moves to OneHtml 1.10.0, OneRender 1.8.1, OneApp and OneApp.Browser 1.8.2, OneUI 1.6.1 and OneLite 1.0.1.
@@ -39,9 +52,13 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Fixed
 
 - An `img` whose `srcset` has width descriptors no longer takes its `src` as a candidate, and its `src` is not fetched while a lazy image waits for its turn.
+- A script served as audio, an image, video or CSV, or with `nosniff` and a type that is not JavaScript, is not run: the element fires `error`. `importScripts` requires a JavaScript MIME type.
+- `getComputedStyle()` reports the borders the renderer gives an element for its `border` attribute: a table with `border="0"` reads `0px` and `none` instead of the style sheet's width.
 - `getBoundingClientRect()` and `getClientRects()` of SVG shapes are the fill geometry, without the stroke, as in browsers; a `<use>` element has the box of what it draws.
 - `crypto.subtle` accepts algorithm and JSON web key dictionaries written as script objects; they were rejected with a `TypeError`.
 - A `fetch()` network error reads `Failed to fetch`, as in browsers; the reason is on the .NET exception's inner exception.
+- `loading=lazy` images far from the viewport are not loaded or sized by layout until they are fetched.
+- The pointer, hover and preference features of `MediaEnvironment` apply to the page’s style sheets, not only to `matchMedia`.
 - `document.scrollingElement` is the body in quirks mode, and an XPath prefix resolver may answer the empty namespace.
 - A byte stream's chunk reaches script as a `Uint8Array` (a BYOB read as the kind of view it was given), not as an `ArrayBuffer`.
 - Reading a `Blob`'s stream, or awaiting a body that is already there, no longer takes a turn through the thread pool, so a headless page is not reported idle with the read still on its way.

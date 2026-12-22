@@ -111,4 +111,7 @@ public partial class HTMLVideoElement : HTMLMediaElement
     /// <summary>The behaviour of <c>PlaysInline</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial bool PlaysInlineCore { get; set; }
     protected virtual partial bool PlaysInlineCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetBool(this, "playsinline"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetBool(this, "playsinline", value); }
+
+    /// <summary>The IDL operation <c>getVideoPlaybackQuality</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Media.VideoPlaybackQuality GetVideoPlaybackQuality();
 }

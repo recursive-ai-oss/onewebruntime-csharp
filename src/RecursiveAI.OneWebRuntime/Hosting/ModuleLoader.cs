@@ -77,7 +77,7 @@ public sealed class ModuleFetchOptions
     /// <summary>The <c>integrity</c> metadata (Subresource Integrity): hash tokens the fetched bytes must match. Empty for none.</summary>
     public string Integrity { get; init; } = "";
 
-    /// <summary>The <c>crossorigin</c> state: <c>anonymous</c> or <c>use-credentials</c>, or empty for no-cors. Passed to the resolver as the request mode and credentials; CORS enforcement itself is not done here.</summary>
+    /// <summary>The <c>crossorigin</c> state: <c>anonymous</c> or <c>use-credentials</c>, or empty for no-cors. A module is always a CORS request; <c>use-credentials</c> sends credentials to other origins.</summary>
     public string CrossOrigin { get; init; } = "";
 }
 

@@ -160,6 +160,12 @@ public partial class WorkerGlobalScope
         foreach (Uri uri in parsed)
         {
             FetchedText fetched = FetchBlocking(scripting, uri);
+            // HTML "fetch a classic worker-imported script": anything but a JavaScript MIME type is a network error.
+            if (!ScriptFetcher.IsJavaScriptMimeType(fetched.MimeEssence))
+            {
+                throw WebErrors.Dom("Failed to execute 'importScripts' on 'WorkerGlobalScope': The script at '" + uri + "' is not served with a JavaScript MIME type.", "NetworkError");
+            }
+
             scripting.Realm.Js.Evaluate(fetched.Text, fetched.Url.AbsoluteUri);
         }
     }

@@ -75,7 +75,17 @@ compression.idl
 navigation-timing.idl
 resource-timing.idl
 screen-orientation.idl
+media-source.idl
+media-capabilities.idl
+media-playback-quality.idl
+webvtt.idl
+# Interfaces of those files that are left out: a page that finds them takes them as supported.
+!ManagedMediaSource
+!ManagedSourceBuffer
+!BufferedChangeEvent
+!MediaSourceHandle
 webdriver.idl
+service-workers.idl: Navigator ServiceWorkerContainer ServiceWorker ServiceWorkerRegistration ServiceWorkerState ServiceWorkerUpdateViaCache RegistrationOptions  # navigator.serviceWorker, without caches or the worker side
 credential-management.idl
 webauthn.idl
 nonstandard.idl

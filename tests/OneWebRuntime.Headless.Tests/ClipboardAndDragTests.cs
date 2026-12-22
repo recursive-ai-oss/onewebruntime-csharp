@@ -144,6 +144,20 @@ public sealed class ClipboardAndDragTests
         Assert.Equal("input:deleteByCut:world|paste:big :text/plain|input:insertFromPaste:big world", Log(page));
     }
 
+    [Theory]
+    [InlineData("<input id=c>")]
+    [InlineData("<textarea id=c></textarea>")]
+    public void Setting_the_value_a_control_already_has_leaves_the_caret_for_the_next_key(string control)
+    {
+        using HeadlessPage page = Open("<body>" + control + "<script>const c = document.getElementById('c'); c.focus(); c.value = 'hello';" +
+            "c.setSelectionRange(2, 2); c.value = 'hello';</script>", new InMemoryClipboard());
+        page.Interact(i => i.PressKey("X"));
+        Assert.Equal("heXllo", Eval(page, "c.value"));
+        Eval(page, "c.setSelectionRange(1, 1); c.value = 'other'");
+        page.Interact(i => i.PressKey("X"));
+        Assert.Equal("otherX", Eval(page, "c.value"));
+    }
+
     [Fact]
     public void Exec_command_copy_needs_activation_and_paste_is_refused()
     {

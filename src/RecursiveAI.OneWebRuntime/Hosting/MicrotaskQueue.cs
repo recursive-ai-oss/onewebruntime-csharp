@@ -13,12 +13,29 @@ namespace RecursiveAI.OneWebRuntime.Hosting;
 /// <remarks>Event-loop thread only.</remarks>
 internal sealed class MicrotaskQueue : IMicrotasks
 {
-    private readonly HtmlEventLoop _loop;
     private readonly Queue<Action> _queue = new();
     private ScriptEngine? _engine;
     private bool _performing;
 
-    public MicrotaskQueue(HtmlEventLoop loop) => _loop = loop;
+    // The loops that run this queue, the oldest first; its own reports and settings are those of the oldest still there.
+    private readonly List<HtmlEventLoop> _loops = [];
+
+    private HtmlEventLoop _loop => _loops[0];
+
+    public void Join(HtmlEventLoop loop) => _loops.Add(loop);
+
+    /// <summary>A discarded loop leaves; the queue's jobs are dropped with the last one.</summary>
+    public void Leave(HtmlEventLoop loop)
+    {
+        if (_loops.Count > 1)
+        {
+            _loops.Remove(loop);
+        }
+        else
+        {
+            _queue.Clear();
+        }
+    }
 
     public bool IsEmpty => _queue.Count == 0;
 

@@ -23,7 +23,56 @@ internal static class TextTrackJs
             Parent = parent,
         });
         created = iface;
+        Binder.Attribute(realm, iface, "kind", self => Out.Str(TextTrackKindExtensions.ToIdlString(((TextTrack)self.Target).Kind)), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "label", self => Out.Str(((TextTrack)self.Target).Label), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "language", self => Out.Str(((TextTrack)self.Target).Language), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "id", self => Out.Str(((TextTrack)self.Target).Id), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "inBandMetadataTrackDispatchType", self => Out.Str(((TextTrack)self.Target).InBandMetadataTrackDispatchType), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "mode", self => Out.Str(TextTrackModeExtensions.ToIdlString(((TextTrack)self.Target).Mode)), (self, value) => { if (Conv.TryEnum<TextTrackMode>(new Arg(realm, "TextTrack.Mode", "Mode { set; }", "mode"), value, TextTrackModeExtensions.TryParse, out var parsed)) { ((TextTrack)self.Target).Mode = parsed; } }, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "cues", self => (((TextTrack)self.Target).Cues is { } x1 ? Out.Platform(realm, x1) : JsValue.Null), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "activeCues", self => (((TextTrack)self.Target).ActiveCues is { } x2 ? Out.Platform(realm, x2) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "oncuechange", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "cuechange"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "cuechange", value));
+        Binder.Attribute(realm, iface, "sourceBuffer", self => (((TextTrack)self.Target).SourceBuffer is { } x3 ? Out.Platform(realm, x3) : JsValue.Null), null, JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "addCue", 1, (self, args) => Op_addCue(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "removeCue", 1, (self, args) => Op_removeCue(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
+    }
+
+    private static JsValue Op_addCue(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (TextTrack)self!.Target;
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("TextTrack.AddCue", "AddCue(TextTrackCue cue)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "TextTrack.AddCue", "AddCue(TextTrackCue cue)", "cue");
+            target.AddCue(Conv.Interface<TextTrackCue>(a0, args[0], TextTrackCueJs.Brand));
+            return JsValue.Undefined;
+            }
+            default:
+                throw Binder.TooFew("TextTrack.AddCue", "AddCue(TextTrackCue cue)", 1, n);
+        }
+    }
+
+    private static JsValue Op_removeCue(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (TextTrack)self!.Target;
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("TextTrack.RemoveCue", "RemoveCue(TextTrackCue cue)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "TextTrack.RemoveCue", "RemoveCue(TextTrackCue cue)", "cue");
+            target.RemoveCue(Conv.Interface<TextTrackCue>(a0, args[0], TextTrackCueJs.Brand));
+            return JsValue.Undefined;
+            }
+            default:
+                throw Binder.TooFew("TextTrack.RemoveCue", "RemoveCue(TextTrackCue cue)", 1, n);
+        }
     }
 }

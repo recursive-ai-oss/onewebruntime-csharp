@@ -29,6 +29,8 @@ public enum ResourceKind
     Worker,
     /// <summary>Anything else.</summary>
     Other,
+    /// <summary>The resource of a <c>video</c> or <c>audio</c> element.</summary>
+    Media,
 }
 
 /// <summary>A request the engine hands to the host. It carries the Fetch Standard's request fields the host needs to decide what to do.</summary>
@@ -76,6 +78,9 @@ public sealed class ResourceRequest
     /// </summary>
     public Uri? TopLevelUrl { get; init; }
 
+    /// <summary>True for the document of a frame, which is not a top-level navigation whatever its <see cref="Kind"/>.</summary>
+    public bool IsFrame { get; init; }
+
     /// <summary>The Fetch request mode: <c>cors</c>, <c>no-cors</c>, <c>same-origin</c> or <c>navigate</c>.</summary>
     public string Mode { get; init; } = "cors";
 
@@ -103,17 +108,18 @@ public sealed class ResourceRequest
     public string Integrity { get; init; } = "";
 
     // A copy with some members replaced. The body stream is shared, not copied.
-    internal ResourceRequest Copy(Uri? url = null, IReadOnlyList<KeyValuePair<string, string>>? headers = null, Uri? topLevelUrl = null, string? redirect = null, string? method = null, bool dropBody = false) =>
+    internal ResourceRequest Copy(Uri? url = null, IReadOnlyList<KeyValuePair<string, string>>? headers = null, Uri? topLevelUrl = null, string? redirect = null, string? method = null, bool dropBody = false, string? credentials = null, string? initiatorOrigin = "") =>
         new(url ?? Url, Kind)
         {
             Method = method ?? Method,
             Headers = headers ?? Headers,
             Body = dropBody ? default : Body,
             BodyStream = dropBody ? null : BodyStream,
-            InitiatorOrigin = InitiatorOrigin,
+            InitiatorOrigin = initiatorOrigin is { Length: 0 } ? InitiatorOrigin : initiatorOrigin,
             TopLevelUrl = topLevelUrl ?? TopLevelUrl,
+            IsFrame = IsFrame,
             Mode = Mode,
-            Credentials = Credentials,
+            Credentials = credentials ?? Credentials,
             Redirect = redirect ?? Redirect,
             Cache = Cache,
             Keepalive = Keepalive,
@@ -133,6 +139,9 @@ public sealed class ResourceResponse : IDisposable
         Status = status;
         Body = body ?? Stream.Null;
     }
+
+    // A cross-origin response to a no-cors request: the engine may use it and script may not read it.
+    internal bool Opaque { get; init; }
 
     /// <summary>The HTTP status code.</summary>
     public int Status { get; }

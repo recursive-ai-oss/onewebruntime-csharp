@@ -20,35 +20,27 @@ public partial class TextTrack : global::RecursiveAI.OneWebRuntime.Dom.EventTarg
 
     /// <summary>The IDL attribute <c>kind</c> (read-only).</summary>
     public virtual partial TextTrackKind Kind { get; }
-    public virtual partial TextTrackKind Kind => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextTrack.Kind");
 
     /// <summary>The IDL attribute <c>label</c> (read-only).</summary>
     public virtual partial string Label { get; }
-    public virtual partial string Label => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextTrack.Label");
 
     /// <summary>The IDL attribute <c>language</c> (read-only).</summary>
     public virtual partial string Language { get; }
-    public virtual partial string Language => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextTrack.Language");
 
     /// <summary>The IDL attribute <c>id</c> (read-only).</summary>
     public virtual partial string Id { get; }
-    public virtual partial string Id => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextTrack.Id");
 
     /// <summary>The IDL attribute <c>inBandMetadataTrackDispatchType</c> (read-only).</summary>
     public virtual partial string InBandMetadataTrackDispatchType { get; }
-    public virtual partial string InBandMetadataTrackDispatchType => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextTrack.InBandMetadataTrackDispatchType");
 
     /// <summary>The IDL attribute <c>mode</c>.</summary>
     public virtual partial TextTrackMode Mode { get; set; }
-    public virtual partial TextTrackMode Mode { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextTrack.Mode"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextTrack.Mode"); }
 
     /// <summary>The IDL attribute <c>cues</c> (read-only).</summary>
     public virtual partial TextTrackCueList? Cues { get; }
-    public virtual partial TextTrackCueList? Cues => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextTrack.Cues");
 
     /// <summary>The IDL attribute <c>activeCues</c> (read-only).</summary>
     public virtual partial TextTrackCueList? ActiveCues { get; }
-    public virtual partial TextTrackCueList? ActiveCues => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextTrack.ActiveCues");
 
     /// <summary>Raised for the <c>cuechange</c> event (the IDL attribute <c>oncuechange</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? CueChange
@@ -57,11 +49,12 @@ public partial class TextTrack : global::RecursiveAI.OneWebRuntime.Dom.EventTarg
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "cuechange", value);
     }
 
+    /// <summary>The IDL attribute <c>sourceBuffer</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Media.SourceBuffer? SourceBuffer { get; }
+
     /// <summary>The IDL operation <c>addCue</c>.</summary>
     public virtual partial void AddCue(TextTrackCue cue);
-    public virtual partial void AddCue(TextTrackCue cue) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextTrack.AddCue");
 
     /// <summary>The IDL operation <c>removeCue</c>.</summary>
     public virtual partial void RemoveCue(TextTrackCue cue);
-    public virtual partial void RemoveCue(TextTrackCue cue) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextTrack.RemoveCue");
 }

@@ -50,15 +50,17 @@ public partial class Document
                 }
                 _baseVersion = doc.TreeVersion;
             }
+            // An about:blank or srcdoc document resolves against its creator's base URL.
+            string fallback = Ctx.Scripting is { FallbackBaseUrl: { } inherited } scripting && ReferenceEquals(scripting.DocumentObject, this) ? inherited : _url;
             foreach (var b in _baseElements)
             {
                 var href = b.GetAttribute("href");
                 if (href is not null)
                 {
-                    return UrlResolution.Resolve(href, _url) ?? _url;
+                    return UrlResolution.Resolve(href, fallback) ?? fallback;
                 }
             }
-            return _url;
+            return fallback;
         }
     }
 }

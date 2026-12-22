@@ -18,6 +18,21 @@ namespace RecursiveAI.OneWebRuntime.Fetch;
 /// <summary>Behaviour of <c>XMLHttpRequestUpload</c>: an event target with no members of its own.</summary>
 public partial class XMLHttpRequestUpload
 {
+    // XHR send(): upload listeners force a preflight, as they can watch the request body go out.
+    internal bool HasListeners { get; private set; }
+
+    internal override RecursiveAI.OneHtml.Events.ListenerToken AddCore(string type, RecursiveAI.OneHtml.Events.EventCallback callback, RecursiveAI.OneHtml.Events.ListenerOptions options, object key)
+    {
+        HasListeners = true;
+        return base.AddCore(type, callback, options, key);
+    }
+
+    internal override void SetHandlerCore(string type, RecursiveAI.OneHtml.Events.EventCallback? handler)
+    {
+        HasListeners |= handler is not null;
+        base.SetHandlerCore(type, handler);
+    }
+
     internal XMLHttpRequestUpload(bool internalOnly)
         : this()
     {
@@ -352,6 +367,7 @@ public partial class XMLHttpRequest
             Redirect = RequestRedirect.Follow,
             Kind = Host.ResourceKind.Xhr,
             Origin = context.Origin,
+            UseCorsPreflight = _upload is { HasListeners: true },
         };
 
         _uploadComplete = requestBody is null;

@@ -33,15 +33,31 @@ internal static class Program
         string src = Arg(args, "--src") ?? Path.Combine("src", "RecursiveAI.OneWebRuntime");
         bool check = args.Contains("--check");
         var files = new HashSet<string>(StringComparer.Ordinal);
+        var only = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        var excluded = new List<string>();
         foreach (string line in File.ReadAllLines(filesList))
         {
-            string t = line.Split('#')[0].Trim();
+            // "file.idl" takes every definition of the file; "file.idl: Name Name" takes only those; "!..." leaves something out.
+            string entry = line.Split('#')[0].Trim();
+            if (entry.StartsWith('!'))
+            {
+                excluded.Add(entry.Substring(1));
+                continue;
+            }
+
+            string[] parts = entry.Split(':');
+            string t = parts[0].Trim();
             if (t.Length > 0)
             {
-                files.Add(t.EndsWith(".idl", StringComparison.Ordinal) ? t : t + ".idl");
+                string file = t.EndsWith(".idl", StringComparison.Ordinal) ? t : t + ".idl";
+                files.Add(file);
+                if (parts.Length > 1)
+                {
+                    only[file] = new HashSet<string>(parts[1].Split(' ', StringSplitOptions.RemoveEmptyEntries), StringComparer.Ordinal);
+                }
             }
         }
-        var model = IdlModel.LoadDirectory(idl);
+        var model = IdlModel.LoadDirectory(idl, only);
         if (model.Diagnostics.Count > 0)
         {
             foreach (string d in model.Diagnostics)
@@ -49,6 +65,10 @@ internal static class Program
                 Console.Error.WriteLine(d);
             }
             return 1;
+        }
+        foreach (string name in excluded)
+        {
+            model.Exclude(name);
         }
         var classes = new HandWritten();
         var implemented = ImplementedScanner.ScanDirectory(src, classes);

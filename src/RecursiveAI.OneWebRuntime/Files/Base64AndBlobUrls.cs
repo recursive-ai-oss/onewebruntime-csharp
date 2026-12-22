@@ -124,6 +124,21 @@ internal sealed class BlobUrlStore
     }
 
     /// <summary>Revokes a URL (§8.3.2): parses it, and removes the entry when it is a blob URL of this store. Other input is ignored.</summary>
+    private readonly Dictionary<string, Media.MediaSource> _mediaSources = [];
+
+    internal string Create(Media.MediaSource source)
+    {
+        string url = "blob:" + _origin + "/" + Guid.NewGuid().ToString("D");
+        _mediaSources[url] = source;
+        return url;
+    }
+
+    internal Media.MediaSource? ResolveMediaSource(string url)
+    {
+        Url.UrlRecord? parsed = Url.UrlParser.Parse(url, null);
+        return parsed is { Scheme: "blob" } ? _mediaSources.GetValueOrDefault(parsed.Serialize(excludeFragment: true)) : null;
+    }
+
     internal void Revoke(string url)
     {
         Url.UrlRecord? parsed = Url.UrlParser.Parse(url, null);
@@ -134,6 +149,7 @@ internal sealed class BlobUrlStore
 
         // Entries are keyed by the serialization without a fragment.
         _entries.Remove(parsed.Serialize(excludeFragment: true));
+        _mediaSources.Remove(parsed.Serialize(excludeFragment: true));
     }
 
     /// <summary>Finds the blob for a URL, ignoring its fragment; null when it was never created or was revoked.</summary>

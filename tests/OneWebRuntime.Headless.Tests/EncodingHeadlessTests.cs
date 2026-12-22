@@ -34,6 +34,30 @@ public sealed class EncodingHeadlessTests
     }
 
     [Fact]
+    public void A_refresh_header_is_followed_from_the_first_document_and_from_a_navigation()
+    {
+        var files = new MapResolver().Add("/b.html", "<p id=t>b</p>");
+        var headers = new WithRefresh(files);
+        using HeadlessPage page = HeadlessPage.Load(new Uri(Pages.Root, "r.html"), new HeadlessOptions { Resolver = headers });
+        page.RunUntilIdle(5_000);
+        Assert.Equal("/b.html", page.Url.AbsolutePath);
+        Eval(page, "location.href = '/r.html'");
+        page.RunUntilIdle(5_000);
+        Assert.Equal("/b.html", page.Url.AbsolutePath);
+    }
+
+    private sealed class WithRefresh(MapResolver inner) : RecursiveAI.OneWebRuntime.Host.IResourceResolver
+    {
+        public System.Threading.Tasks.ValueTask<RecursiveAI.OneWebRuntime.Host.ResourceResponse> FetchAsync(RecursiveAI.OneWebRuntime.Host.ResourceRequest request, System.Threading.CancellationToken cancellationToken) =>
+            request.Url.AbsolutePath == "/r.html"
+                ? new(new RecursiveAI.OneWebRuntime.Host.ResourceResponse(200) { FinalUrl = request.Url, Headers = [new("Content-Type", "text/html"), new("Refresh", "1; url=b.html")] })
+                : inner.FetchAsync(request, cancellationToken);
+
+        public System.Threading.Tasks.ValueTask<RecursiveAI.OneWebRuntime.Host.IWebSocketChannel> ConnectWebSocketAsync(Uri url, System.Collections.Generic.IReadOnlyList<string> protocols, string? initiatorOrigin, System.Threading.CancellationToken cancellationToken) =>
+            inner.ConnectWebSocketAsync(url, protocols, initiatorOrigin, cancellationToken);
+    }
+
+    [Fact]
     public void A_declaration_after_the_first_kilobyte_is_found()
     {
         var files = new MapResolver().AddBytes("/a.html", Bytes("<!--" + new string('x', 3000) + "--><meta charset=windows-1251><p id=t>\u00ef</p>"), "text/html");
