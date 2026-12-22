@@ -9,7 +9,7 @@ Counts per spec group namespace. Members are the generated members (attributes, 
 | RecursiveAI.OneWebRuntime.CredentialManagement | 4 | 6 | 2 | 0 | 0 | 42 | 0 |
 | RecursiveAI.OneWebRuntime.Crypto | 3 | 41 | 3 | 0 | 0 | 118 | 17 |
 | RecursiveAI.OneWebRuntime.Cssom | 77 | 16 | 6 | 0 | 1 | 463 | 49 |
-| RecursiveAI.OneWebRuntime.Dom | 41 | 12 | 2 | 3 | 0 | 956 | 21 |
+| RecursiveAI.OneWebRuntime.Dom | 41 | 12 | 2 | 3 | 0 | 958 | 21 |
 | RecursiveAI.OneWebRuntime.Encoding | 4 | 3 | 0 | 0 | 0 | 31 | 2 |
 | RecursiveAI.OneWebRuntime.Events | 12 | 11 | 1 | 0 | 0 | 236 | 0 |
 | RecursiveAI.OneWebRuntime.Fetch | 11 | 5 | 10 | 0 | 0 | 174 | 6 |

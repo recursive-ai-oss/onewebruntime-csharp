@@ -1,0 +1,6 @@
+// Hand-written: members browsers ship that no specification defines. fetch-idl.sh keeps this file.
+
+partial interface Element {
+    // Does nothing to a scrolling box that already shows the element whole.
+    undefined scrollIntoViewIfNeeded(optional boolean centerIfNeeded = true);
+};

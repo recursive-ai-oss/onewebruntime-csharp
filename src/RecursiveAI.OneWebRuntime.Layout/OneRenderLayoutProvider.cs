@@ -544,10 +544,17 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     };
 
     /// <inheritdoc/>
-    public bool ScrollIntoView(MutableNode element, ScrollAlignment block, ScrollAlignment inline)
+    public bool ScrollIntoView(MutableNode element, ScrollAlignment block, ScrollAlignment inline) =>
+        ScrollIntoView(element, new ScrollIntoViewOptions { Behavior = ScrollBehavior.Instant, Block = Map(block), Inline = Map(inline) });
+
+    /// <inheritdoc/>
+    public bool ScrollIntoViewIfNeeded(MutableNode element, ScrollAlignment alignment) =>
+        ScrollIntoView(element, new ScrollIntoViewOptions { Behavior = ScrollBehavior.Instant, Block = Map(alignment), Inline = Map(alignment), OnlyIfNeeded = true });
+
+    private bool ScrollIntoView(MutableNode element, in ScrollIntoViewOptions options)
     {
         Sync();
-        bool moved = _page.ScrollIntoView(element, new ScrollIntoViewOptions { Behavior = ScrollBehavior.Instant, Block = Map(block), Inline = Map(inline) });
+        bool moved = _page.ScrollIntoView(element, in options);
         if (moved)
         {
             _version++;
