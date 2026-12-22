@@ -46,3 +46,4 @@ Each run writes, per page, `chrome.json`, `chrome2.json` (the same load again, t
 another width and the first element of another height whose children agree, which is usually where a layout difference starts.
 
 A page matches when it loads, raises no new error, renders at least 98% of the words and places at least 95% of the boxes.
+A script that runs longer than 15 s of wall time is stopped, and the page reports `timeout` instead of an error; on a busy machine, run it again.

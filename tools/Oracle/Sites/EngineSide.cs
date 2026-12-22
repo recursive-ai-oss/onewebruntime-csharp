@@ -73,7 +73,7 @@ internal static class EngineSide
             });
             Enter("settle");
             RunResult run = page.RunUntilIdle(ChromeSide.SettleMilliseconds);
-            if (run.Reason is StopReason.StepBudget or StopReason.ScriptTimeout)
+            if (run.Reason is StopReason.StepBudget)
             {
                 result.Status = "no-settle";
                 result.Detail = run.Reason.ToString();
@@ -96,7 +96,15 @@ internal static class EngineSide
         }
         if (page is not null)
         {
-            result.Errors.AddRange(page.UncaughtErrors.Select(e => (JsonNode)SiteResult.Error(e.Message, e.Source ?? "", e.Line, e.Column, e.Stack)));
+            // A script the host stopped for running too long is our time limit (wall time, so a busy machine reaches it sooner), not an error of
+            // the page: the page's result is that it timed out.
+            const string Stopped = "JsLimitException: Execution was interrupted by the host";
+            if (page.UncaughtErrors.Any(e => e.Message.StartsWith(Stopped, StringComparison.Ordinal)) && result.Status != "exception")
+            {
+                result.Status = "timeout";
+                result.Detail = "a script ran longer than the time limit";
+            }
+            result.Errors.AddRange(page.UncaughtErrors.Where(e => !e.Message.StartsWith(Stopped, StringComparison.Ordinal)).Select(e => (JsonNode)SiteResult.Error(e.Message, e.Source ?? "", e.Line, e.Column, e.Stack)));
             result.Console.AddRange(page.Console.Where(m => m.Level == ConsoleLevel.Error).Select(m => m.Text));
             // A rejection nothing handles reaches the console only; Chrome reports it beside its exceptions.
             const string Rejected = "Uncaught (in promise) ";
