@@ -25,7 +25,7 @@ internal static class FontFaceSetLoadEventJs
             ConstructorLength = 1,
         });
         created = iface;
-        Binder.Attribute(realm, iface, "fontfaces", self => Out.Array(realm, ((FontFaceSetLoadEvent)self.Target).Fontfaces, static (WebRealm r, FontFace x) => Out.Platform(r, x)), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "fontfaces", self => Out.FrozenArray(realm, self.Target, "fontfaces", ((FontFaceSetLoadEvent)self.Target).Fontfaces, static (WebRealm r, FontFace x) => Out.Platform(r, x)), null, JsExtendedAttributes.None);
         return iface;
     }
 

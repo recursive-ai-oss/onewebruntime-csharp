@@ -32,23 +32,6 @@ internal static class HTMLEmbedElementJs
         Binder.Attribute(realm, iface, "name", self => Out.Str(((HTMLEmbedElement)self.Target).Name), (self, value) => ((HTMLEmbedElement)self.Target).Name = Conv.DomString(new Arg(realm, "HTMLEmbedElement.Name", "Name { set; }", "name"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "hspace", self => Out.Number(((HTMLEmbedElement)self.Target).Hspace), (self, value) => ((HTMLEmbedElement)self.Target).Hspace = Conv.ULong(new Arg(realm, "HTMLEmbedElement.Hspace", "Hspace { set; }", "hspace"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "vspace", self => Out.Number(((HTMLEmbedElement)self.Target).Vspace), (self, value) => ((HTMLEmbedElement)self.Target).Vspace = Conv.ULong(new Arg(realm, "HTMLEmbedElement.Vspace", "Vspace { set; }", "vspace"), value), JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "getSVGDocument", 0, (self, args) => Op_getSVGDocument(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
-    }
-
-    private static JsValue Op_getSVGDocument(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
-    {
-        var target = (HTMLEmbedElement)self!.Target;
-        int n = args.Length;
-        if (n > 0) { n = 0; }
-        switch (n)
-        {
-            case 0:
-            {
-            return (target.GetSVGDocument() is { } x1 ? Out.Platform(realm, x1) : JsValue.Null);
-            }
-            default:
-                throw Binder.TooFew("HTMLEmbedElement.GetSVGDocument", "GetSVGDocument()", 0, n);
-        }
     }
 }

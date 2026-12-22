@@ -27,8 +27,11 @@ internal sealed partial class SurfaceEmitter
     private string _ns = "";
     private int _unsupportedDefaults;
 
-    public SurfaceEmitter(IdlModel model, IReadOnlySet<string> files, HashSet<string> implemented, bool browser = false)
+    private readonly HandWritten _classes;
+
+    public SurfaceEmitter(IdlModel model, IReadOnlySet<string> files, HashSet<string> implemented, bool browser, HandWritten classes)
     {
+        _classes = classes;
         _browser = browser;
         _model = model;
         _files = new HashSet<string>(files, StringComparer.Ordinal);
@@ -507,6 +510,10 @@ internal sealed partial class SurfaceEmitter
         public List<IdlMember> All = [];
         public int Members;
         public int Stubs;
+        // Members (and constructors) that no code gives behaviour: script does not get them.
+        public readonly HashSet<object> Unbound = new(ReferenceEqualityComparer.Instance);
+        public int CollectionParts;
+        public int CollectionStubs;
     }
 
     private Dictionary<string, HashSet<string>> EmitInterface(IdlInterface iface)
@@ -748,6 +755,65 @@ internal sealed partial class SurfaceEmitter
 
     private bool Implemented(Ctx c, string member, string normalizedParams) => _implemented.Contains(Key(c, member, normalizedParams));
 
+    private Dictionary<string, List<string>>? _derived;
+
+    // Every class, generated or hand-written, that derives from the type, directly or not.
+    private List<string> Derived(string type)
+    {
+        if (_derived is null)
+        {
+            var direct = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+            void Add(string sub, string parent)
+            {
+                if (!direct.TryGetValue(parent, out var list))
+                {
+                    direct[parent] = list = [];
+                }
+
+                list.Add(sub);
+            }
+
+            foreach (var i in _model.Interfaces.Values)
+            {
+                if (i.Parent is not null)
+                {
+                    Add(i.Name, i.Parent);
+                }
+            }
+
+            foreach (var (sub, parents) in _classes.Bases)
+            {
+                foreach (string parent in parents)
+                {
+                    Add(sub, parent);
+                }
+            }
+
+            _derived = direct;
+        }
+
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var queue = new List<string> { type };
+        for (int i = 0; i < queue.Count; i++)
+        {
+            foreach (string sub in _derived.TryGetValue(queue[i], out var subs) ? subs : [])
+            {
+                if (seen.Add(sub))
+                {
+                    queue.Add(sub);
+                }
+            }
+        }
+
+        queue.RemoveAt(0);
+        return queue;
+    }
+
+    // Members that run inside the custom element reactions bracket are overridden through their Core method.
+    private bool OverriddenBelow(Ctx c, string member, string normalizedParams) =>
+        Derived(c.Type).Exists(d => _implemented.Contains(ImplementedScanner.Key(d, member, normalizedParams))
+            || _implemented.Contains(ImplementedScanner.Key(d, member + "Core", normalizedParams)));
+
     private static string Mod(Ctx c, bool isStatic) => c.Callback ? "" : isStatic ? "public static partial " : "public virtual partial ";
 
     private const string Throw = "throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For(";
@@ -889,6 +955,11 @@ internal sealed partial class SurfaceEmitter
     // The text after a member's declaration: the accessors (or, read-only, the arrow body) of a generated attribute that no hand-written code implements.
     private string AccessorBody(Ctx c, IdlAttribute a, string type, string name, bool readOnly)
     {
+        if (!_browser && !OverriddenBelow(c, name, "-"))
+        {
+            c.Unbound.Add(a);
+        }
+
         string thrown = Throw + CsString(c.Type + "." + name) + ")";
         string? get = _browser ? BrowserGet(c, a) : null;
         string? set = _browser && !readOnly ? BrowserSet(c, a, type) : null;
@@ -906,6 +977,11 @@ internal sealed partial class SurfaceEmitter
         if (built is null)
         {
             c.Stubs++;
+            if (!OverriddenBelow(c, name, ImplementedScanner.Normalize(ParamText(op.Arguments, c.Callback))))
+            {
+                c.Unbound.Add(op);
+            }
+
             return Throw + CsString(c.Type + "." + name) + ")";
         }
         return built;
@@ -1323,8 +1399,14 @@ internal sealed partial class SurfaceEmitter
             string sig = "public virtual partial " + retType + " " + claimed + sigTail;
             Doc(b, "    ", doc);
             b.Append("    ").Append(sig).Append(";\n");
+            c.CollectionParts++;
             if (!Implemented(c, claimed, norm))
             {
+                if (!OverriddenBelow(c, claimed, norm))
+                {
+                    c.CollectionStubs++;
+                }
+
                 if (browserBody is not null)
                 {
                     b.Append("    ").Append(sig).Append(" => ").Append(browserBody).Append(";\n");
@@ -1462,6 +1544,7 @@ internal sealed partial class SurfaceEmitter
             if (built is null)
             {
                 c.Stubs++;
+                c.Unbound.Add(ctor);
             }
             c.Body.Append("    ").Append(sig).Append("\n    {\n        ").Append(built ?? Throw + CsString(c.Type + " constructor") + ");").Append("\n    }\n");
         }
