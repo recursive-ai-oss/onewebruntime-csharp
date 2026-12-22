@@ -75,7 +75,6 @@ internal sealed partial class InputBridge
             window.AddEventListener(type, OnTouch, options);
         }
         window.AddEventListener("input", OnInput, options);
-        window.AddEventListener("select", OnSelect, options);
         window.AddEventListener("keydown", OnKeyDownDefaultAction, new H.ListenerOptions { Capture = false, Passive = true });
         foreach (string type in s_selectionSync)
         {
@@ -257,14 +256,6 @@ internal sealed partial class InputBridge
     }
 
     // ---- text editing ----
-
-    private void OnSelect(H.DomEvent e)
-    {
-        if (e.IsTrusted && Html.TextControlSync.IsPushingSelection)
-        {
-            e.StopImmediatePropagation();
-        }
-    }
 
     private void OnSelectionSync(H.DomEvent e)
     {

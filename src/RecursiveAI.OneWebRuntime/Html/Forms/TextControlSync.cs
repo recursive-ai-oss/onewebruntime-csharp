@@ -1,5 +1,4 @@
 using System;
-using RecursiveAI.OneHtml.Events;
 using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneWebRuntime.Dom;
 using RecursiveAI.OneWebRuntime.Host;
@@ -17,12 +16,6 @@ internal static class TextControlSync
     [ThreadStatic]
     private static bool s_applying;
 
-    [ThreadStatic]
-    private static bool s_pushing;
-
-    /// <summary>Whether a selection set by script is being given to the renderer, whose own <c>select</c> event is then not for the page.</summary>
-    public static bool IsPushingSelection => s_pushing;
-
     /// <summary>Pushes a value set by script (or by form reset) to the renderer's editing state. Does nothing when no renderer edits the document yet.</summary>
     public static void PushValue(HTMLElement control, string value)
     {
@@ -36,8 +29,6 @@ internal static class TextControlSync
             layout.SetTextValue(control.MNode, value);
         }
     }
-
-    private static readonly EventCallback s_stop = e => e.StopImmediatePropagation();
 
     /// <summary>HTML "set the selection range": queues the <c>select</c> event for a selection script changed.</summary>
     public static void QueueSelect(HTMLElement control)
@@ -54,30 +45,7 @@ internal static class TextControlSync
     {
         if (!s_applying && control.Ctx.CreatedInputLayout is { } layout)
         {
-            // Workaround: OneRender's SetSelection fires select inside the call and has no switch for that; HTML "set the selection range" queues
-            // the event, which the element does itself. The input bridge stops the renderer's one at the window; in a shadow tree it does not get
-            // that far, so it is stopped at the root.
-            MutableNode? root = null;
-            MutableNode top = control.MNode;
-            while (!top.Parent.IsNull)
-            {
-                top = top.Parent;
-            }
-            if (!top.Host.IsNull)
-            {
-                root = top;
-                root.Value.AddEventListener("select", s_stop, new ListenerOptions { Capture = true });
-            }
-            s_pushing = true;
-            try
-            {
-                layout.SetTextSelection(control.MNode, start, end);
-            }
-            finally
-            {
-                s_pushing = false;
-                root?.RemoveEventListener("select", s_stop, true);
-            }
+            layout.SetTextSelection(control.MNode, start, end);
         }
     }
 

@@ -35,6 +35,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Setting the selection of a text control from script (`setSelectionRange`, `selectionStart`, `selectionEnd`, `selectionDirection`, `setRangeText`) queues one `select` event when the selection changed, as HTML "set the selection range" says; `setRangeText` on a `textarea` now also moves the visible selection.
 - A OneApp window made from HTML runs the document's `script` elements, in the order HTML gives parser-inserted scripts, and its `web.Web` works as soon as `CreateHost` returns.
 - `select` and `selectionchange` come once for one change, and a `popovertarget` or `commandfor` button runs once per click.
+- `noscript` content is no longer drawn in a document OneWebRuntime lays out itself, an empty modal dialog no longer leaves focus on the inert page behind it, and popovers and modal dialogs stack in the order they were opened.
 
 ## [1.0.1] - 2026-12-08
 
