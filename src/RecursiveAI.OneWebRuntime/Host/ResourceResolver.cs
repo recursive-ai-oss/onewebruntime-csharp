@@ -108,18 +108,18 @@ public sealed class ResourceRequest
     public string Integrity { get; init; } = "";
 
     // A copy with some members replaced. The body stream is shared, not copied.
-    internal ResourceRequest Copy(Uri? url = null, IReadOnlyList<KeyValuePair<string, string>>? headers = null, Uri? topLevelUrl = null, string? redirect = null, string? method = null, bool dropBody = false) =>
+    internal ResourceRequest Copy(Uri? url = null, IReadOnlyList<KeyValuePair<string, string>>? headers = null, Uri? topLevelUrl = null, string? redirect = null, string? method = null, bool dropBody = false, string? credentials = null, string? initiatorOrigin = "") =>
         new(url ?? Url, Kind)
         {
             Method = method ?? Method,
             Headers = headers ?? Headers,
             Body = dropBody ? default : Body,
             BodyStream = dropBody ? null : BodyStream,
-            InitiatorOrigin = InitiatorOrigin,
+            InitiatorOrigin = initiatorOrigin is { Length: 0 } ? InitiatorOrigin : initiatorOrigin,
             TopLevelUrl = topLevelUrl ?? TopLevelUrl,
             IsFrame = IsFrame,
             Mode = Mode,
-            Credentials = Credentials,
+            Credentials = credentials ?? Credentials,
             Redirect = redirect ?? Redirect,
             Cache = Cache,
             Keepalive = Keepalive,
@@ -139,6 +139,9 @@ public sealed class ResourceResponse : IDisposable
         Status = status;
         Body = body ?? Stream.Null;
     }
+
+    // A cross-origin response to a no-cors request: the engine may use it and script may not read it.
+    internal bool Opaque { get; init; }
 
     /// <summary>The HTTP status code.</summary>
     public int Status { get; }

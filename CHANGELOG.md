@@ -34,6 +34,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- CORS is enforced (Fetch Standard): `fetch()`, `XMLHttpRequest` and `EventSource` responses of another origin are checked against `Access-Control-Allow-Origin` and `-Credentials`, requests a form could not make are preflighted (with a cache), and `crossorigin` scripts, modules, style sheets, fonts and images are checked at every redirect. Cross-origin images taint canvases, cross-origin `no-cors` style sheets hide their rules and such scripts report "Script error.". A resolver is asked for these loads with `Redirect = "manual"`, one hop at a time.
 - A page can no longer navigate a window to a `data:` URL; the host can.
 - A request with an opaque initiator (`Origin: null`) is cross-site to the cookie jar.
 - Script no longer sees members and interfaces that have no behaviour (`window.navigation`, `element.setHTML`, `iframe.contentWindow`, ...), so feature tests take their fallback path. They existed and threw. The C# members still throw `PlatformMemberNotImplementedException`.

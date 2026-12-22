@@ -26,6 +26,12 @@ public sealed partial class ScriptingContext
     /// <param name="loopContext">The synchronization context of the thread the environment is created on and runs on.</param>
     internal ScriptingContext(WebHost host, IResourceResolver resolver, Uri scriptUrl, Exposure kind, string name, SynchronizationContext loopContext)
     {
+        // A data: worker has an opaque origin of its own, not the one of the document whose resolver it was given.
+        if (scriptUrl.Scheme == "data" && resolver is Fetch.CorsResolver shared)
+        {
+            resolver = new Fetch.CorsResolver(shared.Inner, () => "null");
+        }
+
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(resolver);
         ArgumentNullException.ThrowIfNull(scriptUrl);

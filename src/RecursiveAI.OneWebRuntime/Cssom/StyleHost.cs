@@ -572,7 +572,13 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
             return;
         }
 
-        var request = new ResourceRequest(new Uri(url), wanted) { Integrity = link.GetAttribute("integrity") ?? string.Empty };
+        string? crossOrigin = link.GetAttribute("crossorigin");
+        var request = new ResourceRequest(new Uri(url), wanted)
+        {
+            Integrity = link.GetAttribute("integrity") ?? string.Empty,
+            Mode = crossOrigin is null && wanted != ResourceKind.Font ? "no-cors" : "cors",
+            Credentials = crossOrigin is null && wanted != ResourceKind.Font || string.Equals(crossOrigin, "use-credentials", StringComparison.OrdinalIgnoreCase) ? "include" : "same-origin",
+        };
         ScriptFetcher.FetchTextAsync(_host.Seams.Resolver, request, CancellationToken.None).AsTask().ContinueWith(
             (task, _) => loop.QueueTask(TaskSource.Networking, () =>
             {
@@ -640,6 +646,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         if (task.IsCompletedSuccessfully)
         {
             _linkText[url] = task.Result.Text;
+            NoteOrigin(url, task.Result);
             _resources++;
             _dirty = true;
             _host.Loop?.NoteWork();
@@ -757,6 +764,23 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         }
     }
 
+    // Sheets fetched cross-origin without CORS: they style the page, and script may not read their rules (CSSOM "origin-clean flag").
+    private readonly HashSet<string> _opaqueSheets = new(StringComparer.Ordinal);
+
+    internal bool IsOpaqueSheet(string url) => _opaqueSheets.Contains(url);
+
+    private void NoteOrigin(string url, FetchedText fetched)
+    {
+        if (fetched.Opaque)
+        {
+            _opaqueSheets.Add(url);
+        }
+        else
+        {
+            _opaqueSheets.Remove(url);
+        }
+    }
+
     private void ImportFetched(string url, Task<FetchedText> task)
     {
         List<Action>? waiters = _importWaiters.GetValueOrDefault(url);
@@ -768,6 +792,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         }
 
         _linkText[url] = task.Result.Text;
+        NoteOrigin(url, task.Result);
         _resources++;
         _dirty = true;
         _host.Loop?.NoteWork();

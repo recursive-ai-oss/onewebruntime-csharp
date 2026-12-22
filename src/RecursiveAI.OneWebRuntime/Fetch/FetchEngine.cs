@@ -60,7 +60,8 @@ internal static class FetchEngine
 
     private static async Task<FetchResponseData> MainFetchAsync(WebContext context, FetchRequestData request, FetchController controller)
     {
-        string tainting = "basic";
+        request.Tainting = "basic";
+        request.RedirectTainted = false;
         while (true)
         {
             controller.Token.ThrowIfCancellationRequested();
@@ -83,7 +84,7 @@ internal static class FetchEngine
                     return FetchResponseData.NetworkError("The request mode is no-cors, so the redirect mode must be follow.");
                 }
 
-                tainting = "opaque";
+                request.Tainting = "opaque";
             }
             else if (current.Scheme is not ("http" or "https"))
             {
@@ -91,13 +92,25 @@ internal static class FetchEngine
             }
             else
             {
-                tainting = "cors";
+                request.Tainting = "cors";
+            }
+
+            bool corsCheck = request.Tainting == "cors" && current.Scheme is "http" or "https";
+            if (corsCheck && await context.OnLoop(PreflightAsync(context, request, controller)).ConfigureAwait(false) is { } refused)
+            {
+                return FetchResponseData.NetworkError("Blocked by CORS policy: the preflight for " + current.Serialize() + " failed. " + refused);
             }
 
             FetchResponseData response = await context.OnLoop(SchemeFetchAsync(context, request, controller)).ConfigureAwait(false);
             if (response.IsNetworkError)
             {
                 return response;
+            }
+
+            if (corsCheck && Cors.Check(response.Headers.Items, request.SerializedOrigin, request.Credentials == RequestCredentials.Include) is { } denied)
+            {
+                _ = response.Body?.Stream.Cancel(null).ContinueWith(static _ => { }, TaskScheduler.Default);
+                return FetchResponseData.NetworkError("Blocked by CORS policy: " + current.Serialize() + ". " + denied);
             }
 
             // Fetch §4.4 "HTTP-redirect fetch" for the statuses the host's resolver handed back unfollowed.
@@ -152,6 +165,11 @@ internal static class FetchEngine
                         request.Headers.Delete("authorization");
                     }
 
+                    if (current.SerializeOrigin() != request.Origin && target.SerializeOrigin() != current.SerializeOrigin())
+                    {
+                        request.RedirectTainted = true;
+                    }
+
                     if (response.Body is not null)
                     {
                         // The redirect response's body is not needed; release the connection.
@@ -163,19 +181,19 @@ internal static class FetchEngine
                 }
             }
 
-            return await context.OnLoop(FinishAsync(request, response, tainting)).ConfigureAwait(false);
+            return await context.OnLoop(FinishAsync(request, response)).ConfigureAwait(false);
         }
     }
 
     private static bool IsEngineScheme(string scheme) => scheme is "about" or "data" or "blob";
 
     // Fetch §4.1 "main fetch" step 13-21: the filtered response, then the integrity check.
-    private static async Task<FetchResponseData> FinishAsync(FetchRequestData request, FetchResponseData response, string tainting)
+    private static async Task<FetchResponseData> FinishAsync(FetchRequestData request, FetchResponseData response)
     {
-        FetchResponseData filtered = tainting switch
+        FetchResponseData filtered = request.Tainting switch
         {
             "opaque" => new FetchResponseData { Type = ResponseType.Opaque, Status = 0, Body = null, UrlList = [] },
-            "cors" => FilterCors(response),
+            "cors" => FilterCors(response, request.Credentials == RequestCredentials.Include),
             _ => FilterBasic(response),
         };
         if (response.Body is not null && filtered.Type == ResponseType.Opaque)
@@ -234,7 +252,7 @@ internal static class FetchEngine
     }
 
     // Fetch "CORS filtered response": only CORS-safelisted names and those Access-Control-Expose-Headers lists survive.
-    private static FetchResponseData FilterCors(FetchResponseData response)
+    private static FetchResponseData FilterCors(FetchResponseData response, bool withCredentials)
     {
         List<string> exposed = response.Headers.GetDecodeAndSplit("access-control-expose-headers") ?? [];
         FetchResponseData result = response.Copy();
@@ -247,7 +265,7 @@ internal static class FetchEngine
                 continue;
             }
 
-            if (HeaderRules.IsCorsSafelistedResponseHeaderName(h.Key) || exposed.Exists(x => string.Equals(x, h.Key, StringComparison.OrdinalIgnoreCase)) || exposed.Contains("*"))
+            if (HeaderRules.IsCorsSafelistedResponseHeaderName(h.Key) || exposed.Exists(x => string.Equals(x, h.Key, StringComparison.OrdinalIgnoreCase)) || (!withCredentials && exposed.Contains("*")))
             {
                 result.Headers.Append(h.Key, h.Value);
             }
@@ -318,6 +336,101 @@ internal static class FetchEngine
         return response;
     }
 
+    // Fetch "CORS-preflight fetch": asks before a request a form could not have made. Null when it may be sent.
+    private static async Task<string?> PreflightAsync(WebContext context, FetchRequestData request, FetchController controller)
+    {
+        List<string> names = Cors.UnsafeRequestHeaderNames(request.Headers.Items);
+        bool safeMethod = HeaderRules.IsCorsSafelistedMethod(request.Method);
+        if (request.NoPreflight || (!request.UseCorsPreflight && safeMethod && names.Count == 0))
+        {
+            return null;
+        }
+
+        PreflightCache cache = context.Seams?.Preflights ?? new PreflightCache();
+        string origin = request.SerializedOrigin;
+        string url = request.Url.Serialize(excludeFragment: true);
+        bool include = request.Credentials == RequestCredentials.Include;
+        DateTimeOffset now = context.Clock.UtcNow;
+        bool methodNeeded = !safeMethod || request.UseCorsPreflight;
+        if (request.Cache is not (RequestCache.NoStore or RequestCache.Reload)
+            && (!methodNeeded || cache.Allows(origin, url, include, header: false, request.Method, now))
+            && names.TrueForAll(n => cache.Allows(origin, url, include, header: true, n, now)))
+        {
+            return null;
+        }
+
+        if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uri))
+        {
+            return "The URL cannot be sent.";
+        }
+
+        var headers = new List<KeyValuePair<string, string>>
+        {
+            new("Accept", "*/*"),
+            new("Access-Control-Request-Method", request.Method),
+            new("Origin", origin),
+        };
+        if (names.Count > 0)
+        {
+            headers.Add(new("Access-Control-Request-Headers", string.Join(',', names)));
+        }
+
+        var preflight = new ResourceRequest(uri, request.Kind)
+        {
+            Method = "OPTIONS",
+            Headers = headers,
+            InitiatorOrigin = origin == "null" ? null : origin,
+            Mode = "cors",
+            Credentials = "omit",
+            Redirect = "manual",
+            Referrer = ComputeReferrer(context, request),
+        };
+        using ResourceResponse response = await context.Resolver.FetchAsync(preflight, controller.Token).ConfigureAwait(false);
+        if (Cors.Check(response.Headers, origin, include) is { } refused)
+        {
+            return refused;
+        }
+
+        if (response.Status is < 200 or > 299)
+        {
+            return "The preflight was answered with status " + response.Status + ".";
+        }
+
+        string[] methods = Tokens(response, "Access-Control-Allow-Methods");
+        string[] allowed = Tokens(response, "Access-Control-Allow-Headers");
+        if (!safeMethod && Array.IndexOf(methods, request.Method) < 0 && (include || Array.IndexOf(methods, "*") < 0))
+        {
+            return "The method " + request.Method + " is not allowed by Access-Control-Allow-Methods.";
+        }
+
+        foreach (string name in names)
+        {
+            if (!Array.Exists(allowed, a => a.Equals(name, StringComparison.OrdinalIgnoreCase))
+                && (include || name == "authorization" || Array.IndexOf(allowed, "*") < 0))
+            {
+                return "The request header " + name + " is not allowed by Access-Control-Allow-Headers.";
+            }
+        }
+
+        string? age = Cors.Header(response.Headers, "Access-Control-Max-Age");
+        int seconds = age is not null && int.TryParse(age, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int given) ? given : 5;
+        DateTimeOffset until = now.AddSeconds(Math.Min(seconds, PreflightCache.MaxAgeSeconds));
+        foreach (string method in methods.Length == 0 && request.UseCorsPreflight ? [request.Method] : methods)
+        {
+            cache.Add(origin, url, include, header: false, method, until);
+        }
+
+        foreach (string name in allowed)
+        {
+            cache.Add(origin, url, include, header: true, name.ToLowerInvariant(), until);
+        }
+
+        return null;
+
+        static string[] Tokens(ResourceResponse response, string name) =>
+            (Cors.Header(response.Headers, name) ?? string.Empty).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+    }
+
     // Fetch §4.5 "HTTP fetch" + "HTTP network fetch": one request through the resolver. Redirects come back unfollowed.
     private static async Task<FetchResponseData> HttpFetchAsync(WebContext context, FetchRequestData request, FetchController controller)
     {
@@ -338,9 +451,10 @@ internal static class FetchEngine
         }
 
         // Fetch "append a request Origin header": an opaque origin is sent as "null".
-        if (request.Mode == RequestMode.Cors || request.Method is not ("GET" or "HEAD"))
+        string origin = request.SerializedOrigin;
+        if (request.Tainting == "cors" || request.Method is not ("GET" or "HEAD"))
         {
-            headers.Add(new KeyValuePair<string, string>("Origin", request.Origin));
+            headers.Add(new KeyValuePair<string, string>("Origin", origin));
         }
 
         Stream? bodyStream = null;
@@ -363,9 +477,10 @@ internal static class FetchEngine
             Headers = headers,
             Body = bodyBytes,
             BodyStream = bodyStream,
-            InitiatorOrigin = request.Origin == "null" ? null : request.Origin,
+            InitiatorOrigin = origin == "null" ? null : origin,
             Mode = request.Mode.ToIdlString(),
-            Credentials = request.Credentials.ToIdlString(),
+            // Cookies of the same origin only while the response is basic: not after a redirect has left the origin.
+            Credentials = request.Credentials == RequestCredentials.SameOrigin && request.Tainting != "basic" ? "omit" : request.Credentials.ToIdlString(),
             // The engine follows redirects itself so the redirect modes and the count are the specification's.
             Redirect = "manual",
             Cache = request.Cache.ToIdlString(),

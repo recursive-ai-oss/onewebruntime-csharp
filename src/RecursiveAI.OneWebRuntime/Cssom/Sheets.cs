@@ -179,6 +179,7 @@ public partial class CSSStyleSheet
         sheet.OwnerElementCore = owner;
         sheet.HrefCore = href;
         sheet.TitleCore = title;
+        sheet._originClean = href is null || !host.IsOpaqueSheet(href);
         RuleParser.ParseSheet(text, sheet._store, constructed: false);
         return sheet;
     }
@@ -205,21 +206,25 @@ public partial class CSSStyleSheet
     public virtual partial CSSRule? OwnerRule => OwnerRuleCore;
 
     /// <summary>Implements <c>cssRules</c>: the live rule list, the same object each time.</summary>
-    public virtual partial CSSRuleList CssRules => _store.View;
+    public virtual partial CSSRuleList CssRules => Readable().View;
+
+    private bool _originClean = true;
+
+    private RuleList Readable() => _originClean ? _store : throw new DomException("The rules of a cross-origin style sheet cannot be accessed.", "SecurityError");
 
     /// <summary>Implements the legacy <c>rules</c>: the same list as <see cref="CssRules"/>.</summary>
-    public virtual partial CSSRuleList Rules => _rulesAlias ??= _store.View;
+    public virtual partial CSSRuleList Rules => _originClean && _rulesAlias is { } rules ? rules : _rulesAlias = Readable().View;
 
     /// <summary>Implements <c>insertRule</c> (CSSOM §6.2.2).</summary>
     /// <param name="rule">The rule text.</param>
     /// <param name="index">Where to insert; not more than the number of rules.</param>
     /// <exception cref="DomException"><c>SyntaxError</c>, <c>IndexSizeError</c>, <c>HierarchyRequestError</c> or <c>InvalidStateError</c>.</exception>
-    public virtual partial uint InsertRule(string rule, uint index) => RuleParser.InsertRule(rule, index, _store, null, IsConstructed);
+    public virtual partial uint InsertRule(string rule, uint index) => RuleParser.InsertRule(rule, index, Readable(), null, IsConstructed);
 
     /// <summary>Implements <c>deleteRule</c> (CSSOM §6.2.2).</summary>
     /// <param name="index">The rule's index.</param>
     /// <exception cref="DomException"><c>IndexSizeError</c>.</exception>
-    public virtual partial void DeleteRule(uint index) => RuleParser.DeleteRule(index, _store, null);
+    public virtual partial void DeleteRule(uint index) => RuleParser.DeleteRule(index, Readable(), null);
 
     /// <summary>
     /// Implements <c>replace</c> (CSSOM §6.2.2): replaces the rules of a constructed sheet. <c>@import</c> rules in the text are ignored (the

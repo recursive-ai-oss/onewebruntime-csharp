@@ -460,7 +460,7 @@ public sealed class FetchTests
     public void Tainting_sets_basic_cors_and_opaque_responses_and_same_origin_mode_refuses_other_origins()
     {
         using var h = new NetHarness();
-        h.Resolver.Text("https://other.test/x", "cross", "text/plain", 200, ("X-Secret", "1"), ("Access-Control-Expose-Headers", "X-Shown"), ("X-Shown", "2"), ("Cache-Control", "no-cache"));
+        h.Resolver.Text("https://other.test/x", "cross", "text/plain", 200, ("X-Secret", "1"), ("Access-Control-Allow-Origin", "*"), ("Access-Control-Expose-Headers", "X-Shown"), ("X-Shown", "2"), ("Cache-Control", "no-cache"));
         Response cors = h.Await(Fetch("https://other.test/x"));
         Assert.Equal(ResponseType.Cors, cors.Type);
         Assert.Equal("cross", h.Await(cors.Text()));
@@ -485,12 +485,14 @@ public sealed class FetchTests
     {
         using var h = new NetHarness();
         h.Resolver.Redirect("https://app.test/r", "https://other.test/t");
-        h.Resolver.Text("https://other.test/t", "t");
+        h.Resolver.Text("https://other.test/t", "t", "text/plain", 200, ("Access-Control-Allow-Origin", "*"), ("Access-Control-Allow-Headers", "x-keep"));
         var headers = new Dictionary<string, string> { ["Authorization"] = "Bearer x", ["X-Keep"] = "1" };
         h.Await(Fetch("/r", new RequestInit { Headers = new Union<IReadOnlyList<IReadOnlyList<string>>, IReadOnlyDictionary<string, string>>((IReadOnlyDictionary<string, string>)headers) }));
         Assert.Equal("Bearer x", h.Resolver.Seen[0].Header("authorization"));
-        Assert.Null(h.Resolver.Seen[1].Header("authorization"));
-        Assert.Equal("1", h.Resolver.Seen[1].Header("x-keep"));
+        // Seen[1] is the preflight the added header needs.
+        Assert.Equal("OPTIONS", h.Resolver.Seen[1].Request.Method);
+        Assert.Null(h.Resolver.Seen[2].Header("authorization"));
+        Assert.Equal("1", h.Resolver.Seen[2].Header("x-keep"));
 
         h.Resolver.Redirect("https://app.test/cred", "https://u:p@other.test/t");
         Assert.ThrowsAny<ArgumentException>(() => h.Await(Fetch("/cred")));
@@ -683,7 +685,7 @@ public sealed class FetchTests
     {
         using var h = new NetHarness();
         h.Resolver.Text("https://app.test/same", "s");
-        h.Resolver.Text("https://other.test/cross", "c");
+        h.Resolver.Text("https://other.test/cross", "c", "text/plain", 200, ("Access-Control-Allow-Origin", "*"));
         h.Await(Fetch("/same", new RequestInit { Credentials = RequestCredentials.Include, Cache = RequestCache.NoStore, Keepalive = true }));
         ResourceRequest same = h.Resolver.Seen[0].Request;
         Assert.Equal("cors", same.Mode);

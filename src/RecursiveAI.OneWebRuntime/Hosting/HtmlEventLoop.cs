@@ -441,6 +441,9 @@ public sealed class HtmlEventLoop : IEventLoop
         return true;
     }
 
+    // Script URLs whose errors the page is told nothing about.
+    internal HashSet<string> MutedSources { get; } = new(StringComparer.Ordinal);
+
     // Set when the document has isolated worlds: true for a value (an error, a rejected promise) of one, which fires no event the page could see.
     internal Func<JsValue, bool>? HiddenFromPage { get; set; }
 
@@ -465,7 +468,7 @@ public sealed class HtmlEventLoop : IEventLoop
             _reporting = true;
             try
             {
-                handled = !target.DispatchEvent(Html.ErrorEvent.FromReport(report).Inner);
+                handled = !target.DispatchEvent(Html.ErrorEvent.FromReport(MutedSources.Contains(report.Source) ? new ErrorReport("Script error.") : report).Inner);
             }
             catch (Exception)
             {

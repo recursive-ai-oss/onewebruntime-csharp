@@ -67,6 +67,9 @@ public sealed class WebHost
         return copy;
     }
 
+    // Shared by the copies WithResolver makes.
+    internal Fetch.PreflightCache Preflights { get; } = new();
+
     /// <summary>The seam for every storage location. Default: a new <see cref="InMemoryStorageResolver"/> per host.</summary>
     public IStorageResolver Storage { get; init; } = new InMemoryStorageResolver();
 
