@@ -5,6 +5,7 @@ using OneRender.Image;
 using OneRender.Painting;
 using OneRender.Style;
 using OneRender.Tree;
+using RecursiveAI.OneHtml;
 using RecursiveAI.OneHtml.Mutation;
 
 namespace RecursiveAI.OneWebRuntime.Layout;
@@ -32,9 +33,17 @@ internal sealed class ElementImageSource(IImageSource inner, ImageStore store, O
                 return false;
             }
 
-            if (!choices.TryGetChoice(snapshot.ToMutable(element), out string url, out double density))
+            MutableNode image = snapshot.ToMutable(element);
+            if (!choices.TryGetChoice(image, out string url, out double density))
             {
-                return false;
+                if (!ChoosesAmongSources(image))
+                {
+                    return false;
+                }
+
+                // Nothing is chosen yet, and src may not be the source at all, so it must not be fetched as though it were.
+                address = Separator.ToString();
+                return true;
             }
 
             address = density == 1 ? url : url + Separator + density.ToString("R", CultureInfo.InvariantCulture);
@@ -45,6 +54,10 @@ internal sealed class ElementImageSource(IImageSource inner, ImageStore store, O
             return false; // edits are pending: the page asks again after the next flush
         }
     }
+
+    // HTML §4.8.4.3: with a srcset, or inside a picture, the source is what selection picks, and only the image loader makes that pick.
+    private static bool ChoosesAmongSources(MutableNode img) =>
+        img.GetAttribute("srcset") is not null || (img.Parent is { IsNull: false } parent && parent.Kind == NodeKind.Element && parent.LocalName == "picture");
 
     public bool TryGetCanvas(OneHtml.Node element, out ImageInfo image) => inner.TryGetCanvas(element, out image);
 
@@ -75,6 +88,12 @@ internal sealed class ElementImageSource(IImageSource inner, ImageStore store, O
     public bool TryGetNaturalSize(ReplacedKind kind, ReadOnlySpan<char> source, out double width, out double height)
     {
         (string url, double density) = Split(source.ToString());
+        if (url.Length == 0)
+        {
+            (width, height) = (0, 0);
+            return false;
+        }
+
         if (!store.TryGetNaturalSize(kind, url, out width, out height))
         {
             return false;
