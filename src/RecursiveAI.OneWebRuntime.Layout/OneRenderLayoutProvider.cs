@@ -95,6 +95,9 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory, IFrameLayou
 
     private Func<bool>? _scrollingDisabled;
 
+    // The top page's canvases, for the frames' own.
+    private CanvasBitmaps? FrameCanvases { get; init; }
+
     Func<bool> IFrameLayoutFactory.ScrollingDisabled
     {
         set => _scrollingDisabled = value;
@@ -113,6 +116,7 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory, IFrameLayou
         Scrollbars = Scrollbars,
         Media = media,
         FrameSize = size,
+        FrameCanvases = Canvases ?? FrameCanvases,
     };
 
     /// <inheritdoc/>
@@ -143,6 +147,7 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory, IFrameLayou
             : null;
         var images = (OneRender.Painting.IImageSource?)elementImages ?? Canvases ?? (OneRender.Painting.IImageSource?)Images;
         var replaced = (OneRender.Tree.IResourceResolver?)elementImages ?? Canvases?.Images ?? Images;
+        CanvasBitmaps.FrameView? canvasView = null;
         double viewportWidth = ViewportWidth, viewportHeight = ViewportHeight;
         if (FrameSize is { } frameSize)
         {
@@ -150,6 +155,11 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory, IFrameLayou
             (viewportWidth, viewportHeight) = frameSize();
             viewportWidth = Math.Clamp(viewportWidth, 1, InteractivePage.MaxViewportSize);
             viewportHeight = Math.Clamp(viewportHeight, 1, InteractivePage.MaxViewportSize);
+            if (FrameCanvases is { } shared)
+            {
+                images = canvasView = new CanvasBitmaps.FrameView(shared);
+            }
+
             if (images is not null && replaced is not null && documentUrl.IsAbsoluteUri && documentUrl.Scheme != "about")
             {
                 var frameImages = new FrameImageSource(images, replaced, documentUrl);
@@ -173,8 +183,13 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory, IFrameLayou
         };
         InteractivePage page = InteractivePage.Create(document, options);
         Canvases?.Attach(page);
+        canvasView?.Attach(page);
         var provider = new OneRenderLayoutProvider(page, Media, fonts);
         frames.Provider = provider;
+        if (canvasView is not null)
+        {
+            canvasView.Changed = provider.Touched;
+        }
         if (ImageDecoder is { } choices)
         {
             choices.ChoicesChanged += provider.ImagesChanged;
@@ -187,7 +202,7 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory, IFrameLayou
                 wired.ChoicesChanged -= provider.ImagesChanged;
             }
 
-            Canvases?.Detach(document);
+            (Canvases ?? FrameCanvases)?.Detach(document);
         };
         provider.ScreenOffsetX = ScreenOffsetX;
         provider.ScreenOffsetY = ScreenOffsetY;
@@ -828,7 +843,18 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     public void Focus(MutableNode element, bool preventScroll, bool? focusVisible)
     {
         Sync();
+        if (!MayTakeFocus())
+        {
+            return;
+        }
+
+        bool had = !_page.FocusedElement.IsNull;
         _page.Focus(element, preventScroll, focusVisible);
+        if (!_page.FocusedElement.IsNull)
+        {
+            TookFocus(had);
+        }
+
         Touched();
     }
 

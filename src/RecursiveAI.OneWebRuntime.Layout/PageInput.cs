@@ -249,6 +249,11 @@ public sealed class PageInput
 
     private InputOutcome Send(PointerDevice d, PointerAction action, int button, InputModifiers modifiers)
     {
+        if (action == PointerAction.Down)
+        {
+            _provider.PointerPressed();
+        }
+
         d.Positioned = true;
         _provider.UpdateFrames();
         InputOutcome o = Page.HandlePointer(new PointerInput
@@ -278,6 +283,11 @@ public sealed class PageInput
 
     private InputOutcome Pointer(PointerAction action, double x, double y, int button, InputModifiers modifiers)
     {
+        if (action == PointerAction.Down)
+        {
+            _provider.PointerPressed();
+        }
+
         (_x, _y) = (x, y);
         _positioned = true;
         _provider.UpdateFrames();
@@ -345,7 +355,8 @@ public sealed class PageInput
     {
         ArgumentException.ThrowIfNullOrEmpty(key);
         _provider.UpdateFrames();
-        InputOutcome o = Page.HandleKey(new KeyInput
+        OneRenderLayoutProvider target = _provider.KeyTarget(tab: key == "Tab");
+        InputOutcome o = target.Page.HandleKey(new KeyInput
         {
             Down = down,
             Key = key,
@@ -354,9 +365,19 @@ public sealed class PageInput
             Modifiers = Map(modifiers),
             Time = Now,
         });
-        _provider.Touched();
+        Keyed(target);
         _provider.TouchFrames();
         return o;
+    }
+
+    private void Keyed(OneRenderLayoutProvider target)
+    {
+        if (!ReferenceEquals(target, _provider))
+        {
+            target.Touched();
+        }
+
+        _provider.Touched();
     }
 
     /// <summary>Types text into the focused element one character at a time, each as a key press.</summary>
@@ -386,8 +407,9 @@ public sealed class PageInput
     {
         ArgumentNullException.ThrowIfNull(text);
         _provider.UpdateFrames();
-        InputOutcome o = Page.InsertText(text, Now);
-        _provider.Touched();
+        OneRenderLayoutProvider target = _provider.KeyTarget(tab: false);
+        InputOutcome o = target.Page.InsertText(text, Now);
+        Keyed(target);
         _provider.TouchFrames();
         return o;
     }

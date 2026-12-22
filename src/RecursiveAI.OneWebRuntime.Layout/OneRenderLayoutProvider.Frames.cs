@@ -9,6 +9,7 @@ using RecursiveAI.OneHtml;
 using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneWebRuntime.Dom;
 using RecursiveAI.OneWebRuntime.Host;
+using RecursiveAI.OneWebRuntime.Hosting;
 using RecursiveAI.OneWebRuntime.Navigation;
 using Node = RecursiveAI.OneHtml.Node;
 
@@ -48,16 +49,91 @@ public sealed partial class OneRenderLayoutProvider : IEmbeddingLayout
     {
         get
         {
-            foreach (KeyValuePair<MutableNode, OneRenderLayoutProvider> frame in _frames)
+            foreach (Navigable child in Shown?.Children ?? [])
             {
-                if (!frame.Value._page.FocusedElement.IsNull || !((IEmbeddingLayout)frame.Value).FocusedFrame.IsNull)
+                if (LayoutOf(child) is { } frame && (!frame._page.FocusedElement.IsNull || !((IEmbeddingLayout)frame).FocusedFrame.IsNull))
                 {
-                    return frame.Key;
+                    return child.FrameElement;
                 }
             }
 
             return default;
         }
+    }
+
+    private static OneRenderLayoutProvider? LayoutOf(Navigable navigable) => navigable.ActiveContext.Dom?.CreatedLayout as OneRenderLayoutProvider;
+
+    // The other documents of this page that have a focused element.
+    private List<OneRenderLayoutProvider> FocusedElsewhere()
+    {
+        var found = new List<OneRenderLayoutProvider>();
+        if (Shown is { } shown)
+        {
+            Collect(shown.Top);
+        }
+
+        return found;
+
+        void Collect(Navigable navigable)
+        {
+            if (LayoutOf(navigable) is { } layout && !ReferenceEquals(layout, this) && !layout._page.FocusedElement.IsNull)
+            {
+                found.Add(layout);
+            }
+
+            foreach (Navigable child in navigable.Children)
+            {
+                Collect(child);
+            }
+        }
+    }
+
+    // A frame's script does not take the keys from a document of another origin unless the user is acting in the frame, so an embedded
+    // page cannot collect what is typed into the page around it.
+    private bool MayTakeFocus() =>
+        Shown is not { Parent: not null } || _document!.Scripting is not { } asker || asker.HasUserActivation
+        || FocusedElsewhere().TrueForAll(other => other._document?.Scripting is { } holder && OriginAccess.SameOrigin(asker, holder));
+
+    // Script focused an element here: one document of a page has focus at a time (HTML §6.6).
+    private void TookFocus(bool hadFocus)
+    {
+        if (Shown is not { } shown)
+        {
+            return;
+        }
+
+        foreach (OneRenderLayoutProvider other in FocusedElsewhere())
+        {
+            using IDisposable? scope = other._document?.Scripting?.MakeCurrent();
+            other._page.Blur();
+            other.Touched();
+        }
+
+        if (LayoutOf(shown.Top) is { } top && (shown.Parent is null || !hadFocus))
+        {
+            top._scriptFocus = shown.Parent is null ? null : this;
+        }
+    }
+
+    // The frame that script gave focus, which the renderer does not know has the keys.
+    private OneRenderLayoutProvider? _scriptFocus;
+
+    internal void PointerPressed() => _scriptFocus = null;
+
+    // The document whose page takes the next keys. The renderer routes keys to a frame the user clicked or tabbed into itself; a frame
+    // focused by its own script, or by focus() on its element, is reached here.
+    internal OneRenderLayoutProvider KeyTarget(bool tab)
+    {
+        Node focused = _page.FocusedElement;
+        if (!focused.IsNull)
+        {
+            MutableNode element = _page.MutableNodeOf(focused);
+            return !tab && !element.IsNull && Shown?.ChildFor(element) is { } child && LayoutOf(child) is { } inner ? inner.KeyTarget(tab) : this;
+        }
+
+        return _scriptFocus is { Shown: { IsDetached: false } frame } target && ReferenceEquals(LayoutOf(frame), target) && !target._page.FocusedElement.IsNull
+            ? target
+            : this;
     }
 
     // Brings the frames' layouts up to date, outermost first (HTML "update the rendering" takes documents in that order), so that painting

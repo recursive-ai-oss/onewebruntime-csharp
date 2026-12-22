@@ -152,4 +152,53 @@ public sealed class FramePaintHeadlessTests
         Assert.Equal((0, 128, 0), Pixel(page, 25, 25));
         Assert.Equal((0, 128, 0), Pixel(page, 225, 25));
     }
+
+    [Fact]
+    public void A_canvas_in_a_frame_is_drawn_from_the_start_and_when_added_later()
+    {
+        const string draw = "<body style='margin:0'><canvas width=40 height=40></canvas><script>"
+            + "const paint = (c, color) => { const g = c.getContext('2d'); g.fillStyle = color; g.fillRect(0, 0, 40, 40) };"
+            + "paint(document.querySelector('canvas'), '#f00');"
+            + "addEventListener('message', () => { const c = document.body.appendChild(document.createElement('canvas')); c.width = c.height = 40; paint(c, '#00f') })</script>";
+        var files = new MapResolver().Add("/a.html", draw).Add("/far/b.html", draw);
+        using HeadlessPage page = Open(files, Box + "<iframe id=a src=a.html style='left:0;top:0'></iframe><iframe id=b src=https://other.test/far/b.html style='left:200px;top:0'></iframe>");
+        Assert.Equal((255, 0, 0), Pixel(page, 20, 20));
+        Assert.Equal((255, 0, 0), Pixel(page, 220, 20));
+        Eval(page, "a.contentWindow.postMessage(1, '*'); b.contentWindow.postMessage(1, '*')");
+        page.RunUntilIdle();
+        Assert.Equal((0, 0, 255), Pixel(page, 60, 20));
+        Assert.Equal((0, 0, 255), Pixel(page, 260, 20));
+    }
+
+    [Fact]
+    public void A_frames_own_focus_takes_the_next_keys()
+    {
+        var files = new MapResolver().Add("/a.html",
+            "<input id=i oninput=\"parent.console.log('frame ' + this.value)\"><script>addEventListener('message', () => i.focus())</script>")
+            .Add("/far/b.html", "<input id=i><script>addEventListener('message', () => { i.focus(); parent.postMessage(document.activeElement.id || 'refused', '*') })</script>");
+        using HeadlessPage page = Open(files, "<input id=p oninput=\"console.log('page ' + this.value)\"><iframe id=a src=a.html></iframe><iframe id=b src=https://other.test/far/b.html></iframe>"
+            + "<script>addEventListener('message', e => console.log(e.data))</script>");
+        Eval(page, "a.contentWindow.postMessage(1, '*')");
+        page.RunUntilIdle();
+        page.Interact(input => input.TypeText("x"));
+        page.RunUntilIdle();
+        Assert.Equal("a", Eval(page, "document.activeElement.id"));
+
+        // The page takes the keys back; a frame of another origin cannot take them from it.
+        Eval(page, "p.focus()");
+        page.Interact(input => input.TypeText("y"));
+        page.RunUntilIdle();
+        Eval(page, "b.contentWindow.postMessage(1, '*')");
+        page.RunUntilIdle();
+        page.Interact(input => input.TypeText("z"));
+        page.RunUntilIdle();
+        Assert.Equal("frame x,page y,refused,page yz", Log(page));
+
+        // focus() on the frame element gives its document the keys.
+        Eval(page, "a.focus()");
+        Eval(page, "a.contentDocument.getElementById('i').focus()");
+        page.Interact(input => input.TypeText("w"));
+        page.RunUntilIdle();
+        Assert.EndsWith(",frame xw", Log(page), StringComparison.Ordinal);
+    }
 }
