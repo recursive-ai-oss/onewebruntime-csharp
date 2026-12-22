@@ -24,6 +24,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- `getComputedStyle` reads every property: shorthands such as `textAlign`, `whiteSpace`, `background`, `font` and `transition`, and `style.float`; flow-relative properties follow the writing mode; the renderer's resolved values give used grid tracks, `matrix()` transforms, quoted `font-family` and `0px` for an `auto` minimum size.
+- Style sheets, images and fonts load from `data:` URLs in the headless and OneApp hosts.
 - `animationstart`, `animationend`, `transitionend` and their siblings are `AnimationEvent` and `TransitionEvent` objects with `animationName`, `propertyName`, `elapsedTime` and `pseudoElement`.
 - `<link rel=preload>` and `rel=prefetch` request the resource and fire `load` or `error`, so a preload that turns itself into a style sheet in `onload` applies.
 - `link.relList.supports()` answers instead of throwing.
