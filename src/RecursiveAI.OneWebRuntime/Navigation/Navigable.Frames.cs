@@ -16,7 +16,7 @@ public sealed partial class Navigable
     // Bounds on what one page can make the browser hold: nesting, frames alive at once, and documents one script engine has held.
     private const int MaxDepth = 10;
     private const int MaxFrames = 1000;
-    private const int MaxDocumentsPerAgent = 1000;
+    private const int MaxDocumentsPerAgent = 250;
 
     private static long s_frameIds;
     private readonly List<Navigable> _children = [];
@@ -105,12 +105,59 @@ public sealed partial class Navigable
         Parent = parent;
         _element = element;
         Sandbox = sandbox;
-        _host = parent._host.ForFrame();
+        _host = parent._host.ForFrame(ContentSize);
         _proxy = new WindowProxy(this);
         History = parent.History;
         Name = element.GetAttribute("name") ?? string.Empty;
         _initialBlank = true;
         _active = null!;
+    }
+
+    // The content box of the frame element, which is the frame's viewport (HTML §15.4.1); 300 by 150 where the parent has no layout.
+    private (double Width, double Height) ContentSize() =>
+        TryGetContentBox(out _, out _, out double width, out double height) ? (width, height) : (300, 150);
+
+    // In the parent's viewport.
+    private bool TryGetContentBox(out double x, out double y, out double width, out double height)
+    {
+        x = y = width = height = 0;
+        if (Parent?._active.Dom?.Layout is not { } layout || !layout.TryGetBoxMetrics(_element, out BoxMetrics box))
+        {
+            return false;
+        }
+
+        Host.LayoutRect border = layout.GetBoundingClientRect(_element);
+        x = border.X + box.BorderLeft + box.PaddingLeft;
+        y = border.Y + box.BorderTop + box.PaddingTop;
+        width = box.ContentWidth;
+        height = box.ContentHeight;
+        return true;
+    }
+
+    /// <summary>
+    /// Where the frame's content box is in the top-level viewport, in CSS pixels, not clipped by what is around it. The top-level navigable
+    /// has no element and gives false, as does a frame that is not rendered.
+    /// </summary>
+    public bool TryGetContentRect(out double x, out double y, out double width, out double height)
+    {
+        if (!TryGetContentBox(out x, out y, out width, out height))
+        {
+            return false;
+        }
+
+        if (Parent!.Parent is null)
+        {
+            return true;
+        }
+
+        if (!Parent.TryGetContentRect(out double left, out double top, out _, out _))
+        {
+            return false;
+        }
+
+        x += left;
+        y += top;
+        return true;
     }
 
     private void ShowInitialDocument(ScriptingContext parent, ScriptAgent? agent)

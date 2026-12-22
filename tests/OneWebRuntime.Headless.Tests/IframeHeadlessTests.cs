@@ -90,6 +90,22 @@ public sealed class IframeHeadlessTests
     }
 
     [Fact]
+    public void A_frame_is_laid_out_in_its_element_and_follows_its_size()
+    {
+        var files = new MapResolver().Add("/a.html", "<style>body{margin:0}div{width:50%;height:20px}@media (max-width:250px){div{height:40px}}</style><div id=d></div>");
+        using HeadlessPage page = Open(files, "<body style=margin:0><iframe id=f src=a.html style='width:400px;height:100px;border:5px solid;margin-left:10px'></iframe>");
+        const string read = "const w = f.contentWindow, r = w.document.getElementById('d').getBoundingClientRect(); [w.innerWidth, w.innerHeight, r.width, r.height].join(' ')";
+        Assert.Equal("400 100 200 20", Eval(page, read));
+        Assert.Equal("200 100 100 40", Eval(page, "f.style.width = '200px'; { " + read + " }"));
+        page.RunOnLoop(() =>
+        {
+            Assert.True(page.Navigable.Children[0].TryGetContentRect(out double x, out double y, out double width, out double height));
+            Assert.Equal((15d, 5d, 200d, 100d), (x, y, width, height));
+            return true;
+        });
+    }
+
+    [Fact]
     public void History_back_returns_the_frame_to_its_earlier_document()
     {
         var files = new MapResolver().Add("/a.html", "a").Add("/b.html", "b");
@@ -111,12 +127,22 @@ public sealed class IframeHeadlessTests
         Assert.Empty(page.Navigable.Children[0].Children[0].Children);
 
         var documents = new System.Collections.Generic.List<System.WeakReference>();
-        page.Navigable.FrameAttached += frame => frame.DocumentActivated += c => documents.Add(new System.WeakReference(c));
-        page.RunOnLoop(() => page.Script.Engine.Evaluate("for (let i = 0; i < 20; i++) { const f = document.createElement('iframe'); f.src = 'https://other.test/index.html?' + i; document.body.append(f); f.remove(); }"));
+        Eval(page, "const g = document.createElement('iframe'); g.id = 'g'; document.body.append(g)");
+        page.Navigable.Children[1].DocumentActivated += c => documents.Add(new System.WeakReference(c));
+        for (int i = 0; i < 20; i++)
+        {
+            Eval(page, "g.src = 'https://other.test/index.html?" + i + "'");
+            page.RunUntilIdle();
+        }
+
+        Eval(page, "g.remove()");
         page.RunUntilIdle();
         System.GC.Collect();
         System.GC.WaitForPendingFinalizers();
         System.GC.Collect();
         Assert.Single(page.Navigable.Children);
+        // Each document of another origin had an engine of its own, which goes with it.
+        Assert.Equal(20, documents.Count);
+        Assert.InRange(documents.Count(d => d.IsAlive), 0, 1);
     }
 }

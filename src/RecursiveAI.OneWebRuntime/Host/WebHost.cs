@@ -50,10 +50,12 @@ public sealed class WebHost
     public CookieHandling CookieHandling { get; init; }
 
     // A frame's documents share every seam but layout, which each lays out for itself.
-    internal WebHost ForFrame()
+    internal WebHost ForFrame(Func<(double Width, double Height)> size)
     {
         var copy = (WebHost)MemberwiseClone();
-        copy._layout = _layout?.ForFrame();
+        // Media queries in a frame ask about the frame's viewport.
+        copy._media = new MediaEnvironment { Features = _media.Features };
+        copy._layout = _layout?.ForFrame(copy._media, size);
         return copy;
     }
 
@@ -103,7 +105,13 @@ public sealed class WebHost
     public IPermissionPrompt Permissions { get; init; } = DenyPermissions.Instance;
 
     /// <summary>The display and preference values media queries are evaluated against. Default: a new <see cref="MediaEnvironment"/> with the default values; the host changes its <see cref="MediaEnvironment.Features"/> when the window or the user's settings change.</summary>
-    public MediaEnvironment Media { get; init; } = new MediaEnvironment();
+    public MediaEnvironment Media
+    {
+        get => _media;
+        init => _media = value;
+    }
+
+    private MediaEnvironment _media = new();
 
     /// <summary>Answers the layout-dependent half of <c>getComputedStyle</c> ahead of the document's layout provider. Default: none, so the layout provider answers, or the computed value when there is none.</summary>
     public IResolvedStyleProvider? ResolvedStyles { get; init; }
