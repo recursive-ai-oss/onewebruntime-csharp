@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using RecursiveAI.OneHtml.Css;
@@ -54,7 +55,12 @@ internal sealed partial class StyleHost
             }
 
             // The renderer knows the used sizes, its own style sheet's defaults and the serialization of what it computes.
-            string value = Used(name) ?? style.GetComputedValue(name);
+            string value = FromRenderer(name) ?? style.GetComputedValue(name);
+            if (value.Length == 0)
+            {
+                value = Used(name) ?? string.Empty;
+            }
+
             if (value.Length == 0 && info.InitialKind == PropertyInitialKind.Value)
             {
                 value = info.InitialText!;
@@ -66,7 +72,75 @@ internal sealed partial class StyleHost
                 value = name switch { "stop-color" => "rgb(0, 0, 0)", "stop-opacity" => "1", "-webkit-user-select" => Get("user-select"), _ => value };
             }
 
-            return Canonical(info, value);
+            value = Canonical(info, value);
+            if (name == "-webkit-line-clamp" && value == "auto")
+            {
+                value = "none";
+            }
+
+            return name is "min-width" or "min-height" && !computedOnly && style.GetComputedValue(name) == "auto" ? MinimumAuto(value) : value;
+        }
+
+        // CSS Sizing 4 §5: an automatic minimum size resolves to 0px where no box is generated, and stays auto on a box with an aspect ratio.
+        private string MinimumAuto(string value)
+        {
+            if (host._host.Layout is null)
+            {
+                return value;
+            }
+
+            for (Element? e = element; e is not null; e = e.ParentElement)
+            {
+                if (host.GetComputedStyle(e, null)?.GetComputedValue("display") == "none")
+                {
+                    return "0px";
+                }
+            }
+
+            return style.GetComputedValue("aspect-ratio") is "auto" or "" ? value : "auto";
+        }
+
+        private static readonly string[] s_math = ["calc(", "calc-mix(", "min(", "max(", "clamp(", "sign(", "abs(", "round(", "mod(", "rem(", "pow(", "sqrt(", "hypot(", "exp(", "log(", "sin(", "cos(", "tan(", "progress("];
+
+        // The properties whose resolved value is the used one (CSSOM §9), and those the renderer serializes as browsers do or computes from
+        // its own default style sheet. Every other property is the cascade's computed value, which needs no layout.
+        private string? FromRenderer(string name)
+        {
+            string computed = style.GetComputedValue(name);
+            bool layout = name is "width" or "height" or "margin-top" or "margin-right" or "margin-bottom" or "margin-left" or "padding-top"
+                or "padding-right" or "padding-bottom" or "padding-left" or "top" or "right" or "bottom" or "left" or "transform" or "transform-origin"
+                or "perspective-origin" or "grid-template-columns" or "grid-template-rows" or "min-width" or "min-height" or "line-height";
+
+            // Of an image list or a cursor the renderer adds only the absolute form of its addresses.
+            if (name is "background-image" or "mask-image" or "list-style-image" or "cursor" && !computed.Contains("url(", StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            // The renderer does not see properties registered by script.
+            bool other = host.Registrations.Count == 0
+                && (name is "display" or "float" or "font-family" or "word-spacing" or "outline-width" or "background-image" or "filter" or "backdrop-filter"
+                        or "cursor" or "mask-image" or "list-style-image" or "text-wrap-mode" or "white-space-collapse" or "color" or "fill" or "stroke"
+                    || name.EndsWith("-color", StringComparison.Ordinal));
+            // A math function the cascade could not work out: the renderer, which knows the font and the box sizes, does.
+            bool math = Array.Exists(s_math, f => computed.Contains(f, StringComparison.Ordinal));
+            if (!layout && !other && !math)
+            {
+                return null;
+            }
+
+            string? used = Used(name);
+            if (used is null)
+            {
+                return null;
+            }
+
+            // Where the renderer kept a function the cascade has worked out, or fell back to its generic family, the cascade is nearer.
+            bool worse = computed.Length > 0
+                && ((used.Contains("calc(", StringComparison.Ordinal) && !computed.Contains("calc(", StringComparison.Ordinal))
+                    || (name == "font-family" && used == "serif" && computed != "serif")
+                    || (math && used == "none"));
+            return worse ? null : used;
         }
 
         // The renderer knows the used sizes, its own style sheet's defaults and the serialization of what it computes.
@@ -92,7 +166,8 @@ internal sealed partial class StyleHost
                 value = borderStyle is "" or "none" or "hidden" ? "0px" : value switch { "thin" => "1px", "medium" => "3px", "thick" => "5px", _ => value };
             }
 
-            if (CssStrings.IsLengthProperty(name))
+            // A plain pixel length is already in its final form (a very large one is written with an exponent).
+            if (CssStrings.IsLengthProperty(name) && !IsPixels(value))
             {
                 MediaFeatures f = host.Features;
                 value = CssStrings.Normalize(CssStrings.ResolveLengths(value, style.FontSizePx, host.RootFontSize(), f.Width, f.Height), zeroToPx: true);
@@ -121,6 +196,10 @@ internal sealed partial class StyleHost
 
             return value;
         }
+
+        private static bool IsPixels(string value) =>
+            value.EndsWith("px", StringComparison.Ordinal)
+            && double.TryParse(value.AsSpan(0, value.Length - 2), NumberStyles.Float, CultureInfo.InvariantCulture, out _);
 
         // CSS Logical Properties 1 §4: the physical property a flow-relative one stands for, from the element's writing-mode and direction.
         private string? Physical(string name)
@@ -226,8 +305,25 @@ internal sealed partial class StyleHost
                     return Join(Values([name + "-width", name + "-style", name + "-color"]));
                 case "outline":
                     return Join([Get("outline-color"), Get("outline-style"), Get("outline-width")]);
-                case "column-rule" or "row-rule" or "-webkit-text-stroke" or "flex" or "columns":
+                case "column-rule" or "row-rule" or "-webkit-text-stroke" or "flex":
                     return Join(Values(parts));
+                case "font-synthesis":
+                    {
+                        string[] on = Values(parts);
+                        string kept = string.Join(' ', parts.Where((_, i) => on[i] == "auto").Select(p => p["font-synthesis-".Length..]));
+                        return kept.Length > 0 ? kept : "none";
+                    }
+
+                case "columns":
+                    {
+                        string set = string.Join(' ', Values(["column-width", "column-count"]).Where(v => v is not ("auto" or "")));
+                        return set.Length > 0 ? set : "auto";
+                    }
+
+                case "timeline-trigger" when Get("timeline-trigger-name") is "none" or "":
+                    return "none";
+                case "timeline-trigger-range":
+                    return Get("timeline-trigger-activation-range");
                 case "flex-flow":
                     return Sparse(parts);
                 case "background":
@@ -254,6 +350,8 @@ internal sealed partial class StyleHost
                         return shift is "0px" or "0" or "" ? Get("alignment-baseline") : shift;
                     }
 
+                case "box-shadow":
+                    return Used(name) ?? (Get("box-shadow-offset") is "none" or "" ? "none" : Sparse(parts));
                 case "text-decoration":
                     return Sparse(["text-decoration-line", "text-decoration-thickness", "text-decoration-style", "text-decoration-color"]);
                 case "list-style":
@@ -290,8 +388,8 @@ internal sealed partial class StyleHost
                         return rows == "none" && columns == "none" ? "none" : rows + " / " + columns;
                     }
 
-                case "line-clamp":
-                    return Get("max-lines") is "auto" or "none" ? "none" : Sparse(parts);
+                case "line-clamp" or "-webkit-line-clamp":
+                    return Get("max-lines") is "auto" or "none" or "" ? "none" : Sparse(parts);
                 case "border-image" or "mask-border" or "-webkit-mask-box-image":
                     return Get(parts.Length > 0 ? parts[0] : name) is "none" ? "none" : Sparse(parts);
             }

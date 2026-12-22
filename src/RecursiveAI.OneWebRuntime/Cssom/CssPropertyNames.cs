@@ -86,7 +86,7 @@ public static class CssPropertyNames
             var map = new Dictionary<string, string>(names.Count * 3, StringComparer.Ordinal);
             foreach (string name in names)
             {
-                if (name.StartsWith("--", StringComparison.Ordinal))
+                if (name.StartsWith("--", StringComparison.Ordinal) || name.EndsWith("-tbd", StringComparison.Ordinal))
                 {
                     continue;
                 }
