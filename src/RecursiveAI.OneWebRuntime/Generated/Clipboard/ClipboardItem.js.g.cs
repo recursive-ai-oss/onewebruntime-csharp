@@ -26,7 +26,7 @@ internal static class ClipboardItemJs
         });
         created = iface;
         Binder.Attribute(realm, iface, "presentationStyle", self => Out.Str(PresentationStyleExtensions.ToIdlString(((ClipboardItem)self.Target).PresentationStyle)), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "types", self => Out.Array(realm, ((ClipboardItem)self.Target).Types, static (WebRealm r, string x) => Out.Str(x)), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "types", self => Out.FrozenArray(realm, self.Target, "types", ((ClipboardItem)self.Target).Types, static (WebRealm r, string x) => Out.Str(x)), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getType", 1, (self, args) => Op_getType(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, promise: true);
         Binder.StaticOperation(realm, iface, "supports", 1, (thisValue, args) => Op_static_supports(realm, thisValue, null, args));
         return iface;

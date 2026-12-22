@@ -79,8 +79,8 @@
       "subtestsPassed": 10940
     },
     "css/cssom": {
-      "filesFullyPassing": 148,
-      "subtestsPassed": 3325
+      "filesFullyPassing": 162,
+      "subtestsPassed": 3460
     },
     "css/geometry": {
       "filesFullyPassing": 19,
@@ -117,6 +117,18 @@
     "encoding": {
       "filesFullyPassing": 37,
       "subtestsPassed": 11492
+    },
+    "html/browsers/browsing-the-web": {
+      "filesFullyPassing": 41,
+      "subtestsPassed": 80
+    },
+    "html/browsers/history": {
+      "filesFullyPassing": 46,
+      "subtestsPassed": 138
+    },
+    "html/browsers/origin": {
+      "filesFullyPassing": 0,
+      "subtestsPassed": 2
     },
     "html/browsers/the-window-object": {
       "filesFullyPassing": 10,

@@ -24,8 +24,6 @@ internal static class FontFacePalettesJs
             LegacyHandler = new global::RecursiveAI.OneWebRuntime.Fonts.FontFacePalettesJs.Handler(realm),
         });
         created = iface;
-        Binder.Attribute(realm, iface, "length", self => Out.Number(((FontFacePalettes)self.Target).Length), null, JsExtendedAttributes.None);
-        iface.ValueIterable();
         return iface;
     }
 

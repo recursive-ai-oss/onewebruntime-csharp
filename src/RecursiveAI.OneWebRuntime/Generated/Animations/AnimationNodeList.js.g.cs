@@ -24,8 +24,6 @@ internal static class AnimationNodeListJs
             LegacyHandler = new global::RecursiveAI.OneWebRuntime.Animations.AnimationNodeListJs.Handler(realm),
         });
         created = iface;
-        Binder.Attribute(realm, iface, "length", self => Out.Number(((AnimationNodeList)self.Target).Length), null, JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "item", 1, (self, args) => Op_item(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         ScriptValues.ArrayIterator(realm, iface.Prototype);
         return iface;
     }
@@ -55,24 +53,6 @@ internal static class AnimationNodeListJs
                 return false;
             }
             return true;
-        }
-    }
-
-    private static JsValue Op_item(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
-    {
-        var target = (AnimationNodeList)self!.Target;
-        int n = args.Length;
-        if (n > 1) { n = 1; }
-        if (n < 1) { throw Binder.TooFew("AnimationNodeList.Item", "Item(uint index)", 1, n); }
-        switch (n)
-        {
-            case 1:
-            {
-            var a0 = new Arg(realm, "AnimationNodeList.Item", "Item(uint index)", "index");
-            return (target.Item(Conv.ULong(a0, args[0])) is { } x2 ? Out.Platform(realm, x2) : JsValue.Null);
-            }
-            default:
-                throw Binder.TooFew("AnimationNodeList.Item", "Item(uint index)", 1, n);
         }
     }
 }

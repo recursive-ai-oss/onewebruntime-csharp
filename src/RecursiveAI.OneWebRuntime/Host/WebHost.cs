@@ -103,8 +103,18 @@ public sealed class WebHost
     /// <summary>Answers the layout-dependent half of <c>getComputedStyle</c> ahead of the document's layout provider. Default: none, so the layout provider answers, or the computed value when there is none.</summary>
     public IResolvedStyleProvider? ResolvedStyles { get; init; }
 
+    /// <summary>Shows <c>alert</c>, <c>confirm</c> and <c>prompt</c> and returns the answers; null (the default) dismisses them unseen.</summary>
+    public IScriptDialogHandler? Dialogs { get; init; }
+
     /// <summary>Where navigations that leave the document go (HTML §7.4). Default: <see cref="IgnoreNavigation"/>.</summary>
     public INavigationHost Navigation { get; init; } = IgnoreNavigation.Instance;
+
+    /// <summary>
+    /// The host's veto over the navigations a <see cref="global::RecursiveAI.OneWebRuntime.Navigation.Navigable"/> performs, and its prompt for a cancelled <c>beforeunload</c>.
+    /// Default <see langword="null"/>: every navigation proceeds. A document that no navigable shows never consults it (that path is
+    /// <see cref="Navigation"/>).
+    /// </summary>
+    public INavigationPolicy? NavigationPolicy { get; init; }
 
     /// <summary>The values <c>navigator</c> reports. Default: <see cref="NavigatorInfo"/> defaults.</summary>
     public NavigatorInfo Navigator { get; init; } = new();

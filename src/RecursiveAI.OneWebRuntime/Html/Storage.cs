@@ -29,7 +29,7 @@ public partial class Storage
         }
     }
 
-    private WebStorageArea Area => _area ?? throw new InvalidOperationException("This Storage object was not created by a document.");
+    internal WebStorageArea Area => _area ?? throw new InvalidOperationException("This Storage object was not created by a document.");
 
     /// <summary>Stops delivering remote changes; call when the document goes away.</summary>
     internal void Detach()

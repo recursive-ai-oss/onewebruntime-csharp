@@ -243,6 +243,13 @@ public sealed class WptResolver : IResourceResolver, IServerHandlers
         _files = engineRunsHarness
             ? files.With("/resources/testdriver-vendor.js", "text/javascript; charset=utf-8", System.Text.Encoding.UTF8.GetBytes(RecursiveAI.OneWebRuntime.Headless.TestDriverScript.Source))
             : files.With("/resources/testharnessreport.js", "text/javascript; charset=utf-8", System.Text.Encoding.UTF8.GetBytes(ReportScript));
+        // WPT's server serves the Web IDL parser under this name; idlharness tests load it.
+        string parser = Path.Combine(checkout, "resources", "webidl2", "lib", "webidl2.js");
+        if (File.Exists(parser))
+        {
+            _files = _files.With("/resources/WebIDLParser.js", "text/javascript; charset=utf-8", File.ReadAllBytes(parser));
+        }
+
         foreach (WptTest t in tests.Where(t => t.Kind == WptKind.ScriptInWindow))
         {
             int q = t.Url.IndexOf('?', StringComparison.Ordinal);

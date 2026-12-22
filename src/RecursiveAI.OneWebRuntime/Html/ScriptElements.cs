@@ -265,7 +265,8 @@ public sealed class ScriptElements : MutationHooks
         }
         st.Integrity = (el.GetAttribute("integrity") ?? "").Trim();
         st.CrossOrigin = NormalizeCrossOrigin(el.GetAttribute("crossorigin"));
-        Uri baseUrl = _context.Modules.DocumentUrl;
+        // HTML "prepare the script element": addresses resolve against the document base URL.
+        Uri baseUrl = Uri.TryCreate(_context.DocumentObject?.BaseUrl, UriKind.Absolute, out Uri? documentBase) ? documentBase : _context.Modules.DocumentUrl;
         if (st.HasSrc)
         {
             string src = el.GetAttribute("src") ?? "";
@@ -372,6 +373,7 @@ public sealed class ScriptElements : MutationHooks
         var request = new ResourceRequest(st.Url!, ResourceKind.Script)
         {
             Referrer = _context.Modules.DocumentUrl,
+            InitiatorOrigin = _context.Environment.InitiatorOrigin,
             Integrity = st.Integrity,
             Mode = st.CrossOrigin.Length == 0 ? "no-cors" : "cors",
             Credentials = st.CrossOrigin == "use-credentials" ? "include" : "same-origin",

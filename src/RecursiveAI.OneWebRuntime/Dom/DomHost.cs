@@ -50,9 +50,11 @@ internal sealed partial class DomHost : IDisposable
         _eventHooks = new DomEventHooks(this);
         document.EventHooks = _eventHooks;
         Invokers = new Html.InvokerActivation(this);
+        Hyperlinks = new Html.HyperlinkActivation(this);
         for (var n = document.Root; !n.IsNull; n = NextInTree(n, document.Root))
         {
             Invokers.Register(n);
+            Hyperlinks.Register(n);
         }
     }
 
@@ -62,6 +64,13 @@ internal sealed partial class DomHost : IDisposable
     /// </summary>
     internal void ActivateHandlerAttributes()
     {
+        // Before any listener of the page: the renderer reuses its event objects, and the bridge gives each dispatch its own platform object. It
+        // cannot wait for the first layout query, since a host may drive the renderer's page itself.
+        if (Seams.Layout is not null)
+        {
+            InputBridge ??= new Events.InputBridge(this);
+        }
+
         for (var n = Document.Root; !n.IsNull; n = NextInTree(n, Document.Root))
         {
             ActivateHandlerAttributes(n);
@@ -90,6 +99,9 @@ internal sealed partial class DomHost : IDisposable
 
     /// <summary>The activation behaviour shared by every invoker button of the document.</summary>
     internal Html.InvokerActivation Invokers { get; }
+
+    /// <summary>The activation behaviour shared by every <c>a</c> and <c>area</c> element of the document.</summary>
+    internal Html.HyperlinkActivation Hyperlinks { get; }
 
     /// <summary>The window of the document, the <c>view</c> of the UI events the platform raises; null for a document without one.</summary>
     internal Html.Window? DefaultView { get; set; }
@@ -305,7 +317,20 @@ internal sealed partial class DomHost : IDisposable
         _htmlHookRegistration.Dispose();
     }
 
+    /// <summary>Drops what host-wide objects (the media environment, the layout host) hold of a document that was unloaded.</summary>
+    internal void Release()
+    {
+        Dispose();
+        Images?.Release();
+        (_services?.CreatedProvider as IDiscardableLayout)?.Discard();
+    }
+
     /// <summary>The document's object.</summary>
+    // The maker of the document's requests (ResourceRequest.InitiatorOrigin), with or without a script environment.
+    internal string? InitiatorOrigin =>
+        Scripting is { } scripting ? scripting.Environment.InitiatorOrigin
+        : DocumentUrl is { } url && WebContext.OriginOf(url) is var origin && origin != "null" ? origin : null;
+
     internal Document DocumentObject => (Document)Wrap(Document.Root)!;
 
     internal void Candidate(MutableNode detachedRoot)

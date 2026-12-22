@@ -337,7 +337,8 @@ internal static class FetchEngine
             headers.Add(new KeyValuePair<string, string>("Accept", "*/*"));
         }
 
-        if (request.Origin != "null" && (request.Mode == RequestMode.Cors || request.Method is not ("GET" or "HEAD")))
+        // Fetch "append a request Origin header": an opaque origin is sent as "null".
+        if (request.Mode == RequestMode.Cors || request.Method is not ("GET" or "HEAD"))
         {
             headers.Add(new KeyValuePair<string, string>("Origin", request.Origin));
         }
@@ -508,6 +509,9 @@ internal static class DataUrl
 
     /// <summary>Largest body decoded from a data: URL, a bound on untrusted input.</summary>
     internal const int MaxBytes = 256 * 1024 * 1024;
+
+    /// <summary>The body of a <c>data:</c> URL, for the loads that read bytes directly (Fetch "scheme fetch": the host never sees one); null when it is not valid.</summary>
+    internal static byte[]? Read(Uri url) => RecursiveAI.OneWebRuntime.Url.URL.ParseRecord(url.OriginalString) is { } record ? Process(record)?.Body : null;
 
     /// <summary>Processes a <c>data:</c> URL; null when it is not valid (no comma, bad base64).</summary>
     internal static Result? Process(UrlRecord url)

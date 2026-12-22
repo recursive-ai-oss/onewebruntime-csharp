@@ -114,6 +114,10 @@ public partial class Navigator : RecursiveAI.OneWebRuntime.PlatformObject
     public virtual partial global::RecursiveAI.OneWebRuntime.Storage.StorageManager Storage { get; }
     public virtual partial global::RecursiveAI.OneWebRuntime.Storage.StorageManager Storage => global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<global::RecursiveAI.OneWebRuntime.Storage.StorageManager>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "storage"));
 
+    /// <summary>The IDL attribute <c>webdriver</c> (read-only).</summary>
+    public virtual partial bool Webdriver { get; }
+    public virtual partial bool Webdriver => global::RecursiveAI.OneWebRuntime.Js.ToBool(global::RecursiveAI.OneWebRuntime.Js.Get(this, "webdriver"));
+
     /// <summary>The IDL operation <c>sendBeacon</c>.</summary>
     public virtual partial bool SendBeacon(string url, object? data);
     public virtual partial bool SendBeacon(string url, object? data) => global::RecursiveAI.OneWebRuntime.Js.ToBool(global::RecursiveAI.OneWebRuntime.Js.Invoke(this, "sendBeacon", new object?[] { global::RecursiveAI.OneWebRuntime.Js.Arg(url), global::RecursiveAI.OneWebRuntime.Js.Arg(data) }));

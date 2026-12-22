@@ -102,6 +102,26 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
         _unmapped.Clear();
     }
 
+    // The canvases of a document that was unloaded.
+    internal void Detach(MutableDocument document)
+    {
+        if (_page is { } page && ReferenceEquals(page.MutableDocument, document))
+        {
+            _page = null;
+        }
+
+        foreach ((MutableNode node, Entry entry) in _byNode)
+        {
+            if (ReferenceEquals(node.Document, document))
+            {
+                _ = _byNode.Remove(node);
+                _ = _byHandle.Remove(entry.Handle.Value);
+            }
+        }
+
+        _unmapped.Clear();
+    }
+
     /// <inheritdoc/>
     public bool TryGetImage(string address, out ImageInfo image) => _images.TryGetImage(address, out image);
 

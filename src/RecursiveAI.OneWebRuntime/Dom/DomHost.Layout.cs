@@ -111,7 +111,7 @@ internal sealed partial class LayoutServices
                     {
                         // What script set on text controls before the renderer existed, and the listener that applies trusted input.
                         Html.TextControlSync.PushAll(_host, input);
-                        _host.InputBridge = new Events.InputBridge(_host);
+                        _host.InputBridge ??= new Events.InputBridge(_host);
                     }
                 }
                 else if (_host.Seams.Layout is not null)
@@ -178,7 +178,7 @@ internal sealed partial class LayoutServices
             return;
         }
         EnsureSteps();
-        _scheduler ??= _host.Seams.Scheduler ?? new SystemScheduler(_host.Seams.Clock);
+        _scheduler ??= _host.Scripting?.Environment.Scheduler ?? _host.Seams.Scheduler ?? new SystemScheduler(_host.Seams.Clock);
         _frameRequested = true;
         _ = _scheduler.RequestFrame(timestamp =>
         {

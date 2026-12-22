@@ -310,6 +310,7 @@ public sealed class DocumentParser
             _context.Loop.QueueTask(TaskSource.DomManipulation, () =>
             {
                 EventDispatcher.Dispatch(new EventTargetRef(doc.Root), new DomEvent("DOMContentLoaded", bubbles: true), doc.EventHooks);
+                _context.ContentLoadedDispatched?.Invoke();
                 _context.Loop.QueueTask(TaskSource.DomManipulation, () =>
                 {
                     // HTML "the end": the document waits for everything that delays the load event (an image still loading) before it completes.
@@ -317,6 +318,7 @@ public sealed class DocumentParser
                     {
                         document.UpdateReadiness(DocumentReadyState.Complete);
                         _context.GlobalEventTarget.DispatchEvent(new DomEvent("load"));
+                        _context.LoadEventDispatched?.Invoke();
                     }
 
                     if (_context.Dom?.Images is { Delays: > 0 } images)

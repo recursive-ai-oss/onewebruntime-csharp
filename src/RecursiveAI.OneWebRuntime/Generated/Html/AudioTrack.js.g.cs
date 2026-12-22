@@ -23,11 +23,6 @@ internal static class AudioTrackJs
             Parent = parent,
         });
         created = iface;
-        Binder.Attribute(realm, iface, "id", self => Out.Str(((AudioTrack)self.Target).Id), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "kind", self => Out.Str(((AudioTrack)self.Target).Kind), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "label", self => Out.Str(((AudioTrack)self.Target).Label), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "language", self => Out.Str(((AudioTrack)self.Target).Language), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "enabled", self => Out.Bool(((AudioTrack)self.Target).Enabled), (self, value) => ((AudioTrack)self.Target).Enabled = Conv.Boolean(value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "sourceBuffer", self => (((AudioTrack)self.Target).SourceBuffer is { } x1 ? Out.Platform(realm, x1) : JsValue.Null), null, JsExtendedAttributes.None);
         return iface;
     }

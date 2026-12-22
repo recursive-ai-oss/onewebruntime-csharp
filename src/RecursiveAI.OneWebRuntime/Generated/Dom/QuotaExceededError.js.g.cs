@@ -21,39 +21,8 @@ internal static class QuotaExceededErrorJs
         var iface = js.DefineInterface(new JsInterfaceDefinition("QuotaExceededError", Brand)
         {
             Parent = parent,
-            Constructor = (args, newTarget) => Binder.Construct(realm, created!, args, newTarget, ConstructCore),
-            ConstructorLength = 0,
         });
         created = iface;
-        Binder.Attribute(realm, iface, "quota", self => (((QuotaExceededError)self.Target).Quota is { } x1 ? Out.Number(x1) : JsValue.Null), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "requested", self => (((QuotaExceededError)self.Target).Requested is { } x2 ? Out.Number(x2) : JsValue.Null), null, JsExtendedAttributes.None);
         return iface;
-    }
-
-    private static JsValue ConstructCore(WebRealm realm, JsInterface iface, System.ReadOnlySpan<JsValue> args, JsObject newTarget)
-    {
-        // Web IDL 3.7.1: the object is created from the arguments, with the prototype of new.target.
-        int n = args.Length;
-        if (n > 2) { n = 2; }
-        switch (n)
-        {
-            case 0:
-            {
-            return JsValue.FromObject(iface.NewObject(new QuotaExceededError(), newTarget));
-            }
-            case 1:
-            {
-            var a0 = new Arg(realm, "QuotaExceededError constructor", "QuotaExceededError(string message, QuotaExceededErrorOptions? options)", "message");
-            return JsValue.FromObject(iface.NewObject(new QuotaExceededError((args[0].IsUndefined ? "" : Conv.DomString(a0, args[0]))), newTarget));
-            }
-            case 2:
-            {
-            var a0 = new Arg(realm, "QuotaExceededError constructor", "QuotaExceededError(string message, QuotaExceededErrorOptions? options)", "message");
-            var a1 = new Arg(realm, "QuotaExceededError constructor", "QuotaExceededError(string message, QuotaExceededErrorOptions? options)", "options");
-            return JsValue.FromObject(iface.NewObject(new QuotaExceededError((args[0].IsUndefined ? "" : Conv.DomString(a0, args[0])), (args[1].IsUndefined ? default(QuotaExceededErrorOptions?) : QuotaExceededErrorOptionsJs.FromJs(a1, args[1]))), newTarget));
-            }
-            default:
-                throw Binder.TooFew("QuotaExceededError constructor", "QuotaExceededError(string message, QuotaExceededErrorOptions? options)", 0, n);
-        }
     }
 }

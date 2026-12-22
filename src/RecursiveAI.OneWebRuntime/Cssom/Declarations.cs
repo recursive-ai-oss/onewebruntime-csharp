@@ -169,7 +169,7 @@ internal sealed class ComputedBacking(StyleHost host, Element element, string? p
         var list = new List<string>();
         foreach (PropertyInfo p in PropertyTable.All)
         {
-            if (!p.IsShorthand && p.LegacyAliasOf is null)
+            if (!p.IsShorthand && p.LegacyAliasOf is null && !p.Name.EndsWith("-tbd", StringComparison.Ordinal))
             {
                 list.Add(p.Name);
             }

@@ -23,9 +23,6 @@ internal static class NavigationActivationJs
             Parent = parent,
         });
         created = iface;
-        Binder.Attribute(realm, iface, "from", self => (((NavigationActivation)self.Target).From is { } x1 ? Out.Platform(realm, x1) : JsValue.Null), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "entry", self => Out.Platform(realm, ((NavigationActivation)self.Target).Entry), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "navigationType", self => Out.Str(NavigationTypeExtensions.ToIdlString(((NavigationActivation)self.Target).NavigationType)), null, JsExtendedAttributes.None);
         return iface;
     }
 }

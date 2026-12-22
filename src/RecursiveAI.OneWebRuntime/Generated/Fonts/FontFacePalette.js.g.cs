@@ -24,10 +24,6 @@ internal static class FontFacePaletteJs
             LegacyHandler = new global::RecursiveAI.OneWebRuntime.Fonts.FontFacePaletteJs.Handler(realm),
         });
         created = iface;
-        Binder.Attribute(realm, iface, "length", self => Out.Number(((FontFacePalette)self.Target).Length), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "usableWithLightBackground", self => Out.Bool(((FontFacePalette)self.Target).UsableWithLightBackground), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "usableWithDarkBackground", self => Out.Bool(((FontFacePalette)self.Target).UsableWithDarkBackground), null, JsExtendedAttributes.None);
-        iface.ValueIterable();
         return iface;
     }
 

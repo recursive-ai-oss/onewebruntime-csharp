@@ -232,6 +232,17 @@ public sealed class MediaElementTests
     }
 
     [Fact]
+    public void Navigating_away_releases_the_players()
+    {
+        var playback = new Playback();
+        using HeadlessPage page = Open("window.v = document.createElement('video'); v.src = 'a.webm';", playback);
+        Player player = Assert.Single(playback.Players);
+        Assert.False(player.Disposed);
+        Run(page, "location.href = 'bad.webm'");
+        Assert.True(player.Disposed);
+    }
+
+    [Fact]
     public void Without_a_player_nothing_can_be_played()
     {
         using HeadlessPage page = Open("window.v = document.createElement('video'); v.src = 'a.webm'; v.muted = true; v.play().catch(e => log.push(e.name));", null);

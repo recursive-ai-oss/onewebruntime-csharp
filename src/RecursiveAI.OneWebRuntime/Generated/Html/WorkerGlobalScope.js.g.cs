@@ -32,7 +32,6 @@ internal static class WorkerGlobalScopeJs
         Binder.Attribute(realm, iface, "ononline", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "online"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "online", value));
         Binder.Attribute(realm, iface, "onrejectionhandled", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "rejectionhandled"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "rejectionhandled", value));
         Binder.Attribute(realm, iface, "onunhandledrejection", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "unhandledrejection"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "unhandledrejection", value));
-        Binder.Attribute(realm, iface, "fonts", self => Out.Platform(realm, ((WorkerGlobalScope)self.Target).Fonts), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "origin", self => Out.Str(((WorkerGlobalScope)self.Target).Origin), null, JsExtendedAttributes.Replaceable);
         Binder.Attribute(realm, iface, "isSecureContext", self => Out.Bool(((WorkerGlobalScope)self.Target).IsSecureContext), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "crossOriginIsolated", self => Out.Bool(((WorkerGlobalScope)self.Target).CrossOriginIsolated), null, JsExtendedAttributes.None);
@@ -48,7 +47,6 @@ internal static class WorkerGlobalScopeJs
         Binder.Operation(realm, iface, "setInterval", 1, (self, args) => Op_setInterval(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "clearInterval", 0, (self, args) => Op_clearInterval(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "queueMicrotask", 1, (self, args) => Op_queueMicrotask(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "createImageBitmap", 1, (self, args) => Op_createImageBitmap(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, promise: true);
         Binder.Operation(realm, iface, "structuredClone", 1, (self, args) => Op_structuredClone(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "fetch", 1, (self, args) => Op_fetch(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, promise: true);
         return iface;
@@ -283,49 +281,6 @@ internal static class WorkerGlobalScopeJs
         }
     }
 
-    private static JsValue Op_createImageBitmap(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
-    {
-        var target = (WorkerGlobalScope)self!.Target;
-        int n = args.Length;
-        if (n > 6) { n = 6; }
-        if (n < 1) { throw Binder.TooFew("WorkerGlobalScope.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, ImageBitmapOptions? options)", 1, n); }
-        switch (n)
-        {
-            case 1:
-            {
-            var a0 = new Arg(realm, "WorkerGlobalScope.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, ImageBitmapOptions? options)", "image");
-            return Out.Promise(realm, target.CreateImageBitmap(JsUnions.U5(a0, args[0])), static (WebRealm r, ImageBitmap x) => Out.Platform(r, x));
-            }
-            case 2:
-            {
-            var a0 = new Arg(realm, "WorkerGlobalScope.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, ImageBitmapOptions? options)", "image");
-            var a1 = new Arg(realm, "WorkerGlobalScope.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, ImageBitmapOptions? options)", "options");
-            return Out.Promise(realm, target.CreateImageBitmap(JsUnions.U5(a0, args[0]), (args[1].IsUndefined ? default(ImageBitmapOptions?) : ImageBitmapOptionsJs.FromJs(a1, args[1]))), static (WebRealm r, ImageBitmap x) => Out.Platform(r, x));
-            }
-            case 5:
-            {
-            var a0 = new Arg(realm, "WorkerGlobalScope.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, int sx, int sy, int sw, int sh, ImageBitmapOptions? options)", "image");
-            var a1 = new Arg(realm, "WorkerGlobalScope.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, int sx, int sy, int sw, int sh, ImageBitmapOptions? options)", "sx");
-            var a2 = new Arg(realm, "WorkerGlobalScope.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, int sx, int sy, int sw, int sh, ImageBitmapOptions? options)", "sy");
-            var a3 = new Arg(realm, "WorkerGlobalScope.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, int sx, int sy, int sw, int sh, ImageBitmapOptions? options)", "sw");
-            var a4 = new Arg(realm, "WorkerGlobalScope.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, int sx, int sy, int sw, int sh, ImageBitmapOptions? options)", "sh");
-            return Out.Promise(realm, target.CreateImageBitmap(JsUnions.U5(a0, args[0]), Conv.Long(a1, args[1]), Conv.Long(a2, args[2]), Conv.Long(a3, args[3]), Conv.Long(a4, args[4])), static (WebRealm r, ImageBitmap x) => Out.Platform(r, x));
-            }
-            case 6:
-            {
-            var a0 = new Arg(realm, "WorkerGlobalScope.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, int sx, int sy, int sw, int sh, ImageBitmapOptions? options)", "image");
-            var a1 = new Arg(realm, "WorkerGlobalScope.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, int sx, int sy, int sw, int sh, ImageBitmapOptions? options)", "sx");
-            var a2 = new Arg(realm, "WorkerGlobalScope.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, int sx, int sy, int sw, int sh, ImageBitmapOptions? options)", "sy");
-            var a3 = new Arg(realm, "WorkerGlobalScope.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, int sx, int sy, int sw, int sh, ImageBitmapOptions? options)", "sw");
-            var a4 = new Arg(realm, "WorkerGlobalScope.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, int sx, int sy, int sw, int sh, ImageBitmapOptions? options)", "sh");
-            var a5 = new Arg(realm, "WorkerGlobalScope.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, int sx, int sy, int sw, int sh, ImageBitmapOptions? options)", "options");
-            return Out.Promise(realm, target.CreateImageBitmap(JsUnions.U5(a0, args[0]), Conv.Long(a1, args[1]), Conv.Long(a2, args[2]), Conv.Long(a3, args[3]), Conv.Long(a4, args[4]), (args[5].IsUndefined ? default(ImageBitmapOptions?) : ImageBitmapOptionsJs.FromJs(a5, args[5]))), static (WebRealm r, ImageBitmap x) => Out.Platform(r, x));
-            }
-            default:
-                throw Binder.TooFew("WorkerGlobalScope.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, ImageBitmapOptions? options)", 1, n);
-        }
-    }
-
     private static JsValue Op_structuredClone(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
     {
         var target = (WorkerGlobalScope)self!.Target;
@@ -361,13 +316,13 @@ internal static class WorkerGlobalScopeJs
             case 1:
             {
             var a0 = new Arg(realm, "WorkerGlobalScope.Fetch", "Fetch(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input, global::RecursiveAI.OneWebRuntime.Fetch.RequestInit? init)", "input");
-            return Out.Promise(realm, target.Fetch(JsUnions.U6(a0, args[0])), static (WebRealm r, global::RecursiveAI.OneWebRuntime.Fetch.Response x) => Out.Platform(r, x));
+            return Out.Promise(realm, target.Fetch(JsUnions.U5(a0, args[0])), static (WebRealm r, global::RecursiveAI.OneWebRuntime.Fetch.Response x) => Out.Platform(r, x));
             }
             case 2:
             {
             var a0 = new Arg(realm, "WorkerGlobalScope.Fetch", "Fetch(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input, global::RecursiveAI.OneWebRuntime.Fetch.RequestInit? init)", "input");
             var a1 = new Arg(realm, "WorkerGlobalScope.Fetch", "Fetch(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input, global::RecursiveAI.OneWebRuntime.Fetch.RequestInit? init)", "init");
-            return Out.Promise(realm, target.Fetch(JsUnions.U6(a0, args[0]), (args[1].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Fetch.RequestInit?) : global::RecursiveAI.OneWebRuntime.Fetch.RequestInitJs.FromJs(a1, args[1]))), static (WebRealm r, global::RecursiveAI.OneWebRuntime.Fetch.Response x) => Out.Platform(r, x));
+            return Out.Promise(realm, target.Fetch(JsUnions.U5(a0, args[0]), (args[1].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Fetch.RequestInit?) : global::RecursiveAI.OneWebRuntime.Fetch.RequestInitJs.FromJs(a1, args[1]))), static (WebRealm r, global::RecursiveAI.OneWebRuntime.Fetch.Response x) => Out.Platform(r, x));
             }
             default:
                 throw Binder.TooFew("WorkerGlobalScope.Fetch", "Fetch(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Fetch.Request, string> input, global::RecursiveAI.OneWebRuntime.Fetch.RequestInit? init)", 1, n);

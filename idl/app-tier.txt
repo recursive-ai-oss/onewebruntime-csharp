@@ -83,3 +83,4 @@ media-playback-quality.idl
 !ManagedSourceBuffer
 !BufferedChangeEvent
 !MediaSourceHandle
+webdriver.idl

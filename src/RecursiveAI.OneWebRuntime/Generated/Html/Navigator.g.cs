@@ -90,6 +90,9 @@ public partial class Navigator : RecursiveAI.OneWebRuntime.PlatformObject
     /// <summary>The IDL attribute <c>storage</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Storage.StorageManager Storage { get; }
 
+    /// <summary>The IDL attribute <c>webdriver</c> (read-only).</summary>
+    public virtual partial bool Webdriver { get; }
+
     /// <summary>The IDL operation <c>sendBeacon</c>.</summary>
     public virtual partial bool SendBeacon(string url, object? data);
 
