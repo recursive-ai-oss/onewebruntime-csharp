@@ -79,8 +79,8 @@
       "subtestsPassed": 10940
     },
     "css/cssom": {
-      "filesFullyPassing": 148,
-      "subtestsPassed": 3325
+      "filesFullyPassing": 162,
+      "subtestsPassed": 3460
     },
     "css/geometry": {
       "filesFullyPassing": 19,

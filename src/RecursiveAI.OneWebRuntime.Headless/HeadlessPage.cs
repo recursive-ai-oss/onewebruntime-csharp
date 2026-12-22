@@ -325,6 +325,10 @@ public sealed class HeadlessPage : IDisposable
         {
             return null;
         }
+        if (abs.Scheme == "data")
+        {
+            return Fetch.DataUrl.Read(abs);
+        }
         try
         {
             using ResourceResponse r = _options.Resolver.FetchAsync(new ResourceRequest(abs, kind), CancellationToken.None).AsTask().GetAwaiter().GetResult();
