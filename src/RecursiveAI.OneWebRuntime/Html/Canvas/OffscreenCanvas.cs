@@ -256,6 +256,7 @@ internal static class ImageBitmaps
             switch (image.Index)
             {
                 case 1:
+                    originClean = Canvas2DEngine.IsOriginClean(image.As1());
                     source = host.GetImage(image.As1()) ?? throw WebErrors.Dom("The image element is not decodable.", "InvalidStateError");
                     break;
                 case 3:

@@ -577,12 +577,19 @@ internal sealed class Canvas2DEngine
         }
     }
 
+    // An image of another origin taints what it is drawn on, unless CORS allowed the page to read it.
+    internal static bool IsOriginClean(HTMLImageElement image) => image.Ctx.Images is { } images
+        ? !images.IsOpaque(image.MNode)
+        : image.GetAttribute("crossorigin") is not null || image.Ctx.DocumentUrl is not { } document
+            || !Uri.TryCreate(document, image.Src, out Uri? src) || src.Scheme is not ("http" or "https") || Fetch.Cors.OriginOf(src) == WebContext.OriginOf(document);
+
     private ICanvasSurface? SourceSurface(CanvasImageSource source, bool forPattern, out bool originClean)
     {
         originClean = true;
         switch (source.Index)
         {
             case 1:
+                originClean = IsOriginClean(source.As1());
                 return _owner.CanvasHost?.GetImage(source.As1());
             case 3:
                 return _owner.CanvasHost is { } frames ? source.As3().FrameSurface(frames, out originClean) : null;

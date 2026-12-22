@@ -16,7 +16,7 @@ All tasks queue on the event loop's networking task source. Nothing blocks the l
 
 ## App-tier policy
 
-An application's documents are same-origin with their assets. CORS is not enforced in this tier: request `mode`, `credentials`, `cache` and `referrer` are recorded, response tainting (`basic`, `cors`, `opaque`) is set the way the standard sets it from the request, and the resolver decides what is allowed. A host that wants a policy writes it in its resolver (`NetworkResolverOptions.Allow` is the simple form).
+An application's documents are same-origin with their assets. CORS is enforced by the engine (Fetch Standard): a response of another origin is readable only if it says so, requests a form could not make are preflighted, and `crossorigin` subresources are checked at every redirect. A resolver only fetches: it sees each hop of a checked load as its own request with `Redirect = "manual"` and returns 3xx responses as they are. Request `mode`, `credentials`, `cache` and `referrer` are recorded on every request.
 
 ## The resolver contract
 

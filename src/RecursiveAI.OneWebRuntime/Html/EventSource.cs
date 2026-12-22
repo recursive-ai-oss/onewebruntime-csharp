@@ -97,6 +97,7 @@ public partial class EventSource
                 Method = "GET",
                 UrlList = [_target],
                 Mode = RequestMode.Cors,
+                NoPreflight = true,
                 Credentials = _withCredentials ? RequestCredentials.Include : RequestCredentials.SameOrigin,
                 Cache = RequestCache.NoStore,
                 Redirect = RequestRedirect.Follow,
