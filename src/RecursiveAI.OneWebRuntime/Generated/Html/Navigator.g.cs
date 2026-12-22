@@ -21,6 +21,9 @@ public partial class Navigator : RecursiveAI.OneWebRuntime.PlatformObject
     /// <summary>The IDL attribute <c>clipboard</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Clipboard.Clipboard Clipboard { get; }
 
+    /// <summary>The IDL attribute <c>credentials</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.CredentialManagement.CredentialsContainer Credentials { get; }
+
     /// <summary>The IDL attribute <c>userActivation</c> (read-only).</summary>
     public virtual partial UserActivation UserActivation { get; }
 

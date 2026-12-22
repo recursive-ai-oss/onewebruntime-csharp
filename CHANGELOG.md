@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Added
 
 - `navigator.serviceWorker`. No service worker runs: `register()` and `ready` stay pending, `controller` is null and there are no registrations. There is no `caches`.
+- Credential Management and Web Authentication as a browser with no authenticator: `navigator.credentials` and `PublicKeyCredential` exist, and a request for a public key credential is refused with `NotAllowedError`.
 - Navigation across documents (HTML §7.3, §7.4): `Navigable` is a top-level traversable with a shared session history, a stable `WindowProxy` and one realm per document. Links, `location`, `history.go` across documents and `reload()` fetch through the resolver, fire `beforeunload`, `pagehide`, `unload`, `pageshow` and `load` in order, and a later navigation supersedes an earlier one. See `docs/navigation.md`.
 - `INavigationPolicy` and `WebHost.NavigationPolicy`: a host can veto or take over a navigation (for example open an external link in the system browser) and answers the prompt for a cancelled `beforeunload`. `HeadlessOptions.NavigationPolicy`, `HeadlessPage.Navigable`, `ScriptingContext.Navigable`.
 - `OneAppWebRuntimeOptions.Navigation` and `NavigationPolicy`, and `WebPageOptions.Navigation`: where a navigation that leaves a host-owned document goes.
@@ -38,6 +39,8 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Fixed
 
 - `getBoundingClientRect()` and `getClientRects()` of SVG shapes are the fill geometry, without the stroke, as in browsers; a `<use>` element has the box of what it draws.
+- `crypto.subtle` accepts algorithm and JSON web key dictionaries written as script objects; they were rejected with a `TypeError`.
+- A `fetch()` network error reads `Failed to fetch`, as in browsers; the reason is on the .NET exception's inner exception.
 - `document.scrollingElement` is the body in quirks mode, and an XPath prefix resolver may answer the empty namespace.
 - A byte stream's chunk reaches script as a `Uint8Array` (a BYOB read as the kind of view it was given), not as an `ArrayBuffer`.
 - Reading a `Blob`'s stream, or awaiting a body that is already there, no longer takes a turn through the thread pool, so a headless page is not reported idle with the read still on its way.

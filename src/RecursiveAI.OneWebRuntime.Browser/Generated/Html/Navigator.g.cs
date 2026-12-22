@@ -22,6 +22,10 @@ public partial class Navigator : RecursiveAI.OneWebRuntime.PlatformObject
     public virtual partial global::RecursiveAI.OneWebRuntime.Clipboard.Clipboard Clipboard { get; }
     public virtual partial global::RecursiveAI.OneWebRuntime.Clipboard.Clipboard Clipboard => global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<global::RecursiveAI.OneWebRuntime.Clipboard.Clipboard>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "clipboard"));
 
+    /// <summary>The IDL attribute <c>credentials</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.CredentialManagement.CredentialsContainer Credentials { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.CredentialManagement.CredentialsContainer Credentials => global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<global::RecursiveAI.OneWebRuntime.CredentialManagement.CredentialsContainer>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "credentials"));
+
     /// <summary>The IDL attribute <c>userActivation</c> (read-only).</summary>
     public virtual partial UserActivation UserActivation { get; }
     public virtual partial UserActivation UserActivation => global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<UserActivation>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "userActivation"));

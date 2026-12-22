@@ -77,3 +77,5 @@ resource-timing.idl
 screen-orientation.idl
 webdriver.idl
 service-workers.idl: Navigator ServiceWorkerContainer ServiceWorker ServiceWorkerRegistration ServiceWorkerState ServiceWorkerUpdateViaCache RegistrationOptions  # navigator.serviceWorker, without caches or the worker side
+credential-management.idl
+webauthn.idl

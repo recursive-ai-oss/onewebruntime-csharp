@@ -6,6 +6,7 @@ Counts per spec group namespace. Members are the generated members (attributes, 
 |---|---|---|---|---|---|---|---|
 | RecursiveAI.OneWebRuntime.Animations | 9 | 12 | 7 | 0 | 0 | 120 | 18 |
 | RecursiveAI.OneWebRuntime.Clipboard | 4 | 5 | 1 | 0 | 0 | 24 | 3 |
+| RecursiveAI.OneWebRuntime.CredentialManagement | 4 | 6 | 2 | 0 | 0 | 42 | 12 |
 | RecursiveAI.OneWebRuntime.Crypto | 3 | 41 | 3 | 0 | 0 | 118 | 7 |
 | RecursiveAI.OneWebRuntime.Cssom | 77 | 16 | 6 | 0 | 1 | 463 | 3 |
 | RecursiveAI.OneWebRuntime.Dom | 41 | 12 | 2 | 3 | 0 | 956 | 132 |
@@ -15,7 +16,7 @@ Counts per spec group namespace. Members are the generated members (attributes, 
 | RecursiveAI.OneWebRuntime.Files | 5 | 2 | 1 | 0 | 0 | 49 | 5 |
 | RecursiveAI.OneWebRuntime.Fonts | 8 | 2 | 2 | 0 | 0 | 82 | 19 |
 | RecursiveAI.OneWebRuntime.Geometry | 8 | 5 | 0 | 0 | 0 | 239 | 0 |
-| RecursiveAI.OneWebRuntime.Html | 164 | 52 | 36 | 10 | 0 | 2024 | 153 |
+| RecursiveAI.OneWebRuntime.Html | 164 | 52 | 36 | 10 | 0 | 2025 | 153 |
 | RecursiveAI.OneWebRuntime.IndexedDb | 12 | 6 | 4 | 0 | 0 | 139 | 0 |
 | RecursiveAI.OneWebRuntime.Observers | 5 | 3 | 1 | 2 | 0 | 48 | 0 |
 | RecursiveAI.OneWebRuntime.Permissions | 2 | 2 | 1 | 0 | 0 | 7 | 0 |
@@ -26,6 +27,7 @@ Counts per spec group namespace. Members are the generated members (attributes, 
 | RecursiveAI.OneWebRuntime.Timing | 12 | 4 | 3 | 1 | 0 | 126 | 4 |
 | RecursiveAI.OneWebRuntime.Url | 2 | 0 | 0 | 0 | 0 | 39 | 0 |
 | RecursiveAI.OneWebRuntime.WaiAria | 0 | 1 | 1 | 0 | 0 | 1 | 0 |
+| RecursiveAI.OneWebRuntime.Webauthn | 4 | 36 | 10 | 0 | 0 | 173 | 20 |
 | RecursiveAI.OneWebRuntime.Workers | 3 | 1 | 2 | 0 | 0 | 29 | 11 |
 
 Default values the generator could not express (the parameter or member is nullable instead): 18.

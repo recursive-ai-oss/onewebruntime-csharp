@@ -15,46 +15,50 @@ public enum WebGroups
     Animations = 1,
     /// <summary>The <c>Clipboard</c> group.</summary>
     Clipboard = 2,
+    /// <summary>The <c>CredentialManagement</c> group.</summary>
+    CredentialManagement = 4,
     /// <summary>The <c>Crypto</c> group.</summary>
-    Crypto = 4,
+    Crypto = 8,
     /// <summary>The <c>Cssom</c> group.</summary>
-    Cssom = 8,
+    Cssom = 16,
     /// <summary>The <c>Dom</c> group.</summary>
-    Dom = 16,
+    Dom = 32,
     /// <summary>The <c>Encoding</c> group.</summary>
-    Encoding = 32,
+    Encoding = 64,
     /// <summary>The <c>Events</c> group.</summary>
-    Events = 64,
+    Events = 128,
     /// <summary>The <c>Fetch</c> group.</summary>
-    Fetch = 128,
+    Fetch = 256,
     /// <summary>The <c>Files</c> group.</summary>
-    Files = 256,
+    Files = 512,
     /// <summary>The <c>Fonts</c> group.</summary>
-    Fonts = 512,
+    Fonts = 1024,
     /// <summary>The <c>Geometry</c> group.</summary>
-    Geometry = 1024,
+    Geometry = 2048,
     /// <summary>The <c>Html</c> group.</summary>
-    Html = 2048,
+    Html = 4096,
     /// <summary>The <c>IndexedDb</c> group.</summary>
-    IndexedDb = 4096,
+    IndexedDb = 8192,
     /// <summary>The <c>Observers</c> group.</summary>
-    Observers = 8192,
+    Observers = 16384,
     /// <summary>The <c>Permissions</c> group.</summary>
-    Permissions = 16384,
+    Permissions = 32768,
     /// <summary>The <c>Storage</c> group.</summary>
-    Storage = 32768,
+    Storage = 65536,
     /// <summary>The <c>Streams</c> group.</summary>
-    Streams = 65536,
+    Streams = 131072,
     /// <summary>The <c>Svg</c> group.</summary>
-    Svg = 131072,
+    Svg = 262144,
     /// <summary>The <c>Timing</c> group.</summary>
-    Timing = 262144,
+    Timing = 524288,
     /// <summary>The <c>Url</c> group.</summary>
-    Url = 524288,
+    Url = 1048576,
+    /// <summary>The <c>Webauthn</c> group.</summary>
+    Webauthn = 2097152,
     /// <summary>The <c>Workers</c> group.</summary>
-    Workers = 1048576,
+    Workers = 4194304,
     /// <summary>Every group.</summary>
-    All = 2097151,
+    All = 8388607,
 }
 
 internal static partial class Registry
@@ -69,6 +73,10 @@ internal static partial class Registry
         if ((groups & WebGroups.Clipboard) != 0)
         {
             RegisterClipboard();
+        }
+        if ((groups & WebGroups.CredentialManagement) != 0)
+        {
+            RegisterCredentialManagement();
         }
         if ((groups & WebGroups.Crypto) != 0)
         {
@@ -141,6 +149,10 @@ internal static partial class Registry
         if ((groups & WebGroups.Url) != 0)
         {
             RegisterUrl();
+        }
+        if ((groups & WebGroups.Webauthn) != 0)
+        {
+            RegisterWebauthn();
         }
         if ((groups & WebGroups.Workers) != 0)
         {
