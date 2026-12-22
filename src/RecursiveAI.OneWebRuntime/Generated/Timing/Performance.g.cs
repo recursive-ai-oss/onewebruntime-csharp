@@ -21,6 +21,19 @@ public partial class Performance : global::RecursiveAI.OneWebRuntime.Dom.EventTa
     /// <summary>The IDL attribute <c>timeOrigin</c> (read-only).</summary>
     public virtual partial double TimeOrigin { get; }
 
+    /// <summary>The IDL attribute <c>timing</c> (read-only).</summary>
+    public virtual partial PerformanceTiming Timing { get; }
+
+    /// <summary>The IDL attribute <c>navigation</c> (read-only).</summary>
+    public virtual partial PerformanceNavigation Navigation { get; }
+
+    /// <summary>Raised for the <c>resourcetimingbufferfull</c> event (the IDL attribute <c>onresourcetimingbufferfull</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Resourcetimingbufferfull
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "resourcetimingbufferfull", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "resourcetimingbufferfull", value);
+    }
+
     /// <summary>The IDL operation <c>now</c>.</summary>
     public virtual partial double Now();
 
@@ -35,6 +48,12 @@ public partial class Performance : global::RecursiveAI.OneWebRuntime.Dom.EventTa
 
     /// <summary>The IDL operation <c>getEntriesByName</c>.</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<PerformanceEntry> GetEntriesByName(string name, string? type);
+
+    /// <summary>The IDL operation <c>clearResourceTimings</c>.</summary>
+    public virtual partial void ClearResourceTimings();
+
+    /// <summary>The IDL operation <c>setResourceTimingBufferSize</c>.</summary>
+    public virtual partial void SetResourceTimingBufferSize(uint maxSize);
 
     /// <summary>The IDL operation <c>mark</c>.</summary>
     public virtual partial PerformanceMark Mark(string markName, PerformanceMarkOptions? markOptions);

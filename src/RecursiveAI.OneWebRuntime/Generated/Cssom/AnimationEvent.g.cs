@@ -20,19 +20,15 @@ public partial class AnimationEvent : global::RecursiveAI.OneWebRuntime.Dom.Even
 
     /// <summary>The IDL attribute <c>animationName</c> (read-only).</summary>
     public virtual partial string AnimationName { get; }
-    public virtual partial string AnimationName => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("AnimationEvent.AnimationName");
 
     /// <summary>The IDL attribute <c>elapsedTime</c> (read-only).</summary>
     public virtual partial double ElapsedTime { get; }
-    public virtual partial double ElapsedTime => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("AnimationEvent.ElapsedTime");
 
     /// <summary>The IDL attribute <c>pseudoElement</c> (read-only).</summary>
     public virtual partial string PseudoElement { get; }
-    public virtual partial string PseudoElement => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("AnimationEvent.PseudoElement");
 
     /// <summary>The IDL attribute <c>animation</c> (read-only).</summary>
     public virtual partial CSSAnimation? Animation { get; }
-    public virtual partial CSSAnimation? Animation => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("AnimationEvent.Animation");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public AnimationEvent(string type, AnimationEventInit? animationEventInitDict) : this()
@@ -41,10 +37,6 @@ public partial class AnimationEvent : global::RecursiveAI.OneWebRuntime.Dom.Even
     }
 
     private partial void Construct(string type, AnimationEventInit? animationEventInitDict);
-    private partial void Construct(string type, AnimationEventInit? animationEventInitDict)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("AnimationEvent constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public AnimationEvent(string type) : this(type, default(AnimationEventInit?))

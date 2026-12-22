@@ -64,11 +64,9 @@ public partial class HTMLVideoElement : HTMLMediaElement
 
     /// <summary>The IDL attribute <c>videoWidth</c> (read-only).</summary>
     public virtual partial uint VideoWidth { get; }
-    public virtual partial uint VideoWidth => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLVideoElement.VideoWidth");
 
     /// <summary>The IDL attribute <c>videoHeight</c> (read-only).</summary>
     public virtual partial uint VideoHeight { get; }
-    public virtual partial uint VideoHeight => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLVideoElement.VideoHeight");
 
     /// <summary>The IDL attribute <c>poster</c>.</summary>
     public string Poster

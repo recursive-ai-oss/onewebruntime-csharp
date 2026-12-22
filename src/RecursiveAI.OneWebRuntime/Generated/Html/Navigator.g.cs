@@ -26,7 +26,6 @@ public partial class Navigator : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>permissions</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Permissions.Permissions Permissions { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Permissions.Permissions Permissions => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Navigator.Permissions");
 
     /// <summary>The IDL attribute <c>maxTouchPoints</c> (read-only).</summary>
     public virtual partial int MaxTouchPoints { get; }
@@ -75,11 +74,9 @@ public partial class Navigator : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>plugins</c> (read-only).</summary>
     public virtual partial PluginArray Plugins { get; }
-    public virtual partial PluginArray Plugins => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Navigator.Plugins");
 
     /// <summary>The IDL attribute <c>mimeTypes</c> (read-only).</summary>
     public virtual partial MimeTypeArray MimeTypes { get; }
-    public virtual partial MimeTypeArray MimeTypes => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Navigator.MimeTypes");
 
     /// <summary>The IDL attribute <c>pdfViewerEnabled</c> (read-only).</summary>
     public virtual partial bool PdfViewerEnabled { get; }
@@ -89,6 +86,9 @@ public partial class Navigator : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>storage</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Storage.StorageManager Storage { get; }
+
+    /// <summary>The IDL operation <c>sendBeacon</c>.</summary>
+    public virtual partial bool SendBeacon(string url, object? data);
 
     /// <summary>The IDL operation <c>taintEnabled</c>.</summary>
     public virtual partial bool TaintEnabled();
@@ -103,4 +103,7 @@ public partial class Navigator : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL operation <c>javaEnabled</c>.</summary>
     public virtual partial bool JavaEnabled();
+
+    /// <summary>Overload of <c>sendBeacon</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public bool SendBeacon(string url) => SendBeacon(url, null);
 }

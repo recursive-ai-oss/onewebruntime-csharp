@@ -148,6 +148,7 @@ internal static partial class Registry
         global::RecursiveAI.OneWebRuntime.Js.Register("PromiseRejectionEvent", global::RecursiveAI.OneWebRuntime.Html.PromiseRejectionEvent.OwrCreatePromiseRejectionEvent);
         global::RecursiveAI.OneWebRuntime.Js.Register("RadioNodeList", global::RecursiveAI.OneWebRuntime.Html.RadioNodeList.OwrCreateRadioNodeList);
         global::RecursiveAI.OneWebRuntime.Js.Register("Sanitizer", global::RecursiveAI.OneWebRuntime.Html.Sanitizer.OwrCreateSanitizer);
+        global::RecursiveAI.OneWebRuntime.Js.Register("ScreenOrientation", global::RecursiveAI.OneWebRuntime.Html.ScreenOrientation.OwrCreateScreenOrientation);
         global::RecursiveAI.OneWebRuntime.Js.Register("SharedWorker", global::RecursiveAI.OneWebRuntime.Html.SharedWorker.OwrCreateSharedWorker);
         global::RecursiveAI.OneWebRuntime.Js.Register("SharedWorkerGlobalScope", global::RecursiveAI.OneWebRuntime.Html.SharedWorkerGlobalScope.OwrCreateSharedWorkerGlobalScope);
         global::RecursiveAI.OneWebRuntime.Js.Register("Storage", global::RecursiveAI.OneWebRuntime.Html.Storage.OwrCreateStorage);

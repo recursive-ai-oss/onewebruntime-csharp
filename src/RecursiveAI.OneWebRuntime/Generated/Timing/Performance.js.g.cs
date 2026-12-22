@@ -24,11 +24,16 @@ internal static class PerformanceJs
         });
         created = iface;
         Binder.Attribute(realm, iface, "timeOrigin", self => Out.Number(((Performance)self.Target).TimeOrigin), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "timing", self => Out.Platform(realm, ((Performance)self.Target).Timing), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "navigation", self => Out.Platform(realm, ((Performance)self.Target).Navigation), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "onresourcetimingbufferfull", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "resourcetimingbufferfull"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "resourcetimingbufferfull", value));
         Binder.Operation(realm, iface, "now", 0, (self, args) => Op_now(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "toJSON", 0, (self, args) => Op_toJSON(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getEntries", 0, (self, args) => Op_getEntries(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getEntriesByType", 1, (self, args) => Op_getEntriesByType(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getEntriesByName", 1, (self, args) => Op_getEntriesByName(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "clearResourceTimings", 0, (self, args) => Op_clearResourceTimings(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "setResourceTimingBufferSize", 1, (self, args) => Op_setResourceTimingBufferSize(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "mark", 1, (self, args) => Op_mark(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "clearMarks", 0, (self, args) => Op_clearMarks(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "measure", 1, (self, args) => Op_measure(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
@@ -123,6 +128,42 @@ internal static class PerformanceJs
             }
             default:
                 throw Binder.TooFew("Performance.GetEntriesByName", "GetEntriesByName(string name, string? type)", 1, n);
+        }
+    }
+
+    private static JsValue Op_clearResourceTimings(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (Performance)self!.Target;
+        int n = args.Length;
+        if (n > 0) { n = 0; }
+        switch (n)
+        {
+            case 0:
+            {
+            target.ClearResourceTimings();
+            return JsValue.Undefined;
+            }
+            default:
+                throw Binder.TooFew("Performance.ClearResourceTimings", "ClearResourceTimings()", 0, n);
+        }
+    }
+
+    private static JsValue Op_setResourceTimingBufferSize(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (Performance)self!.Target;
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("Performance.SetResourceTimingBufferSize", "SetResourceTimingBufferSize(uint maxSize)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "Performance.SetResourceTimingBufferSize", "SetResourceTimingBufferSize(uint maxSize)", "maxSize");
+            target.SetResourceTimingBufferSize(Conv.ULong(a0, args[0]));
+            return JsValue.Undefined;
+            }
+            default:
+                throw Binder.TooFew("Performance.SetResourceTimingBufferSize", "SetResourceTimingBufferSize(uint maxSize)", 1, n);
         }
     }
 

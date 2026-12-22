@@ -230,7 +230,7 @@ public sealed class HeadlessEngineAdapter : IEngineAdapter, IHarnessEngine
     {
         public async ValueTask<HostResponse> FetchAsync(HostRequest request, CancellationToken cancellationToken)
         {
-            if (WptCookieHandlers.Answer(request) is { } answer)
+            if ((WptCookieHandlers.Answer(request) ?? (inner as IServerHandlers)?.Handle(request)) is { } answer)
             {
                 return answer;
             }
@@ -242,12 +242,15 @@ public sealed class HeadlessEngineAdapter : IEngineAdapter, IHarnessEngine
             byte[] bytes = request.Url.AbsolutePath == "/cookies/resources/cookie-helper.sub.js" ? WptCookieHandlers.Substitute(found.Body) : found.Body;
             return new HostResponse(found.Status, new MemoryStream(bytes))
             {
+                StatusText = found.Status == 200 ? "OK" : "",
                 FinalUrl = request.Url,
                 Headers = [new KeyValuePair<string, string>("Content-Type", found.ContentType)],
             };
         }
 
         public ValueTask<IWebSocketChannel> ConnectWebSocketAsync(Uri url, IReadOnlyList<string> protocols, string? initiatorOrigin, CancellationToken cancellationToken) =>
-            throw new ResourceResolverException("Sockets are not served to pages under test.");
+            (inner as IServerHandlers)?.Connect(url, protocols, initiatorOrigin) is { } socket
+                ? ValueTask.FromResult(socket)
+                : throw new ResourceResolverException("Sockets are not served to pages under test.");
     }
 }

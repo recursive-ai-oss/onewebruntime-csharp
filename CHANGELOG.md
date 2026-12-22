@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- XPath 1.0: `document.evaluate`, `XPathEvaluator`, `XPathExpression` and `XPathResult`.
+- `moveBefore`, `navigator.sendBeacon`, `navigator.permissions`, `navigator.plugins` and `mimeTypes` (empty), `screen.orientation`, `document.domain` and the `queryCommand*` methods, `script.text`, `title.text`, `style.disabled`, `image.x`/`y`, `input.files`, `map.areas` and the `window` bar objects. These threw or were missing.
+- `performance.timing`, `performance.navigation` and the `navigation` performance entry.
+- `<video>` and `<audio>` elements answer as a browser that can play no format does: paused, `canPlayType` empty, `play()` rejected with `NotSupportedError`.
+- `CompressionStream`, `DecompressionStream`, `TransitionEvent` and the `ontransition*` handlers.
 - Cookies (RFC 6265bis): `CookieJar`, `WebHost.Cookies` and `document.cookie`, partitioned cookies, the public suffix list and `CookiePersistence`. See [docs/cookies.md](docs/cookies.md).
 - The jar works without a document: `AttachCookies`, `StoreCookies`, `IncludesCredentials`, `CookieContext.ForRequest`, `RemoveWhere`, `Cookie.AppliesTo`.
 - `WebHost.CookieHandling` chooses whether the engine or the resolver applies cookies; `ResourceRequest.TopLevelUrl`; an overload of `IResourceResolver.ConnectWebSocketAsync` that receives the handshake request with its headers.
@@ -20,13 +25,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- `animationstart`, `animationend`, `transitionend` and their siblings are `AnimationEvent` and `TransitionEvent` objects with `animationName`, `propertyName`, `elapsedTime` and `pseudoElement`.
+- `<link rel=preload>` and `rel=prefetch` request the resource and fire `load` or `error`, so a preload that turns itself into a style sheet in `onload` applies.
+- `link.relList.supports()` answers instead of throwing.
+- A plain object or a document as a request body, and script chunks of a `ReadableStream` body, are read as Web IDL says. Setting an enumeration attribute to an unknown value is ignored. `WebSocket.send(null)` sends `null`. An empty `IntersectionObserver` margin means `0px`.
+- `unhandledrejection` and `rejectionhandled` events are `PromiseRejectionEvent` objects with `promise` and `reason`, where listeners saw neither.
+- `document.all` is no longer visible to script, where reading it threw.
 - Setting the selection of a text control from script (`setSelectionRange`, `selectionStart`, `selectionEnd`, `selectionDirection`, `setRangeText`) queues one `select` event when the selection changed, as HTML "set the selection range" says; `setRangeText` on a `textarea` now also moves the visible selection.
 - A OneApp window made from HTML runs the document's `script` elements, in the order HTML gives parser-inserted scripts, and its `web.Web` works as soon as `CreateHost` returns.
-- Events the renderer now fires itself are not dispatched a second time: `select` and `selectionchange` come once, and a `popovertarget` or `commandfor` button runs once per click (the click reports `defaultPrevented` afterwards).
-
-### Known issues
-
-- In a modal `dialog` inside a shadow tree, content slotted into the dialog is inert and cannot be focused or clicked (a OneRender 1.8.1 limitation).
+- `select` and `selectionchange` come once for one change, and a `popovertarget` or `commandfor` button runs once per click.
 
 ## [1.0.1] - 2026-12-08
 

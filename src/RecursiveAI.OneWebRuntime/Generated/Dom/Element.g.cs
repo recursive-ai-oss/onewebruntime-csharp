@@ -1840,7 +1840,6 @@ public partial class Element : Node
 
     /// <summary>The behaviour of <c>MoveBefore</c>, called inside the custom element reactions bracket.</summary>
     protected virtual partial void MoveBeforeCore(Node node, Node? child);
-    protected virtual partial void MoveBeforeCore(Node node, Node? child) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.MoveBefore");
 
     /// <summary>The IDL operation <c>querySelector</c>.</summary>
     public virtual partial Element? QuerySelector(string selectors);
@@ -2075,7 +2074,6 @@ public partial class Element : Node
 
     /// <summary>The IDL operation <c>ariaNotify</c>.</summary>
     public virtual partial void AriaNotify(string announcement, global::RecursiveAI.OneWebRuntime.WaiAria.AriaNotificationOptions? options);
-    public virtual partial void AriaNotify(string announcement, global::RecursiveAI.OneWebRuntime.WaiAria.AriaNotificationOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.AriaNotify");
 
     /// <summary>The IDL operation <c>animate</c>.</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Animations.Animation Animate(object? keyframes, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Animations.KeyframeAnimationOptions>? options);

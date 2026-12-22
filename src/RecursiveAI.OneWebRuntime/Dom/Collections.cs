@@ -417,10 +417,19 @@ internal sealed class TokenList : DOMTokenList
         return true;
     }
 
-    /// <summary>Implements <c>supports(token)</c>. The attributes this list serves define no supported tokens, so it throws as the DOM says.</summary>
+    /// <summary>Implements <c>supports(token)</c>: <c>rel</c> of <c>link</c>, <c>a</c>, <c>area</c> and <c>form</c> has supported tokens (HTML §4.6.7); other lists have none.</summary>
     /// <exception cref="ArgumentException">Always: the platform's TypeError.</exception>
-    public override bool Supports(string token) =>
-        throw new ArgumentException("The attribute '" + _attribute + "' has no supported tokens.");
+    public override bool Supports(string token)
+    {
+        ArgumentNullException.ThrowIfNull(token);
+        string? element = _element.MNode.Namespace == OneHtml.ElementNamespace.Html && _attribute == "rel" ? _element.MNode.LocalName : null;
+        return element switch
+        {
+            "link" => token.ToLowerInvariant() is "alternate" or "modulepreload" or "prefetch" or "preload" or "stylesheet",
+            "a" or "area" or "form" => token.ToLowerInvariant() is "noopener" or "noreferrer" or "opener",
+            _ => throw new ArgumentException("The attribute '" + _attribute + "' has no supported tokens."),
+        };
+    }
 
     /// <summary>Implements <c>value</c>: the attribute's value, or the empty string.</summary>
     protected override string ValueCore

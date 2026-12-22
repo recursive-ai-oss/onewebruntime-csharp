@@ -20,19 +20,15 @@ public partial class PluginArray : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>length</c> (read-only).</summary>
     public virtual partial uint Length { get; }
-    public virtual partial uint Length => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PluginArray.Length");
 
     /// <summary>The IDL operation <c>refresh</c>.</summary>
     public virtual partial void Refresh();
-    public virtual partial void Refresh() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PluginArray.Refresh");
 
     /// <summary>The IDL operation <c>item</c>.</summary>
     public virtual partial Plugin? Item(uint index);
-    public virtual partial Plugin? Item(uint index) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PluginArray.Item");
 
     /// <summary>The IDL operation <c>namedItem</c>.</summary>
     public virtual partial Plugin? NamedItem(string name);
-    public virtual partial Plugin? NamedItem(string name) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PluginArray.NamedItem");
 
     /// <summary>The indexed property accessor.</summary>
     [System.Runtime.CompilerServices.IndexerName("Indexer")]

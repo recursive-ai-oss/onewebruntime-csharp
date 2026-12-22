@@ -16,7 +16,9 @@ public static class StreamsBindings
     /// <summary>The group's bindings, created on first use; a group nothing refers to is removed by the trimmer.</summary>
     public static BindingGroup Group => s_group ??= new BindingGroup("Streams",
         [ByteLengthQueuingStrategyJs.Binding,
+         CompressionStreamJs.Binding,
          CountQueuingStrategyJs.Binding,
+         DecompressionStreamJs.Binding,
          ReadableByteStreamControllerJs.Binding,
          ReadableStreamJs.Binding,
          ReadableStreamBYOBReaderJs.Binding,

@@ -67,6 +67,10 @@ internal sealed partial class SurfaceEmitter
         "TransformStreamDefaultController.Error",
     };
 
+    // Members the C# surface has and script does not see. document.all would need ECMAScript's [[IsHTMLDDA]] slot (undefined to
+    // typeof and in conditions); without it an object there sends old browser sniffs down the wrong path, and undefined does not.
+    private static readonly HashSet<string> s_scriptHidden = new(StringComparer.Ordinal) { "Document.All" };
+
     // Operations where script's null differs from an absent argument: abort(null) aborts with the reason null, abort() with an AbortError.
     // The C# side receives NullKey for the former.
     private static readonly HashSet<string> s_keepNullMembers = new(StringComparer.Ordinal) { "AbortController.Abort", "AbortSignal.Abort" };
@@ -741,6 +745,10 @@ internal sealed partial class SurfaceEmitter
     {
         string T = c.Type;
         string member = T + "." + csName;
+        if (s_scriptHidden.Contains(member))
+        {
+            return;
+        }
         // [CEReactions] members bracket themselves on the C# side (the public member), so script needs no bracket of its own.
         bool reactions = false;
         bool isStatic = a.IsStatic;
@@ -780,9 +788,9 @@ internal sealed partial class SurfaceEmitter
         {
             string conv = C(a.Type, "value", "new Arg(realm, " + CsString(member) + ", " + CsString(csName + " { set; }") + ", " + CsString(a.Name) + ")");
             setter = isStatic ? "null" : "(self, value) => " + recv + "." + csName + " = " + conv;
-            if (!isStatic && member.Contains("RenderingContext2D", StringComparison.Ordinal) && _model.Enums.ContainsKey(_model.ResolveTypedefs(a.Type).Name))
+            if (!isStatic && _model.Enums.ContainsKey(_model.ResolveTypedefs(a.Type).Name))
             {
-                // HTML §4.12.5.1: the enumerated attributes of the 2D context ignore a value that is not one of theirs instead of throwing.
+                // Web IDL 3.7.6: setting an enumeration attribute to a string that is not one of its values does nothing.
                 string en = Qualify(_model.ResolveTypedefs(a.Type).Name);
                 string arg = "new Arg(realm, " + CsString(member) + ", " + CsString(csName + " { set; }") + ", " + CsString(a.Name) + ")";
                 setter = "(self, value) => { if (Conv.TryEnum<" + en + ">(" + arg + ", value, " + en + "Extensions.TryParse, out var parsed)) { " + recv + "." + csName + " = parsed; } }";

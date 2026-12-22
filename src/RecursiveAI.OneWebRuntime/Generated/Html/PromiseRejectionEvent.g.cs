@@ -20,11 +20,9 @@ public partial class PromiseRejectionEvent : global::RecursiveAI.OneWebRuntime.D
 
     /// <summary>The IDL attribute <c>promise</c> (read-only).</summary>
     public virtual partial object Promise { get; }
-    public virtual partial object Promise => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PromiseRejectionEvent.Promise");
 
     /// <summary>The IDL attribute <c>reason</c> (read-only).</summary>
     public virtual partial object? Reason { get; }
-    public virtual partial object? Reason => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PromiseRejectionEvent.Reason");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public PromiseRejectionEvent(string type, PromiseRejectionEventInit eventInitDict) : this()
@@ -33,8 +31,4 @@ public partial class PromiseRejectionEvent : global::RecursiveAI.OneWebRuntime.D
     }
 
     private partial void Construct(string type, PromiseRejectionEventInit eventInitDict);
-    private partial void Construct(string type, PromiseRejectionEventInit eventInitDict)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PromiseRejectionEvent constructor");
-    }
 }

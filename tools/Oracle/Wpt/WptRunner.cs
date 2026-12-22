@@ -212,8 +212,10 @@ public sealed class WptRunOptions
 }
 
 /// <summary>Serves a WPT checkout to a page: files as they are, the report hook in place of <c>testharnessreport.js</c>, and generated wrappers for <c>.any.js</c> / <c>.window.js</c> tests.</summary>
-public sealed class WptResolver : IResourceResolver
+public sealed class WptResolver : IResourceResolver, IServerHandlers
 {
+    private readonly WptHandlers _handlers = new();
+
     /// <summary>Installed in place of <c>/resources/testharnessreport.js</c>: stores the completion result where the runner polls for it.</summary>
     public const string ReportScript = """
         // Like wptrunner: results go to the callback, not into a rendered report (which would need a laid-out page).
@@ -261,7 +263,26 @@ public sealed class WptResolver : IResourceResolver
         string path = q >= 0 ? pathAndQuery[..q] : pathAndQuery;
         if (_workerScripts.TryGetValue(path, out WptTest? w)) { return ValueTask.FromResult<ResourceResponse?>(new ResourceResponse(200, "text/javascript; charset=utf-8", System.Text.Encoding.UTF8.GetBytes(WorkerScript(w)))); }
         if (_wrapped.TryGetValue(path, out WptTest? t)) { return ValueTask.FromResult<ResourceResponse?>(new ResourceResponse(200, "text/html; charset=utf-8", System.Text.Encoding.UTF8.GetBytes(Wrapper(t)))); }
-        return _files.ResolveAsync(pathAndQuery, cancellationToken);
+        ValueTask<ResourceResponse?> file = _files.ResolveAsync(pathAndQuery, cancellationToken);
+        // The server fills in its names in files marked .sub.: everything is the one origin here.
+        if (path.Contains(".sub.", StringComparison.Ordinal) && file.IsCompletedSuccessfully && file.Result is { } found)
+        {
+            return ValueTask.FromResult<ResourceResponse?>(new ResourceResponse(found.Status, found.ContentType, System.Text.Encoding.UTF8.GetBytes(Substitute(System.Text.Encoding.UTF8.GetString(found.Body)))));
+        }
+        return file;
+    }
+
+    /// <inheritdoc/>
+    public Host.ResourceResponse? Handle(Host.ResourceRequest request) => _handlers.Handle(request);
+
+    /// <inheritdoc/>
+    public Host.IWebSocketChannel? Connect(Uri url, IReadOnlyList<string> protocols, string? initiatorOrigin) => WptHandlers.Connect(url, protocols, initiatorOrigin);
+
+    private static string Substitute(string text)
+    {
+        string host = new Uri(OwrEngineAdapter.Origin).Host;
+        text = System.Text.RegularExpressions.Regex.Replace(text, @"\{\{(host|domains\[[^\]]*\]|hosts\[[^\]]*\]\[[^\]]*\])\}\}", host);
+        return System.Text.RegularExpressions.Regex.Replace(text, @"\{\{ports\[(\w+)\]\[\d+\]\}\}", static m => m.Groups[1].Value is "https" or "wss" or "h2" ? "443" : "80");
     }
 
     // x.any.worker.html -> x.any.worker.js, x.any.sharedworker-module.html -> x.any.sharedworker-module.js.

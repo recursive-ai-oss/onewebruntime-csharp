@@ -101,6 +101,22 @@ public sealed partial class OneRenderLayoutProvider : IAnimationLayout, IFontLay
     }
 
     /// <inheritdoc/>
+    bool IAnimationLayout.TryGetMotionEvent(object source, out MotionEventPayload payload)
+    {
+        switch (source)
+        {
+            case OneRender.Interaction.TransitionEvent t:
+                payload = new(t.PropertyName, t.PseudoElement, t.ElapsedTime);
+                return true;
+            case OneRender.Interaction.AnimationEvent a:
+                payload = new(a.AnimationName, a.PseudoElement, a.ElapsedTime);
+                return true;
+            default:
+                payload = default;
+                return false;
+        }
+    }
+
     void IAnimationLayout.Advance(double timestamp)
     {
         _page.Advance(timestamp);

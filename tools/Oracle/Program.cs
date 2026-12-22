@@ -24,6 +24,7 @@ internal static class Program
           wpt discover  --wpt <checkout> --dir <area> [--dir <area> ...] [--workers] [--json <file>]
           wpt run       --wpt <checkout> --dir <area> [--dir ...] --out <report.json> [--workers] [--filter <text>] [--exclude <text,text>] [--limit <n>] [--engine owr | chrome options]
           wpt floors    check|raise --report <report.json> --floors <floors.json>
+          sites         record --list <file> | run | report   real pages recorded once and replayed in both engines (docs/real-pages.md)
 
         chrome options: --chrome <path> --driver <path> --fontconfig <file> --work <dir> --no-sandbox
         (defaults come from $ONEWEBRUNTIME_HOME, see tools/Oracle/fetch/fetch-chrome.sh)
@@ -41,6 +42,7 @@ internal static class Program
             {
                 ("trace", "run") => await TraceRun(a, cts.Token).ConfigureAwait(false),
                 ("trace", "compare") => TraceCompare(a),
+                ("sites", _) => await Sites.SitesCommand.RunAsync(a, cts.Token).ConfigureAwait(false),
                 ("layout", _) => await LayoutCommand(a, cts.Token).ConfigureAwait(false),
                 ("capture", _) => await CaptureCommand(a, cts.Token).ConfigureAwait(false),
                 ("component-dom", _) => await ComponentDom.RunAsync(a, cts.Token).ConfigureAwait(false),

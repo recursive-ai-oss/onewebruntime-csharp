@@ -197,6 +197,12 @@ public abstract class AnimationHandle
     public abstract void SetKeyframes(IReadOnlyList<KeyframeData> keyframes);
 }
 
+/// <summary>What a CSS animation or transition event says (CSS Animations §4.2, CSS Transitions §5.1).</summary>
+/// <param name="Name">The animation name, or the property that transitioned.</param>
+/// <param name="PseudoElement"><c>::before</c>, <c>::after</c> or empty.</param>
+/// <param name="ElapsedTime">Seconds the animation or transition has run.</param>
+public readonly record struct MotionEventPayload(string Name, string PseudoElement, double ElapsedTime);
+
 /// <summary>
 /// What a layout provider offers when it also animates: the animation model of its page behind the Web Animations API. A provider that
 /// does not implement it leaves <c>document.getAnimations()</c> empty, <c>element.animate()</c> throwing <c>NotSupportedError</c> and the document
@@ -204,6 +210,16 @@ public abstract class AnimationHandle
 /// </summary>
 public interface IAnimationLayout
 {
+    /// <summary>
+    /// The current payload of a CSS animation or transition event this layout dispatched, read from the object it put in the event's
+    /// <c>HostData</c>. False when <paramref name="source"/> is no such object. Default false.
+    /// </summary>
+    bool TryGetMotionEvent(object source, out MotionEventPayload payload)
+    {
+        payload = default;
+        return false;
+    }
+
     /// <summary>The time of a timeline that began at <paramref name="origin"/> milliseconds on the document clock; NaN when the clock has not started.</summary>
     /// <param name="origin">The origin time.</param>
     double TimelineTime(double origin);

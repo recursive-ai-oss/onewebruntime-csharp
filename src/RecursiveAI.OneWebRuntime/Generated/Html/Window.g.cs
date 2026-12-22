@@ -45,27 +45,21 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
 
     /// <summary>The IDL attribute <c>locationbar</c> (read-only).</summary>
     public virtual partial BarProp Locationbar { get; }
-    public virtual partial BarProp Locationbar => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Locationbar");
 
     /// <summary>The IDL attribute <c>menubar</c> (read-only).</summary>
     public virtual partial BarProp Menubar { get; }
-    public virtual partial BarProp Menubar => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Menubar");
 
     /// <summary>The IDL attribute <c>personalbar</c> (read-only).</summary>
     public virtual partial BarProp Personalbar { get; }
-    public virtual partial BarProp Personalbar => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Personalbar");
 
     /// <summary>The IDL attribute <c>scrollbars</c> (read-only).</summary>
     public virtual partial BarProp Scrollbars { get; }
-    public virtual partial BarProp Scrollbars => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Scrollbars");
 
     /// <summary>The IDL attribute <c>statusbar</c> (read-only).</summary>
     public virtual partial BarProp Statusbar { get; }
-    public virtual partial BarProp Statusbar => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Statusbar");
 
     /// <summary>The IDL attribute <c>toolbar</c> (read-only).</summary>
     public virtual partial BarProp Toolbar { get; }
-    public virtual partial BarProp Toolbar => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Toolbar");
 
     /// <summary>The IDL attribute <c>status</c>.</summary>
     public virtual partial string Status { get; set; }
@@ -96,7 +90,6 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
 
     /// <summary>The IDL attribute <c>clientInformation</c> (read-only).</summary>
     public virtual partial Navigator ClientInformation { get; }
-    public virtual partial Navigator ClientInformation => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.ClientInformation");
 
     /// <summary>The IDL attribute <c>originAgentCluster</c> (read-only).</summary>
     public virtual partial bool OriginAgentCluster { get; }
@@ -151,7 +144,6 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
 
     /// <summary>The IDL attribute <c>external</c> (read-only).</summary>
     public virtual partial External External { get; }
-    public virtual partial External External => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.External");
 
     /// <summary>Raised for the <c>abort</c> event (the IDL attribute <c>onabort</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Abort
@@ -704,6 +696,34 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "animationcancel", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "animationcancel", value);
+    }
+
+    /// <summary>Raised for the <c>transitionrun</c> event (the IDL attribute <c>ontransitionrun</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? TransitionRun
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "transitionrun", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "transitionrun", value);
+    }
+
+    /// <summary>Raised for the <c>transitionstart</c> event (the IDL attribute <c>ontransitionstart</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? TransitionStart
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "transitionstart", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "transitionstart", value);
+    }
+
+    /// <summary>Raised for the <c>transitionend</c> event (the IDL attribute <c>ontransitionend</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? TransitionEnd
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "transitionend", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "transitionend", value);
+    }
+
+    /// <summary>Raised for the <c>transitioncancel</c> event (the IDL attribute <c>ontransitioncancel</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? TransitionCancel
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "transitioncancel", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "transitioncancel", value);
     }
 
     /// <summary>Raised for the <c>pointerover</c> event (the IDL attribute <c>onpointerover</c>); a handler added here is an event listener for it.</summary>

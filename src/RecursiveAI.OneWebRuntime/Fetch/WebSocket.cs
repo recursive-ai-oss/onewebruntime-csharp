@@ -196,6 +196,7 @@ public partial class WebSocket
     /// <exception cref="DomException"><c>InvalidStateError</c> while the socket is connecting.</exception>
     public virtual partial void Send(object data)
     {
+        data ??= "null"; // Web IDL: null converts to the USVString member of the union.
         if (_readyState == Connecting)
         {
             throw new DomException("Failed to execute 'send' on 'WebSocket': Still in CONNECTING state.", "InvalidStateError");
