@@ -416,7 +416,17 @@ public sealed class HeadlessPage : IDisposable
             }
             using var ms = new MemoryStream();
             r.Body.CopyTo(ms);
-            return ms.ToArray();
+            // The renderer knows neither a sheet's response charset nor who refers to it, so it is given a sheet as UTF-8. It reads fonts
+            // through here too, so only what is a style sheet is touched.
+            string? known = kind == ResourceKind.Style ? _context.Dom?.Styles.SheetEncoding(abs.GetLeftPart(UriPartial.Query)) : null;
+            string? type = DocumentDecoding.ContentTypeOf(r.Headers);
+            if (kind != ResourceKind.Style || (known is null && type?.TrimStart().StartsWith("text/css", StringComparison.OrdinalIgnoreCase) != true))
+            {
+                return ms.ToArray();
+            }
+
+            string text = DocumentDecoding.DecodeStyleSheet(ms.ToArray(), known is null ? type : "text/css; charset=" + known, DomDocument.EncodingName).Text;
+            return [0xEF, 0xBB, 0xBF, .. System.Text.Encoding.UTF8.GetBytes(text)];
         }
         catch (ResourceResolverException)
         {

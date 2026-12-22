@@ -17,6 +17,9 @@ public sealed record FetchedText(Uri Url, string MimeEssence, string Text)
 {
     // From a cross-origin no-cors request: usable, not readable by script.
     internal bool Opaque { get; init; }
+
+    // A style sheet's encoding: what the sheets it imports fall back to.
+    internal string? Encoding { get; init; }
 }
 
 /// <summary>Fetching script-like resources through <see cref="IResourceResolver"/> with the checks scripts and modules share.</summary>
@@ -38,7 +41,7 @@ public static class ScriptFetcher
 
     // With a fallback encoding the body is read as a classic script is (HTML "fetch a classic script"): byte order mark, the response's
     // charset, then the fallback. Without one it is UTF-8, as modules and workers are.
-    internal static async ValueTask<FetchedText> FetchTextAsync(IResourceResolver resolver, ResourceRequest request, string? fallbackEncoding, CancellationToken cancellationToken)
+    internal static async ValueTask<FetchedText> FetchTextAsync(IResourceResolver resolver, ResourceRequest request, string? fallbackEncoding, CancellationToken cancellationToken, bool styleSheet = false)
     {
         ArgumentNullException.ThrowIfNull(resolver);
         ArgumentNullException.ThrowIfNull(request);
@@ -65,6 +68,11 @@ public static class ScriptFetcher
                 body = body[3..];
             }
             int semi = data.MimeType.IndexOf(';', StringComparison.Ordinal);
+            if (styleSheet)
+            {
+                Html.DocumentDecoding.Result sheet = Html.DocumentDecoding.DecodeStyleSheet(data.Body, data.MimeType, fallbackEncoding);
+                return new FetchedText(request.Url, (semi < 0 ? data.MimeType : data.MimeType[..semi]).Trim().ToLowerInvariant(), sheet.Text) { Encoding = sheet.Encoding };
+            }
             return new FetchedText(request.Url, (semi < 0 ? data.MimeType : data.MimeType[..semi]).Trim().ToLowerInvariant(), new UTF8Encoding(false, false).GetString(body));
         }
         using ResourceResponse response = await resolver.FetchAsync(request, cancellationToken).ConfigureAwait(false);
@@ -89,10 +97,16 @@ public static class ScriptFetcher
             throw new ResourceResolverException("The response for " + request.Url + " does not match its integrity metadata.");
         }
         int length = bytes.Length;
-        if (fallbackEncoding is null && length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF)
+        if (fallbackEncoding is null && !styleSheet && length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF)
         {
             bytes = bytes[3..];
         }
+        if (styleSheet)
+        {
+            Html.DocumentDecoding.Result sheet = Html.DocumentDecoding.DecodeStyleSheet(buffer.GetBuffer().AsMemory(0, length), Html.DocumentDecoding.ContentTypeOf(response.Headers), fallbackEncoding);
+            return new FetchedText(response.FinalUrl ?? request.Url, MimeEssence(response.Headers), sheet.Text) { Opaque = response.Opaque, Encoding = sheet.Encoding };
+        }
+
         string text = fallbackEncoding is null
             ? new UTF8Encoding(false, false).GetString(bytes)
             : Html.DocumentDecoding.DecodeText(buffer.GetBuffer().AsMemory(0, length), response.Headers, fallbackEncoding);

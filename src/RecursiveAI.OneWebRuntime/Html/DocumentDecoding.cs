@@ -52,6 +52,40 @@ internal static class DocumentDecoding
         return SourceText.Decode(bytes, encoding, EncodingConfidence.Certain).Text;
     }
 
+    /// <summary>
+    /// A style sheet (CSS Syntax 3 §3.2): byte order mark, the <c>charset</c> of <paramref name="contentType"/>, an <c>@charset</c> rule, then the
+    /// <paramref name="environment"/> encoding of the document or sheet that refers to it, then UTF-8.
+    /// </summary>
+    internal static Result DecodeStyleSheet(ReadOnlyMemory<byte> bytes, string? contentType, string? environment)
+    {
+        WhatwgEncoding encoding = EncodingSniffer.ExtractFromContentType(contentType)
+            ?? CharsetRule(bytes.Span)
+            ?? (environment is null ? null : WhatwgEncoding.ForLabel(environment))
+            ?? WhatwgEncoding.Utf8;
+        SourceText text = SourceText.Decode(bytes, encoding, EncodingConfidence.Certain);
+        return new Result(text.Text, text.Encoding.Name);
+    }
+
+    // Exactly @charset "label"; at the start, within 1024 bytes. A UTF-16 label in bytes that read as ASCII means UTF-8.
+    private static WhatwgEncoding? CharsetRule(ReadOnlySpan<byte> bytes)
+    {
+        ReadOnlySpan<byte> start = "@charset \""u8;
+        if (!bytes.StartsWith(start))
+        {
+            return null;
+        }
+
+        ReadOnlySpan<byte> rest = bytes[start.Length..Math.Min(bytes.Length, 1024)];
+        int end = rest.IndexOf((byte)'"');
+        if (end < 0 || end + 1 >= rest.Length || rest[end + 1] != ';')
+        {
+            return null;
+        }
+
+        WhatwgEncoding? named = WhatwgEncoding.ForLabel(System.Text.Encoding.Latin1.GetString(rest[..end]));
+        return named?.Name is "UTF-16BE" or "UTF-16LE" ? WhatwgEncoding.Utf8 : named;
+    }
+
     /// <summary>The <c>Content-Type</c> header among <paramref name="headers"/> (the last one, as Fetch extracts it), or null.</summary>
     internal static string? ContentTypeOf(IReadOnlyList<KeyValuePair<string, string>> headers)
     {

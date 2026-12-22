@@ -79,4 +79,34 @@ public sealed class EncodingHeadlessTests
         page.RunUntilIdle();
         Assert.Equal("windows-1251 п", Eval(page, "document.characterSet + ' ' + document.querySelector('pre').textContent"));
     }
+
+    // CSS Syntax: byte order mark, Content-Type, @charset, then the encoding of the document or sheet that refers to it.
+    [Theory]
+    [InlineData("text/css", "", "sjis")]
+    [InlineData("text/css; charset=euc-jp", "@charset \"utf-8\";", "eucjp")]
+    [InlineData("text/css", "@charset \"euc-jp\";", "eucjp")]
+    [InlineData("text/css; charset=euc-jp", "bom", "utf8")]
+    [InlineData("text/css", "import", "eucjp")]
+    public void A_style_sheet_is_decoded_by_its_bom_type_charset_rule_and_referrer(string type, string prefix, string encoded)
+    {
+        byte[] word = encoded switch { "sjis" => [0x93, 0xFA], "eucjp" => [0xC6, 0xFC], _ => [0xE6, 0x97, 0xA5] };
+        byte[] sheet = [.. prefix == "bom" ? [0xEF, 0xBB, 0xBF] : System.Text.Encoding.ASCII.GetBytes(prefix == "import" ? "" : prefix),
+            .. "p{font-family:'"u8, .. word, .. "'}"u8];
+        var files = new MapResolver();
+        if (prefix == "import")
+        {
+            // The imported sheet says nothing: it takes the encoding of the sheet that imports it, not the document's.
+            files.AddBytes("/a.css", System.Text.Encoding.ASCII.GetBytes("@charset \"euc-jp\";@import 'b.css';"), type).AddBytes("/b.css", sheet, type);
+        }
+        else
+        {
+            files.AddBytes("/a.css", sheet, type);
+        }
+
+        using HeadlessPage page = Pages.Open(files, "<meta charset=shift_jis><link rel=stylesheet href=a.css><p>x</p>");
+        page.RunUntilIdle();
+        const string Rule = "let s = document.styleSheets[0]; while (s.cssRules[0].styleSheet) s = s.cssRules[0].styleSheet; ";
+        Assert.Equal("\u65e5 \u65e5", page.RunOnLoop(() => page.Script.Engine.ToDisplayString(page.Script.Engine.Evaluate(
+            Rule + "[s.cssRules[s.cssRules.length - 1].style.fontFamily, getComputedStyle(document.querySelector('p')).fontFamily].map(f => f.replaceAll('\"', '')).join(' ')"))));
+    }
 }
