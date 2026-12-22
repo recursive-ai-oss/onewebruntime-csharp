@@ -51,8 +51,10 @@ public enum WebGroups
     Timing = 262144,
     /// <summary>The <c>Url</c> group.</summary>
     Url = 524288,
+    /// <summary>The <c>Workers</c> group.</summary>
+    Workers = 1048576,
     /// <summary>Every group.</summary>
-    All = 1048575,
+    All = 2097151,
 }
 
 internal static partial class Registry
@@ -139,6 +141,10 @@ internal static partial class Registry
         if ((groups & WebGroups.Url) != 0)
         {
             RegisterUrl();
+        }
+        if ((groups & WebGroups.Workers) != 0)
+        {
+            RegisterWorkers();
         }
     }
 }

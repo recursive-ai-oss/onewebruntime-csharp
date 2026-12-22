@@ -42,6 +42,7 @@ Request.referrerPolicy: type ReferrerPolicy is outside the generated groups
 RequestInit.privateToken: type PrivateToken is outside the generated groups
 RequestInit.referrerPolicy: type ReferrerPolicy is outside the generated groups
 RequestInit.targetAddressSpace: type IPAddressSpace is outside the generated groups
+ServiceWorkerRegistration.navigationPreload: type NavigationPreloadManager is outside the generated groups
 ShadowAnimation.constructor: type CSSPseudoElement is outside the generated groups
 SharedWorkerOptions.sameSiteCookies: type SameSiteCookiesType is outside the generated groups
 Text.convertPointFromNode: type CSSPseudoElement is outside the generated groups

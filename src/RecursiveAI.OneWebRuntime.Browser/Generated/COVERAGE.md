@@ -15,7 +15,7 @@ Counts per spec group namespace. Members are the generated members (attributes, 
 | RecursiveAI.OneWebRuntime.Files | 5 | 2 | 1 | 0 | 0 | 49 | 6 |
 | RecursiveAI.OneWebRuntime.Fonts | 8 | 2 | 2 | 0 | 0 | 82 | 11 |
 | RecursiveAI.OneWebRuntime.Geometry | 8 | 5 | 0 | 0 | 0 | 239 | 35 |
-| RecursiveAI.OneWebRuntime.Html | 164 | 52 | 36 | 10 | 0 | 2023 | 60 |
+| RecursiveAI.OneWebRuntime.Html | 164 | 52 | 36 | 10 | 0 | 2024 | 60 |
 | RecursiveAI.OneWebRuntime.IndexedDb | 12 | 6 | 4 | 0 | 0 | 139 | 2 |
 | RecursiveAI.OneWebRuntime.Observers | 5 | 3 | 1 | 2 | 0 | 48 | 1 |
 | RecursiveAI.OneWebRuntime.Permissions | 2 | 2 | 1 | 0 | 0 | 7 | 0 |
@@ -26,5 +26,6 @@ Counts per spec group namespace. Members are the generated members (attributes, 
 | RecursiveAI.OneWebRuntime.Timing | 12 | 4 | 3 | 1 | 0 | 126 | 0 |
 | RecursiveAI.OneWebRuntime.Url | 2 | 0 | 0 | 0 | 0 | 39 | 1 |
 | RecursiveAI.OneWebRuntime.WaiAria | 0 | 1 | 1 | 0 | 0 | 1 | 0 |
+| RecursiveAI.OneWebRuntime.Workers | 3 | 1 | 2 | 0 | 0 | 29 | 4 |
 
 Default values the generator could not express (the parameter or member is nullable instead): 23.
