@@ -10,6 +10,9 @@ public sealed class HeadlessOptions
     /// <summary>The page's cookie store. Default none: a new, empty one for the page.</summary>
     public RecursiveAI.OneWebRuntime.Cookies.CookieJar? Cookies { get; init; }
 
+    /// <summary>Answers <c>alert</c>, <c>confirm</c> and <c>prompt</c>; null (the default) dismisses them.</summary>
+    public RecursiveAI.OneWebRuntime.Host.IScriptDialogHandler? Dialogs { get; init; }
+
     /// <summary>The system clipboard behind <c>navigator.clipboard</c> and the clipboard events. Default none.</summary>
     public RecursiveAI.OneWebRuntime.Host.IClipboardHost? Clipboard { get; init; }
 
