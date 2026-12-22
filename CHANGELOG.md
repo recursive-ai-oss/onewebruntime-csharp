@@ -37,6 +37,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - A request from an opaque origin that is `cors` or not `GET`/`HEAD` carries `Origin: null`.
 - A message a window posts to itself has that window as `event.source`.
 - An input event no longer reports the position or key of an earlier one on a page that had not asked for layout.
+- No microtask checkpoint runs while script is on the stack. A listener called from a string timer or an idle callback, for example by a synchronous `XMLHttpRequest`, ran one, which failed with "ClearKeptObjects can only be called from the host's event loop".
 
 ## [1.0.1] - 2026-12-08
 
