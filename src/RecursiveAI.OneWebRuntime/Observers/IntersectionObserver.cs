@@ -38,7 +38,11 @@ internal readonly struct MarginSet
     public static MarginSet Parse(string text, string what)
     {
         string[] parts = text.Split([' ', '\t', '\n', '\r', '\f'], StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length is < 1 or > 4)
+        if (parts.Length == 0)
+        {
+            parts = ["0px"];
+        }
+        if (parts.Length > 4)
         {
             throw new DomException(what + " must be specified in pixels or percent.", "SyntaxError");
         }
