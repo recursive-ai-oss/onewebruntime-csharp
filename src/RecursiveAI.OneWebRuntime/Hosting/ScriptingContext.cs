@@ -146,6 +146,12 @@ public sealed partial class ScriptingContext
         }
     }
 
+    /// <summary>
+    /// Disposes the media players of the document, with their decoders and audio devices. A host that attaches its own document calls it when the
+    /// document goes away (closed or navigated from).
+    /// </summary>
+    public void ReleaseMedia() => Dom?.Media?.Dispose();
+
     // Every app-tier group exposed to a Window ([Exposed=Window]); each interface installs only where its own exposure says so.
     private static List<BindingGroup> WindowGroups()
     {
@@ -174,6 +180,7 @@ public sealed partial class ScriptingContext
         }
 
         groups.Add(global::RecursiveAI.OneWebRuntime.Permissions.PermissionsBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Media.MediaBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Url.UrlBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Encoding.EncodingBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Streams.StreamsBindings.Group);

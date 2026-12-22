@@ -37,4 +37,7 @@ public partial class AudioTrack : RecursiveAI.OneWebRuntime.PlatformObject
     /// <summary>The IDL attribute <c>enabled</c>.</summary>
     public virtual partial bool Enabled { get; set; }
     public virtual partial bool Enabled { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("AudioTrack.Enabled"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("AudioTrack.Enabled"); }
+
+    /// <summary>The IDL attribute <c>sourceBuffer</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Media.SourceBuffer? SourceBuffer { get; }
 }

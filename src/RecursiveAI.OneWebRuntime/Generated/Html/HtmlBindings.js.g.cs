@@ -15,7 +15,8 @@ public static class HtmlBindings
 
     /// <summary>The group's bindings, created on first use; a group nothing refers to is removed by the trimmer.</summary>
     public static BindingGroup Group => s_group ??= new BindingGroup("Html",
-        [BarPropJs.Binding,
+        [AudioTrackJs.Binding,
+         BarPropJs.Binding,
          CanvasGradientJs.Binding,
          CanvasPatternJs.Binding,
          CanvasRenderingContext2DJs.Binding,
@@ -47,6 +48,7 @@ public static class HtmlBindings
          TimeRangesJs.Binding,
          UserActivationJs.Binding,
          ValidityStateJs.Binding,
+         VideoTrackJs.Binding,
          WorkerLocationJs.Binding,
          WorkerNavigatorJs.Binding,
          WorkletGlobalScopeJs.Binding,
@@ -73,6 +75,7 @@ public static class HtmlBindings
          SharedWorkerJs.Binding,
          StorageEventJs.Binding,
          SubmitEventJs.Binding,
+         TextTrackJs.Binding,
          TextTrackListJs.Binding,
          ToggleEventJs.Binding,
          VideoTrackListJs.Binding,

@@ -24,6 +24,7 @@ internal static class TextTrackJs
         });
         created = iface;
         Binder.Attribute(realm, iface, "oncuechange", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "cuechange"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "cuechange", value));
+        Binder.Attribute(realm, iface, "sourceBuffer", self => (((TextTrack)self.Target).SourceBuffer is { } x1 ? Out.Platform(realm, x1) : JsValue.Null), null, JsExtendedAttributes.None);
         return iface;
     }
 }

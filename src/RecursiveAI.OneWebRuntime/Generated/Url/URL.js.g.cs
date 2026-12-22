@@ -136,16 +136,16 @@ internal static class URLJs
     {
         int n = args.Length;
         if (n > 1) { n = 1; }
-        if (n < 1) { throw Binder.TooFew("URL.CreateObjectURL", "CreateObjectURL(global::RecursiveAI.OneWebRuntime.Files.Blob obj)", 1, n); }
+        if (n < 1) { throw Binder.TooFew("URL.CreateObjectURL", "CreateObjectURL(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.Blob, global::RecursiveAI.OneWebRuntime.Media.MediaSource> obj)", 1, n); }
         switch (n)
         {
             case 1:
             {
-            var a0 = new Arg(realm, "URL.CreateObjectURL", "CreateObjectURL(global::RecursiveAI.OneWebRuntime.Files.Blob obj)", "obj");
-            return Out.Str(URL.CreateObjectURL(Conv.Interface<global::RecursiveAI.OneWebRuntime.Files.Blob>(a0, args[0], global::RecursiveAI.OneWebRuntime.Files.BlobJs.Brand)));
+            var a0 = new Arg(realm, "URL.CreateObjectURL", "CreateObjectURL(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.Blob, global::RecursiveAI.OneWebRuntime.Media.MediaSource> obj)", "obj");
+            return Out.Str(URL.CreateObjectURL(JsUnions.U1(a0, args[0])));
             }
             default:
-                throw Binder.TooFew("URL.CreateObjectURL", "CreateObjectURL(global::RecursiveAI.OneWebRuntime.Files.Blob obj)", 1, n);
+                throw Binder.TooFew("URL.CreateObjectURL", "CreateObjectURL(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Files.Blob, global::RecursiveAI.OneWebRuntime.Media.MediaSource> obj)", 1, n);
         }
     }
 

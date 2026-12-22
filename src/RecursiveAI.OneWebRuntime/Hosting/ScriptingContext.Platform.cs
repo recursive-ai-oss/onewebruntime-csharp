@@ -190,6 +190,7 @@ public sealed partial class ScriptingContext
     /// </summary>
     internal void Discard()
     {
+        ReleaseMedia();
         Timers.ClearAll();
         TerminateWorkers();
         _scheduler?.Close();

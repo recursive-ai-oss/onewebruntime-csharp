@@ -33,10 +33,15 @@ internal static class Program
         string src = Arg(args, "--src") ?? Path.Combine("src", "RecursiveAI.OneWebRuntime");
         bool check = args.Contains("--check");
         var files = new HashSet<string>(StringComparer.Ordinal);
+        var excluded = new List<string>();
         foreach (string line in File.ReadAllLines(filesList))
         {
             string t = line.Split('#')[0].Trim();
-            if (t.Length > 0)
+            if (t.StartsWith('!'))
+            {
+                excluded.Add(t.Substring(1));
+            }
+            else if (t.Length > 0)
             {
                 files.Add(t.EndsWith(".idl", StringComparison.Ordinal) ? t : t + ".idl");
             }
@@ -49,6 +54,10 @@ internal static class Program
                 Console.Error.WriteLine(d);
             }
             return 1;
+        }
+        foreach (string name in excluded)
+        {
+            model.Exclude(name);
         }
         var classes = new HandWritten();
         var implemented = ImplementedScanner.ScanDirectory(src, classes);

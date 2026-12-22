@@ -18,6 +18,9 @@ public partial class WorkerNavigator : RecursiveAI.OneWebRuntime.PlatformObject
     {
     }
 
+    /// <summary>The IDL attribute <c>mediaCapabilities</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Media.MediaCapabilities MediaCapabilities { get; }
+
     /// <summary>The IDL attribute <c>permissions</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Permissions.Permissions Permissions { get; }
     public virtual partial global::RecursiveAI.OneWebRuntime.Permissions.Permissions Permissions => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerNavigator.Permissions");

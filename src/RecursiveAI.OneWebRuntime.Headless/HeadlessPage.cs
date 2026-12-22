@@ -113,6 +113,7 @@ public sealed class HeadlessPage : IDisposable
         var host = new WebHost
         {
             Canvas = canvasHost,
+            Playback = options.Playback,
             Resolver = _resolver,
             Clock = Clock,
             Scheduler = Clock,
@@ -765,6 +766,7 @@ public sealed class HeadlessPage : IDisposable
         _context.Loop.ExceptionObserver = null;
         // The document is going away: so do the workers it started (HTML §10.2.6).
         _context.TerminateWorkers();
+        _context.ReleaseMedia();
     }
 
     private sealed class Step(RenderingStepKind kind, Action<double> run) : IRenderingStep

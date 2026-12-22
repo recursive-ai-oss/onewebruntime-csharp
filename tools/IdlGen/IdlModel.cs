@@ -51,6 +51,9 @@ internal sealed class IdlModel
     /// <summary>Interfaces and callback interfaces, partials merged. Members are the primary definition's followed by each partial's in file order.</summary>
     public IReadOnlyDictionary<string, IdlInterface> Interfaces { get; }
 
+    /// <summary>Leaves an interface out of the model (a <c>!Name</c> line of the tier file): members that refer to it are dropped.</summary>
+    public void Exclude(string name) => ((IDictionary<string, IdlInterface>)Interfaces).Remove(name);
+
     /// <summary>Interface mixins, partials merged.</summary>
     public IReadOnlyDictionary<string, IdlInterface> Mixins { get; }
 
