@@ -87,7 +87,7 @@ public partial class Location
         set
         {
             Checked("protocol", true);
-            // A value that is not a scheme is a SyntaxError, and a result that is not HTTP(S) goes nowhere.
+            // HTML "the protocol setter steps": a value that is not a scheme is a SyntaxError, and a result that is not HTTP(S) goes nowhere.
             UrlRecord copy = Current.Clone();
             if (UrlParser.BasicParse(value + ":", null, copy, UrlParserState.SchemeStart) is null)
             {

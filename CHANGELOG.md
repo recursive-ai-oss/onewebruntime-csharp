@@ -13,10 +13,41 @@ All notable changes to this project are documented here. The format follows [Kee
 - `Navigable.InitScripts`, `DocumentContentLoaded` and `SameDocumentNavigated`; `NavigateAsync(NavigationRequest)`; `NavigationRequest.Method`, `Body`, `ContentType`, `Referrer` and `Download`; `NavigationResult.Status` and `Error`; `INavigationPolicy.TakeResponse` for downloads.
 - Navigating to a fragment, or loading a URL with one, scrolls to its target.
 - `Navigable.Stop()`. A replaced document is released: its timers, frame requests, subscriptions and channels are withdrawn, and the session history keeps at most 50 entries, so a page that navigates forever stays bounded.
+- XPath 1.0: `document.evaluate`, `XPathEvaluator`, `XPathExpression` and `XPathResult`.
+- `moveBefore`, `navigator.sendBeacon`, `navigator.permissions`, `navigator.plugins` and `mimeTypes` (empty), `screen.orientation`, `document.domain` and the `queryCommand*` methods, `script.text`, `title.text`, `style.disabled`, `image.x`/`y`, `input.files`, `map.areas` and the `window` bar objects. These threw or were missing.
+- `performance.timing`, `performance.navigation` and the `navigation` performance entry.
+- `<video>` and `<audio>` elements answer as a browser that can play no format does: paused, `canPlayType` empty, `play()` rejected with `NotSupportedError`.
+- `CompressionStream`, `DecompressionStream`, `TransitionEvent` and the `ontransition*` handlers.
+- Cookies (RFC 6265bis): `CookieJar`, `WebHost.Cookies` and `document.cookie`, partitioned cookies, the public suffix list and `CookiePersistence`. See [docs/cookies.md](docs/cookies.md).
+- The jar works without a document: `AttachCookies`, `StoreCookies`, `IncludesCredentials`, `CookieContext.ForRequest`, `RemoveWhere`, `Cookie.AppliesTo`.
+- `WebHost.CookieHandling` chooses whether the engine or the resolver applies cookies; `ResourceRequest.TopLevelUrl`; an overload of `IResourceResolver.ConnectWebSocketAsync` that receives the handshake request with its headers.
+- Headless: `HeadlessOptions.Cookies`, `HeadlessPage.Cookies` and the `test_driver` cookie commands.
+- [Script dialogs](docs/dialogs.md): `WebHost.Dialogs` (and `HeadlessOptions.Dialogs`) receives `alert`, `confirm` and `prompt` and returns the answers; `ScriptingContext.TerminateScript()` ends a page from any thread, also while a dialog waits.
 
 ### Changed
 
 - Headless pages navigate between documents by default. `location.origin` of an `about:blank` document is its creator's origin. Headless `InitScripts` run in every document the page shows, and `RunOnLoop` runs its steps in the next document when a navigation replaces the current one first.
+- Requests of a page now carry cookies and `document.cookie` works. Set `CookieJar.Enabled = false` to turn cookies off.
+- The engine follows the redirects of scripts, style sheets, images and fonts itself (the resolver is asked with `Redirect = "manual"`), so each hop has its own cookies.
+- [Isolated worlds](docs/isolated-worlds.md): `ScriptingContext.GetOrCreateIsolatedWorld(name)` gives a host a second script world over a document, with the same DOM and event loop and its own globals, built-ins, expandos and event handler attributes. `ScriptWorld` evaluates and calls in a world, awaits its promises, moves nodes between worlds and adds host functions to it.
+
+### Fixed
+
+- Pages whose script holds a `WeakRef` or a `FinalizationRegistry` no longer force a full garbage collection after almost every task; a collection point now waits until the heap has grown by half (at least 64 MiB).
+- `animationstart`, `animationend`, `transitionend` and their siblings are `AnimationEvent` and `TransitionEvent` objects with `animationName`, `propertyName`, `elapsedTime` and `pseudoElement`.
+- `<link rel=preload>` and `rel=prefetch` request the resource and fire `load` or `error`, so a preload that turns itself into a style sheet in `onload` applies.
+- `link.relList.supports()` answers instead of throwing.
+- A plain object or a document as a request body, and script chunks of a `ReadableStream` body, are read as Web IDL says. Setting an enumeration attribute to an unknown value is ignored. `WebSocket.send(null)` sends `null`. An empty `IntersectionObserver` margin means `0px`.
+- `unhandledrejection` and `rejectionhandled` events are `PromiseRejectionEvent` objects with `promise` and `reason`, where listeners saw neither.
+- `document.all` is no longer visible to script, where reading it threw.
+- Style sheets, classic and module scripts and fonts are requested with `InitiatorOrigin`. A `link` style sheet or `@import` without `crossorigin` is a `no-cors` request with credentials, and a module script is always a `cors` request.
+- `link` style sheets, `@import` in a document's own sheets and script `src` resolve against the document base URL (`<base href>`).
+- A request from an opaque origin that is `cors` or not `GET`/`HEAD` carries `Origin: null`.
+- A message a window posts to itself has that window as `event.source`.
+- `navigator.webdriver` is visible to script, with the value of `NavigatorInfo.Webdriver` (false by default). Script read `undefined` before.
+- An input event no longer reports the position or key of an earlier one on a page that had not asked for layout.
+- No microtask checkpoint runs while script is on the stack. A listener called from a string timer or an idle callback, for example by a synchronous `XMLHttpRequest`, ran one, which failed with "ClearKeptObjects can only be called from the host's event loop".
+- Setting `location.protocol` to something that is not a scheme throws `SyntaxError`, and a result that is not `http` or `https` does nothing. Both used to navigate to the unchanged URL, so a page that did this while loading could reload itself forever.
 
 ## [1.0.1] - 2026-12-08
 

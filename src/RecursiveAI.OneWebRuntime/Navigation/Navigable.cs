@@ -86,7 +86,7 @@ public sealed class Navigable
             throw new InvalidOperationException("The document already belongs to a navigable or has used its own session history.");
         }
 
-        return new Navigable(document.Host, document);
+        return new Navigable(document.HostAsGiven, document);
     }
 
     internal TraversableHistory History { get; }
@@ -541,7 +541,9 @@ public sealed class Navigable
             Referrer = referrer,
             Credentials = "include",
         };
-        ResourceResponse response = await _host.Resolver.FetchAsync(request, token).ConfigureAwait(false);
+        // Through the cookie store, as a document's own requests go; a top-level navigation is first-party to where it goes.
+        var cookies = new CookieResolver(_host.Resolver, _host.Cookies, _host.CookieHandling, _host.Clock, () => requested);
+        ResourceResponse response = await cookies.FetchAsync(request, token).ConfigureAwait(false);
         bool handedOn = false;
         try
         {

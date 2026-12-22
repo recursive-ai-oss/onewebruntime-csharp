@@ -516,6 +516,18 @@ public sealed class NavigationTests
         Assert.Single(r.Resolver.Requests);
     }
 
+    [Fact]
+    public void A_navigation_sends_the_cookies_the_page_set()
+    {
+        Rig r = new Rig().Page("/a.html", "<p>a</p>").Page("/b.html", "<p>b</p>").Start();
+        r.Go("/a.html");
+        r.Script("document.cookie = 'session=1'; location.href = 'b.html'");
+        ResourceRequest sent = r.Resolver.Sent.Last();
+        Assert.Equal("/b.html", sent.Url.AbsolutePath);
+        Assert.Contains(sent.Headers, h => h.Key.Equals("Cookie", StringComparison.OrdinalIgnoreCase) && h.Value == "session=1");
+        Assert.Equal("session=1", r.Eval("document.cookie"));
+    }
+
     private sealed class Downloads : INavigationPolicy
     {
         public List<string> Taken { get; } = [];

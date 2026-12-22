@@ -24,6 +24,11 @@ internal sealed partial class CustomElementsHost
         ArgumentNullException.ThrowIfNull(realm);
         ArgumentNullException.ThrowIfNull(name);
 
+        if (realm.IsIsolated)
+        {
+            throw new Dom.DomException("Custom elements cannot be defined from an isolated world.", "NotSupportedError");
+        }
+
         // Web IDL: the argument must be a constructor. The engine has no IsConstructor query yet, so a callable object is accepted here
         // and a non-constructor fails when it is first constructed.
         if (constructor.AsObject is not { } classObject || !JsRealm.IsCallable(constructor))

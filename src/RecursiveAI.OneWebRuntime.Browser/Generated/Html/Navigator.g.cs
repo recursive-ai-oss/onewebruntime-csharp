@@ -110,6 +110,14 @@ public partial class Navigator : RecursiveAI.OneWebRuntime.PlatformObject
     public virtual partial global::RecursiveAI.OneWebRuntime.Storage.StorageManager Storage { get; }
     public virtual partial global::RecursiveAI.OneWebRuntime.Storage.StorageManager Storage => global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<global::RecursiveAI.OneWebRuntime.Storage.StorageManager>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "storage"));
 
+    /// <summary>The IDL attribute <c>webdriver</c> (read-only).</summary>
+    public virtual partial bool Webdriver { get; }
+    public virtual partial bool Webdriver => global::RecursiveAI.OneWebRuntime.Js.ToBool(global::RecursiveAI.OneWebRuntime.Js.Get(this, "webdriver"));
+
+    /// <summary>The IDL operation <c>sendBeacon</c>.</summary>
+    public virtual partial bool SendBeacon(string url, object? data);
+    public virtual partial bool SendBeacon(string url, object? data) => global::RecursiveAI.OneWebRuntime.Js.ToBool(global::RecursiveAI.OneWebRuntime.Js.Invoke(this, "sendBeacon", new object?[] { global::RecursiveAI.OneWebRuntime.Js.Arg(url), global::RecursiveAI.OneWebRuntime.Js.Arg(data) }));
+
     /// <summary>The IDL operation <c>taintEnabled</c>.</summary>
     public virtual partial bool TaintEnabled();
     public virtual partial bool TaintEnabled() => global::RecursiveAI.OneWebRuntime.Js.ToBool(global::RecursiveAI.OneWebRuntime.Js.Invoke(this, "taintEnabled", global::System.Array.Empty<object?>()));
@@ -125,6 +133,9 @@ public partial class Navigator : RecursiveAI.OneWebRuntime.PlatformObject
     /// <summary>The IDL operation <c>javaEnabled</c>.</summary>
     public virtual partial bool JavaEnabled();
     public virtual partial bool JavaEnabled() => global::RecursiveAI.OneWebRuntime.Js.ToBool(global::RecursiveAI.OneWebRuntime.Js.Invoke(this, "javaEnabled", global::System.Array.Empty<object?>()));
+
+    /// <summary>Overload of <c>sendBeacon</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public bool SendBeacon(string url) => SendBeacon(url, null);
 
     /// <summary>Makes the object for a page object of this interface; the runtime attaches the page object.</summary>
     internal static global::RecursiveAI.OneWebRuntime.PlatformObject OwrCreateNavigator() => new Navigator();

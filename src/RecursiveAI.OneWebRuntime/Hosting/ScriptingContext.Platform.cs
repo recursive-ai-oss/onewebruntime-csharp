@@ -42,6 +42,9 @@ public sealed partial class ScriptingContext
 
     internal WebHost Host => _host;
 
+    // The host without this document's cookie resolver, which holds the document: what outlives it keeps this one.
+    internal WebHost HostAsGiven { get; private set; } = null!;
+
     /// <summary>
     /// Tells the document that the user acted on it (HTML §6.4.3 "activation notification"): a host that feeds input to the page some other way than through
     /// the renderer calls this for the input that triggers activation (a press of a pointer button, a key other than Escape).

@@ -231,7 +231,6 @@ public partial class HTMLScriptElement : HTMLElement
 
     /// <summary>The behaviour of <c>Text</c>; its setter is called inside the custom element reactions bracket.</summary>
     protected virtual partial string TextCore { get; set; }
-    protected virtual partial string TextCore { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.Text"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLScriptElement.Text"); }
 
     /// <summary>The IDL attribute <c>charset</c>.</summary>
     public string Charset

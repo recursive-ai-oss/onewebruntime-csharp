@@ -70,6 +70,12 @@ public sealed class ResourceRequest
     /// <summary>The serialized origin of the initiator (<c>https://example.com</c>), or <c>null</c> for an opaque or absent one.</summary>
     public string? InitiatorOrigin { get; init; }
 
+    /// <summary>
+    /// The URL of the top-level document the request belongs to, which decides <c>SameSite</c> and partitioned cookies; <c>null</c> when no page made the request.
+    /// The engine sets it on the requests of a page.
+    /// </summary>
+    public Uri? TopLevelUrl { get; init; }
+
     /// <summary>The Fetch request mode: <c>cors</c>, <c>no-cors</c>, <c>same-origin</c> or <c>navigate</c>.</summary>
     public string Mode { get; init; } = "cors";
 
@@ -95,6 +101,25 @@ public sealed class ResourceRequest
 
     /// <summary>The subresource integrity metadata, empty when none.</summary>
     public string Integrity { get; init; } = "";
+
+    // A copy with some members replaced. The body stream is shared, not copied.
+    internal ResourceRequest Copy(Uri? url = null, IReadOnlyList<KeyValuePair<string, string>>? headers = null, Uri? topLevelUrl = null, string? redirect = null, string? method = null, bool dropBody = false) =>
+        new(url ?? Url, Kind)
+        {
+            Method = method ?? Method,
+            Headers = headers ?? Headers,
+            Body = dropBody ? default : Body,
+            BodyStream = dropBody ? null : BodyStream,
+            InitiatorOrigin = InitiatorOrigin,
+            TopLevelUrl = topLevelUrl ?? TopLevelUrl,
+            Mode = Mode,
+            Credentials = Credentials,
+            Redirect = redirect ?? Redirect,
+            Cache = Cache,
+            Keepalive = Keepalive,
+            Referrer = Referrer,
+            Integrity = Integrity,
+        };
 }
 
 /// <summary>A response the host returns. The body is a stream the engine reads once.</summary>
@@ -189,6 +214,18 @@ public interface IResourceResolver
     /// <summary>Opens a WebSocket (WebSockets Standard §4.1 "establish a WebSocket connection").</summary>
     /// <exception cref="ResourceResolverException">The connection cannot be established.</exception>
     ValueTask<IWebSocketChannel> ConnectWebSocketAsync(Uri url, IReadOnlyList<string> protocols, string? initiatorOrigin, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Opens a WebSocket from its handshake request: the URL, the initiator, <see cref="ResourceRequest.TopLevelUrl"/> and the headers to send, which carry the
+    /// page's cookies. The engine calls this one. The default drops the headers and calls the other overload; a resolver that sends cookies, or wraps one that
+    /// does, implements it.
+    /// </summary>
+    /// <exception cref="ResourceResolverException">The connection cannot be established.</exception>
+    ValueTask<IWebSocketChannel> ConnectWebSocketAsync(ResourceRequest handshake, IReadOnlyList<string> protocols, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(handshake);
+        return ConnectWebSocketAsync(handshake.Url, protocols, handshake.InitiatorOrigin, cancellationToken);
+    }
 }
 
 /// <summary>The default resolver: every request is a network error. A page with no resolver cannot reach anything.</summary>

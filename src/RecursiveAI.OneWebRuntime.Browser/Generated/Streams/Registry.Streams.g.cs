@@ -12,7 +12,9 @@ internal static partial class Registry
     internal static void RegisterStreams()
     {
         global::RecursiveAI.OneWebRuntime.Js.Register("ByteLengthQueuingStrategy", global::RecursiveAI.OneWebRuntime.Streams.ByteLengthQueuingStrategy.OwrCreateByteLengthQueuingStrategy);
+        global::RecursiveAI.OneWebRuntime.Js.Register("CompressionStream", global::RecursiveAI.OneWebRuntime.Streams.CompressionStream.OwrCreateCompressionStream);
         global::RecursiveAI.OneWebRuntime.Js.Register("CountQueuingStrategy", global::RecursiveAI.OneWebRuntime.Streams.CountQueuingStrategy.OwrCreateCountQueuingStrategy);
+        global::RecursiveAI.OneWebRuntime.Js.Register("DecompressionStream", global::RecursiveAI.OneWebRuntime.Streams.DecompressionStream.OwrCreateDecompressionStream);
         global::RecursiveAI.OneWebRuntime.Js.Register("ReadableByteStreamController", global::RecursiveAI.OneWebRuntime.Streams.ReadableByteStreamController.OwrCreateReadableByteStreamController);
         global::RecursiveAI.OneWebRuntime.Js.Register("ReadableStream", global::RecursiveAI.OneWebRuntime.Streams.ReadableStream.OwrCreateReadableStream);
         global::RecursiveAI.OneWebRuntime.Js.Register("ReadableStreamBYOBReader", global::RecursiveAI.OneWebRuntime.Streams.ReadableStreamBYOBReader.OwrCreateReadableStreamBYOBReader);

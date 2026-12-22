@@ -22,6 +22,21 @@ public partial class Performance : global::RecursiveAI.OneWebRuntime.Dom.EventTa
     public virtual partial double TimeOrigin { get; }
     public virtual partial double TimeOrigin => (double)global::RecursiveAI.OneWebRuntime.Js.ToDouble(global::RecursiveAI.OneWebRuntime.Js.Get(this, "timeOrigin"));
 
+    /// <summary>The IDL attribute <c>timing</c> (read-only).</summary>
+    public virtual partial PerformanceTiming Timing { get; }
+    public virtual partial PerformanceTiming Timing => global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<PerformanceTiming>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "timing"));
+
+    /// <summary>The IDL attribute <c>navigation</c> (read-only).</summary>
+    public virtual partial PerformanceNavigation Navigation { get; }
+    public virtual partial PerformanceNavigation Navigation => global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<PerformanceNavigation>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "navigation"));
+
+    /// <summary>Raised for the <c>resourcetimingbufferfull</c> event (the IDL attribute <c>onresourcetimingbufferfull</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Resourcetimingbufferfull
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "resourcetimingbufferfull", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "resourcetimingbufferfull", value);
+    }
+
     /// <summary>The IDL operation <c>now</c>.</summary>
     public virtual partial double Now();
     public virtual partial double Now() => (double)global::RecursiveAI.OneWebRuntime.Js.ToDouble(global::RecursiveAI.OneWebRuntime.Js.Invoke(this, "now", global::System.Array.Empty<object?>()));
@@ -41,6 +56,14 @@ public partial class Performance : global::RecursiveAI.OneWebRuntime.Dom.EventTa
     /// <summary>The IDL operation <c>getEntriesByName</c>.</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<PerformanceEntry> GetEntriesByName(string name, string? type);
     public virtual partial System.Collections.Generic.IReadOnlyList<PerformanceEntry> GetEntriesByName(string name, string? type) => global::RecursiveAI.OneWebRuntime.Js.InvokeObjects<PerformanceEntry>(this, "getEntriesByName", new object?[] { global::RecursiveAI.OneWebRuntime.Js.Arg(name), global::RecursiveAI.OneWebRuntime.Js.Arg(type) });
+
+    /// <summary>The IDL operation <c>clearResourceTimings</c>.</summary>
+    public virtual partial void ClearResourceTimings();
+    public virtual partial void ClearResourceTimings() => global::RecursiveAI.OneWebRuntime.Js.InvokeVoid(this, "clearResourceTimings", global::System.Array.Empty<object?>());
+
+    /// <summary>The IDL operation <c>setResourceTimingBufferSize</c>.</summary>
+    public virtual partial void SetResourceTimingBufferSize(uint maxSize);
+    public virtual partial void SetResourceTimingBufferSize(uint maxSize) => global::RecursiveAI.OneWebRuntime.Js.InvokeVoid(this, "setResourceTimingBufferSize", new object?[] { global::RecursiveAI.OneWebRuntime.Js.Arg(maxSize) });
 
     /// <summary>The IDL operation <c>mark</c>.</summary>
     public virtual partial PerformanceMark Mark(string markName, PerformanceMarkOptions? markOptions);

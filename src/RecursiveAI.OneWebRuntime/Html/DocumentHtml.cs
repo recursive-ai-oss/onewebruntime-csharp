@@ -13,6 +13,8 @@ namespace RecursiveAI.OneWebRuntime.Dom;
 public partial class Document
 {
     private IEventLoop? _loop;
+    internal double DomInteractiveTime;
+    internal double DomCompleteTime;
     private DocumentReadyState _readyState = DocumentReadyState.Complete;
     private DocumentVisibilityState? _lastVisibility;
     private string _designMode = "off";
@@ -93,6 +95,15 @@ public partial class Document
             return;
         }
         _readyState = state;
+        // Navigation Timing's domInteractive and domComplete are the moments the readiness changes.
+        if (state == DocumentReadyState.Interactive)
+        {
+            DomInteractiveTime = Ctx.HighResNow;
+        }
+        else if (state == DocumentReadyState.Complete)
+        {
+            DomCompleteTime = Ctx.HighResNow;
+        }
         Fire.Simple(this, "readystatechange");
     }
 
@@ -141,11 +152,52 @@ public partial class Document
     // What a navigable's request sent; null for a document the host built.
     internal string? ReferrerOverride { get; set; }
 
-    /// <summary>Implements <c>cookie</c>: cookies belong to the origin model, which this library does not have yet, so reads give the empty string and writes are ignored.</summary>
+    /// <summary>
+    /// Implements <c>cookie</c> (HTML §3.1.5): the cookies of the document's URL that script may see, as <c>name=value</c> pairs, and the setter that stores one
+    /// <c>Set-Cookie</c>-style string. <c>HttpOnly</c> cookies are hidden and cannot be set. A cookie-averse document (no browsing context, or a URL that is not
+    /// <c>http</c> or <c>https</c>) reads as the empty string and ignores writes; a document with an opaque origin throws.
+    /// </summary>
+    /// <exception cref="DomException"><c>SecurityError</c> when the document's origin is opaque.</exception>
     public virtual partial string Cookie
     {
-        get => string.Empty;
-        set => ArgumentNullException.ThrowIfNull(value);
+        get
+        {
+            if (!TryCookieUrl(out Uri? url))
+            {
+                return string.Empty;
+            }
+
+            global::RecursiveAI.OneWebRuntime.Cookies.CookieJar jar = Ctx.Seams.Cookies;
+            return jar.GetCookieHeader(url!, ScriptCookieContext(url!), Ctx.Seams.Clock.UtcNow);
+        }
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            if (TryCookieUrl(out Uri? url))
+            {
+                Ctx.Seams.Cookies.SetFromHeader(value, url!, ScriptCookieContext(url!), Ctx.Seams.Clock.UtcNow);
+            }
+        }
+    }
+
+    private static global::RecursiveAI.OneWebRuntime.Cookies.CookieContext ScriptCookieContext(Uri url) => new() { TopLevelUrl = url, IsHttpApi = false };
+
+    // HTML "cookie-averse Document" then the opaque origin check, in the order the getter and setter steps give.
+    private bool TryCookieUrl(out Uri? url)
+    {
+        url = null;
+        if (DefaultView is null || !Uri.TryCreate(_url, UriKind.Absolute, out Uri? parsed) || parsed.Scheme is not ("http" or "https"))
+        {
+            return false;
+        }
+
+        if (Ctx.Scripting?.Environment.Origin == "null")
+        {
+            throw new DomException("The document is sandboxed or has an opaque origin, so its cookies cannot be accessed.", "SecurityError");
+        }
+
+        url = parsed;
+        return true;
     }
 
     /// <summary>Implements <c>lastModified</c>: the document has no header, so the current time is not available to it; the epoch string in the specification's format.</summary>

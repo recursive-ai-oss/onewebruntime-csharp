@@ -20,9 +20,7 @@ public partial class External : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL operation <c>AddSearchProvider</c>.</summary>
     public virtual partial void AddSearchProvider();
-    public virtual partial void AddSearchProvider() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("External.AddSearchProvider");
 
     /// <summary>The IDL operation <c>IsSearchProviderInstalled</c>.</summary>
     public virtual partial void IsSearchProviderInstalled();
-    public virtual partial void IsSearchProviderInstalled() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("External.IsSearchProviderInstalled");
 }

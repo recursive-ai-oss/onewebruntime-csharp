@@ -20,7 +20,6 @@ public partial class HTMLStyleElement : HTMLElement
 
     /// <summary>The IDL attribute <c>disabled</c>.</summary>
     public virtual partial bool Disabled { get; set; }
-    public virtual partial bool Disabled { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLStyleElement.Disabled"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLStyleElement.Disabled"); }
 
     /// <summary>The IDL attribute <c>media</c>.</summary>
     public string Media

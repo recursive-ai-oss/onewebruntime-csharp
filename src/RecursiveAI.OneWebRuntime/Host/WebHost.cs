@@ -3,6 +3,22 @@ using System.Threading;
 
 namespace RecursiveAI.OneWebRuntime.Host;
 
+/// <summary>Who applies cookies to the requests of a page.</summary>
+public enum CookieHandling
+{
+    /// <summary>
+    /// The engine adds the <c>Cookie</c> header from <see cref="WebHost.Cookies"/> before each request reaches the resolver and stores the response's
+    /// <c>Set-Cookie</c> headers. It follows the redirects of subresources itself, so each hop gets and sets its own cookies.
+    /// </summary>
+    Engine,
+
+    /// <summary>
+    /// The resolver does it, for example with <see cref="Cookies.CookieJar.AttachCookies"/> and <see cref="Cookies.CookieJar.StoreCookies"/> on every hop.
+    /// The engine only sets <see cref="ResourceRequest.TopLevelUrl"/>.
+    /// </summary>
+    Resolver,
+}
+
 /// <summary>
 /// Everything the host decides, in one object: what leaves the process (<see cref="Resolver"/>, <see cref="Storage"/>), what time it
 /// is (<see cref="Clock"/>, <see cref="Scheduler"/>), where console output goes and how permissions are asked. Every property has a
@@ -12,7 +28,34 @@ namespace RecursiveAI.OneWebRuntime.Host;
 public sealed class WebHost
 {
     /// <summary>The seam for every network request and WebSocket. Default <see cref="DenyAllResolver"/>.</summary>
-    public IResourceResolver Resolver { get; init; } = DenyAllResolver.Instance;
+    public IResourceResolver Resolver
+    {
+        get => _resolver;
+        init => _resolver = value;
+    }
+
+    private IResourceResolver _resolver = DenyAllResolver.Instance;
+
+    /// <summary>
+    /// The cookie store every page of this host shares (RFC 6265bis): <c>document.cookie</c> reads and writes it, and requests through <see cref="Resolver"/> carry its
+    /// cookies and add the ones responses set, subject to credentials mode, <c>SameSite</c> and the third-party policy. Default: a new in-memory <see cref="global::RecursiveAI.OneWebRuntime.Cookies.CookieJar"/>.
+    /// A host seeds, reads and clears it from C#, and persists it with <see cref="global::RecursiveAI.OneWebRuntime.Cookies.CookiePersistence"/>.
+    /// </summary>
+    public global::RecursiveAI.OneWebRuntime.Cookies.CookieJar Cookies { get; init; } = new global::RecursiveAI.OneWebRuntime.Cookies.CookieJar();
+
+    /// <summary>
+    /// Who attaches <see cref="Cookies"/> to requests and stores what responses set. Default <see cref="Host.CookieHandling.Engine"/>. A resolver with its own cookie
+    /// handling takes <see cref="Host.CookieHandling.Resolver"/>, so nothing is added or stored twice; <c>document.cookie</c> uses <see cref="Cookies"/> either way.
+    /// </summary>
+    public CookieHandling CookieHandling { get; init; }
+
+    /// <summary>A copy of this host whose resolver is <paramref name="resolver"/>: how a document puts the cookie store in front of the host's resolver for everything it loads.</summary>
+    internal WebHost WithResolver(IResourceResolver resolver)
+    {
+        var copy = (WebHost)MemberwiseClone();
+        copy._resolver = resolver;
+        return copy;
+    }
 
     /// <summary>The seam for every storage location. Default: a new <see cref="InMemoryStorageResolver"/> per host.</summary>
     public IStorageResolver Storage { get; init; } = new InMemoryStorageResolver();
@@ -56,6 +99,9 @@ public sealed class WebHost
 
     /// <summary>Answers the layout-dependent half of <c>getComputedStyle</c> ahead of the document's layout provider. Default: none, so the layout provider answers, or the computed value when there is none.</summary>
     public IResolvedStyleProvider? ResolvedStyles { get; init; }
+
+    /// <summary>Shows <c>alert</c>, <c>confirm</c> and <c>prompt</c> and returns the answers; null (the default) dismisses them unseen.</summary>
+    public IScriptDialogHandler? Dialogs { get; init; }
 
     /// <summary>Where navigations that leave the document go (HTML §7.4). Default: <see cref="IgnoreNavigation"/>.</summary>
     public INavigationHost Navigation { get; init; } = IgnoreNavigation.Instance;

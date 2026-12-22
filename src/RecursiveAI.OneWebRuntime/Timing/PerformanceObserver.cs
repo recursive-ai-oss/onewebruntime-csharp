@@ -12,7 +12,7 @@ namespace RecursiveAI.OneWebRuntime.Timing;
 /// <remarks>Threading: event-loop thread only. The constructor needs an active script environment (see <see cref="ScriptingContext.Current"/>).</remarks>
 public partial class PerformanceObserver
 {
-    private static readonly string[] Supported = ["mark", "measure"];
+    private static readonly string[] Supported = ["mark", "measure", "navigation"];
 
     private PerformanceObserverCallback _callback = null!;
     private ScriptingContext _context = null!;
@@ -28,7 +28,7 @@ public partial class PerformanceObserver
         _context = ScriptingContext.Current ?? throw new InvalidOperationException("No script environment is active on this thread; create the observer inside a task of the environment's loop or call ScriptingContext.MakeCurrent().");
     }
 
-    /// <summary><c>PerformanceObserver.supportedEntryTypes</c>: <c>mark</c> and <c>measure</c>.</summary>
+    /// <summary><c>PerformanceObserver.supportedEntryTypes</c>: <c>mark</c>, <c>measure</c> and <c>navigation</c>.</summary>
     public static partial IReadOnlyList<string> SupportedEntryTypes => Supported;
 
     /// <summary><c>observe(options)</c> (§5.2): watches <c>entryTypes</c> (several types) or one <c>type</c> (optionally with <c>buffered</c> entries).</summary>

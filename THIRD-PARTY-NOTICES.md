@@ -56,6 +56,12 @@ Two binary files are generated from published data by `tools/data/gen-data.py` a
 - **`encoding-indexes.bin`**: the single-byte and multi-byte index tables of the WHATWG Encoding Standard (`indexes.json`), used by `TextDecoder` for the legacy encodings.
   - Licence: Copyright © WHATWG (Apple, Google, Mozilla, Microsoft). Creative Commons Attribution 4.0 International License (https://creativecommons.org/licenses/by/4.0/); portions of the standard incorporated into source code are licensed under the BSD 3-Clause License instead. See https://encoding.spec.whatwg.org/ and https://whatwg.org/licensing.
 
+## Public Suffix List (`src/RecursiveAI.OneWebRuntime/Data/public-suffix-list.bin`)
+
+The rules of the [Public Suffix List](https://publicsuffix.org/), version `2026-12-18_13-31-53_UTC`, without comments and compressed, embedded in the library. The cookie store uses it to refuse cookies for a whole public suffix and to find a URL's site. `tools/data/refresh-psl.py` rebuilds the file and prints the version and SHA-256 of what it read; the source has SHA-256 `6b5c49ce1c462b04ebeab445561f046fba96546de629df84c0b10765015d278c`.
+
+- Licence: Mozilla Public License 2.0, https://mozilla.org/MPL/2.0/. The source form of the list is at https://publicsuffix.org/list/public_suffix_list.dat.
+
 ## Shoelace excerpt (`tests/OneWebRuntime.Generators.Sample/npm/`)
 
 The proxy generator's sample project carries a small excerpt of the published declaration files and custom elements manifest of [`@shoelace-style/shoelace`](https://github.com/shoelace-style/shoelace) 2.20.1 (the `sl-button` element and the files it imports) under `owr-npm/types/@shoelace-style/shoelace@2.20.1/`, unmodified apart from the excerpting. The files are test input only and are not part of any shipped package.

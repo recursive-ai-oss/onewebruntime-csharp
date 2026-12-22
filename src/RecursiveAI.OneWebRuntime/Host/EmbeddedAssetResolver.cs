@@ -68,4 +68,8 @@ public sealed class EmbeddedAssetResolver : IResourceResolver
     /// <inheritdoc />
     public ValueTask<IWebSocketChannel> ConnectWebSocketAsync(Uri url, IReadOnlyList<string> protocols, string? initiatorOrigin, CancellationToken cancellationToken) =>
         _inner.ConnectWebSocketAsync(url, protocols, initiatorOrigin, cancellationToken);
+
+    /// <inheritdoc />
+    public ValueTask<IWebSocketChannel> ConnectWebSocketAsync(ResourceRequest handshake, IReadOnlyList<string> protocols, CancellationToken cancellationToken) =>
+        _inner.ConnectWebSocketAsync(handshake, protocols, cancellationToken);
 }

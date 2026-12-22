@@ -199,7 +199,18 @@ public sealed class NetworkResolver : IResourceResolver, IDisposable
     }
 
     /// <inheritdoc />
-    public async ValueTask<IWebSocketChannel> ConnectWebSocketAsync(Uri url, IReadOnlyList<string> protocols, string? initiatorOrigin, CancellationToken cancellationToken)
+    public ValueTask<IWebSocketChannel> ConnectWebSocketAsync(Uri url, IReadOnlyList<string> protocols, string? initiatorOrigin, CancellationToken cancellationToken) =>
+        ConnectAsync(url, protocols, initiatorOrigin, [], cancellationToken);
+
+    /// <inheritdoc />
+    public ValueTask<IWebSocketChannel> ConnectWebSocketAsync(ResourceRequest handshake, IReadOnlyList<string> protocols, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(handshake);
+        return ConnectAsync(handshake.Url, protocols, handshake.InitiatorOrigin, handshake.Headers, cancellationToken);
+    }
+
+    private async ValueTask<IWebSocketChannel> ConnectAsync(
+        Uri url, IReadOnlyList<string> protocols, string? initiatorOrigin, IReadOnlyList<KeyValuePair<string, string>> headers, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(url);
         ArgumentNullException.ThrowIfNull(protocols);
@@ -224,6 +235,11 @@ public sealed class NetworkResolver : IResourceResolver, IDisposable
             if (_options.UserAgent is { } agent)
             {
                 socket.Options.SetRequestHeader("User-Agent", agent);
+            }
+
+            foreach (KeyValuePair<string, string> header in headers)
+            {
+                socket.Options.SetRequestHeader(header.Key, header.Value);
             }
 
             await socket.ConnectAsync(url, cancellationToken).ConfigureAwait(false);

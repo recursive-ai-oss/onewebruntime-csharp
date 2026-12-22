@@ -14,6 +14,10 @@
       "filesFullyPassing": 24,
       "subtestsPassed": 101
     },
+    "cookies": {
+      "filesFullyPassing": 18,
+      "subtestsPassed": 301
+    },
     "css/css-animations": {
       "filesFullyPassing": 43,
       "subtestsPassed": 843

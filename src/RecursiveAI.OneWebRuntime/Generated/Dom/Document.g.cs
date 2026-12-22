@@ -60,7 +60,6 @@ public partial class Document : Node
 
     /// <summary>The IDL attribute <c>domain</c>.</summary>
     public virtual partial string Domain { get; set; }
-    public virtual partial string Domain { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Domain"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Domain"); }
 
     /// <summary>The IDL attribute <c>referrer</c> (read-only).</summary>
     public virtual partial string Referrer { get; }
@@ -921,6 +920,34 @@ public partial class Document : Node
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "animationcancel", value);
     }
 
+    /// <summary>Raised for the <c>transitionrun</c> event (the IDL attribute <c>ontransitionrun</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<Event>? TransitionRun
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "transitionrun", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "transitionrun", value);
+    }
+
+    /// <summary>Raised for the <c>transitionstart</c> event (the IDL attribute <c>ontransitionstart</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<Event>? TransitionStart
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "transitionstart", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "transitionstart", value);
+    }
+
+    /// <summary>Raised for the <c>transitionend</c> event (the IDL attribute <c>ontransitionend</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<Event>? TransitionEnd
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "transitionend", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "transitionend", value);
+    }
+
+    /// <summary>Raised for the <c>transitioncancel</c> event (the IDL attribute <c>ontransitioncancel</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<Event>? TransitionCancel
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "transitioncancel", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "transitioncancel", value);
+    }
+
     /// <summary>Raised for the <c>pointerover</c> event (the IDL attribute <c>onpointerover</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<Event>? PointerOver
     {
@@ -1263,35 +1290,27 @@ public partial class Document : Node
 
     /// <summary>The IDL operation <c>queryCommandEnabled</c>.</summary>
     public virtual partial bool QueryCommandEnabled(string commandId);
-    public virtual partial bool QueryCommandEnabled(string commandId) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.QueryCommandEnabled");
 
     /// <summary>The IDL operation <c>queryCommandIndeterm</c>.</summary>
     public virtual partial bool QueryCommandIndeterm(string commandId);
-    public virtual partial bool QueryCommandIndeterm(string commandId) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.QueryCommandIndeterm");
 
     /// <summary>The IDL operation <c>queryCommandState</c>.</summary>
     public virtual partial bool QueryCommandState(string commandId);
-    public virtual partial bool QueryCommandState(string commandId) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.QueryCommandState");
 
     /// <summary>The IDL operation <c>queryCommandSupported</c>.</summary>
     public virtual partial bool QueryCommandSupported(string commandId);
-    public virtual partial bool QueryCommandSupported(string commandId) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.QueryCommandSupported");
 
     /// <summary>The IDL operation <c>queryCommandValue</c>.</summary>
     public virtual partial string QueryCommandValue(string commandId);
-    public virtual partial string QueryCommandValue(string commandId) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.QueryCommandValue");
 
     /// <summary>The IDL operation <c>clear</c>.</summary>
     public virtual partial void Clear();
-    public virtual partial void Clear() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Clear");
 
     /// <summary>The IDL operation <c>captureEvents</c>.</summary>
     public virtual partial void CaptureEvents();
-    public virtual partial void CaptureEvents() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.CaptureEvents");
 
     /// <summary>The IDL operation <c>releaseEvents</c>.</summary>
     public virtual partial void ReleaseEvents();
-    public virtual partial void ReleaseEvents() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.ReleaseEvents");
 
     /// <summary>The IDL operation <c>exitPointerLock</c>.</summary>
     public virtual partial void ExitPointerLock();
@@ -1376,7 +1395,6 @@ public partial class Document : Node
 
     /// <summary>The behaviour of <c>MoveBefore</c>, called inside the custom element reactions bracket.</summary>
     protected virtual partial void MoveBeforeCore(Node node, Node? child);
-    protected virtual partial void MoveBeforeCore(Node node, Node? child) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.MoveBefore");
 
     /// <summary>The IDL operation <c>querySelector</c>.</summary>
     public virtual partial Element? QuerySelector(string selectors);
@@ -1386,15 +1404,12 @@ public partial class Document : Node
 
     /// <summary>The IDL operation <c>createExpression</c>.</summary>
     public virtual partial XPathExpression CreateExpression(string expression, XPathNSResolver? resolver);
-    public virtual partial XPathExpression CreateExpression(string expression, XPathNSResolver? resolver) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.CreateExpression");
 
     /// <summary>The IDL operation <c>createNSResolver</c>.</summary>
     public virtual partial Node CreateNSResolver(Node nodeResolver);
-    public virtual partial Node CreateNSResolver(Node nodeResolver) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.CreateNSResolver");
 
     /// <summary>The IDL operation <c>evaluate</c>.</summary>
     public virtual partial XPathResult Evaluate(string expression, Node contextNode, XPathNSResolver? resolver, ushort type, XPathResult? result);
-    public virtual partial XPathResult Evaluate(string expression, Node contextNode, XPathNSResolver? resolver, ushort type, XPathResult? result) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.Evaluate");
 
     /// <summary>The IDL operation <c>ariaNotify</c>.</summary>
     public virtual partial void AriaNotify(string announcement, global::RecursiveAI.OneWebRuntime.WaiAria.AriaNotificationOptions? options);

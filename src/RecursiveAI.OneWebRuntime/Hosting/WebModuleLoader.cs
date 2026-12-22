@@ -201,8 +201,10 @@ public sealed class WebModuleLoader : IModuleLoader
             var resourceRequest = new ResourceRequest(request.Url, ResourceKind.Script)
             {
                 Referrer = referrer,
+                InitiatorOrigin = _loop.Environment?.InitiatorOrigin,
                 Integrity = options.Integrity,
-                Mode = options.CrossOrigin.Length == 0 ? "no-cors" : "cors",
+                // HTML "fetch a single module script": a module is always a cors request.
+                Mode = "cors",
                 Credentials = options.CrossOrigin == "use-credentials" ? "include" : "same-origin",
             };
             FetchedText fetched = await ScriptFetcher.FetchTextAsync(_resolver, resourceRequest, CancellationToken.None).ConfigureAwait(false);
@@ -358,6 +360,12 @@ public sealed class WebScriptHost : DefaultHost, IJsJobQueueHost
     private readonly WebHost _host;
     private readonly HtmlEventLoop _loop;
     private readonly WebModuleLoader _modules;
+
+    // A weak-reference collection point is a full blocking collection, so its price grows with the live heap. The engine's default of
+    // 8 MiB of new allocation between two of them made a script-heavy page that holds a WeakRef collect after nearly every task. When a
+    // weak target dies is unspecified (ECMA-262 §9.9), so wait for growth in proportion to the heap: the cost per allocated byte stays bounded.
+    /// <inheritdoc/>
+    protected override long WeakCollectionGrowthBytes => Math.Max(64L << 20, GC.GetTotalMemory(forceFullCollection: false) / 2);
 
     /// <summary>Creates the host.</summary>
     /// <param name="host">The web host seams (clock, console).</param>

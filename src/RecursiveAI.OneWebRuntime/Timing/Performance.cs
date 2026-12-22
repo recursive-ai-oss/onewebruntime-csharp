@@ -11,7 +11,7 @@ namespace RecursiveAI.OneWebRuntime.Timing;
 /// environment is created, and the buffer of marks and measures. The clock is the host's <see cref="Host.IClock"/>, so its resolution is
 /// the host's; a test host with a manual clock gets exact values.
 /// </summary>
-/// <remarks>Threading: event-loop thread only. Resource, navigation, paint and event timing entries are not produced; only <c>mark</c> and <c>measure</c>.</remarks>
+/// <remarks>Threading: event-loop thread only. Resource, paint and event timing entries are not produced.</remarks>
 public partial class Performance
 {
     private static readonly string[] LegacyTimingNames =
@@ -33,6 +33,8 @@ public partial class Performance
         _context = context;
         // Read the environment's origin, not the clock: Performance is created on first use, long after the environment.
         _originEpoch = context.Environment.TimeOriginEpoch;
+        // The one navigation entry (Navigation Timing §4) comes first in the buffer: it starts at the time origin.
+        _buffer.Add(PerformanceNavigationTiming.Make(context));
     }
 
     private ScriptingContext Env => _context ?? throw new InvalidOperationException("This Performance has no document.");

@@ -203,7 +203,7 @@ public sealed class PerformanceTests
             Assert.Equal(["b"], Names(single!.TakeRecords()));
         });
         Assert.Empty(p.Log);
-        Assert.Equal(["mark", "measure"], PerformanceObserver.SupportedEntryTypes);
+        Assert.Equal(["mark", "measure", "navigation"], PerformanceObserver.SupportedEntryTypes);
         p.Task(() =>
         {
             Assert.Throws<ArgumentException>(() => single!.Observe(new PerformanceObserverInit()));

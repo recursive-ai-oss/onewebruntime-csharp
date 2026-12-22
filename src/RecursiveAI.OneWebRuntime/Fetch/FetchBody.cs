@@ -119,14 +119,8 @@ internal sealed class FetchBody
                 break;
             }
 
-            ReadOnlyMemory<byte> chunk = result.Value switch
-            {
-                Memory<byte> m => m,
-                byte[] a => a,
-                ReadOnlyMemory<byte> rm => rm,
-                ByteView v => v.Memory,
-                _ => throw WebErrors.TypeError("The body stream produced a chunk that is not bytes"),
-            };
+            // Script chunks arrive as script values; this continuation is a loop task, where they can be read.
+            ReadOnlyMemory<byte> chunk = BufferSources.ToMemory(result.Value, "The body stream");
             if (buffer.Length + chunk.Length > MaxConsumedBytes)
             {
                 throw WebErrors.RangeError("The body is too large to read into memory");
@@ -181,6 +175,18 @@ internal sealed class FetchBody
                     contentType = "multipart/form-data; boundary=" + boundary;
                     return new FetchBody(Multipart.Serialize(form, boundary));
                 }
+
+            case Dom.Document document:
+            {
+                bool html = document.ContentType == "text/html";
+                contentType = (html ? "text/html" : "application/xml") + ";charset=UTF-8";
+                string markup = html ? document.DocumentElement?.OuterHTML ?? string.Empty : new Html.XMLSerializer().SerializeToString(document);
+                return new FetchBody(new UTF8Encoding(false).GetBytes(Url.PercentEncoding.ScrubSurrogates(markup)));
+            }
+
+            // Any other script object is the USVString member of the union (Web IDL): its string conversion is the body.
+            case OneEcma.JsValue value when Hosting.ScriptingContext.Current is { } script && !Bindings.Buffers.TryBytes(script.Realm, value, out _):
+                return Extract(script.Realm.Js.Call(script.Realm.StringFunction, OneEcma.JsValue.Undefined, value).AsString, out contentType, keepalive);
 
             default:
                 contentType = null;

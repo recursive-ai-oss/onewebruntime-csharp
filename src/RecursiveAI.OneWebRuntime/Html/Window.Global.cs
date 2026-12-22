@@ -1,4 +1,5 @@
 using System;
+using RecursiveAI.OneWebRuntime.Host;
 using System.Collections.Generic;
 using RecursiveAI.OneWebRuntime.Dom;
 
@@ -95,21 +96,21 @@ public partial class Window
     /// <summary>Implements <c>open()</c>: popups are not supported, so it returns null (§7.3.3, popup blocked).</summary>
     public virtual partial Window? Open(string url, string target, string features) => null;
 
-    /// <summary>Implements <c>alert()</c>: there is no dialog, so nothing happens (§7.4.2 step 1: the user agent may skip).</summary>
-    public virtual partial void Alert()
+    /// <summary>Implements <c>alert()</c>.</summary>
+    public virtual partial void Alert() => Alert(string.Empty);
+
+    /// <summary>Implements <c>alert(message)</c>: shown by the host's <see cref="Host.WebHost.Dialogs"/>; with none, nothing happens.</summary>
+    public virtual partial void Alert(string message) => Scripting.ShowDialog(ScriptDialogKind.Alert, message, string.Empty);
+
+    /// <summary>Implements <c>confirm(message)</c>: the host's answer; false with no handler, as when the user dismisses it.</summary>
+    public virtual partial bool Confirm(string message) => Scripting.ShowDialog(ScriptDialogKind.Confirm, message, string.Empty).Accepted;
+
+    /// <summary>Implements <c>prompt(message, default)</c>: the host's answer; null with no handler or when dismissed.</summary>
+    public virtual partial string? Prompt(string message, string @default)
     {
+        ScriptDialogAnswer answer = Scripting.ShowDialog(ScriptDialogKind.Prompt, message, @default);
+        return answer.Accepted ? answer.Text ?? @default : null;
     }
-
-    /// <summary>Implements <c>alert(message)</c>.</summary>
-    public virtual partial void Alert(string message)
-    {
-    }
-
-    /// <summary>Implements <c>confirm(message)</c>: false, as when the user dismisses it.</summary>
-    public virtual partial bool Confirm(string message) => false;
-
-    /// <summary>Implements <c>prompt(message, default)</c>: null, as when the user dismisses it.</summary>
-    public virtual partial string? Prompt(string message, string @default) => null;
 
     /// <summary>Implements <c>print()</c>.</summary>
     public virtual partial void Print()

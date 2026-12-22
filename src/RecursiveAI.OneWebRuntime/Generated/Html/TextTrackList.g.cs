@@ -20,7 +20,6 @@ public partial class TextTrackList : global::RecursiveAI.OneWebRuntime.Dom.Event
 
     /// <summary>The IDL attribute <c>length</c> (read-only).</summary>
     public virtual partial uint Length { get; }
-    public virtual partial uint Length => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextTrackList.Length");
 
     /// <summary>Raised for the <c>change</c> event (the IDL attribute <c>onchange</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Change
@@ -45,9 +44,7 @@ public partial class TextTrackList : global::RecursiveAI.OneWebRuntime.Dom.Event
 
     /// <summary>The IDL operation <c>getTrackById</c>.</summary>
     public virtual partial TextTrack? GetTrackById(string id);
-    public virtual partial TextTrack? GetTrackById(string id) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextTrackList.GetTrackById");
 
     /// <summary>The indexed property accessor.</summary>
     public virtual partial TextTrack this[uint index] { get; }
-    public virtual partial TextTrack this[uint index] { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextTrackList.this"); }
 }

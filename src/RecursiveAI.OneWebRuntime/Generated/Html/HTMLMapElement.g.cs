@@ -42,5 +42,4 @@ public partial class HTMLMapElement : HTMLElement
 
     /// <summary>The IDL attribute <c>areas</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.HTMLCollection Areas { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.HTMLCollection Areas => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMapElement.Areas");
 }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using RecursiveAI.OneWebRuntime.Dom;
 using RecursiveAI.OneWebRuntime.Host;
 using RecursiveAI.OneWebRuntime.Hosting;
@@ -325,6 +326,22 @@ public sealed class WindowPlatformTests
         Assert.Equal(["onmessage 5"], p.Log);
     }
 
+    [Fact]
+    public void The_location_protocol_setter_throws_for_no_scheme_and_navigates_only_to_http()
+    {
+        Page env = new("https://app.test/a");
+        env.Task(() => env.Context.RunClassicScript(
+            "for (const v of ['x\\u2020', '\\u0001', '', '1a']) { try { location.protocol = v; location.assign('/no-error'); } catch (e) { if (e.name !== 'SyntaxError') throw e; } }"
+            + " location.protocol = 'ftp'; location.assign('/done');", "test.js"));
+        // Every invalid value threw, and neither they nor "ftp" navigated.
+        Assert.Equal(["https://app.test/done"], env.Navigation.Requests.Select(r => r.Url.AbsoluteUri));
+        env.Navigation.Requests.Clear();
+        // "data" is not special and "https" is, so the URL keeps its scheme and, being HTTP(S), is navigated to; so is the same scheme again.
+        env.Task(() => env.Context.RunClassicScript("location.protocol = 'data'; location.protocol = 'https::'; location.protocol = 'http';", "test.js"));
+        Assert.Equal(["https://app.test/a", "https://app.test/a", "http://app.test/a"], env.Navigation.Requests.Select(r => r.Url.AbsoluteUri));
+        Assert.Equal(NavigationKind.Replace, env.Navigation.Requests[0].Kind);
+    }
+
     private sealed class Handler(Action<Event> action) : EventListener
     {
         public void HandleEvent(Event @event) => action(@event);
@@ -502,7 +519,7 @@ public sealed class WindowPlatformTests
         Assert.Same(n.Languages, n.Languages);
         Assert.Equal(6UL, n.HardwareConcurrency);
         Assert.True(n.Webdriver);
-        Assert.False(n.CookieEnabled);
+        Assert.True(n.CookieEnabled);
         Assert.True(n.OnLine);
         p.Context.SetOnLine(false);
         p.Context.SetOnLine(false);

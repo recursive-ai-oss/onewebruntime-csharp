@@ -167,6 +167,7 @@ public sealed class HtmlEventLoop : IEventLoop
     private Timer? _watchdog;
     private bool _armed;
     private bool _fired;
+    private bool _suspended;
 
     private bool ArmWatchdog()
     {
@@ -192,7 +193,7 @@ public sealed class HtmlEventLoop : IEventLoop
     {
         lock (_watchLock)
         {
-            if (_armed && !_fired)
+            if (_armed && !_fired && !_suspended)
             {
                 _fired = true;
                 _engine!.Interrupt();
@@ -211,6 +212,19 @@ public sealed class HtmlEventLoop : IEventLoop
                 // The run ended before the stop check that would have consumed the request: withdraw it so it does not end an unrelated task.
                 _fired = false;
                 _engine!.ClearInterrupt();
+            }
+        }
+    }
+
+    // Time the host holds script, in a dialog, is not the script's: the task's budget starts again afterwards.
+    internal void SuspendWatchdog(bool suspended)
+    {
+        lock (_watchLock)
+        {
+            _suspended = suspended;
+            if (_armed && !_fired)
+            {
+                _watchdog!.Change(suspended ? Timeout.InfiniteTimeSpan : ScriptTimeout, Timeout.InfiniteTimeSpan);
             }
         }
     }
@@ -418,6 +432,9 @@ public sealed class HtmlEventLoop : IEventLoop
         return true;
     }
 
+    // Set when the document has isolated worlds: true for a value (an error, a rejected promise) of one, which fires no event the page could see.
+    internal Func<JsValue, bool>? HiddenFromPage { get; set; }
+
     /// <inheritdoc />
     public void ReportException(ErrorReport report)
     {
@@ -434,7 +451,7 @@ public sealed class HtmlEventLoop : IEventLoop
         }
         // HTML §8.1.4.6 step 3: an error while reporting an error is not fired again ("in error reporting mode").
         bool handled = false;
-        if (!_reporting && GlobalTarget is { } target)
+        if (!_reporting && GlobalTarget is { } target && !(report.Value is { } thrown && HiddenFromPage?.Invoke(thrown) == true))
         {
             _reporting = true;
             try
@@ -740,8 +757,13 @@ public sealed class HtmlEventLoop : IEventLoop
         {
             foreach (RejectionRecord r in list)
             {
-                bool notHandled = GlobalTarget?.DispatchEvent(new PromiseRejectionEvent("unhandledrejection", r.Promise, r.Reason)) ?? true;
-                _outstanding.AddOrUpdate(r.Promise, r);
+                bool notHandled = true;
+                if (HiddenFromPage?.Invoke(JsValue.FromObject(r.Promise)) != true)
+                {
+                    notHandled = GlobalTarget?.DispatchEvent(new PromiseRejectionEvent("unhandledrejection", r.Promise, r.Reason)) ?? true;
+                    _outstanding.AddOrUpdate(r.Promise, r);
+                }
+
                 if (notHandled)
                 {
                     string text = "Uncaught (in promise) " + r.Describe();

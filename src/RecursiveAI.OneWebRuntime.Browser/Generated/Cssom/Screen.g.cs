@@ -42,6 +42,10 @@ public partial class Screen : RecursiveAI.OneWebRuntime.PlatformObject
     public virtual partial uint PixelDepth { get; }
     public virtual partial uint PixelDepth => (uint)global::RecursiveAI.OneWebRuntime.Js.ToDouble(global::RecursiveAI.OneWebRuntime.Js.Get(this, "pixelDepth"));
 
+    /// <summary>The IDL attribute <c>orientation</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Html.ScreenOrientation Orientation { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.Html.ScreenOrientation Orientation => global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<global::RecursiveAI.OneWebRuntime.Html.ScreenOrientation>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "orientation"));
+
     /// <summary>Makes the object for a page object of this interface; the runtime attaches the page object.</summary>
     internal static global::RecursiveAI.OneWebRuntime.PlatformObject OwrCreateScreen() => new Screen();
 }
