@@ -97,19 +97,32 @@ internal static class Buffers
         var info = JsRealm.IsTypedArray(o) || JsRealm.IsDataView(o) ? JsRealm.GetViewInfo(o) : default;
         bool integer = JsRealm.IsTypedArray(o) && info.Kind is not (JsTypedArrayKind.Float16Array or JsTypedArrayKind.Float32Array or JsTypedArrayKind.Float64Array);
         int elementSize = JsRealm.IsTypedArray(o) ? info.ElementSize : 1;
+        JsTypedArrayKind? kind = JsRealm.IsTypedArray(o) ? info.Kind : JsRealm.IsDataView(o) ? null : JsTypedArrayKind.Uint8Array;
         if (!HasBytes(o))
         {
-            return new ByteView([], 0, 0, elementSize) { IsIntegerTypedArray = integer, Source = source };
+            return new ByteView([], 0, 0, elementSize) { Kind = kind, IsIntegerTypedArray = integer, Source = source };
         }
 
         Memory<byte> memory = realm.Js.GetWritableMemory(o);
         if (MemoryMarshal.TryGetArray((ReadOnlyMemory<byte>)memory, out ArraySegment<byte> seg) && seg.Array is { } array)
         {
-            return new ByteView(array, seg.Offset, seg.Count, elementSize) { IsIntegerTypedArray = integer, Source = source };
+            return new ByteView(array, seg.Offset, seg.Count, elementSize) { Kind = kind, IsIntegerTypedArray = integer, Source = source };
         }
 
         byte[] copy = memory.ToArray();
-        return new ByteView(copy, 0, copy.Length, elementSize) { IsIntegerTypedArray = integer, Source = source };
+        return new ByteView(copy, 0, copy.Length, elementSize) { Kind = kind, IsIntegerTypedArray = integer, Source = source };
+    }
+
+    /// <summary>
+    /// A byte stream's chunk as script reads it: a view of the chunk's kind, at the chunk's offset in a copy of its whole buffer, so a
+    /// BYOB reader can go on using the buffer it handed over.
+    /// </summary>
+    public static JsValue FromChunk(WebRealm realm, Streams.ByteView chunk)
+    {
+        JsObject buffer = realm.Js.NewArrayBuffer(chunk.Buffer);
+        return JsValue.FromObject(chunk.Kind is { } kind
+            ? realm.Js.NewTypedArray(kind, buffer, chunk.ByteOffset, chunk.ByteLength / chunk.ElementSize)
+            : realm.Js.NewDataView(buffer, chunk.ByteOffset, chunk.ByteLength));
     }
 
     /// <summary>Converts bytes to a new <c>ArrayBuffer</c> (or, when <paramref name="view"/> is set, a <c>Uint8Array</c> over one).</summary>

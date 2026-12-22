@@ -202,4 +202,20 @@ public sealed class SiteApiTests
             """, files);
         Assert.Equal("fixed", log);
     }
+
+    [Fact]
+    public void A_byte_stream_gives_script_views_not_bare_buffers()
+    {
+        var files = new MapResolver().Add("/data.json", "{}", "application/json");
+        string log = Run("""
+            <script>(async () => {
+              const v = (await (await fetch('/data.json')).body.getReader().read()).value;
+              console.log(v.constructor.name, v.length);
+              const r = new Blob(['abcd']).stream().getReader({ mode: 'byob' });
+              const b = (await r.read(new Uint16Array(new ArrayBuffer(8), 2, 2))).value;
+              console.log(b.constructor.name, b.byteOffset, b.length, b.buffer.byteLength, b[0]);
+            })();</script>
+            """, files);
+        Assert.Equal("Uint8Array 2|Uint16Array 2 2 8 25185", log);
+    }
 }
