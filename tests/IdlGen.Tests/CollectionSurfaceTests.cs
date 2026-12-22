@@ -26,11 +26,19 @@ public sealed class CollectionSurfaceTests
         };
         """;
 
+    // Script does not see members without behaviour, so these tests count every member as implemented.
+    private sealed class Everything : IEqualityComparer<string>
+    {
+        public bool Equals(string? x, string? y) => true;
+
+        public int GetHashCode(string obj) => 0;
+    }
+
     private static SortedDictionary<string, string> Emit()
     {
         var model = IdlModel.FromTexts(("thing.idl", Idl));
         Assert.Empty(model.Diagnostics);
-        var emitter = new SurfaceEmitter(model, new HashSet<string> { "thing.idl" }, new HashSet<string>());
+        var emitter = new SurfaceEmitter(model, new HashSet<string> { "thing.idl" }, new HashSet<string>(new Everything()) { "" }, browser: false, new HandWritten());
         emitter.Emit();
         return emitter.Output;
     }

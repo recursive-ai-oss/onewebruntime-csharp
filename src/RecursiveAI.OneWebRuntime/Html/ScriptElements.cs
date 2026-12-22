@@ -235,6 +235,9 @@ public sealed class ScriptElements : MutationHooks
             return;
         }
         bool parserInserted = st.ParserInserted;
+        // HTML prepare the script element: the parser document is cleared here and set back once the script is known to run, so an
+        // empty or data block script the parser made runs later, when script gives it text or a source.
+        st.ParserInserted = false;
         st.HasAsync = el.HasAttribute("async");
         st.HasDefer = el.HasAttribute("defer");
         if (parserInserted && !st.HasAsync)
@@ -258,6 +261,7 @@ public sealed class ScriptElements : MutationHooks
         }
         if (parserInserted)
         {
+            st.ParserInserted = true;
             st.ForceAsync = false;
         }
         st.AlreadyStarted = true;
@@ -266,6 +270,14 @@ public sealed class ScriptElements : MutationHooks
         {
             return;
         }
+        // HTML prepare the script element: a classic script with both "event" and "for" runs only when they say the window's load.
+        if (kind == ScriptKind.Classic && el.GetAttribute("for") is { } target && el.GetAttribute("event") is { } handled
+            && (!target.Trim(' ', '\t', '\n', '\f', '\r').Equals("window", StringComparison.OrdinalIgnoreCase)
+                || handled.Trim(' ', '\t', '\n', '\f', '\r') is var name && !name.Equals("onload", StringComparison.OrdinalIgnoreCase) && !name.Equals("onload()", StringComparison.OrdinalIgnoreCase)))
+        {
+            return;
+        }
+
         st.Integrity = (el.GetAttribute("integrity") ?? "").Trim();
         st.CrossOrigin = NormalizeCrossOrigin(el.GetAttribute("crossorigin"));
         st.Charset = el.GetAttribute("charset") is { } label && RecursiveAI.OneHtml.Encodings.WhatwgEncoding.ForLabel(label) is not null ? label : null;
@@ -328,10 +340,9 @@ public sealed class ScriptElements : MutationHooks
                 t = "text/javascript";
             }
         }
+        // A JavaScript MIME type essence match compares the whole value, so a type with parameters is a data block.
         string essence = t.ToLowerInvariant();
-        int semi = essence.IndexOf(';', StringComparison.Ordinal);
-        string mime = (semi < 0 ? essence : essence[..semi]).Trim();
-        if (ScriptFetcher.IsJavaScriptMimeType(mime))
+        if (ScriptFetcher.IsJavaScriptMimeType(essence))
         {
             return ScriptKind.Classic;
         }
@@ -384,7 +395,7 @@ public sealed class ScriptElements : MutationHooks
         };
         // The fetch counts as an external operation until its result task is queued, so a host that decides the page is idle waits for it.
         _loop.BeginExternal();
-        Task<FetchedText> fetch = ScriptFetcher.FetchTextAsync(_context.Realm.Host.Resolver, request, st.Charset ?? _context.DocumentObject?.CharacterSet ?? "UTF-8", CancellationToken.None).AsTask();
+        Task<FetchedText> fetch = ScriptFetcher.FetchTextAsync(new Files.BlobUrlResolver(_context.Environment.BlobUrls, _context.Realm.Host.Resolver), request, st.Charset ?? _context.DocumentObject?.CharacterSet ?? "UTF-8", CancellationToken.None).AsTask();
         _ = fetch.ContinueWith(
             (task, _) =>
             {
@@ -623,7 +634,7 @@ public sealed class ScriptElements : MutationHooks
         {
             if (!st.Node.IsStale)
             {
-                EventDispatcher.Dispatch(new EventTargetRef(st.Node), new DomEvent(type), _context.Document?.EventHooks);
+                EventDispatcher.Dispatch(new EventTargetRef(st.Node), new DomEvent(type) { IsTrusted = true }, _context.Document?.EventHooks);
             }
         });
 }

@@ -223,6 +223,13 @@ internal sealed class BlobStream(BlobBytes bytes) : System.IO.Stream
 
     public override int Read(byte[] buffer, int offset, int count) => Read(buffer.AsSpan(offset, count));
 
+    // The bytes are here: Stream's default would do the copy on a thread-pool thread, which a host running the loop until it is idle
+    // cannot see on a busy machine.
+    public override System.Threading.Tasks.ValueTask<int> ReadAsync(Memory<byte> buffer, System.Threading.CancellationToken cancellationToken = default) =>
+        cancellationToken.IsCancellationRequested
+            ? System.Threading.Tasks.ValueTask.FromCanceled<int>(cancellationToken)
+            : new(Read(buffer.Span));
+
     public override int Read(Span<byte> buffer)
     {
         int n = Math.Min(buffer.Length, bytes.Length - _position);

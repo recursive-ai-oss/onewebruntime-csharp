@@ -14,6 +14,7 @@ internal sealed class PullIntoDescriptor
     internal int BytesFilled;
     internal int MinimumFill;
     internal int ElementSize;
+    internal RecursiveAI.OneEcma.JsTypedArrayKind? Kind = RecursiveAI.OneEcma.JsTypedArrayKind.Uint8Array;
     internal string ReaderType = "default";
 }
 
@@ -409,7 +410,7 @@ public partial class ReadableByteStreamController : IReadableController
     }
 
     private static ByteView ConvertPullIntoDescriptor(PullIntoDescriptor d) =>
-        new(d.Buffer, d.ByteOffset, d.BytesFilled, d.ElementSize);
+        new(d.Buffer, d.ByteOffset, d.BytesFilled, d.ElementSize) { Kind = d.Kind };
 
     internal static void PullInto(ReadableByteStreamController c, ByteView view, int min, ReadIntoRequest request)
     {
@@ -424,6 +425,7 @@ public partial class ReadableByteStreamController : IReadableController
             BytesFilled = 0,
             MinimumFill = min * elementSize,
             ElementSize = elementSize,
+            Kind = view.Kind,
             ReaderType = "byob",
         };
 
@@ -438,7 +440,7 @@ public partial class ReadableByteStreamController : IReadableController
 
         if (stream.State == ReadableState.Closed)
         {
-            request.CloseSteps(new ByteView(descriptor.Buffer, descriptor.ByteOffset, 0, elementSize));
+            request.CloseSteps(new ByteView(descriptor.Buffer, descriptor.ByteOffset, 0, elementSize) { Kind = descriptor.Kind });
             return;
         }
 

@@ -54,6 +54,9 @@ internal sealed class ByteView
 
     internal int ElementSize { get; }
 
+    /// <summary>The kind of typed array the view is; null for a <c>DataView</c>.</summary>
+    internal RecursiveAI.OneEcma.JsTypedArrayKind? Kind { get; init; } = RecursiveAI.OneEcma.JsTypedArrayKind.Uint8Array;
+
     /// <summary>False when script gave an <c>ArrayBuffer</c>, a <c>DataView</c> or a floating-point typed array (what <c>crypto.getRandomValues</c> refuses).</summary>
     internal bool IsIntegerTypedArray { get; init; } = true;
 
@@ -578,6 +581,19 @@ public partial class ReadableStream
 
     internal static bool HasBYOBReader(ReadableStream stream) => stream.Reader is ReadableStreamBYOBReader;
 
-    internal static ReadableStreamReadResult MakeResult(object? value, bool done) =>
-        new() { Value = value is ByteView v ? v.Memory : value, Done = done };
+    // C# reads a byte chunk as Memory<byte>; script gets the view it stands for, found again through the boxed memory.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, ByteView> s_chunkViews = new();
+
+    internal static bool TryGetView(object chunk, out ByteView? view) => s_chunkViews.TryGetValue(chunk, out view);
+
+    internal static ReadableStreamReadResult MakeResult(object? value, bool done)
+    {
+        if (value is ByteView v)
+        {
+            value = v.Memory;
+            s_chunkViews.Add(value, v);
+        }
+
+        return new() { Value = value, Done = done };
+    }
 }
