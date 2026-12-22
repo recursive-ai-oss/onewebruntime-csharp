@@ -1143,9 +1143,9 @@ internal sealed partial class SurfaceEmitter
         string? claimed = Claim(c, name, true, norm, "operation");
         if (claimed is null)
         {
-            // A static factory the derived interface redeclares with its own type as the result (DOMPoint.fromPoint): the base's C# method
-            // stays, a hand-written `new` method on the derived class returns the derived type, and the script binding calls that one.
-            if (op.IsStatic && _model.ResolveTypedefs(op.ReturnType).Name == c.Type)
+            // A static method the derived interface redeclares (DOMPoint.fromPoint, PublicKeyCredential.isConditionalMediationAvailable): the base's C# method
+            // stays, a hand-written `new` method on the derived class may answer differently, and the script binding calls that one.
+            if (op.IsStatic && (op.Arguments.Count == 0 || _model.ResolveTypedefs(op.ReturnType).Name == c.Type))
             {
                 c.Names[op] = name;
             }

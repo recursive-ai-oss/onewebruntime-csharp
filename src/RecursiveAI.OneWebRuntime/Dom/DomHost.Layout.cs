@@ -46,6 +46,13 @@ internal sealed partial class DomHost
 
     /// <summary>As <see cref="InputLayout"/>, but only when the provider exists already: a change script makes to a value does not start layout for it.</summary>
     internal IInputLayout? CreatedInputLayout => _services?.CreatedProvider as IInputLayout;
+
+    /// <summary>
+    /// Gives a layout that already exists each change of the top layer as it is made. It puts an element on top when it first hears of it, and
+    /// several changes heard of together do not keep the order they were made in.
+    /// </summary>
+    // Workaround: OneHtml TakeFormStateChanges hands out changes in no particular order; ask: the order they were made in.
+    internal void TopLayerChanged() => _services?.CreatedProvider?.UpdateStyleAndLayout();
 }
 
 /// <summary>
@@ -269,6 +276,15 @@ internal sealed partial class LayoutServices
             RequestFrame();
         }
         return changed;
+    }
+
+    /// <summary>"Scroll an element into view" for only what is out of sight.</summary>
+    internal void ScrollIntoViewIfNeeded(MutableNode element, ScrollAlignment alignment)
+    {
+        if (Provider?.ScrollIntoViewIfNeeded(element, alignment) == true)
+        {
+            RequestFrame();
+        }
     }
 
     // HTML §8.1.7.3 "run the scroll steps".

@@ -490,6 +490,43 @@ internal static class CssStrings
     /// <param name="property">A lower-case property name.</param>
     public static bool IsLengthProperty(string property) => TakesLength(property);
 
+    /// <summary>Splits at a separator outside parentheses, brackets and quotes; the parts are trimmed.</summary>
+    internal static List<string> SplitTopLevel(string text, char separator)
+    {
+        var parts = new List<string>();
+        int depth = 0;
+        int start = 0;
+        char quote = '\0';
+        for (int i = 0; i < text.Length; i++)
+        {
+            char c = text[i];
+            if (c == '\\')
+            {
+                i++;
+            }
+            else if (quote != '\0')
+            {
+                quote = c == quote ? '\0' : quote;
+            }
+            else if (c is '"' or '\'')
+            {
+                quote = c;
+            }
+            else if (c is '(' or ')' or '[' or ']')
+            {
+                depth += c is '(' or '[' ? 1 : -1;
+            }
+            else if (c == separator && depth == 0)
+            {
+                parts.Add(text[start..i].Trim());
+                start = i + 1;
+            }
+        }
+
+        parts.Add(text[start..].Trim());
+        return parts;
+    }
+
     /// <summary>
     /// Turns the top-level lengths of a computed value into px (CSS Values 4 §6 "computed value": relative and absolute units become
     /// absolute lengths): <c>em</c> against the element's font size, <c>rem</c> against the root's, viewport units against the viewport.

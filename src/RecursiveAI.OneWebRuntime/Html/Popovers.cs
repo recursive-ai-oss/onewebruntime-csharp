@@ -104,6 +104,7 @@ public partial class HTMLElement
         _popoverShowing = true;
         PopoverShowOrder = doc.NextShowOrder();
         Doc.SetFormState(MNode, FormStateKind.PopoverOpen, true);
+        Ctx.TopLayerChanged();
         if (state is "auto" or "hint")
         {
             doc.ShowingAutoPopovers.Add(this);
@@ -286,6 +287,10 @@ public partial class HTMLElement
         doc.ShowingAutoPopovers.Remove(this);
         _popoverShowing = false;
         Doc.SetFormState(MNode, FormStateKind.PopoverOpen, null);
+        if (fireEvents)
+        {
+            Ctx.TopLayerChanged();
+        }
         var invoker = _popoverInvoker;
         _popoverInvoker = null;
         var previous = _popoverPreviousFocus;

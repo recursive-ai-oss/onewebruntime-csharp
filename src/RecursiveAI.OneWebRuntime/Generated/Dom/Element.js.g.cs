@@ -143,6 +143,7 @@ internal static class ElementJs
         Binder.Operation(realm, iface, "prependHTMLUnsafe", 1, (self, args) => Op_prependHTMLUnsafe(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getHTML", 0, (self, args) => Op_getHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "insertAdjacentHTML", 2, (self, args) => Op_insertAdjacentHTML(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "scrollIntoViewIfNeeded", 0, (self, args) => Op_scrollIntoViewIfNeeded(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "setPointerCapture", 1, (self, args) => Op_setPointerCapture(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "releasePointerCapture", 1, (self, args) => Op_releasePointerCapture(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "hasPointerCapture", 1, (self, args) => Op_hasPointerCapture(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
@@ -920,6 +921,29 @@ internal static class ElementJs
             }
             default:
                 throw Binder.TooFew("Element.InsertAdjacentHTML", "InsertAdjacentHTML(string position, string @string)", 2, n);
+        }
+    }
+
+    private static JsValue Op_scrollIntoViewIfNeeded(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (Element)self!.Target;
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        switch (n)
+        {
+            case 0:
+            {
+            target.ScrollIntoViewIfNeeded();
+            return JsValue.Undefined;
+            }
+            case 1:
+            {
+            var a0 = new Arg(realm, "Element.ScrollIntoViewIfNeeded", "ScrollIntoViewIfNeeded(bool centerIfNeeded)", "centerIfNeeded");
+            target.ScrollIntoViewIfNeeded((args[0].IsUndefined ? true : Conv.Boolean(args[0])));
+            return JsValue.Undefined;
+            }
+            default:
+                throw Binder.TooFew("Element.ScrollIntoViewIfNeeded", "ScrollIntoViewIfNeeded(bool centerIfNeeded)", 0, n);
         }
     }
 

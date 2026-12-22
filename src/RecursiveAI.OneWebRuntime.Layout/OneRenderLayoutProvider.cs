@@ -136,6 +136,8 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
             : null;
         var options = new HtmlPageOptions(fonts)
         {
+            // The document runs scripts, so noscript is not drawn (HTML §15.3.1).
+            HostRunsScripts = true,
             ViewportWidth = ViewportWidth,
             ViewportHeight = ViewportHeight,
             DevicePixelRatio = DevicePixelRatio,
@@ -144,6 +146,8 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
             Scrollbars = Scrollbars,
             Images = (OneRender.Painting.IImageSource?)elementImages ?? Canvases ?? (OneRender.Painting.IImageSource?)Images,
             Replaced = (OneRender.Tree.IResourceResolver?)elementImages ?? Canvases?.Images ?? Images,
+            // The pointer, hover and preference features of the host's media environment decide the cascade as they decide matchMedia.
+            Media = Media?.Features,
         };
         InteractivePage page = InteractivePage.Create(document, options);
         Canvases?.Attach(page);
@@ -153,8 +157,18 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
             choices.ChoicesChanged += provider.ImagesChanged;
         }
 
+        if (Media is { } environment)
+        {
+            environment.Changed += provider.MediaChanged;
+        }
+
         provider.Unwire = () =>
         {
+            if (Media is { } watched)
+            {
+                watched.Changed -= provider.MediaChanged;
+            }
+
             if (ImageDecoder is { } wired)
             {
                 wired.ChoicesChanged -= provider.ImagesChanged;
@@ -212,6 +226,8 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
         _media = media;
         // Scrolling queues its scroll and scrollend events; the document fires them in the rendering update's scroll steps (CSSOM View §13).
         _page.DeferScrollEvents = true;
+        // The document runs popovertarget and commandfor itself, so that its own events and reactions come with them; the page must not do it too.
+        _page.HostRunsInvokers = true;
         _page.ViewportChanged += OnViewportChanged;
         SyncMedia();
     }
@@ -248,6 +264,14 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     {
         _version++;
         SyncMedia();
+        Changed?.Invoke();
+    }
+
+    // The host changed what media queries see; a change of the viewport values alone is one the page made itself.
+    internal void MediaChanged()
+    {
+        _page.SetMedia(_media!.Features);
+        _version++;
         Changed?.Invoke();
     }
 
@@ -573,10 +597,13 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     };
 
     /// <inheritdoc/>
-    public bool ScrollIntoView(MutableNode element, ScrollAlignment block, ScrollAlignment inline)
+    public bool ScrollIntoView(MutableNode element, ScrollAlignment block, ScrollAlignment inline) =>
+        ScrollIntoView(element, new ScrollIntoViewOptions { Behavior = ScrollBehavior.Instant, Block = Map(block), Inline = Map(inline) });
+
+    private bool ScrollIntoView(MutableNode element, in ScrollIntoViewOptions options)
     {
         Sync();
-        bool moved = _page.ScrollIntoView(element, new ScrollIntoViewOptions { Behavior = ScrollBehavior.Instant, Block = Map(block), Inline = Map(inline) });
+        bool moved = _page.ScrollIntoView(element, in options);
         if (moved)
         {
             _version++;
@@ -849,7 +876,7 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
         Node n = _page.NodeOfEventNode(control);
         if (!n.IsNull)
         {
-            _page.SetSelection(n, start, end);
+            _page.SetSelection(n, start, end, fireSelectEvent: false);
         }
     }
 
