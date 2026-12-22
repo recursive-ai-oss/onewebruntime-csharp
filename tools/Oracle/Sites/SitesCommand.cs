@@ -11,7 +11,11 @@ using System.Threading.Tasks;
 
 namespace RecursiveAI.OneWebRuntime.Oracle.Sites;
 
-internal sealed record SiteOptions(string Home, string Chrome, string? FontConfig, string Work);
+internal sealed record SiteOptions(string Home, string Chrome, string? FontConfig, string Work)
+{
+    /// <summary>The user agent a recording is made with; null for the browser's own.</summary>
+    public string? UserAgent { get; init; }
+}
 
 /// <summary>What one load of one page produced, in either engine.</summary>
 internal sealed class SiteResult
@@ -24,6 +28,7 @@ internal sealed class SiteResult
     public int Served { get; set; }
     public List<string> Missing { get; } = [];
     public JsonNode? Facts { get; set; }
+    public JsonNode? Timing { get; set; }
 
     public static JsonObject Error(string message, string source, int line, int column, string? stack = null) =>
         new() { ["message"] = message, ["source"] = source, ["line"] = line, ["column"] = column, ["stack"] = stack };
@@ -39,6 +44,7 @@ internal sealed class SiteResult
             ["console"] = new JsonArray([.. Console.Take(100).Select(c => (JsonNode)c)]),
             ["served"] = Served,
             ["missing"] = new JsonArray([.. Missing.Take(200).Select(c => (JsonNode)c)]),
+            ["timing"] = Timing?.DeepClone(),
             ["facts"] = Facts?.DeepClone(),
         };
         File.WriteAllText(path, o.ToJsonString(new JsonSerializerOptions { MaxDepth = 64 }));
@@ -58,6 +64,7 @@ internal sealed class SiteResult
             Milliseconds = o["milliseconds"]!.GetValue<long>(),
             Served = o["served"]!.GetValue<int>(),
             Facts = o["facts"],
+            Timing = o["timing"],
         };
         r.Errors.AddRange(o["errors"]!.AsArray().Select(e => e!));
         r.Console.AddRange(o["console"]!.AsArray().Select(e => e!.GetValue<string>()));
@@ -87,7 +94,10 @@ internal static class SitesCommand
             home,
             a.Opt("--chrome") ?? Path.Combine(runtime, "pins", "chrome-for-testing-156.0.8078.47", "chrome-linux64", "chrome"),
             a.Opt("--fontconfig") ?? (File.Exists(fonts) ? fonts : null),
-            Path.Combine(home, "work"));
+            Path.Combine(home, "work"))
+        {
+            UserAgent = a.Opt("--user-agent"),
+        };
         Directory.CreateDirectory(o.Work);
         HashSet<string>? only = a.Opt("--only")?.Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.Ordinal);
         int jobs = int.Parse(a.Opt("--jobs") ?? "1", CultureInfo.InvariantCulture);
@@ -130,7 +140,7 @@ internal static class SitesCommand
                 SitesReport.Write(output, [.. Directory.EnumerateDirectories(output).Select(d => Path.GetFileName(d)).Where(id => only?.Contains(id) != false).Order(StringComparer.Ordinal)]);
                 return 0;
             default:
-                System.Console.Error.WriteLine("sites record --list <id<TAB>url file> | run | report  [--only a,b] [--jobs n] [--home dir] [--out dir]");
+                System.Console.Error.WriteLine("sites record --list <id<TAB>url file> [--user-agent <string>] | run | report  [--only a,b] [--jobs n] [--home dir] [--out dir]");
                 return 2;
         }
     }

@@ -16,6 +16,10 @@ internal static class ChromeSide
     public const int Height = 800;
     public const int SettleMilliseconds = 10_000;
 
+    // Notes that a script of the page asked for the user agent; reading it for the report goes through the same getter afterwards.
+    private const string AgentReadProbe = "(function(){var d=Object.getOwnPropertyDescriptor(Navigator.prototype,'userAgent');"
+        + "Object.defineProperty(Navigator.prototype,'userAgent',{configurable:true,enumerable:true,get:function userAgent(){window.__agentRead=true;return d.get.call(this);}});})();";
+
     /// <summary>One visit to a public page. Returns null when it was recorded, else why it should be left out of the list.</summary>
     public static async Task<string?> RecordAsync(SiteOptions o, string url, string directory, CancellationToken ct)
     {
@@ -44,6 +48,12 @@ internal static class ChromeSide
         };
         await browser.SendAsync("Fetch.enable", new JsonObject { ["patterns"] = new JsonArray(new JsonObject { ["urlPattern"] = "*", ["requestStage"] = "Response" }) }, ct: ct).ConfigureAwait(false);
         session = await OpenPageAsync(browser, ct).ConfigureAwait(false);
+        if (o.UserAgent is not null)
+        {
+            // The request header and navigator.userAgent both; without metadata the browser sends no client hints for it.
+            await browser.SendAsync("Emulation.setUserAgentOverride", new JsonObject { ["userAgent"] = o.UserAgent }, session, ct: ct).ConfigureAwait(false);
+        }
+        await browser.SendAsync("Page.addScriptToEvaluateOnNewDocument", new JsonObject { ["source"] = AgentReadProbe }, session, ct: ct).ConfigureAwait(false);
         JsonNode navigated = await browser.SendAsync("Page.navigate", new JsonObject { ["url"] = url }, session, 30_000, ct).ConfigureAwait(false);
         if (navigated["errorText"] is JsonNode error)
         {
@@ -59,7 +69,18 @@ internal static class ChromeSide
         recording.Url = facts[0]!.GetValue<string>();
         await File.WriteAllBytesAsync(Path.Combine(directory, "recorded.png"), await ScreenshotAsync(browser, session, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
         recording.Save();
-        return Refusal(documentStatus, facts[1]!.GetValue<string>(), facts[2]!.GetValue<string>());
+        string? refusal = Refusal(documentStatus, facts[1]!.GetValue<string>(), facts[2]!.GetValue<string>());
+        // What the visit showed, for comparing visits with each other.
+        JsonObject live = new()
+        {
+            ["status"] = documentStatus,
+            ["refusal"] = refusal,
+            ["userAgentRead"] = await EvaluateStringAsync(browser, session, "String(window.__agentRead === true)", ct).ConfigureAwait(false) == "true",
+            ["userAgent"] = await EvaluateStringAsync(browser, session, "navigator.userAgent", ct).ConfigureAwait(false),
+            ["facts"] = JsonNode.Parse(await EvaluateStringAsync(browser, session, PageScripts.SiteFacts, ct).ConfigureAwait(false)),
+        };
+        await File.WriteAllTextAsync(Path.Combine(directory, "live.json"), live.ToJsonString(), ct).ConfigureAwait(false);
+        return refusal;
     }
 
     // A page that answers with a challenge or a wall is left out of the list, never worked around.

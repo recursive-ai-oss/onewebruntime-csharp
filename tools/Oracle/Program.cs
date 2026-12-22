@@ -231,7 +231,7 @@ internal sealed class Args
     // Arguments that are not options or option values, after the first `skip` words.
     internal List<string> Positional(int skip)
     {
-        string[] withValue = ["--out", "--root", "--page", "--viewport", "--dpr", "--move", "--threshold", "--tolerance", "--engine", "--trace", "--wpt", "--dir", "--json", "--chrome", "--driver", "--fontconfig", "--work", "--filter", "--exclude", "--limit", "--report", "--floors"];
+        string[] withValue = ["--out", "--root", "--page", "--viewport", "--dpr", "--move", "--threshold", "--tolerance", "--engine", "--trace", "--wpt", "--dir", "--json", "--chrome", "--driver", "--fontconfig", "--work", "--filter", "--exclude", "--limit", "--report", "--floors", "--home", "--list", "--only", "--jobs", "--user-agent"];
         List<string> r = [];
         for (int i = skip; i < Words.Length; i++)
         {
