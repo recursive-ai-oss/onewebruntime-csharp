@@ -202,22 +202,16 @@ public partial class HTMLFormElement
     };
 
     /// <summary>
-    /// An activation is about to submit the form (HTML §4.10.21.3 submit, step 6.3): interactive constraint validation runs before the
-    /// <c>submit</c> event, unless the form or the submitter opts out. False stops the submission, so no <c>submit</c> event is fired.
+    /// A submit button was activated: the whole of the submission algorithm, as <c>requestSubmit</c> runs it. Validation and the <c>submit</c>
+    /// event have to happen under one "firing submission events" flag, or a handler that calls <c>requestSubmit()</c> submits from inside it.
     /// </summary>
-    internal bool ValidateBeforeSubmit(HTMLElement? submitter)
+    internal void SubmitFromButton(HTMLElement? submitter)
     {
-        if (HasAttribute("novalidate") || (submitter is not null && submitter.HasAttribute("formnovalidate")))
+        if (IsConnected)
         {
-            return true;
+            SubmitCore(submitter, fromSubmitMethod: false, runValidation: true, fireSubmitEvent: true);
         }
-
-        return ReportValidity();
     }
-
-    /// <summary>Called after an activation fired the <c>submit</c> event and nobody canceled it: the rest of the algorithm.</summary>
-    internal void SubmitAfterSubmitEvent(HTMLElement? submitter) =>
-        SubmitCore(submitter, fromSubmitMethod: false, runValidation: false, fireSubmitEvent: false);
 
     private void SubmitCore(HTMLElement? submitter, bool fromSubmitMethod, bool runValidation, bool fireSubmitEvent)
     {
