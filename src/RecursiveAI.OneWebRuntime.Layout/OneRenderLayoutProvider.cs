@@ -25,7 +25,7 @@ namespace RecursiveAI.OneWebRuntime.Layout;
 /// style sheets are read. When <see cref="Media"/> is set, the provider keeps its width, height and device pixel ratio in step, so
 /// <c>matchMedia</c> and layout agree on the viewport. Not thread-safe; event-loop thread only.
 /// </remarks>
-public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
+public sealed class OneRenderLayoutFactory : ILayoutProviderFactory, IFrameLayoutFactory
 {
     /// <summary>The layout viewport width in CSS pixels. Default 800.</summary>
     public double ViewportWidth { get; init; } = 800;
@@ -93,6 +93,13 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
     // Set on the factory of a frame: its viewport follows the frame element.
     private Func<(double Width, double Height)>? FrameSize { get; init; }
 
+    private Func<bool>? _scrollingDisabled;
+
+    Func<bool> IFrameLayoutFactory.ScrollingDisabled
+    {
+        set => _scrollingDisabled = value;
+    }
+
     /// <inheritdoc/>
     /// <remarks>A frame's documents are laid out with this factory's fonts, sheets and images; <c>img</c> source choices and canvas pixels are the top page's alone.</remarks>
     public ILayoutProviderFactory? ForFrame(MediaEnvironment media, Func<(double Width, double Height)> size) => new OneRenderLayoutFactory
@@ -134,22 +141,40 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
         ElementImageSource? elementImages = store is not null && ImageDecoder is { } decoder
             ? new ElementImageSource((OneRender.Painting.IImageSource?)Canvases ?? store, store, decoder, document)
             : null;
+        var images = (OneRender.Painting.IImageSource?)elementImages ?? Canvases ?? (OneRender.Painting.IImageSource?)Images;
+        var replaced = (OneRender.Tree.IResourceResolver?)elementImages ?? Canvases?.Images ?? Images;
+        double viewportWidth = ViewportWidth, viewportHeight = ViewportHeight;
+        if (FrameSize is { } frameSize)
+        {
+            // A frame's document starts at its element's size, so it sees no resize until the element changes.
+            (viewportWidth, viewportHeight) = frameSize();
+            viewportWidth = Math.Clamp(viewportWidth, 1, InteractivePage.MaxViewportSize);
+            viewportHeight = Math.Clamp(viewportHeight, 1, InteractivePage.MaxViewportSize);
+            if (images is not null && replaced is not null && documentUrl.IsAbsoluteUri && documentUrl.Scheme != "about")
+            {
+                var frameImages = new FrameImageSource(images, replaced, documentUrl);
+                (images, replaced) = (frameImages, frameImages);
+            }
+        }
+        var frames = new OneRenderLayoutProvider.FrameHost(fonts);
         var options = new HtmlPageOptions(fonts)
         {
+            FrameHost = frames,
             // The document runs scripts, so noscript is not drawn (HTML §15.3.1).
             HostRunsScripts = true,
-            ViewportWidth = ViewportWidth,
-            ViewportHeight = ViewportHeight,
+            ViewportWidth = viewportWidth,
+            ViewportHeight = viewportHeight,
             DevicePixelRatio = DevicePixelRatio,
             BaseUrl = documentUrl.IsAbsoluteUri && documentUrl.Scheme != "about" ? documentUrl.AbsoluteUri : null,
             StylesheetBytes = StylesheetBytes,
-            Scrollbars = Scrollbars,
-            Images = (OneRender.Painting.IImageSource?)elementImages ?? Canvases ?? (OneRender.Painting.IImageSource?)Images,
-            Replaced = (OneRender.Tree.IResourceResolver?)elementImages ?? Canvases?.Images ?? Images,
+            Scrollbars = _scrollingDisabled?.Invoke() == true ? ScrollbarMode.Hidden : Scrollbars,
+            Images = images,
+            Replaced = replaced,
         };
         InteractivePage page = InteractivePage.Create(document, options);
         Canvases?.Attach(page);
         var provider = new OneRenderLayoutProvider(page, Media, fonts);
+        frames.Provider = provider;
         if (ImageDecoder is { } choices)
         {
             choices.ChoicesChanged += provider.ImagesChanged;
@@ -253,6 +278,7 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
         _version++;
         SyncMedia();
         Changed?.Invoke();
+        NotifyEmbedder();
     }
 
     private void SyncMedia()
@@ -302,6 +328,7 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     {
         _imagesChanged = true;
         Changed?.Invoke();
+        NotifyEmbedder();
     }
 
     // Commits the document's pending edits and lays them out, counting the change.
@@ -327,17 +354,20 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
             _page.Flush();
             _page.ImageAvailable();
             _version++;
+            NotifyEmbedder();
         }
 
         if (_page.HasPendingChanges)
         {
             _version++;
             _page.Flush();
+            NotifyEmbedder();
         }
         else if ((_page.Flush() & InputOutcome.Relaid) != 0)
         {
             // Host-fed state (a popover opening, a dialog becoming modal) restyled the page without an edit to the tree.
             _version++;
+            NotifyEmbedder();
         }
         ApplyRangeValues();
     }
@@ -371,6 +401,7 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     {
         Sync();
         SyncFormState();
+        UpdateFrames();
     }
 
     private readonly List<OneHtml.Selectors.FormStateChange> _formChanges = [];
@@ -553,6 +584,11 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
         {
             _version++;
         }
+        if (moved)
+        {
+            NotifyEmbedder();
+        }
+
         return moved;
     }
 
@@ -565,6 +601,11 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
         {
             _version++;
         }
+        if (moved)
+        {
+            NotifyEmbedder();
+        }
+
         return moved;
     }
 
@@ -585,6 +626,11 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
         {
             _version++;
         }
+        if (moved)
+        {
+            NotifyEmbedder();
+        }
+
         return moved;
     }
 

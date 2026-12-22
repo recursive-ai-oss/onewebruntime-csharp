@@ -172,8 +172,10 @@ public sealed class PageInput
     {
         (_x, _y) = (x, y);
         _positioned = true;
+        _provider.UpdateFrames();
         InputOutcome o = Page.HandleWheel(new WheelInput { X = x, Y = y, DeltaX = deltaX, DeltaY = deltaY, Buttons = _buttons, Modifiers = Map(modifiers), Time = Now });
         _provider.Touched();
+        _provider.TouchFrames();
         return o;
     }
 
@@ -248,6 +250,7 @@ public sealed class PageInput
     private InputOutcome Send(PointerDevice d, PointerAction action, int button, InputModifiers modifiers)
     {
         d.Positioned = true;
+        _provider.UpdateFrames();
         InputOutcome o = Page.HandlePointer(new PointerInput
         {
             Action = action,
@@ -269,6 +272,7 @@ public sealed class PageInput
             NotPrimary = !d.IsPrimary,
         });
         _provider.Touched();
+        _provider.TouchFrames();
         return o;
     }
 
@@ -276,6 +280,7 @@ public sealed class PageInput
     {
         (_x, _y) = (x, y);
         _positioned = true;
+        _provider.UpdateFrames();
         InputOutcome o = Page.HandlePointer(new PointerInput
         {
             Action = action,
@@ -287,6 +292,7 @@ public sealed class PageInput
             Time = Now,
         });
         _provider.Touched();
+        _provider.TouchFrames();
         return o;
     }
 
@@ -294,7 +300,13 @@ public sealed class PageInput
     {
         ArgumentNullException.ThrowIfNull(element);
         var r = element.GetBoundingClientRect();
-        return (r.X + r.Width / 2, r.Y + r.Height / 2);
+        double x = 0, y = 0;
+        // An element of a frame's document is measured in that frame; input is given in the top viewport.
+        if (element.Ctx.Scripting?.Navigable is { Parent: not null } frame && frame.TryGetContentRect(out double left, out double top, out _, out _))
+        {
+            (x, y) = (left, top);
+        }
+        return (x + r.X + r.Width / 2, y + r.Y + r.Height / 2);
     }
 
     private static MouseButtons Bit(PointerButton b) => b switch
@@ -332,6 +344,7 @@ public sealed class PageInput
     private InputOutcome Key(bool down, string key, InputModifiers modifiers, bool repeat)
     {
         ArgumentException.ThrowIfNullOrEmpty(key);
+        _provider.UpdateFrames();
         InputOutcome o = Page.HandleKey(new KeyInput
         {
             Down = down,
@@ -342,6 +355,7 @@ public sealed class PageInput
             Time = Now,
         });
         _provider.Touched();
+        _provider.TouchFrames();
         return o;
     }
 
@@ -371,8 +385,10 @@ public sealed class PageInput
     public InputOutcome InsertText(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
+        _provider.UpdateFrames();
         InputOutcome o = Page.InsertText(text, Now);
         _provider.Touched();
+        _provider.TouchFrames();
         return o;
     }
 

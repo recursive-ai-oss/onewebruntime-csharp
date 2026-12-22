@@ -50,12 +50,16 @@ public sealed class WebHost
     public CookieHandling CookieHandling { get; init; }
 
     // A frame's documents share every seam but layout, which each lays out for itself.
-    internal WebHost ForFrame(Func<(double Width, double Height)> size)
+    internal WebHost ForFrame(Func<(double Width, double Height)> size, Func<bool> scrollingDisabled)
     {
         var copy = (WebHost)MemberwiseClone();
         // Media queries in a frame ask about the frame's viewport.
         copy._media = new MediaEnvironment { Features = _media.Features };
         copy._layout = _layout?.ForFrame(copy._media, size);
+        if (copy._layout is IFrameLayoutFactory frame)
+        {
+            frame.ScrollingDisabled = scrollingDisabled;
+        }
         return copy;
     }
 
