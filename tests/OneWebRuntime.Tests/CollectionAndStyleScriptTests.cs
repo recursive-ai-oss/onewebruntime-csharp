@@ -132,6 +132,18 @@ public sealed class CollectionScriptTests
     }
 
     [Fact]
+    public void A_link_says_which_rel_tokens_the_engine_acts_on()
+    {
+        var w = new ScriptWorld("");
+        Assert.Equal("true,true,false,TypeError", w.Eval("""
+            const rel = document.createElement('link').relList;
+            let other = 'none';
+            try { document.createElement('div').classList.supports('a'); } catch (e) { other = e.name; }
+            [rel.supports('modulepreload'), rel.supports('StyleSheet'), rel.supports('manifest'), other].join()
+            """));
+    }
+
+    [Fact]
     public void The_factory_functions_make_elements_in_the_document()
     {
         var w = new ScriptWorld("<div id=d></div>");
