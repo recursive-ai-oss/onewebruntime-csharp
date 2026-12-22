@@ -150,6 +150,17 @@ public sealed class SvgDomTests
     }
 
     [Fact]
+    public void Client_rects_are_the_fill_geometry_and_a_use_element_has_the_box_of_what_it_draws()
+    {
+        Assert.Equal("50,50,20,20|154,154,12,12|5,6,4,4", Run("""
+            const m = (id) => { const r = document.getElementById(id).getBoundingClientRect(); return [r.x, r.y, r.width, r.height].join(','); };
+            console.log(m('p')); console.log(m('u')); console.log(m('v'));
+            """, "<style>body{margin:0}svg{display:block}</style><svg width=200 height=200><path id=p d='M50 50H70V70H50Z' stroke=red stroke-width=8 />"
+            + "<symbol id=s viewBox='0 0 10 10'><rect x=2 y=2 width=6 height=6 /></symbol><use id=u href='#s' x=150 y=150 width=20 height=20 />"
+            + "<defs><rect id=q x=1 y=2 width=4 height=4 /></defs><use id=v href='#q' x=4 y=4 /></svg>"));
+    }
+
+    [Fact]
     public void Ctm_composes_transforms_and_the_view_box_and_screen_ctm_adds_the_page_position()
     {
         // 200x100 viewport over a 100x50 view box is scale 2; the group adds translate(10,20).

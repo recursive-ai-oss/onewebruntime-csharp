@@ -37,6 +37,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- `getBoundingClientRect()` and `getClientRects()` of SVG shapes are the fill geometry, without the stroke, as in browsers; a `<use>` element has the box of what it draws.
 - `crypto.subtle` accepts algorithm and JSON web key dictionaries written as script objects; they were rejected with a `TypeError`.
 - A `fetch()` network error reads `Failed to fetch`, as in browsers; the reason is on the .NET exception's inner exception.
 - `document.scrollingElement` is the body in quirks mode, and an XPath prefix resolver may answer the empty namespace.
