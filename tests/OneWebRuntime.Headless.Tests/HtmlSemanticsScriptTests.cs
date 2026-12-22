@@ -311,6 +311,28 @@ public sealed class HtmlSemanticsScriptTests
     }
 
     [Fact]
+    public void An_empty_modal_dialog_does_not_leave_focus_behind_it()
+    {
+        // HTML "focus fixup": what the modal dialog makes inert loses focus, and closing gives it back.
+        string log = Run("""
+            <button id=b>open</button><dialog id=d>text only</dialog>
+            <script>b.focus(); d.showModal(); console.log(document.activeElement === b); d.close(); console.log(document.activeElement === b);</script>
+            """);
+        Assert.Equal("false|true", log);
+    }
+
+    [Fact]
+    public void A_noscript_element_is_not_drawn()
+    {
+        // HTML §15.3.1: where scripting is enabled noscript is display: none, so its fallback takes no room.
+        string log = Run("""
+            <body><noscript>Please turn scripts on</noscript>
+            <script>const n = document.querySelector('noscript'); console.log(n.getClientRects().length, n.offsetHeight);</script>
+            """);
+        Assert.Equal("0 0", log);
+    }
+
+    [Fact]
     public void Showing_a_modal_dialog_inside_a_shadow_tree_focuses_the_first_focusable_slotted_or_delegated_area()
     {
         // HTML §6.6.4 focus delegate over the flat tree: the dialog is in a shadow tree and the controls are its host's light children, reached through

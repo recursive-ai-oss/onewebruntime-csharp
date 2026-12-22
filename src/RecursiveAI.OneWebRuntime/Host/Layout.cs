@@ -445,7 +445,7 @@ public interface IInputLayout
     /// <param name="focusOffset">The offset in it.</param>
     void SetDocumentSelection(MutableNode anchorNode, int anchorOffset, MutableNode focusNode, int focusOffset) { }
 
-    /// <summary>Sets the selection of a text control (<c>setSelectionRange</c>).</summary>
+    /// <summary>Sets the selection of a text control (<c>setSelectionRange</c>). No <c>select</c> event is fired for it: the element queues its own.</summary>
     /// <param name="control">An <c>input</c> or <c>textarea</c>.</param>
     /// <param name="start">The smaller offset.</param>
     /// <param name="end">The larger offset.</param>

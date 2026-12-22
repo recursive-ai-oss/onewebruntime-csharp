@@ -136,6 +136,8 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
             : null;
         var options = new HtmlPageOptions(fonts)
         {
+            // The document runs scripts, so noscript is not drawn (HTML §15.3.1).
+            HostRunsScripts = true,
             ViewportWidth = ViewportWidth,
             ViewportHeight = ViewportHeight,
             DevicePixelRatio = DevicePixelRatio,
@@ -212,6 +214,8 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
         _media = media;
         // Scrolling queues its scroll and scrollend events; the document fires them in the rendering update's scroll steps (CSSOM View §13).
         _page.DeferScrollEvents = true;
+        // The document runs popovertarget and commandfor itself, so that its own events and reactions come with them; the page must not do it too.
+        _page.HostRunsInvokers = true;
         _page.ViewportChanged += OnViewportChanged;
         SyncMedia();
     }
@@ -849,7 +853,7 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
         Node n = _page.NodeOfEventNode(control);
         if (!n.IsNull)
         {
-            _page.SetSelection(n, start, end);
+            _page.SetSelection(n, start, end, fireSelectEvent: false);
         }
     }
 

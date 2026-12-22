@@ -131,6 +131,13 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
     /// <inheritdoc/>
     public bool TryGetCanvas(Node element, out ImageInfo image)
     {
+        // The renderer asks for videos too.
+        if (element.LocalName != "canvas")
+        {
+            image = default;
+            return false;
+        }
+
         Entry entry;
         if (_page is { } page)
         {

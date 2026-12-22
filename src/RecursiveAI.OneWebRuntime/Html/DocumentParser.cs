@@ -71,6 +71,7 @@ public sealed class DocumentParser
     public void AttachParsed()
     {
         _context.DocumentObject!.BeginLoading();
+        _runningParsed = true;
         _xmlScripts.Clear();
         MutableDocument doc = _context.Document!;
         for (MutableNode n = doc.Root; !n.IsNull; n = Dom.DomHost.NextInTree(n, doc.Root))
@@ -95,6 +96,8 @@ public sealed class DocumentParser
     private readonly System.Collections.Generic.List<MutableNode> _xmlScripts = [];
     private int _xmlNext;
     private bool _xmlWaiting;
+    // The scripts of a document that was parsed before they could run are being run; the parser has no insertion point.
+    private bool _runningParsed;
 
     private void StepXml()
     {
@@ -133,6 +136,7 @@ public sealed class DocumentParser
             _running--;
         }
 
+        _runningParsed = false;
         Finish();
     }
 
@@ -359,6 +363,14 @@ public sealed class DocumentParser
 
     internal void Write(string text, bool lineFeed)
     {
+        // Writing with no insertion point would open the document again and erase it (HTML §8.4.3 document write steps). A script that runs
+        // after parsing still expects its page to be there, so the text is dropped instead.
+        if (_runningParsed && !_context.Document!.IsXmlDocument)
+        {
+            _context.Console.Warn("document.write was ignored: the document was parsed before its scripts ran.");
+            return;
+        }
+
         _scripts.ParserDepth++;
         try
         {
