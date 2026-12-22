@@ -37,22 +37,24 @@ public enum WebGroups
     Html = 2048,
     /// <summary>The <c>IndexedDb</c> group.</summary>
     IndexedDb = 4096,
+    /// <summary>The <c>Media</c> group.</summary>
+    Media = 8192,
     /// <summary>The <c>Observers</c> group.</summary>
-    Observers = 8192,
+    Observers = 16384,
     /// <summary>The <c>Permissions</c> group.</summary>
-    Permissions = 16384,
+    Permissions = 32768,
     /// <summary>The <c>Storage</c> group.</summary>
-    Storage = 32768,
+    Storage = 65536,
     /// <summary>The <c>Streams</c> group.</summary>
-    Streams = 65536,
+    Streams = 131072,
     /// <summary>The <c>Svg</c> group.</summary>
-    Svg = 131072,
+    Svg = 262144,
     /// <summary>The <c>Timing</c> group.</summary>
-    Timing = 262144,
+    Timing = 524288,
     /// <summary>The <c>Url</c> group.</summary>
-    Url = 524288,
+    Url = 1048576,
     /// <summary>Every group.</summary>
-    All = 1048575,
+    All = 2097151,
 }
 
 internal static partial class Registry
@@ -111,6 +113,10 @@ internal static partial class Registry
         if ((groups & WebGroups.IndexedDb) != 0)
         {
             RegisterIndexedDb();
+        }
+        if ((groups & WebGroups.Media) != 0)
+        {
+            RegisterMedia();
         }
         if ((groups & WebGroups.Observers) != 0)
         {

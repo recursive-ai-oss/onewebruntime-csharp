@@ -32,6 +32,7 @@ internal static class TextTrackJs
         Binder.Attribute(realm, iface, "cues", self => (((TextTrack)self.Target).Cues is { } x1 ? Out.Platform(realm, x1) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "activeCues", self => (((TextTrack)self.Target).ActiveCues is { } x2 ? Out.Platform(realm, x2) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "oncuechange", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "cuechange"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "cuechange", value));
+        Binder.Attribute(realm, iface, "sourceBuffer", self => (((TextTrack)self.Target).SourceBuffer is { } x3 ? Out.Platform(realm, x3) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "addCue", 1, (self, args) => Op_addCue(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "removeCue", 1, (self, args) => Op_removeCue(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;

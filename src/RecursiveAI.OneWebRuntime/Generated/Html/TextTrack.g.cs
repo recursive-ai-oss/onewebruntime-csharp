@@ -57,6 +57,9 @@ public partial class TextTrack : global::RecursiveAI.OneWebRuntime.Dom.EventTarg
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "cuechange", value);
     }
 
+    /// <summary>The IDL attribute <c>sourceBuffer</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Media.SourceBuffer? SourceBuffer { get; }
+
     /// <summary>The IDL operation <c>addCue</c>.</summary>
     public virtual partial void AddCue(TextTrackCue cue);
     public virtual partial void AddCue(TextTrackCue cue) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextTrack.AddCue");

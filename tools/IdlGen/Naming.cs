@@ -76,6 +76,7 @@ internal static class Naming
         ["performance-timeline"] = "Timing", ["user-timing"] = "Timing", ["resize-observer"] = "Observers",
         ["intersection-observer"] = "Observers", ["mutation-observer"] = "Dom", ["clipboard-apis"] = "Clipboard", ["geometry"] = "Geometry",
         ["permissions"] = "Permissions",
+        ["media-source"] = "Media", ["media-capabilities"] = "Media", ["media-playback-quality"] = "Media",
     };
 
     /// <summary>The C# name of a member or method: the IDL name with its first letter upper-cased (<c>querySelector</c> → <c>QuerySelector</c>, <c>innerHTML</c> → <c>InnerHTML</c>).</summary>

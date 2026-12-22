@@ -28,6 +28,7 @@ internal static class VideoTrackJs
         Binder.Attribute(realm, iface, "label", self => Out.Str(((VideoTrack)self.Target).Label), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "language", self => Out.Str(((VideoTrack)self.Target).Language), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "selected", self => Out.Bool(((VideoTrack)self.Target).Selected), (self, value) => ((VideoTrack)self.Target).Selected = Conv.Boolean(value), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "sourceBuffer", self => (((VideoTrack)self.Target).SourceBuffer is { } x1 ? Out.Platform(realm, x1) : JsValue.Null), null, JsExtendedAttributes.None);
         return iface;
     }
 }

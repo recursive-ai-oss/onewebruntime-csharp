@@ -75,3 +75,11 @@ compression.idl
 navigation-timing.idl
 resource-timing.idl
 screen-orientation.idl
+media-source.idl
+media-capabilities.idl
+media-playback-quality.idl
+# Interfaces of those files that are left out: a page that finds them takes them as supported.
+!ManagedMediaSource
+!ManagedSourceBuffer
+!BufferedChangeEvent
+!MediaSourceHandle

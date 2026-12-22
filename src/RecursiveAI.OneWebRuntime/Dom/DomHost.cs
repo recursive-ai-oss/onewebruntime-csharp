@@ -299,6 +299,7 @@ internal sealed partial class DomHost : IDisposable
     /// <summary>Stops the hooks. The document stays usable and its objects stay valid.</summary>
     public void Dispose()
     {
+        Media?.Dispose();
         _styles?.Dispose();
         _hookRegistration.Dispose();
         _htmlHookRegistration.Dispose();

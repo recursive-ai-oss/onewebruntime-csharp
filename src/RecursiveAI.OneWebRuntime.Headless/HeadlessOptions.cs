@@ -79,4 +79,7 @@ public sealed class HeadlessOptions
     /// load event. Default true. False keeps images unloaded for script (they still paint when the resolver serves them).
     /// </summary>
     public bool LoadImages { get; init; } = true;
+
+    /// <summary>The media player behind <c>video</c>, <c>audio</c> and Media Source Extensions (<see cref="WebHost.Playback"/>). Default: none, so no format can be played.</summary>
+    public IMediaPlayback? Playback { get; init; }
 }

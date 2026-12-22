@@ -97,6 +97,9 @@ public sealed class WebHost
     /// <summary>The display and preference values media queries are evaluated against. Default: a new <see cref="MediaEnvironment"/> with the default values; the host changes its <see cref="MediaEnvironment.Features"/> when the window or the user's settings change.</summary>
     public MediaEnvironment Media { get; init; } = new MediaEnvironment();
 
+    /// <summary>The media player behind <c>video</c>, <c>audio</c> and Media Source Extensions. Default: none, so no format can be played.</summary>
+    public IMediaPlayback? Playback { get; init; }
+
     /// <summary>Answers the layout-dependent half of <c>getComputedStyle</c> ahead of the document's layout provider. Default: none, so the layout provider answers, or the computed value when there is none.</summary>
     public IResolvedStyleProvider? ResolvedStyles { get; init; }
 
