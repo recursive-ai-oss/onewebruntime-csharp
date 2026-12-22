@@ -29,6 +29,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - Script no longer sees members and interfaces that have no behaviour (`window.navigation`, `element.setHTML`, `iframe.contentWindow`, ...), so feature tests take their fallback path. They existed and threw. The C# members still throw `PlatformMemberNotImplementedException`.
 - Headless pages navigate between documents by default. `location.origin` of an `about:blank` document is its creator's origin. Headless `InitScripts` run in every document the page shows, and `RunOnLoop` runs its steps in the next document when a navigation replaces the current one first.
+- Moves to OneHtml 1.10.0, OneRender 1.8.1, OneApp and OneApp.Browser 1.8.2, OneUI 1.6.1 and OneLite 1.0.1.
 - Requests of a page now carry cookies and `document.cookie` works. Set `CookieJar.Enabled = false` to turn cookies off.
 - The engine follows the redirects of scripts, style sheets, images and fonts itself (the resolver is asked with `Redirect = "manual"`), so each hop has its own cookies.
 - [Isolated worlds](docs/isolated-worlds.md): `ScriptingContext.GetOrCreateIsolatedWorld(name)` gives a host a second script world over a document, with the same DOM and event loop and its own globals, built-ins, expandos and event handler attributes. `ScriptWorld` evaluates and calls in a world, awaits its promises, moves nodes between worlds and adds host functions to it.
@@ -58,6 +59,10 @@ All notable changes to this project are documented here. The format follows [Kee
 - An input event no longer reports the position or key of an earlier one on a page that had not asked for layout.
 - No microtask checkpoint runs while script is on the stack. A listener called from a string timer or an idle callback, for example by a synchronous `XMLHttpRequest`, ran one, which failed with "ClearKeptObjects can only be called from the host's event loop".
 - Setting `location.protocol` to something that is not a scheme throws `SyntaxError`, and a result that is not `http` or `https` does nothing. Both used to navigate to the unchanged URL, so a page that did this while loading could reload itself forever.
+- Setting the selection of a text control from script (`setSelectionRange`, `selectionStart`, `selectionEnd`, `selectionDirection`, `setRangeText`) queues one `select` event when the selection changed, as HTML "set the selection range" says; `setRangeText` on a `textarea` now also moves the visible selection.
+- A OneApp window made from HTML runs the document's `script` elements, in the order HTML gives parser-inserted scripts, and its `web.Web` works as soon as `CreateHost` returns.
+- `select` and `selectionchange` come once for one change, and a `popovertarget` or `commandfor` button runs once per click.
+- `noscript` content is no longer drawn in a document OneWebRuntime lays out itself, an empty modal dialog no longer leaves focus on the inert page behind it, and popovers and modal dialogs stack in the order they were opened.
 
 ## [1.0.1] - 2026-12-08
 

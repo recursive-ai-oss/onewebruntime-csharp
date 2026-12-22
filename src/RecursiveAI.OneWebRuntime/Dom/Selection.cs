@@ -426,6 +426,19 @@ public partial class Selection
         }
     }
 
+    private bool _rendererEcho;
+
+    /// <summary>Whether this is the platform's own <c>selectionchange</c> being dispatched.</summary>
+    internal bool IsFiring { get; private set; }
+
+    /// <summary>Whether the renderer's next <c>selectionchange</c> repeats one already scheduled here; asking uses it up.</summary>
+    internal bool TakeRendererEcho()
+    {
+        bool echo = _rendererEcho;
+        _rendererEcho = false;
+        return echo;
+    }
+
     /// <summary>Selection API §6.2.1: schedules one <c>selectionchange</c> event at the document, however many changes come before it runs.</summary>
     internal void RangeChanged()
     {
@@ -439,7 +452,15 @@ public partial class Selection
         {
             _scheduled = false;
             // §6.2.2: at a document the event does not bubble and cannot be canceled.
-            Fire.Simple(_document, "selectionchange");
+            IsFiring = true;
+            try
+            {
+                Fire.Simple(_document, "selectionchange");
+            }
+            finally
+            {
+                IsFiring = false;
+            }
         }
         // The user interaction task source; without an event loop the event is fired at once.
         if (_document.Ctx.Loop is { } loop)
@@ -465,6 +486,7 @@ public partial class Selection
         }
         _toRenderer = false;
         // The renderer fires selectionchange for what it is given; script has been told of this change already.
+        bool had = layout.TryGetDocumentSelection(out var an0, out int ao0, out var fn0, out int fo0);
         IsPushing = true;
         try
         {
@@ -481,6 +503,8 @@ public partial class Selection
         {
             IsPushing = false;
         }
+        bool has = layout.TryGetDocumentSelection(out var an1, out int ao1, out var fn1, out int fo1);
+        _rendererEcho |= had != has || (has && (an0 != an1 || ao0 != ao1 || fn0 != fn1 || fo0 != fo1));
     }
 
     // A script can replace the nodes the caret is in (an editor re-rendering its line after an edit) and leave the platform's selection where the
@@ -536,7 +560,10 @@ public partial class Selection
             range.SetStart(focus, (uint)fo);
             range.SetEnd(anchor, (uint)ao);
         }
-        SetRange(range, order > 0 ? SelectionDirection.Backwards : SelectionDirection.Forwards, notify: false);
+        // The user moved the selection: the event is scheduled here, so that it does not wait for the renderer's next frame.
+        SetRange(range, order > 0 ? SelectionDirection.Backwards : SelectionDirection.Forwards, notify: true);
+        _toRenderer = false;
+        _rendererEcho = true;
     }
 }
 

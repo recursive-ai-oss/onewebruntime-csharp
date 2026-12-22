@@ -98,10 +98,15 @@ public partial class HTMLTextAreaElement
     {
         end = Math.Min(end, (uint)Value.Length);
         start = Math.Min(start, end);
+        var old = (_selStart, _selEnd, _selDir);
         _selStart = (int)start;
         _selEnd = (int)end;
         _selDir = direction is "forward" or "backward" ? direction : "none";
         TextControlSync.PushSelection(this, _selStart, _selEnd);
+        if (old != (_selStart, _selEnd, _selDir))
+        {
+            TextControlSync.QueueSelect(this);
+        }
     }
 
     /// <summary>Implements <c>setRangeText(replacement)</c>.</summary>
@@ -138,6 +143,11 @@ public partial class HTMLTextAreaElement
                 _selStart = oldStart > e ? oldStart + delta : oldStart > s ? s : oldStart;
                 _selEnd = oldEnd > e ? oldEnd + delta : oldEnd > s ? newEnd : oldEnd;
                 break;
+        }
+        TextControlSync.PushSelection(this, _selStart, _selEnd);
+        if (_selStart != oldStart || _selEnd != oldEnd)
+        {
+            TextControlSync.QueueSelect(this);
         }
     }
 

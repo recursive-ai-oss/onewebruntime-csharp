@@ -434,10 +434,15 @@ public partial class HTMLInputElement
         int len = ValueLength;
         end = Math.Min(end, (uint)len);
         start = Math.Min(start, end);
+        var old = (_selStart, _selEnd, _selDir);
         _selStart = (int)start;
         _selEnd = (int)end;
         _selDir = direction is "forward" or "backward" ? direction : "none";
         TextControlSync.PushSelection(this, _selStart, _selEnd);
+        if (old != (_selStart, _selEnd, _selDir))
+        {
+            TextControlSync.QueueSelect(this);
+        }
     }
 
     /// <summary>Implements <c>setSelectionRange(start, end, direction)</c>.</summary>
@@ -497,6 +502,10 @@ public partial class HTMLInputElement
         _selStart = Math.Min(_selStart, updated.Length);
         _selEnd = Math.Min(_selEnd, updated.Length);
         TextControlSync.PushSelection(this, _selStart, _selEnd);
+        if (_selStart != oldStart || _selEnd != oldEnd)
+        {
+            TextControlSync.QueueSelect(this);
+        }
     }
 
     /// <summary>Implements <c>select()</c>: selects all the text and queues a <c>select</c> event.</summary>
