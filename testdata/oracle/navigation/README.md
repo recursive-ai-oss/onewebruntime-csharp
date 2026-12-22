@@ -12,3 +12,15 @@ survives a same-origin navigation, so the order is read back with `eval` after t
 
 A driven browser may start with an entry of its own before the page (a `data:` URL), so the traces count history entries
 from the start of the trace and write URLs relative to the origin.
+
+## What differs from Chrome 156
+
+- `unload`: the engine fires it, as HTML specifies; Chrome is withdrawing it and logs none.
+- `a timeout0` shows in Chrome when the next document's response takes longer than the 0 ms timer. Here the in-memory answer
+  comes first.
+- `history.back()` from a `javascript:` document to an entry that shared the replaced document's state: HTML gives the
+  `javascript:` document a new document state, so the engine loads the older entry again. Chrome stays in the `javascript:`
+  document.
+
+Everything else matches: `beforeunload` inside the navigating task, then `pagehide` and `visibilitychange`, the number of
+history entries, and what a `void` `javascript:` URL leaves alone.
