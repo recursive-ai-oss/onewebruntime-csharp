@@ -127,6 +127,27 @@ public sealed class IframeHeadlessTests
     }
 
     [Fact]
+    public void A_host_reaches_a_frame_of_any_origin_in_its_own_world_and_in_an_isolated_one()
+    {
+        var files = new MapResolver().Add("/a.html", "<title>inner</title><script>var mine = 1</script>");
+        using HeadlessPage page = Pages.Open(files, "<p></p>");
+        page.Navigable.InitScripts.Add("var injected = location.href");
+        var seen = new System.Collections.Generic.List<string>();
+        page.Navigable.FrameAttached += frame => frame.DocumentLoaded += c => seen.Add(frame.Id > 0 ? c.DocumentUrl.AbsoluteUri : "");
+        Eval(page, "const f = document.createElement('iframe'); f.src = 'https://other.test/a.html'; document.body.append(f)");
+        page.RunUntilIdle();
+        Assert.Equal(["https://other.test/a.html"], seen);
+        page.RunOnLoop(() =>
+        {
+            RecursiveAI.OneWebRuntime.Hosting.ScriptingContext frame = page.Navigable.Children[0].ActiveContext;
+            Assert.Equal("1 https://other.test/a.html", frame.JsRealm.Evaluate("mine + ' ' + injected").AsString);
+            var world = frame.GetOrCreateIsolatedWorld("host");
+            Assert.Equal("inner undefined true", world.Evaluate("document.title + ' ' + typeof mine + ' ' + (frameElement === null && parent !== window)").AsString);
+            return true;
+        });
+    }
+
+    [Fact]
     public void History_back_returns_the_frame_to_its_earlier_document()
     {
         var files = new MapResolver().Add("/a.html", "a").Add("/b.html", "b");
