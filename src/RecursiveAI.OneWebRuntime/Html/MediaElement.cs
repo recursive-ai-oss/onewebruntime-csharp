@@ -51,7 +51,7 @@ public partial class HTMLMediaElement
     public virtual partial double Duration => State is { Opened: true, Player: { } p } ? p.Duration : double.NaN;
 
     /// <summary><c>buffered</c>.</summary>
-    public virtual partial TimeRanges Buffered => State is { Opened: true, Player: { } p } ? TimeRanges.Of(p.Buffered) : TimeRanges.Empty();
+    public virtual partial TimeRanges Buffered => State is { Opened: true, Player: { } p } state ? TimeRanges.Of(state.Buffered(p)) : TimeRanges.Empty();
 
     /// <summary><c>played</c>.</summary>
     public virtual partial TimeRanges Played => State is { Opened: true, Player: { } p } ? TimeRanges.Of(p.Played) : TimeRanges.Empty();
