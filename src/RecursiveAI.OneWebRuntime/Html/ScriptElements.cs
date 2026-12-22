@@ -396,7 +396,8 @@ public sealed class ScriptElements : MutationHooks
             InitiatorOrigin = _context.Environment.InitiatorOrigin,
             Integrity = st.Integrity,
             Mode = st.CrossOrigin.Length == 0 ? "no-cors" : "cors",
-            Credentials = st.CrossOrigin == "use-credentials" ? "include" : "same-origin",
+            // HTML "create a potential-CORS request": without crossorigin the request is no-cors and takes credentials.
+            Credentials = st.CrossOrigin is "" or "use-credentials" ? "include" : "same-origin",
         };
         // The fetch counts as an external operation until its result task is queued, so a host that decides the page is idle waits for it.
         _loop.BeginExternal();

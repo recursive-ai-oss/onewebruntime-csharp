@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using RecursiveAI.OneWebRuntime.Host;
 using Xunit;
 
@@ -41,9 +43,38 @@ public sealed partial class MediaElementTests
         public IReadOnlyList<MediaRange> Played => [];
         public (long Total, long Dropped, long Corrupted) FrameCounts => default;
 
+        // With ranges, opening reads the start and, as for an index kept there, the end.
+        public bool Streams { get; init; }
+        public bool Prepares { get; init; } = true;
+        public Stream? Source { get; private set; }
+
+        public bool CanStream => Streams;
+
+        public Task PrepareAsync(Stream stream, CancellationToken cancellationToken) =>
+            Prepares ? Task.Run(() => Head(stream), cancellationToken) : Task.CompletedTask;
+
+        private static string Head(Stream stream)
+        {
+            byte[] head = new byte[5];
+            stream.Position = 0;
+            stream.ReadExactly(head);
+            stream.Position = stream.Length - 5;
+            stream.ReadExactly(new byte[5]);
+            return System.Text.Encoding.ASCII.GetString(head);
+        }
+
         public void Open(Stream stream)
         {
-            var text = new StreamReader(stream).ReadToEnd();
+            Source = stream;
+            string text = "";
+            try
+            {
+                text = stream.Length >= 5 ? Head(stream) : "";
+            }
+            catch (IOException)
+            {
+            }
+
             if (text == "media")
             {
                 ReadyState = 4;
@@ -134,10 +165,12 @@ public sealed partial class MediaElementTests
     private sealed class Playback : IMediaPlayback
     {
         public List<Player> Players { get; } = [];
+        public bool Streams { get; init; }
+        public bool Prepares { get; init; } = true;
 
         public IMediaPlayer CreatePlayer(IClock clock)
         {
-            var player = new Player();
+            var player = new Player { Streams = Streams, Prepares = Prepares };
             Players.Add(player);
             return player;
         }

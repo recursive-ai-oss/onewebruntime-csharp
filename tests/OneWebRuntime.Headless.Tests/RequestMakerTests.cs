@@ -57,7 +57,7 @@ public sealed class RequestMakerTests
                 "/assets/b.css no-cors include https://headless.test",
                 "/assets/c.css no-cors include https://headless.test",
                 "/assets/m.js cors same-origin https://headless.test",
-                "/assets/s.js no-cors same-origin https://headless.test",
+                "/assets/s.js no-cors include https://headless.test",
             ],
             seen);
     }

@@ -205,4 +205,19 @@ public sealed class CorsTests
             "x.drawImage(img, 0, 0); try { c.toDataURL(); x.getImageData(0, 0, 1, 1); console.log('clean') } catch (e) { console.log(e.name) } } }</script>");
         Assert.Equal("SecurityError|clean|clean|SecurityError", Log(page));
     }
+
+    // HTML "create a potential-CORS request": without crossorigin the request is no-cors and takes credentials, across origins too.
+    [Theory]
+    [InlineData("<script src=https://other.test/r></script>", "include")]
+    [InlineData("<script src=https://other.test/r crossorigin></script>", "omit")]
+    [InlineData("<link rel=stylesheet href=https://other.test/r>", "include")]
+    [InlineData("<img src=https://other.test/r>", "include")]
+    public void A_cross_origin_element_load_takes_credentials_unless_crossorigin_says_otherwise(string element, string credentials)
+    {
+        var server = new Server().On("https://other.test/r", "", "text/javascript", 200, Any);
+        using HeadlessPage page = Load(server, element);
+        ResourceRequest[] sent = server.To("https://other.test/r");
+        Assert.NotEmpty(sent);
+        Assert.All(sent, q => Assert.Equal(credentials, q.Credentials));
+    }
 }

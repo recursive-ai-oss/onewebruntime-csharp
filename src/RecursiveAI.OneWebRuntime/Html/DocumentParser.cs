@@ -156,6 +156,9 @@ public sealed class DocumentParser
         _context.Loop.QueueTask(TaskSource.Networking, () => Step(p => p.Feed(text)));
     }
 
+    // Input the parser takes in the caller's turn: the tree an opened window has before any task runs.
+    internal void FeedNow(string text) => Step(p => p.Feed(text));
+
     /// <summary>Queues a task that tells the parser the input has ended.</summary>
     public void End() => _context.Loop.QueueTask(TaskSource.Networking, () => Step(p => p.End()));
 

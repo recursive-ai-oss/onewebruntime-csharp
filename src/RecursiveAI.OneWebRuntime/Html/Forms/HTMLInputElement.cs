@@ -65,6 +65,7 @@ public partial class HTMLInputElement
         else if (oldMode == ValueMode.Filename && newMode != ValueMode.Filename)
         {
             _storedValue = null;
+            _files = null;
         }
         _userEdited = false;
         if (_selEnd > ValueLength)
@@ -100,7 +101,8 @@ public partial class HTMLInputElement
                 ValueMode.Value => TextControlSync.Shown(this, RawValue(t)),
                 ValueMode.Default => GetAttribute("value") ?? string.Empty,
                 ValueMode.DefaultOn => GetAttribute("value") ?? "on",
-                _ => string.Empty,
+                // The "filename" mode: a made-up path, so no real one is revealed.
+                _ => Files!.Item(0) is { } first ? "C:\\fakepath\\" + first.Name : string.Empty,
             };
         }
         set
@@ -117,6 +119,7 @@ public partial class HTMLInputElement
                     {
                         throw new DomException("This input element accepts a filename, which may only be programmatically set to the empty string.", "InvalidStateError");
                     }
+                    _files = null;
                     break;
                 default:
                     SetAttribute("value", value);
@@ -591,7 +594,7 @@ public partial class HTMLInputElement
             {
                 "checkbox" => !Checked,
                 "radio" => !RadioGroupHasChecked(),
-                "file" => true,
+                "file" => Files!.Length == 0,
                 _ => value.Length == 0,
             };
             if (missing)
@@ -707,6 +710,7 @@ public partial class HTMLInputElement
     {
         _storedValue = null;
         _userEdited = false;
+        _files = null;
         Run(() => MNode.ResetFormState());
         _selStart = _selEnd = -1;
         _selDir = "none";
@@ -747,8 +751,16 @@ public partial class HTMLInputElement
         }
         if (t == "file")
         {
-            // No file selection exists yet: the spec's entry for an empty selection is one empty file (HTML §4.10.21.4, file state).
-            entries.AppendEntry(name, RecursiveAI.OneWebRuntime.Files.File.CreateEmpty());
+            // HTML §4.10.21.4, file state: an entry per selected file, or one empty file when none is selected.
+            var files = Files!;
+            for (uint i = 0; i < files.Length; i++)
+            {
+                entries.AppendEntry(name, files.Item(i)!);
+            }
+            if (files.Length == 0)
+            {
+                entries.AppendEntry(name, RecursiveAI.OneWebRuntime.Files.File.CreateEmpty());
+            }
         }
         else
         {

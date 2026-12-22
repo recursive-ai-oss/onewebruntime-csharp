@@ -682,9 +682,9 @@ namespace RecursiveAI.OneWebRuntime.Html
             }
             else
             {
-                (bytes, _) = await MediaHost.FetchAsync(
-                    _host.Seams.Resolver, url, _host.DocumentUrl, crossOrigin, MaxFileBytes, token, requireSameOrigin: crossOrigin is null)
-                    .ConfigureAwait(false);
+                bytes = (await MediaFetch.ContentAsync(
+                    _host.Seams.Resolver, url, _host.DocumentUrl, crossOrigin, MaxFileBytes, MaxFileBytes, ranges: false, onLoop: null, token,
+                    requireSameOrigin: crossOrigin is null).ConfigureAwait(false)).Bytes;
             }
 
             return bytes is { Length: <= (int)MaxFileBytes } ? bytes : null;
