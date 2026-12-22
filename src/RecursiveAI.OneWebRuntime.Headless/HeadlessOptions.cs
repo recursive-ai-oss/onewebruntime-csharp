@@ -43,6 +43,13 @@ public sealed class HeadlessOptions
     /// <summary>Where the page's console output goes. Default: a <see cref="RecordingConsole"/> reachable as <see cref="HeadlessPage.Console"/>.</summary>
     public IConsoleSink? Console { get; init; }
 
+    /// <summary>
+    /// The display and user preferences media queries see (pointer, hover, color scheme and the like); <see cref="Width"/>,
+    /// <see cref="Height"/> and <see cref="DevicePixelRatio"/> override its viewport values. Default: a light screen with a fine,
+    /// hovering pointer.
+    /// </summary>
+    public RecursiveAI.OneHtml.Css.MediaFeatures? Media { get; init; }
+
     /// <summary>The scrollbars of the viewport and of scroll containers: <c>Classic</c> takes layout space, <c>Hidden</c> none (as a browser run headless draws them). Default <c>Classic</c>.</summary>
     public OneRender.Layout.ScrollbarMode Scrollbars { get; init; } = OneRender.Layout.ScrollbarMode.Classic;
 

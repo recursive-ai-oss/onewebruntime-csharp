@@ -56,7 +56,7 @@ public sealed class OneRenderImageDecoder : IImageDecoder, IImageElementSink
         }
         else
         {
-            _chosen[element.Key] = (address, density);
+            _chosen[element.Key] = (address.Length == 0 ? ElementImageSource.Pending : address, density);
         }
 
         ChoicesChanged?.Invoke();

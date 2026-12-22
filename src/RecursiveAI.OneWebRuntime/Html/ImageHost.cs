@@ -438,6 +438,12 @@ internal sealed class ImageHost : MutationHooks
             // HTML §4.8.4.3 lazy loading: nothing is fetched, and the load event is not delayed, until the image is near the viewport.
             e.LazyRequest = request;
             e.LazyRestart = restart;
+            // Until it is fetched the element shows nothing: layout must not load the src attribute on its own.
+            if (e.Current.State != RequestState.CompletelyAvailable && _decoder is IImageElementSink sink)
+            {
+                sink.ImageChanged(e.Node, string.Empty, 1);
+            }
+
             EnsureLazyStep();
             _host.Services.RequestFrame();
             return;
