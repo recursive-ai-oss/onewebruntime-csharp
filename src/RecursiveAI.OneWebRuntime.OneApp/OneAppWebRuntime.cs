@@ -80,6 +80,7 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
     private CanvasBitmaps? _bitmaps;
     private bool _disposed;
     private bool _ranDocumentScripts;
+    private bool _holdDocumentScripts;
 
     /// <summary>Creates the runtime for one window. Nothing is attached yet.</summary>
     /// <param name="options">The document's address and the host seams.</param>
@@ -198,8 +199,33 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
             web.AttachPage(page);
         }
 
+        if (!_holdDocumentScripts)
+        {
+            StartDocumentScripts();
+        }
+    }
+
+    // Makes the window's first frame, and with it the document, then starts the markup's scripts: after the step, so that they run at a
+    // later one and what the caller does next comes before them.
+    internal void FirstStep(AppHost host)
+    {
+        _holdDocumentScripts = true;
+        try
+        {
+            host.Step(0);
+        }
+        finally
+        {
+            _holdDocumentScripts = false;
+        }
+
+        StartDocumentScripts();
+    }
+
+    private void StartDocumentScripts()
+    {
         // A component window has had Attach called by now; only a window made from HTML text has markup whose scripts have to run.
-        if (_events is null && !_ranDocumentScripts && page.MutableDocument is { } document && HasScriptElements(document))
+        if (_events is null && !_ranDocumentScripts && _page?.MutableDocument is { } document && HasScriptElements(document))
         {
             _ranDocumentScripts = true;
             // The document is already parsed: its scripts are prepared as parser-inserted ones, in tree order, from a task on the window's
@@ -600,7 +626,7 @@ public static class AppHostExtensions
         if (runtime.NeedsFirstStep)
         {
             // A window made from HTML text gets its document with its first frame. It is made here, so that Web works as soon as the host exists.
-            host.Step(0);
+            runtime.FirstStep(host);
         }
 
         return host;
