@@ -322,11 +322,12 @@ public sealed partial class Navigable
 
         using IDisposable scope = context.MakeCurrent();
         DocumentActivated?.Invoke(context);
-        RunInitScripts(context);
 
+        // As a frame's initial document, it has html, head and body at once; loading ends in a later task.
         DocumentParser loader = context.Parser!;
         loader.Attach(parser);
-        loader.Feed(string.Empty);
+        loader.FeedNow("<html><head></head><body>");
+        RunInitScripts(context);
         loader.End();
     }
 

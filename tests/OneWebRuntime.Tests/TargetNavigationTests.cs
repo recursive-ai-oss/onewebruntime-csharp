@@ -531,4 +531,14 @@ public sealed class TargetNavigationTests
             Assert.Equal(Empty, r.Eval(State));
         }
     }
+
+    [Fact]
+    public void An_opened_window_has_its_body_at_once_and_keeps_what_is_put_there()
+    {
+        Rig r = new Rig { AllowsPopups = true }.Start("<p>opener</p>");
+        r.Activate();
+        r.Script("window.w = window.open(); window.seen = w.document.documentElement.outerHTML; w.document.body.innerHTML = '<p>written</p>'");
+        Assert.Equal("<html><head></head><body></body></html>", r.Eval("seen"));
+        Assert.Equal("<html><head></head><body><p>written</p></body></html> complete", r.Eval("w.document.documentElement.outerHTML + ' ' + w.document.readyState"));
+    }
 }
