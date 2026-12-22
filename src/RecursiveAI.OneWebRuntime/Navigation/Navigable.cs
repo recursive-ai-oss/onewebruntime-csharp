@@ -755,6 +755,18 @@ public sealed partial class Navigable
             markup = "<!DOCTYPE html><html><head><meta name=\"viewport\" content=\"width=device-width\"></head><body><img src=\"" + System.Net.WebUtility.HtmlEncode(response.Url.AbsoluteUri) + "\"></body></html>";
         }
 
+        // A frame's sandbox gives its documents an origin of their own, whatever their URL.
+        bool opaque = (Sandbox & SandboxFlags.Origin) != 0;
+        bool inherits = !opaque && response.Url.Scheme == "about";
+        ScriptAgent? agent = opaque ? null : inherits ? creator?.Agent : AgentFor(WebContext.OriginOf(response.Url));
+        // A frame that keeps loading documents of an origin whose engine stays would fill it: realms are not released before the engine.
+        if (Parent is not null && agent is { Documents: >= MaxDocumentsPerAgent })
+        {
+            Top._active.Console.Warn("A frame was not loaded: a page's script engine holds " + MaxDocumentsPerAgent + " documents at most.");
+            Finish(pending, NavigationOutcome.Failed, old.DocumentUrl, response.Status);
+            return;
+        }
+
         MutableDocument document;
         IncrementalParser? parser = null;
         if (xml is null)
@@ -768,10 +780,6 @@ public sealed partial class Navigable
         }
 
         // about:blank takes its creator's origin (HTML §7.1.1); every other URL has its own.
-        // A frame's sandbox gives its documents an origin of their own, whatever their URL.
-        bool opaque = (Sandbox & SandboxFlags.Origin) != 0;
-        bool inherits = !opaque && response.Url.Scheme == "about";
-        ScriptAgent? agent = opaque ? null : inherits ? creator?.Agent : AgentFor(WebContext.OriginOf(response.Url));
         var context = new ScriptingContext(_host, response.Url, document, inherits ? creator : null, agent, this);
         if (response.Url.Scheme == "about" && creator?.DocumentObject is { } creating)
         {

@@ -148,6 +148,25 @@ public sealed class IframeHeadlessTests
     }
 
     [Fact]
+    public void A_frame_that_reloads_without_end_stops_at_the_bound()
+    {
+        var files = new MapResolver().Add("/a.html", "<script>location.reload()</script>");
+        using HeadlessPage page = Pages.Open(files, "<iframe src=a.html></iframe>");
+        for (int round = 0; round < 2_000 && !page.Console.Any(m => m.Text.StartsWith("A frame was not loaded", System.StringComparison.Ordinal)); round++)
+        {
+            page.RunUntilIdle(10);
+        }
+
+        page.RunUntilIdle(100);
+        // One warning, and nothing loads after it.
+        Assert.Single(page.Console, m => m.Text.StartsWith("A frame was not loaded", System.StringComparison.Ordinal));
+        int loads = 0;
+        page.Navigable.Children[0].DocumentActivated += _ => loads++;
+        page.RunUntilIdle(1_000);
+        Assert.Equal(0, loads);
+    }
+
+    [Fact]
     public void History_back_returns_the_frame_to_its_earlier_document()
     {
         var files = new MapResolver().Add("/a.html", "a").Add("/b.html", "b");
