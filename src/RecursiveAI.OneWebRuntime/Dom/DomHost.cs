@@ -62,6 +62,13 @@ internal sealed partial class DomHost : IDisposable
     /// </summary>
     internal void ActivateHandlerAttributes()
     {
+        // Before any listener of the page: the renderer reuses its event objects, and the bridge gives each dispatch its own platform object. It
+        // cannot wait for the first layout query, since a host may drive the renderer's page itself.
+        if (Seams.Layout is not null)
+        {
+            InputBridge ??= new Events.InputBridge(this);
+        }
+
         for (var n = Document.Root; !n.IsNull; n = NextInTree(n, Document.Root))
         {
             ActivateHandlerAttributes(n);
