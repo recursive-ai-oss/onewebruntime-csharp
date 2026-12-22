@@ -79,10 +79,10 @@ public sealed class HeadlessPage : IDisposable
     private bool _frameOwed;
     private bool _loaded;
 
-    private HeadlessPage(Uri url, HeadlessOptions options, string html, string? xmlContentType)
+    private HeadlessPage(Uri url, HeadlessOptions options, ManualClock clock, RecursiveAI.OneWebRuntime.Cookies.CookieJar jar, string html, string? xmlContentType)
     {
         _options = options;
-        Clock = options.Clock ?? new ManualClock(new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        Clock = clock;
         _recording = options.Console is null ? new RecordingConsole() : null;
         _resolver = new SyncResolver(options.Resolver, options.ResolverWaitMilliseconds);
         // Images are looked up while painting, by the address as written; the store reads their bytes through the resolver when first asked.
@@ -127,7 +127,7 @@ public sealed class HeadlessPage : IDisposable
             Clipboard = options.Clipboard,
             NavigationPolicy = options.NavigationPolicy,
             Dialogs = options.Dialogs,
-            Cookies = Cookies = options.Cookies ?? new RecursiveAI.OneWebRuntime.Cookies.CookieJar(),
+            Cookies = Cookies = jar,
             Permissions = options.Permissions ?? (PermissionStore = new RecursiveAI.OneWebRuntime.Host.PermissionStore { DefaultState = RecursiveAI.OneWebRuntime.Host.PermissionState.Prompt }),
         };
         // The document is built by the incremental parser as the page loads, so scripts see it grow (HTML §13.2).
@@ -245,7 +245,12 @@ public sealed class HeadlessPage : IDisposable
         {
             throw new ArgumentException("The document's address must be absolute.", nameof(url));
         }
-        using ResourceResponse response = options.Resolver.FetchAsync(new ResourceRequest(url, ResourceKind.Document) { Mode = "navigate" }, cancellationToken).AsTask().GetAwaiter().GetResult();
+        // Through the cookie store, as every later navigation goes: seeded cookies are sent and the response's are kept.
+        ManualClock clock = options.Clock ?? new ManualClock(new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        var jar = options.Cookies ?? new RecursiveAI.OneWebRuntime.Cookies.CookieJar();
+        var resolver = new CookieResolver(options.Resolver, jar, CookieHandling.Engine, clock, () => url);
+        var request = new ResourceRequest(url, ResourceKind.Document) { Mode = "navigate", Credentials = "include" };
+        using ResourceResponse response = resolver.FetchAsync(request, cancellationToken).AsTask().GetAwaiter().GetResult();
         if (response.Status >= 400)
         {
             throw new ResourceResolverException("The document " + url.AbsoluteUri + " answered " + response.Status.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".");
@@ -255,7 +260,7 @@ public sealed class HeadlessPage : IDisposable
         string? contentType = DocumentDecoding.ContentTypeOf(response.Headers);
         string? xml = XmlTypeOf(response);
         DocumentDecoding.Result decoded = DocumentDecoding.Decode(buffer.ToArray(), contentType, xml ?? "text/html");
-        var page = new HeadlessPage(url, options, decoded.Text, xml);
+        var page = new HeadlessPage(response.FinalUrl ?? url, options, clock, jar, decoded.Text, xml);
         page.DomDocument.EncodingName = decoded.Encoding;
         try
         {

@@ -141,6 +141,39 @@ public sealed class NavigationHeadlessTests
         Assert.NotEqual("0", Eval(page, "String(scrollY)"));
     }
 
+    [Fact]
+    public void The_first_document_is_fetched_with_the_seeded_cookies_and_its_own_are_kept()
+    {
+        var jar = new RecursiveAI.OneWebRuntime.Cookies.CookieJar();
+        var resolver = new CookieEcho();
+        var url = new System.Uri(Pages.Root, "index.html");
+        using (HeadlessPage.Load(url, new HeadlessOptions { Resolver = resolver, Cookies = jar }))
+        {
+        }
+
+        using HeadlessPage again = HeadlessPage.Load(url, new HeadlessOptions { Resolver = resolver, Cookies = jar });
+        Assert.Equal([null, "seen=1"], resolver.Sent);
+        Assert.Equal("seen=1", Eval(again, "document.cookie"));
+    }
+
+    private sealed class CookieEcho : RecursiveAI.OneWebRuntime.Host.IResourceResolver
+    {
+        public System.Collections.Generic.List<string?> Sent { get; } = [];
+
+        public System.Threading.Tasks.ValueTask<RecursiveAI.OneWebRuntime.Host.ResourceResponse> FetchAsync(RecursiveAI.OneWebRuntime.Host.ResourceRequest request, System.Threading.CancellationToken cancellationToken)
+        {
+            Sent.Add(request.Headers.FirstOrDefault(h => h.Key.Equals("cookie", System.StringComparison.OrdinalIgnoreCase)).Value);
+            return new(new RecursiveAI.OneWebRuntime.Host.ResourceResponse(200, new System.IO.MemoryStream("<p>x</p>"u8.ToArray()))
+            {
+                FinalUrl = request.Url,
+                Headers = [new("Content-Type", "text/html"), new("Set-Cookie", "seen=1; Secure")],
+            });
+        }
+
+        public System.Threading.Tasks.ValueTask<RecursiveAI.OneWebRuntime.Host.IWebSocketChannel> ConnectWebSocketAsync(System.Uri url, System.Collections.Generic.IReadOnlyList<string> protocols, string? initiatorOrigin, System.Threading.CancellationToken cancellationToken) =>
+            throw new RecursiveAI.OneWebRuntime.Host.ResourceResolverException("no sockets");
+    }
+
     private sealed class Taker : RecursiveAI.OneWebRuntime.Host.INavigationPolicy
     {
         public System.Collections.Generic.List<string> Taken { get; } = [];
