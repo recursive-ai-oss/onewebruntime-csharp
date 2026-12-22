@@ -24,6 +24,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- Computed style answers the prefixed property names browsers list (`webkitMarginStart`, `webkitFontSmoothing` and the like), writes the `grid` shorthand with template areas and writes more values the way Chrome does.
+- The longhands of `text-emphasis`, `-webkit-text-stroke`, `marker`, `position-try`, `rule`, `scroll-timeline` and `view-timeline` can be read and removed one by one on `element.style`.
 - `getComputedStyle` reads every property: shorthands such as `textAlign`, `whiteSpace`, `background`, `font` and `transition`, and `style.float`; flow-relative properties follow the writing mode; the renderer's resolved values give used grid tracks, `matrix()` transforms, quoted `font-family` and `0px` for an `auto` minimum size.
 - Style sheets, images and fonts load from `data:` URLs in the headless and OneApp hosts.
 - Pages whose script holds a `WeakRef` or a `FinalizationRegistry` no longer force a full garbage collection after almost every task; a collection point now waits until the heap has grown by half (at least 64 MiB).
