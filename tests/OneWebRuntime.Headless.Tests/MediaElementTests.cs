@@ -8,7 +8,7 @@ using Xunit;
 namespace RecursiveAI.OneWebRuntime.Headless.Tests;
 
 /// <summary>The media element over a host player: selection, fetching, promises, autoplay, tainting and release.</summary>
-public sealed class MediaElementTests
+public sealed partial class MediaElementTests
 {
     // Reads "media" as playable and anything else as not; events arrive on Update, as the seam asks.
     private sealed class Player : IMediaPlayer

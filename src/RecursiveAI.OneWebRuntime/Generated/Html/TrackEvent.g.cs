@@ -20,7 +20,6 @@ public partial class TrackEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
 
     /// <summary>The IDL attribute <c>track</c> (read-only).</summary>
     public virtual partial RecursiveAI.OneWebRuntime.Union<VideoTrack, AudioTrack, TextTrack>? Track { get; }
-    public virtual partial RecursiveAI.OneWebRuntime.Union<VideoTrack, AudioTrack, TextTrack>? Track => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TrackEvent.Track");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public TrackEvent(string type, TrackEventInit? eventInitDict) : this()
@@ -29,10 +28,6 @@ public partial class TrackEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
     }
 
     private partial void Construct(string type, TrackEventInit? eventInitDict);
-    private partial void Construct(string type, TrackEventInit? eventInitDict)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TrackEvent constructor");
-    }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>
     public TrackEvent(string type) : this(type, default(TrackEventInit?))

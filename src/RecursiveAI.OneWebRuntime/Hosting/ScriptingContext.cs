@@ -214,6 +214,7 @@ public sealed partial class ScriptingContext
 
         groups.Add(global::RecursiveAI.OneWebRuntime.Permissions.PermissionsBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Media.MediaBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Webvtt.WebvttBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Url.UrlBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Encoding.EncodingBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Streams.StreamsBindings.Group);

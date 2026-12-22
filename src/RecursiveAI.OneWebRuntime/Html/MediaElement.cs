@@ -18,7 +18,6 @@ public partial class HTMLMediaElement
     private double _defaultPlaybackRate = 1;
     private double _position;
     private bool _preservesPitch = true;
-    private TextTrackList? _textTracks;
     private AudioTrackList? _audioTracks;
     private VideoTrackList? _videoTracks;
 
@@ -136,8 +135,6 @@ public partial class HTMLMediaElement
     /// <summary><c>preservesPitch</c>: stored.</summary>
     public virtual partial bool PreservesPitch { get => _preservesPitch; set => _preservesPitch = value; }
 
-    /// <summary><c>textTracks</c>: empty.</summary>
-    public virtual partial TextTrackList TextTracks => _textTracks ??= TextTrackList.Empty();
 
     /// <summary><c>audioTracks</c>: empty.</summary>
     public virtual partial AudioTrackList AudioTracks => _audioTracks ??= AudioTrackList.Empty();
@@ -272,20 +269,6 @@ public partial class TimeRanges
 
     private MediaRange At(uint index) =>
         index < _ranges.Count ? _ranges[(int)index] : throw WebErrors.Dom("The index is out of range.", "IndexSizeError");
-}
-
-public partial class TextTrackList
-{
-    internal static TextTrackList Empty() => new();
-
-    /// <summary>The number of tracks: 0.</summary>
-    public virtual partial uint Length => 0;
-
-    /// <summary><c>getTrackById(id)</c>: null.</summary>
-    public virtual partial TextTrack? GetTrackById(string id) => null;
-
-    /// <summary>The indexed getter: there are no tracks.</summary>
-    public virtual partial TextTrack this[uint index] => null!;
 }
 
 public partial class AudioTrackList

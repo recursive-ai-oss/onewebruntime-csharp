@@ -91,4 +91,25 @@ internal static class NetTargets
             }
         }
     }
+
+    internal static readonly string[] WebVttSeeds =
+    [
+        "WEBVTT\n\none\n00:00.500 --> 00:01.500 line:-2 size:80% align:start\nHello <b>there</b>\n",
+        "WEBVTT x\r\nKind: captions\r\n\r\n00:00:02.000-->00:00:03.000 line:10%,end position:20%,line-left vertical:rl\r\nBye\r\n",
+        "\uFEFFWEBVTT\n\nNOTE\n\nSTYLE\n::cue {}\n\n123456:00:00.000 --> 99:59.999\n-->\n",
+    ];
+
+    internal static void WebVtt(ReadOnlySpan<byte> data)
+    {
+        List<Media.WebVttCue>? cues = Media.WebVttParser.Parse(System.Text.Encoding.UTF8.GetString(data));
+        foreach (Media.WebVttCue cue in cues ?? [])
+        {
+            if (!double.IsFinite(cue.Start) || !double.IsFinite(cue.End) || cue.Start < 0 || cue.End < 0
+                || cue.Size is not (>= 0 and <= 100) || cue.Position is < 0 or > 100 || cue.Line is { } line && !double.IsFinite(line)
+                || cue.Text.Contains('\r', StringComparison.Ordinal) || cue.Text.Contains("\n\n", StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException("bad cue: " + cue.Start + " " + cue.End + " " + cue.Text);
+            }
+        }
+    }
 }
