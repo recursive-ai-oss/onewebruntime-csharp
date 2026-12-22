@@ -33,6 +33,9 @@ public partial class Navigator : RecursiveAI.OneWebRuntime.PlatformObject
     /// <summary>The IDL attribute <c>maxTouchPoints</c> (read-only).</summary>
     public virtual partial int MaxTouchPoints { get; }
 
+    /// <summary>The IDL attribute <c>serviceWorker</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Workers.ServiceWorkerContainer ServiceWorker { get; }
+
     /// <summary>The IDL attribute <c>appCodeName</c> (read-only).</summary>
     public virtual partial string AppCodeName { get; }
 

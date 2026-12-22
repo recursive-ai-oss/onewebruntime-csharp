@@ -181,8 +181,10 @@ internal static class ChromeSide
         await browser.SendAsync("Emulation.setVirtualTimePolicy", new JsonObject { ["policy"] = "advance" }, session, ct: ct).ConfigureAwait(false);
         try
         {
-            result.Facts = JsonNode.Parse(await EvaluateStringAsync(browser, session, PageScripts.SiteFacts, ct).ConfigureAwait(false));
+            // The screenshot comes first: it makes the browser render a frame, and until one is rendered an animation started late in the load
+            // is still at its first keyframe for the boxes the script reads.
             await File.WriteAllBytesAsync(Path.Combine(output, name + ".png"), await ScreenshotAsync(browser, session, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
+            result.Facts = JsonNode.Parse(await EvaluateStringAsync(browser, session, PageScripts.SiteFacts, ct).ConfigureAwait(false));
         }
         catch (Exception e) when (e is InvalidOperationException or TimeoutException)
         {

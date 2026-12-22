@@ -236,6 +236,16 @@ Sanitizer.replaceElementWithChildren()
 Sanitizer.setComments()
 Sanitizer.setDataAttributes()
 Sanitizer.setJavascriptURLs()
+ServiceWorker.postMessage()
+ServiceWorker.scriptURL
+ServiceWorker.state
+ServiceWorkerRegistration.active
+ServiceWorkerRegistration.installing
+ServiceWorkerRegistration.scope
+ServiceWorkerRegistration.unregister()
+ServiceWorkerRegistration.update()
+ServiceWorkerRegistration.updateViaCache
+ServiceWorkerRegistration.waiting
 ShadowAnimation.sourceAnimation
 ShadowRoot.appendHTML()
 ShadowRoot.pointerLockElement
@@ -328,6 +338,8 @@ interface PerformanceTimingConfidence
 interface Plugin
 interface QuotaExceededError
 interface Sanitizer
+interface ServiceWorker
+interface ServiceWorkerRegistration
 interface ShadowAnimation
 interface TextEvent
 interface TextTrack

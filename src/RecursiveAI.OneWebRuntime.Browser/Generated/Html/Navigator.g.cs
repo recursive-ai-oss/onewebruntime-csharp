@@ -38,6 +38,10 @@ public partial class Navigator : RecursiveAI.OneWebRuntime.PlatformObject
     public virtual partial int MaxTouchPoints { get; }
     public virtual partial int MaxTouchPoints => (int)global::RecursiveAI.OneWebRuntime.Js.ToDouble(global::RecursiveAI.OneWebRuntime.Js.Get(this, "maxTouchPoints"));
 
+    /// <summary>The IDL attribute <c>serviceWorker</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Workers.ServiceWorkerContainer ServiceWorker { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.Workers.ServiceWorkerContainer ServiceWorker => global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<global::RecursiveAI.OneWebRuntime.Workers.ServiceWorkerContainer>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "serviceWorker"));
+
     /// <summary>The IDL attribute <c>appCodeName</c> (read-only).</summary>
     public virtual partial string AppCodeName { get; }
     public virtual partial string AppCodeName => global::RecursiveAI.OneWebRuntime.Js.ToStr(global::RecursiveAI.OneWebRuntime.Js.Get(this, "appCodeName"));

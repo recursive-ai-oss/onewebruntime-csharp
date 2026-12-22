@@ -55,8 +55,10 @@ public enum WebGroups
     Url = 1048576,
     /// <summary>The <c>Webauthn</c> group.</summary>
     Webauthn = 2097152,
+    /// <summary>The <c>Workers</c> group.</summary>
+    Workers = 4194304,
     /// <summary>Every group.</summary>
-    All = 4194303,
+    All = 8388607,
 }
 
 internal static partial class Registry
@@ -151,6 +153,10 @@ internal static partial class Registry
         if ((groups & WebGroups.Webauthn) != 0)
         {
             RegisterWebauthn();
+        }
+        if ((groups & WebGroups.Workers) != 0)
+        {
+            RegisterWorkers();
         }
     }
 }

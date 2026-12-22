@@ -76,7 +76,7 @@ internal sealed class IdlModel
     public IReadOnlyList<string> Diagnostics { get; }
 
     /// <summary>Reads every <c>*.idl</c> file in <paramref name="directory"/> in ordinal file-name order and builds the model.</summary>
-    public static IdlModel LoadDirectory(string directory)
+    public static IdlModel LoadDirectory(string directory, IReadOnlyDictionary<string, HashSet<string>>? only = null)
     {
         var files = Directory.GetFiles(directory, "*.idl");
         Array.Sort(files, StringComparer.Ordinal);
@@ -87,7 +87,15 @@ internal sealed class IdlModel
             string name = Path.GetFileName(path);
             try
             {
-                defs.AddRange(IdlParser.Parse(File.ReadAllText(path), name));
+                string text = File.ReadAllText(path);
+                var parsed = IdlParser.Parse(text, name).ToList();
+                if (only is not null && only.TryGetValue(name, out var listed))
+                {
+                    // The definitions the tier does not name stay in the model under another source, so the tier leaves them out.
+                    var rest = IdlParser.Parse(text, name + " (not in tier)").Where(d => !listed.Contains(d.Name));
+                    parsed = [.. parsed.Where(d => listed.Contains(d.Name)), .. rest];
+                }
+                defs.AddRange(parsed);
             }
             catch (IdlParseException e)
             {
