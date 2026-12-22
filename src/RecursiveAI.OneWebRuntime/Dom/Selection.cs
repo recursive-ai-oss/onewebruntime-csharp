@@ -530,6 +530,29 @@ public partial class Selection
         }
     }
 
+    // The renderer's selection can be in a shadow tree (a focused text control there). This selection only holds points of the document tree, so
+    // such a point becomes the outermost shadow host's place in its parent, as browsers report it. Holding the shadow point instead would never
+    // compare equal to what the renderer holds, and each read back would schedule another selectionchange.
+    private bool TryRetarget(Node node, ref int offset, out Node retargeted)
+    {
+        retargeted = node;
+        while (retargeted.GetRootNode(null) is ShadowRoot root)
+        {
+            Element host = root.Host;
+            if (host.ParentNode is not { } parent)
+            {
+                return false;
+            }
+            offset = 0;
+            for (Node? sibling = host.PreviousSibling; sibling is not null; sibling = sibling.PreviousSibling)
+            {
+                offset++;
+            }
+            retargeted = parent;
+        }
+        return InDocumentTree(retargeted);
+    }
+
     /// <summary>
     /// Takes the selection the renderer holds after a user edit or movement (a caret placed by a press, moved by a key, or left after typing) into this
     /// selection without scheduling <c>selectionchange</c>: the renderer fires that event itself. Does nothing when the renderer holds no selection.
@@ -538,7 +561,8 @@ public partial class Selection
     {
         if (_toRenderer || _document.Ctx.CreatedInputLayout is not { } layout
             || !layout.TryGetDocumentSelection(out var an, out int ao, out var fn, out int fo)
-            || _document.Ctx.Wrap(an) is not { } anchor || _document.Ctx.Wrap(fn) is not { } focus)
+            || _document.Ctx.Wrap(an) is not { } anchorNode || _document.Ctx.Wrap(fn) is not { } focusNode
+            || !TryRetarget(anchorNode, ref ao, out Node anchor) || !TryRetarget(focusNode, ref fo, out Node focus))
         {
             return;
         }
