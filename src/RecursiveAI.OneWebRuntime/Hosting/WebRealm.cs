@@ -214,6 +214,15 @@ public sealed class WebRealm
     /// <summary>The global <c>String</c> function, for the ToString conversions of Web IDL.</summary>
     internal JsValue StringFunction => _stringFunction.IsUndefined ? (_stringFunction = Js.Get(Js.Global, "String")) : _stringFunction;
 
+    // Set on the realm of an isolated world.
+    internal bool IsIsolated { get; init; }
+
+    // Set on every realm of a document that has isolated worlds: the form in which a stored script value reads in this realm.
+    internal Func<JsValue, JsValue>? Localize { get; set; }
+
+    // The promises of this realm that stand for one task, however often script asks (TaskPromiseBridge).
+    internal System.Runtime.CompilerServices.ConditionalWeakTable<System.Threading.Tasks.Task, JsPromise> SharedPromises { get; } = new();
+
     /// <summary>Bridges tasks and promises for promise-returning operations; when null a simple bridge settles on the host's synchronization context.</summary>
     public IPromiseBridge? Promises { get; set; }
 

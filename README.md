@@ -123,6 +123,7 @@ a OneApp app adds `.OneApp` ([how the pieces fit](docs/oneapp.md)).
   [networking](docs/networking.md), [storage](docs/storage.md),
   [canvas](docs/canvas.md), [workers](docs/workers.md),
   [embedding in a host](docs/embedding.md),
+  [isolated worlds](docs/isolated-worlds.md),
   [in the browser](docs/browser.md).
 - **Testing pages:** [the headless host](docs/headless.md),
   [web-platform-tests status](docs/wpt-status.md).

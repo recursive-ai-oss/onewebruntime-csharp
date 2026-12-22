@@ -114,7 +114,6 @@ public sealed class TaskPromiseBridge : IPromiseBridge
         return Start(realm, task, static _ => JsValue.Undefined, source, signal);
     }
 
-    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<Task, JsPromise> _shared = new();
     /// <summary>
     /// How many tasks handed to script are not yet settled and queued back on the loop; the same counter as <see cref="HtmlEventLoop.ExternalOperations"/>,
     /// which also counts other pool work. A host that decides the page is idle uses it to give a task that has just finished on another thread
@@ -125,12 +124,12 @@ public sealed class TaskPromiseBridge : IPromiseBridge
     private JsValue Start(WebRealm realm, Task task, Func<Task, JsValue> result, TaskSource source, IAbortSignalSource? signal)
     {
         bool immediate = task.AsyncState is ImmediatePromiseState;
-        if (immediate && _shared.TryGetValue(task, out JsPromise? existing))
+        if (immediate && realm.SharedPromises.TryGetValue(task, out JsPromise? existing))
         {
             return existing.Value;
         }
         bool fromStream = Streams.StreamPromise.TryGetOrigin(task, out Streams.StreamPromise? origin);
-        if (fromStream && _shared.TryGetValue(task, out JsPromise? sameStreamPromise))
+        if (fromStream && realm.SharedPromises.TryGetValue(task, out JsPromise? sameStreamPromise))
         {
             // The same stream promise (a reader's closed) is the same script promise each time it is read.
             return sameStreamPromise.Value;
@@ -141,7 +140,7 @@ public sealed class TaskPromiseBridge : IPromiseBridge
         AsyncStackContext stack = realm.Js.Engine.CaptureAsyncContext();
         if (fromStream)
         {
-            _shared.Add(task, promise);
+            realm.SharedPromises.Add(task, promise);
             // The task stands for a Streams Standard promise: the script promise settles in the reaction job that settles it, in the
             // standard's order, instead of a loop task later (which would let timers and other tasks run in between).
             origin!.React(
@@ -154,7 +153,7 @@ public sealed class TaskPromiseBridge : IPromiseBridge
         {
             // The operation settles its promise inside the call or the task that completes it (HTML 4.13.4 whenDefined): reactions
             // then run in the next microtask checkpoint, not a loop task later. One promise stands for the task.
-            _shared.Add(task, promise);
+            realm.SharedPromises.Add(task, promise);
             _ = task.ContinueWith(
                 static (t, state) =>
                 {

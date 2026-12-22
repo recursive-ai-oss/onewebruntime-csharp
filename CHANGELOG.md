@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Cookies (RFC 6265bis): `CookieJar`, `WebHost.Cookies` and `document.cookie`, partitioned cookies, the public suffix list and `CookiePersistence`. See [docs/cookies.md](docs/cookies.md).
+- The jar works without a document: `AttachCookies`, `StoreCookies`, `IncludesCredentials`, `CookieContext.ForRequest`, `RemoveWhere`, `Cookie.AppliesTo`.
+- `WebHost.CookieHandling` chooses whether the engine or the resolver applies cookies; `ResourceRequest.TopLevelUrl`; an overload of `IResourceResolver.ConnectWebSocketAsync` that receives the handshake request with its headers.
+- Headless: `HeadlessOptions.Cookies`, `HeadlessPage.Cookies` and the `test_driver` cookie commands.
+
+### Changed
+
+- Requests of a page now carry cookies and `document.cookie` works. Set `CookieJar.Enabled = false` to turn cookies off.
+- The engine follows the redirects of scripts, style sheets, images and fonts itself (the resolver is asked with `Redirect = "manual"`), so each hop has its own cookies.
+- [Isolated worlds](docs/isolated-worlds.md): `ScriptingContext.GetOrCreateIsolatedWorld(name)` gives a host a second script world over a document, with the same DOM and event loop and its own globals, built-ins, expandos and event handler attributes. `ScriptWorld` evaluates and calls in a world, awaits its promises, moves nodes between worlds and adds host functions to it.
+
 ### Fixed
 
 - `link.relList.supports()` answers for `modulepreload` and `stylesheet` instead of throwing a `TypeError`, which stopped the start-up script of many bundled applications.

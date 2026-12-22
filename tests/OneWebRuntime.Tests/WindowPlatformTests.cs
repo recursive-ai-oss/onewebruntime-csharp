@@ -502,7 +502,7 @@ public sealed class WindowPlatformTests
         Assert.Same(n.Languages, n.Languages);
         Assert.Equal(6UL, n.HardwareConcurrency);
         Assert.True(n.Webdriver);
-        Assert.False(n.CookieEnabled);
+        Assert.True(n.CookieEnabled);
         Assert.True(n.OnLine);
         p.Context.SetOnLine(false);
         p.Context.SetOnLine(false);

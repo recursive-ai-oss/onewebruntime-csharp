@@ -22,7 +22,7 @@ namespace RecursiveAI.OneWebRuntime.Dom;
 public static class EventHandlerAdapter
 {
     private static readonly ConditionalWeakTable<Action<Event>, DelegateListener> s_listeners = [];
-    private static readonly ConditionalWeakTable<EventTarget, Dictionary<string, HandlerListener>> s_attributes = [];
+    private static readonly ConditionalWeakTable<EventTarget, Dictionary<(bool Main, WebRealm? World, string Type), HandlerListener>> s_attributes = [];
 
     /// <summary>Adds <paramref name="handler"/> as a listener for <paramref name="type"/> on <paramref name="target"/>. A null handler does nothing.</summary>
     /// <param name="target">The event target.</param>
@@ -60,7 +60,7 @@ public static class EventHandlerAdapter
         ArgumentNullException.ThrowIfNull(realm);
         ArgumentNullException.ThrowIfNull(target);
         EventTarget? effective = DetermineTarget(target, type);
-        return effective is not null && s_attributes.TryGetValue(effective, out var map) && map.TryGetValue(type, out var l) && l.Resolve() is { } cb
+        return effective is not null && s_attributes.TryGetValue(effective, out var map) && map.TryGetValue(Key(realm, type), out var l) && l.Resolve() is { } cb
             ? cb.Value
             : JsValue.Null;
     }
@@ -83,7 +83,7 @@ public static class EventHandlerAdapter
         }
         if (callback is null)
         {
-            Deactivate(effective, type);
+            Deactivate(effective, type, realm);
             return;
         }
         var listener = GetOrCreate(effective, type, realm, null, kind);
@@ -108,13 +108,13 @@ public static class EventHandlerAdapter
         {
             return;
         }
-        if (keepExisting && s_attributes.TryGetValue(effective, out var existing) && existing.ContainsKey(type))
+        if (keepExisting && s_attributes.TryGetValue(effective, out var existing) && existing.ContainsKey(Key(null, type)))
         {
             return;
         }
         if (value is null)
         {
-            Deactivate(effective, type);
+            Deactivate(effective, type, null);
             return;
         }
         // The handler is compiled in the realm of the document the element belongs to; a document with no window has none, and the handler stays dormant.
@@ -142,13 +142,18 @@ public static class EventHandlerAdapter
     private static HandlerListener GetOrCreate(EventTarget target, string type, WebRealm? realm, Html.Window? window, EventHandlerKind kind)
     {
         var map = s_attributes.GetOrCreateValue(target);
-        if (!map.TryGetValue(type, out var listener))
+        var key = Key(realm, type);
+        if (!map.TryGetValue(key, out var listener))
         {
             listener = new HandlerListener(realm, window, kind);
-            map[type] = listener;
+            map[key] = listener;
         }
         return listener;
     }
+
+    // Each isolated world has its own handler attributes; content attributes (no realm yet) and the main world share one.
+    private static (bool Main, WebRealm? World, string Type) Key(WebRealm? realm, string type) =>
+        realm is { IsIsolated: true } ? (false, realm, type) : (true, null, type);
 
     // "Activate an event handler": one listener, appended when the handler becomes non-null.
     private static void Activate(EventTarget target, string type, HandlerListener listener)
@@ -161,9 +166,9 @@ public static class EventHandlerAdapter
     }
 
     // "Deactivate an event handler": the value becomes null and the listener leaves the list.
-    private static void Deactivate(EventTarget target, string type)
+    private static void Deactivate(EventTarget target, string type, WebRealm? realm)
     {
-        if (s_attributes.TryGetValue(target, out var map) && map.TryGetValue(type, out var listener))
+        if (s_attributes.TryGetValue(target, out var map) && map.TryGetValue(Key(realm, type), out var listener))
         {
             listener.Callback = null;
             listener.Raw = null;

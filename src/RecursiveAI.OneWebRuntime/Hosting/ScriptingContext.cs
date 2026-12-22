@@ -41,6 +41,8 @@ public sealed partial class ScriptingContext
     {
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(documentUrl);
+        // Everything this document loads goes through the host's resolver by way of the cookie store (cookies are sent and stored per request).
+        host = host.WithResolver(new CookieResolver(host.Resolver, host.Cookies, host.CookieHandling, host.Clock, () => _documentUrl));
         _host = host;
         _documentUrl = documentUrl;
         SynchronizationContext context = host.SynchronizationContext
@@ -100,8 +102,8 @@ public sealed partial class ScriptingContext
         Console = new WebConsole(sink, host.Clock);
         InstallConsoleHooks();
         _scriptHost.PrintSink = text => Console.Log(text);
-        InstallGlobals();
-        InstallConsole();
+        InstallGlobals(Realm.Js);
+        InstallConsole(Realm.Js);
         InstallWebPlatform();
         // Generated typed proxies reach script through this; the most recently created environment is the one they use.
         var proxyHost = new ScriptProxyHost(this);
@@ -558,9 +560,8 @@ public sealed partial class ScriptingContext
                 .ConstructForScript(realm, newTarget, iface.Constructor, global::RecursiveAI.OneWebRuntime.Dom.HtmlInterfaceNames.LocalNamesOf(iface.Name));
     }
 
-    private void InstallGlobals()
+    private void InstallGlobals(JsRealm js)
     {
-        JsRealm js = Realm.Js;
         JsObject global = js.Global;
         JsValue globalValue = JsValue.FromObject(global);
 
@@ -595,9 +596,8 @@ public sealed partial class ScriptingContext
     }
 
     // The console namespace (Console Standard §2), installed in every kind of global.
-    private void InstallConsole()
+    private void InstallConsole(JsRealm js)
     {
-        JsRealm js = Realm.Js;
         JsObject global = js.Global;
         JsObject console = js.NewObject();
         void Method(string name, Action<object?[]> body) => js.DefineData(console, name, JsValue.FromObject(js.NewFunction(name, 0, (_, a) =>
