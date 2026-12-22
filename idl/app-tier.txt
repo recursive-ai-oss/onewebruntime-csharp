@@ -76,3 +76,5 @@ navigation-timing.idl
 resource-timing.idl
 screen-orientation.idl
 webdriver.idl
+credential-management.idl
+webauthn.idl
