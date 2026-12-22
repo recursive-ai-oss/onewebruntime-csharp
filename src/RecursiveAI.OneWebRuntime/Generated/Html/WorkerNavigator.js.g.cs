@@ -34,7 +34,7 @@ internal static class WorkerNavigatorJs
         Binder.Attribute(realm, iface, "vendorSub", self => Out.Str(((WorkerNavigator)self.Target).VendorSub), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "oscpu", self => Out.Str(((WorkerNavigator)self.Target).Oscpu), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "language", self => Out.Str(((WorkerNavigator)self.Target).Language), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "languages", self => Out.Array(realm, ((WorkerNavigator)self.Target).Languages, static (WebRealm r, string x) => Out.Str(x)), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "languages", self => Out.FrozenArray(realm, self.Target, "languages", ((WorkerNavigator)self.Target).Languages, static (WebRealm r, string x) => Out.Str(x)), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "onLine", self => Out.Bool(((WorkerNavigator)self.Target).OnLine), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "hardwareConcurrency", self => Out.Number(((WorkerNavigator)self.Target).HardwareConcurrency), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "storage", self => Out.Platform(realm, ((WorkerNavigator)self.Target).Storage), null, JsExtendedAttributes.None);

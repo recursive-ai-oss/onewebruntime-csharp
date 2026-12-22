@@ -135,4 +135,15 @@ public sealed class SiteApiTests
             """);
         Assert.Equal("false undefined undefined false undefined|x 2 0 true true", log);
     }
+
+    [Fact]
+    public void A_frozen_array_attribute_is_frozen_and_the_same_object_while_unchanged()
+    {
+        string log = Run("""
+            <script>
+            console.log(Object.isFrozen(navigator.languages), navigator.languages === navigator.languages);
+            </script>
+            """);
+        Assert.Equal("true true", log);
+    }
 }

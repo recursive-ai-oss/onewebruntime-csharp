@@ -827,6 +827,12 @@ internal sealed partial class SurfaceEmitter
                 + ", static (WebRealm r, " + elementType + " x) => " + OutExpr(element, "x", "r")
                 + ", static (Arg ea, JsValue ev) => " + C(element, "ev", "ea") + ")";
         }
+        if (!isStatic && attrType is { Kind: IdlTypeKind.Generic, Name: "FrozenArray" })
+        {
+            var element = attrType.Arguments[0];
+            get = "Out.FrozenArray(realm, self.Target, " + CsString(a.Name) + ", " + recv + "." + csName + ", static (WebRealm r, " + _types.Map(element) + " x) => " + OutExpr(element, "x", "r") + ")";
+        }
+
         if (member == "AbortSignal.Reason")
         {
             // DOM §3.2: the reason is undefined until the signal aborts.

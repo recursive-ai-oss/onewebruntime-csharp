@@ -122,6 +122,7 @@ internal static class ScriptValues
                 },
               });
             },
+            Object.freeze,
           ];
         })()
         """;
@@ -134,7 +135,7 @@ internal static class ScriptValues
         }
 
         var list = realm.Js.Evaluate(HelperSource, "value helpers");
-        var helpers = new JsValue[13];
+        var helpers = new JsValue[14];
         for (int i = 0; i < helpers.Length; i++)
         {
             helpers[i] = realm.Js.Get(list.AsObject!, i.ToString(System.Globalization.CultureInfo.InvariantCulture));
@@ -187,6 +188,9 @@ internal static class ScriptValues
     /// <summary>A Web IDL observable array exotic object (3.10) whose traps call the five host functions: length, get, set, set length, delete.</summary>
     public static JsValue NewObservableArray(WebRealm realm, JsObject len, JsObject get, JsObject set, JsObject setLength, JsObject delete) =>
         realm.Js.Call(HelpersOf(realm)[12], JsValue.Undefined, JsValue.FromObject(len), JsValue.FromObject(get), JsValue.FromObject(set), JsValue.FromObject(setLength), JsValue.FromObject(delete));
+
+    /// <summary><c>Object.freeze(value)</c>.</summary>
+    public static void Freeze(WebRealm realm, JsValue value) => realm.Js.Call(HelpersOf(realm)[13], JsValue.Undefined, value);
 
     /// <summary>Makes <c>@@iterator</c> (and <paramref name="alias"/>, when given) on a prototype the very function <paramref name="source"/> is.</summary>
     public static void Alias(WebRealm realm, JsObject prototype, string source, string? alias) =>

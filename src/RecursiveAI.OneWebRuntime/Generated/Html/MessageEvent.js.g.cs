@@ -29,7 +29,7 @@ internal static class MessageEventJs
         Binder.Attribute(realm, iface, "origin", self => Out.Str(((MessageEvent)self.Target).Origin), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "lastEventId", self => Out.Str(((MessageEvent)self.Target).LastEventId), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "source", self => (((MessageEvent)self.Target).Source is { } x1 ? JsUnions.O17(realm, x1) : JsValue.Null), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "ports", self => Out.Array(realm, ((MessageEvent)self.Target).Ports, static (WebRealm r, MessagePort x) => Out.Platform(r, x)), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "ports", self => Out.FrozenArray(realm, self.Target, "ports", ((MessageEvent)self.Target).Ports, static (WebRealm r, MessagePort x) => Out.Platform(r, x)), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "initMessageEvent", 1, (self, args) => Op_initMessageEvent(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
     }

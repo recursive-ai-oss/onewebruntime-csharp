@@ -38,7 +38,7 @@ internal static class NavigatorJs
         Binder.Attribute(realm, iface, "vendorSub", self => Out.Str(((Navigator)self.Target).VendorSub), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "oscpu", self => Out.Str(((Navigator)self.Target).Oscpu), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "language", self => Out.Str(((Navigator)self.Target).Language), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "languages", self => Out.Array(realm, ((Navigator)self.Target).Languages, static (WebRealm r, string x) => Out.Str(x)), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "languages", self => Out.FrozenArray(realm, self.Target, "languages", ((Navigator)self.Target).Languages, static (WebRealm r, string x) => Out.Str(x)), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "onLine", self => Out.Bool(((Navigator)self.Target).OnLine), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "cookieEnabled", self => Out.Bool(((Navigator)self.Target).CookieEnabled), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "plugins", self => Out.Platform(realm, ((Navigator)self.Target).Plugins), null, JsExtendedAttributes.None);
