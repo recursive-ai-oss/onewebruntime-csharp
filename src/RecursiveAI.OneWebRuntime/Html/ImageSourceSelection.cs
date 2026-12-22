@@ -426,7 +426,57 @@ internal static class ImageSourceSelection
                 return true;
             }
 
+            // CSS Values §10.2: the comparison functions, whose arguments are sums.
+            foreach (string name in (ReadOnlySpan<string>)["min(", "max(", "clamp("])
+            {
+                if (_s.AsSpan(_i).StartsWith(name, StringComparison.OrdinalIgnoreCase))
+                {
+                    _i += name.Length;
+                    return Comparison(name, out v, depth + 1);
+                }
+            }
+
             return Dimension(out v);
+        }
+
+        private bool Comparison(string name, out double v, int depth)
+        {
+            v = 0;
+            var clamp = new double[3];
+            for (int count = 0; ; count++)
+            {
+                if (!Sum(out double next, depth) || (name == "clamp(" && count > 2))
+                {
+                    return false;
+                }
+
+                if (name == "clamp(")
+                {
+                    clamp[count] = next;
+                }
+                else
+                {
+                    v = count == 0 ? next : name == "min(" ? Math.Min(v, next) : Math.Max(v, next);
+                }
+
+                SkipSpace();
+                if (_i >= _s.Length || _s[_i] is not (',' or ')'))
+                {
+                    return false;
+                }
+
+                if (_s[_i++] == ')')
+                {
+                    if (name != "clamp(")
+                    {
+                        return true;
+                    }
+
+                    // clamp(MIN, VAL, MAX) is max(MIN, min(VAL, MAX)).
+                    v = Math.Max(clamp[0], Math.Min(clamp[1], clamp[2]));
+                    return count == 2;
+                }
+            }
         }
 
         private bool Sum(out double v, int depth)
@@ -494,7 +544,7 @@ internal static class ImageSourceSelection
         private bool Operand(out double v, int depth)
         {
             v = 0;
-            if (_i < _s.Length && _s[_i] == '(')
+            if (depth <= 16 && _i < _s.Length && _s[_i] == '(')
             {
                 _i++;
                 if (!Sum(out v, depth + 1))
