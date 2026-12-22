@@ -75,6 +75,7 @@ internal sealed partial class InputBridge
             window.AddEventListener(type, OnTouch, options);
         }
         window.AddEventListener("input", OnInput, options);
+        window.AddEventListener("select", OnSelect, options);
         window.AddEventListener("keydown", OnKeyDownDefaultAction, new H.ListenerOptions { Capture = false, Passive = true });
         foreach (string type in s_selectionSync)
         {
@@ -257,6 +258,14 @@ internal sealed partial class InputBridge
 
     // ---- text editing ----
 
+    private void OnSelect(H.DomEvent e)
+    {
+        if (e.IsTrusted && Html.TextControlSync.IsPushingSelection)
+        {
+            e.StopImmediatePropagation();
+        }
+    }
+
     private void OnSelectionSync(H.DomEvent e)
     {
         if (!e.IsTrusted || _host.DocumentObject.GetSelection() is not { } selection)
@@ -269,6 +278,13 @@ internal sealed partial class InputBridge
             {
                 e.StopImmediatePropagation();
             }
+            return;
+        }
+        // Selection API: the document's selectionchange. The renderer queues one for a change it was given or that was read back from it, and
+        // script has been told of those already.
+        if (e.Type == "selectionchange" && !e.Bubbles && !selection.IsFiring && selection.TakeRendererEcho())
+        {
+            e.StopImmediatePropagation();
             return;
         }
         switch (e.Type)

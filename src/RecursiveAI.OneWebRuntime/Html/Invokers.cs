@@ -50,6 +50,12 @@ internal sealed class InvokerActivation(DomHost owner) : ActivationBehavior
         {
             return;
         }
+        // Workaround: OneRender runs popover and command buttons itself after an uncanceled click, which would undo what happens here; it has no
+        // switch for that, so the click is marked handled once every listener has run.
+        if (e.IsTrusted && (invoker.HasAttribute("popovertarget") || invoker.HasAttribute("commandfor")))
+        {
+            e.PreventDefault();
+        }
         if (invoker is HTMLButtonElement button && button.CommandForElement is { } commandTarget)
         {
             RunCommand(button, commandTarget);

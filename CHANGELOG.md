@@ -2,6 +2,21 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- Moves to OneHtml 1.10.0, OneRender 1.8.1, OneApp and OneApp.Browser 1.8.2, OneUI 1.6.1 and OneLite 1.0.1.
+
+### Fixed
+
+- Setting the selection of a text control from script (`setSelectionRange`, `selectionStart`, `selectionEnd`, `selectionDirection`, `setRangeText`) queues one `select` event when the selection changed, as HTML "set the selection range" says; `setRangeText` on a `textarea` now also moves the visible selection.
+- Events the renderer now fires itself are not dispatched a second time: `select` and `selectionchange` come once, and a `popovertarget` or `commandfor` button runs once per click (the click reports `defaultPrevented` afterwards).
+
+### Known issues
+
+- In a modal `dialog` inside a shadow tree, content slotted into the dialog is inert and cannot be focused or clicked (a OneRender 1.8.1 limitation).
+
 ## [1.0.1] - 2026-12-08
 
 ### Fixed
