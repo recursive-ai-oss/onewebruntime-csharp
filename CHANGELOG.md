@@ -36,6 +36,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - `link` style sheets, `@import` in a document's own sheets and script `src` resolve against the document base URL (`<base href>`).
 - A request from an opaque origin that is `cors` or not `GET`/`HEAD` carries `Origin: null`.
 - A message a window posts to itself has that window as `event.source`.
+- `navigator.webdriver` is visible to script, with the value of `NavigatorInfo.Webdriver` (false by default). Script read `undefined` before.
 - An input event no longer reports the position or key of an earlier one on a page that had not asked for layout.
 - No microtask checkpoint runs while script is on the stack. A listener called from a string timer or an idle callback, for example by a synchronous `XMLHttpRequest`, ran one, which failed with "ClearKeptObjects can only be called from the host's event loop".
 
