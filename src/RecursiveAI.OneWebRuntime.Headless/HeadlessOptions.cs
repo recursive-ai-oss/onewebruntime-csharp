@@ -7,6 +7,9 @@ namespace RecursiveAI.OneWebRuntime.Headless;
 /// <summary>How a <see cref="HeadlessPage"/> is made. Everything has a deterministic default except <see cref="Resolver"/>.</summary>
 public sealed class HeadlessOptions
 {
+    /// <summary>The page's cookie store. Default none: a new, empty one for the page.</summary>
+    public RecursiveAI.OneWebRuntime.Cookies.CookieJar? Cookies { get; init; }
+
     /// <summary>The system clipboard behind <c>navigator.clipboard</c> and the clipboard events. Default none.</summary>
     public RecursiveAI.OneWebRuntime.Host.IClipboardHost? Clipboard { get; init; }
 

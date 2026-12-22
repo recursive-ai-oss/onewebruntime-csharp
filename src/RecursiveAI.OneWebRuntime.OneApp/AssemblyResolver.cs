@@ -67,6 +67,10 @@ public sealed class AssemblyResolver : IResourceResolver
     public ValueTask<IWebSocketChannel> ConnectWebSocketAsync(Uri url, IReadOnlyList<string> protocols, string? initiatorOrigin, CancellationToken cancellationToken) =>
         _chain.ConnectWebSocketAsync(url, protocols, initiatorOrigin, cancellationToken);
 
+    /// <inheritdoc />
+    public ValueTask<IWebSocketChannel> ConnectWebSocketAsync(ResourceRequest handshake, IReadOnlyList<string> protocols, CancellationToken cancellationToken) =>
+        _chain.ConnectWebSocketAsync(handshake, protocols, cancellationToken);
+
     private sealed class OwnFiles(Assembly assembly, Uri origin, IResourceResolver inner) : IResourceResolver
     {
         public ValueTask<ResourceResponse> FetchAsync(ResourceRequest request, CancellationToken cancellationToken)
@@ -96,5 +100,8 @@ public sealed class AssemblyResolver : IResourceResolver
 
         public ValueTask<IWebSocketChannel> ConnectWebSocketAsync(Uri url, IReadOnlyList<string> protocols, string? initiatorOrigin, CancellationToken cancellationToken) =>
             inner.ConnectWebSocketAsync(url, protocols, initiatorOrigin, cancellationToken);
+
+        public ValueTask<IWebSocketChannel> ConnectWebSocketAsync(ResourceRequest handshake, IReadOnlyList<string> protocols, CancellationToken cancellationToken) =>
+            inner.ConnectWebSocketAsync(handshake, protocols, cancellationToken);
     }
 }

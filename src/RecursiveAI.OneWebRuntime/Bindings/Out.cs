@@ -38,9 +38,9 @@ internal static class Out
             case null:
                 return JsValue.Null;
             case JsValue v:
-                return v;
+                return realm.Localize is { } localize ? localize(v) : v;
             case JsObject js:
-                return JsValue.FromObject(js);
+                return realm.Localize is { } adapt ? adapt(JsValue.FromObject(js)) : JsValue.FromObject(js);
             case Html.UndefinedValue:
                 return JsValue.Undefined;
             case Html.NullKey:

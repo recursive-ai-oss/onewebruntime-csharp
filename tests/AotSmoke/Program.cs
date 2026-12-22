@@ -176,6 +176,15 @@ internal static class Program
             return 1;
         }
 
+        ScriptWorld world = context.GetOrCreateIsolatedWorld("host");
+        context.Engine.Evaluate("window.pageOnly = 1; document.getElementById('root').addEventListener('pong', e => window.got = e.detail.n)");
+        string isolated = world.Realm.Js.ToDisplayString(world.Evaluate("const r = document.getElementById('root'); r.dispatchEvent(new CustomEvent('pong', { detail: { n: 2 } })); [typeof pageOnly, r instanceof HTMLDivElement, customElements].map(String).join('|')"));
+        if (isolated != "undefined|true|null" || context.Engine.ToDisplayString(context.Engine.Evaluate("got")) != "2")
+        {
+            Console.Error.WriteLine("isolated world: " + isolated);
+            return 1;
+        }
+
         if (Css() is { } problem)
         {
             Console.Error.WriteLine("cssom: " + problem);

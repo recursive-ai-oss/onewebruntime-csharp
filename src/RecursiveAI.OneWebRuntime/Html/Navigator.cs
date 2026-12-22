@@ -80,8 +80,8 @@ public partial class Navigator
     /// <summary><c>navigator.onLine</c>: see <see cref="ScriptingContext.SetOnLine"/>.</summary>
     public virtual partial bool OnLine => Context.OnLine;
 
-    /// <summary><c>navigator.cookieEnabled</c>: from <see cref="NavigatorInfo.CookieEnabled"/>.</summary>
-    public virtual partial bool CookieEnabled => Info.CookieEnabled;
+    /// <summary><c>navigator.cookieEnabled</c>: true while the host's cookie jar is enabled (<see cref="global::RecursiveAI.OneWebRuntime.Cookies.CookieJar.Enabled"/>), or when <see cref="NavigatorInfo.CookieEnabled"/> says so.</summary>
+    public virtual partial bool CookieEnabled => Info.CookieEnabled || Context.Host.Cookies.Enabled;
 
     /// <summary><c>navigator.pdfViewerEnabled</c>: from <see cref="NavigatorInfo.PdfViewerEnabled"/>.</summary>
     public virtual partial bool PdfViewerEnabled => Info.PdfViewerEnabled;
