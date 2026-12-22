@@ -17,7 +17,6 @@ public static class FilesBindings
     public static BindingGroup Group => s_group ??= new BindingGroup("Files",
         [BlobJs.Binding,
          FileListJs.Binding,
-         FileReaderSyncJs.Binding,
          FileJs.Binding,
          FileReaderJs.Binding],
         [global::RecursiveAI.OneWebRuntime.Dom.DomBindings.Group],

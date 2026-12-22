@@ -16,7 +16,6 @@ public static class AnimationsBindings
     /// <summary>The group's bindings, created on first use; a group nothing refers to is removed by the trimmer.</summary>
     public static BindingGroup Group => s_group ??= new BindingGroup("Animations",
         [AnimationEffectJs.Binding,
-         AnimationNodeListJs.Binding,
          AnimationTimelineJs.Binding,
          GroupEffectJs.Binding,
          AnimationJs.Binding,

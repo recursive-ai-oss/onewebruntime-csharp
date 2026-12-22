@@ -24,9 +24,6 @@ internal static class HTMLAllCollectionJs
             LegacyHandler = new global::RecursiveAI.OneWebRuntime.Html.HTMLAllCollectionJs.Handler(realm),
         });
         created = iface;
-        Binder.Attribute(realm, iface, "length", self => Out.Number(((HTMLAllCollection)self.Target).Length), null, JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "namedItem", 1, (self, args) => Op_namedItem(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "item", 0, (self, args) => Op_item(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         ScriptValues.ArrayIterator(realm, iface.Prototype);
         return iface;
     }
@@ -65,7 +62,7 @@ internal static class HTMLAllCollectionJs
             try
             {
                 var item = ((HTMLAllCollection)self.Target)[name];
-                value = (item is { } x1 ? JsUnions.O8(realm, x1) : JsValue.Null);
+                value = (item is { } x1 ? JsUnions.O7(realm, x1) : JsValue.Null);
             }
             catch (System.Collections.Generic.KeyNotFoundException)
             {
@@ -80,44 +77,5 @@ internal static class HTMLAllCollectionJs
             return true;
         }
         public override void GetSupportedNames(JsHostObject self, System.Collections.Generic.List<string> names) => names.AddRange(((HTMLAllCollection)self.Target).SupportedPropertyNames);
-    }
-
-    private static JsValue Op_namedItem(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
-    {
-        var target = (HTMLAllCollection)self!.Target;
-        int n = args.Length;
-        if (n > 1) { n = 1; }
-        if (n < 1) { throw Binder.TooFew("HTMLAllCollection.NamedItem", "NamedItem(string name)", 1, n); }
-        switch (n)
-        {
-            case 1:
-            {
-            var a0 = new Arg(realm, "HTMLAllCollection.NamedItem", "NamedItem(string name)", "name");
-            return (target.NamedItem(Conv.DomString(a0, args[0])) is { } x2 ? JsUnions.O8(realm, x2) : JsValue.Null);
-            }
-            default:
-                throw Binder.TooFew("HTMLAllCollection.NamedItem", "NamedItem(string name)", 1, n);
-        }
-    }
-
-    private static JsValue Op_item(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
-    {
-        var target = (HTMLAllCollection)self!.Target;
-        int n = args.Length;
-        if (n > 1) { n = 1; }
-        switch (n)
-        {
-            case 0:
-            {
-            return (target.Item() is { } x3 ? JsUnions.O8(realm, x3) : JsValue.Null);
-            }
-            case 1:
-            {
-            var a0 = new Arg(realm, "HTMLAllCollection.Item", "Item(string? nameOrIndex)", "nameOrIndex");
-            return (target.Item((args[0].IsUndefined ? default(string?) : Conv.DomString(a0, args[0]))) is { } x4 ? JsUnions.O8(realm, x4) : JsValue.Null);
-            }
-            default:
-                throw Binder.TooFew("HTMLAllCollection.Item", "Item(string? nameOrIndex)", 0, n);
-        }
     }
 }

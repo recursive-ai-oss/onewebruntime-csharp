@@ -34,31 +34,12 @@ internal static class HTMLIFrameElementJs
         Binder.Attribute(realm, iface, "height", self => Out.Str(((HTMLIFrameElement)self.Target).Height), (self, value) => ((HTMLIFrameElement)self.Target).Height = Conv.DomString(new Arg(realm, "HTMLIFrameElement.Height", "Height { set; }", "height"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "referrerPolicy", self => Out.Str(((HTMLIFrameElement)self.Target).ReferrerPolicy), (self, value) => ((HTMLIFrameElement)self.Target).ReferrerPolicy = Conv.DomString(new Arg(realm, "HTMLIFrameElement.ReferrerPolicy", "ReferrerPolicy { set; }", "referrerPolicy"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "loading", self => Out.Str(((HTMLIFrameElement)self.Target).Loading), (self, value) => ((HTMLIFrameElement)self.Target).Loading = Conv.DomString(new Arg(realm, "HTMLIFrameElement.Loading", "Loading { set; }", "loading"), value), JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "contentDocument", self => (((HTMLIFrameElement)self.Target).ContentDocument is { } x1 ? Out.Platform(realm, x1) : JsValue.Null), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "contentWindow", self => (((HTMLIFrameElement)self.Target).ContentWindow is { } x2 ? Out.Platform(realm, x2) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "align", self => Out.Str(((HTMLIFrameElement)self.Target).Align), (self, value) => ((HTMLIFrameElement)self.Target).Align = Conv.DomString(new Arg(realm, "HTMLIFrameElement.Align", "Align { set; }", "align"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "scrolling", self => Out.Str(((HTMLIFrameElement)self.Target).Scrolling), (self, value) => ((HTMLIFrameElement)self.Target).Scrolling = Conv.DomString(new Arg(realm, "HTMLIFrameElement.Scrolling", "Scrolling { set; }", "scrolling"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "frameBorder", self => Out.Str(((HTMLIFrameElement)self.Target).FrameBorder), (self, value) => ((HTMLIFrameElement)self.Target).FrameBorder = Conv.DomString(new Arg(realm, "HTMLIFrameElement.FrameBorder", "FrameBorder { set; }", "frameBorder"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "longDesc", self => Out.Str(((HTMLIFrameElement)self.Target).LongDesc), (self, value) => ((HTMLIFrameElement)self.Target).LongDesc = Conv.UsvString(new Arg(realm, "HTMLIFrameElement.LongDesc", "LongDesc { set; }", "longDesc"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "marginHeight", self => Out.Str(((HTMLIFrameElement)self.Target).MarginHeight), (self, value) => ((HTMLIFrameElement)self.Target).MarginHeight = Conv.NullToEmptyString(new Arg(realm, "HTMLIFrameElement.MarginHeight", "MarginHeight { set; }", "marginHeight"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "marginWidth", self => Out.Str(((HTMLIFrameElement)self.Target).MarginWidth), (self, value) => ((HTMLIFrameElement)self.Target).MarginWidth = Conv.NullToEmptyString(new Arg(realm, "HTMLIFrameElement.MarginWidth", "MarginWidth { set; }", "marginWidth"), value), JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "getSVGDocument", 0, (self, args) => Op_getSVGDocument(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
-    }
-
-    private static JsValue Op_getSVGDocument(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
-    {
-        var target = (HTMLIFrameElement)self!.Target;
-        int n = args.Length;
-        if (n > 0) { n = 0; }
-        switch (n)
-        {
-            case 0:
-            {
-            return (target.GetSVGDocument() is { } x3 ? Out.Platform(realm, x3) : JsValue.Null);
-            }
-            default:
-                throw Binder.TooFew("HTMLIFrameElement.GetSVGDocument", "GetSVGDocument()", 0, n);
-        }
     }
 }

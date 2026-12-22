@@ -18,6 +18,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- Script no longer sees members and interfaces that have no behaviour (`window.navigation`, `element.setHTML`, `iframe.contentWindow`, ...), so feature tests take their fallback path. They existed and threw. The C# members still throw `PlatformMemberNotImplementedException`.
 - Requests of a page now carry cookies and `document.cookie` works. Set `CookieJar.Enabled = false` to turn cookies off.
 - The engine follows the redirects of scripts, style sheets, images and fonts itself (the resolver is asked with `Redirect = "manual"`), so each hop has its own cookies.
 - [Isolated worlds](docs/isolated-worlds.md): `ScriptingContext.GetOrCreateIsolatedWorld(name)` gives a host a second script world over a document, with the same DOM and event loop and its own globals, built-ins, expandos and event handler attributes. `ScriptWorld` evaluates and calls in a world, awaits its promises, moves nodes between worlds and adds host functions to it.

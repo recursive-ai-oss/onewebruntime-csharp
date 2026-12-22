@@ -23,10 +23,6 @@ internal static class MimeTypeJs
             Parent = parent,
         });
         created = iface;
-        Binder.Attribute(realm, iface, "type", self => Out.Str(((MimeType)self.Target).Type), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "description", self => Out.Str(((MimeType)self.Target).Description), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "suffixes", self => Out.Str(((MimeType)self.Target).Suffixes), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "enabledPlugin", self => Out.Platform(realm, ((MimeType)self.Target).EnabledPlugin), null, JsExtendedAttributes.None);
         return iface;
     }
 }

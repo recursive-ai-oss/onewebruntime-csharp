@@ -50,9 +50,10 @@ internal static class Program
             }
             return 1;
         }
-        var implemented = ImplementedScanner.ScanDirectory(src);
+        var classes = new HandWritten();
+        var implemented = ImplementedScanner.ScanDirectory(src, classes);
         bool browser = Arg(args, "--backend") == "browser";
-        var emitter = new SurfaceEmitter(model, files, implemented, browser);
+        var emitter = new SurfaceEmitter(model, files, implemented, browser, classes);
         emitter.Emit();
         var output = new SortedDictionary<string, string>(emitter.Output, StringComparer.Ordinal)
         {
@@ -61,6 +62,7 @@ internal static class Program
         };
         if (!browser)
         {
+            output["binding-omitted.txt"] = string.Join('\n', emitter.Omitted.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)) + "\n";
             output["binding-gaps.txt"] = string.Join('\n', emitter.BindingGaps.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)) + "\n";
         }
         string outDir = Path.Combine(src, "Generated");
@@ -107,7 +109,7 @@ internal static class Program
     private static string Coverage(SurfaceEmitter e)
     {
         var sb = new StringBuilder();
-        sb.Append("# Generated surface coverage\n\nCounts per spec group namespace. Members are the generated members (attributes, operations, constants, events, indexers, constructors); stubs are members still without behaviour. `dropped.txt` lists what could not be emitted and why; `binding-gaps.txt` lists the script-side members that have no binding yet.\n\n");
+        sb.Append("# Generated surface coverage\n\nCounts per spec group namespace. Members are the generated members (attributes, operations, constants, events, indexers, constructors); stubs are members still without behaviour. `dropped.txt` lists what could not be emitted and why; `binding-gaps.txt` lists the script-side members that have no binding yet; `binding-omitted.txt` lists what script does not see because nothing implements it.\n\n");
         sb.Append("| Namespace | Interfaces | Dictionaries | Enums | Callbacks | Namespaces | Members | Stubs |\n|---|---|---|---|---|---|---|---|\n");
         foreach (var kv in e.Counts)
         {

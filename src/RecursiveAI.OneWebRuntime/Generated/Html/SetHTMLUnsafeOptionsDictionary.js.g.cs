@@ -18,7 +18,7 @@ internal static class SetHTMLUnsafeOptionsJs
         return new SetHTMLUnsafeOptions
         {
             RunScripts = m0.IsUndefined ? false : Conv.Boolean(m0),
-            Sanitizer = m1.IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<Sanitizer, SanitizerConfig, SanitizerPresets>?) : (RecursiveAI.OneWebRuntime.Union<Sanitizer, SanitizerConfig, SanitizerPresets>?)JsUnions.U29(a.Sub("sanitizer"), m1),
+            Sanitizer = m1.IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<Sanitizer, SanitizerConfig, SanitizerPresets>?) : (RecursiveAI.OneWebRuntime.Union<Sanitizer, SanitizerConfig, SanitizerPresets>?)JsUnions.U23(a.Sub("sanitizer"), m1),
         };
     }
 
@@ -28,7 +28,7 @@ internal static class SetHTMLUnsafeOptionsJs
         realm.Js.DefineData(obj, "runScripts", Out.Bool(value.RunScripts));
         if (value.Sanitizer is { } m0)
         {
-            realm.Js.DefineData(obj, "sanitizer", JsUnions.O29(realm, m0));
+            realm.Js.DefineData(obj, "sanitizer", JsUnions.O23(realm, m0));
         }
         return JsValue.FromObject(obj);
     }

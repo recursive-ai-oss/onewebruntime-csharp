@@ -23,28 +23,6 @@ internal static class NavigationDestinationJs
             Parent = parent,
         });
         created = iface;
-        Binder.Attribute(realm, iface, "url", self => Out.Str(((NavigationDestination)self.Target).Url), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "key", self => Out.Str(((NavigationDestination)self.Target).Key), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "id", self => Out.Str(((NavigationDestination)self.Target).Id), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "index", self => Out.Number(((NavigationDestination)self.Target).Index), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "sameDocument", self => Out.Bool(((NavigationDestination)self.Target).SameDocument), null, JsExtendedAttributes.None);
-        Binder.Operation(realm, iface, "getState", 0, (self, args) => Op_getState(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
-    }
-
-    private static JsValue Op_getState(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
-    {
-        var target = (NavigationDestination)self!.Target;
-        int n = args.Length;
-        if (n > 0) { n = 0; }
-        switch (n)
-        {
-            case 0:
-            {
-            return Out.Any(realm, target.GetState());
-            }
-            default:
-                throw Binder.TooFew("NavigationDestination.GetState", "GetState()", 0, n);
-        }
     }
 }

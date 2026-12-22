@@ -23,7 +23,6 @@ internal static class WorkerNavigatorJs
             Parent = parent,
         });
         created = iface;
-        Binder.Attribute(realm, iface, "permissions", self => Out.Platform(realm, ((WorkerNavigator)self.Target).Permissions), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "appCodeName", self => Out.Str(((WorkerNavigator)self.Target).AppCodeName), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "appName", self => Out.Str(((WorkerNavigator)self.Target).AppName), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "appVersion", self => Out.Str(((WorkerNavigator)self.Target).AppVersion), null, JsExtendedAttributes.None);

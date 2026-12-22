@@ -27,8 +27,6 @@ internal static class MediaErrorJs
         iface.Constant("MEDIA_ERR_NETWORK", JsValue.FromNumber(2));
         iface.Constant("MEDIA_ERR_DECODE", JsValue.FromNumber(3));
         iface.Constant("MEDIA_ERR_SRC_NOT_SUPPORTED", JsValue.FromNumber(4));
-        Binder.Attribute(realm, iface, "code", self => Out.Number(((MediaError)self.Target).Code), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "message", self => Out.Str(((MediaError)self.Target).Message), null, JsExtendedAttributes.None);
         return iface;
     }
 }

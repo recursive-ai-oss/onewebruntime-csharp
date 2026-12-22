@@ -120,4 +120,19 @@ public sealed class SiteApiTests
             """);
         Assert.Equal("hello hello hello", log);
     }
+
+    [Fact]
+    public void What_nothing_implements_is_absent_so_feature_tests_take_their_fallback()
+    {
+        string log = Run("""
+            <iframe id=f></iframe><select id=s><option>a</option></select><script>
+            console.log('navigation' in window, typeof window.navigation, typeof Navigation, 'setHTML' in document.body, f.contentWindow);
+            // Inherited slots that a derived class fills stay: collections, attribute nodes, ranges.
+            document.body.classList.add('x'); s.options.add(new Option('b'));
+            const r = new Range(), a = document.createAttribute('k');
+            console.log(document.body.className, s.options.length, r.startOffset, r.collapsed, a.value === '');
+            </script>
+            """);
+        Assert.Equal("false undefined undefined false undefined|x 2 0 true true", log);
+    }
 }

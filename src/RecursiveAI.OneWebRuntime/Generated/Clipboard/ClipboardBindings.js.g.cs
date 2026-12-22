@@ -17,7 +17,6 @@ public static class ClipboardBindings
     public static BindingGroup Group => s_group ??= new BindingGroup("Clipboard",
         [ClipboardItemJs.Binding,
          ClipboardJs.Binding,
-         ClipboardChangeEventJs.Binding,
          ClipboardEventJs.Binding],
         [global::RecursiveAI.OneWebRuntime.Dom.DomBindings.Group],
         InstallGlobals);

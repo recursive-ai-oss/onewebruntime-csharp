@@ -23,8 +23,6 @@ internal static class ContainerQueryListJs
             Parent = parent,
         });
         created = iface;
-        Binder.Attribute(realm, iface, "query", self => Out.Str(((ContainerQueryList)self.Target).Query), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "matches", self => Out.Bool(((ContainerQueryList)self.Target).Matches), null, JsExtendedAttributes.None);
         return iface;
     }
 }
