@@ -31,7 +31,7 @@ namespace RecursiveAI.OneWebRuntime.Navigation;
 /// <para>Without a navigable, a document hands navigations to <see cref="WebHost.Navigation"/> and stays as it is until the host acts.</para>
 /// <para>Threading: create it on the host's event-loop thread and call everything there; the returned tasks complete on that thread.</para>
 /// </remarks>
-public sealed class Navigable
+public sealed partial class Navigable
 {
     private readonly WebHost _host;
     private readonly WindowProxy _proxy;
@@ -50,6 +50,7 @@ public sealed class Navigable
     {
         _host = host;
         _proxy = new WindowProxy(this);
+        _group = [this];
         History = new TraversableHistory();
         // The initial document (HTML §7.3.1 "create a new top-level traversable"): an empty about:blank with its own opaque origin, or the
         // document the host already built.
@@ -208,11 +209,13 @@ public sealed class Navigable
             throw new ArgumentException("Use ReloadAsync or TraverseAsync.", nameof(request));
         }
 
-        if (request.Method == "GET" && request.Download is null && request.Url.Fragment.Length > 0 && !_initialBlank
-            && UrlParser.Parse(request.Url.AbsoluteUri, null) is { } url
-            && url.Serialize(excludeFragment: true) == _active.SessionHistory.Url.Serialize(excludeFragment: true))
+        if (IsClosed)
         {
-            _active.SessionHistory.Navigate(url, request.Kind == NavigationKind.Replace);
+            return Task.FromResult(new NavigationResult(NavigationOutcome.Cancelled, _active.DocumentUrl));
+        }
+
+        if (TryScrollToFragment(request))
+        {
             return Task.FromResult(new NavigationResult(NavigationOutcome.Completed, _active.DocumentUrl));
         }
 
@@ -330,8 +333,8 @@ public sealed class Navigable
     {
         ScriptingContext active = _active;
         Uri stay = active.DocumentUrl;
-        // HTML "navigate": a document that is being unloaded cannot navigate.
-        if (_unloading)
+        // HTML "navigate": a document that is being unloaded cannot navigate, and neither can a closed window.
+        if (_unloading || IsClosed)
         {
             return Task.FromResult(new NavigationResult(NavigationOutcome.Cancelled, stay));
         }
@@ -344,6 +347,12 @@ public sealed class Navigable
         {
             // HTML "the navigation must be a replace": nothing is kept of the initial about:blank.
             request = request with { Kind = NavigationKind.Replace };
+        }
+
+        // A page cannot take a top-level window to a data: URL (HTML "navigate a top-level traversable"); the host can.
+        if (source is not null && request.Url.Scheme == "data" && request.Download is null && request.Kind is NavigationKind.Push or NavigationKind.Replace)
+        {
+            return Task.FromResult(new NavigationResult(NavigationOutcome.Cancelled, stay));
         }
 
         if (_host.NavigationPolicy is { } policy)
@@ -411,6 +420,13 @@ public sealed class Navigable
         }
 
         ScriptingContext active = _active;
+        // A javascript: URL is script in the target's document: only its own origin may ask for it.
+        if (pending.Source is { } asker && !OriginAccess.SameOrigin(asker, active))
+        {
+            Finish(pending, NavigationOutcome.Cancelled, active.DocumentUrl);
+            return;
+        }
+
         UrlRecord? record = UrlParser.Parse(pending.Request.Url.AbsoluteUri, null);
         string text = record?.Serialize() ?? pending.Request.Url.AbsoluteUri;
         string source = PercentEncoding.Utf8DecodeWithoutBom(PercentEncoding.Decode(text["javascript:".Length..]));
@@ -523,7 +539,18 @@ public sealed class Navigable
                 {
                     UrlRecord? record = UrlParser.Parse(url.AbsoluteUri, null);
                     DataUrl.Result? data = record is null ? null : DataUrl.Process(record);
-                    return data is null ? null : new Response(data.Body, EssenceOf(data.MimeType), url);
+                    if (data is null)
+                    {
+                        return null;
+                    }
+
+                    if (pending.Request.Download is null)
+                    {
+                        return new Response(data.Body, EssenceOf(data.MimeType), url);
+                    }
+
+                    var download = new ResourceResponse(200, new MemoryStream(data.Body)) { FinalUrl = url, Headers = [new("Content-Type", data.MimeType)] };
+                    return new Response([], EssenceOf(data.MimeType), url) { Unshown = download };
                 }
         }
 
@@ -537,7 +564,7 @@ public sealed class Navigable
             InitiatorOrigin = pending.Source?.OriginString,
             Method = navigation.Method,
             Body = navigation.Body,
-            Headers = navigation.ContentType is { } contentType ? [new("Content-Type", contentType)] : [],
+            Headers = NavigationHeaders(navigation, pending.Source),
             Referrer = referrer,
             Credentials = "include",
         };
@@ -595,6 +622,23 @@ public sealed class Navigable
                 response.Dispose();
             }
         }
+    }
+
+    // Content-Type for a body, and the Origin a request that is not a GET or HEAD names (Fetch "append a request Origin header").
+    private static List<KeyValuePair<string, string>> NavigationHeaders(NavigationRequest navigation, ScriptingContext? source)
+    {
+        var headers = new List<KeyValuePair<string, string>>();
+        if (navigation.ContentType is { } contentType)
+        {
+            headers.Add(new("Content-Type", contentType));
+        }
+
+        if (source is not null && navigation.Method is not ("GET" or "HEAD"))
+        {
+            headers.Add(new("Origin", navigation.NoReferrer ? "null" : source.OriginString));
+        }
+
+        return headers;
     }
 
     // The types a document can show (HTML "loading a document"): markup, XML, text (with JSON and script) and images.
@@ -672,8 +716,14 @@ public sealed class Navigable
             document = MutableDocument.ParseXml(markup, xml);
         }
 
+        // A window that goes to another origin loses its name (HTML "update the session history with the new entry").
         // about:blank takes its creator's origin (HTML §7.1.1); every other URL has its own.
         var context = new ScriptingContext(_host, response.Url, document, creator) { Navigable = this };
+        if (!_initialBlank && !OriginAccess.SameOrigin(context, old))
+        {
+            Name = string.Empty;
+        }
+
         context.DocumentObject!.ReferrerOverride = response.Referrer?.AbsoluteUri ?? string.Empty;
         DocumentCreated?.Invoke(context);
 

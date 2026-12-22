@@ -30,6 +30,16 @@ internal sealed class SessionHistoryEntry(UrlRecord url, SerializedValue? state,
 /// </summary>
 internal sealed class TraversableHistory
 {
+    /// <summary>Forgets every entry but the active one, and what it takes to request it again: a closed window keeps nothing.</summary>
+    internal void KeepOnlyCurrent()
+    {
+        SessionHistoryEntry current = Entries[Index];
+        current.Resource = null;
+        Entries.Clear();
+        Entries.Add(current);
+        Index = 0;
+    }
+
     internal List<SessionHistoryEntry> Entries { get; } = [];
 
     internal int Index { get; set; }

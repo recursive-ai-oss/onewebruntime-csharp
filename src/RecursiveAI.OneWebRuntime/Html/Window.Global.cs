@@ -40,7 +40,7 @@ public partial class Window
     public virtual partial Element? FrameElement => null;
 
     /// <summary>Implements <c>closed</c>.</summary>
-    public virtual partial bool Closed => false;
+    public virtual partial bool Closed => Context?.Scripting?.Navigable?.IsClosed ?? false;
 
     /// <summary>Implements <c>document</c>.</summary>
     /// <exception cref="InvalidOperationException">The script environment was made without a document.</exception>
@@ -49,8 +49,15 @@ public partial class Window
     /// <summary>Implements <c>name</c>: the browsing context name.</summary>
     public virtual partial string Name
     {
-        get => _name;
-        set => _name = value ?? "";
+        get => Context?.Scripting?.Navigable is { } navigable ? navigable.Name : _name;
+        set
+        {
+            _name = value ?? "";
+            if (Context?.Scripting?.Navigable is { } navigable && ReferenceEquals(navigable.ActiveContext, Context.Scripting))
+            {
+                navigable.Name = _name;
+            }
+        }
     }
 
     /// <summary>Implements <c>status</c>.</summary>
@@ -73,10 +80,11 @@ public partial class Window
     /// <summary>Implements <c>originAgentCluster</c>.</summary>
     public virtual partial bool OriginAgentCluster => false;
 
-    /// <summary>Implements <c>close()</c>: a top-level context the script did not open is not closed (§7.3.3 step 4), so nothing happens.</summary>
-    public virtual partial void Close()
-    {
-    }
+    /// <summary>
+    /// Implements <c>close()</c>: a window a page opened, or one with a single history entry, closes when the host makes windows
+    /// (<see cref="WebHost.Windows"/>); otherwise nothing happens (§7.3.3).
+    /// </summary>
+    public virtual partial void Close() => Context?.Scripting?.Navigable?.CloseFromScript();
 
     /// <summary>Implements <c>stop()</c>: nothing is loading.</summary>
     public virtual partial void Stop()
