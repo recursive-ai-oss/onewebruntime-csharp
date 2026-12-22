@@ -125,6 +125,7 @@ public sealed class HeadlessPage : IDisposable
             Layout = _layout,
             ImageDecoder = imageDecoder,
             Clipboard = options.Clipboard,
+            Cookies = Cookies = options.Cookies ?? new RecursiveAI.OneWebRuntime.Cookies.CookieJar(),
             Permissions = options.Permissions ?? (PermissionStore = new RecursiveAI.OneWebRuntime.Host.PermissionStore { DefaultState = RecursiveAI.OneWebRuntime.Host.PermissionState.Prompt }),
         };
         // The document is built by the incremental parser as the page loads, so scripts see it grow (HTML §13.2).
@@ -143,6 +144,9 @@ public sealed class HeadlessPage : IDisposable
         _context = new ScriptingContext(host, url, Document);
         // The layout seam adds every rendering step of the document: resize, scroll, animations on the host clock, observers, layout and the fonts checkpoint.
     }
+
+    /// <summary>The cookie store behind the page's requests and <c>document.cookie</c>, to seed, read or clear from C#.</summary>
+    public RecursiveAI.OneWebRuntime.Cookies.CookieJar Cookies { get; }
 
     /// <summary>The address the document was loaded from.</summary>
     public Uri Url { get; }

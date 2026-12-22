@@ -10,7 +10,8 @@ namespace RecursiveAI.OneWebRuntime.Cookies;
 public enum ThirdPartyCookiePolicy
 {
     /// <summary>
-    /// Unpartitioned cookies are neither stored nor sent when the request's site differs from the top-level document's site, as in current browsers.
+    /// Unpartitioned cookies are neither stored nor sent when the request's site differs from the top-level document's site, as in browsers that block
+    /// third-party cookies.
     /// Partitioned cookies (the <c>Partitioned</c> attribute) still work, keyed by the top-level site. This is the default.
     /// </summary>
     Block,
@@ -239,7 +240,7 @@ public sealed class CookieJar
         }
 
         // Step 3 (name empty): a value that looks like a prefixed name is ignored, so a nameless cookie cannot pose as a __Host- one.
-        if (cookie.Name.Length == 0 && (cookie.Value.StartsWith("__Secure-", StringComparison.OrdinalIgnoreCase) || cookie.Value.StartsWith("__Host-", StringComparison.OrdinalIgnoreCase)))
+        if (cookie.Name.Length == 0 && (cookie.Value.StartsWith("__Secure-", StringComparison.OrdinalIgnoreCase) || cookie.Value.StartsWith("__Host-", StringComparison.OrdinalIgnoreCase) || cookie.Value.StartsWith("__Http-", StringComparison.OrdinalIgnoreCase)))
         {
             return null;
         }
@@ -407,6 +408,13 @@ public sealed class CookieJar
         }
 
         if (p.Name.StartsWith("__Host-", StringComparison.OrdinalIgnoreCase) && !(p.Secure && secureUrl && hostOnly && path == "/"))
+        {
+            return false;
+        }
+
+        // __Http- and __Host-Http- (draft-ietf-httpbis-layered-cookies): only a response header may set them, as Secure and HttpOnly.
+        bool hostHttp = p.Name.StartsWith("__Host-Http-", StringComparison.OrdinalIgnoreCase);
+        if ((hostHttp || p.Name.StartsWith("__Http-", StringComparison.OrdinalIgnoreCase)) && !(p.Secure && secureUrl && p.HttpOnly && context.IsHttpApi && (!hostHttp || (hostOnly && path == "/"))))
         {
             return false;
         }

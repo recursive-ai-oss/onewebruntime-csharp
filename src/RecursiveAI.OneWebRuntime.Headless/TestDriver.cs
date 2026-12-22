@@ -115,6 +115,12 @@ public interface ITestDriver
     /// <param name="state">The state to set: <c>granted</c>, <c>denied</c> or <c>prompt</c>.</param>
     Task SetPermissionAsync(string name, string state) => throw new NotSupportedException("set_permission() is not implemented by this test driver.");
 
+    /// <summary><c>test_driver.delete_all_cookies</c>.</summary>
+    Task DeleteAllCookiesAsync() => throw new NotSupportedException("delete_all_cookies() is not implemented by this test driver.");
+
+    /// <summary><c>test_driver.get_all_cookies</c> and <c>get_named_cookie</c>: the cookies the document's URL is sent, HttpOnly ones included.</summary>
+    Task<IReadOnlyList<RecursiveAI.OneWebRuntime.Cookies.Cookie>> GetCookiesAsync() => throw new NotSupportedException("get_all_cookies() is not implemented by this test driver.");
+
     /// <summary>
     /// <c>test_driver.bless</c>: the page may act as though it had received user activation. Called before the test's action runs.
     /// The default completes at once.
@@ -167,6 +173,23 @@ public static class TestDriverScript
             if (bad) { return Promise.reject(bad); }
             return send('setPermission', { name: String(params.descriptor.name), state: String(params.state) }, []);
           };
+          internal.delete_all_cookies = function (context) {
+            var bad = noContext(context);
+            if (bad) { return Promise.reject(bad); }
+            return send('deleteAllCookies', {}, []);
+          };
+          internal.get_all_cookies = function (context) {
+            var bad = noContext(context);
+            if (bad) { return Promise.reject(bad); }
+            return send('getCookies', {}, []).then(JSON.parse);
+          };
+          internal.get_named_cookie = function (name, context) {
+            return internal.get_all_cookies(context).then(function (cookies) {
+              var found = cookies.find(function (c) { return c.name === name; });
+              if (!found) { throw new Error('no such cookie'); }
+              return found;
+            });
+          };
           if (globalThis.test_driver) {
             globalThis.test_driver.bless = function (intent, action) {
               return send('bless', { intent: String(intent) }, []).then(function () {
@@ -199,7 +222,9 @@ internal static class TestDriverBridge
             {
                 task = Task.FromException(e);
             }
-            return page.Script.Bridge.ToPromise(page.Script.Realm, task, TaskSource.UserInteraction);
+            return task is Task<string> text
+                ? page.Script.Bridge.ToPromise(page.Script.Realm, text, static (_, s) => JsValue.FromString(s), TaskSource.UserInteraction)
+                : page.Script.Bridge.ToPromise(page.Script.Realm, task, TaskSource.UserInteraction);
         });
         js.DefineData(js.Global, "__owrTestDriver", JsValue.FromObject(entry), JsAttributes.Writable | JsAttributes.Configurable);
     }
@@ -221,11 +246,38 @@ internal static class TestDriverBridge
                 return driver.ActionSequenceAsync(Sources(root, elements));
             case "setPermission":
                 return driver.SetPermissionAsync(Text(root, "name"), Text(root, "state"));
+            case "deleteAllCookies":
+                return driver.DeleteAllCookiesAsync();
+            case "getCookies":
+                return CookiesJsonAsync(driver);
             case "bless":
                 return driver.BlessAsync(Text(root, "intent"));
             default:
                 throw new NotSupportedException("Unknown test driver call '" + op + "'.");
         }
+    }
+
+    // The WebDriver serialization of cookies.
+    private static async Task<string> CookiesJsonAsync(ITestDriver driver)
+    {
+        var list = new System.Text.Json.Nodes.JsonArray();
+        foreach (RecursiveAI.OneWebRuntime.Cookies.Cookie c in await driver.GetCookiesAsync().ConfigureAwait(false))
+        {
+            var o = new System.Text.Json.Nodes.JsonObject
+            {
+                ["name"] = c.Name, ["value"] = c.Value, ["path"] = c.Path, ["domain"] = c.HostOnly ? c.Domain : "." + c.Domain,
+                ["secure"] = c.Secure, ["httpOnly"] = c.HttpOnly,
+                ["sameSite"] = c.SameSite == RecursiveAI.OneWebRuntime.Cookies.CookieSameSite.Unspecified ? "Lax" : c.SameSite.ToString(),
+            };
+            if (c.Expires is { } expires)
+            {
+                o["expiry"] = expires.ToUnixTimeSeconds();
+            }
+
+            list.Add((System.Text.Json.Nodes.JsonNode)o);
+        }
+
+        return list.ToJsonString();
     }
 
     private static List<Element> Elements(JsRealm js, JsValue array)
@@ -370,6 +422,17 @@ public class PageTestDriver : ITestDriver
         });
         return Task.CompletedTask;
     }
+
+    /// <inheritdoc/>
+    public virtual Task DeleteAllCookiesAsync()
+    {
+        _page.Cookies.Clear();
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc/>
+    public virtual Task<IReadOnlyList<RecursiveAI.OneWebRuntime.Cookies.Cookie>> GetCookiesAsync() =>
+        Task.FromResult(_page.Cookies.GetCookies(_page.Url, new RecursiveAI.OneWebRuntime.Cookies.CookieContext(), _page.Clock.UtcNow));
 
     /// <inheritdoc/>
     public virtual Task BlessAsync(string intent) => OnUserTask(() => _page.Script.NotifyUserActivation());
