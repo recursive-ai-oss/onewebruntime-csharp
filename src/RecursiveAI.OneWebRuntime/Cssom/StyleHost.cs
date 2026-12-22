@@ -626,13 +626,14 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
 
     private void LinkFetchedCore(MutableNode link, string url, Task<FetchedText> task)
     {
-        if (_entries.TryGetValue(link.Key, out Entry? e) && e.Url == url)
-        {
-            e.Loading = false;
-        }
-
+        Entry? e = _entries.TryGetValue(link.Key, out Entry? found) && found.Url == url ? found : null;
         if (link.IsStale)
         {
+            if (e is not null)
+            {
+                e.Loading = false;
+            }
+
             return;
         }
 
@@ -642,16 +643,41 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
             _resources++;
             _dirty = true;
             _host.Loop?.NoteWork();
-            Fire(link, "load");
+            // HTML §4.6.7 "stylesheet": the sheets it imports are critical subresources, so the link is loaded (and stops
+            // blocking scripts) only when they have arrived.
+            Sync();
+            if (_importWaiters.Count == 0)
+            {
+                Loaded();
+            }
+            else
+            {
+                _afterImports.Add(() =>
+                {
+                    Loaded();
+                    ScriptBlockingChanged?.Invoke();
+                });
+            }
         }
         else
         {
             if (e is not null)
             {
+                e.Loading = false;
                 e.Failed = true;
             }
 
             Fire(link, "error");
+        }
+
+        void Loaded()
+        {
+            if (e is not null)
+            {
+                e.Loading = false;
+            }
+
+            Fire(link, "load");
         }
     }
 
@@ -669,6 +695,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
     private const int MaxImportDepth = 8;
 
     private readonly Dictionary<string, List<Action>> _importWaiters = new(StringComparer.Ordinal);
+    private readonly List<Action> _afterImports = [];
 
     /// <summary>
     /// CSSOM §6.4.2 / CSS Cascade §2: fetches the sheet of each top-level <c>@import</c> rule of <paramref name="sheet"/> through the resolver
@@ -736,6 +763,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         _importWaiters.Remove(url);
         if (!task.IsCompletedSuccessfully)
         {
+            ImportsSettled();
             return;
         }
 
@@ -749,6 +777,24 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
             {
                 a();
             }
+        }
+
+        ImportsSettled();
+    }
+
+    // Links waiting for their imports are told once no import is on its way.
+    private void ImportsSettled()
+    {
+        if (_importWaiters.Count > 0 || _afterImports.Count == 0)
+        {
+            return;
+        }
+
+        Action[] ready = [.. _afterImports];
+        _afterImports.Clear();
+        foreach (Action a in ready)
+        {
+            a();
         }
     }
 

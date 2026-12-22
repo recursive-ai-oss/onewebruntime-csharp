@@ -34,6 +34,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- `document.scrollingElement` is the body in quirks mode, and an XPath prefix resolver may answer the empty namespace.
+- A byte stream's chunk reaches script as a `Uint8Array` (a BYOB read as the kind of view it was given), not as an `ArrayBuffer`.
+- Reading a `Blob`'s stream, or awaiting a body that is already there, no longer takes a turn through the thread pool, so a headless page is not reported idle with the read still on its way.
+- Scripts: an empty or data block script from the parser runs once script gives it text or a source; a script `type` with parameters and a `for`/`event` script for another target do not run; script `load`/`error` events are trusted; classic and module scripts load from `blob:` URLs.
+- A linked style sheet fires `load`, and stops blocking scripts, only once the sheets it imports have arrived.
 - `FrozenArray` attributes (`navigator.languages`, `event.ports`, ...) return a frozen array, the same one while the elements are unchanged.
 - `getComputedStyle` reads every property: shorthands such as `textAlign`, `whiteSpace`, `background`, `font` and `transition`, and `style.float`; flow-relative properties follow the writing mode; the renderer's resolved values give used grid tracks, `matrix()` transforms, quoted `font-family` and `0px` for an `auto` minimum size.
 - Style sheets, images and fonts load from `data:` URLs in the headless and OneApp hosts.
