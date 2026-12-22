@@ -24,6 +24,7 @@ internal static class NavigatorJs
         });
         created = iface;
         Binder.Attribute(realm, iface, "clipboard", self => Out.Platform(realm, ((Navigator)self.Target).Clipboard), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "credentials", self => Out.Platform(realm, ((Navigator)self.Target).Credentials), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "userActivation", self => Out.Platform(realm, ((Navigator)self.Target).UserActivation), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "permissions", self => Out.Platform(realm, ((Navigator)self.Target).Permissions), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "maxTouchPoints", self => Out.Number(((Navigator)self.Target).MaxTouchPoints), null, JsExtendedAttributes.None);
