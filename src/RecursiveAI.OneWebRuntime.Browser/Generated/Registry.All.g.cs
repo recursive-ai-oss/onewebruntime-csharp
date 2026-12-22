@@ -53,8 +53,10 @@ public enum WebGroups
     Timing = 524288,
     /// <summary>The <c>Url</c> group.</summary>
     Url = 1048576,
+    /// <summary>The <c>Webvtt</c> group.</summary>
+    Webvtt = 2097152,
     /// <summary>Every group.</summary>
-    All = 2097151,
+    All = 4194303,
 }
 
 internal static partial class Registry
@@ -145,6 +147,10 @@ internal static partial class Registry
         if ((groups & WebGroups.Url) != 0)
         {
             RegisterUrl();
+        }
+        if ((groups & WebGroups.Webvtt) != 0)
+        {
+            RegisterWebvtt();
         }
     }
 }

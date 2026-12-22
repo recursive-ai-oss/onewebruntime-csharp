@@ -84,10 +84,7 @@ HTMLElement.scrollParent
 HTMLEmbedElement.getSVGDocument()
 HTMLFrameElement.contentDocument
 HTMLFrameElement.contentWindow
-HTMLMediaElement.addTextTrack()
 HTMLMediaElement.getStartDate()
-HTMLTrackElement.readyState
-HTMLTrackElement.track
 KeyframeEffect.iterationComposite
 MimeType.description
 MimeType.enabledPlugin
@@ -221,24 +218,16 @@ SubtleCrypto.getPublicKey()
 SubtleCrypto.supports()
 TextEvent.data
 TextEvent.initTextEvent()
-TextTrack.activeCues
-TextTrack.addCue()
-TextTrack.cues
-TextTrack.id
-TextTrack.inBandMetadataTrackDispatchType
-TextTrack.kind
-TextTrack.label
-TextTrack.language
-TextTrack.mode
-TextTrack.removeCue()
-TextTrackCue.endTime
-TextTrackCue.id
-TextTrackCue.pauseOnExit
-TextTrackCue.startTime
-TextTrackCue.track
-TextTrackCueList.getCueById()
-TextTrackCueList.length
-TrackEvent.track
+VTTCue.getCueAsHTML()
+VTTCue.region
+VTTRegion.id
+VTTRegion.lines
+VTTRegion.regionAnchorX
+VTTRegion.regionAnchorY
+VTTRegion.scroll
+VTTRegion.viewportAnchorX
+VTTRegion.viewportAnchorY
+VTTRegion.width
 VideoTrack.id
 VideoTrack.kind
 VideoTrack.label
@@ -290,9 +279,7 @@ interface QuotaExceededError
 interface Sanitizer
 interface ShadowAnimation
 interface TextEvent
-interface TextTrackCue
-interface TextTrackCueList
-interface TrackEvent
+interface VTTRegion
 interface Worklet
 interface WorkletPerformance
 interface XSLTProcessor

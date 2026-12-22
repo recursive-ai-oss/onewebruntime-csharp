@@ -27,5 +27,6 @@ Counts per spec group namespace. Members are the generated members (attributes, 
 | RecursiveAI.OneWebRuntime.Timing | 12 | 4 | 3 | 1 | 0 | 126 | 0 |
 | RecursiveAI.OneWebRuntime.Url | 2 | 0 | 0 | 0 | 0 | 39 | 1 |
 | RecursiveAI.OneWebRuntime.WaiAria | 0 | 1 | 1 | 0 | 0 | 1 | 0 |
+| RecursiveAI.OneWebRuntime.Webvtt | 2 | 0 | 6 | 0 | 0 | 21 | 2 |
 
 Default values the generator could not express (the parameter or member is nullable instead): 23.

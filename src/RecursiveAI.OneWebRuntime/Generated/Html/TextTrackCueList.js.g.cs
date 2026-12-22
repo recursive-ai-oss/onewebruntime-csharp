@@ -24,6 +24,8 @@ internal static class TextTrackCueListJs
             LegacyHandler = new global::RecursiveAI.OneWebRuntime.Html.TextTrackCueListJs.Handler(realm),
         });
         created = iface;
+        Binder.Attribute(realm, iface, "length", self => Out.Number(((TextTrackCueList)self.Target).Length), null, JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "getCueById", 1, (self, args) => Op_getCueById(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         ScriptValues.ArrayIterator(realm, iface.Prototype);
         return iface;
     }
@@ -53,6 +55,24 @@ internal static class TextTrackCueListJs
                 return false;
             }
             return true;
+        }
+    }
+
+    private static JsValue Op_getCueById(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (TextTrackCueList)self!.Target;
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("TextTrackCueList.GetCueById", "GetCueById(string id)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "TextTrackCueList.GetCueById", "GetCueById(string id)", "id");
+            return (target.GetCueById(Conv.DomString(a0, args[0])) is { } x1 ? Out.Platform(realm, x1) : JsValue.Null);
+            }
+            default:
+                throw Binder.TooFew("TextTrackCueList.GetCueById", "GetCueById(string id)", 1, n);
         }
     }
 }
