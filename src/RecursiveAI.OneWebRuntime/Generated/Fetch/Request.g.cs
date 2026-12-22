@@ -33,6 +33,9 @@ public partial class Request : RecursiveAI.OneWebRuntime.PlatformObject
     /// <summary>The IDL attribute <c>referrer</c> (read-only).</summary>
     public virtual partial string Referrer { get; }
 
+    /// <summary>The IDL attribute <c>referrerPolicy</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.ReferrerPolicy.ReferrerPolicy ReferrerPolicy { get; }
+
     /// <summary>The IDL attribute <c>mode</c> (read-only).</summary>
     public virtual partial RequestMode Mode { get; }
 

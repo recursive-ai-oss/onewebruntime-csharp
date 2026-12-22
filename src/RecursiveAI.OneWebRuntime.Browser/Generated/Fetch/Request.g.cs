@@ -38,6 +38,10 @@ public partial class Request : RecursiveAI.OneWebRuntime.PlatformObject
     public virtual partial string Referrer { get; }
     public virtual partial string Referrer => global::RecursiveAI.OneWebRuntime.Js.ToStr(global::RecursiveAI.OneWebRuntime.Js.Get(this, "referrer"));
 
+    /// <summary>The IDL attribute <c>referrerPolicy</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.ReferrerPolicy.ReferrerPolicy ReferrerPolicy { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.ReferrerPolicy.ReferrerPolicy ReferrerPolicy => (global::RecursiveAI.OneWebRuntime.Js.ToStringOrNull(global::RecursiveAI.OneWebRuntime.Js.Get(this, "referrerPolicy")) is { } __s && global::RecursiveAI.OneWebRuntime.ReferrerPolicy.ReferrerPolicyExtensions.TryParse(__s, out var __e) ? __e : default);
+
     /// <summary>The IDL attribute <c>mode</c> (read-only).</summary>
     public virtual partial RequestMode Mode { get; }
     public virtual partial RequestMode Mode => (global::RecursiveAI.OneWebRuntime.Js.ToStringOrNull(global::RecursiveAI.OneWebRuntime.Js.Get(this, "mode")) is { } __s && RequestModeExtensions.TryParse(__s, out var __e) ? __e : default);

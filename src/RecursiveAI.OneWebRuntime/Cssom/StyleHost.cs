@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -171,8 +172,9 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
     }
 
     // HTML "create a potential-CORS request": without crossorigin a style sheet is a no-cors request with credentials.
-    private ResourceRequest SheetRequest(string url, string? crossOrigin, string integrity) => new(new Uri(url), ResourceKind.Style)
+    private ResourceRequest SheetRequest(string url, string? crossOrigin, string integrity, string? referrerPolicy = null) => new(new Uri(url), ResourceKind.Style)
     {
+        ReferrerPolicy = referrerPolicy,
         Integrity = integrity,
         Mode = crossOrigin is null ? "no-cors" : "cors",
         Credentials = crossOrigin is null || crossOrigin.Equals("use-credentials", StringComparison.OrdinalIgnoreCase) ? "include" : "same-origin",
@@ -540,7 +542,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         e.Loading = true;
         e.Url = url;
         string integrity = link.GetAttribute("integrity") ?? string.Empty;
-        var request = SheetRequest(url, link.GetAttribute("crossorigin"), integrity);
+        var request = SheetRequest(url, link.GetAttribute("crossorigin"), integrity, LinkReferrerPolicy(link));
         Task<FetchedText> fetch = ScriptFetcher.FetchTextAsync(_host.Seams.Resolver, request, CancellationToken.None).AsTask();
         fetch.ContinueWith(
             (task, _) => loop.QueueTask(TaskSource.Networking, () => LinkFetched(link, url, task)),
@@ -549,6 +551,11 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
             TaskContinuationOptions.ExecuteSynchronously,
             TaskScheduler.Default);
     }
+
+    private static string? LinkReferrerPolicy(MutableNode link) =>
+        (link.GetAttribute("rel") ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains("noreferrer", StringComparer.OrdinalIgnoreCase)
+            ? "no-referrer"
+            : Fetch.Referrers.Token(link.GetAttribute("referrerpolicy"));
 
     private readonly HashSet<(ulong Link, string Url)> _preloads = [];
 
@@ -576,6 +583,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         var request = new ResourceRequest(new Uri(url), wanted)
         {
             Integrity = link.GetAttribute("integrity") ?? string.Empty,
+            ReferrerPolicy = LinkReferrerPolicy(link),
             Mode = crossOrigin is null && wanted != ResourceKind.Font ? "no-cors" : "cors",
             Credentials = crossOrigin is null && wanted != ResourceKind.Font || string.Equals(crossOrigin, "use-credentials", StringComparison.OrdinalIgnoreCase) ? "include" : "same-origin",
         };

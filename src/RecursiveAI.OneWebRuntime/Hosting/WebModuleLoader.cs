@@ -201,6 +201,7 @@ public sealed class WebModuleLoader : IModuleLoader
             var resourceRequest = new ResourceRequest(request.Url, ResourceKind.Script)
             {
                 Referrer = referrer,
+                ReferrerPolicy = options.ReferrerPolicy,
                 InitiatorOrigin = _loop.Environment?.InitiatorOrigin,
                 Integrity = options.Integrity,
                 // HTML "fetch a single module script": a module is always a cors request.

@@ -80,6 +80,7 @@ public sealed class ScriptElements : MutationHooks
         public string Integrity { get; set; } = "";
 
         public string CrossOrigin { get; set; } = "";
+        public string? ReferrerPolicy { get; set; }
 
         /// <summary>The <c>charset</c> attribute, when it names an encoding.</summary>
         public string? Charset { get; set; }
@@ -280,6 +281,7 @@ public sealed class ScriptElements : MutationHooks
 
         st.Integrity = (el.GetAttribute("integrity") ?? "").Trim();
         st.CrossOrigin = NormalizeCrossOrigin(el.GetAttribute("crossorigin"));
+        st.ReferrerPolicy = Fetch.Referrers.Token(el.GetAttribute("referrerpolicy"));
         st.Charset = el.GetAttribute("charset") is { } label && RecursiveAI.OneHtml.Encodings.WhatwgEncoding.ForLabel(label) is not null ? label : null;
         // HTML "prepare the script element": addresses resolve against the document base URL.
         Uri baseUrl = Uri.TryCreate(_context.DocumentObject?.BaseUrl, UriKind.Absolute, out Uri? documentBase) ? documentBase : _context.Modules.DocumentUrl;
@@ -390,6 +392,7 @@ public sealed class ScriptElements : MutationHooks
             Referrer = _context.Modules.DocumentUrl,
             InitiatorOrigin = _context.Environment.InitiatorOrigin,
             Integrity = st.Integrity,
+            ReferrerPolicy = st.ReferrerPolicy,
             Mode = st.CrossOrigin.Length == 0 ? "no-cors" : "cors",
             Credentials = st.CrossOrigin == "use-credentials" ? "include" : "same-origin",
         };
@@ -506,7 +509,7 @@ public sealed class ScriptElements : MutationHooks
         if (st.HasSrc)
         {
             st.ModuleId = st.Url!.AbsoluteUri;
-            _context.Modules.SetEntryOptions(st.Url, new ModuleFetchOptions { Integrity = st.Integrity, CrossOrigin = st.CrossOrigin });
+            _context.Modules.SetEntryOptions(st.Url, new ModuleFetchOptions { Integrity = st.Integrity, CrossOrigin = st.CrossOrigin, ReferrerPolicy = st.ReferrerPolicy });
         }
         else
         {

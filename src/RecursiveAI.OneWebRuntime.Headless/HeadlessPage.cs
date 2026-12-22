@@ -264,6 +264,7 @@ public sealed class HeadlessPage : IDisposable
         DocumentDecoding.Result decoded = DocumentDecoding.Decode(buffer.ToArray(), contentType, xml ?? "text/html");
         var page = new HeadlessPage(response.FinalUrl ?? url, options, clock, jar, decoded.Text, xml);
         page.DomDocument.EncodingName = decoded.Encoding;
+        page.Script.ApplyResponseHeaders(response.Headers);
         if (response.Headers.FirstOrDefault(h => h.Key.Equals("Refresh", StringComparison.OrdinalIgnoreCase)).Value is { } refresh)
         {
             page.Script.Refresh?.Declare(refresh);

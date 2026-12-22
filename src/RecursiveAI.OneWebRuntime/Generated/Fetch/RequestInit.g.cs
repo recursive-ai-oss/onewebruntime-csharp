@@ -16,6 +16,8 @@ public partial class RequestInit
     public object? Body { get; init; }
     /// <summary>The dictionary member <c>referrer</c>.</summary>
     public string? Referrer { get; init; }
+    /// <summary>The dictionary member <c>referrerPolicy</c>.</summary>
+    public global::RecursiveAI.OneWebRuntime.ReferrerPolicy.ReferrerPolicy? ReferrerPolicy { get; init; }
     /// <summary>The dictionary member <c>mode</c>.</summary>
     public RequestMode? Mode { get; init; }
     /// <summary>The dictionary member <c>credentials</c>.</summary>

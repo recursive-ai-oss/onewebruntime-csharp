@@ -585,6 +585,7 @@ internal sealed class ImageHost : MutationHooks
         string? cors = e.Node.GetAttribute("crossorigin");
         var resource = new ResourceRequest(new Uri(request.Key, UriKind.Absolute), ResourceKind.Image)
         {
+            ReferrerPolicy = Fetch.Referrers.Token(e.Node.GetAttribute("referrerpolicy")),
             Mode = cors is null ? "no-cors" : "cors",
             Credentials = cors is null || string.Equals(cors, "use-credentials", StringComparison.OrdinalIgnoreCase) ? "include" : "same-origin",
             InitiatorOrigin = _host.DocumentUrl is { } du ? WebContext.OriginOf(du) : null,

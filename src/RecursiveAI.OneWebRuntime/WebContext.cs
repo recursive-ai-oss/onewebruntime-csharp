@@ -49,6 +49,9 @@ internal sealed class WebContext
     /// <summary>The base URL relative URLs resolve against (the document's URL, HTML "API base URL"); null when the environment has none, in which case only absolute URLs parse.</summary>
     internal Uri? BaseUrl { get; init; }
 
+    // The referrer policy of the document this context belongs to; empty for the default and outside a document.
+    internal string ReferrerPolicy => (Loop as Hosting.HtmlEventLoop)?.Owner is Hosting.ScriptingContext document ? document.ReferrerPolicy : string.Empty;
+
     /// <summary>Where every network request and WebSocket goes. Default: <see cref="Host.DenyAllResolver"/>.</summary>
     internal Host.IResourceResolver Resolver { get; init; } = Host.DenyAllResolver.Instance;
 

@@ -630,7 +630,7 @@ internal sealed class MediaHost : MutationHooks, IDisposable
         loop.BeginExternal();
         Task<(byte[]? Bytes, bool OriginClean)> fetch = FetchAsync(
             _host.Seams.Resolver, url, _host.DocumentUrl, state.Element.GetAttribute("crossorigin"),
-            Math.Min(MaxResourceBytes, MaxDocumentBytes - _bytes), cancel.Token);
+            Math.Min(MaxResourceBytes, MaxDocumentBytes - _bytes), _host.Scripting?.ReferrerPolicy, cancel.Token);
         fetch.ContinueWith(
             t => loop.QueueTask(TaskSource.Networking, () =>
             {
@@ -671,7 +671,7 @@ internal sealed class MediaHost : MutationHooks, IDisposable
     // The request of a media element (HTML "potential-CORS request"). Redirects are followed here so that every address on the way counts:
     // one of another origin makes the bytes unreadable by script, unless the element asked with CORS and every response allowed it.
     private static async Task<(byte[]? Bytes, bool OriginClean)> FetchAsync(
-        IResourceResolver resolver, Uri url, Uri? document, string? crossOrigin, long limit, CancellationToken token)
+        IResourceResolver resolver, Uri url, Uri? document, string? crossOrigin, long limit, string? referrerPolicy, CancellationToken token)
     {
         string? origin = document is null ? null : WebContext.OriginOf(document);
         bool cors = crossOrigin is not null;
@@ -692,7 +692,7 @@ internal sealed class MediaHost : MutationHooks, IDisposable
                 Credentials = !cors || credentials ? "include" : "same-origin",
                 Redirect = "manual",
                 InitiatorOrigin = origin,
-                Referrer = document is null ? null : sameOrigin ? new Uri(document.GetLeftPart(UriPartial.Query)) : new Uri(document.GetLeftPart(UriPartial.Authority) + "/"),
+                Referrer = Fetch.Referrers.Determine(document, url, referrerPolicy),
                 Headers = cors && !sameOrigin ? [new("Origin", origin ?? "null")] : [],
             };
             using ResourceResponse response = await resolver.FetchAsync(request, token).ConfigureAwait(false);

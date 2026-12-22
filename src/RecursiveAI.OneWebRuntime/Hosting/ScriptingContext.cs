@@ -53,13 +53,14 @@ public sealed partial class ScriptingContext
         ArgumentNullException.ThrowIfNull(documentUrl);
         // Everything this document loads goes through the host's resolver by way of the cookie store (cookies are sent and stored per request).
         HostAsGiven = host;
-        host = host.WithResolver(new Fetch.CorsResolver(new CookieResolver(host.Resolver, host.Cookies, host.CookieHandling, host.Clock, () => _documentUrl), () => OriginString));
+        host = host.WithResolver(new Fetch.CorsResolver(new CookieResolver(host.Resolver, host.Cookies, host.CookieHandling, host.Clock, () => _documentUrl), () => OriginString, () => _documentUrl!, () => ReferrerPolicy));
         _host = host;
         _documentUrl = documentUrl;
         if (creator is not null && documentUrl.Scheme == "about")
         {
             _inheritedOrigin = creator.OriginString;
             _inheritedKey = creator.StorageKey;
+            InheritPolicy(creator);
         }
         SynchronizationContext context = host.SynchronizationContext
             ?? SynchronizationContext.Current

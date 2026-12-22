@@ -440,7 +440,8 @@ public sealed partial class Navigable
 
         // The string is the new document's markup, served as text/html at the document's own URL, replacing the active entry.
         string html = active.Realm.Js.ToDisplayString(result);
-        var response = new Response(System.Text.Encoding.UTF8.GetBytes(html), "text/html", active.DocumentUrl) { ContentType = "text/html; charset=utf-8" };
+        // The new document keeps the policies of the one the URL ran in.
+        var response = new Response(System.Text.Encoding.UTF8.GetBytes(html), "text/html", active.DocumentUrl) { ContentType = "text/html; charset=utf-8", Headers = active.PolicyHeaders() };
         Commit(pending, response, NavigationKind.Replace, active);
     }
 
@@ -456,6 +457,9 @@ public sealed partial class Navigable
 
         /// <summary>The <c>Refresh</c> header.</summary>
         internal string? Refresh { get; init; }
+
+        /// <summary>The response headers, for the document's policies.</summary>
+        internal IReadOnlyList<KeyValuePair<string, string>> Headers { get; init; } = [];
 
         /// <summary>The referrer that was sent, which <c>document.referrer</c> reports.</summary>
         internal Uri? Referrer { get; init; }
@@ -564,7 +568,8 @@ public sealed partial class Navigable
         // The fragment is not part of what is requested (Fetch "fetch" step: the request URL's fragment is not sent).
         NavigationRequest navigation = pending.Request;
         Uri requested = url.Fragment.Length > 0 ? new UriBuilder(url) { Fragment = string.Empty }.Uri : url;
-        Uri? referrer = ReferrerFor(navigation.Referrer, requested);
+        string? policy = navigation.ReferrerPolicy ?? pending.Source?.ReferrerPolicy;
+        Uri? referrer = Referrers.Determine(navigation.Referrer, requested, policy);
         var request = new ResourceRequest(requested, ResourceKind.Document)
         {
             Mode = "navigate",
@@ -573,6 +578,7 @@ public sealed partial class Navigable
             Body = navigation.Body,
             Headers = NavigationHeaders(navigation, pending.Source),
             Referrer = referrer,
+            ReferrerPolicy = policy,
             Credentials = "include",
         };
         // Through the cookie store, as a document's own requests go; a top-level navigation is first-party to where it goes.
@@ -627,7 +633,8 @@ public sealed partial class Navigable
 
             // After a redirect the last request was a GET (or cannot be told from one), so a reload asks for the final URL.
             NavigationRequest? resource = !redirected && navigation.Method != "GET" ? navigation : null;
-            return new Response(buffer.ToArray(), type, final, response.Status) { ContentType = contentType, Refresh = refresh, Resource = resource, Referrer = referrer };
+            Uri? shownReferrer = redirected ? Referrers.Determine(referrer, final, policy) : referrer;
+            return new Response(buffer.ToArray(), type, final, response.Status) { ContentType = contentType, Refresh = refresh, Resource = resource, Referrer = shownReferrer, Headers = response.Headers };
         }
         finally
         {
@@ -649,7 +656,8 @@ public sealed partial class Navigable
 
         if (source is not null && navigation.Method is not ("GET" or "HEAD"))
         {
-            headers.Add(new("Origin", navigation.NoReferrer ? "null" : source.OriginString));
+            bool hidden = navigation.NoReferrer || Referrers.HidesOrigin(source.OriginString, navigation.Url, navigation.ReferrerPolicy ?? source.ReferrerPolicy);
+            headers.Add(new("Origin", hidden ? "null" : source.OriginString));
         }
 
         return headers;
@@ -664,24 +672,6 @@ public sealed partial class Navigable
     private static bool IsText(string type) =>
         type is "text/plain" or "text/css" or "text/javascript" or "application/javascript" or "application/json" or "text/vtt"
         || type.EndsWith("+json", StringComparison.Ordinal);
-
-    // Referrer Policy's default, strict-origin-when-cross-origin, for the request of a navigation.
-    private static Uri? ReferrerFor(Uri? referrer, Uri target)
-    {
-        if (referrer is null || referrer.Scheme is not ("http" or "https") || (referrer.Scheme == "https" && target.Scheme == "http"))
-        {
-            return null;
-        }
-
-        var clean = new UriBuilder(referrer) { Fragment = string.Empty, UserName = string.Empty, Password = string.Empty };
-        if (DocumentStorage.OriginOf(referrer) != DocumentStorage.OriginOf(target))
-        {
-            clean.Path = "/";
-            clean.Query = string.Empty;
-        }
-
-        return clean.Uri;
-    }
 
     private static string EssenceOf(string contentType)
     {
@@ -740,6 +730,7 @@ public sealed partial class Navigable
         }
 
         context.DocumentObject!.ReferrerOverride = response.Referrer?.AbsoluteUri ?? string.Empty;
+        context.ApplyResponseHeaders(response.Headers);
         context.DocumentObject.EncodingName = response.MimeType.StartsWith("image/", StringComparison.Ordinal) && !IsXml(response.MimeType) ? "UTF-8" : decoded.Encoding;
         DocumentCreated?.Invoke(context);
         if (response.Refresh is { } refresh)

@@ -29,7 +29,7 @@ public sealed partial class ScriptingContext
         // A data: worker has an opaque origin of its own, not the one of the document whose resolver it was given.
         if (scriptUrl.Scheme == "data" && resolver is Fetch.CorsResolver shared)
         {
-            resolver = new Fetch.CorsResolver(shared.Inner, () => "null");
+            resolver = new Fetch.CorsResolver(shared.Inner, () => "null", () => scriptUrl, () => string.Empty);
         }
 
         ArgumentNullException.ThrowIfNull(host);

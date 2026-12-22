@@ -47,6 +47,9 @@ public sealed record NavigationRequest(Uri Url, NavigationKind Kind)
 
     // A form with rel=noreferrer: the request's Origin header is "null".
     internal bool NoReferrer { get; init; }
+
+    // A link's referrerpolicy; null for the asking document's policy.
+    internal string? ReferrerPolicy { get; init; }
 }
 
 /// <summary>

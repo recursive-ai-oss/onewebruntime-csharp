@@ -58,12 +58,12 @@ internal sealed class CookieResolver(IResourceResolver inner, CookieJar jar, Coo
                 throw new ResourceResolverException("The redirect from " + hop.Url + " cannot be followed.");
             }
 
-            hop = Redirected(hop, target, response.Status);
+            hop = Redirected(hop, target, response.Status, Fetch.Referrers.Header(Header(response, "Referrer-Policy")));
         }
     }
 
     // Fetch "HTTP-redirect fetch": the method rewrite of 301, 302 and 303, and no Authorization header across origins.
-    private static ResourceRequest Redirected(ResourceRequest r, Uri target, int status)
+    private static ResourceRequest Redirected(ResourceRequest r, Uri target, int status, string? policy)
     {
         bool toGet = (status is 301 or 302 && r.Method == "POST") || (status == 303 && r.Method is not ("GET" or "HEAD"));
         if (!toGet && r.BodyStream is not null)
@@ -83,7 +83,8 @@ internal sealed class CookieResolver(IResourceResolver inner, CookieJar jar, Coo
             }
         }
 
-        return r.Copy(url: target, headers: headers, method: toGet ? "GET" : null, dropBody: toGet);
+        return r.Copy(url: target, headers: headers, method: toGet ? "GET" : null, dropBody: toGet,
+            referrer: Fetch.Referrers.Determine(r.Referrer, target, policy ?? r.ReferrerPolicy), setReferrer: true);
     }
 
     private static string? Header(ResourceResponse response, string name)

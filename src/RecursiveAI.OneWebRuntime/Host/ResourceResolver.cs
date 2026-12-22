@@ -104,8 +104,11 @@ public sealed class ResourceRequest
     /// <summary>The subresource integrity metadata, empty when none.</summary>
     public string Integrity { get; init; } = "";
 
+    // The policy of the element or navigation that asked; null for the document's.
+    internal string? ReferrerPolicy { get; init; }
+
     // A copy with some members replaced. The body stream is shared, not copied.
-    internal ResourceRequest Copy(Uri? url = null, IReadOnlyList<KeyValuePair<string, string>>? headers = null, Uri? topLevelUrl = null, string? redirect = null, string? method = null, bool dropBody = false, string? credentials = null, string? initiatorOrigin = "") =>
+    internal ResourceRequest Copy(Uri? url = null, IReadOnlyList<KeyValuePair<string, string>>? headers = null, Uri? topLevelUrl = null, string? redirect = null, string? method = null, bool dropBody = false, string? credentials = null, string? initiatorOrigin = "", Uri? referrer = null, bool setReferrer = false) =>
         new(url ?? Url, Kind)
         {
             Method = method ?? Method,
@@ -119,7 +122,8 @@ public sealed class ResourceRequest
             Redirect = redirect ?? Redirect,
             Cache = Cache,
             Keepalive = Keepalive,
-            Referrer = Referrer,
+            Referrer = setReferrer ? referrer : Referrer,
+            ReferrerPolicy = ReferrerPolicy,
             Integrity = Integrity,
         };
 }

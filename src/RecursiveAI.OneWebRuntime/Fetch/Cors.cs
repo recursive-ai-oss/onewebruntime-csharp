@@ -140,11 +140,11 @@ internal sealed class PreflightCache
 }
 
 /// <summary>
-/// CORS for the loads that follow redirects by themselves: scripts, modules, style sheets, fonts, images and worker scripts. It sits
+/// CORS and the referrer for the loads that follow redirects by themselves: scripts, modules, style sheets, fonts, images and worker scripts. It sits
 /// between a document and the resolver, asks for one hop at a time (<c>Redirect = "manual"</c>), checks every hop against the document's
 /// origin and marks a cross-origin <c>no-cors</c> response opaque. <c>fetch()</c> follows its own redirects and does its own checks.
 /// </summary>
-internal sealed class CorsResolver(IResourceResolver inner, Func<string> origin) : IResourceResolver
+internal sealed class CorsResolver(IResourceResolver inner, Func<string> origin, Func<Uri> documentUrl, Func<string> referrerPolicy) : IResourceResolver
 {
     private const int MaxRedirects = 20;
 
@@ -164,6 +164,9 @@ internal sealed class CorsResolver(IResourceResolver inner, Func<string> origin)
         Uri url = request.Url;
         bool tainted = false;
         bool cross = false;
+        // The referrer is cut down again at every hop, by the policy the last redirect may have changed.
+        Uri? referrer = request.Referrer ?? documentUrl();
+        string policy = request.ReferrerPolicy ?? referrerPolicy();
         for (int redirects = 0; ; redirects++)
         {
             cross |= Cors.OriginOf(url) != from;
@@ -190,7 +193,7 @@ internal sealed class CorsResolver(IResourceResolver inner, Func<string> origin)
             }
 
             ResourceRequest hop = request.Copy(url: url, headers: headers, redirect: "manual",
-                credentials: cross && request.Credentials == "same-origin" ? "omit" : null, initiatorOrigin: tainted || from == "null" ? null : from);
+                credentials: cross && request.Credentials == "same-origin" ? "omit" : null, initiatorOrigin: tainted || from == "null" ? null : from, referrer: referrer = Referrers.Determine(referrer, url, policy), setReferrer: true);
             ResourceResponse response = await inner.FetchAsync(hop, cancellationToken).ConfigureAwait(false);
             bool handedOn = false;
             try
@@ -224,6 +227,7 @@ internal sealed class CorsResolver(IResourceResolver inner, Func<string> origin)
 
                     // Fetch "redirect-tainted origin": another origin than the asker's sent the request on to a third.
                     tainted |= Cors.OriginOf(url) != from && Cors.OriginOf(target) != Cors.OriginOf(url);
+                    policy = Referrers.Header(Cors.Header(response.Headers, "Referrer-Policy")) ?? policy;
                     url = target;
                     continue;
                 }

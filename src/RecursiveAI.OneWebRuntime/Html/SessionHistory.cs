@@ -227,7 +227,8 @@ internal sealed class SessionHistory
     /// <param name="replace">True for <c>location.replace</c>.</param>
     /// <param name="download">A link's <c>download</c> name: the response is not shown.</param>
     /// <param name="noReferrer">A link's <c>noreferrer</c>.</param>
-    internal void Navigate(UrlRecord url, bool replace, string? download = null, bool noReferrer = false)
+    /// <param name="referrerPolicy">A link's <c>referrerpolicy</c>.</param>
+    internal void Navigate(UrlRecord url, bool replace, string? download = null, bool noReferrer = false, string? referrerPolicy = null)
     {
         UrlRecord current = Url;
         string destination = url.Serialize();
@@ -247,15 +248,15 @@ internal sealed class SessionHistory
         }
 
         NavigationKind kind = replace || same ? NavigationKind.Replace : NavigationKind.Push;
-        Request(url, kind, noReferrer ? null : AsUri(current), download);
+        Request(url, kind, noReferrer ? null : AsUri(current), download, referrerPolicy);
     }
 
     // A URL that System.Uri cannot hold cannot be requested: nothing happens, as for a network error.
-    private void Request(UrlRecord url, NavigationKind kind, Uri? referrer = null, string? download = null)
+    private void Request(UrlRecord url, NavigationKind kind, Uri? referrer = null, string? download = null, string? referrerPolicy = null)
     {
         if (Uri.TryCreate(url.Serialize(), UriKind.Absolute, out Uri? uri))
         {
-            _context.RequestNavigation(new NavigationRequest(uri, kind) { Referrer = referrer, Download = download });
+            _context.RequestNavigation(new NavigationRequest(uri, kind) { Referrer = referrer, Download = download, ReferrerPolicy = referrerPolicy });
         }
     }
 
