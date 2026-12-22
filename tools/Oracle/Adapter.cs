@@ -202,6 +202,7 @@ public static class ContentTypes
     {
         ".HTML" or ".HTM" => "text/html; charset=utf-8",
         ".EVENT_STREAM" => "text/event-stream",
+        ".XML" => "text/xml",
         ".XHTML" or ".XHT" => "application/xhtml+xml; charset=utf-8",
         ".JS" or ".MJS" or ".SVELTE" => "text/javascript; charset=utf-8",
         ".CSS" => "text/css; charset=utf-8",

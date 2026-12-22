@@ -236,6 +236,7 @@ public sealed class HeadlessEngineAdapter : IEngineAdapter, IHarnessEngine
             }
             return new HostResponse(found.Status, new MemoryStream(found.Body))
             {
+                StatusText = found.Status == 200 ? "OK" : "",
                 FinalUrl = request.Url,
                 Headers = [new KeyValuePair<string, string>("Content-Type", found.ContentType)],
             };

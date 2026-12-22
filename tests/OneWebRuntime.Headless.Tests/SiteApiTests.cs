@@ -1,0 +1,97 @@
+using System.Linq;
+using Xunit;
+
+namespace RecursiveAI.OneWebRuntime.Headless.Tests;
+
+// Members ordinary pages call while they start: each must answer as a browser does instead of throwing.
+public sealed class SiteApiTests
+{
+    private static string Run(string body, MapResolver? files = null)
+    {
+        using HeadlessPage page = Pages.Open(files ?? new MapResolver(), "<!doctype html><body>" + body);
+        page.RunUntilIdle();
+        return string.Join("|", page.Console.Select(m => m.Text));
+    }
+
+    [Fact]
+    public void A_media_element_is_paused_plays_nothing_and_rejects_play()
+    {
+        string log = Run("""
+            <video id=v src=/a.mp4></video><script>
+            console.log(v.paused, v.readyState, v.canPlayType('video/mp4') === '', v.videoWidth);
+            v.pause(); v.load();
+            v.play().catch(e => console.log(e.name));
+            </script>
+            """);
+        Assert.Equal("true 0 true 0|NotSupportedError", log);
+    }
+
+    [Fact]
+    public void Analytics_and_feature_probes_get_answers()
+    {
+        string log = Run("""
+            <script>
+            console.log(performance.timing.navigationStart > 0, performance.getEntriesByType('navigation')[0].type);
+            console.log(navigator.plugins.length, navigator.sendBeacon('/b', 'x'), typeof document.all, window.locationbar.visible);
+            const s = document.createElement('script'); s.text = 'a'; console.log(s.text, document.createElement('link').relList.supports('modulepreload'));
+            navigator.permissions.query({ name: 'notifications' }).then(p => console.log(p.state));
+            </script>
+            """);
+        Assert.Equal("true navigate|0 true undefined true|a true|denied", log);
+    }
+
+    [Fact]
+    public void A_preloaded_style_sheet_can_apply_itself_on_load()
+    {
+        var files = new MapResolver().Add("/a.css", "#d{color:red}", "text/css");
+        string log = Run("""
+            <div id=d></div>
+            <link rel=preload as=style href=/a.css onload="this.onload=null;this.rel='stylesheet';this.addEventListener('load',()=>console.log(getComputedStyle(d).color))">
+            """, files);
+        Assert.Equal("rgb(255, 0, 0)", log);
+    }
+
+    [Fact]
+    public void Animation_and_transition_events_carry_their_names()
+    {
+        string log = Run("""
+            <style>@keyframes k{from{opacity:0}to{opacity:1}} #a{animation:k 10ms} #d{width:10px;transition:width 10ms}</style>
+            <div id=a></div><div id=d></div><script>
+            a.onanimationend = e => console.log(e instanceof AnimationEvent, e.animationName);
+            d.ontransitionend = e => console.log(e instanceof TransitionEvent, e.propertyName);
+            requestAnimationFrame(() => requestAnimationFrame(() => d.style.width = '20px'));
+            </script>
+            """);
+        Assert.Contains("true k", log);
+        Assert.Contains("true width", log);
+    }
+
+    [Fact]
+    public void Xpath_selects_nodes()
+    {
+        string log = Run("""
+            <ul><li>a</li><li class=x>b</li></ul><script>
+            console.log(document.evaluate('string(//LI[@class="x"])', document, null, 2, null).stringValue);
+            const all = new XPathEvaluator().createExpression('.//li[position()>0]').evaluate(document.body, 7);
+            console.log(all.snapshotLength, all.snapshotItem(1).textContent, document.evaluate('count(//li/ancestor::*)', document, null, 1, null).numberValue);
+            try { document.evaluate('//[', document, null, 0, null); } catch (e) { console.log(e.name); }
+            </script>
+            """);
+        Assert.Equal("b|2 b 3|SyntaxError", log);
+    }
+
+    [Fact]
+    public void Bodies_and_enumerations_follow_web_idl()
+    {
+        string log = Run("""
+            <script>
+            const x = new XMLHttpRequest(); x.responseType = 'moz-blob'; console.log(x.responseType === '');
+            (async () => {
+              const stream = new ReadableStream({ start(c) { c.enqueue(new Uint8Array([104, 105])); c.close(); } });
+              console.log(await new Response(stream).text(), await new Response({}).text());
+            })();
+            </script>
+            """);
+        Assert.Equal("true|hi [object Object]", log);
+    }
+}

@@ -788,9 +788,9 @@ internal sealed partial class SurfaceEmitter
         {
             string conv = C(a.Type, "value", "new Arg(realm, " + CsString(member) + ", " + CsString(csName + " { set; }") + ", " + CsString(a.Name) + ")");
             setter = isStatic ? "null" : "(self, value) => " + recv + "." + csName + " = " + conv;
-            if (!isStatic && member.Contains("RenderingContext2D", StringComparison.Ordinal) && _model.Enums.ContainsKey(_model.ResolveTypedefs(a.Type).Name))
+            if (!isStatic && _model.Enums.ContainsKey(_model.ResolveTypedefs(a.Type).Name))
             {
-                // HTML §4.12.5.1: the enumerated attributes of the 2D context ignore a value that is not one of theirs instead of throwing.
+                // Web IDL 3.7.6: setting an enumeration attribute to a string that is not one of its values does nothing.
                 string en = Qualify(_model.ResolveTypedefs(a.Type).Name);
                 string arg = "new Arg(realm, " + CsString(member) + ", " + CsString(csName + " { set; }") + ", " + CsString(a.Name) + ")";
                 setter = "(self, value) => { if (Conv.TryEnum<" + en + ">(" + arg + ", value, " + en + "Extensions.TryParse, out var parsed)) { " + recv + "." + csName + " = parsed; } }";

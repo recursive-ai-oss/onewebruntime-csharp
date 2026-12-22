@@ -219,7 +219,7 @@ internal static class Conv
         return s;
     }
 
-    /// <summary>An enumeration for the attributes that ignore a value outside it (the 2D context's enumerated attributes): false instead of an error.</summary>
+    /// <summary>An enumeration for attribute setters, which ignore a value outside it: false instead of an error.</summary>
     public static bool TryEnum<T>(in Arg a, JsValue v, EnumParser<T> parse, out T result) => parse(DomString(a, v), out result);
 
     public static T Enum<T>(in Arg a, JsValue v, EnumParser<T> parse, string typeName)
