@@ -94,4 +94,30 @@ public sealed class SiteApiTests
             """);
         Assert.Equal("true|hi [object Object]", log);
     }
+
+    [Fact]
+    public void An_unhandled_rejection_reports_its_reason()
+    {
+        string log = Run("""
+            <script>
+            addEventListener('unhandledrejection', e => { e.preventDefault(); console.log(e instanceof PromiseRejectionEvent, e.reason.message, e.promise instanceof Promise); });
+            Promise.reject(new Error('boom'));
+            </script>
+            """);
+        Assert.Equal("true boom true", log);
+    }
+
+    [Fact]
+    public void Compression_streams_round_trip()
+    {
+        string log = Run("""
+            <script>
+            (async () => {
+              const packed = new Blob(['hello hello hello']).stream().pipeThrough(new CompressionStream('gzip'));
+              console.log(await new Response(packed.pipeThrough(new DecompressionStream('gzip'))).text());
+            })();
+            </script>
+            """);
+        Assert.Equal("hello hello hello", log);
+    }
 }
