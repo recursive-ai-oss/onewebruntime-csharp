@@ -76,7 +76,7 @@ internal static class CrossOriginWindow
                 case "opener":
                     return JsValue.Null;
                 case "closed":
-                    return JsValue.FromBoolean(target.IsDetached);
+                    return JsValue.FromBoolean(target.IsClosed);
                 case "length":
                     return JsValue.FromNumber(target.Children.Count);
             }

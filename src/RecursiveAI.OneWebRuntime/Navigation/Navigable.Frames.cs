@@ -38,9 +38,6 @@ public sealed partial class Navigable
     /// <summary>A number that identifies this navigable for its whole life, unique in the process.</summary>
     public long Id { get; } = System.Threading.Interlocked.Increment(ref s_frameIds);
 
-    /// <summary>The browsing context name: <c>window.name</c>, at first the frame element's <c>name</c>.</summary>
-    public string Name { get; internal set; } = string.Empty;
-
     /// <summary>The <c>iframe</c> element that shows the frame, in <see cref="Parent"/>'s document; null at the top level.</summary>
     public Dom.Element? ContainerElement => Parent is null ? null : (Dom.Element?)Parent._active.Dom!.Wrap(_element);
 
@@ -185,7 +182,7 @@ public sealed partial class Navigable
     }
 
     // The flags a document of this frame gets: the element's as they are when the navigation starts, with the embedder's.
-    private SandboxFlags CurrentSandbox() => Parent is null ? SandboxFlags.None : Parent._active.Sandbox | Sandboxing.Parse(_element.GetAttribute("sandbox"));
+    private SandboxFlags CurrentSandbox() => Parent is null ? _openedSandbox : Parent._active.Sandbox | Sandboxing.Parse(_element.GetAttribute("sandbox"));
 
     // HTML "process the iframe attributes": srcdoc wins over src; neither leaves the initial about:blank, which only fires load.
     internal void ProcessAttributes(bool initial)
@@ -305,6 +302,15 @@ public sealed partial class Navigable
         _unloading = true;
         UnloadDocument(_active);
         History.Remove(this);
+        // A removed frame is nobody's opener.
+        foreach (Navigable member in top._group)
+        {
+            if (member._opener is { } opener && ReferenceEquals(opener, this))
+            {
+                member._opener = null;
+            }
+        }
+
         parent._children.Remove(this);
         top._liveFrames--;
         StopDelaying();
@@ -392,33 +398,6 @@ public sealed partial class Navigable
         dead?.ForEach(a => _proxies.Remove(a));
     }
 
-    // Each list is one group of top-level traversables that can reach each other (a page and the popups it opened): their documents of
-    // one origin share a script engine.
-    private List<Navigable>? _group;
-
-    /// <summary>
-    /// A top-level navigable that <paramref name="opener"/>'s document opened: its initial <c>about:blank</c> takes the opener's origin, and
-    /// it joins the opener's group. A <c>noopener</c> popup is made with <see cref="Create"/> instead, in a group of its own. Both run on the
-    /// opener's thread.
-    /// </summary>
-    internal static Navigable CreateOpened(ScriptingContext opener)
-    {
-        var document = MutableDocument.Parse("<html><head></head><body></body></html>");
-        var context = new ScriptingContext(opener.HostAsGiven, new Uri("about:blank"), document, opener, opener.Agent);
-        context.FallbackBaseUrl = opener.DocumentObject!.BaseUrl;
-        Navigable opened = Adopt(context);
-        opened._initialBlank = true;
-        context.PageShowing = false;
-        if (opener.Navigable is { } navigable)
-        {
-            Navigable first = navigable.Top;
-            opened._group = first._group ??= [first];
-            opened._group.Add(opened);
-        }
-
-        return opened;
-    }
-
     // HTML "obtain a similar-origin window agent", among the documents of this page that stay when the navigation commits.
     private ScriptAgent? AgentFor(string origin)
     {
@@ -450,12 +429,7 @@ public sealed partial class Navigable
             return null;
         }
 
-        if (Top._group is not { } group)
-        {
-            return Find(Top);
-        }
-
-        foreach (Navigable member in group)
+        foreach (Navigable member in Top._group)
         {
             if (Find(member) is { } found)
             {
@@ -497,6 +471,12 @@ public sealed partial class Navigable
             {
                 return true;
             }
+        }
+
+        if (Parent is null && !ReferenceEquals(source.Top, this))
+        {
+            // Another window (an opener or a popup): who holds it may navigate it, unless a sandbox keeps the asker to its own tree.
+            return (initiator.Sandbox & SandboxFlags.Navigation) == 0 || ReferenceEquals(_opener, source);
         }
 
         if (Parent is null)

@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- The engine submits forms in a `Navigable`'s document when the host set no `WebHost.FormSubmission` (URL-encoded, multipart with files, `text/plain`).
+- Link and form targets, `<base target>` and named windows. `WebHost.Windows` (`IWindowHost`) makes new windows; `Navigable.Name`, `Opener`, `Close()`, `IsClosed` and `Closed`; `window.close()`.
 - Navigation across documents (HTML §7.3, §7.4): `Navigable` is a top-level traversable with a shared session history, a stable `WindowProxy` and one realm per document. Links, `location`, `history.go` across documents and `reload()` fetch through the resolver, fire `beforeunload`, `pagehide`, `unload`, `pageshow` and `load` in order, and a later navigation supersedes an earlier one. See `docs/navigation.md`.
 - `INavigationPolicy` and `WebHost.NavigationPolicy`: a host can veto or take over a navigation (for example open an external link in the system browser) and answers the prompt for a cancelled `beforeunload`. `HeadlessOptions.NavigationPolicy`, `HeadlessPage.Navigable`, `ScriptingContext.Navigable`.
 - `OneAppWebRuntimeOptions.Navigation` and `NavigationPolicy`, and `WebPageOptions.Navigation`: where a navigation that leaves a host-owned document goes.
@@ -16,11 +18,12 @@ All notable changes to this project are documented here. The format follows [Kee
 - XPath 1.0: `document.evaluate`, `XPathEvaluator`, `XPathExpression` and `XPathResult`.
 - `moveBefore`, `navigator.sendBeacon`, `navigator.permissions`, `navigator.plugins` and `mimeTypes` (empty), `screen.orientation`, `document.domain` and the `queryCommand*` methods, `script.text`, `title.text`, `style.disabled`, `image.x`/`y`, `input.files`, `map.areas` and the `window` bar objects. These threw or were missing.
 - `performance.timing`, `performance.navigation` and the `navigation` performance entry.
-- `<video>` and `<audio>` elements answer as a browser that can play no format does: paused, `canPlayType` empty, `play()` rejected with `NotSupportedError`.
+- Character encodings: documents and classic scripts are decoded by byte order mark, `Content-Type` charset and `<meta>` declaration, with windows-1252 as the HTML default, and `document.characterSet` reports the encoding.
+- Media playback through a host player (`WebHost.Playback`, `IMediaPlayback`): `<video>`, `<audio>`, `<source>` selection, autoplay rules, Media Source Extensions, Media Capabilities, and `drawImage`/`createImageBitmap` from a video. Cross-origin media taints a canvas. See [docs/media.md](docs/media.md).
+- `<video>` and `<audio>` elements answer, without a host player, as a browser that can play no format does: paused, `canPlayType` empty, `play()` rejected with `NotSupportedError`.
 - Headless: the first document is fetched through the cookie store, and after a redirect the page has the final URL.
 - `<meta http-equiv=refresh>` and the `Refresh` header.
 - [Frames](docs/frames.md): `iframe` documents in child navigables, with `contentWindow`, `contentDocument`, `parent`, `top`, `frames`, `postMessage`, cross-origin isolation, `sandbox` and joint session history. Not yet painted.
-- Character encodings: documents and classic scripts are decoded by byte order mark, `Content-Type` charset and `<meta>` declaration, with windows-1252 as the HTML default, and `document.characterSet` reports the encoding.
 - `CompressionStream`, `DecompressionStream`, `TransitionEvent` and the `ontransition*` handlers.
 - Cookies (RFC 6265bis): `CookieJar`, `WebHost.Cookies` and `document.cookie`, partitioned cookies, the public suffix list and `CookiePersistence`. See [docs/cookies.md](docs/cookies.md).
 - The jar works without a document: `AttachCookies`, `StoreCookies`, `IncludesCredentials`, `CookieContext.ForRequest`, `RemoveWhere`, `Cookie.AppliesTo`.
@@ -30,6 +33,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- A page can no longer navigate a window to a `data:` URL; the host can.
+- A request with an opaque initiator (`Origin: null`) is cross-site to the cookie jar.
 - Script no longer sees members and interfaces that have no behaviour (`window.navigation`, `element.setHTML`, `iframe.contentWindow`, ...), so feature tests take their fallback path. They existed and threw. The C# members still throw `PlatformMemberNotImplementedException`.
 - Headless pages navigate between documents by default. `location.origin` of an `about:blank` document is its creator's origin. Headless `InitScripts` run in every document the page shows, and `RunOnLoop` runs its steps in the next document when a navigation replaces the current one first.
 - Requests of a page now carry cookies and `document.cookie` works. Set `CookieJar.Enabled = false` to turn cookies off.

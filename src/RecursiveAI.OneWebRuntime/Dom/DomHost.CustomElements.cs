@@ -29,7 +29,15 @@ internal sealed partial class DomHost : IDomBridge
         {
             Images = new Html.ImageHost(this, decoder);
         }
+
+        if (Seams.Playback is { } playback && Media is null)
+        {
+            Media = new Html.MediaHost(this, playback);
+        }
     }
+
+    /// <summary>The document's media elements; null when the host has no media player.</summary>
+    internal Html.MediaHost? Media { get; private set; }
 
     /// <summary>The loading of the document's <c>img</c> elements; null when the host has no image decoder.</summary>
     internal Html.ImageHost? Images { get; private set; }

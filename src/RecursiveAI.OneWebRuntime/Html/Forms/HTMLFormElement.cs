@@ -272,8 +272,14 @@ public partial class HTMLFormElement
             return;
         }
 
-        Ctx.Seams.FormSubmission.Submit(new FormSubmission(this, submitter, method, action, enctype, target, entries.Snapshot()));
-
+        if (Ctx.Seams.FormSubmission is NoFormSubmission)
+        {
+            Navigate(method, action, enctype, target, entries);
+        }
+        else
+        {
+            Ctx.Seams.FormSubmission.Submit(new FormSubmission(this, submitter, method, action, enctype, target, entries.Snapshot()));
+        }
     }
 
     private string Pick(HTMLElement? submitter, string submitterAttr, string formAttr, string[] keywords, string fallback)

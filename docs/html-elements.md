@@ -21,7 +21,7 @@ Form-control state (value, dirty flags, checkedness, selectedness, selection ran
 - **Sanitization** per input type, `valueAsNumber`/`valueAsDate`, `stepUp`/`stepDown`, selection APIs, the select/option model (selectedness re-run lazily after tree or attribute changes), and `datalist`, `meter`, `progress`, `output`, `label` follow their sections of §4.10.
 - **Constraint validation**: `ValidityState` is a live view over the control's current problems. `checkValidity()` fires a cancelable `invalid` event; `reportValidity()` also moves focus to the control when the event is not canceled (there is no validation bubble). Elements barred from validation (disabled, read-only where it applies, `datalist` descendants, `object`, `fieldset`, buttons that are not submit) report valid.
 - **Form-associated custom elements** take part through the internals the class attached: `willValidate`, validity flags and message come from `ElementInternals.SetValidity`, the submission value from `SetFormValue` (string values; `File` and `FormData` values arrive with the File API), and disabled state from the `disabled` attribute and fieldsets. They are listed in `form.elements` and contribute `name=value` to the entry list.
-- **Submission**: `requestSubmit`/`submit`/button activation construct the entry list (`formdata` event included) and hand a `FormSubmission` to the host's `IFormSubmissionHandler`. Navigation is the host's business.
+- **Submission**: `requestSubmit`/`submit`/button activation construct the entry list (`formdata` event included) and hand a `FormSubmission` to the host's `IFormSubmissionHandler`. With none set, a `Navigable` submits it (see [navigation](navigation.md)).
 
 ### Seam deviations and workarounds
 

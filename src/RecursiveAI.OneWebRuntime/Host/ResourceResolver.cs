@@ -29,6 +29,8 @@ public enum ResourceKind
     Worker,
     /// <summary>Anything else.</summary>
     Other,
+    /// <summary>The resource of a <c>video</c> or <c>audio</c> element.</summary>
+    Media,
 }
 
 /// <summary>A request the engine hands to the host. It carries the Fetch Standard's request fields the host needs to decide what to do.</summary>

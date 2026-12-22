@@ -33,7 +33,15 @@ Order: policy `Decide`; `beforeunload` (cancelled: `ConfirmLeave`, default leave
 
 `beforeunload` fires inside the navigating task, before the script that navigated continues, as Chrome does; the specification queues a task for it.
 
-`javascript:` URLs run in the current document. A string result replaces the document and always replaces the history entry (HTML "the navigation must be a replace"); other results change nothing. The first navigation away from the initial `about:blank` replaces it, and so does a `location` navigation from a document that has not finished loading. `about:blank` inherits the creator's origin; `data:` documents have an opaque origin.
+`javascript:` URLs run in the target document. A string result replaces the document and always replaces the history entry (HTML "the navigation must be a replace"); other results change nothing. The first navigation away from the initial `about:blank` replaces it, and so does a `location` navigation from a document that has not finished loading. `about:blank` inherits the creator's origin; `data:` documents have an opaque origin.
+
+## Forms, targets and new windows
+
+In a document a `Navigable` shows, the engine submits forms itself unless the host set `WebHost.FormSubmission`: GET, and POST as URL-encoded, `multipart/form-data` (with files) or `text/plain`, with the submitter's `formaction`, `formmethod`, `formenctype` and `formtarget`. A form has one planned submission; submitting again before it starts replaces it. A POST names its `Origin`. Text is encoded as UTF-8 whatever `accept-charset` says.
+
+Links, areas and forms go to their `target` (or `<base target>`): the window itself, a window of that name it is familiar with, or a new one. New windows come from the host (`WebHost.Windows`, an `IWindowHost`); without one nothing opens. A page needs transient user activation, which each new window uses up, unless the host allows popups, and one window and those opened from it can have 20 open at once. `_blank`, `rel=noopener` and `rel=noreferrer` give no opener. `Navigable.Close()` unloads and discards the document; `window.close()` works for a window a page opened or one with a single history entry.
+
+A window asks another to navigate through that window's own loop. A `javascript:` URL runs only when the asker has the target's origin, and no page can take a window to a `data:` URL.
 
 `<meta http-equiv=refresh>` and a `Refresh` header navigate after their delay, counted from the end of the load, and replace the history entry; `Navigable.Stop()` cancels a waiting one.
 
@@ -57,8 +65,8 @@ A page may navigate forever. An unloaded document's scheduled callbacks (timers,
 
 ## web-platform-tests
 
-`html/browsers/browsing-the-web`, `history` and `origin` have floors in `tests/wpt/floors.json`: 507 files, 87 passing fully and 220 of 1201 subtests. Most of the rest need what is not built: iframes and `window.open` (including most of `navigating-across-documents`, `unloading-documents`, `replace-before-load`, `overlapping-navigations-and-traversals`, `joint-session-history` and `origin/cross-origin-objects`), form submission, the back/forward cache, the Navigation API, the `Origin` object, and a WPT server's `{{...}}` substitutions.
+`html/browsers/browsing-the-web`, `history` and `origin` have floors in `tests/wpt/floors.json`: 507 files, 87 passing fully and 220 of 1201 subtests. Most of the rest need what is not built: iframes and `window.open` (including most of `navigating-across-documents`, `unloading-documents`, `replace-before-load`, `overlapping-navigations-and-traversals`, `joint-session-history` and `origin/cross-origin-objects`), the back/forward cache, the Navigation API, the `Origin` object, and a WPT server's `{{...}}` substitutions.
 
 ## Not done
 
-Back/forward cache; `BeforeUnloadEvent.returnValue` strings (a handler's `preventDefault` or return value cancels); `blob:` navigation; named and `_blank` link targets (nothing happens); transient user activation; iframes, form submission and `window.open`.
+Back/forward cache; `BeforeUnloadEvent.returnValue` strings (a handler's `preventDefault` or return value cancels); form submission in an encoding other than UTF-8; `blob:` navigation; iframes; `window.open`, and `window.opener` in script.

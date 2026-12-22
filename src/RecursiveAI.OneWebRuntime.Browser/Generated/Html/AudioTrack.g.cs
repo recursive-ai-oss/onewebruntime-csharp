@@ -38,6 +38,10 @@ public partial class AudioTrack : RecursiveAI.OneWebRuntime.PlatformObject
     public virtual partial bool Enabled { get; set; }
     public virtual partial bool Enabled { get => global::RecursiveAI.OneWebRuntime.Js.ToBool(global::RecursiveAI.OneWebRuntime.Js.Get(this, "enabled")); set => global::RecursiveAI.OneWebRuntime.Js.Set(this, "enabled", global::RecursiveAI.OneWebRuntime.Js.Arg(value)); }
 
+    /// <summary>The IDL attribute <c>sourceBuffer</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Media.SourceBuffer? SourceBuffer { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.Media.SourceBuffer? SourceBuffer => global::RecursiveAI.OneWebRuntime.Js.ToObject<global::RecursiveAI.OneWebRuntime.Media.SourceBuffer>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "sourceBuffer"));
+
     /// <summary>Makes the object for a page object of this interface; the runtime attaches the page object.</summary>
     internal static global::RecursiveAI.OneWebRuntime.PlatformObject OwrCreateAudioTrack() => new AudioTrack();
 }

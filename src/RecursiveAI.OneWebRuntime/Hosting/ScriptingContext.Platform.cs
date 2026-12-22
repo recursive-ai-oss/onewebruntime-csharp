@@ -197,6 +197,7 @@ public sealed partial class ScriptingContext
         }
 
         Refresh = null;
+        ReleaseMedia();
         Timers.ClearAll();
         TerminateWorkers();
         _scheduler?.Close();

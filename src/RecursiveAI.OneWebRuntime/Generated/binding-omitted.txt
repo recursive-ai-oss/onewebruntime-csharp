@@ -89,8 +89,6 @@ HTMLMediaElement.getStartDate()
 HTMLTrackElement.readyState
 HTMLTrackElement.track
 KeyframeEffect.iterationComposite
-MediaError.code
-MediaError.message
 MimeType.description
 MimeType.enabledPlugin
 MimeType.suffixes
@@ -262,7 +260,6 @@ XSLTProcessor.setParameter()
 XSLTProcessor.transformToDocument()
 XSLTProcessor.transformToFragment()
 interface AnimationNodeList
-interface AudioTrack
 interface CSSSupportsConditionRule
 interface ClipboardChangeEvent
 interface ContainerQueryList
@@ -293,11 +290,9 @@ interface QuotaExceededError
 interface Sanitizer
 interface ShadowAnimation
 interface TextEvent
-interface TextTrack
 interface TextTrackCue
 interface TextTrackCueList
 interface TrackEvent
-interface VideoTrack
 interface Worklet
 interface WorkletPerformance
 interface XSLTProcessor

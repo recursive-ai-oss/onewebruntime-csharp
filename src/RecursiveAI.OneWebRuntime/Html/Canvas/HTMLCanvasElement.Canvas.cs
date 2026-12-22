@@ -24,6 +24,8 @@ public partial class HTMLCanvasElement : ICanvasBitmapOwner
 
     ICanvasHost? ICanvasBitmapOwner.CanvasHost => Ctx.Seams.Canvas;
 
+    bool ICanvasBitmapOwner.OriginClean { get; set; } = true;
+
     // HTML 2D context: currentcolor, relative font sizes and text direction come from the canvas element's computed style when it has one.
     private string? ComputedValue(string property) =>
         Ctx.Styles.GetComputedStyle(this, null) is { } style ? Ctx.Styles.ResolvedValue(this, null, property, style, computedOnly: true) : null;
@@ -136,6 +138,7 @@ public partial class HTMLCanvasElement : ICanvasBitmapOwner
     /// <summary>Implements <c>toDataURL</c>: <c>data:,</c> for an empty bitmap, else the bitmap encoded as the requested type (PNG when it is not one the host supports).</summary>
     public virtual partial string ToDataURL(string type, object? quality)
     {
+        Canvas2DEngine.CheckOriginClean(this);
         if (Surface is not { } surface)
         {
             return "data:,";
@@ -149,6 +152,7 @@ public partial class HTMLCanvasElement : ICanvasBitmapOwner
     /// <summary>Implements <c>toBlob</c>: the callback runs in a later task with a blob of the encoded bitmap, or null when it is empty.</summary>
     public virtual partial void ToBlob(BlobCallback callback, string type, object? quality)
     {
+        Canvas2DEngine.CheckOriginClean(this);
         ArgumentNullException.ThrowIfNull(callback);
         Blob? blob = null;
         if (Surface is { } surface)

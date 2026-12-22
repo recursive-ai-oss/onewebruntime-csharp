@@ -113,6 +113,9 @@ public sealed class WebHost
 
     private MediaEnvironment _media = new();
 
+    /// <summary>The media player behind <c>video</c>, <c>audio</c> and Media Source Extensions. Default: none, so no format can be played.</summary>
+    public IMediaPlayback? Playback { get; init; }
+
     /// <summary>Answers the layout-dependent half of <c>getComputedStyle</c> ahead of the document's layout provider. Default: none, so the layout provider answers, or the computed value when there is none.</summary>
     public IResolvedStyleProvider? ResolvedStyles { get; init; }
 
@@ -152,6 +155,9 @@ public sealed class WebHost
 
     /// <summary>Receives form submissions (HTML §4.10.21.3). The default does nothing: navigation is the host's.</summary>
     public IFormSubmissionHandler FormSubmission { get; init; } = NoFormSubmission.Instance;
+
+    /// <summary>Makes new windows for <c>window.open</c> and link and form targets. Default none: nothing opens.</summary>
+    public IWindowHost? Windows { get; init; }
 
     /// <summary>Image state and decoding for <c>img</c> elements. The default has no image loaded.</summary>
     public IImageSource Images { get; init; } = NoImages.Instance;

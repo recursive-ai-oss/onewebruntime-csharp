@@ -27,6 +27,8 @@ public partial class OffscreenCanvas : ICanvasBitmapOwner
 
     ICanvasHost? ICanvasBitmapOwner.CanvasHost => _host;
 
+    bool ICanvasBitmapOwner.OriginClean { get; set; } = true;
+
     CanvasColor ICanvasBitmapOwner.CurrentColor => CanvasColor.Black;
 
     double ICanvasBitmapOwner.BaseFontSizePx => 10;
@@ -134,7 +136,7 @@ public partial class OffscreenCanvas : ICanvasBitmapOwner
             throw WebErrors.Dom("The canvas has no pixels.", "InvalidStateError");
         }
 
-        ImageBitmap bitmap = ImageBitmap.Create(s.Clone());
+        ImageBitmap bitmap = ImageBitmap.Create(s.Clone(), ((ICanvasBitmapOwner)this).OriginClean);
         s.Clear();
         _engine?.ResetState();
         return bitmap;
@@ -143,6 +145,11 @@ public partial class OffscreenCanvas : ICanvasBitmapOwner
     /// <summary>Implements <c>convertToBlob</c>: the encoded bitmap; rejects with <c>InvalidStateError</c> when the canvas has no pixels.</summary>
     public virtual partial Task<Blob> ConvertToBlob(ImageEncodeOptions? options)
     {
+        if (!((ICanvasBitmapOwner)this).OriginClean)
+        {
+            return Task.FromException<Blob>(WebErrors.Dom("The canvas holds cross-origin data.", "SecurityError"));
+        }
+
         if (Surface is not { } s)
         {
             return Task.FromException<Blob>(WebErrors.Dom("The canvas has no pixels.", "InvalidStateError"));
@@ -170,6 +177,8 @@ public partial class ImageBitmapRenderingContext
         ICanvasSurface? surface = null;
         if (bitmap is not null)
         {
+            ICanvasBitmapOwner owner = _canvas.Is1 ? _canvas.As1() : _canvas.As2();
+            owner.OriginClean = bitmap.OriginClean;
             surface = bitmap.Surface ?? throw WebErrors.Dom("The image bitmap is detached.", "InvalidStateError");
             bitmap.Detach();
         }
@@ -243,18 +252,26 @@ internal static class ImageBitmaps
 
             ICanvasSurface? source = null;
             bool owned = false;
+            bool originClean = true;
             switch (image.Index)
             {
                 case 1:
                     source = host.GetImage(image.As1()) ?? throw WebErrors.Dom("The image element is not decodable.", "InvalidStateError");
                     break;
+                case 3:
+                    source = image.As3().FrameSurface(host, out originClean) ?? throw WebErrors.Dom("The video has no frame.", "InvalidStateError");
+                    owned = true;
+                    break;
                 case 4:
+                    originClean = ((ICanvasBitmapOwner)image.As4()).OriginClean;
                     source = image.As4().Surface ?? throw WebErrors.Dom("The canvas has no pixels.", "InvalidStateError");
                     break;
                 case 5:
+                    originClean = image.As5().OriginClean;
                     source = image.As5().Surface ?? throw WebErrors.Dom("The image bitmap is detached.", "InvalidStateError");
                     break;
                 case 6:
+                    originClean = ((ICanvasBitmapOwner)image.As6()).OriginClean;
                     source = image.As6().Surface ?? throw WebErrors.Dom("The canvas has no pixels.", "InvalidStateError");
                     break;
                 case 7:
@@ -282,7 +299,7 @@ internal static class ImageBitmaps
 
             try
             {
-                return Task.FromResult(ImageBitmap.Create(Crop(host, source, crop, options)));
+                return Task.FromResult(ImageBitmap.Create(Crop(host, source, crop, options), originClean));
             }
             finally
             {

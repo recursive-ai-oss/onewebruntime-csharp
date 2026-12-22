@@ -50,6 +50,9 @@ public sealed record NavigationRequest(Uri Url, NavigationKind Kind)
 
     // The markup of an about:srcdoc document.
     internal string? SourceDocument { get; init; }
+
+    // A form with rel=noreferrer: the request's Origin header is "null".
+    internal bool NoReferrer { get; init; }
 }
 
 /// <summary>
