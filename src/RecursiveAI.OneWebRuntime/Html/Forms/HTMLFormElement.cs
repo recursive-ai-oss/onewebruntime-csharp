@@ -266,6 +266,13 @@ public partial class HTMLFormElement
             return;
         }
 
+        if (Ctx.Scripting is { } policed
+            && global::RecursiveAI.OneWebRuntime.Url.UrlParser.Parse(action, global::RecursiveAI.OneWebRuntime.Url.UrlParser.Parse(NodeDocument.BaseUrl, null)) is { } record
+            && Uri.TryCreate(record.Serialize(), UriKind.Absolute, out Uri? destination) && !policed.AllowsFormAction(destination))
+        {
+            return;
+        }
+
         if (Ctx.Seams.FormSubmission is NoFormSubmission)
         {
             Navigate(method, action, enctype, target, entries);

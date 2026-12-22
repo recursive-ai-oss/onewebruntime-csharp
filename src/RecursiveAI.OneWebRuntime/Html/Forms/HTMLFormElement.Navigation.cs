@@ -76,6 +76,7 @@ public partial class HTMLFormElement
             ContentType = contentType,
             Referrer = noReferrer ? null : scripting.DocumentUrl,
             NoReferrer = noReferrer,
+            FormPolicy = scripting.Csp,
         };
 
         int planned = ++_plannedSubmission;

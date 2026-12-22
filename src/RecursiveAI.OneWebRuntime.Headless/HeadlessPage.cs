@@ -403,6 +403,11 @@ public sealed class HeadlessPage : IDisposable
             ResourceKind.Font => RecursiveAI.OneWebRuntime.Csp.Destinations.Font,
             _ => RecursiveAI.OneWebRuntime.Csp.Destinations.Image,
         };
+        if (Script.UpgradesInsecureRequests)
+        {
+            abs = Fetch.PolicyResolver.UpgradeInsecure(abs);
+        }
+
         if (!Script.Csp.AllowsUrl(directives, abs))
         {
             return null;

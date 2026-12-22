@@ -244,9 +244,23 @@ public sealed partial class Navigable
         Navigate(_active, request);
     }
 
+    // Whether the response lets itself be framed here: its policies' frame-ancestors, and where no enforced policy has that directive,
+    // X-Frame-Options.
+    private bool MayBeFramed(IReadOnlyList<KeyValuePair<string, string>> headers, Uri url)
+    {
+        var origins = new List<string>();
+        for (Navigable? n = Parent; n is not null; n = n.Parent)
+        {
+            origins.Add(n._active.OriginString);
+        }
+
+        Csp.CspList policies = PoliciesOf(headers, url);
+        return policies.AllowsAncestors(origins, url) && (policies.Enforces("frame-ancestors") || FrameOptionsAllow(headers, url));
+    }
+
     // HTML "check a navigation response's adherence to X-Frame-Options": DENY, and SAMEORIGIN unless every page around the frame has
     // the response's origin. Values that contradict each other refuse; unknown ones alone say nothing.
-    private bool MayBeFramed(IReadOnlyList<KeyValuePair<string, string>> headers, Uri url)
+    private bool FrameOptionsAllow(IReadOnlyList<KeyValuePair<string, string>> headers, Uri url)
     {
         var values = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (KeyValuePair<string, string> header in headers)

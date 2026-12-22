@@ -135,8 +135,8 @@ public sealed partial class ScriptingContext
     internal string OriginString => _inheritedOrigin ?? DocumentStorage.OriginOf(_documentUrl);
 
     // The origin an about:blank document took from its creator (null when it has its own), and the storage key that goes with it.
-    private readonly string? _inheritedOrigin;
-    private readonly string? _inheritedKey;
+    private string? _inheritedOrigin;
+    private string? _inheritedKey;
 
     /// <summary>What "storage key" compares: the origin, or a key no other environment shares when the origin is opaque.</summary>
     internal string StorageKey => _inheritedKey ?? (OriginString == "null" ? _opaqueKey : OriginString);
@@ -217,7 +217,25 @@ public sealed partial class ScriptingContext
 
     private bool _counted;
 
-    internal Navigation.SandboxFlags Sandbox { get; }
+    internal Navigation.SandboxFlags Sandbox { get; private set; }
+
+    // The sandbox directive of a Content Security Policy, which is known once the document's response headers are.
+    private void ApplySandbox(Navigation.SandboxFlags flags)
+    {
+        if (flags == Navigation.SandboxFlags.None || Dom is null)
+        {
+            return;
+        }
+
+        Sandbox |= flags;
+        if ((flags & Navigation.SandboxFlags.Origin) != 0)
+        {
+            _inheritedOrigin = "null";
+            _inheritedKey = null;
+            _documentStorage = null;
+            Environment.Origin = "null";
+        }
+    }
 
     /// <summary>True in a sandboxed document without <c>allow-scripts</c>: its own scripts and handlers do not run.</summary>
     internal bool ScriptingDisabled => (Sandbox & Navigation.SandboxFlags.Scripts) != 0;
@@ -239,15 +257,15 @@ public sealed partial class ScriptingContext
     // page framed by another site inside its own is third-party too.
     internal Uri CookieSiteUrl(Uri url)
     {
-        if (Navigable is not { Parent: not null } navigable)
-        {
-            return url;
-        }
-
-        // A sandboxed frame without an origin is same-site with nothing.
+        // A sandboxed document without an origin is same-site with nothing.
         if ((Sandbox & global::RecursiveAI.OneWebRuntime.Navigation.SandboxFlags.Origin) != 0)
         {
             return new Uri("https://sandboxed.invalid/");
+        }
+
+        if (Navigable is not { Parent: not null } navigable)
+        {
+            return url;
         }
 
         for (Navigation.Navigable? n = navigable.Parent; n is not null; n = n.Parent)

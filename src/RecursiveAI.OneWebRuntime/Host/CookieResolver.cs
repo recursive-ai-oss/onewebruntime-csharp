@@ -12,7 +12,7 @@ namespace RecursiveAI.OneWebRuntime.Host;
 /// fetch"). <c>fetch()</c> and XMLHttpRequest follow redirects above this, one call per hop; for the other subresources the hops are followed here, because a
 /// resolver that follows them would carry one URL's cookies to the next and hide what the hops set.
 /// </summary>
-internal sealed class CookieResolver(IResourceResolver inner, CookieJar jar, CookieHandling handling, IClock clock, Func<Uri?> topLevelUrl, Func<Uri, bool>? refuses = null) : IResourceResolver
+internal sealed class CookieResolver(IResourceResolver inner, CookieJar jar, CookieHandling handling, IClock clock, Func<Uri?> topLevelUrl, Func<Uri, bool, string?>? refuses = null, Func<Uri, Uri>? upgrade = null) : IResourceResolver
 {
     private const int MaxRedirects = 20;
 
@@ -38,9 +38,9 @@ internal sealed class CookieResolver(IResourceResolver inner, CookieJar jar, Coo
         ResourceRequest hop = follow ? request.Copy(redirect: "manual") : request;
         for (int redirects = 0; ; redirects++)
         {
-            if (refuses?.Invoke(hop.Url) == true)
+            if (refuses?.Invoke(hop.Url, redirects > 0) is { } refusal)
             {
-                throw new ResourceResolverException("Mixed content: " + hop.Url.GetLeftPart(UriPartial.Path) + " may not be requested.");
+                throw new ResourceResolverException(refusal + ": " + hop.Url.GetLeftPart(UriPartial.Path) + " may not be requested.");
             }
 
             ResourceResponse response = await inner.FetchAsync(jar.AttachCookies(hop, clock.UtcNow), cancellationToken).ConfigureAwait(false);
@@ -63,6 +63,7 @@ internal sealed class CookieResolver(IResourceResolver inner, CookieJar jar, Coo
                 throw new ResourceResolverException("The redirect from " + hop.Url + " cannot be followed.");
             }
 
+            target = upgrade?.Invoke(target) ?? target;
             hop = Redirected(hop, target, response.Status, Fetch.Referrers.Header(Header(response, "Referrer-Policy")));
         }
     }

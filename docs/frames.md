@@ -24,4 +24,4 @@ Frames nest 10 deep, a page holds 1000, an engine holds 250 documents (each is a
 
 ## Not done
 
-Painting and pointer or keyboard input inside frames (the renderer has no way yet to take a live document for an element); `frame`, `object` and `embed`; `IndexedDB` partitioning; `X-Frame-Options` and `frame-ancestors`.
+Painting and pointer or keyboard input inside frames (the renderer has no way yet to take a live document for an element); `frame`, `object` and `embed`; `IndexedDB` partitioning.

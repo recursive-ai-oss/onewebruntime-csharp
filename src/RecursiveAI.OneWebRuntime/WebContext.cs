@@ -41,7 +41,7 @@ internal sealed class WebContext
     internal IEventLoop? Loop { get; }
 
     /// <summary>The serialized origin of the settings object (<c>https://example.com</c>, or <c>null</c> for an opaque one).</summary>
-    internal string Origin { get; }
+    internal string Origin { get; set; }
 
     // ResourceRequest.InitiatorOrigin of the requests this context makes: null for an opaque origin.
     internal string? InitiatorOrigin => Origin == "null" ? null : Origin;

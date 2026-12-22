@@ -13,7 +13,7 @@ namespace RecursiveAI.OneWebRuntime.Tests;
 /// <summary>Form submission the engine performs, link and form targets, and the windows they open and close.</summary>
 public sealed class TargetNavigationTests
 {
-    private sealed class Rig : IWindowHost, IScriptDialogHandler
+    internal sealed class Rig : IWindowHost, IScriptDialogHandler
     {
         private readonly ManualSynchronizationContext _sync = new();
 

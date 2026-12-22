@@ -27,7 +27,7 @@ public sealed partial class ScriptingContext
     internal ScriptingContext(WebHost host, IResourceResolver resolver, Uri scriptUrl, Exposure kind, string name, SynchronizationContext loopContext)
     {
         // A worker's own loads are judged by its own origin and policies.
-        resolver = new Fetch.PolicyResolver(resolver, () => Environment!.Origin, () => scriptUrl, () => ReferrerPolicy, () => ProhibitsMixedContent, () => Csp);
+        resolver = new Fetch.PolicyResolver(resolver, () => Environment!.Origin, () => scriptUrl, () => ReferrerPolicy, () => ProhibitsMixedContent, () => Csp, () => UpgradesInsecureRequests);
 
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(resolver);

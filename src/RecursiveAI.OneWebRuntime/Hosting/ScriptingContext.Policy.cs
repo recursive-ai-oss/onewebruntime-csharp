@@ -40,6 +40,32 @@ public sealed partial class ScriptingContext
         public void Dispose() => _context._hostEvaluations--;
     }
 
+    // Upgrade Insecure Requests: a document's own policy, or that of a page around it.
+    internal bool UpgradesInsecureRequests => _csp?.Enforces("upgrade-insecure-requests") == true
+        || (Navigable?.Parent?.ActiveContext.UpgradesInsecureRequests ?? false);
+
+    private (string Url, bool Allowed) _base;
+
+    // base-uri: whether a base element may set this address. The answer is kept while the address stays the same.
+    internal bool AllowsBase(string url)
+    {
+        if (_csp is not { IsEmpty: false })
+        {
+            return true;
+        }
+
+        if (_base.Url != url)
+        {
+            _base = (url, !Uri.TryCreate(url, UriKind.Absolute, out Uri? parsed) || _csp.AllowsUrl(Destinations.BaseUri, parsed));
+        }
+
+        return _base.Allowed;
+    }
+
+    // form-action: whether this document's policy lets a form send its entries there.
+    internal bool AllowsFormAction(Uri url) => _csp is null
+        || _csp.AllowsUrl(Destinations.FormAction, UpgradesInsecureRequests ? PolicyResolver.UpgradeInsecure(url) : url);
+
     internal bool AllowsCodeGeneration(string source) => _hostEvaluations > 0 || _csp is null || _csp.AllowsEval(source);
 
     // A load that does not go through the resolver (data: and blob: URLs): true when the policy refuses it.
@@ -78,6 +104,8 @@ public sealed partial class ScriptingContext
                 Csp.Add(header.Value, !enforced, DocumentUrl);
             }
         }
+
+        ApplySandbox(_csp?.Sandbox ?? Navigation.SandboxFlags.None);
     }
 
     // The policies as the headers that would set them.
@@ -120,6 +148,7 @@ public sealed partial class ScriptingContext
         if (creator._csp is { IsEmpty: false } policies)
         {
             Csp.CopyFrom(policies);
+            ApplySandbox(policies.Sandbox);
         }
     }
 

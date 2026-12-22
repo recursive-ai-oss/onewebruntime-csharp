@@ -146,7 +146,7 @@ internal sealed class PreflightCache
 /// does CORS and the referrer: it asks for one hop at a time (<c>Redirect = "manual"</c>), checks every hop against the document's
 /// origin and marks a cross-origin <c>no-cors</c> response opaque. <c>fetch()</c> follows its own redirects and does its own checks.
 /// </summary>
-internal sealed class PolicyResolver(IResourceResolver inner, Func<string> origin, Func<Uri> documentUrl, Func<string> referrerPolicy, Func<bool> secure, Func<CspList> csp) : IResourceResolver
+internal sealed class PolicyResolver(IResourceResolver inner, Func<string> origin, Func<Uri> documentUrl, Func<string> referrerPolicy, Func<bool> secure, Func<CspList> csp, Func<bool> upgradeInsecure) : IResourceResolver
 {
     private const int MaxRedirects = 20;
 
@@ -173,14 +173,14 @@ internal sealed class PolicyResolver(IResourceResolver inner, Func<string> origi
             CheckPolicy(url, request, request.Redirected);
         }
 
-        return secure() ? CheckedAsync(url == request.Url ? request : request.Copy(url: url), url != request.Url, cancellationToken) : inner.FetchAsync(request, cancellationToken);
+        return secure() || url != request.Url ? CheckedAsync(url == request.Url ? request : request.Copy(url: url), url != request.Url, cancellationToken) : inner.FetchAsync(request, cancellationToken);
     }
 
     private async ValueTask<ResourceResponse> CheckedAsync(ResourceRequest request, bool upgraded, CancellationToken cancellationToken)
     {
         ResourceResponse response = await inner.FetchAsync(request, cancellationToken).ConfigureAwait(false);
         // A resolver that followed a redirect all the same must not have left the secure context.
-        if (response.FinalUrl is { } arrived && !Referrers.IsTrustworthy(arrived))
+        if (secure() && response.FinalUrl is { } arrived && !Referrers.IsTrustworthy(arrived))
         {
             response.Dispose();
             throw Mixed(arrived);
@@ -194,6 +194,11 @@ internal sealed class PolicyResolver(IResourceResolver inner, Func<string> origi
     // Mixed Content: on a secure page images, audio and video are asked for over https instead, and everything else is not asked for.
     private Uri Secured(Uri url, ResourceRequest request)
     {
+        if (upgradeInsecure())
+        {
+            url = UpgradeInsecure(url);
+        }
+
         if (!secure() || Referrers.IsTrustworthy(url))
         {
             return url;
@@ -236,6 +241,11 @@ internal sealed class PolicyResolver(IResourceResolver inner, Func<string> origi
     internal static Uri? Upgrade(Uri url) => url.Scheme == "http" && url.HostNameType == UriHostNameType.Dns
         ? new UriBuilder(url) { Scheme = "https", Port = url.IsDefaultPort ? -1 : url.Port }.Uri
         : null;
+
+    // CSP upgrade-insecure-requests: whatever would go over an open connection goes over TLS instead.
+    internal static Uri UpgradeInsecure(Uri url) => url.Scheme is "http" or "ws" && !Referrers.IsTrustworthy(url)
+        ? new UriBuilder(url) { Scheme = url.Scheme == "ws" ? "wss" : "https", Port = url.IsDefaultPort ? -1 : url.Port }.Uri
+        : url;
 
     private static ResourceResolverException Mixed(Uri url) => new("Mixed content: the secure page may not load " + url.GetLeftPart(UriPartial.Path) + ".");
 
@@ -348,8 +358,15 @@ internal sealed class PolicyResolver(IResourceResolver inner, Func<string> origi
         }
     }
 
-    public ValueTask<IWebSocketChannel> ConnectWebSocketAsync(Uri url, IReadOnlyList<string> protocols, string? initiatorOrigin, CancellationToken cancellationToken) =>
-        secure() && !Referrers.IsTrustworthy(url) ? throw Mixed(url)
-        : !csp().AllowsUrl(Destinations.Connect, url) ? throw new ResourceResolverException("Content Security Policy does not allow " + url.GetLeftPart(UriPartial.Path) + ".")
-        : inner.ConnectWebSocketAsync(url, protocols, initiatorOrigin, cancellationToken);
+    public ValueTask<IWebSocketChannel> ConnectWebSocketAsync(Uri url, IReadOnlyList<string> protocols, string? initiatorOrigin, CancellationToken cancellationToken)
+    {
+        if (upgradeInsecure())
+        {
+            url = UpgradeInsecure(url);
+        }
+
+        return secure() && !Referrers.IsTrustworthy(url) ? throw Mixed(url)
+            : !csp().AllowsUrl(Destinations.Connect, url) ? throw new ResourceResolverException("Content Security Policy does not allow " + url.GetLeftPart(UriPartial.Path) + ".")
+            : inner.ConnectWebSocketAsync(url, protocols, initiatorOrigin, cancellationToken);
+    }
 }

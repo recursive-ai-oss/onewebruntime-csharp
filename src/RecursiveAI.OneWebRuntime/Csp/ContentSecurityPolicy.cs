@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+using RecursiveAI.OneWebRuntime.Navigation;
 
 namespace RecursiveAI.OneWebRuntime.Csp;
 
@@ -86,27 +87,53 @@ internal sealed class CspList
 {
     private const int MaxPolicies = 64;
 
-    private readonly List<CspPolicy> _policies = [];
+    // Replaced, never changed: loads are checked off the event-loop thread while a meta element may add a policy.
+    private CspPolicy[] _policies = [];
 
     internal Action<CspViolation>? Violated { get; set; }
 
     internal IReadOnlyList<CspPolicy> Policies => _policies;
 
-    internal bool IsEmpty => _policies.Count == 0;
+    internal bool IsEmpty => _policies.Length == 0;
+
+    /// <summary>Whether an enforced policy has the directive.</summary>
+    internal bool Enforces(string directive) => _policies.Any(p => !p.ReportOnly && p.Directive(directive) is not null);
+
+    /// <summary>The restrictions the <c>sandbox</c> directives of the enforced policies put on a document.</summary>
+    internal SandboxFlags Sandbox => _policies.Where(p => !p.ReportOnly).Aggregate(
+        SandboxFlags.None, (flags, p) => p.Directive("sandbox") is { } tokens ? flags | Sandboxing.Parse(string.Join(' ', tokens)) : flags);
+
+    /// <summary>
+    /// <c>frame-ancestors</c>: whether the resource at <paramref name="url"/> may be framed by pages of all these origins.
+    /// </summary>
+    internal bool AllowsAncestors(IReadOnlyList<string> origins, Uri url)
+    {
+        bool allowed = true;
+        foreach (CspPolicy policy in _policies)
+        {
+            if (policy.Directive("frame-ancestors") is { } sources
+                && !origins.All(o => Uri.TryCreate(o, UriKind.Absolute, out Uri? ancestor) && sources.Any(s => SourceMatches(s, ancestor, policy.Self, redirected: false))))
+            {
+                allowed &= Refuse(policy, "frame-ancestors", "frame-ancestors", url.AbsoluteUri, string.Empty);
+            }
+        }
+
+        return allowed;
+    }
 
     /// <summary>Adds the policies of a header value, which separates them with commas.</summary>
     internal void Add(string value, bool reportOnly, Uri self, bool fromMeta = false)
     {
         foreach (string text in fromMeta ? [value] : value.Split(','))
         {
-            if (_policies.Count < MaxPolicies && CspPolicy.Parse(text, reportOnly, fromMeta, self) is { } policy)
+            if (_policies.Length < MaxPolicies && CspPolicy.Parse(text, reportOnly, fromMeta, self) is { } policy)
             {
-                _policies.Add(policy);
+                _policies = [.. _policies, policy];
             }
         }
     }
 
-    internal void CopyFrom(CspList other) => _policies.AddRange(other._policies);
+    internal void CopyFrom(CspList other) => _policies = [.. _policies, .. other._policies];
 
     /// <summary>A request for <paramref name="url"/> whose destination the fallback list governs.</summary>
     internal bool AllowsUrl(string[] fallback, Uri url, string? nonce = null, bool parserInserted = false, string? integrity = null, bool redirected = false)
@@ -349,6 +376,9 @@ internal static class Destinations
     internal static readonly string[] Image = ["img-src", "default-src"];
     internal static readonly string[] Font = ["font-src", "default-src"];
     internal static readonly string[] Media = ["media-src", "default-src"];
+    internal static readonly string[] Frame = ["frame-src", "child-src", "default-src"];
+    internal static readonly string[] FormAction = ["form-action"];
+    internal static readonly string[] BaseUri = ["base-uri"];
     internal static readonly string[] Connect = ["connect-src", "default-src"];
     internal static readonly string[] Worker = ["worker-src", "child-src", "script-src", "default-src"];
 }
