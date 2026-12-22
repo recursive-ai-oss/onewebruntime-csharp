@@ -26,6 +26,8 @@ internal sealed record WorkerSpec(Uri Url, Exposure Kind, string Name, bool IsMo
     // The creator's policies, for a data: or blob: worker.
     internal Csp.CspList? ParentPolicy { get; init; }
 
+    internal bool ParentUpgrades { get; init; }
+
     // worker-src refused it: the worker gets an error event.
     internal bool Refused { get; init; }
 }
@@ -401,7 +403,7 @@ internal sealed class WorkerAgent : IDisposable
                 WorkerIsModule = _spec.IsModule,
                 StopToken = _stop.Token,
             };
-            context.InheritWorkerPolicy(_spec.ParentSecure, _spec.ParentPolicy);
+            context.InheritWorkerPolicy(_spec.ParentSecure, _spec.ParentUpgrades, _spec.ParentPolicy);
             if (context.WorkerGlobal is DedicatedWorkerGlobalScope dedicated)
             {
                 dedicated.Agent = this;
@@ -548,6 +550,7 @@ internal sealed class WorkerAgent : IDisposable
         FetchedText text = fetch.Result;
         if (_spec.Url.Scheme is "http" or "https")
         {
+            context.ResponseStatus = 200;
             context.ApplyResponseHeaders(text.Headers);
         }
         context.SetWorkerUrl(text.Url);

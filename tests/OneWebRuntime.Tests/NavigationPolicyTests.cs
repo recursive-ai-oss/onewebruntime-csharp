@@ -53,7 +53,7 @@ public sealed class NavigationPolicyTests
                 r.Page("https://ok.test/a", "a").Page("https://evil.test/b", "b").Page("https://evil.test/c", "c");
                 Redirect(r, "https://ok.test/hop", "https://evil.test/c");
             });
-        Assert.Equal(["https://ok.test/a", "about:blank", "about:blank", "about:blank", "about:blank"], r.Main.Children.Select(Url));
+        Assert.Equal(["https://ok.test/a", "https://evil.test/b", "https://ok.test/hop", "data:text/html,x", "about:blank"], r.Main.Children.Select(Url));
         Assert.DoesNotContain(r.Resolver.Requests, u => u.StartsWith("https://evil.test/", StringComparison.Ordinal));
     }
 
@@ -76,7 +76,7 @@ public sealed class NavigationPolicyTests
                 r.Resolver.ExtraHeaders[framed] = new("X-Frame-Options", options);
             }
         });
-        Assert.Equal(shown ? framed : "about:blank", Url(r.Main.Children[0]));
+        Assert.Equal(shown ? "x" : string.Empty, r.Eval("document.body.textContent", r.Main.Children[0]));
     }
 
     [Theory]
@@ -161,5 +161,62 @@ public sealed class NavigationPolicyTests
         Go();
         r.Script("document.getElementById('b').click()");
         Assert.Equal("http://else.test/", Url(r.Main));
+    }
+
+    [Theory]
+    [InlineData("Content-Security-Policy", "frame-ancestors 'none'")]
+    [InlineData("X-Frame-Options", "DENY")]
+    [InlineData(null, null)]
+    public void A_refused_frame_gets_an_opaque_error_document_and_still_loads(string? header, string? value)
+    {
+        const string framed = "https://app.test/x";
+        Rig r = Load("<iframe src=/ok onload=\"window.loads = (window.loads || 0) + 1\"></iframe>", routes: r =>
+        {
+            r.Page("/ok", "ok").Page("/x", "x");
+            if (header is not null)
+            {
+                r.Resolver.Headers(framed, new(header, value!));
+            }
+        });
+        r.Script("document.querySelector('iframe').src = '/x'");
+        Navigable frame = r.Main.Children[0];
+        Assert.Equal("2", r.Eval("String(window.loads)"));
+        Assert.Equal(framed, Url(frame));
+        Assert.Equal(header is null ? "x" : "", r.Eval("document.body.textContent", frame));
+        Assert.Equal(header is null ? "https://app.test" : "null", r.Eval("self.origin", frame));
+        Assert.Equal(header is null ? "true" : "false", r.Eval("String(document.querySelector('iframe').contentDocument !== null)"));
+    }
+
+    [Fact]
+    public void Frame_violations_are_reported()
+    {
+        const string framed = "https://other.test/x";
+        const string seen = "<script>document.addEventListener('securitypolicyviolation', e => window.seen = e.effectiveDirective + ' ' + e.blockedURI)</script>";
+        Rig r = Load(seen + "<iframe src=" + framed + "></iframe>", "frame-src 'self'");
+        Assert.Equal("frame-src " + framed, r.Eval("window.seen"));
+        Rig a = Load("<iframe src=" + framed + "></iframe>", routes: r =>
+        {
+            r.Page(framed, "x");
+            r.Resolver.Headers(framed, Csp("frame-ancestors 'none'; report-uri /r"));
+            r.Resolver.Add("https://other.test/r", string.Empty);
+        });
+        Assert.Contains(a.Resolver.Sent, s => s.Method == "POST" && s.Url.AbsoluteUri == "https://other.test/r"
+            && System.Text.Encoding.UTF8.GetString(s.Body.Span).Contains("\"effective-directive\":\"frame-ancestors\"", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_worker_upgrades_what_its_page_would()
+    {
+        var r = new Rig();
+        r.Resolver.Add("http://app.test/", "<script>new Worker('data:text/javascript,fetch(\"http://api.test/x\")')</script>", "text/html");
+        r.Resolver.Headers("http://app.test/", Csp("upgrade-insecure-requests"));
+        _ = r.Main.NavigateAsync(new Uri("http://app.test/"));
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        while (!r.Resolver.Requests.Any(u => u.EndsWith("api.test/x", StringComparison.Ordinal)) && clock.Elapsed < TimeSpan.FromSeconds(10))
+        {
+            r.Settle();
+        }
+
+        Assert.Contains("https://api.test/x", r.Resolver.Requests);
     }
 }

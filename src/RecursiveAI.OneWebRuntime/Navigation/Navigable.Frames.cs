@@ -246,8 +246,9 @@ public sealed partial class Navigable
 
     // Whether the response lets itself be framed here: its policies' frame-ancestors, and where no enforced policy has that directive,
     // X-Frame-Options.
-    private bool MayBeFramed(IReadOnlyList<KeyValuePair<string, string>> headers, Uri url)
+    private bool MayBeFramed(ResourceResponse response, Uri url, Uri? referrer)
     {
+        IReadOnlyList<KeyValuePair<string, string>> headers = response.Headers;
         var origins = new List<string>();
         for (Navigable? n = Parent; n is not null; n = n.Parent)
         {
@@ -255,6 +256,16 @@ public sealed partial class Navigable
         }
 
         Csp.CspList policies = PoliciesOf(headers, url);
+        // The document these policies came with may never exist, so its reports go from here.
+        ScriptingContext parent = _active;
+        var source = new Csp.CspReportSource(
+            url, WebContext.OriginOf(url), referrer is null ? string.Empty : Csp.CspReports.Strip(referrer), response.Status, Csp.CspReports.Endpoints(headers, url));
+        var resolver = new CookieResolver(_host.Resolver, _host.Cookies, _host.CookieHandling, _host.Clock, () => Parent?._active.CookieSiteUrl(url) ?? url);
+        policies.Violated = violation =>
+        {
+            parent.Console.Warn((violation.Policy.ReportOnly ? "Report only: " : string.Empty) + "Content Security Policy does not let " + violation.Blocked + " be framed here.");
+            Csp.CspReports.Send(resolver, violation, source, secure: url.Scheme == "https", upgrade: policies.Enforces("upgrade-insecure-requests"));
+        };
         return policies.AllowsAncestors(origins, url) && (policies.Enforces("frame-ancestors") || FrameOptionsAllow(headers, url));
     }
 

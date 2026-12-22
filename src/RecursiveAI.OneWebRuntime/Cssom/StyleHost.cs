@@ -348,7 +348,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
                 e.Text = text;
                 e.Media = media;
                 // A policy that refuses the element leaves it with an empty sheet.
-                bool allowed = _host.Scripting?.Csp.AllowsInline(Csp.InlineKind.Style, text, n.GetAttribute("nonce")) ?? true;
+                bool allowed = _host.Scripting?.Csp.AllowsInline(Csp.InlineKind.Style, text, CspNonce.Of(_host, n), n) ?? true;
                 e.Sheet = CSSStyleSheet.CreateOwned(this, owner, allowed ? text : string.Empty, media, null, n.GetAttribute("title"));
                 created = true;
             }
@@ -545,7 +545,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         e.Loading = true;
         e.Url = url;
         string integrity = link.GetAttribute("integrity") ?? string.Empty;
-        var request = SheetRequest(url, link.GetAttribute("crossorigin"), integrity, LinkReferrerPolicy(link), link.GetAttribute("nonce"));
+        var request = SheetRequest(url, link.GetAttribute("crossorigin"), integrity, LinkReferrerPolicy(link), CspNonce.Of(_host, link));
         Task<FetchedText> fetch = Fetched(request);
         fetch.ContinueWith(
             (task, _) => loop.QueueTask(TaskSource.Networking, () => LinkFetched(link, url, task)),
@@ -587,7 +587,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         {
             Integrity = link.GetAttribute("integrity") ?? string.Empty,
             ReferrerPolicy = LinkReferrerPolicy(link),
-            Nonce = link.GetAttribute("nonce"),
+            Nonce = CspNonce.Of(_host, link),
             ParserInserted = true,
             Mode = crossOrigin is null && wanted != ResourceKind.Font ? "no-cors" : "cors",
             Credentials = crossOrigin is null && wanted != ResourceKind.Font || string.Equals(crossOrigin, "use-credentials", StringComparison.OrdinalIgnoreCase) ? "include" : "same-origin",

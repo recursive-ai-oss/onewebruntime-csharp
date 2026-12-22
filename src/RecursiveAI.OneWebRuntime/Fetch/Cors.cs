@@ -207,16 +207,16 @@ internal sealed class PolicyResolver(IResourceResolver inner, Func<string> origi
         return request.Kind is ResourceKind.Image or ResourceKind.Media && !request.FromImageSet && Upgrade(url) is { } upgraded ? upgraded : throw Mixed(url);
     }
 
-    private void CheckPolicy(Uri url, ResourceRequest request, bool redirected)
+    private void CheckPolicy(Uri url, ResourceRequest request, bool redirected, Uri? requested = null)
     {
-        if (!Permits(csp(), url, request, redirected))
+        if (!Permits(csp(), url, request, redirected, requested))
         {
             throw new ResourceResolverException("Content Security Policy does not allow " + url.GetLeftPart(UriPartial.Path) + ".");
         }
     }
 
     /// <summary>Whether the policies allow a request, by the directives its destination falls under.</summary>
-    internal static bool Permits(CspList policies, Uri url, ResourceRequest request, bool redirected = false)
+    internal static bool Permits(CspList policies, Uri url, ResourceRequest request, bool redirected = false, Uri? requested = null)
     {
         if (policies.IsEmpty)
         {
@@ -234,7 +234,7 @@ internal sealed class PolicyResolver(IResourceResolver inner, Func<string> origi
             ResourceKind.Worker => Destinations.Worker,
             _ => null,
         };
-        return directives is null || policies.AllowsUrl(directives, url, request.Nonce, request.ParserInserted, request.Integrity, redirected);
+        return directives is null || policies.AllowsUrl(directives, url, request.Nonce, request.ParserInserted, request.Integrity, redirected, requested);
     }
 
     /// <summary>The <c>https</c> form of an <c>http</c> URL, or null: an address by number is not upgraded.</summary>
@@ -263,7 +263,7 @@ internal sealed class PolicyResolver(IResourceResolver inner, Func<string> origi
             Uri asked = url;
             url = Secured(url, request);
             upgraded |= url != asked;
-            CheckPolicy(url, request, redirects > 0);
+            CheckPolicy(url, request, redirects > 0, request.Url);
             cross |= Cors.OriginOf(url) != from;
             if (cross && request.Mode == "same-origin")
             {

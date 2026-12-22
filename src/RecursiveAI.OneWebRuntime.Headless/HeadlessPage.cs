@@ -265,6 +265,7 @@ public sealed class HeadlessPage : IDisposable
         DocumentDecoding.Result decoded = DocumentDecoding.Decode(buffer.ToArray(), contentType, xml ?? "text/html");
         var page = new HeadlessPage(response.FinalUrl ?? url, options, clock, jar, decoded.Text, xml);
         page.DomDocument.EncodingName = decoded.Encoding;
+        page.Script.ResponseStatus = response.Status;
         page.Script.ApplyResponseHeaders(response.Headers);
         if (response.Headers.FirstOrDefault(h => h.Key.Equals("Refresh", StringComparison.OrdinalIgnoreCase)).Value is { } refresh)
         {
@@ -408,7 +409,8 @@ public sealed class HeadlessPage : IDisposable
             abs = Fetch.PolicyResolver.UpgradeInsecure(abs);
         }
 
-        if (!Script.Csp.AllowsUrl(directives, abs))
+        // The document itself asks for its pictures and sheets too, and reports them; fonts only the renderer asks for.
+        if (!Script.Csp.AllowsUrl(directives, abs, report: kind == ResourceKind.Font))
         {
             return null;
         }

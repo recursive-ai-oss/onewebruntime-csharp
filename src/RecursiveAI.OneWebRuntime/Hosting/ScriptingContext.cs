@@ -200,6 +200,7 @@ public sealed partial class ScriptingContext
             groups.Add(global::RecursiveAI.OneWebRuntime.Animations.AnimationsBindings.Group);
         }
 
+        groups.Add(global::RecursiveAI.OneWebRuntime.Csp.CspBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Fonts.FontsBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Cssom.CssomBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Observers.ObserversBindings.Group);

@@ -127,6 +127,14 @@ public partial class SVGElement
         }
     }
 
+    internal void HideNonce()
+    {
+        string nonce = Nonce;
+        SetAttribute("nonce", string.Empty);
+        _nonce = nonce;
+        _nonceAttribute = string.Empty;
+    }
+
     /// <summary>Implements <c>tabIndex</c>: the parsed attribute, else -1 (an SVG element is not focusable unless it has one).</summary>
     protected virtual partial int TabIndexCore
     {

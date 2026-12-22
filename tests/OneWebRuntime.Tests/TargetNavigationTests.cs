@@ -498,7 +498,7 @@ public sealed class TargetNavigationTests
         Rig r = new Rig();
         r.Resolver.Add(url, "<p>x</p>", "text/html").Headers(url, new KeyValuePair<string, string>("X-Frame-Options", header));
         r.Start("<iframe src=" + url + " onload='window.loaded = true'></iframe>");
-        Assert.Equal(shown ? url : "about:blank", r.Main.Children[0].ActiveContext.DocumentUrl.AbsoluteUri);
+        Assert.Equal(shown ? "x" : string.Empty, r.Eval("document.body.textContent", r.Main.Children[0]));
         Assert.Equal("true", r.Eval("String(window.loaded)"));
     }
 }

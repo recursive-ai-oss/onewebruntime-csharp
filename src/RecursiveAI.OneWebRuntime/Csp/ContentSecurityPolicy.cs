@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneWebRuntime.Navigation;
 
 namespace RecursiveAI.OneWebRuntime.Csp;
@@ -77,7 +78,11 @@ internal sealed class CspPolicy
 }
 
 /// <summary>A resource or a piece of code a policy refused (or, report-only, would have).</summary>
-internal sealed record CspViolation(CspPolicy Policy, string Directive, string EffectiveDirective, string Blocked, string Sample);
+internal sealed record CspViolation(CspPolicy Policy, string Directive, string EffectiveDirective, string Blocked, string Sample)
+{
+    /// <summary>The element whose inline code or style it was; null otherwise.</summary>
+    internal MutableNode Element { get; init; }
+}
 
 /// <summary>
 /// The policies of a document or worker (its "CSP list"). Every enforced policy has to allow what is asked; a report-only one only raises
@@ -114,7 +119,7 @@ internal sealed class CspList
             if (policy.Directive("frame-ancestors") is { } sources
                 && !origins.All(o => Uri.TryCreate(o, UriKind.Absolute, out Uri? ancestor) && sources.Any(s => SourceMatches(s, ancestor, policy.Self, redirected: false))))
             {
-                allowed &= Refuse(policy, "frame-ancestors", "frame-ancestors", url.AbsoluteUri, string.Empty);
+                allowed &= Refuse(policy, "frame-ancestors", "frame-ancestors", CspReports.Strip(url), string.Empty);
             }
         }
 
@@ -136,7 +141,7 @@ internal sealed class CspList
     internal void CopyFrom(CspList other) => _policies = [.. _policies, .. other._policies];
 
     /// <summary>A request for <paramref name="url"/> whose destination the fallback list governs.</summary>
-    internal bool AllowsUrl(string[] fallback, Uri url, string? nonce = null, bool parserInserted = false, string? integrity = null, bool redirected = false)
+    internal bool AllowsUrl(string[] fallback, Uri url, string? nonce = null, bool parserInserted = false, string? integrity = null, bool redirected = false, Uri? requested = null, bool report = true)
     {
         bool allowed = true;
         foreach (CspPolicy policy in _policies)
@@ -146,14 +151,15 @@ internal sealed class CspList
                 continue;
             }
 
-            allowed &= Refuse(policy, name, fallback[0], url.Scheme is "http" or "https" or "ws" or "wss" ? url.AbsoluteUri : url.Scheme, string.Empty);
+            // A report names what was asked for, not where redirects led.
+            allowed &= report ? Refuse(policy, name, fallback[0], CspReports.Strip(requested ?? url), string.Empty) : policy.ReportOnly;
         }
 
         return allowed;
     }
 
     /// <summary>Inline script or style, an event handler or <c>style</c> attribute, or a <c>javascript:</c> URL.</summary>
-    internal bool AllowsInline(InlineKind kind, string source, string? nonce = null)
+    internal bool AllowsInline(InlineKind kind, string source, string? nonce = null, MutableNode element = default)
     {
         bool allowed = true;
         string[] fallback = kind switch
@@ -171,15 +177,15 @@ internal sealed class CspList
 
             bool script = kind != InlineKind.Style;
             bool hashOrNonce = sources.Any(s => IsNonce(s) || IsHash(s)) || (script && Has(sources, "'strict-dynamic'"));
-            bool element = kind is InlineKind.Script or InlineKind.Style;
+            bool own = kind is InlineKind.Script or InlineKind.Style;
             if ((!hashOrNonce && Has(sources, "'unsafe-inline'"))
-                || (element && NonceMatches(sources, nonce))
-                || ((element || Has(sources, "'unsafe-hashes'")) && HashMatches(sources, source)))
+                || (own && NonceMatches(sources, nonce))
+                || ((own || Has(sources, "'unsafe-hashes'")) && HashMatches(sources, source)))
             {
                 continue;
             }
 
-            allowed &= Refuse(policy, name, fallback[0], "inline", Has(sources, "'report-sample'") ? source[..Math.Min(source.Length, 40)] : string.Empty);
+            allowed &= Refuse(policy, name, fallback[0], "inline", Has(sources, "'report-sample'") ? source[..Math.Min(source.Length, 40)] : string.Empty, element);
         }
 
         return allowed;
@@ -201,9 +207,9 @@ internal sealed class CspList
     }
 
     // Reports the violation; true when the policy lets it happen anyway.
-    private bool Refuse(CspPolicy policy, string directive, string effective, string blocked, string sample)
+    private bool Refuse(CspPolicy policy, string directive, string effective, string blocked, string sample, MutableNode element = default)
     {
-        Violated?.Invoke(new CspViolation(policy, directive, effective, blocked, sample));
+        Violated?.Invoke(new CspViolation(policy, directive, effective, blocked, sample) { Element = element });
         return policy.ReportOnly;
     }
 

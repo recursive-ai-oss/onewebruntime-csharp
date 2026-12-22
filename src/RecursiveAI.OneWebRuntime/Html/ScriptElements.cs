@@ -287,7 +287,7 @@ public sealed class ScriptElements : MutationHooks
         }
 
         st.Integrity = (el.GetAttribute("integrity") ?? "").Trim();
-        st.Nonce = CspNonce.Of(el);
+        st.Nonce = CspNonce.Of(_context.Dom!, el);
         st.InsertedByParser = parserInserted;
         st.CrossOrigin = NormalizeCrossOrigin(el.GetAttribute("crossorigin"));
         st.ReferrerPolicy = Fetch.Referrers.Token(el.GetAttribute("referrerpolicy"));
@@ -306,7 +306,7 @@ public sealed class ScriptElements : MutationHooks
         }
 
         // CSP: an inline script needs the policy's leave before anything is made of it.
-        if (!st.HasSrc && !_context.Csp.AllowsInline(Csp.InlineKind.Script, source, st.Nonce))
+        if (!st.HasSrc && !_context.Csp.AllowsInline(Csp.InlineKind.Script, source, st.Nonce, el))
         {
             return;
         }

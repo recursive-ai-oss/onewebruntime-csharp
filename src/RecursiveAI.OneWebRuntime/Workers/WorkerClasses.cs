@@ -138,6 +138,7 @@ internal static class WorkerLaunch
             origin == "null" ? null : origin)
         {
             ParentSecure = parent.ProhibitsMixedContent,
+            ParentUpgrades = parent.UpgradesInsecureRequests,
             ParentPolicy = url.Scheme is "data" or "blob" ? parent.PolicyCopy() : null,
             Refused = url.Scheme is "data" or "blob" && !parent.Csp.AllowsUrl(Csp.Destinations.Worker, url),
         };

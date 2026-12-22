@@ -574,6 +574,9 @@ public sealed partial class Navigable
         /// <summary>Set when the response is not a document to show (and <see cref="Unshown"/> is null).</summary>
         internal NavigationOutcome? Outcome { get; init; }
 
+        /// <summary>A navigation that was refused and shows an empty document of an opaque origin.</summary>
+        internal bool ErrorDocument { get; init; }
+
         /// <summary>A response the engine does not show, unread: the host is offered it.</summary>
         internal ResourceResponse? Unshown { get; init; }
     }
@@ -666,14 +669,14 @@ public sealed partial class Navigable
         string? Refusal(Uri to, bool redirected)
         {
             judged = to;
-            bool framed = framing?.AllowsUrl(Destinations.Frame, to, redirected: redirected) ?? true;
-            bool sent = !redirected || (form?.AllowsUrl(Destinations.FormAction, to, redirected: true) ?? true);
+            bool framed = framing?.AllowsUrl(Destinations.Frame, to, redirected: redirected, requested: url) ?? true;
+            bool sent = !redirected || (form?.AllowsUrl(Destinations.FormAction, to, redirected: true, requested: url) ?? true);
             return framed && sent ? null : "Content Security Policy";
         }
 
         if (url.Scheme != "about" && Refusal(url, redirected: false) is not null)
         {
-            return new Response([], "text/html", url) { Outcome = NavigationOutcome.Failed };
+            return Refused(url);
         }
 
         switch (url.Scheme)
@@ -729,12 +732,28 @@ public sealed partial class Navigable
         if (secureFrame && !Referrers.IsTrustworthy(requested))
         {
             _active.Console.Warn("A frame was left empty: a secure page may not frame " + requested.GetLeftPart(UriPartial.Path) + ".");
-            return new Response([], "text/html", requested) { Outcome = NavigationOutcome.Failed };
+            return Refused(requested);
         }
 
-        var cookies = new CookieResolver(_host.Resolver, _host.Cookies, _host.CookieHandling, _host.Clock, () => Parent?._active.CookieSiteUrl(requested) ?? requested, (to, redirected) => secureFrame && !Referrers.IsTrustworthy(to) ? "Mixed content" : redirected ? Refusal(to, true) : null,
+        bool refused = false;
+        var cookies = new CookieResolver(_host.Resolver, _host.Cookies, _host.CookieHandling, _host.Clock, () => Parent?._active.CookieSiteUrl(requested) ?? requested, (to, redirected) =>
+            {
+                string? refusal = secureFrame && !Referrers.IsTrustworthy(to) ? "Mixed content" : redirected ? Refusal(to, true) : null;
+                refused |= refusal is not null;
+                return refusal;
+            },
             upgrade ? PolicyResolver.UpgradeInsecure : null);
-        ResourceResponse response = await cookies.FetchAsync(request, token).ConfigureAwait(false);
+        ResourceResponse response;
+        try
+        {
+            response = await cookies.FetchAsync(request, token).ConfigureAwait(false);
+        }
+        catch (ResourceResolverException e) when (refused && Parent is not null)
+        {
+            _active.Console.Warn("A frame was left empty. " + e.Message);
+            return Refused(requested);
+        }
+
         bool handedOn = false;
         try
         {
@@ -770,20 +789,20 @@ public sealed partial class Navigable
             if (!attachment && Parent is { } around && around.ActiveContext.ProhibitsMixedContent && !Referrers.IsTrustworthy(final))
             {
                 _active.Console.Warn("A frame was left empty: a secure page may not frame " + final.GetLeftPart(UriPartial.Path) + ".");
-                return new Response([], type, requested, response.Status) { Outcome = NavigationOutcome.Failed };
+                return Refused(requested, response.Status);
             }
 
             // A resolver that followed redirects itself: the address it arrived at.
             if (response.FinalUrl is { } arrived && arrived.GetLeftPart(UriPartial.Query) != judged?.GetLeftPart(UriPartial.Query) && Refusal(arrived, redirected: true) is not null)
             {
-                return new Response([], type, requested, response.Status) { Outcome = NavigationOutcome.Failed };
+                return Refused(requested, response.Status);
             }
 
             // A page that may not be framed here shows nothing, as a network error does.
-            if (Parent is not null && !attachment && !MayBeFramed(response.Headers, final))
+            if (Parent is not null && !attachment && !MayBeFramed(response, final, referrer))
             {
                 _active.Console.Warn("A frame was left empty: " + final.GetLeftPart(UriPartial.Path) + " may not be framed here.");
-                return new Response([], type, requested, response.Status) { Outcome = NavigationOutcome.Failed };
+                return Refused(requested, response.Status);
             }
 
             bool redirected = final != requested;
@@ -815,6 +834,11 @@ public sealed partial class Navigable
             }
         }
     }
+
+    // A frame that may not show what it was sent to gets an error document (HTML "navigation errors"): empty, of an opaque origin, and the
+    // element still fires load. A top-level window stays where it is.
+    private Response Refused(Uri url, int status = 200) =>
+        new([], "text/html", url, status) { Outcome = Parent is null ? NavigationOutcome.Failed : null, ErrorDocument = Parent is not null };
 
     // Content-Type for a body, and the Origin a request that is not a GET or HEAD names (Fetch "append a request Origin header").
     private static List<KeyValuePair<string, string>> NavigationHeaders(NavigationRequest navigation, ScriptingContext? source)
@@ -898,7 +922,7 @@ public sealed partial class Navigable
 
         // A frame's sandbox gives its documents an origin of their own, whatever their URL.
         CspList arriving = PoliciesOf(response.Headers, response.Url);
-        bool opaque = ((Sandbox | arriving.Sandbox) & SandboxFlags.Origin) != 0;
+        bool opaque = response.ErrorDocument || ((Sandbox | arriving.Sandbox) & SandboxFlags.Origin) != 0;
         bool inherits = !opaque && response.Url.Scheme == "about";
         ScriptAgent? agent = opaque ? null : inherits ? creator?.Agent : AgentFor(WebContext.OriginOf(response.Url));
         // A frame that keeps loading documents of an origin whose engine stays would fill it: realms are not released before the engine.
@@ -935,11 +959,17 @@ public sealed partial class Navigable
             Name = string.Empty;
         }
 
+        if (response.ErrorDocument)
+        {
+            context.MakeOpaque();
+        }
+
+        context.ResponseStatus = response.Url.Scheme is "http" or "https" ? response.Status : 0;
         context.DocumentObject!.ReferrerOverride = response.Referrer?.AbsoluteUri ?? string.Empty;
         // A data: or blob: document, and an about: one of another origin, keeps the policies of whoever made it.
         ScriptingContext? policies = response.Url.AbsoluteUri == "about:srcdoc" ? Parent?._active
             : response.Url.Scheme is "about" or "data" or "blob" ? pending.Source : null;
-        if (!inherits && policies is not null)
+        if (!inherits && !response.ErrorDocument && policies is not null)
         {
             context.InheritPolicy(policies);
         }
@@ -1006,6 +1036,7 @@ public sealed partial class Navigable
         pending.Source = null;
         pending.Initiator = null;
         _loading = pending;
+        bool failed = response.ErrorDocument;
         // This task belongs to the old document's loop: what the host and the init scripts run is the new document's.
         using IDisposable scope = context.MakeCurrent();
         DocumentActivated?.Invoke(context);
@@ -1030,7 +1061,7 @@ public sealed partial class Navigable
             var shown = new PageTransitionEvent("pageshow", new PageTransitionEventInit { Persisted = false });
             context.WindowObject.DispatchEventReportingErrors(shown, context.Loop);
             DocumentLoaded?.Invoke(context);
-            pending.Done.TrySetResult(new NavigationResult(NavigationOutcome.Completed, context.DocumentUrl, response.Status));
+            pending.Done.TrySetResult(new NavigationResult(failed ? NavigationOutcome.Failed : NavigationOutcome.Completed, context.DocumentUrl, response.Status));
         };
         RunInitScripts(context);
 

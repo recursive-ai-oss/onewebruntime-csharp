@@ -1,8 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
 using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneWebRuntime.Csp;
+using RecursiveAI.OneWebRuntime.Dom;
 using RecursiveAI.OneWebRuntime.Fetch;
+using RecursiveAI.OneWebRuntime.Html;
 using RecursiveAI.OneWebRuntime.Host;
 
 namespace RecursiveAI.OneWebRuntime.Hosting;
@@ -20,8 +24,60 @@ public sealed partial class ScriptingContext
     /// <summary>The document's Content Security Policy list.</summary>
     internal CspList Csp => _csp ??= new CspList { Violated = ReportViolation };
 
-    private void ReportViolation(CspViolation violation) => Console.Warn(
-        (violation.Policy.ReportOnly ? "Report only: " : string.Empty) + "Content Security Policy blocked " + violation.Blocked + " by the directive " + violation.Directive + ".");
+    // Past this many a document says nothing more: a violation handler that violates the policy would otherwise never stop.
+    private const int MaxViolations = 1000;
+
+    private int _violations;
+    private IReadOnlyDictionary<string, Uri>? _reportingEndpoints;
+    private bool _upgradingCreator;
+
+    /// <summary>The status of the response the document came from; 0 where there was none.</summary>
+    internal int ResponseStatus { get; set; }
+
+    // Called on whatever thread the check ran on.
+    private void ReportViolation(CspViolation violation)
+    {
+        if (Interlocked.Increment(ref _violations) > MaxViolations)
+        {
+            return;
+        }
+
+        Console.Warn((violation.Policy.ReportOnly ? "Report only: " : string.Empty) + "Content Security Policy blocked " + violation.Blocked + " by the directive " + violation.Directive + ".");
+        Loop.QueueTask(TaskSource.DomManipulation, () => DispatchViolation(violation));
+    }
+
+    // CSP §5.3: the event on the element or the document (the global in a worker), then the reports.
+    private void DispatchViolation(CspViolation violation)
+    {
+        var source = new CspReportSource(
+            DocumentUrl, OriginString, Uri.TryCreate(DocumentObject?.Referrer, UriKind.Absolute, out Uri? referrer) ? CspReports.Strip(referrer) : string.Empty,
+            ResponseStatus, _reportingEndpoints);
+        var violated = new SecurityPolicyViolationEvent("securitypolicyviolation", new SecurityPolicyViolationEventInit
+        {
+            Bubbles = true,
+            Composed = true,
+            DocumentURI = CspReports.Strip(source.Document),
+            Referrer = source.Referrer,
+            BlockedURI = violation.Blocked,
+            EffectiveDirective = violation.EffectiveDirective,
+            ViolatedDirective = violation.EffectiveDirective,
+            OriginalPolicy = violation.Policy.Text,
+            Sample = violation.Sample,
+            Disposition = violation.Policy.ReportOnly ? SecurityPolicyViolationEventDisposition.Report : SecurityPolicyViolationEventDisposition.Enforce,
+            StatusCode = (ushort)Math.Clamp(source.Status, 0, ushort.MaxValue),
+        });
+        global::RecursiveAI.OneWebRuntime.Dom.EventTarget target = _workerGlobal is null ? WindowObject : _workerGlobal;
+        if (Dom is not null)
+        {
+            target = !violation.Element.IsNull && violation.Element.IsConnected && Dom.Wrap(violation.Element) is { } element ? element : Dom.DocumentObject;
+        }
+
+        target.DispatchEventReportingErrors(violated.Trust(), Loop);
+        CspReports.Send(ReportingResolver, violation, source, ProhibitsMixedContent, UpgradesInsecureRequests);
+    }
+
+    // Under the document's policies, which do not apply to its reports.
+    private IResourceResolver ReportingResolver => ((PolicyResolver)Environment.Resolver!).Inner;
 
     // Code a host runs (an isolated world, an evaluation) may compile strings whatever the page's policy says, as may what it calls
     // while it runs.
@@ -40,8 +96,13 @@ public sealed partial class ScriptingContext
         public void Dispose() => _context._hostEvaluations--;
     }
 
+    internal bool HidesNonces => _csp?.Policies.Any(p => !p.FromMeta) == true;
+
+    // The error document of a navigation that was refused: nobody's origin.
+    internal void MakeOpaque() => ApplySandbox(Navigation.SandboxFlags.Origin);
+
     // Upgrade Insecure Requests: a document's own policy, or that of a page around it.
-    internal bool UpgradesInsecureRequests => _csp?.Enforces("upgrade-insecure-requests") == true
+    internal bool UpgradesInsecureRequests => _upgradingCreator || _csp?.Enforces("upgrade-insecure-requests") == true
         || (Navigable?.Parent?.ActiveContext.UpgradesInsecureRequests ?? false);
 
     private (string Url, bool Allowed) _base;
@@ -73,9 +134,10 @@ public sealed partial class ScriptingContext
         _csp is not null && request.Url.Scheme is not ("http" or "https") && !PolicyResolver.Permits(_csp, request.Url, request);
 
     // A worker keeps what its creator's document may do; a data: or blob: worker, which has no response of its own, its policies too.
-    internal void InheritWorkerPolicy(bool secure, CspList? policies)
+    internal void InheritWorkerPolicy(bool secure, bool upgrading, CspList? policies)
     {
         _secureCreator = secure;
+        _upgradingCreator = upgrading;
         if (policies is not null)
         {
             Csp.CopyFrom(policies);
@@ -96,6 +158,7 @@ public sealed partial class ScriptingContext
     {
         ArgumentNullException.ThrowIfNull(headers);
         ReferrerPolicy = Referrers.Header(Cors.Header(headers, "Referrer-Policy")) ?? ReferrerPolicy;
+        _reportingEndpoints = CspReports.Endpoints(headers, DocumentUrl) ?? _reportingEndpoints;
         foreach (KeyValuePair<string, string> header in headers)
         {
             bool enforced = header.Key.Equals("Content-Security-Policy", StringComparison.OrdinalIgnoreCase);

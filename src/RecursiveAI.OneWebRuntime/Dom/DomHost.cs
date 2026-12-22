@@ -47,7 +47,7 @@ internal sealed partial class DomHost : IDisposable
         _table = new NodeTable<Node>(document);
         _hookRegistration = document.AddMutationHooks(new TableHooks(this));
         _htmlHookRegistration = document.AddMutationHooks(new Html.HtmlHooks(this));
-        document.AddMutationHooks(new Html.PolicyHooks(this), "meta");
+        document.AddMutationHooks(new Html.PolicyHooks(this));
         _eventHooks = new DomEventHooks(this);
         document.EventHooks = _eventHooks;
         Invokers = new Html.InvokerActivation(this);
