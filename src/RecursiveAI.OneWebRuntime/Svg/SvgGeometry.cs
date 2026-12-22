@@ -875,7 +875,7 @@ internal static class SvgGeometry
             return false;
         }
 
-        if (e is not SVGGraphicsElement || ObjectBox(e) is not { Valid: true } box || ScreenCtm(e) is not { } m)
+        if (e is not SVGGraphicsElement || !Rendered(e, root) || ObjectBox(e) is not { Valid: true } box || ScreenCtm(e) is not { } m)
         {
             return true;
         }
@@ -883,6 +883,21 @@ internal static class SvgGeometry
         SvgBox b = box.Transform(m);
         rect = new DOMRect(b.X, b.Y, b.W, b.H);
         return true;
+    }
+
+    // SVG 2 §5: the content of a definition or a symbol is never rendered where it stands, and nothing under display: none or under an
+    // svg without a box is (CSSOM View §6: such an element has no boxes).
+    private static bool Rendered(Element e, Element root)
+    {
+        for (Element? a = e; a is not null && !ReferenceEquals(a, root); a = a.ParentElement)
+        {
+            if (a.LocalName is "defs" or "symbol" or "clipPath" or "mask" or "marker" or "pattern" || Computed(a, "display") == "none")
+            {
+                return false;
+            }
+        }
+
+        return root.GetClientRects().Length > 0;
     }
 
     /// <summary>The stroke width of an element (computed <c>stroke-width</c>), 0 when it has no stroke.</summary>
