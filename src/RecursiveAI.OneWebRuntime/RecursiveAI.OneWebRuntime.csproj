@@ -29,6 +29,8 @@
     <InternalsVisibleTo Include="AotSmoke" />
     <InternalsVisibleTo Include="RecursiveAI.OneWebRuntime.Browser" />
     <InternalsVisibleTo Include="RecursiveAI.OneWebRuntime.Layout" />
+    <InternalsVisibleTo Include="RecursiveAI.OneWebRuntime.Headless" />
+    <InternalsVisibleTo Include="RecursiveAI.OneWebRuntime.OneApp" />
   </ItemGroup>
 
 </Project>

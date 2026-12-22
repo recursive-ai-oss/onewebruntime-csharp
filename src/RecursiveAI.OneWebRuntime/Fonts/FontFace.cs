@@ -614,6 +614,16 @@ public partial class FontFace
                     continue;
                 }
                 var url = new Uri(fonts.Host.DocumentUrl ?? new Uri("about:blank"), value);
+                if (url.Scheme == "data")
+                {
+                    bytes = Fetch.DataUrl.Read(url);
+                    if (bytes is not null && (fonts.Layout?.IsUsableFont(bytes) ?? true))
+                    {
+                        break;
+                    }
+                    bytes = null;
+                    continue;
+                }
                 using ResourceResponse response = await fonts.Host.Seams.Resolver.FetchAsync(new ResourceRequest(url, ResourceKind.Font), default);
                 if (response.Status is < 200 or >= 300)
                 {
