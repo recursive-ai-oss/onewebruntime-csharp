@@ -196,7 +196,18 @@ public sealed class DirectoryResolver : IResourceResolver
                 if (line.StartsWith("Content-Type:", StringComparison.OrdinalIgnoreCase)) { return line["Content-Type:".Length..].Trim(); }
             }
         }
-        return ContentTypes.For(full);
+        string type = ContentTypes.For(full);
+        // The server of web-platform-tests names no charset, so a page that declares its own encoding is read in it.
+        return type.StartsWith("text/html", StringComparison.Ordinal) && DeclaresCharset(full) ? "text/html" : type;
+    }
+
+    private static bool DeclaresCharset(string full)
+    {
+        using FileStream file = File.OpenRead(full);
+        byte[] start = new byte[1024];
+        int length = file.ReadAtLeast(start, start.Length, throwOnEndOfStream: false);
+        string text = System.Text.Encoding.Latin1.GetString(start, 0, length);
+        return text.Contains("<meta charset=", StringComparison.OrdinalIgnoreCase);
     }
 }
 
