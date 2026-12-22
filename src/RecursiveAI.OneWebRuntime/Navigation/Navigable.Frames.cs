@@ -239,6 +239,42 @@ public sealed partial class Navigable
         Navigate(_active, request);
     }
 
+    // HTML "check a navigation response's adherence to X-Frame-Options": DENY, and SAMEORIGIN unless every page around the frame has
+    // the response's origin. Values that contradict each other refuse; unknown ones alone say nothing.
+    private bool MayBeFramed(IReadOnlyList<KeyValuePair<string, string>> headers, Uri url)
+    {
+        var values = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (KeyValuePair<string, string> header in headers)
+        {
+            if (string.Equals(header.Key, "X-Frame-Options", StringComparison.OrdinalIgnoreCase))
+            {
+                values.UnionWith(header.Value.Split(',', StringSplitOptions.TrimEntries));
+            }
+        }
+
+        bool deny = values.Contains("deny"), same = values.Contains("sameorigin");
+        if (values.Count > 1 && (deny || same || values.Contains("allowall")))
+        {
+            return false;
+        }
+
+        if (deny || !same)
+        {
+            return !deny;
+        }
+
+        string origin = WebContext.OriginOf(url);
+        for (Navigable? n = Parent; n is not null; n = n.Parent)
+        {
+            if (origin == "null" || n._active.OriginString != origin)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     // HTML "iframe load event steps".
     private void FireElementLoad()
     {

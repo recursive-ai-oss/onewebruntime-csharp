@@ -474,4 +474,19 @@ public sealed class TargetNavigationTests
         Assert.True((r.Opened[1].Window.ActiveContext.Sandbox & SandboxFlags.Forms) != 0);
         Assert.False((r.Opened[0].Window.ActiveContext.Sandbox & SandboxFlags.Forms) != 0);
     }
+
+    [Theory]
+    [InlineData("DENY", "https://app.test/x", false)]
+    [InlineData("SameOrigin", "https://app.test/x", true)]
+    [InlineData("SAMEORIGIN", "https://other.test/x", false)]
+    [InlineData("SAMEORIGIN, DENY", "https://app.test/x", false)]
+    [InlineData("ALLOW-FROM https://app.test", "https://other.test/x", true)]
+    public void X_Frame_Options_keeps_a_page_out_of_a_frame(string header, string url, bool shown)
+    {
+        Rig r = new Rig();
+        r.Resolver.Add(url, "<p>x</p>", "text/html").Headers(url, new KeyValuePair<string, string>("X-Frame-Options", header));
+        r.Start("<iframe src=" + url + " onload='window.loaded = true'></iframe>");
+        Assert.Equal(shown ? url : "about:blank", r.Main.Children[0].ActiveContext.DocumentUrl.AbsoluteUri);
+        Assert.Equal("true", r.Eval("String(window.loaded)"));
+    }
 }

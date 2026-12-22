@@ -717,6 +717,13 @@ public sealed partial class Navigable
 
             // A redirect keeps the fragment of the URL it started from (URL Standard / Fetch "HTTP-redirect fetch").
             Uri final = response.FinalUrl ?? requested;
+            // A page that may not be framed here shows nothing, as a network error does.
+            if (Parent is not null && !attachment && !MayBeFramed(response.Headers, final))
+            {
+                _active.Console.Warn("A frame was left empty: X-Frame-Options of " + final.GetLeftPart(UriPartial.Path) + " refuses it.");
+                return new Response([], type, requested, response.Status) { Outcome = NavigationOutcome.Failed };
+            }
+
             bool redirected = final != requested;
             if (final.Fragment.Length == 0 && url.Fragment.Length > 0)
             {

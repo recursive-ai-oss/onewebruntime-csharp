@@ -24,7 +24,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - `<video>` and `<audio>` elements answer, without a host player, as a browser that can play no format does: paused, `canPlayType` empty, `play()` rejected with `NotSupportedError`.
 - Headless: the first document is fetched through the cookie store, and after a redirect the page has the final URL.
 - `<meta http-equiv=refresh>` and the `Refresh` header.
-- [Frames](docs/frames.md): `iframe` documents in child navigables, with `contentWindow`, `contentDocument`, `parent`, `top`, `frames`, `postMessage`, cross-origin isolation, `sandbox` and joint session history. Not yet painted.
+- [Frames](docs/frames.md): `iframe` documents in child navigables, with `contentWindow`, `contentDocument`, `parent`, `top`, `frames`, `postMessage`, cross-origin isolation, `sandbox`, `X-Frame-Options` and joint session history. Not yet painted.
 - `CompressionStream`, `DecompressionStream`, `TransitionEvent` and the `ontransition*` handlers.
 - Cookies (RFC 6265bis): `CookieJar`, `WebHost.Cookies` and `document.cookie`, partitioned cookies, the public suffix list and `CookiePersistence`. See [docs/cookies.md](docs/cookies.md).
 - The jar works without a document: `AttachCookies`, `StoreCookies`, `IncludesCredentials`, `CookieContext.ForRequest`, `RemoveWhere`, `Cookie.AppliesTo`.
