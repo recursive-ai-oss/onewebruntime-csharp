@@ -20,13 +20,10 @@ public partial class TextTrackCueList : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>length</c> (read-only).</summary>
     public virtual partial uint Length { get; }
-    public virtual partial uint Length => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextTrackCueList.Length");
 
     /// <summary>The IDL operation <c>getCueById</c>.</summary>
     public virtual partial TextTrackCue? GetCueById(string id);
-    public virtual partial TextTrackCue? GetCueById(string id) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextTrackCueList.GetCueById");
 
     /// <summary>The indexed property accessor.</summary>
     public virtual partial TextTrackCue this[uint index] { get; }
-    public virtual partial TextTrackCue this[uint index] { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("TextTrackCueList.this"); }
 }

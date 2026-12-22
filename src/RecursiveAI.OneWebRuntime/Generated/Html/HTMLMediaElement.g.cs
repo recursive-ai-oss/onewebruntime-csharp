@@ -302,7 +302,6 @@ public partial class HTMLMediaElement : HTMLElement
 
     /// <summary>The IDL operation <c>addTextTrack</c>.</summary>
     public virtual partial TextTrack AddTextTrack(TextTrackKind kind, string label, string language);
-    public virtual partial TextTrack AddTextTrack(TextTrackKind kind, string label, string language) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLMediaElement.AddTextTrack");
 
     /// <summary>Overload of <c>addTextTrack</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public TextTrack AddTextTrack(TextTrackKind kind) => AddTextTrack(kind, "", "");

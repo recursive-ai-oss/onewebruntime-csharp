@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- Text tracks: `textTracks`, `addTextTrack`, `TextTrack`, `TextTrackList`, `TextTrackCueList`, `VTTCue`, `TrackEvent`, and `<track>` loading WebVTT files, with cues and their events following playback.
 - `ScriptDialogKind.BeforeUnload`: with `WebHost.Dialogs` set, a cancelled `beforeunload` of a page the user touched asks it. No dialogs show from unload listeners, and `Navigable.TryClose()` asks before closing.
 - The engine submits forms in a `Navigable`'s document when the host set no `WebHost.FormSubmission` (URL-encoded, multipart with files, `text/plain`).
 - Link and form targets, `<base target>` and named windows. `WebHost.Windows` (`IWindowHost`) makes new windows; `Navigable.Name`, `Opener`, `Close()`, `IsClosed` and `Closed`; `window.close()`. `window.open` returns a window, `opener` works in both directions, and a frame's `target` can name the frames and windows around it. `HeadlessOptions.Windows`.

@@ -157,6 +157,18 @@ public sealed class TargetNavigationTests
             r.Body);
     }
 
+    [Theory]
+    [InlineData("form.requestSubmit()")]
+    [InlineData("button.click()")]
+    public void A_submit_handler_cannot_submit_again_from_a_button_activation(string again)
+    {
+        Rig r = new Rig().Page("/to", "<p>got</p>").Start("<form action=/to><input type=submit id=button></form>");
+        r.Script("window.count = 0; const form = document.querySelector('form'), button = document.getElementById('button');"
+            + "form.addEventListener('submit', e => { count++; e.preventDefault(); " + again + "; }, { once: true }); button.click()");
+        Assert.Equal("1", r.Eval("String(count)"));
+        Assert.Single(r.Resolver.Sent);
+    }
+
     [Fact]
     public void Text_plain_and_form_submit_without_a_submit_event()
     {

@@ -30,6 +30,7 @@ internal sealed partial class DomHost : IDomBridge
             Images = new Html.ImageHost(this, decoder);
         }
 
+        TextTracks ??= new Html.TextTrackHost(this);
         if (Seams.Playback is { } playback && Media is null)
         {
             Media = new Html.MediaHost(this, playback);
@@ -38,6 +39,9 @@ internal sealed partial class DomHost : IDomBridge
 
     /// <summary>The document's media elements; null when the host has no media player.</summary>
     internal Html.MediaHost? Media { get; private set; }
+
+    /// <summary>The loading of the document's <c>track</c> elements; null when it has no event loop.</summary>
+    internal Html.TextTrackHost? TextTracks { get; private set; }
 
     /// <summary>The loading of the document's <c>img</c> elements; null when the host has no image decoder.</summary>
     internal Html.ImageHost? Images { get; private set; }

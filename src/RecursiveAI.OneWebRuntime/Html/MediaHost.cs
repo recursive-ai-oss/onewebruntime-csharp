@@ -37,6 +37,9 @@ internal sealed class MediaState(MediaHost host, HTMLMediaElement element)
     public bool OriginClean = true;
     public long Bytes;
     public double PollUntil;
+
+    // The position jumped since the cues were last looked at.
+    public bool Sought;
     public MediaSource? Source;
     public List<TaskCompletionSource> Pending = [];
     public List<TaskCompletionSource> Aborted = [];
@@ -96,6 +99,7 @@ internal sealed class MediaState(MediaHost host, HTMLMediaElement element)
         }
 
         ForgetTime();
+        Sought = true;
         if (fast)
         {
             player.FastSeek(time);
@@ -589,6 +593,12 @@ internal sealed class MediaHost : MutationHooks, IDisposable
         }
 
         WebContext? environment = _host.Scripting?.Environment;
+        if (url.Scheme is "blob" or "data" && _host.Scripting?.PolicyRefuses(new ResourceRequest(url, ResourceKind.Media)) == true)
+        {
+            Later(failed);
+            return;
+        }
+
         if (url.Scheme == "blob" && environment is not null)
         {
             string address = url.AbsoluteUri;
@@ -670,8 +680,9 @@ internal sealed class MediaHost : MutationHooks, IDisposable
 
     // The request of a media element (HTML "potential-CORS request"). Redirects are followed here so that every address on the way counts:
     // one of another origin makes the bytes unreadable by script, unless the element asked with CORS and every response allowed it.
-    private static async Task<(byte[]? Bytes, bool OriginClean)> FetchAsync(
-        IResourceResolver resolver, Uri url, Uri? document, string? crossOrigin, long limit, string? referrerPolicy, CancellationToken token)
+    internal static async Task<(byte[]? Bytes, bool OriginClean)> FetchAsync(
+        IResourceResolver resolver, Uri url, Uri? document, string? crossOrigin, long limit, string? referrerPolicy, CancellationToken token,
+        bool requireSameOrigin = false)
     {
         string? origin = document is null ? null : WebContext.OriginOf(document);
         bool cors = crossOrigin is not null;
@@ -686,9 +697,14 @@ internal sealed class MediaHost : MutationHooks, IDisposable
             }
 
             bool sameOrigin = origin is not null && origin != "null" && WebContext.OriginOf(url) == origin;
+            if (requireSameOrigin && !sameOrigin)
+            {
+                return (null, false);
+            }
+
             var request = new ResourceRequest(url, ResourceKind.Media)
             {
-                Mode = cors ? "cors" : "no-cors",
+                Mode = cors ? "cors" : requireSameOrigin ? "same-origin" : "no-cors",
                 Credentials = !cors || credentials ? "include" : "same-origin",
                 Redirect = "manual",
                 Redirected = redirects > 0,
@@ -905,6 +921,7 @@ internal sealed class MediaHost : MutationHooks, IDisposable
 
         state.ForgetTime();
         state.PollUntil = Now + PollWindow;
+        state.Sought |= type == "seeking";
         HTMLMediaElement element = state.Element;
         if (type == "loadedmetadata" && state.Source is null && element.DefaultStartPosition > 0)
         {
@@ -976,6 +993,9 @@ internal sealed class MediaHost : MutationHooks, IDisposable
             }
 
             RejectAll(state.Aborted, "AbortError", "The play() request was interrupted by a call to pause().");
+            state.ForgetTime();
+            state.Element.UpdateCues(normalPlayback: !state.Sought);
+            state.Sought = state.Player?.Seeking ?? false;
         }
 
         double now = Now;
