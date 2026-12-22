@@ -157,8 +157,8 @@ public sealed class ScriptElementTests
         var holdC = p.Env.Resolver.Hold(Root + "c.js");
         MutableNode c = p.Make(src: "/c.js");
         MutableNode d = p.Make(src: "/d.js");
-        p.Scripts.SetForceAsync(c, false);
-        p.Scripts.SetForceAsync(d, false);
+        ((HTMLScriptElement)p.Env.Page.Dom!.Wrap(c)!).Async = false;
+        ((HTMLScriptElement)p.Env.Page.Dom!.Wrap(d)!).Async = false;
         p.Body.AppendChild(c);
         p.Body.AppendChild(d);
         p.Env.Run();
