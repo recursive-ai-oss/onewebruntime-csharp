@@ -229,6 +229,11 @@ public partial class Window
         }
         // HTML §8.6 step 7.2: a string handler is compiled and run as a script.
         string text = handler.As1();
+        if (!Scripting.AllowsCodeGeneration(text))
+        {
+            return static () => { };
+        }
+
         return () => Scripting.Realm.Js.Evaluate(text, "timer handler");
     }
 }

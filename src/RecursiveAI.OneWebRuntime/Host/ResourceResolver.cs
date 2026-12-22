@@ -113,8 +113,18 @@ public sealed class ResourceRequest
     // An image chosen by srcset or picture, which mixed content rules do not upgrade.
     internal bool FromImageSet { get; init; }
 
+    // What Content Security Policy needs: the element's nonce, whether the parser inserted it, whether this is a redirect hop, and the
+    // directives that govern a request whose kind does not say.
+    internal string? Nonce { get; init; }
+
+    internal bool ParserInserted { get; init; }
+
+    internal bool Redirected { get; init; }
+
+    internal string[]? Directives { get; init; }
+
     // A copy with some members replaced. The body stream is shared, not copied.
-    internal ResourceRequest Copy(Uri? url = null, IReadOnlyList<KeyValuePair<string, string>>? headers = null, Uri? topLevelUrl = null, string? redirect = null, string? method = null, bool dropBody = false, string? credentials = null, string? initiatorOrigin = "", Uri? referrer = null, bool setReferrer = false) =>
+    internal ResourceRequest Copy(Uri? url = null, IReadOnlyList<KeyValuePair<string, string>>? headers = null, Uri? topLevelUrl = null, string? redirect = null, string? method = null, bool dropBody = false, string? credentials = null, string? initiatorOrigin = "", Uri? referrer = null, bool setReferrer = false, bool? redirected = null) =>
         new(url ?? Url, Kind)
         {
             Method = method ?? Method,
@@ -132,6 +142,10 @@ public sealed class ResourceRequest
             Referrer = setReferrer ? referrer : Referrer,
             ReferrerPolicy = ReferrerPolicy,
             FromImageSet = FromImageSet,
+            Nonce = Nonce,
+            ParserInserted = ParserInserted,
+            Redirected = redirected ?? Redirected,
+            Directives = Directives,
             Integrity = Integrity,
         };
 }

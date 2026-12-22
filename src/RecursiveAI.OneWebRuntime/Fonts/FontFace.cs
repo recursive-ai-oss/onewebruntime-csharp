@@ -616,6 +616,11 @@ public partial class FontFace
                 var url = new Uri(fonts.Host.DocumentUrl ?? new Uri("about:blank"), value);
                 if (url.Scheme == "data")
                 {
+                    if (fonts.Host.Scripting?.Csp.AllowsUrl(Csp.Destinations.Font, url) == false)
+                    {
+                        continue;
+                    }
+
                     bytes = Fetch.DataUrl.Read(url);
                     if (bytes is not null && (fonts.Layout?.IsUsableFont(bytes) ?? true))
                     {

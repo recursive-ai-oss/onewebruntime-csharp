@@ -593,7 +593,9 @@ internal sealed class ImageHost : MutationHooks
         };
         loop.BeginExternal();
         request.ExternalHeld = 1;
-        Task<(Uri Final, byte[]? Bytes, bool Opaque)> fetch = FetchAsync(_host.Seams.Resolver, resource, token);
+        Task<(Uri Final, byte[]? Bytes, bool Opaque)> fetch = _host.Scripting?.PolicyRefuses(resource) == true
+            ? Task.FromResult<(Uri, byte[]?, bool)>((resource.Url, null, false))
+            : FetchAsync(_host.Seams.Resolver, resource, token);
         fetch.ContinueWith(
             (t, _) =>
             {

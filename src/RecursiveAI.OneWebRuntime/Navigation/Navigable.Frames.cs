@@ -162,6 +162,11 @@ public sealed partial class Navigable
         var document = MutableDocument.Parse("<html><head></head><body></body></html>");
         var about = new Uri("about:blank");
         var context = new ScriptingContext(_host, about, document, (Sandbox & SandboxFlags.Origin) != 0 ? null : parent, agent, this);
+        if ((Sandbox & SandboxFlags.Origin) != 0)
+        {
+            context.InheritPolicy(parent);
+        }
+
         context.FallbackBaseUrl = parent.DocumentObject!.BaseUrl;
         _active = context;
         _proxies[context.Agent] = (context.Realm.Js, context.WindowProxyObject!);

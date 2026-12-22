@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using RecursiveAI.OneWebRuntime.Csp;
 using RecursiveAI.OneWebRuntime.Host;
 
 namespace RecursiveAI.OneWebRuntime.Fetch;
@@ -145,15 +146,12 @@ internal sealed class PreflightCache
 /// does CORS and the referrer: it asks for one hop at a time (<c>Redirect = "manual"</c>), checks every hop against the document's
 /// origin and marks a cross-origin <c>no-cors</c> response opaque. <c>fetch()</c> follows its own redirects and does its own checks.
 /// </summary>
-internal sealed class PolicyResolver(IResourceResolver inner, Func<string> origin, Func<Uri> documentUrl, Func<string> referrerPolicy, Func<bool> secure) : IResourceResolver
+internal sealed class PolicyResolver(IResourceResolver inner, Func<string> origin, Func<Uri> documentUrl, Func<string> referrerPolicy, Func<bool> secure, Func<CspList> csp) : IResourceResolver
 {
     private const int MaxRedirects = 20;
 
-    /// <summary>The resolver underneath, for an environment of another origin to wrap again.</summary>
+    /// <summary>The resolver underneath, for a worker to wrap with its own policies.</summary>
     internal IResourceResolver Inner => inner;
-
-    /// <summary>True when the document may not load insecure content: kept by an environment that wraps <see cref="Inner"/> again.</summary>
-    internal Func<bool> Secure => secure;
 
     public ValueTask<ResourceResponse> FetchAsync(ResourceRequest request, CancellationToken cancellationToken)
     {
@@ -169,6 +167,12 @@ internal sealed class PolicyResolver(IResourceResolver inner, Func<string> origi
         }
 
         Uri url = Secured(request.Url, request);
+        // A preflight goes where the request it asks about was already allowed to go.
+        if (request.Method != "OPTIONS" || request.Redirect != "manual")
+        {
+            CheckPolicy(url, request, request.Redirected);
+        }
+
         return secure() ? CheckedAsync(url == request.Url ? request : request.Copy(url: url), url != request.Url, cancellationToken) : inner.FetchAsync(request, cancellationToken);
     }
 
@@ -198,6 +202,36 @@ internal sealed class PolicyResolver(IResourceResolver inner, Func<string> origi
         return request.Kind is ResourceKind.Image or ResourceKind.Media && !request.FromImageSet && Upgrade(url) is { } upgraded ? upgraded : throw Mixed(url);
     }
 
+    private void CheckPolicy(Uri url, ResourceRequest request, bool redirected)
+    {
+        if (!Permits(csp(), url, request, redirected))
+        {
+            throw new ResourceResolverException("Content Security Policy does not allow " + url.GetLeftPart(UriPartial.Path) + ".");
+        }
+    }
+
+    /// <summary>Whether the policies allow a request, by the directives its destination falls under.</summary>
+    internal static bool Permits(CspList policies, Uri url, ResourceRequest request, bool redirected = false)
+    {
+        if (policies.IsEmpty)
+        {
+            return true;
+        }
+
+        string[]? directives = request.Directives ?? request.Kind switch
+        {
+            ResourceKind.Script => Destinations.ScriptElement,
+            ResourceKind.Style => Destinations.StyleElement,
+            ResourceKind.Image => Destinations.Image,
+            ResourceKind.Font => Destinations.Font,
+            ResourceKind.Media => Destinations.Media,
+            ResourceKind.Fetch or ResourceKind.Xhr or ResourceKind.EventSource or ResourceKind.Other => Destinations.Connect,
+            ResourceKind.Worker => Destinations.Worker,
+            _ => null,
+        };
+        return directives is null || policies.AllowsUrl(directives, url, request.Nonce, request.ParserInserted, request.Integrity, redirected);
+    }
+
     /// <summary>The <c>https</c> form of an <c>http</c> URL, or null: an address by number is not upgraded.</summary>
     internal static Uri? Upgrade(Uri url) => url.Scheme == "http" && url.HostNameType == UriHostNameType.Dns
         ? new UriBuilder(url) { Scheme = "https", Port = url.IsDefaultPort ? -1 : url.Port }.Uri
@@ -219,6 +253,7 @@ internal sealed class PolicyResolver(IResourceResolver inner, Func<string> origi
             Uri asked = url;
             url = Secured(url, request);
             upgraded |= url != asked;
+            CheckPolicy(url, request, redirects > 0);
             cross |= Cors.OriginOf(url) != from;
             if (cross && request.Mode == "same-origin")
             {
@@ -314,5 +349,7 @@ internal sealed class PolicyResolver(IResourceResolver inner, Func<string> origi
     }
 
     public ValueTask<IWebSocketChannel> ConnectWebSocketAsync(Uri url, IReadOnlyList<string> protocols, string? initiatorOrigin, CancellationToken cancellationToken) =>
-        secure() && !Referrers.IsTrustworthy(url) ? throw Mixed(url) : inner.ConnectWebSocketAsync(url, protocols, initiatorOrigin, cancellationToken);
+        secure() && !Referrers.IsTrustworthy(url) ? throw Mixed(url)
+        : !csp().AllowsUrl(Destinations.Connect, url) ? throw new ResourceResolverException("Content Security Policy does not allow " + url.GetLeftPart(UriPartial.Path) + ".")
+        : inner.ConnectWebSocketAsync(url, protocols, initiatorOrigin, cancellationToken);
 }

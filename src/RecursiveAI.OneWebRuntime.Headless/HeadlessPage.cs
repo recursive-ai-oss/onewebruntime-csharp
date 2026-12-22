@@ -397,6 +397,17 @@ public sealed class HeadlessPage : IDisposable
         {
             return null;
         }
+        var directives = kind switch
+        {
+            ResourceKind.Style => RecursiveAI.OneWebRuntime.Csp.Destinations.StyleElement,
+            ResourceKind.Font => RecursiveAI.OneWebRuntime.Csp.Destinations.Font,
+            _ => RecursiveAI.OneWebRuntime.Csp.Destinations.Image,
+        };
+        if (!Script.Csp.AllowsUrl(directives, abs))
+        {
+            return null;
+        }
+
         if (abs.Scheme == "data")
         {
             return Fetch.DataUrl.Read(abs);

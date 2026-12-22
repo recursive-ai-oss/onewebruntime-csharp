@@ -279,6 +279,12 @@ internal static class FetchEngine
     private static async Task<FetchResponseData> SchemeFetchAsync(WebContext context, FetchRequestData request, FetchController controller)
     {
         UrlRecord url = request.Url;
+        if (url.Scheme is not ("http" or "https") && (context.Loop as Hosting.HtmlEventLoop)?.Owner is Hosting.ScriptingContext document
+            && Uri.TryCreate(url.Serialize(), UriKind.Absolute, out Uri? local) && !document.Csp.AllowsUrl(RecursiveAI.OneWebRuntime.Csp.Destinations.Connect, local))
+        {
+            return FetchResponseData.NetworkError("Content Security Policy does not allow the " + url.Scheme + ": URL.");
+        }
+
         switch (url.Scheme)
         {
             case "about":
@@ -490,6 +496,7 @@ internal static class FetchEngine
             Keepalive = request.Keepalive,
             Referrer = ComputeReferrer(context, request),
             Integrity = "",
+            Redirected = request.RedirectCount > 0,
         };
 
         ResourceResponse resolved;

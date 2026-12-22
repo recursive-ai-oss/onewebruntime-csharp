@@ -307,6 +307,11 @@ public sealed partial class Navigable
         var parser = new RecursiveAI.OneHtml.Parsing.IncrementalParser(new RecursiveAI.OneHtml.Parsing.IncrementalParserOptions { ContentType = "text/html; charset=utf-8" });
         ScriptAgent? agent = (Sandbox & SandboxFlags.Origin) != 0 ? null : creator?.Agent;
         var context = new ScriptingContext(_host, new Uri("about:blank"), parser.Document, creator, agent, this);
+        if (creator is not null && agent is null)
+        {
+            context.InheritPolicy(creator);
+        }
+
         if (creator?.DocumentObject is { } creating)
         {
             context.FallbackBaseUrl = creating.BaseUrl;

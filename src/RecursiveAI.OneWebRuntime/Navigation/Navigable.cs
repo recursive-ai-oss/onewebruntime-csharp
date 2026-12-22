@@ -531,6 +531,12 @@ public sealed partial class Navigable
         UrlRecord? record = UrlParser.Parse(pending.Request.Url.AbsoluteUri, null);
         string text = record?.Serialize() ?? pending.Request.Url.AbsoluteUri;
         string source = PercentEncoding.Utf8DecodeWithoutBom(PercentEncoding.Decode(text["javascript:".Length..]));
+        if (!active.Csp.AllowsInline(Csp.InlineKind.ScriptNavigation, text))
+        {
+            Finish(pending, NavigationOutcome.NoDocument, active.DocumentUrl);
+            return;
+        }
+
         if (!active.TryEvaluateClassic(source, active.DocumentUrl.AbsoluteUri, out JsValue result) || !result.IsString || !IsLive(pending))
         {
             // An exception is reported; a result that is not a string leaves the document as it is.
@@ -878,6 +884,14 @@ public sealed partial class Navigable
         }
 
         context.DocumentObject!.ReferrerOverride = response.Referrer?.AbsoluteUri ?? string.Empty;
+        // A data: or blob: document, and an about: one of another origin, keeps the policies of whoever made it.
+        ScriptingContext? policies = response.Url.AbsoluteUri == "about:srcdoc" ? Parent?._active
+            : response.Url.Scheme is "about" or "data" or "blob" ? pending.Source : null;
+        if (!inherits && policies is not null)
+        {
+            context.InheritPolicy(policies);
+        }
+
         context.ApplyResponseHeaders(response.Headers);
         context.DocumentObject.EncodingName = response.MimeType.StartsWith("image/", StringComparison.Ordinal) && !IsXml(response.MimeType) ? "UTF-8" : decoded.Encoding;
         DocumentCreated?.Invoke(context);

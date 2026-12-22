@@ -82,6 +82,10 @@ public sealed class ModuleFetchOptions
 
     // The script element's referrerpolicy.
     internal string? ReferrerPolicy { get; init; }
+
+    internal string? Nonce { get; init; }
+
+    internal bool ParserInserted { get; init; }
 }
 
 /// <summary>

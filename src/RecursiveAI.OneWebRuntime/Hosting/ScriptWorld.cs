@@ -51,6 +51,7 @@ public sealed class ScriptWorld
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(name);
         using IDisposable current = _context.MakeCurrent();
+        using var host = _context.EvaluatingForHost();
         return _context.Enter(() => Realm.Js.Evaluate(source, name));
     }
 
@@ -77,6 +78,7 @@ public sealed class ScriptWorld
         }
 
         using IDisposable current = _context.MakeCurrent();
+        using var host = _context.EvaluatingForHost();
         return _context.Enter(() => Realm.Js.Call(function, self, adopted));
     }
 

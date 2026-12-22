@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using RecursiveAI.OneHtml.Mutation;
+using RecursiveAI.OneWebRuntime.Csp;
 using RecursiveAI.OneWebRuntime.Fetch;
+using RecursiveAI.OneWebRuntime.Host;
 
 namespace RecursiveAI.OneWebRuntime.Hosting;
 
@@ -11,12 +13,56 @@ public sealed partial class ScriptingContext
     /// <summary>The document's referrer policy; empty for the default.</summary>
     internal string ReferrerPolicy { get; private set; } = string.Empty;
 
+    private CspList? _csp;
+    private bool _secureCreator;
+    private int _hostEvaluations;
+
+    /// <summary>The document's Content Security Policy list.</summary>
+    internal CspList Csp => _csp ??= new CspList { Violated = ReportViolation };
+
+    private void ReportViolation(CspViolation violation) => Console.Warn(
+        (violation.Policy.ReportOnly ? "Report only: " : string.Empty) + "Content Security Policy blocked " + violation.Blocked + " by the directive " + violation.Directive + ".");
+
+    // Code a host runs (an isolated world, an evaluation) may compile strings whatever the page's policy says, as may what it calls
+    // while it runs.
+    internal HostEvaluation EvaluatingForHost() => new(this);
+
+    internal readonly struct HostEvaluation : IDisposable
+    {
+        private readonly ScriptingContext _context;
+
+        internal HostEvaluation(ScriptingContext context)
+        {
+            _context = context;
+            context._hostEvaluations++;
+        }
+
+        public void Dispose() => _context._hostEvaluations--;
+    }
+
+    internal bool AllowsCodeGeneration(string source) => _hostEvaluations > 0 || _csp is null || _csp.AllowsEval(source);
+
+    // A load that does not go through the resolver (data: and blob: URLs): true when the policy refuses it.
+    internal bool PolicyRefuses(ResourceRequest request) =>
+        _csp is not null && request.Url.Scheme is not ("http" or "https") && !PolicyResolver.Permits(_csp, request.Url, request);
+
+    // A worker keeps what its creator's document may do; a data: or blob: worker, which has no response of its own, its policies too.
+    internal void InheritWorkerPolicy(bool secure, CspList? policies)
+    {
+        _secureCreator = secure;
+        if (policies is not null)
+        {
+            Csp.CopyFrom(policies);
+        }
+    }
+
     // Mixed Content "does settings prohibit mixed security contexts": the document, or one around it, came securely.
-    internal bool ProhibitsMixedContent => OriginString.StartsWith("https:", StringComparison.Ordinal) || DocumentUrl.Scheme == "https"
+    internal bool ProhibitsMixedContent => _secureCreator || OriginString.StartsWith("https:", StringComparison.Ordinal) || DocumentUrl.Scheme == "https"
         || (Navigable?.Parent?.ActiveContext.ProhibitsMixedContent ?? false);
 
     /// <summary>
-    /// Applies the policy headers of the response the document came from (<c>Referrer-Policy</c>). A <c>Navigable</c> does this for the
+    /// Applies the policy headers of the response the document came from (<c>Referrer-Policy</c>, <c>Content-Security-Policy</c> and
+    /// <c>Content-Security-Policy-Report-Only</c>). A <c>Navigable</c> does this for the
     /// documents it loads; a host that fetches a document itself calls it before the document's markup is parsed.
     /// </summary>
     /// <param name="headers">The response headers.</param>
@@ -24,11 +70,32 @@ public sealed partial class ScriptingContext
     {
         ArgumentNullException.ThrowIfNull(headers);
         ReferrerPolicy = Referrers.Header(Cors.Header(headers, "Referrer-Policy")) ?? ReferrerPolicy;
+        foreach (KeyValuePair<string, string> header in headers)
+        {
+            bool enforced = header.Key.Equals("Content-Security-Policy", StringComparison.OrdinalIgnoreCase);
+            if (enforced || header.Key.Equals("Content-Security-Policy-Report-Only", StringComparison.OrdinalIgnoreCase))
+            {
+                Csp.Add(header.Value, !enforced, DocumentUrl);
+            }
+        }
     }
 
     // The policies as the headers that would set them.
-    internal IReadOnlyList<KeyValuePair<string, string>> PolicyHeaders() =>
-        ReferrerPolicy.Length == 0 ? [] : [new("Referrer-Policy", ReferrerPolicy)];
+    internal IReadOnlyList<KeyValuePair<string, string>> PolicyHeaders()
+    {
+        var headers = new List<KeyValuePair<string, string>>();
+        if (ReferrerPolicy.Length > 0)
+        {
+            headers.Add(new("Referrer-Policy", ReferrerPolicy));
+        }
+
+        foreach (CspPolicy policy in Csp.Policies)
+        {
+            headers.Add(new(policy.ReportOnly ? "Content-Security-Policy-Report-Only" : "Content-Security-Policy", policy.Text));
+        }
+
+        return headers;
+    }
 
     // A meta element of the document was inserted.
     internal void ApplyMeta(MutableNode meta)
@@ -37,8 +104,35 @@ public sealed partial class ScriptingContext
         {
             ReferrerPolicy = Referrers.Meta(meta.GetAttribute("content")) ?? ReferrerPolicy;
         }
+
+        // CSP §3.3: only a meta element in the head delivers a policy.
+        if (meta.GetAttribute("http-equiv") is { } equivalent && equivalent.Equals("content-security-policy", StringComparison.OrdinalIgnoreCase)
+            && meta.Parent is { IsNull: false, LocalName: "head" } && meta.GetAttribute("content") is { } content)
+        {
+            Csp.Add(content, reportOnly: false, DocumentUrl, fromMeta: true);
+        }
     }
 
-    // An about: or blob-like document with no response of its own keeps its creator's policies.
-    internal void InheritPolicy(ScriptingContext creator) => ReferrerPolicy = creator.ReferrerPolicy;
+    // A document from a local URL (about:, data:, blob:) keeps the policies of the one that made it.
+    internal void InheritPolicy(ScriptingContext creator)
+    {
+        ReferrerPolicy = creator.ReferrerPolicy;
+        if (creator._csp is { IsEmpty: false } policies)
+        {
+            Csp.CopyFrom(policies);
+        }
+    }
+
+    // The policies a data: or blob: worker starts with.
+    internal CspList? PolicyCopy()
+    {
+        if (_csp is not { IsEmpty: false })
+        {
+            return null;
+        }
+
+        var copy = new CspList();
+        copy.CopyFrom(_csp);
+        return copy;
+    }
 }

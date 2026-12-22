@@ -17,6 +17,8 @@ public sealed record FetchedText(Uri Url, string MimeEssence, string Text)
 {
     // From a cross-origin no-cors request: usable, not readable by script.
     internal bool Opaque { get; init; }
+
+    internal IReadOnlyList<KeyValuePair<string, string>> Headers { get; init; } = [];
 }
 
 /// <summary>Fetching script-like resources through <see cref="IResourceResolver"/> with the checks scripts and modules share.</summary>
@@ -96,7 +98,7 @@ public static class ScriptFetcher
         string text = fallbackEncoding is null
             ? new UTF8Encoding(false, false).GetString(bytes)
             : Html.DocumentDecoding.DecodeText(buffer.GetBuffer().AsMemory(0, length), response.Headers, fallbackEncoding);
-        return new FetchedText(response.FinalUrl ?? request.Url, MimeEssence(response.Headers), text) { Opaque = response.Opaque };
+        return new FetchedText(response.FinalUrl ?? request.Url, MimeEssence(response.Headers), text) { Opaque = response.Opaque, Headers = response.Headers };
     }
 
     /// <summary>The lower-cased MIME essence of the <c>Content-Type</c> among <paramref name="headers"/>, or empty.</summary>

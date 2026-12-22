@@ -81,6 +81,8 @@ public sealed class ScriptElements : MutationHooks
 
         public string CrossOrigin { get; set; } = "";
         public string? ReferrerPolicy { get; set; }
+        public string? Nonce { get; set; }
+        public bool InsertedByParser { get; set; }
 
         /// <summary>The <c>charset</c> attribute, when it names an encoding.</summary>
         public string? Charset { get; set; }
@@ -285,6 +287,8 @@ public sealed class ScriptElements : MutationHooks
         }
 
         st.Integrity = (el.GetAttribute("integrity") ?? "").Trim();
+        st.Nonce = CspNonce.Of(el);
+        st.InsertedByParser = parserInserted;
         st.CrossOrigin = NormalizeCrossOrigin(el.GetAttribute("crossorigin"));
         st.ReferrerPolicy = Fetch.Referrers.Token(el.GetAttribute("referrerpolicy"));
         st.Charset = el.GetAttribute("charset") is { } label && RecursiveAI.OneHtml.Encodings.WhatwgEncoding.ForLabel(label) is not null ? label : null;
@@ -299,6 +303,17 @@ public sealed class ScriptElements : MutationHooks
                 return;
             }
             st.Url = url;
+        }
+
+        // CSP: an inline script needs the policy's leave before anything is made of it.
+        if (!st.HasSrc && !_context.Csp.AllowsInline(Csp.InlineKind.Script, source, st.Nonce))
+        {
+            return;
+        }
+
+        if (kind != ScriptKind.ImportMap)
+        {
+            _context.Modules.SetNonce((st.Url ?? baseUrl).AbsoluteUri, st.Nonce);
         }
 
         switch (kind)
@@ -398,12 +413,16 @@ public sealed class ScriptElements : MutationHooks
             InitiatorOrigin = _context.Environment.InitiatorOrigin,
             Integrity = st.Integrity,
             ReferrerPolicy = st.ReferrerPolicy,
+            Nonce = st.Nonce,
+            ParserInserted = st.InsertedByParser,
             Mode = st.CrossOrigin.Length == 0 ? "no-cors" : "cors",
             Credentials = st.CrossOrigin == "use-credentials" ? "include" : "same-origin",
         };
         // The fetch counts as an external operation until its result task is queued, so a host that decides the page is idle waits for it.
         _loop.BeginExternal();
-        Task<FetchedText> fetch = ScriptFetcher.FetchTextAsync(new Files.BlobUrlResolver(_context.Environment.BlobUrls, _context.Realm.Host.Resolver), request, st.Charset ?? _context.DocumentObject?.CharacterSet ?? "UTF-8", CancellationToken.None).AsTask();
+        Task<FetchedText> fetch = _context.PolicyRefuses(request)
+            ? Task.FromException<FetchedText>(new ResourceResolverException("Content Security Policy does not allow the script."))
+            : ScriptFetcher.FetchTextAsync(new Files.BlobUrlResolver(_context.Environment.BlobUrls, _context.Realm.Host.Resolver), request, st.Charset ?? _context.DocumentObject?.CharacterSet ?? "UTF-8", CancellationToken.None).AsTask();
         _ = fetch.ContinueWith(
             (task, _) =>
             {
@@ -514,7 +533,7 @@ public sealed class ScriptElements : MutationHooks
         if (st.HasSrc)
         {
             st.ModuleId = st.Url!.AbsoluteUri;
-            _context.Modules.SetEntryOptions(st.Url, new ModuleFetchOptions { Integrity = st.Integrity, CrossOrigin = st.CrossOrigin, ReferrerPolicy = st.ReferrerPolicy });
+            _context.Modules.SetEntryOptions(st.Url, new ModuleFetchOptions { Integrity = st.Integrity, CrossOrigin = st.CrossOrigin, ReferrerPolicy = st.ReferrerPolicy, Nonce = st.Nonce, ParserInserted = st.InsertedByParser });
         }
         else
         {

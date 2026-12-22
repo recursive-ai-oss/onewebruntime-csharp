@@ -34,6 +34,16 @@ public sealed class WebModuleLoader : IModuleLoader
     private readonly HashSet<(string Referrer, string Specifier)> _resolved = [];
     private ImportMap? _importMap;
     private int _inlineCount;
+    // The nonce a script was trusted with, which what it imports carries too.
+    private readonly Dictionary<string, string> _nonces = new(StringComparer.Ordinal);
+
+    internal void SetNonce(string url, string? nonce)
+    {
+        if (!string.IsNullOrEmpty(nonce))
+        {
+            _nonces[url] = nonce;
+        }
+    }
     private int _fetchFailures;
     private int _inFlight;
 
@@ -210,12 +220,20 @@ public sealed class WebModuleLoader : IModuleLoader
             {
                 Referrer = referrer,
                 ReferrerPolicy = options.ReferrerPolicy,
+                Nonce = options.Nonce ?? _nonces.GetValueOrDefault(referrer.AbsoluteUri),
+                ParserInserted = options.ParserInserted,
                 InitiatorOrigin = _loop.Environment?.InitiatorOrigin,
                 Integrity = options.Integrity,
                 // HTML "fetch a single module script": a module is always a cors request.
                 Mode = "cors",
                 Credentials = options.CrossOrigin == "use-credentials" ? "include" : "same-origin",
             };
+            SetNonce(request.Url.AbsoluteUri, resourceRequest.Nonce);
+            if ((_loop.Owner as ScriptingContext)?.PolicyRefuses(resourceRequest) == true)
+            {
+                throw new ResourceResolverException("Content Security Policy does not allow the module " + request.Url.Scheme + ": URL.");
+            }
+
             FetchedText fetched = await ScriptFetcher.FetchTextAsync(_resolver, resourceRequest, CancellationToken.None).ConfigureAwait(false);
             bool typeOk = request.Type switch
             {
@@ -397,6 +415,16 @@ public sealed class WebScriptHost : DefaultHost, IJsJobQueueHost
     internal ScriptAgent? Agent { get; init; }
 
     internal ScriptingContext? Document { get; init; }
+
+    internal ScriptingContext? Worker { get; init; }
+
+    /// <inheritdoc />
+    public override string? EnsureCanCompileStrings(CompileStringsRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ScriptingContext? context = Document is { } first ? Agent!.Running(first) : Worker;
+        return context is null || context.AllowsCodeGeneration(request.Code) ? null : "Content Security Policy";
+    }
 
     private WebModuleLoader Modules => Document is { } first ? Agent!.Running(first).Modules : _modules;
 

@@ -170,6 +170,7 @@ public partial class WorkerGlobalScope
     {
         var request = new ResourceRequest(uri, ResourceKind.Worker)
         {
+            Directives = Csp.Destinations.ScriptElement,
             Referrer = scripting.DocumentUrl,
             Mode = "same-origin",
             Credentials = "same-origin",

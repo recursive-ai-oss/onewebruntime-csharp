@@ -691,6 +691,7 @@ internal sealed class MediaHost : MutationHooks, IDisposable
                 Mode = cors ? "cors" : "no-cors",
                 Credentials = !cors || credentials ? "include" : "same-origin",
                 Redirect = "manual",
+                Redirected = redirects > 0,
                 InitiatorOrigin = origin,
                 Referrer = Fetch.Referrers.Determine(document, url, referrerPolicy),
                 Headers = cors && !sameOrigin ? [new("Origin", origin ?? "null")] : [],
