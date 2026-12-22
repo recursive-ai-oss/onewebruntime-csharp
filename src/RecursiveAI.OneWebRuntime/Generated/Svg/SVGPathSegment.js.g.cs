@@ -25,7 +25,7 @@ internal static class SVGPathSegmentJs
         });
         created = iface;
         Binder.Attribute(realm, iface, "type", self => Out.Str(((SVGPathSegment)self.Target).Type), (self, value) => ((SVGPathSegment)self.Target).Type = Conv.DomString(new Arg(realm, "SVGPathSegment.Type", "Type { set; }", "type"), value), JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "values", self => Out.Array(realm, ((SVGPathSegment)self.Target).Values, static (WebRealm r, float x) => Out.Number(x)), (self, value) => ((SVGPathSegment)self.Target).Values = Conv.Sequence(new Arg(realm, "SVGPathSegment.Values", "Values { set; }", "values"), value, static (Arg ea, JsValue ev) => Conv.Float(ea, ev)), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "values", self => Out.FrozenArray(realm, self.Target, "values", ((SVGPathSegment)self.Target).Values, static (WebRealm r, float x) => Out.Number(x)), (self, value) => ((SVGPathSegment)self.Target).Values = Conv.Sequence(new Arg(realm, "SVGPathSegment.Values", "Values { set; }", "values"), value, static (Arg ea, JsValue ev) => Conv.Float(ea, ev)), JsExtendedAttributes.None);
         return iface;
     }
 }

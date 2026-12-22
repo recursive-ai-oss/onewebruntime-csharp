@@ -30,6 +30,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - A page can no longer navigate a window to a `data:` URL; the host can.
 - A request with an opaque initiator (`Origin: null`) is cross-site to the cookie jar.
+- Script no longer sees members and interfaces that have no behaviour (`window.navigation`, `element.setHTML`, `iframe.contentWindow`, ...), so feature tests take their fallback path. They existed and threw. The C# members still throw `PlatformMemberNotImplementedException`.
 - Headless pages navigate between documents by default. `location.origin` of an `about:blank` document is its creator's origin. Headless `InitScripts` run in every document the page shows, and `RunOnLoop` runs its steps in the next document when a navigation replaces the current one first.
 - Requests of a page now carry cookies and `document.cookie` works. Set `CookieJar.Enabled = false` to turn cookies off.
 - The engine follows the redirects of scripts, style sheets, images and fonts itself (the resolver is asked with `Redirect = "manual"`), so each hop has its own cookies.
@@ -37,6 +38,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- `FrozenArray` attributes (`navigator.languages`, `event.ports`, ...) return a frozen array, the same one while the elements are unchanged.
+- `getComputedStyle` reads every property: shorthands such as `textAlign`, `whiteSpace`, `background`, `font` and `transition`, and `style.float`; flow-relative properties follow the writing mode; the renderer's resolved values give used grid tracks, `matrix()` transforms, quoted `font-family` and `0px` for an `auto` minimum size.
+- Style sheets, images and fonts load from `data:` URLs in the headless and OneApp hosts.
 - Pages whose script holds a `WeakRef` or a `FinalizationRegistry` no longer force a full garbage collection after almost every task; a collection point now waits until the heap has grown by half (at least 64 MiB).
 - `animationstart`, `animationend`, `transitionend` and their siblings are `AnimationEvent` and `TransitionEvent` objects with `animationName`, `propertyName`, `elapsedTime` and `pseudoElement`.
 - `<link rel=preload>` and `rel=prefetch` request the resource and fire `load` or `error`, so a preload that turns itself into a style sheet in `onload` applies.

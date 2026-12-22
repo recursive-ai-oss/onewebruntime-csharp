@@ -25,9 +25,9 @@ internal static class ResizeObserverEntryJs
         created = iface;
         Binder.Attribute(realm, iface, "target", self => Out.Platform(realm, ((ResizeObserverEntry)self.Target).Target), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "contentRect", self => Out.Platform(realm, ((ResizeObserverEntry)self.Target).ContentRect), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "borderBoxSize", self => Out.Array(realm, ((ResizeObserverEntry)self.Target).BorderBoxSize, static (WebRealm r, ResizeObserverSize x) => Out.Platform(r, x)), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "contentBoxSize", self => Out.Array(realm, ((ResizeObserverEntry)self.Target).ContentBoxSize, static (WebRealm r, ResizeObserverSize x) => Out.Platform(r, x)), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "devicePixelContentBoxSize", self => Out.Array(realm, ((ResizeObserverEntry)self.Target).DevicePixelContentBoxSize, static (WebRealm r, ResizeObserverSize x) => Out.Platform(r, x)), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "borderBoxSize", self => Out.FrozenArray(realm, self.Target, "borderBoxSize", ((ResizeObserverEntry)self.Target).BorderBoxSize, static (WebRealm r, ResizeObserverSize x) => Out.Platform(r, x)), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "contentBoxSize", self => Out.FrozenArray(realm, self.Target, "contentBoxSize", ((ResizeObserverEntry)self.Target).ContentBoxSize, static (WebRealm r, ResizeObserverSize x) => Out.Platform(r, x)), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "devicePixelContentBoxSize", self => Out.FrozenArray(realm, self.Target, "devicePixelContentBoxSize", ((ResizeObserverEntry)self.Target).DevicePixelContentBoxSize, static (WebRealm r, ResizeObserverSize x) => Out.Platform(r, x)), null, JsExtendedAttributes.None);
         return iface;
     }
 }

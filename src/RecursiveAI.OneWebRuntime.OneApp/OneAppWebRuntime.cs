@@ -155,6 +155,11 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
             return null;
         }
 
+        if (uri.Scheme == "data")
+        {
+            return Fetch.DataUrl.Read(uri);
+        }
+
         try
         {
             using ResourceResponse response = Resolver.FetchAsync(new ResourceRequest(uri, kind), System.Threading.CancellationToken.None).AsTask().GetAwaiter().GetResult();

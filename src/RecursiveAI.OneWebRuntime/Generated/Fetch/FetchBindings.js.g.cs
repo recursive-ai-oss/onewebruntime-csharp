@@ -15,8 +15,7 @@ public static class FetchBindings
 
     /// <summary>The group's bindings, created on first use; a group nothing refers to is removed by the trimmer.</summary>
     public static BindingGroup Group => s_group ??= new BindingGroup("Fetch",
-        [FetchLaterResultJs.Binding,
-         FormDataJs.Binding,
+        [FormDataJs.Binding,
          HeadersJs.Binding,
          RequestJs.Binding,
          ResponseJs.Binding,
