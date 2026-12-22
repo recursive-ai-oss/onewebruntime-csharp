@@ -277,7 +277,7 @@ internal sealed class SessionHistory
         if (_context.Navigable is { } navigable)
         {
             // Every navigable whose entry differs at that step goes to it, this one's frames and parents among them.
-            navigable.Top.ApplyStep(target);
+            _ = navigable.Top.ApplyStep(target, _context);
             return;
         }
 

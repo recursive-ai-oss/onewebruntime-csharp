@@ -269,14 +269,19 @@ public sealed partial class Navigable
     }
 
     // HTML "apply the history step": every navigable in the tree goes to the entry it had at that step, in its document or by loading it.
-    internal Task<NavigationResult> ApplyStep(int target)
+    internal Task<NavigationResult> ApplyStep(int target, ScriptingContext? initiator = null)
     {
         var changes = new List<(Navigable Navigable, SessionHistoryEntry Previous, SessionHistoryEntry Next)>();
+        bool refused = false;
         void Collect(Navigable n)
         {
             SessionHistoryEntry previous = History.At(n, History.Index);
             SessionHistoryEntry next = History.At(n, target);
-            if (!ReferenceEquals(previous, next))
+            if (!ReferenceEquals(previous, next) && initiator is not null && !n.MayBeTraversedBy(initiator))
+            {
+                refused = true;
+            }
+            else if (!ReferenceEquals(previous, next))
             {
                 changes.Add((n, previous, next));
                 // A navigable that loads another document makes its frames again.
@@ -310,7 +315,8 @@ public sealed partial class Navigable
             }
         }
 
-        if (!loads)
+        // A step the asker may not move any of does not move the history either.
+        if (!loads && !(refused && changes.Count == 0))
         {
             History.Index = target;
         }
@@ -417,6 +423,7 @@ public sealed partial class Navigable
         _pending?.Done.TrySetResult(new NavigationResult(NavigationOutcome.Superseded, stay));
         var pending = new Pending(++_navigationIds, source, request, target);
         _pending = pending;
+        Sandbox = CurrentSandbox();
         if (Parent is { } parent && parent._active.DocumentObject!.ReadyState != DocumentReadyState.Complete)
         {
             _delaysParent = true;

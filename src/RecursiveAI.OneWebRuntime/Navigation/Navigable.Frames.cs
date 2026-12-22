@@ -184,11 +184,13 @@ public sealed partial class Navigable
         }
     }
 
+    // The flags a document of this frame gets: the element's as they are when the navigation starts, with the embedder's.
+    private SandboxFlags CurrentSandbox() => Parent is null ? SandboxFlags.None : Parent._active.Sandbox | Sandboxing.Parse(_element.GetAttribute("sandbox"));
+
     // HTML "process the iframe attributes": srcdoc wins over src; neither leaves the initial about:blank, which only fires load.
     internal void ProcessAttributes(bool initial)
     {
         ScriptingContext parent = Parent!._active;
-        Sandbox = parent.Sandbox | Sandboxing.Parse(_element.GetAttribute("sandbox"));
         if (_element.GetAttribute("srcdoc") is { } srcdoc)
         {
             NavigateFrame(parent, new NavigationRequest(new Uri("about:srcdoc"), NavigationKind.Replace) { SourceDocument = srcdoc });
@@ -462,6 +464,23 @@ public sealed partial class Navigable
         }
 
         return null;
+    }
+
+    // A sandboxed frame cannot send the pages around it back through history.
+    internal bool MayBeTraversedBy(ScriptingContext initiator) =>
+        (initiator.Sandbox & SandboxFlags.Navigation) == 0 || initiator.Navigable is not { } source || IsInclusiveDescendantOf(source);
+
+    private bool IsInclusiveDescendantOf(Navigable ancestor)
+    {
+        for (Navigable? n = this; n is not null; n = n.Parent)
+        {
+            if (ReferenceEquals(n, ancestor))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // HTML "allowed by sandboxing to navigate" and "familiar with": who may navigate this navigable.

@@ -167,6 +167,20 @@ public sealed class IframeHeadlessTests
     }
 
     [Fact]
+    public void A_sandbox_changed_on_the_element_applies_at_the_next_navigation_and_cannot_send_the_page_back()
+    {
+        var files = new MapResolver().Add("/a.html", "<script>parent.postMessage(origin, '*'); addEventListener('message', () => history.back())</script>");
+        using HeadlessPage page = Open(files, "<script>addEventListener('message', e => console.log(e.data))</script><iframe id=f src=a.html></iframe>");
+        Eval(page, "history.pushState(1, '', '#one'); f.sandbox = 'allow-scripts'; f.contentWindow.location.reload()");
+        page.RunUntilIdle();
+        Assert.Equal("https://headless.test,null", Log(page));
+        Eval(page, "f.contentWindow.postMessage('back', '*')");
+        page.RunUntilIdle();
+        Assert.Equal("#one", Eval(page, "location.hash"));
+        Assert.Equal("true", Eval(page, "String(f.sandbox.supports('allow-scripts'))"));
+    }
+
+    [Fact]
     public void History_back_returns_the_frame_to_its_earlier_document()
     {
         var files = new MapResolver().Add("/a.html", "a").Add("/b.html", "b");
