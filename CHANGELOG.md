@@ -38,7 +38,6 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
-- An image that is still to come (lazy and far from the viewport, or loading) is reported to the layout as such, so with OneRender it is laid out as an empty box, not as its `alt` text.
 - A script served as audio, an image, video or CSV, or with `nosniff` and a type that is not JavaScript, is not run: the element fires `error`. `importScripts` requires a JavaScript MIME type.
 - `getBoundingClientRect()` and `getClientRects()` of SVG shapes are the fill geometry, without the stroke, as in browsers; a `<use>` element has the box of what it draws.
 - `crypto.subtle` accepts algorithm and JSON web key dictionaries written as script objects; they were rejected with a `TypeError`.

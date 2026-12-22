@@ -37,7 +37,7 @@ internal sealed class ElementImageSource(IImageSource inner, ImageStore store, O
                 return false;
             }
 
-            address = density == 1 || url.Length == 0 ? url : url + Separator + density.ToString("R", CultureInfo.InvariantCulture);
+            address = density == 1 ? url : url + Separator + density.ToString("R", CultureInfo.InvariantCulture);
             return true;
         }
         catch (InvalidOperationException)
