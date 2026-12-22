@@ -9,3 +9,9 @@ internal interface ITimeOriginSink
     /// <summary>The monotonic reading of the host clock when the document's environment was created.</summary>
     double TimeOriginMonotonic { set; }
 }
+
+// A layout that host-wide objects hold on to; told when its document is unloaded.
+internal interface IDiscardableLayout
+{
+    void Discard();
+}

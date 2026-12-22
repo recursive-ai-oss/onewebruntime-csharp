@@ -30,19 +30,18 @@ internal sealed class DocumentStorage
 
     private readonly ScriptingContext _context;
     private readonly WebHost _host;
-    private readonly string _session;
+    private string? _sessionId;
     private Storage? _local;
     private Storage? _session_;
     private IDBFactory? _indexedDb;
     private IdbContext? _idb;
     private StorageManager? _manager;
 
-    public DocumentStorage(ScriptingContext context, WebHost host, Uri documentUrl)
+    public DocumentStorage(ScriptingContext context, WebHost host, Uri documentUrl, string? inheritedOrigin = null)
     {
         _context = context;
         _host = host;
-        Origin = OriginOf(documentUrl);
-        _session = "session-" + Interlocked.Increment(ref s_sessions).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        Origin = inheritedOrigin ?? OriginOf(documentUrl);
         Url = documentUrl.GetComponents(UriComponents.AbsoluteUri, UriFormat.UriEscaped);
     }
 
@@ -70,7 +69,19 @@ internal sealed class DocumentStorage
 
     public Storage Local => _local ??= MakeStorage(StorageKind.LocalStorage, "");
 
-    public Storage Session => _session_ ??= MakeStorage(StorageKind.SessionStorage, _session);
+    // One session per top-level traversable: the documents a navigable shows share it (HTML "session storage").
+    public Storage Session => _session_ ??= MakeStorage(StorageKind.SessionStorage, _sessionId ??= _context.Navigable?.SessionId ?? NewSessionId());
+
+    internal static string NewSessionId() => "session-" + Interlocked.Increment(ref s_sessions).ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    // The writes a document still has queued, when its loop is about to drop them; the areas outlive it and must not hold on to it.
+    internal void Release()
+    {
+        _local?.Area.Flush();
+        _session_?.Area.Flush();
+        _local?.Detach();
+        _session_?.Detach();
+    }
 
     private Storage MakeStorage(StorageKind kind, string partition)
     {

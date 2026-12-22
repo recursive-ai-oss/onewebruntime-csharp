@@ -41,6 +41,18 @@ public partial class BroadcastChannel
         }
     }
 
+    // The registry outlives the document: its channels go with it (HTML "unloading document cleanup steps").
+    internal static void CloseAll(ScriptingContext context)
+    {
+        if (Registries.TryGetValue(context.Host.Storage, out Registry? registry))
+        {
+            lock (registry)
+            {
+                registry.Channels.RemoveAll(c => ReferenceEquals(c._context, context));
+            }
+        }
+    }
+
     /// <summary>The channel's name.</summary>
     public virtual partial string Name => _name;
 

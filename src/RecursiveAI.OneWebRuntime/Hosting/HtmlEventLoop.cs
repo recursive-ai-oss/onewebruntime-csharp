@@ -206,7 +206,7 @@ public sealed class HtmlEventLoop : IEventLoop
         lock (_watchLock)
         {
             _armed = false;
-            _watchdog!.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+            _watchdog?.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
             if (_fired)
             {
                 // The run ended before the stop check that would have consumed the request: withdraw it so it does not end an unrelated task.
@@ -267,9 +267,51 @@ public sealed class HtmlEventLoop : IEventLoop
         }
         lock (_gate)
         {
+            if (_discarded)
+            {
+                return;
+            }
+
             _queues[(int)source].Enqueue((_sequence++, steps, timerNestingLevel));
         }
         PostTurn();
+    }
+
+    private bool _discarded;
+
+    /// <summary>True once <see cref="Discard"/> ran: the document this loop belonged to was unloaded.</summary>
+    internal bool IsDiscarded
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _discarded;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Ends the loop of a document that was unloaded (HTML §7.4.? "destroy a document"): the tasks it still has are dropped and none is accepted
+    /// afterwards, so timers, fetches and messages aimed at the old document do nothing.
+    /// </summary>
+    internal void Discard()
+    {
+        lock (_watchLock)
+        {
+            _watchdog?.Dispose();
+            _watchdog = null;
+            _armed = false;
+        }
+
+        lock (_gate)
+        {
+            _discarded = true;
+            foreach (Queue<(long, Action, int)> q in _queues)
+            {
+                q.Clear();
+            }
+        }
     }
 
     /// <inheritdoc />

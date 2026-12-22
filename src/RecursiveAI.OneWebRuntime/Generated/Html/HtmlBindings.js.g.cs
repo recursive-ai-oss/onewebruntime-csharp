@@ -65,6 +65,7 @@ public static class HtmlBindings
          MessageEventJs.Binding,
          MessagePortJs.Binding,
          OffscreenCanvasJs.Binding,
+         PageTransitionEventJs.Binding,
          PopStateEventJs.Binding,
          PromiseRejectionEventJs.Binding,
          RadioNodeListJs.Binding,
