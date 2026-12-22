@@ -14,7 +14,7 @@ namespace RecursiveAI.OneWebRuntime.Layout;
 
 /// <summary>
 /// The images of a OneRender page: an <see cref="ImageStore"/> for the pictures the document refers to, and the bitmaps of its
-/// <c>canvas</c> elements (HTML §4.12.5), which OneRender draws in the content box like an <c>img</c> through
+/// <c>canvas</c> elements (HTML §4.12.5) and the frames of its <c>video</c> elements (HTML §4.8.9), which OneRender draws in the content box like an <c>img</c> through
 /// <see cref="IImageSource.TryGetCanvas"/>. Use the same instance as the page's image source and as the rasterizer's image resolver.
 /// </summary>
 /// <remarks>
@@ -43,6 +43,7 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
     {
         public ImageHandle Handle = new(handle);
         public ICanvasSurface? Surface;
+        public Func<MediaFrame?>? Video;
         public RgbaImage? Image;
         public bool Stale;
         public bool InPage;
@@ -142,7 +143,22 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
 
     private bool TryGetCanvas(Node element, InteractivePage? serving, List<(Node Element, Entry Entry)> unmapped, out ImageInfo image)
     {
-        // The renderer asks for videos too.
+        if (element.LocalName == "video")
+        {
+            MutableNode video = serving?.MutableNodeOf(element) ?? default;
+            if (!video.IsNull && _byNode.TryGetValue(video, out Entry? shown) && shown.Video?.Invoke() is { } frame)
+            {
+                shown.InPage = true;
+                shown.ReportedWidth = frame.Width;
+                shown.ReportedHeight = frame.Height;
+                image = new ImageInfo(shown.Handle, frame.Width, frame.Height);
+                return true;
+            }
+
+            image = default;
+            return false;
+        }
+
         if (element.LocalName != "canvas")
         {
             image = default;
@@ -197,6 +213,22 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
             return _images.Resolve(handle);
         }
 
+        if (entry.Video is { } video)
+        {
+            if (entry.Stale && video() is { Width: > 0, Height: > 0 } frame)
+            {
+                if (entry.Image is null || entry.Image.Width != frame.Width || entry.Image.Height != frame.Height)
+                {
+                    entry.Image = new RgbaImage(frame.Width, frame.Height, new byte[checked(frame.Width * frame.Height * 4)]);
+                }
+
+                frame.CopyRgba(entry.Image.Pixels);
+                entry.Stale = false;
+            }
+
+            return entry.Image;
+        }
+
         if (entry.Surface is not { } surface || surface.Width <= 0 || surface.Height <= 0)
         {
             // Nothing drawn yet (or the bitmap was just reset): a transparent bitmap of the size the page was told, so a host that copies the pixels when
@@ -226,6 +258,51 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
         }
 
         return entry.Image;
+    }
+
+    // A video element shows another frame, or none any more. True when the page was laid out again for it: the first frame, another
+    // size, or no frame.
+    internal bool ShowVideo(InteractivePage page, MutableNode video, Func<MediaFrame?> source)
+    {
+        MediaFrame? frame = source();
+        if (!_byNode.TryGetValue(video, out Entry? entry))
+        {
+            if (frame is null)
+            {
+                return false;
+            }
+
+            entry = New();
+            _byNode[video] = entry;
+        }
+
+        entry.Video = source;
+        entry.Stale = true;
+        int width = frame?.Width ?? 0, height = frame?.Height ?? 0;
+        if (width == entry.ReportedWidth && height == entry.ReportedHeight)
+        {
+            Invalidated?.Invoke(entry.Handle);
+            return false;
+        }
+
+        // A new handle, as for a canvas of another size: a host may keep what it first saw behind one.
+        _ = _byHandle.Remove(entry.Handle.Value);
+        if (frame is null)
+        {
+            // Nothing to show: the copied pixels go too.
+            _ = _byNode.Remove(video);
+            _ = page.ImageAvailable();
+            SizeChanged?.Invoke();
+            return true;
+        }
+
+        entry.Handle = new ImageHandle(_nextHandle++);
+        _byHandle[entry.Handle.Value] = entry;
+        entry.ReportedWidth = width;
+        entry.ReportedHeight = height;
+        _ = page.ImageAvailable();
+        SizeChanged?.Invoke();
+        return true;
     }
 
     /// <summary>Records that the bitmap of a canvas changed and has the page repaint the items that draw it.</summary>

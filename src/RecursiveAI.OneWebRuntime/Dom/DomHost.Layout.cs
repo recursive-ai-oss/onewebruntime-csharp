@@ -115,6 +115,7 @@ internal sealed partial class LayoutServices
 
                     (_provider as IEmbeddingLayout)?.Attach(_host);
                     _provider.Changed += OnProviderChanged;
+                    _host.Media?.ShowFrames(all: true);
                     _lastWidth = _provider.ViewportWidth;
                     _lastHeight = _provider.ViewportHeight;
                     EnsureSteps();

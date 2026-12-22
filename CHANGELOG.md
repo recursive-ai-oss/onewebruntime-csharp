@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- With OneRender layout, the current frame of a `video` is painted.
 - The content of an `iframe` is painted and takes pointer, wheel and keyboard input, frames in frames and other origins included, and a frame with focus is the embedding document's `activeElement`.
 - Text tracks: `textTracks`, `addTextTrack`, `TextTrack`, `TextTrackList`, `TextTrackCueList`, `VTTCue`, `TrackEvent`, and `<track>` loading WebVTT files, with cues and their events following playback.
 - `ScriptDialogKind.BeforeUnload`: with `WebHost.Dialogs` set, a cancelled `beforeunload` of a page the user touched asks it. No dialogs show from unload listeners, and `Navigable.TryClose()` asks before closing.

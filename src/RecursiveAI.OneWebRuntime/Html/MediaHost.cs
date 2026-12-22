@@ -35,6 +35,10 @@ internal sealed class MediaState(MediaHost host, HTMLMediaElement element)
     public bool CanAutoplay = true;
     public bool Silenced;
     public bool OriginClean = true;
+
+    // The frame last handed to layout (-1 for none), and HTML's show poster flag.
+    public long ShownFrame = -1;
+    public bool ShowPoster = true;
     public long Bytes;
     public double PollUntil;
 
@@ -89,6 +93,18 @@ internal sealed class MediaState(MediaHost host, HTMLMediaElement element)
     }
 
     public void ForgetTime() => _timeTask = -1;
+
+    // What a video element shows: its current frame, or null while there is none or its poster stands (HTML §4.8.9).
+    public MediaFrame? Picture()
+    {
+        if (!Opened || Player is not { ReadyState: >= 2 } player)
+        {
+            return null;
+        }
+
+        ShowPoster &= player.Paused && !player.Seeking && player.CurrentTime <= 0;
+        return !(ShowPoster && Element.HasAttribute("poster")) && player.TryGetFrame(out MediaFrame frame) ? frame : null;
+    }
 
     public void Seek(double time, bool fast = false)
     {
@@ -324,7 +340,16 @@ internal sealed class MediaHost : MutationHooks, IDisposable
         _players.Remove(state);
         IMediaPlayer? player = state.Player;
         state.Player = null;
+        state.ShowPoster = true;
         player?.Dispose();
+        if (state.ShownFrame >= 0)
+        {
+            state.ShownFrame = -1;
+            if (!_disposed && _host.CreatedLayout is IVideoLayout layout)
+            {
+                layout.VideoChanged(state.Element.MNode, static () => null);
+            }
+        }
     }
 
     private void DropBytes(MediaState state)
@@ -946,6 +971,32 @@ internal sealed class MediaHost : MutationHooks, IDisposable
         }
     }
 
+    // ---- the picture ----
+
+    // Tells layout which videos show another frame; a layout made after the frames gets them all.
+    internal void ShowFrames(bool all = false)
+    {
+        if (_host.CreatedLayout is not IVideoLayout layout)
+        {
+            return;
+        }
+
+        foreach (MediaState state in _players.ToArray())
+        {
+            if (state.Element is not HTMLVideoElement)
+            {
+                continue;
+            }
+
+            long id = state.Picture()?.Id ?? -1;
+            if (id != state.ShownFrame || (all && id >= 0))
+            {
+                state.ShownFrame = id;
+                layout.VideoChanged(state.Element.MNode, state.Picture);
+            }
+        }
+    }
+
     // ---- the players' clock ----
 
     internal void Touch(MediaState state)
@@ -988,6 +1039,12 @@ internal sealed class MediaHost : MutationHooks, IDisposable
             state.ForgetTime();
             state.Element.UpdateCues(normalPlayback: !state.Sought);
             state.Sought = state.Player?.Seeking ?? false;
+        }
+
+        ShowFrames();
+        if (_disposed)
+        {
+            return;
         }
 
         double now = Now;

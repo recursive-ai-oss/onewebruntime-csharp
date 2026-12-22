@@ -186,6 +186,7 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory, IFrameLayou
         canvasView?.Attach(page);
         var provider = new OneRenderLayoutProvider(page, Media, fonts);
         frames.Provider = provider;
+        provider.Bitmaps = Canvases ?? FrameCanvases;
         if (canvasView is not null)
         {
             canvasView.Changed = provider.Touched;

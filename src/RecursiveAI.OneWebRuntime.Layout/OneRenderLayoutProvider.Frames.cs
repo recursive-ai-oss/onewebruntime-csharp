@@ -17,8 +17,25 @@ namespace RecursiveAI.OneWebRuntime.Layout;
 
 // Frames: the renderer paints and drives the page of each frame's own layout (HtmlPageOptions.FrameHost). Every frame's document keeps its
 // own provider; this one finds it, keeps it up to date with its own, and is told when it has to be painted again.
-public sealed partial class OneRenderLayoutProvider : IEmbeddingLayout
+public sealed partial class OneRenderLayoutProvider : IEmbeddingLayout, IVideoLayout
 {
+    // Where the pictures of canvases and videos are kept; null when the factory has none.
+    internal CanvasBitmaps? Bitmaps { get; set; }
+
+    void IVideoLayout.VideoChanged(MutableNode video, Func<MediaFrame?> frame)
+    {
+        if (Bitmaps is not { } bitmaps)
+        {
+            return;
+        }
+
+        Sync();
+        if (bitmaps.ShowVideo(_page, video, frame))
+        {
+            Touched();
+        }
+    }
+
     private DomHost? _document;
 
     // The layout last shown in each frame element.

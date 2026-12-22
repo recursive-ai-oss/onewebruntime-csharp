@@ -20,3 +20,10 @@ internal interface IFrameLayoutFactory
 {
     Func<bool> ScrollingDisabled { set; }
 }
+
+// A layout provider that draws the pictures of video elements.
+internal interface IVideoLayout
+{
+    // The element shows another frame, or none any more; frame gives the current one whenever it is painted.
+    void VideoChanged(MutableNode video, Func<MediaFrame?> frame);
+}
