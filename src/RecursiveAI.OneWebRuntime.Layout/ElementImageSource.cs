@@ -21,9 +21,6 @@ internal sealed class ElementImageSource(IImageSource inner, ImageStore store, O
 {
     private const char Separator = '\u0001';
 
-    // The address of a lazy image that has not been fetched: an image of no size that paints nothing.
-    internal const string Pending = "about:lazy-image";
-
     public bool TryGetElementSource(OneHtml.Node element, out string address)
     {
         address = string.Empty;
@@ -56,9 +53,9 @@ internal sealed class ElementImageSource(IImageSource inner, ImageStore store, O
     public bool TryGetImage(string address, bool storedOrientation, out ImageInfo image)
     {
         (string url, double density) = Split(address);
-        if (url == Pending)
+        if (url.Length == 0)
         {
-            image = default;
+            image = default; // a lazy image not fetched: nothing to ask the host for
             return false;
         }
 
@@ -78,12 +75,6 @@ internal sealed class ElementImageSource(IImageSource inner, ImageStore store, O
     public bool TryGetNaturalSize(ReplacedKind kind, ReadOnlySpan<char> source, out double width, out double height)
     {
         (string url, double density) = Split(source.ToString());
-        if (url == Pending)
-        {
-            width = height = 0;
-            return true;
-        }
-
         if (!store.TryGetNaturalSize(kind, url, out width, out height))
         {
             return false;
