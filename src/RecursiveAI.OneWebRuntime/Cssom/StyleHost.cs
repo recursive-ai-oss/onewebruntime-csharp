@@ -492,6 +492,11 @@ internal sealed class StyleHost : MutationHooks, IDisposable
             return;
         }
 
+        if (HasRelToken(link.GetAttribute("rel"), "preload") || HasRelToken(link.GetAttribute("rel"), "prefetch"))
+        {
+            StartPreload(link, loop);
+        }
+
         if (!HasStylesheetRel(link.GetAttribute("rel"), out bool alternate) || alternate || !IsStylesheetType(link.GetAttribute("type")))
         {
             return;
@@ -528,6 +533,43 @@ internal sealed class StyleHost : MutationHooks, IDisposable
         Task<FetchedText> fetch = ScriptFetcher.FetchTextAsync(_host.Seams.Resolver, request, CancellationToken.None).AsTask();
         fetch.ContinueWith(
             (task, _) => loop.QueueTask(TaskSource.Networking, () => LinkFetched(link, url, task)),
+            null,
+            CancellationToken.None,
+            TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
+    }
+
+    private readonly HashSet<(ulong Link, string Url)> _preloads = [];
+
+    // HTML §4.6.7 "preload" and "prefetch": the resource is requested and the element told how it went. Pages hang real work on that
+    // event (a preload that turns itself into a style sheet in onload), so it fires even though nothing keeps the body.
+    private void StartPreload(MutableNode link, HtmlEventLoop loop)
+    {
+        string destination = (link.GetAttribute("as") ?? string.Empty).ToLowerInvariant();
+        ResourceKind? kind = destination switch
+        {
+            "" or "fetch" or "track" => ResourceKind.Fetch,
+            "script" => ResourceKind.Script,
+            "style" => ResourceKind.Style,
+            "image" => ResourceKind.Image,
+            "font" => ResourceKind.Font,
+            _ => null,
+        };
+        string href = link.GetAttribute("href") ?? string.Empty;
+        if (kind is not { } wanted || href.Length == 0 || ResolveUrl(href) is not { } url || !_preloads.Add((link.Key, url)))
+        {
+            return;
+        }
+
+        var request = new ResourceRequest(new Uri(url), wanted) { Integrity = link.GetAttribute("integrity") ?? string.Empty };
+        ScriptFetcher.FetchTextAsync(_host.Seams.Resolver, request, CancellationToken.None).AsTask().ContinueWith(
+            (task, _) => loop.QueueTask(TaskSource.Networking, () =>
+            {
+                if (!link.IsStale)
+                {
+                    Fire(link, task.IsCompletedSuccessfully ? "load" : "error");
+                }
+            }),
             null,
             CancellationToken.None,
             TaskContinuationOptions.ExecuteSynchronously,
