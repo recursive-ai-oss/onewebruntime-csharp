@@ -1003,6 +1003,10 @@ public partial class Element : Node
     protected virtual partial void InsertAdjacentHTMLCore(string position, string @string);
     protected virtual partial void InsertAdjacentHTMLCore(string position, string @string) => global::RecursiveAI.OneWebRuntime.Js.InvokeVoid(this, "insertAdjacentHTML", new object?[] { global::RecursiveAI.OneWebRuntime.Js.Arg(position), global::RecursiveAI.OneWebRuntime.Js.Arg(@string) });
 
+    /// <summary>The IDL operation <c>scrollIntoViewIfNeeded</c>.</summary>
+    public virtual partial void ScrollIntoViewIfNeeded(bool centerIfNeeded);
+    public virtual partial void ScrollIntoViewIfNeeded(bool centerIfNeeded) => global::RecursiveAI.OneWebRuntime.Js.InvokeVoid(this, "scrollIntoViewIfNeeded", new object?[] { global::RecursiveAI.OneWebRuntime.Js.Arg(centerIfNeeded) });
+
     /// <summary>The IDL operation <c>setPointerCapture</c>.</summary>
     public virtual partial void SetPointerCapture(int pointerId);
     public virtual partial void SetPointerCapture(int pointerId) => global::RecursiveAI.OneWebRuntime.Js.InvokeVoid(this, "setPointerCapture", new object?[] { global::RecursiveAI.OneWebRuntime.Js.Arg(pointerId) });
@@ -1227,6 +1231,9 @@ public partial class Element : Node
 
     /// <summary>Overload of <c>getHTML</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public string GetHTML() => GetHTML(default(global::RecursiveAI.OneWebRuntime.Html.GetHTMLOptions?));
+
+    /// <summary>Overload of <c>scrollIntoViewIfNeeded</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public void ScrollIntoViewIfNeeded() => ScrollIntoViewIfNeeded(true);
 
     /// <summary>Overload of <c>requestPointerLock</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public System.Threading.Tasks.Task RequestPointerLock() => RequestPointerLock(default(global::RecursiveAI.OneWebRuntime.Pointerlock.PointerLockOptions?));

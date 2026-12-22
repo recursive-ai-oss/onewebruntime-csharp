@@ -76,3 +76,4 @@ navigation-timing.idl
 resource-timing.idl
 screen-orientation.idl
 webdriver.idl
+nonstandard.idl
