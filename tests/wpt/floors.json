@@ -82,9 +82,17 @@
       "filesFullyPassing": 148,
       "subtestsPassed": 3325
     },
+    "css/cssom-view": {
+      "filesFullyPassing": 130,
+      "subtestsPassed": 1665
+    },
     "css/geometry": {
       "filesFullyPassing": 19,
       "subtestsPassed": 654
+    },
+    "css/selectors": {
+      "filesFullyPassing": 186,
+      "subtestsPassed": 4591
     },
     "custom-elements": {
       "filesFullyPassing": 95,
@@ -109,6 +117,10 @@
     "domparsing": {
       "filesFullyPassing": 30,
       "subtestsPassed": 428
+    },
+    "domxpath": {
+      "filesFullyPassing": 25,
+      "subtestsPassed": 118
     },
     "editing": {
       "filesFullyPassing": 21,
@@ -309,6 +321,10 @@
     "html/semantics/popovers": {
       "filesFullyPassing": 36,
       "subtestsPassed": 3761
+    },
+    "html/semantics/scripting-1": {
+      "filesFullyPassing": 226,
+      "subtestsPassed": 2159
     },
     "html/semantics/scripting-1/the-template-element": {
       "filesFullyPassing": 13,
