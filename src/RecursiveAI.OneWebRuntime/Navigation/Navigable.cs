@@ -423,7 +423,7 @@ public sealed class Navigable
 
         // The string is the new document's markup, served as text/html at the document's own URL, replacing the active entry.
         string html = active.Realm.Js.ToDisplayString(result);
-        var response = new Response(System.Text.Encoding.UTF8.GetBytes(html), "text/html", active.DocumentUrl);
+        var response = new Response(System.Text.Encoding.UTF8.GetBytes(html), "text/html", active.DocumentUrl) { ContentType = "text/html; charset=utf-8" };
         Commit(pending, response, NavigationKind.Replace, active);
     }
 
@@ -433,6 +433,9 @@ public sealed class Navigable
     {
         /// <summary>The request a reload has to make again, or null when a GET of the URL is enough.</summary>
         internal NavigationRequest? Resource { get; init; }
+
+        /// <summary>The whole <c>Content-Type</c>, whose charset says how to read <see cref="Bytes"/>.</summary>
+        internal string? ContentType { get; init; }
 
         /// <summary>The referrer that was sent, which <c>document.referrer</c> reports.</summary>
         internal Uri? Referrer { get; init; }
@@ -523,7 +526,7 @@ public sealed class Navigable
                 {
                     UrlRecord? record = UrlParser.Parse(url.AbsoluteUri, null);
                     DataUrl.Result? data = record is null ? null : DataUrl.Process(record);
-                    return data is null ? null : new Response(data.Body, EssenceOf(data.MimeType), url);
+                    return data is null ? null : new Response(data.Body, EssenceOf(data.MimeType), url) { ContentType = data.MimeType };
                 }
         }
 
@@ -537,7 +540,7 @@ public sealed class Navigable
             InitiatorOrigin = pending.Source?.OriginString,
             Method = navigation.Method,
             Body = navigation.Body,
-            Headers = navigation.ContentType is { } contentType ? [new("Content-Type", contentType)] : [],
+            Headers = navigation.ContentType is { } bodyType ? [new("Content-Type", bodyType)] : [],
             Referrer = referrer,
             Credentials = "include",
         };
@@ -548,12 +551,14 @@ public sealed class Navigable
         try
         {
             string type = "text/html";
+            string? contentType = null;
             bool attachment = navigation.Download is not null;
             foreach (KeyValuePair<string, string> h in response.Headers)
             {
                 if (string.Equals(h.Key, "Content-Type", StringComparison.OrdinalIgnoreCase))
                 {
                     type = EssenceOf(h.Value);
+                    contentType = h.Value;
                 }
                 else if (string.Equals(h.Key, "Content-Disposition", StringComparison.OrdinalIgnoreCase))
                 {
@@ -586,7 +591,7 @@ public sealed class Navigable
 
             // After a redirect the last request was a GET (or cannot be told from one), so a reload asks for the final URL.
             NavigationRequest? resource = !redirected && navigation.Method != "GET" ? navigation : null;
-            return new Response(buffer.ToArray(), type, final, response.Status) { Resource = resource, Referrer = referrer };
+            return new Response(buffer.ToArray(), type, final, response.Status) { ContentType = contentType, Resource = resource, Referrer = referrer };
         }
         finally
         {
@@ -639,7 +644,8 @@ public sealed class Navigable
         ScriptingContext old = _active;
         string? xml = null;
         string markup;
-        string text = Decode(response.Bytes);
+        DocumentDecoding.Result decoded = DocumentDecoding.Decode(response.Bytes, response.ContentType, response.MimeType);
+        string text = decoded.Text;
         if (response.MimeType == "text/html")
         {
             markup = text;
@@ -675,6 +681,7 @@ public sealed class Navigable
         // about:blank takes its creator's origin (HTML §7.1.1); every other URL has its own.
         var context = new ScriptingContext(_host, response.Url, document, creator) { Navigable = this };
         context.DocumentObject!.ReferrerOverride = response.Referrer?.AbsoluteUri ?? string.Empty;
+        context.DocumentObject.EncodingName = response.MimeType.StartsWith("image/", StringComparison.Ordinal) && !IsXml(response.MimeType) ? "UTF-8" : decoded.Encoding;
         DocumentCreated?.Invoke(context);
 
         // A document replaced while it was still loading never fires load: whoever waits for it is told.
@@ -777,13 +784,6 @@ public sealed class Navigable
             loader.Feed(markup);
             loader.End();
         }
-    }
-
-    private static string Decode(byte[] bytes)
-    {
-        // Byte order mark, else UTF-8: the same rule the headless host applies. Legacy encodings are a documented gap.
-        using var reader = new StreamReader(new MemoryStream(bytes), new UTF8Encoding(false), detectEncodingFromByteOrderMarks: true);
-        return reader.ReadToEnd();
     }
 
     // Entries that shared a document share the one that was loaded for any of them again (HTML: they share a document state).

@@ -17,6 +17,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - `moveBefore`, `navigator.sendBeacon`, `navigator.permissions`, `navigator.plugins` and `mimeTypes` (empty), `screen.orientation`, `document.domain` and the `queryCommand*` methods, `script.text`, `title.text`, `style.disabled`, `image.x`/`y`, `input.files`, `map.areas` and the `window` bar objects. These threw or were missing.
 - `performance.timing`, `performance.navigation` and the `navigation` performance entry.
 - `<video>` and `<audio>` elements answer as a browser that can play no format does: paused, `canPlayType` empty, `play()` rejected with `NotSupportedError`.
+- Character encodings: documents and classic scripts are decoded by byte order mark, `Content-Type` charset and `<meta>` declaration, with windows-1252 as the HTML default, and `document.characterSet` reports the encoding.
 - `CompressionStream`, `DecompressionStream`, `TransitionEvent` and the `ontransition*` handlers.
 - Cookies (RFC 6265bis): `CookieJar`, `WebHost.Cookies` and `document.cookie`, partitioned cookies, the public suffix list and `CookiePersistence`. See [docs/cookies.md](docs/cookies.md).
 - The jar works without a document: `AttachCookies`, `StoreCookies`, `IncludesCredentials`, `CookieContext.ForRequest`, `RemoveWhere`, `Cookie.AppliesTo`.

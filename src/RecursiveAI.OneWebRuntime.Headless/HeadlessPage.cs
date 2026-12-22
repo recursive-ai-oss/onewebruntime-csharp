@@ -252,11 +252,11 @@ public sealed class HeadlessPage : IDisposable
         }
         using var buffer = new MemoryStream();
         response.Body.CopyTo(buffer);
-        // Byte order mark, else UTF-8: legacy encodings are a documented deviation.
-        byte[] bytes = buffer.ToArray();
-        int skip = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF ? 3 : 0;
-        string html = System.Text.Encoding.UTF8.GetString(bytes, skip, bytes.Length - skip);
-        var page = new HeadlessPage(url, options, html, XmlTypeOf(response));
+        string? contentType = DocumentDecoding.ContentTypeOf(response.Headers);
+        string? xml = XmlTypeOf(response);
+        DocumentDecoding.Result decoded = DocumentDecoding.Decode(buffer.ToArray(), contentType, xml ?? "text/html");
+        var page = new HeadlessPage(url, options, decoded.Text, xml);
+        page.DomDocument.EncodingName = decoded.Encoding;
         try
         {
             page.RunLoad();
