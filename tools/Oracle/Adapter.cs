@@ -201,6 +201,7 @@ public static class ContentTypes
     public static string For(string path) => Path.GetExtension(path).ToUpperInvariant() switch
     {
         ".HTML" or ".HTM" => "text/html; charset=utf-8",
+        ".EVENT_STREAM" => "text/event-stream",
         ".XHTML" or ".XHT" => "application/xhtml+xml; charset=utf-8",
         ".JS" or ".MJS" or ".SVELTE" => "text/javascript; charset=utf-8",
         ".CSS" => "text/css; charset=utf-8",

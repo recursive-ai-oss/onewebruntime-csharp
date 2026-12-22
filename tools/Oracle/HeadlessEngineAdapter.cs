@@ -225,6 +225,10 @@ public sealed class HeadlessEngineAdapter : IEngineAdapter, IHarnessEngine
     {
         public async ValueTask<HostResponse> FetchAsync(HostRequest request, CancellationToken cancellationToken)
         {
+            if ((inner as IServerHandlers)?.Handle(request) is { } answer)
+            {
+                return answer;
+            }
             ResourceResponse? found = await inner.ResolveAsync(request.Url.PathAndQuery, cancellationToken).ConfigureAwait(false);
             if (found is null)
             {
@@ -238,6 +242,8 @@ public sealed class HeadlessEngineAdapter : IEngineAdapter, IHarnessEngine
         }
 
         public ValueTask<IWebSocketChannel> ConnectWebSocketAsync(Uri url, IReadOnlyList<string> protocols, string? initiatorOrigin, CancellationToken cancellationToken) =>
-            throw new ResourceResolverException("Sockets are not served to pages under test.");
+            (inner as IServerHandlers)?.Connect(url, protocols, initiatorOrigin) is { } socket
+                ? ValueTask.FromResult(socket)
+                : throw new ResourceResolverException("Sockets are not served to pages under test.");
     }
 }
