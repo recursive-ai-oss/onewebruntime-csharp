@@ -157,11 +157,20 @@ internal sealed class StandInPlayback : IMediaPlayback
             }
         }
 
+        // A black picture of the video's size: what a layout takes its natural size from.
         public bool TryGetFrame(out MediaFrame frame)
         {
-            frame = null!;
-            return false;
+            frame = new Black(VideoWidth, VideoHeight);
+            return ReadyState >= 2 && VideoWidth > 0 && VideoHeight > 0;
         }
+    }
+
+    private sealed class Black(int width, int height) : MediaFrame
+    {
+        public override long Id => 1;
+        public override int Width => width;
+        public override int Height => height;
+        public override void CopyRgba(Span<byte> rgba) => rgba.Clear();
     }
 
     // Media Source Extensions say they support no type, so a source never opens.
