@@ -53,8 +53,6 @@ public sealed class RequestMakerTests
             [
                 "/assets/a.css no-cors include https://headless.test",
                 "/assets/b.css cors same-origin https://headless.test",
-                // The renderer reads sheets by address alone.
-                "/assets/b.css no-cors include https://headless.test",
                 "/assets/c.css no-cors include https://headless.test",
                 "/assets/m.js cors same-origin https://headless.test",
                 "/assets/s.js no-cors include https://headless.test",

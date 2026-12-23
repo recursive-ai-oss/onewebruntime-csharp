@@ -442,6 +442,12 @@ public sealed class HeadlessPage : IDisposable
             return null;
         }
 
+        // A sheet the document fetches itself (an @import, or a link without one of its own) is not asked for a second time.
+        if (kind == ResourceKind.Style && _context.Dom is { } dom && dom.Styles.TryGetSheet(sheet, out string? held))
+        {
+            return held is null ? null : [0xEF, 0xBB, 0xBF, .. System.Text.Encoding.UTF8.GetBytes(held)];
+        }
+
         if (abs.Scheme == "data")
         {
             return Fetch.DataUrl.Read(abs);
@@ -475,14 +481,13 @@ public sealed class HeadlessPage : IDisposable
             r.Body.CopyTo(ms);
             // The renderer knows neither a sheet's response charset nor who refers to it, so it is given a sheet as UTF-8. It reads fonts
             // through here too, so only what is a style sheet is touched.
-            string? known = kind == ResourceKind.Style ? _context.Dom?.Styles.SheetEncoding(sheet) : null;
             string? type = DocumentDecoding.ContentTypeOf(r.Headers);
-            if (kind != ResourceKind.Style || (known is null && type?.TrimStart().StartsWith("text/css", StringComparison.OrdinalIgnoreCase) != true))
+            if (kind != ResourceKind.Style || type?.TrimStart().StartsWith("text/css", StringComparison.OrdinalIgnoreCase) != true)
             {
                 return ms.ToArray();
             }
 
-            string text = DocumentDecoding.DecodeStyleSheet(ms.ToArray(), known is null ? type : "text/css; charset=" + known, DomDocument.EncodingName).Text;
+            string text = DocumentDecoding.DecodeStyleSheet(ms.ToArray(), type, DomDocument.EncodingName).Text;
             return [0xEF, 0xBB, 0xBF, .. System.Text.Encoding.UTF8.GetBytes(text)];
         }
         catch (ResourceResolverException)

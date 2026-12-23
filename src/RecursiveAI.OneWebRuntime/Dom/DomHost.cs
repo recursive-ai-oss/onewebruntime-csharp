@@ -139,6 +139,8 @@ internal sealed partial class DomHost : IDisposable
     /// <summary>The style sheet and cascade behaviour of the document, created on first use.</summary>
     internal Cssom.StyleHost Styles => _styles ??= new Cssom.StyleHost(this);
 
+    internal void StartPendingLinks() => _styles?.StartPendingLinks();
+
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<MutableDocument, DomHost> s_hosts = new();
 
     /// <summary>The behaviour of a mutable document, or null when the document has none (a document nothing here made).</summary>

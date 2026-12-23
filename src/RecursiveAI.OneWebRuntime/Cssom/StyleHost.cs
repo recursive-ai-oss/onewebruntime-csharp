@@ -56,7 +56,10 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         public string? Edit { get; set; }
 
         /// <summary>The disabled flag last handed to OneHtml through the element's own sheet.</summary>
-        public bool PushedDisabled { get; set; }
+        // What this host set as the element's own sheet, and the text it was made of.
+        public ElementSheet? Own { get; set; }
+
+        public string? OwnText { get; set; }
 
         public bool Loading { get; set; }
 
@@ -71,8 +74,10 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
     private readonly Dictionary<ulong, List<CSSStyleSheet>> _byRoot = [];
     private readonly List<WeakReference<MediaQueryList>> _lists = [];
     private bool _dirty = true;
-    private long _resources;
-    private long _stylesResources = -1;
+    // Registered custom properties are part of the cascade's context: a new one starts it again.
+    private int _stylesRegistrations;
+    // Links inserted or repointed whose load has not been started yet.
+    private readonly List<MutableNode> _unstarted = [];
     private WorkingSnapshot? _snapshot;
     private DocumentStyles? _styles;
     private MediaFeatures _stylesMedia = MediaFeatures.Default;
@@ -108,7 +113,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         if (inserted.IsConnected && inserted.LocalName == "link")
         {
             // HTML "link types" / stylesheet: fetching starts when the element becomes connected.
-            _host.Loop?.QueueMicrotask(() => StartLinkLoad(inserted));
+            NoteLink(inserted);
         }
     }
 
@@ -121,7 +126,35 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         _dirty = true;
         if (element.LocalName == "link" && element.IsConnected && localName is "href" or "rel")
         {
-            _host.Loop?.QueueMicrotask(() => StartLinkLoad(element));
+            NoteLink(element);
+        }
+    }
+
+    /// <summary>
+    /// Starts the loads of links inserted or repointed since the last call. A microtask does this; a layout query does it sooner, so
+    /// that the renderer finds such a link already held back and does not fetch the sheet itself.
+    /// </summary>
+    internal void StartPendingLinks()
+    {
+        if (_unstarted.Count == 0 || _host.Loop is null)
+        {
+            return;
+        }
+
+        MutableNode[] links = [.. _unstarted];
+        _unstarted.Clear();
+        foreach (MutableNode link in links)
+        {
+            StartLinkLoad(link);
+        }
+    }
+
+    private void NoteLink(MutableNode link)
+    {
+        if (_host.Loop is { } loop)
+        {
+            _unstarted.Add(link);
+            loop.QueueMicrotask(StartPendingLinks);
         }
     }
 
@@ -182,8 +215,27 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         InitiatorOrigin = _host.InitiatorOrigin,
     };
 
-    // The encoding a fetched sheet was read in, for a renderer that reads the same address's bytes itself.
-    internal string? SheetEncoding(string url) => _sheetEncodings.GetValueOrDefault(url);
+    /// <summary>
+    /// For a renderer that reads a sheet by its address: true when this host fetches it, with its text once it is there. While it is on
+    /// its way, or when a link's fetch failed, the answer is true and no text: the renderer must not fetch or apply it on its own.
+    /// </summary>
+    internal bool TryGetSheet(string url, out string? text)
+    {
+        if (_linkText.TryGetValue(url, out text) || _importWaiters.ContainsKey(url))
+        {
+            return true;
+        }
+
+        foreach (Entry e in _entries.Values)
+        {
+            if (e.IsLink && (e.Loading || e.Failed) && e.Url == url)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     private string? ResolveUrl(string href, string? baseUrl = null)
     {
@@ -234,7 +286,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         {
             foreach (ulong k in gone)
             {
-                Release(_entries[k]);
+                Drop(_entries[k]);
                 _entries.Remove(k);
             }
         }
@@ -247,15 +299,15 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
             e.Sheet.OwnerElementCore = null;
             e.Sheet.Host = null;
             e.Sheet = null;
-            MutableNode node = e.Node;
-            if ((e.Edit is not null || e.PushedDisabled) && !node.IsStale)
-            {
-                node.OwnSheet = null;
-            }
-
             e.Edit = null;
-            e.PushedDisabled = false;
         }
+    }
+
+    // The element has no sheet any more.
+    private static void Drop(Entry e)
+    {
+        Release(e);
+        Publish(e, null, null);
     }
 
     private void Collect(MutableNode start, HashSet<ulong> seen)
@@ -311,7 +363,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         {
             if (!HasStylesheetRel(n.GetAttribute("rel"), out bool alternate) || alternate || !IsStylesheetType(n.GetAttribute("type")))
             {
-                Release(e);
+                Drop(e);
                 return;
             }
 
@@ -327,10 +379,13 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
             {
                 if (e.Sheet is null || e.Text != text || e.Media != media)
                 {
+                    // A change of the media attribute keeps what script did to the rules.
+                    string? edit = e.Sheet is not null && e.Text == text ? e.Edit : null;
                     Release(e);
                     e.Text = text;
                     e.Media = media;
-                    e.Sheet = CSSStyleSheet.CreateOwned(this, owner, text, media, url, n.GetAttribute("title"));
+                    e.Edit = edit;
+                    e.Sheet = CSSStyleSheet.CreateOwned(this, owner, edit ?? text, media, url, n.GetAttribute("title"));
                     created = true;
                 }
             }
@@ -343,7 +398,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         {
             if (!IsStylesheetType(n.GetAttribute("type")))
             {
-                Release(e);
+                Drop(e);
                 return;
             }
 
@@ -368,14 +423,12 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
                 // The attribute is the initial state of sheet.disabled; after that the sheet's own flag lives on the element's sheet.
                 e.AttributeDisabled = disabled;
                 e.Sheet.DisabledCore = disabled;
-                if (!created && (e.PushedDisabled || e.Edit is not null))
-                {
-                    PushOwnSheet(e, disabled);
-                }
             }
 
             list.Add(e.Sheet);
         }
+
+        PublishState(e);
     }
 
     /// <summary>The sheet of a <c>style</c> or <c>link</c> element, or null (<c>sheet</c> of <c>LinkStyle</c>).</summary>
@@ -407,28 +460,13 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
 
             string text = sheet.Serialize();
             LoadImports(sheet, 0, []);
-            if (e.IsLink)
-            {
-                if (e.Url is not null)
-                {
-                    e.Text = text;
-                    _linkText[e.Url] = text;
-                    _resources++;
-                    _host.Loop?.NoteWork();
-                }
-            }
-            else if (!string.Equals(e.Edit ?? e.Text, text, StringComparison.Ordinal))
+            if (e.IsLink ? e.Url is not null : !string.Equals(e.Edit ?? e.Text, text, StringComparison.Ordinal))
             {
                 e.Edit = text;
-                PushOwnSheet(e, sheet.DisabledCore);
-                return;
+                _host.Loop?.NoteWork();
             }
 
-            if (sheet.DisabledCore != e.PushedDisabled)
-            {
-                PushOwnSheet(e, sheet.DisabledCore);
-            }
-
+            PublishState(e);
             return;
         }
 
@@ -436,9 +474,9 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         {
             // An imported sheet was edited: the cascade's resolver serves the new text for its URL.
             _linkText[importedUrl] = sheet.Serialize();
-            _resources++;
             _host.Loop?.NoteWork();
             LoadImports(sheet, 0, []);
+            ImportsChanged();
             return;
         }
 
@@ -451,8 +489,33 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         }
     }
 
-    /// <summary>Hands the element's sheet state to OneHtml: the edited text of a <c>style</c> and the <c>disabled</c> flag (CSSOM §6.1), without touching the element's text or attributes.</summary>
-    private static void PushOwnSheet(Entry e, bool disabled)
+    // What the cascade and the renderer are told about a style or link element beyond its markup.
+    private static void PublishState(Entry e)
+    {
+        // The disabled attribute speaks for itself; only a disabled flag that script set on the sheet needs telling.
+        bool disabled = e.Sheet?.DisabledCore == true && !e.Node.IsStale && !e.Node.HasAttribute("disabled");
+        if (!e.IsLink)
+        {
+            Publish(e, e.Edit, disabled ? s_disabled : null);
+        }
+        else if (e.Sheet is not null)
+        {
+            // The sheet that arrived: the cascade parses it as one more sheet, with no resolver call.
+            Publish(e, e.Edit ?? e.Text, disabled ? s_disabled : s_enabled);
+        }
+        else
+        {
+            // Nothing applies while the sheet is on its way; with no load of ours, the host's renderer resolves the link itself.
+            Publish(e, null, e.Loading && e.Url is not null ? s_disabled : null);
+        }
+    }
+
+    private static readonly ElementSheet s_enabled = new(null);
+    private static readonly ElementSheet s_disabled = new(null, disabled: true);
+
+    // Sets the element's own sheet (CSSOM §6.1), leaving its text and attributes alone. state is null for the element as written, else
+    // says whether the sheet is disabled. The same text and state give the same object, so nothing is reported as changed.
+    private static void Publish(Entry e, string? text, ElementSheet? state)
     {
         MutableNode node = e.Node;
         if (node.IsStale)
@@ -460,11 +523,35 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
             return;
         }
 
-        e.PushedDisabled = disabled;
-        ElementSheet? own = e.Edit is null && !disabled
-            ? null
-            : new ElementSheet(e.Edit is null ? null : new StylesheetResource(e.Edit), disabled);
-        Node.Run(() => node.OwnSheet = own);
+        ElementSheet? own = text is null
+            ? state
+            : e.Own is { Resource: not null } made && ReferenceEquals(e.OwnText, text) && made.Disabled == (state?.Disabled ?? false)
+                ? made
+                : new ElementSheet(new StylesheetResource(text), state?.Disabled ?? false);
+        e.Own = own;
+        e.OwnText = text;
+        if (!ReferenceEquals(node.OwnSheet, own))
+        {
+            Node.Run(() => node.OwnSheet = own);
+        }
+    }
+
+    // An imported sheet arrived or changed: no node did, so the sheets that import are told to the cascade anew.
+    private void ImportsChanged()
+    {
+        foreach (Entry e in _entries.Values)
+        {
+            MutableNode node = e.Node;
+            if (node.IsStale || e.Sheet is null || !e.Sheet.Store.Items.Any(r => r is CSSImportRule))
+            {
+                continue;
+            }
+
+            ElementSheet? now = node.OwnSheet;
+            var again = new ElementSheet(now?.Resource, now?.Disabled ?? false);
+            e.Own = again;
+            Node.Run(() => node.OwnSheet = again);
+        }
     }
 
     // ---- adopted style sheets ----
@@ -495,7 +582,6 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
             throw new RecursiveAI.OneWebRuntime.Dom.DomException("The property is already registered.", "InvalidModificationError");
         }
 
-        _resources++;
         _host.Loop?.NoteWork();
     }
 
@@ -507,6 +593,15 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         {
             return;
         }
+
+        LoadLink(link, loop);
+
+        // The sheet the link has now, or none while it loads, goes to the cascade without waiting for a style read.
+        UpdateEntry(link, [], []);
+    }
+
+    private void LoadLink(MutableNode link, HtmlEventLoop loop)
+    {
 
         if (HasRelToken(link.GetAttribute("rel"), "modulepreload"))
         {
@@ -548,7 +643,13 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
             return;
         }
 
+        if (e.Url != url)
+        {
+            Release(e);
+        }
+
         e.Loading = true;
+        e.Failed = false;
         e.Url = url;
         string integrity = link.GetAttribute("integrity") ?? string.Empty;
         var request = SheetRequest(url, link.GetAttribute("crossorigin"), integrity, LinkReferrerPolicy(link), CspNonce.Of(_host, link));
@@ -670,7 +771,6 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         {
             _linkText[url] = task.Result.Text;
             NoteOrigin(url, task.Result);
-            _resources++;
             _dirty = true;
             _host.Loop?.NoteWork();
             // HTML §4.6.7 "stylesheet": the sheets it imports are critical subresources, so the link is loaded (and stops
@@ -695,6 +795,8 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
             {
                 e.Loading = false;
                 e.Failed = true;
+                _dirty = true;
+                Sync();
             }
 
             Fire(link, "error");
@@ -824,7 +926,6 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
 
         _linkText[url] = task.Result.Text;
         NoteOrigin(url, task.Result);
-        _resources++;
         _dirty = true;
         _host.Loop?.NoteWork();
         if (waiters is not null)
@@ -834,6 +935,8 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
                 a();
             }
         }
+
+        ImportsChanged();
 
         ImportsSettled();
     }
@@ -883,7 +986,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         MediaFeatures media = Features;
         // Checkedness, values and the other state of form controls are not edits; the cascade reads them from the document's form state (HTML §4.10.5.4).
         FormStateOverrides form = _host.Document.GetFormStateOverrides(snapshot);
-        if (_styles is not null && _snapshot is not null && _snapshot.Version == snapshot.Version && _stylesResources == _resources)
+        if (_styles is not null && _snapshot is not null && _snapshot.Version == snapshot.Version && _stylesRegistrations == Registrations.Count)
         {
             if (!form.Equals(_stylesForm))
             {
@@ -906,7 +1009,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
             context = context.WithRegisteredProperties(new List<RegisteredProperty>(Registrations.Values));
         }
 
-        if (_styles is not null && _snapshot is not null && _stylesResources == _resources && _stylesMedia.Equals(media))
+        if (_styles is not null && _snapshot is not null && _stylesRegistrations == Registrations.Count && _stylesMedia.Equals(media))
         {
             try
             {
@@ -936,7 +1039,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         _stylesForm = form;
         _styles = DocumentStyles.Create(snapshot.Document, context, options);
         _snapshot = snapshot;
-        _stylesResources = _resources;
+        _stylesRegistrations = Registrations.Count;
         _stylesMedia = media;
         return _styles;
     }
