@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using RecursiveAI.OneEcma;
 
 namespace RecursiveAI.OneWebRuntime.Hosting;
 
@@ -39,6 +40,9 @@ public sealed record ModuleRequest(Uri Url, ModuleType Type, IReadOnlyList<KeyVa
 /// <remarks>Instances are created by the loader and put in the module map; one per (URL, type) per module map.</remarks>
 public sealed class ModuleScript
 {
+    // A JavaScript module's parse, under way or done.
+    internal Lazy<PreparedSource?>? Parse { get; init; }
+
     /// <summary>Creates a module script record.</summary>
     public ModuleScript(ModuleRequest request, string? source, Exception? error)
     {

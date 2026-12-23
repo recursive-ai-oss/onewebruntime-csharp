@@ -64,6 +64,8 @@ public sealed class WebModuleLoader : IModuleLoader
     /// <summary>The document's URL.</summary>
     public Uri DocumentUrl { get; internal set; }
 
+    internal PreparedScriptCache? PreparedScripts { get; init; }
+
     /// <summary>The engine whose requests this loader finishes. Set once, when the document gets script.</summary>
     public ScriptEngine? Engine { get; set; }
 
@@ -246,7 +248,10 @@ public sealed class WebModuleLoader : IModuleLoader
             {
                 throw new ResourceResolverException("Expected a " + request.Type + " module but the server responded with the MIME type \"" + fetched.MimeEssence + "\": " + request.Url);
             }
-            return new ModuleScript(request, fetched.Text, null);
+            return new ModuleScript(request, fetched.Text, null)
+            {
+                Parse = request.Type == ModuleType.JavaScript ? PreparedScripts?.Load(request.Url.AbsoluteUri, fetched.Text, isModule: true) : null,
+            };
         }
         catch (Exception e) when (e is ResourceResolverException or OperationCanceledException or System.IO.IOException)
         {
@@ -353,7 +358,8 @@ public sealed class WebModuleLoader : IModuleLoader
             switch (moduleRequest.Type)
             {
                 case ModuleType.JavaScript:
-                    request.Complete(new HostModule(id, source));
+                    // A parse is used only under the name it was made with.
+                    request.Complete(task.Result.Parse?.Value is { } parsed && parsed.Source.Name == id ? new HostModule(parsed) : new HostModule(id, source));
                     break;
                 case ModuleType.Json:
                     request.CompleteJson(id, source);

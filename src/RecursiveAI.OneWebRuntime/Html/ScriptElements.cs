@@ -89,6 +89,9 @@ public sealed class ScriptElements : MutationHooks
 
         public string? Text { get; set; }
 
+        /// <summary>The fetched script's parse, under way or done.</summary>
+        public Lazy<PreparedSource?>? Parse { get; set; }
+
         public bool Ready { get; set; }
 
         public bool Failed { get; set; }
@@ -105,6 +108,7 @@ public sealed class ScriptElements : MutationHooks
     private readonly Dictionary<ulong, Entry> _entries = [];
     private readonly List<Entry> _deferred = [];
     private readonly List<Entry> _inOrder = [];
+    private readonly List<(Entry Script, Task<FetchedText> Fetch)> _behindStyleSheets = [];
     private Entry? _parsingBlocking;
     private bool _parsingFinished;
     private int _inlineCount;
@@ -476,12 +480,20 @@ public sealed class ScriptElements : MutationHooks
         Task<FetchedText> fetch = _context.PolicyRefuses(request)
             ? Task.FromException<FetchedText>(new ResourceResolverException("Content Security Policy does not allow the script."))
             : ScriptFetcher.FetchTextAsync(new Files.BlobUrlResolver(_context.Environment.BlobUrls, _context.Realm.Host.Resolver), request, st.Charset ?? _context.DocumentObject?.CharacterSet ?? "UTF-8", CancellationToken.None).AsTask();
+        PreparedScriptCache? cache = _context.PreparedScripts;
+        string name = st.Url!.AbsoluteUri;
         _ = fetch.ContinueWith(
             (task, _) =>
             {
                 try
                 {
-                    _loop.QueueTask(TaskSource.Networking, () => OnClassicFetched(st, task));
+                    // Every check of the load is part of the fetch: only a script that passed them is looked up.
+                    Lazy<PreparedSource?>? parse = task.IsCompletedSuccessfully ? cache?.Load(name, task.Result.Text, isModule: false) : null;
+                    _loop.QueueTask(TaskSource.Networking, () =>
+                    {
+                        st.Parse = parse;
+                        OnClassicFetched(st, task);
+                    });
                 }
                 finally
                 {
@@ -494,8 +506,34 @@ public sealed class ScriptElements : MutationHooks
             TaskScheduler.Default);
     }
 
+    /// <summary>Set by the parser: true while it waits and a style sheet is blocking scripts.</summary>
+    internal Func<bool> ParserWaitsForStyleSheets { get; set; } = static () => false;
+
+    // Called after the parser has had its turn at a change in the blocking style sheets.
+    internal void StyleSheetsChanged()
+    {
+        if (_behindStyleSheets.Count == 0 || ParserWaitsForStyleSheets())
+        {
+            return;
+        }
+        foreach ((Entry st, Task<FetchedText> task) in _behindStyleSheets)
+        {
+            _loop.QueueTask(TaskSource.Networking, () => OnClassicFetched(st, task));
+        }
+        _behindStyleSheets.Clear();
+    }
+
     private void OnClassicFetched(Entry st, Task<FetchedText> task)
     {
+        // Browsers request the style sheets further down the document ahead of the parser (HTML, speculative HTML parsing)
+        // and before the low-priority requests scripts make, so those sheets arrive first and the parser moves on before such a
+        // script runs. Here a sheet is requested when its element is reached, so a script that does not block the parser counts
+        // as arriving after the sheets the parser is waiting for. The order of network tasks is the user agent's to choose.
+        if (st.List is ListKind.Asap or ListKind.InOrder && ParserWaitsForStyleSheets())
+        {
+            _behindStyleSheets.Add((st, task));
+            return;
+        }
         st.Ready = true;
         if (task.IsCompletedSuccessfully)
         {
@@ -549,7 +587,7 @@ public sealed class ScriptElements : MutationHooks
             FireEvent(st, "error");
             return;
         }
-        ExecuteClassic(st, st.Text, st.Url?.AbsoluteUri ?? st.InlineName!);
+        ExecuteClassic(st, st.Text, st.Url?.AbsoluteUri ?? st.InlineName!, st.Parse);
         // HTML "execute the script element": load fires now, before the next script of a list can run.
         if (st.HasSrc)
         {
@@ -558,7 +596,7 @@ public sealed class ScriptElements : MutationHooks
     }
 
     // HTML "execute the script element" for a classic script: currentScript, the nesting level, "run a classic script".
-    private void ExecuteClassic(Entry st, string text, string name)
+    private void ExecuteClassic(Entry st, string text, string name, Lazy<PreparedSource?>? parse = null)
     {
         MutableNode previous = CurrentScript;
         CurrentScript = st.Node.GetRootNode().IsShadowRoot ? default : st.Node;
@@ -569,7 +607,7 @@ public sealed class ScriptElements : MutationHooks
         ParserDepth = 0;
         try
         {
-            _context.RunClassicScript(text, name);
+            _context.RunClassicScript(text, name, parse?.Value);
         }
         finally
         {

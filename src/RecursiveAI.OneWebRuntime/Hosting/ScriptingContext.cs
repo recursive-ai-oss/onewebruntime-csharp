@@ -105,7 +105,8 @@ public sealed partial class ScriptingContext
             // Toggle events and "close" are tasks, and autofocus candidates are flushed in the rendering steps, of this document's loop.
             Dom.DocumentObject.AttachEventLoop(Loop);
         }
-        Modules = new WebModuleLoader(new Files.BlobUrlResolver(Environment.BlobUrls, host.Resolver), Loop, documentUrl);
+        PreparedScripts = host.PreparedScripts;
+        Modules = new WebModuleLoader(new Files.BlobUrlResolver(Environment.BlobUrls, host.Resolver), Loop, documentUrl) { PreparedScripts = PreparedScripts };
         // HTML 7.2.2 and ECMA-262 9.6: the realm's global object is the Window platform object, made by the engine's global factory; script sees
         // it through a WindowProxy, which is also the realm's global this value. The first document of an agent makes the engine; a later one
         // is another realm in it.
@@ -373,6 +374,8 @@ public sealed partial class ScriptingContext
     /// <summary>Script element behaviour (prepare and execute the script element), or null when there is no document tree.</summary>
     public ScriptElements? Scripts { get; }
 
+    internal PreparedScriptCache? PreparedScripts { get; private init; }
+
     /// <summary>
     /// Runs a classic script (HTML "run a classic script"): evaluates <paramref name="source"/> in the realm. A script that throws is
     /// reported (HTML "report an exception") rather than thrown; promise jobs it queued run before the call returns.
@@ -380,7 +383,10 @@ public sealed partial class ScriptingContext
     /// <param name="source">The script text.</param>
     /// <param name="name">The script's URL or a name for stack traces; relative <c>import()</c> in it resolves against this when it is a URL.</param>
     /// <returns>True when the script completed normally.</returns>
-    public bool RunClassicScript(string source, string name)
+    public bool RunClassicScript(string source, string name) => RunClassicScript(source, name, null);
+
+    // With the script's parse, made from the same source and name, the engine does not parse again.
+    internal bool RunClassicScript(string source, string name, PreparedSource? prepared)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(name);
@@ -392,7 +398,7 @@ public sealed partial class ScriptingContext
 
         try
         {
-            Enter(() => Realm.Js.Evaluate(source, name));
+            Enter(() => prepared is null ? Realm.Js.Evaluate(source, name) : Realm.Js.Evaluate(prepared));
             return true;
         }
         catch (Exception e) when (e is JsException or JsLimitException)

@@ -57,7 +57,7 @@ public sealed partial class ScriptingContext
         _workerGlobal = kind == Exposure.SharedWorker ? new SharedWorkerGlobalScope(this, name) : new DedicatedWorkerGlobalScope(this, name);
         _workerGlobal.AdoptHostTarget(GlobalEventTarget);
         Loop.GlobalTarget = GlobalEventTarget;
-        Modules = new WebModuleLoader(new Files.BlobUrlResolver(Environment.BlobUrls, resolver), Loop, scriptUrl);
+        Modules = new WebModuleLoader(new Files.BlobUrlResolver(Environment.BlobUrls, resolver), Loop, scriptUrl) { PreparedScripts = host.PreparedScripts };
         Agent = new ScriptAgent(Loop.MicrotaskQueue);
         _scriptHost = new WebScriptHost(host, Loop, Modules) { Worker = this };
         WebRealm? created = null;
