@@ -714,7 +714,7 @@ internal sealed partial class StyleHost
     }
 
     private double RootFontSize() =>
-        _snapshot is not null && !_snapshot.Document.DocumentElement.IsNull && _styles is not null
-            ? _styles.GetStyle(_snapshot.Document.DocumentElement).FontSizePx
+        _read is not null && !_read.Document.DocumentElement.IsNull
+            ? _read.GetStyle(_read.Document.DocumentElement).FontSizePx
             : 16;
 }

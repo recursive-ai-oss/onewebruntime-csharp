@@ -1,5 +1,6 @@
 using System.Linq;
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -20,8 +21,8 @@ namespace RecursiveAI.OneWebRuntime.Cssom;
 
 /// <summary>
 /// The style behaviour of one document: the CSSOM sheets of its <c>style</c> and <c>link</c> elements, the adopted sheets of its roots,
-/// the cascade (OneHtml's <see cref="DocumentStyles"/> over the latest committed snapshot), <c>getComputedStyle</c> and the media
-/// environment <c>matchMedia</c> reads.
+/// the styles <c>getComputedStyle</c> reads (the renderer's when the document's layout hands them out, else OneHtml's
+/// <see cref="DocumentStyles"/> over the latest committed snapshot) and the media environment <c>matchMedia</c> reads.
 /// </summary>
 /// <remarks>
 /// <para><b>Sheets follow the tree lazily.</b> Mutation hooks only note that style or link elements changed; the next read of
@@ -84,8 +85,11 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         "colgroup[hidden], col[hidden], thead[hidden], tbody[hidden], tfoot[hidden], tr[hidden] { visibility: inherit } "
         + ":is(colgroup, col, thead, tbody, tfoot, tr)[hidden]:not([hidden=until-found i]) { display: none }");
 
+    // The styles computed here, for a document whose layout hands out none.
     private WorkingSnapshot? _snapshot;
     private DocumentStyles? _styles;
+    // The styles the last computed style was read from, whoever computed them.
+    private DocumentStyles? _read;
     private MediaFeatures _stylesMedia = MediaFeatures.Default;
     private FormStateOverrides _stylesForm = FormStateOverrides.Empty;
     private bool _mediaStepRegistered;
@@ -988,6 +992,34 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
 
     // ---- the cascade ----
 
+    /// <summary>How many times this host has styled the document itself, in whole or in part.</summary>
+    internal int OwnStylePasses { get; private set; }
+
+    // The styles to read element from: those of the layout that has the document, else this host's own.
+    private bool TryCurrentStyles(MutableNode element, [NotNullWhen(true)] out DocumentStyles? styles, out OneHtmlNode node)
+    {
+        // A layout not made yet is not made for this. A renderer does not know the registered custom properties, so with any the
+        // host styles the document itself.
+        if (Registrations.Count == 0 && _host.CreatedLayout is IStyleLayout layout)
+        {
+            // Sheets as script left them, and links held back before the renderer would fetch them itself.
+            StartPendingLinks();
+            Sync();
+            if (layout.TryGetStyles(element, out styles, out node))
+            {
+                _styles = null;
+                _snapshot = null;
+                return true;
+            }
+        }
+
+        DocumentStyles own = CurrentStyles(out WorkingSnapshot snapshot);
+        bool contained = snapshot.Contains(element);
+        styles = contained ? own : null;
+        node = contained ? snapshot.ToNode(element) : default;
+        return contained;
+    }
+
     private DocumentStyles CurrentStyles(out WorkingSnapshot snapshot)
     {
         Sync();
@@ -1024,6 +1056,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
             {
                 DocumentChanges changes = _host.Document.ChangesSince(_snapshot);
                 _styles = _styles.Restyle(changes, _snapshot, snapshot).Styles;
+                OwnStylePasses++;
                 _snapshot = snapshot;
                 if (!form.Equals(_stylesForm))
                 {
@@ -1048,6 +1081,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         context = context.WithFormState(form);
         _stylesForm = form;
         _styles = DocumentStyles.Create(snapshot.Document, context, options);
+        OwnStylePasses++;
         _snapshot = snapshot;
         _stylesRegistrations = Registrations.Count;
         _stylesMedia = media;
@@ -1095,13 +1129,12 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
             return null;
         }
 
-        DocumentStyles styles = CurrentStyles(out WorkingSnapshot snap);
-        if (!snap.Contains(m))
+        if (!TryCurrentStyles(m, out DocumentStyles? styles, out OneHtmlNode node))
         {
             return null;
         }
 
-        OneHtmlNode node = snap.ToNode(m);
+        _read = styles;
         if (string.IsNullOrEmpty(pseudo))
         {
             return styles.GetStyle(node);

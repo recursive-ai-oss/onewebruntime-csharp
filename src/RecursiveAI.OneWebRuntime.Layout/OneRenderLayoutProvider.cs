@@ -242,7 +242,7 @@ public sealed class OneRenderLayoutFactory : IFrameLayoutFactory
 /// The layout of one document on OneRender's <see cref="InteractivePage"/>. Every query commits the document's pending edits and
 /// brings the page up to date first (CSSOM View §6 "update style and layout"); the page itself stays available for painting and input.
 /// </summary>
-public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLayout, Host.IPrintLayout, Host.ITimeOriginSink, Host.IDiscardableLayout
+public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLayout, Host.IPrintLayout, Host.ITimeOriginSink, Host.IDiscardableLayout, Host.IStyleLayout
 {
     // Set by the factory: undoes what it wired from longer-lived objects to this layout.
     internal Action? Unwire { get; set; }
@@ -267,6 +267,14 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     {
         Unwire?.Invoke();
         Unwire = null;
+    }
+
+    // OneRender hands out no styles yet: the document computes its own.
+    bool Host.IStyleLayout.TryGetStyles(MutableNode element, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out OneHtml.Css.DocumentStyles? styles, out OneHtml.Node node)
+    {
+        styles = null;
+        node = default;
+        return false;
     }
 
     // The host clock's reading at the document's time origin; input times are given to the page relative to it (see PageInput).
