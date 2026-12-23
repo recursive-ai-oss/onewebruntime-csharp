@@ -53,6 +53,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Fixed
 
 - `window.HTMLDocument` exists: it is the `Document` interface object, as the HTML standard has it.
+- An `img` whose `srcset` has width descriptors no longer takes its `src` as a candidate, and its `src` is not fetched while a lazy image waits for its turn.
 - A script served as audio, an image, video or CSV, or with `nosniff` and a type that is not JavaScript, is not run: the element fires `error`. `importScripts` requires a JavaScript MIME type.
 - `getComputedStyle()` reports the borders the renderer gives an element for its `border` attribute: a table with `border="0"` reads `0px` and `none` instead of the style sheet's width.
 - `getBoundingClientRect()` and `getClientRects()` of SVG shapes are the fill geometry, without the stroke, as in browsers; a `<use>` element has the box of what it draws.
