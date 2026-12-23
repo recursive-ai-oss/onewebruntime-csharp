@@ -168,6 +168,18 @@ public partial class HTMLInputElement
         _userEdited = true;
     }
 
+    /// <summary>
+    /// Says that the user closed the file picker without choosing (HTML §4.10.5.1.17): fires a trusted <c>cancel</c> event, which bubbles,
+    /// at this input, whether or not it is in a document. Does nothing unless the input takes files. Event-loop thread only.
+    /// </summary>
+    public void CancelFileSelection()
+    {
+        if (TypeKeyword == "file" && !Disabled)
+        {
+            Fire.Simple(this, "cancel", bubbles: true);
+        }
+    }
+
     /// <summary>Implements <c>checked</c>: checkedness (HTML §4.10.5.4); setting it sets the dirty checkedness flag and unchecks the rest of a radio group.</summary>
     public virtual partial bool Checked
     {

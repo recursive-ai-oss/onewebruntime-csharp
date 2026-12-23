@@ -301,7 +301,7 @@ public sealed partial class Navigable
     private void ShowInitialBlank(ScriptingContext? creator)
     {
         ScriptingContext old = _active;
-        var parser = new RecursiveAI.OneHtml.Parsing.IncrementalParser(new RecursiveAI.OneHtml.Parsing.IncrementalParserOptions { ContentType = "text/html; charset=utf-8" });
+        var parser = new RecursiveAI.OneHtml.Parsing.IncrementalParser(new RecursiveAI.OneHtml.Parsing.IncrementalParserOptions { ContentType = "text/html; charset=utf-8", ScriptingEnabled = _host.Settings.ScriptingEnabled });
         ScriptAgent? agent = (Sandbox & SandboxFlags.Origin) != 0 ? null : creator?.Agent;
         var context = new ScriptingContext(_host, new Uri("about:blank"), parser.Document, creator, agent, this);
         if (creator is not null && agent is null)
