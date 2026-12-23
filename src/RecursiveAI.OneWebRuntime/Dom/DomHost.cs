@@ -323,6 +323,7 @@ internal sealed partial class DomHost : IDisposable
     {
         Dispose();
         Images?.Release();
+        _services?.StopFollowingPrint();
         (_services?.CreatedProvider as IDiscardableLayout)?.Discard();
     }
 

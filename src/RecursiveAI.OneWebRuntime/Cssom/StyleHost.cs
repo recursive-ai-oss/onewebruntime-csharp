@@ -1005,6 +1005,10 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         _host.Loop?.NoteWork();
     }
 
+    private readonly HashSet<MediaQueryList> _listened = [];
+
+    internal void Keep(MediaQueryList list) => _listened.Add(list);
+
     /// <summary><c>matchMedia</c> (CSSOM View §4.2): a list whose state is tracked until the document goes away.</summary>
     public MediaQueryList MatchMedia(string query)
     {

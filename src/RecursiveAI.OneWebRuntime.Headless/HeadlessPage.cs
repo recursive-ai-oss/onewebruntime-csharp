@@ -89,7 +89,7 @@ public sealed class HeadlessPage : IDisposable
         // Images are looked up while painting, by the address as written; the store reads their bytes through the resolver when first asked.
         _images = new ImageStore(u => LoadSync(u, ResourceKind.Image), url.AbsoluteUri);
         _canvases = new CanvasBitmaps(_images);
-        var media = new MediaEnvironment();
+        var media = Media = new MediaEnvironment();
         if (options.Media is { } features)
         {
             media.Features = features;
@@ -135,6 +135,9 @@ public sealed class HeadlessPage : IDisposable
             Dialogs = options.Dialogs,
             Windows = options.Windows,
             Cookies = Cookies = jar,
+            Navigator = options.Navigator ?? new NavigatorInfo(),
+            Settings = options.Settings ?? new PageSettings(),
+            Geolocation = options.Geolocation ?? new GeolocationSource(),
             Permissions = options.Permissions ?? (PermissionStore = new RecursiveAI.OneWebRuntime.Host.PermissionStore { DefaultState = RecursiveAI.OneWebRuntime.Host.PermissionState.Prompt }),
         };
         // The document is built by the incremental parser as the page loads, so scripts see it grow (HTML §13.2).
@@ -142,7 +145,7 @@ public sealed class HeadlessPage : IDisposable
         MutableDocument document;
         if (xmlContentType is null)
         {
-            _parser = new IncrementalParser(new IncrementalParserOptions { ContentType = "text/html; charset=utf-8" });
+            _parser = new IncrementalParser(new IncrementalParserOptions { ContentType = "text/html; charset=utf-8", ScriptingEnabled = options.Settings?.ScriptingEnabled ?? true });
             document = _parser.Document;
         }
         else
@@ -192,6 +195,9 @@ public sealed class HeadlessPage : IDisposable
 
     /// <summary>The clock and scheduler the page runs on.</summary>
     public ManualClock Clock { get; }
+
+    /// <summary>The media environment; set its features on the page's thread to change what media queries see.</summary>
+    public MediaEnvironment Media { get; }
 
     /// <summary>The mutable tree of the document the page shows now: the OneHtml layer under the DOM objects.</summary>
     public MutableDocument Document => _context.Document!;

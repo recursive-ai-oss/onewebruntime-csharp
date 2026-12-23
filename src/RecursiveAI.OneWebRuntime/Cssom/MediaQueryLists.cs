@@ -1,5 +1,6 @@
 using System;
 using RecursiveAI.OneHtml.Css;
+using RecursiveAI.OneHtml.Events;
 using RecursiveAI.OneWebRuntime.Dom;
 
 namespace RecursiveAI.OneWebRuntime.Cssom;
@@ -51,6 +52,23 @@ public partial class MediaQueryList
 
     /// <summary>Implements <c>matches</c>: whether the query matches the media environment as of the last evaluation (the list is evaluated again on read, so it never lags the environment).</summary>
     public virtual partial bool Matches => _parsed!.List.Matches(_host!.Features);
+
+    // A list somebody listens to lives as long as its document, held by script or not.
+    internal override ListenerToken AddCore(string type, EventCallback callback, ListenerOptions options, object key)
+    {
+        _host!.Keep(this);
+        return base.AddCore(type, callback, options, key);
+    }
+
+    internal override void SetHandlerCore(string type, EventCallback? handler)
+    {
+        if (handler is not null)
+        {
+            _host!.Keep(this);
+        }
+
+        base.SetHandlerCore(type, handler);
+    }
 
     /// <summary>Implements <c>addListener</c>: the legacy form of <c>addEventListener("change", callback)</c>.</summary>
     /// <param name="callback">The listener, or null.</param>

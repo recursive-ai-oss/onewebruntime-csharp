@@ -24,6 +24,9 @@ public partial class Navigator : RecursiveAI.OneWebRuntime.PlatformObject
     /// <summary>The IDL attribute <c>credentials</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.CredentialManagement.CredentialsContainer Credentials { get; }
 
+    /// <summary>The IDL attribute <c>geolocation</c> (read-only).</summary>
+    public virtual partial Geolocation Geolocation { get; }
+
     /// <summary>The IDL attribute <c>userActivation</c> (read-only).</summary>
     public virtual partial UserActivation UserActivation { get; }
 

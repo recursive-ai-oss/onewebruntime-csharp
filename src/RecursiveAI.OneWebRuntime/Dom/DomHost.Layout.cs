@@ -68,6 +68,7 @@ internal sealed partial class LayoutServices
     private readonly DomHost _host;
     private ILayoutProvider? _provider;
     private bool _providerMade;
+    private bool _followsPrint;
     private bool _stepsAdded;
     private bool _frameRequested;
     private IScheduler? _scheduler;
@@ -79,6 +80,33 @@ internal sealed partial class LayoutServices
     private readonly List<IntersectionObserver> _notify = [];
 
     internal LayoutServices(DomHost host) => _host = host;
+
+    // The renderer takes the media type when it makes a page, so going to print or back makes another. The viewport's scroll position
+    // is kept; what a user did to the old page's boxes (hover, inner scroll positions) is not.
+    private void OnPrintChanged()
+    {
+        if (_provider is not IPrintLayout made || made.Printing == (_host.Seams.Media.Features.Type == RecursiveAI.OneHtml.Css.MediaType.Print))
+        {
+            return;
+        }
+
+        ILayoutProvider old = _provider;
+        double x = old.ViewportScrollX, y = old.ViewportScrollY;
+        double ratio = old.DevicePixelRatio, width = old.ViewportWidth, height = old.ViewportHeight;
+        old.Changed -= OnProviderChanged;
+        (old as IDiscardableLayout)?.Discard();
+        _provider = null;
+        _providerMade = false;
+        if (Provider is { } next)
+        {
+            (next as IPrintLayout)?.Resized(width, height, ratio);
+            next.ScrollViewportTo(x, y);
+            _lastVersion = long.MinValue;
+            OnProviderChanged();
+        }
+    }
+
+    internal void StopFollowingPrint() => _host.Seams.Media.Changed -= OnPrintChanged;
 
     internal DomHost Host => _host;
 
@@ -123,6 +151,13 @@ internal sealed partial class LayoutServices
                     _lastWidth = _provider.ViewportWidth;
                     _lastHeight = _provider.ViewportHeight;
                     EnsureSteps();
+                    if (_provider is IPrintLayout && !_followsPrint)
+                    {
+                        // After the provider's own subscription, so that it has seen the change first.
+                        _followsPrint = true;
+                        _host.Seams.Media.Changed += OnPrintChanged;
+                    }
+
                     if (_provider is IInputLayout input)
                     {
                         // What script set on text controls before the renderer existed, and the listener that applies trusted input.

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using RecursiveAI.OneWebRuntime.Host;
 using RecursiveAI.OneWebRuntime.Hosting;
 using RecursiveAI.OneWebRuntime.Storage;
@@ -49,8 +50,8 @@ public partial class Navigator
     /// <summary><c>navigator.platform</c>: from <see cref="NavigatorInfo.Platform"/>.</summary>
     public virtual partial string Platform => Info.EffectivePlatform;
 
-    /// <summary>Implements <c>maxTouchPoints</c> (Pointer Events §10): the host has no touch screen to report, so 0 (a desktop browser without one answers the same).</summary>
-    public virtual partial int MaxTouchPoints => 0;
+    /// <summary>Implements <c>maxTouchPoints</c> (Pointer Events §10), from <see cref="NavigatorInfo.MaxTouchPoints"/>.</summary>
+    public virtual partial int MaxTouchPoints => Info.MaxTouchPoints;
 
     /// <summary><c>navigator.product</c>: always <c>Gecko</c>.</summary>
     public virtual partial string Product => "Gecko";
@@ -74,7 +75,8 @@ public partial class Navigator
     public virtual partial string Language => Info.Language;
 
     /// <summary><c>navigator.languages</c>: from <see cref="NavigatorInfo.Languages"/>; the same list on every read.</summary>
-    public virtual partial IReadOnlyList<string> Languages => _languages ??= [.. Info.EffectiveLanguages];
+    public virtual partial IReadOnlyList<string> Languages =>
+        _languages is { } known && known.SequenceEqual(Info.EffectiveLanguages) ? known : _languages = [.. Info.EffectiveLanguages];
 
     /// <summary><c>navigator.onLine</c>: see <see cref="ScriptingContext.SetOnLine"/>.</summary>
     public virtual partial bool OnLine => Context.OnLine;

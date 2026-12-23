@@ -173,6 +173,32 @@ public sealed partial class ScriptingContext
 
     private bool? _onLineState;
 
+    private string _languagesTold = string.Empty;
+
+    /// <summary>
+    /// Call after <see cref="WebHost.Navigator"/> or <see cref="WebHost.Settings"/> changed while the document is open: fires
+    /// <c>languagechange</c> and the screen orientation's <c>change</c> where they apply. The values themselves are read as they are asked for.
+    /// </summary>
+    public void HostSettingsChanged()
+    {
+        if (Dom is null)
+        {
+            return;
+        }
+
+        string languages = string.Join(',', _host.Navigator.EffectiveLanguages);
+        if (languages != _languagesTold)
+        {
+            _languagesTold = languages;
+            Loop.QueueTask(TaskSource.DomManipulation, () => GlobalObject.DispatchEventReportingErrors(new Dom.Event("languagechange"), Loop));
+        }
+
+        if (WindowObject.Screen.ShownOrientation is { } orientation && orientation.Turned())
+        {
+            Loop.QueueTask(TaskSource.DomManipulation, () => orientation.DispatchEventReportingErrors(new Dom.Event("change"), Loop));
+        }
+    }
+
     private bool _onLine
     {
         get => _onLineState ?? _host.Navigator.OnLine;
@@ -198,6 +224,7 @@ public sealed partial class ScriptingContext
 
         Refresh = null;
         ReleaseMedia();
+        Geolocation?.Release();
         Timers.ClearAll();
         TerminateWorkers();
         _scheduler?.Close();
@@ -238,7 +265,7 @@ public sealed partial class ScriptingContext
     }
 
     /// <summary>True in a sandboxed document without <c>allow-scripts</c>: its own scripts and handlers do not run.</summary>
-    internal bool ScriptingDisabled => (Sandbox & Navigation.SandboxFlags.Scripts) != 0;
+    internal bool ScriptingDisabled => !_scriptingEnabled || (Sandbox & Navigation.SandboxFlags.Scripts) != 0;
 
     internal Html.FrameElements? FrameElements => _frameElements;
 

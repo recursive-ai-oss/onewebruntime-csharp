@@ -15,3 +15,12 @@ internal interface IDiscardableLayout
 {
     void Discard();
 }
+
+// A layout made for the screen or for print; the engine makes another when the media environment says the other.
+internal interface IPrintLayout
+{
+    bool Printing { get; }
+
+    // Takes over the viewport of the layout it replaces.
+    void Resized(double width, double height, double devicePixelRatio);
+}

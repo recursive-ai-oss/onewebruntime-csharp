@@ -43,6 +43,10 @@ public sealed partial class ScriptingContext
     {
     }
 
+    private readonly bool _scriptingEnabled = true;
+
+    internal Html.Geolocation? Geolocation { get; set; }
+
     /// <summary>
     /// Creates the environment of a document whose origin may be inherited (HTML §7.1.1 "origin", the "inherits origin" rule for
     /// <c>about:blank</c> and <c>about:srcdoc</c>): when <paramref name="creator"/> is given and the URL is <c>about:blank</c>, the
@@ -52,11 +56,13 @@ public sealed partial class ScriptingContext
     {
         // Set before anything reads it: the document's origin, cookies and storage depend on where it is.
         Navigable = navigable;
+        _scriptingEnabled = host?.Settings.ScriptingEnabled ?? true;
         Sandbox = navigable?.Sandbox ?? Navigation.SandboxFlags.None;
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(documentUrl);
         // Everything this document loads goes through the host's resolver by way of the cookie store (cookies are sent and stored per request).
         HostAsGiven = host;
+        _languagesTold = string.Join(',', host.Navigator.EffectiveLanguages);
         host = host.WithResolver(new Fetch.PolicyResolver(new CookieResolver(host.Resolver, host.Cookies, host.CookieHandling, host.Clock, () => CookieSiteUrl(_documentUrl!)), () => OriginString, () => _documentUrl!, () => ReferrerPolicy, () => ProhibitsMixedContent, () => Csp, () => UpgradesInsecureRequests));
         _host = host;
         _documentUrl = documentUrl;

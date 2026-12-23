@@ -29,3 +29,11 @@ What a proxy supports at runtime: property get and set, method calls (`Task` res
 Generated metadata a host can read without reflection over names: `JsName(name)` on every generated property, method and event (the script name or the DOM event type), `JsSlot(name)` once per named slot on element classes, `JsElement(tag)` on element classes, and `IJsTextProperties.TrySetPropertyFromText(name, text)` which sets a property from its text form (strings as is, `true`/`false`, invariant-culture numbers, enum member names).
 
 Several script environments can live in one process (several windows, tests): a typed proxy reaches the environment its target belongs to (an element or window through its document, a proxy or handle through its realm). `JsBridge.Host` is only the fallback for module-level members, which have no target.
+
+## Settings a host changes while a page is open
+
+`WebHost.Navigator` (User-Agent, languages, `Intl` locale, touch points) and `WebHost.Settings` (screen size and orientation, `devicePixelRatio`, scripting) are one object each for a page, its frames and its workers. Change them on the page's thread, then call `ScriptingContext.HostSettingsChanged` on each document for `languagechange` and the orientation's `change`. Values are read as they are asked for, with two exceptions: an engine keeps the `Intl` locale it first read, and `ScriptingEnabled` is read when a document is made.
+
+`WebHost.Media` holds the media features. Setting `Type` to `Print` makes OneRender layout build the page again for print (and back): the viewport's scroll position and what script set on controls are kept, hover and inner scroll positions are not.
+
+`WebHost.Geolocation` holds the position `navigator.geolocation` reports, null for unavailable. `WebHost.Permissions` decides who gets it; call `GeolocationSource.Refresh` after a permission changed.

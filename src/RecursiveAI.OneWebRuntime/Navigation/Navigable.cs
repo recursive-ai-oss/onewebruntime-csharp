@@ -532,7 +532,7 @@ public sealed partial class Navigable
         UrlRecord? record = UrlParser.Parse(pending.Request.Url.AbsoluteUri, null);
         string text = record?.Serialize() ?? pending.Request.Url.AbsoluteUri;
         string source = PercentEncoding.Utf8DecodeWithoutBom(PercentEncoding.Decode(text["javascript:".Length..]));
-        if (!active.Csp.AllowsInline(Csp.InlineKind.ScriptNavigation, text))
+        if (active.ScriptingDisabled || !active.Csp.AllowsInline(Csp.InlineKind.ScriptNavigation, text))
         {
             Finish(pending, NavigationOutcome.NoDocument, active.DocumentUrl);
             return;
@@ -937,7 +937,7 @@ public sealed partial class Navigable
         IncrementalParser? parser = null;
         if (xml is null)
         {
-            parser = new IncrementalParser(new IncrementalParserOptions { ContentType = "text/html; charset=utf-8" });
+            parser = new IncrementalParser(new IncrementalParserOptions { ContentType = "text/html; charset=utf-8", ScriptingEnabled = _host.Settings.ScriptingEnabled });
             document = parser.Document;
         }
         else

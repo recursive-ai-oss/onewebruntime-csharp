@@ -216,7 +216,7 @@ public static class EventHandlerAdapter
                 return null;
             }
             var scripting = owner.Scripting;
-            if (!scripting.Csp.AllowsInline(RecursiveAI.OneWebRuntime.Csp.InlineKind.ScriptAttribute, raw.Source, element: raw.Element.MNode))
+            if (scripting.ScriptingDisabled || !scripting.Csp.AllowsInline(RecursiveAI.OneWebRuntime.Csp.InlineKind.ScriptAttribute, raw.Source, element: raw.Element.MNode))
             {
                 return null;
             }

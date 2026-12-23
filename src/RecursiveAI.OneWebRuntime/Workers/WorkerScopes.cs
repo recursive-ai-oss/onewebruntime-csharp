@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using RecursiveAI.OneWebRuntime.Dom;
@@ -388,7 +389,8 @@ public partial class WorkerNavigator
     public virtual partial string Language => Info.Language;
 
     /// <summary>Implements <c>languages</c>: the same list on every read.</summary>
-    public virtual partial IReadOnlyList<string> Languages => _languages ??= [.. Info.EffectiveLanguages];
+    public virtual partial IReadOnlyList<string> Languages =>
+        _languages is { } known && known.SequenceEqual(Info.EffectiveLanguages) ? known : _languages = [.. Info.EffectiveLanguages];
 
     /// <summary>Implements <c>onLine</c>.</summary>
     public virtual partial bool OnLine => Context.OnLine;

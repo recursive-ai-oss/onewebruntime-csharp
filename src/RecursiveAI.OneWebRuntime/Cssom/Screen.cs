@@ -1,6 +1,7 @@
 using System;
 using RecursiveAI.OneWebRuntime.Dom;
 using RecursiveAI.OneWebRuntime.Geometry;
+using RecursiveAI.OneWebRuntime.Host;
 
 namespace RecursiveAI.OneWebRuntime.Cssom;
 
@@ -20,10 +21,16 @@ public partial class Screen
 
     private Html.ScreenOrientation? _orientation;
 
+    internal PageSettings? HostSettings => Settings;
+
+    internal Html.ScreenOrientation? ShownOrientation => _orientation;
+
     /// <summary><c>orientation</c> (Screen Orientation §4).</summary>
     public virtual partial Html.ScreenOrientation Orientation => _orientation ??= Html.ScreenOrientation.Make(this);
 
-    private int Round(bool width) => _host?.Layout is { } p ? (int)Math.Round(width ? p.ViewportWidth : p.ViewportHeight, MidpointRounding.AwayFromZero) : 0;
+    private PageSettings? Settings => _host?.Scripting?.Host.Settings;
+
+    private int Round(bool width) => (width ? Settings?.ScreenWidth : Settings?.ScreenHeight) is { } set ? set : _host?.Layout is { } p ? (int)Math.Round(width ? p.ViewportWidth : p.ViewportHeight, MidpointRounding.AwayFromZero) : 0;
 
     /// <summary>Implements <c>availWidth</c>.</summary>
     public virtual partial int AvailWidth => Round(true);

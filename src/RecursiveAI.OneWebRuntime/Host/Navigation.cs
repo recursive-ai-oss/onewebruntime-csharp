@@ -159,39 +159,46 @@ public sealed class RecordingNavigation : INavigationHost
 
 /// <summary>
 /// The values <c>navigator</c> reports (HTML §8.9.1 and the NavigatorID, NavigatorLanguage, NavigatorOnLine, NavigatorCookies and
-/// NavigatorConcurrentHardware mixins), chosen by the host. Every member has a documented default; <c>init</c> a new value to change it.
+/// NavigatorConcurrentHardware mixins), chosen by the host. Every member has a documented default. A value changed
+/// while a page is open is seen by its documents and workers; call <see cref="Hosting.ScriptingContext.HostSettingsChanged"/> for the events.
 /// </summary>
 public sealed class NavigatorInfo
 {
     /// <summary><c>navigator.userAgent</c>. Default: a Mozilla-compatible token naming this engine.</summary>
-    public string UserAgent { get; init; } = "Mozilla/5.0 (compatible; OneWebRuntime)";
+    public string UserAgent { get; set; } = "Mozilla/5.0 (compatible; OneWebRuntime)";
 
     /// <summary><c>navigator.appVersion</c>. Default: the user agent without its leading <c>Mozilla/</c>.</summary>
-    public string? AppVersion { get; init; }
+    public string? AppVersion { get; set; }
 
     /// <summary><c>navigator.platform</c>. Default: <c>Win32</c>, <c>MacIntel</c> or <c>Linux x86_64</c> by the operating system the process runs on.</summary>
-    public string? Platform { get; init; }
+    public string? Platform { get; set; }
 
     /// <summary><c>navigator.language</c>. Default <c>en-US</c>.</summary>
-    public string Language { get; init; } = "en-US";
+    public string Language { get; set; } = "en-US";
 
     /// <summary><c>navigator.languages</c>. Default: just <see cref="Language"/>.</summary>
-    public IReadOnlyList<string>? Languages { get; init; }
+    public IReadOnlyList<string>? Languages { get; set; }
+
+    /// <summary>The default locale of the script engine's <c>Intl</c>. Default: <see cref="Language"/>.</summary>
+    public string? Locale { get; set; }
+
+    /// <summary><c>navigator.maxTouchPoints</c>. Default 0, a device without a touch screen.</summary>
+    public int MaxTouchPoints { get; set; }
 
     /// <summary><c>navigator.onLine</c> at start. Default true. Change it at run time with <see cref="Hosting.ScriptingContext.SetOnLine"/>.</summary>
-    public bool OnLine { get; init; } = true;
+    public bool OnLine { get; set; } = true;
 
     /// <summary><c>navigator.hardwareConcurrency</c>. Default: the process's processor count; at least 1.</summary>
-    public int HardwareConcurrency { get; init; } = Math.Max(1, Environment.ProcessorCount);
+    public int HardwareConcurrency { get; set; } = Math.Max(1, Environment.ProcessorCount);
 
     /// <summary><c>navigator.cookieEnabled</c>. Default false; <c>navigator.cookieEnabled</c> is also true whenever the host's cookie jar is enabled, which it is by default, so a host only sets this to report cookies on without a jar.</summary>
-    public bool CookieEnabled { get; init; }
+    public bool CookieEnabled { get; set; }
 
     /// <summary><c>navigator.webdriver</c> (WebDriver §10.2). Default false.</summary>
-    public bool Webdriver { get; init; }
+    public bool Webdriver { get; set; }
 
     /// <summary><c>navigator.pdfViewerEnabled</c>. Default false.</summary>
-    public bool PdfViewerEnabled { get; init; }
+    public bool PdfViewerEnabled { get; set; }
 
     internal string EffectivePlatform => Platform ?? (OperatingSystem.IsWindows() ? "Win32" : OperatingSystem.IsMacOS() ? "MacIntel" : "Linux x86_64");
 

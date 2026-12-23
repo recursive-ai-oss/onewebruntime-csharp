@@ -182,7 +182,8 @@ public sealed class OneRenderLayoutFactory : IFrameLayoutFactory
         {
             FrameHost = frames,
             // The document runs scripts, so noscript is not drawn (HTML §15.3.1).
-            HostRunsScripts = true,
+            HostRunsScripts = owner?.Host.Settings.ScriptingEnabled ?? true,
+            PrintMedia = Media?.Features.Type == RecursiveAI.OneHtml.Css.MediaType.Print,
             ViewportWidth = viewportWidth,
             ViewportHeight = viewportHeight,
             DevicePixelRatio = DevicePixelRatio,
@@ -197,7 +198,7 @@ public sealed class OneRenderLayoutFactory : IFrameLayoutFactory
         InteractivePage page = InteractivePage.Create(document, options);
         Canvases?.Attach(page);
         canvasView?.Attach(page);
-        var provider = new OneRenderLayoutProvider(page, Media, fonts);
+        var provider = new OneRenderLayoutProvider(page, Media, fonts) { Printing = options.PrintMedia };
         frames.Provider = provider;
         provider.Bitmaps = Canvases ?? FrameCanvases;
         if (canvasView is not null)
@@ -241,10 +242,26 @@ public sealed class OneRenderLayoutFactory : IFrameLayoutFactory
 /// The layout of one document on OneRender's <see cref="InteractivePage"/>. Every query commits the document's pending edits and
 /// brings the page up to date first (CSSOM View §6 "update style and layout"); the page itself stays available for painting and input.
 /// </summary>
-public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLayout, Host.ITimeOriginSink, Host.IDiscardableLayout
+public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLayout, Host.IPrintLayout, Host.ITimeOriginSink, Host.IDiscardableLayout
 {
     // Set by the factory: undoes what it wired from longer-lived objects to this layout.
     internal Action? Unwire { get; set; }
+
+    private bool? _printing;
+
+    // A page the host made itself stays as it was made.
+    bool Host.IPrintLayout.Printing => _printing ?? _media?.Features.Type == RecursiveAI.OneHtml.Css.MediaType.Print;
+
+    void Host.IPrintLayout.Resized(double width, double height, double devicePixelRatio)
+    {
+        Resize(width, height);
+        SetDevicePixelRatio(devicePixelRatio);
+    }
+
+    internal bool Printing
+    {
+        init => _printing = value;
+    }
 
     void Host.IDiscardableLayout.Discard()
     {

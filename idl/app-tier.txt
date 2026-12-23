@@ -73,6 +73,7 @@ css-typed-om.idl
 css-shadow.idl
 css-transitions.idl
 beacon.idl
+geolocation.idl
 compression.idl
 navigation-timing.idl
 resource-timing.idl

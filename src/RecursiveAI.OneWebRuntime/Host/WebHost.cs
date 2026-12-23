@@ -54,7 +54,7 @@ public sealed class WebHost
     {
         var copy = (WebHost)MemberwiseClone();
         // Media queries in a frame ask about the frame's viewport.
-        copy._media = new MediaEnvironment { Features = _media.Features };
+        copy._media = _media.Follow();
         copy._layout = _layout?.ForFrame(copy._media, size);
         if (copy._layout is IFrameLayoutFactory frame)
         {
@@ -141,6 +141,12 @@ public sealed class WebHost
 
     /// <summary>The values <c>navigator</c> reports. Default: <see cref="NavigatorInfo"/> defaults.</summary>
     public NavigatorInfo Navigator { get; init; } = new();
+
+    /// <summary>The screen, the pixel ratio and whether the page's own scripts run.</summary>
+    public PageSettings Settings { get; init; } = new();
+
+    /// <summary>What <c>navigator.geolocation</c> answers from. Default: no position.</summary>
+    public GeolocationSource Geolocation { get; init; } = new();
 
     /// <summary>
     /// Makes the layout provider of each document, which answers the layout queries (<c>getBoundingClientRect</c>, <c>offsetWidth</c>, <c>elementFromPoint</c>, scrolling) and

@@ -408,6 +408,9 @@ public sealed class WebScriptHost : DefaultHost, IJsJobQueueHost
         _modules = modules;
     }
 
+    /// <inheritdoc/>
+    public override string DefaultLocale => _host.Navigator.Locale ?? _host.Navigator.Language;
+
     /// <summary>Called when script calls the engine's <c>print</c>; the document wires it to <c>console.log</c>.</summary>
     public Action<string>? PrintSink { get; set; }
 

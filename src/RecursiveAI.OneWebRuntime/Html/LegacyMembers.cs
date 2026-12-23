@@ -189,13 +189,30 @@ public partial class ScreenOrientation
 {
     private Cssom.Screen? _screen;
 
-    internal static ScreenOrientation Make(Cssom.Screen screen) => new() { _screen = screen };
+    internal static ScreenOrientation Make(Cssom.Screen screen)
+    {
+        var made = new ScreenOrientation { _screen = screen };
+        made._told = (made.Type, made.Angle);
+        return made;
+    }
+
+    private (OrientationType, ushort) _told;
+
+    // True once for each change of what the host says.
+    internal bool Turned()
+    {
+        (OrientationType, ushort) now = (Type, Angle);
+        bool turned = now != _told;
+        _told = now;
+        return turned;
+    }
 
     /// <summary><c>type</c>: the primary orientation of the screen's shape.</summary>
-    public virtual partial OrientationType Type => _screen!.Height > _screen.Width ? OrientationType.PortraitPrimary : OrientationType.LandscapePrimary;
+    public virtual partial OrientationType Type =>
+        _screen!.HostSettings?.ScreenOrientation ?? (_screen.Height > _screen.Width ? OrientationType.PortraitPrimary : OrientationType.LandscapePrimary);
 
     /// <summary><c>angle</c>: 0.</summary>
-    public virtual partial ushort Angle => 0;
+    public virtual partial ushort Angle => _screen!.HostSettings?.ScreenAngle ?? 0;
 
     /// <summary><c>lock(orientation)</c>: rejects with <c>NotSupportedError</c>, the screen cannot be turned.</summary>
     public virtual partial Task Lock(OrientationLockType orientation) =>

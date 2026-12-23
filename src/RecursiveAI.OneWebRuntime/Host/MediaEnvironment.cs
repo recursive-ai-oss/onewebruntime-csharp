@@ -30,6 +30,27 @@ public sealed class MediaEnvironment
 
     /// <summary>Raised after <see cref="Features"/> changed to a different value, on the thread that changed it.</summary>
     public event Action? Changed;
+
+    // A frame's environment: the page's features as they change, with the frame's own size. The page does not keep the frame's alive.
+    internal MediaEnvironment Follow()
+    {
+        var frame = new MediaEnvironment { Features = _features };
+        var weak = new WeakReference<MediaEnvironment>(frame);
+        Action? follow = null;
+        follow = () =>
+        {
+            if (weak.TryGetTarget(out MediaEnvironment? child))
+            {
+                child.Features = Features with { Width = child.Features.Width, Height = child.Features.Height };
+            }
+            else
+            {
+                Changed -= follow;
+            }
+        };
+        Changed += follow;
+        return frame;
+    }
 }
 
 /// <summary>

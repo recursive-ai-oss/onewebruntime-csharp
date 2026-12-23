@@ -7,6 +7,15 @@ namespace RecursiveAI.OneWebRuntime.Headless;
 /// <summary>How a <see cref="HeadlessPage"/> is made. Everything has a deterministic default except <see cref="Resolver"/>.</summary>
 public sealed class HeadlessOptions
 {
+    /// <summary>What <c>navigator</c> reports.</summary>
+    public RecursiveAI.OneWebRuntime.Host.NavigatorInfo? Navigator { get; init; }
+
+    /// <summary>The screen, the pixel ratio and whether the page's scripts run.</summary>
+    public RecursiveAI.OneWebRuntime.Host.PageSettings? Settings { get; init; }
+
+    /// <summary>Where <c>navigator.geolocation</c> answers from.</summary>
+    public RecursiveAI.OneWebRuntime.Host.GeolocationSource? Geolocation { get; init; }
+
     /// <summary>The page's cookie store. Default none: a new, empty one for the page.</summary>
     public RecursiveAI.OneWebRuntime.Cookies.CookieJar? Cookies { get; init; }
 

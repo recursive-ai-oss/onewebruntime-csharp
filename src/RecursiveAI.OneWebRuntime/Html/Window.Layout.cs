@@ -66,7 +66,7 @@ public partial class Window
     public virtual partial int ScreenTop => ScreenY;
 
     /// <summary>Implements <c>devicePixelRatio</c>: device pixels per CSS pixel; 1 when there is no layout.</summary>
-    public virtual partial double DevicePixelRatio => LayoutProvider?.DevicePixelRatio ?? 1;
+    public virtual partial double DevicePixelRatio => DocHost?.Scripting?.Host.Settings.DevicePixelRatio ?? LayoutProvider?.DevicePixelRatio ?? 1;
 
     /// <summary>Implements <c>moveTo(x, y)</c>: does nothing.</summary>
     public virtual partial void MoveTo(int x, int y)
