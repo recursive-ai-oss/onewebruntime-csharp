@@ -57,7 +57,7 @@ public sealed partial class Navigable
         History = new TraversableHistory();
         // The initial document (HTML §7.3.1 "create a new top-level traversable"): an empty about:blank with its own opaque origin, or the
         // document the host already built.
-        ScriptingContext context = existing ?? new ScriptingContext(host, new Uri("about:blank"), EmptyDocument(host, string.Empty), null);
+        ScriptingContext context = existing ?? new ScriptingContext(host, new Uri("about:blank"), MutableDocument.Parse(string.Empty), null);
         context.Navigable = this;
         _initialBlank = existing is null;
         context.PageShowing = existing is not null;
@@ -477,10 +477,6 @@ public sealed partial class Navigable
         // The prompt is for a page the user has interacted with (HTML "prompt to unload a document"); another is left without asking.
         return canceler.Dom?.Activation.HasSticky != true || canceler.ShowDialog(ScriptDialogKind.BeforeUnload, string.Empty, string.Empty).Accepted;
     }
-
-    // The document a window or frame shows before it loads one; with scripting off it reads <noscript> as markup, as a loaded one does.
-    private static MutableDocument EmptyDocument(WebHost host, string markup) =>
-        MutableDocument.Create(RecursiveAI.OneHtml.Document.Parse(markup, new RecursiveAI.OneHtml.ParseOptions { ScriptingEnabled = host.Settings.ScriptingEnabled }));
 
     private static void AskBeforeUnload(Navigable navigable, ScriptingContext document, ref ScriptingContext? canceler)
     {

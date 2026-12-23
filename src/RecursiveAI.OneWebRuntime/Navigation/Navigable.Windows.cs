@@ -219,7 +219,8 @@ public sealed partial class Navigable
         created = true;
         top._opened.Open++;
         window._openedByScript = true;
-        window.IsPopup = request.Popup;
+        // A window without an opener is a tab whatever else was asked, as browsers have it.
+        window.IsPopup = request.Popup && !noOpener;
         window._opened = top._opened;
         window.Name = request.Name;
         if ((source.Sandbox & SandboxFlags.PopupsEscape) != 0)

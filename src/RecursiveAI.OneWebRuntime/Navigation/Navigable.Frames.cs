@@ -168,7 +168,7 @@ public sealed partial class Navigable
 
     private void ShowInitialDocument(ScriptingContext parent, ScriptAgent? agent)
     {
-        var document = EmptyDocument(Host, "<html><head></head><body></body></html>");
+        var document = MutableDocument.Parse("<html><head></head><body></body></html>");
         var about = new Uri("about:blank");
         var context = new ScriptingContext(_host, about, document, (Sandbox & SandboxFlags.Origin) != 0 ? null : parent, agent, this);
         if ((Sandbox & SandboxFlags.Origin) != 0)

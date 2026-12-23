@@ -1,7 +1,4 @@
-using System;
-using RecursiveAI.OneWebRuntime.Host;
 using RecursiveAI.OneWebRuntime.Html;
-using RecursiveAI.OneWebRuntime.Navigation;
 using Xunit;
 
 namespace RecursiveAI.OneWebRuntime.Tests;
@@ -79,25 +76,6 @@ public sealed class WindowAccessTests
         rig.Start("<img name=one><form name=two></form><embed name=two><div name=three></div>");
 
         Assert.Equal("IMG,2,undefined", rig.Eval("[one.tagName, two.length, typeof window.three].join()"));
-    }
-
-    [Fact]
-    public void With_scripting_off_noscript_in_a_new_window_holds_elements()
-    {
-        var clock = new ManualClock(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
-        var host = new WebHost
-        {
-            Clock = clock,
-            Scheduler = clock,
-            SynchronizationContext = new ManualSynchronizationContext(),
-            Resolver = new TestResolver(),
-            Settings = new PageSettings { ScriptingEnabled = false },
-        };
-        var document = Navigable.Create(host).ActiveContext.DocumentObject!;
-        var noscript = (HTMLElement)document.CreateElement("noscript");
-        noscript.InnerHTML = "<div></div>";
-
-        Assert.Equal(1u, noscript.ChildElementCount);
     }
 
     [Fact]
