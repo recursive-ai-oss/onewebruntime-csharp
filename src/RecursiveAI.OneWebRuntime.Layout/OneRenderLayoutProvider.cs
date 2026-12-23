@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Linq;
 using System.Collections.Generic;
 using OneRender;
@@ -269,13 +270,78 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
         Unwire = null;
     }
 
-    // OneRender hands out no styles yet: the document computes its own.
+    private IReadOnlyList<OneHtml.Css.RegisteredProperty>? _registrations;
+
+    void Host.IStyleLayout.SetRegisteredProperties(IReadOnlyList<OneHtml.Css.RegisteredProperty> properties)
+    {
+        _registrations = properties;
+        _version++;
+        Changed?.Invoke();
+    }
+
+    private void ApplyRegistrations()
+    {
+        if (_registrations is { } properties)
+        {
+            _registrations = null;
+            _page.SetRegisteredProperties(properties);
+        }
+    }
+
     bool Host.IStyleLayout.TryGetStyles(MutableNode element, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out OneHtml.Css.DocumentStyles? styles, out OneHtml.Node node)
     {
+        OneHtml.Css.DocumentStyles current = FlushStyles();
+        MutableDocument document = _page.MutableDocument!;
+        // A read from a listener that runs while the page updates gets the page as it was: not the document as it is.
+        if (!document.HasPendingChanges && document.Snapshot() is var snapshot && ReferenceEquals(current.Document, snapshot.Document) && snapshot.Contains(element))
+        {
+            styles = current;
+            node = snapshot.ToNode(element);
+            return true;
+        }
+
         styles = null;
         node = default;
         return false;
     }
+
+    /// <summary>
+    /// Brings the styles of the document up to date (its pending edits, the state of its form controls, registered properties and the
+    /// size of its frame) and returns them, without layout where the page does not need it: the styles <c>getComputedStyle</c> reads.
+    /// </summary>
+    /// <remarks>
+    /// The styles are of the document's current snapshot, so <c>Page.MutableDocument.Snapshot().ToNode</c> gives the node to ask about;
+    /// they hold until the next change and hold no animated values. Call on the event-loop thread.
+    /// </remarks>
+    /// <param name="cancellationToken">Cancels the work.</param>
+    public OneHtml.Css.DocumentStyles FlushStyles(CancellationToken cancellationToken = default)
+    {
+        ApplyFrameSize();
+        MutableDocument document = _page.MutableDocument!;
+        if (document.HasPendingChanges)
+        {
+            // Form state is read from a committed tree.
+            document.Commit();
+        }
+
+        ApplyRegistrations();
+        SyncFormState();
+        bool pending = _page.HasPendingChanges;
+        OneHtml.Css.DocumentStyles styles = _page.FlushStyles(cancellationToken);
+        if (pending && !_page.HasPendingChanges)
+        {
+            // Container queries and the like: the page had to lay out.
+            _version++;
+            NotifyEmbedder();
+        }
+
+        return styles;
+    }
+
+    // Set once anything has animated: a filled animation keeps its values after it stops running.
+    private bool _animated;
+
+    bool Host.IStyleLayout.MayAnimate => _animated |= _page.IsAnimating;
 
     // The host clock's reading at the document's time origin; input times are given to the page relative to it (see PageInput).
     internal double TimeOrigin { get; private set; }
@@ -407,7 +473,7 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     // Commits the document's pending edits and lays them out, counting the change.
     internal Func<(double Width, double Height)>? FrameSize { get; set; }
 
-    private void Sync()
+    private void ApplyFrameSize()
     {
         if (FrameSize is { } size)
         {
@@ -420,7 +486,12 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
                 Touched();
             }
         }
+    }
 
+    private void Sync()
+    {
+        ApplyFrameSize();
+        ApplyRegistrations();
         if (_imagesChanged)
         {
             _imagesChanged = false;

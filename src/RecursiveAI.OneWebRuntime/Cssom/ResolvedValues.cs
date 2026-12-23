@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using NodeKind = RecursiveAI.OneHtml.NodeKind;
 using RecursiveAI.OneHtml.Css;
+using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneWebRuntime.Dom;
 using RecursiveAI.OneWebRuntime.Host;
 
@@ -66,6 +68,7 @@ internal sealed partial class StyleHost
 
             // An animation or transition that drives the property decides its value (Web Animations 1 §4.4.18 / CSS Transitions: computed values include the animated ones).
             if (!computedOnly && element.MNode.IsConnected && host._host.Services.Provider is IAnimationLayout animated
+                && (animated is not IStyleLayout kept || host.MayBeAnimated(kept, element.MNode, style))
                 && animated.GetAnimatedValue(element.MNode, pseudo, name) is { } driven)
             {
                 return driven;
@@ -98,9 +101,12 @@ internal sealed partial class StyleHost
         // The forms Chrome reports where they differ from the value as written or computed (observed).
         private string Spelled(string name, string value) => name switch
         {
+            // CSSOM "serialize a string": double quotes, however the sheet wrote it.
+            "content" or "quotes" when value.Contains('\'') => DoubleQuoteStrings(value),
             "-webkit-line-clamp" when value == "auto" => "none",
             "color-interpolation" or "color-interpolation-filters" => value.ToLowerInvariant(),
             "caret-color" when value == "auto" => Get("color"),
+            _ when value == "currentcolor" && name != "color" && name.EndsWith("-color", StringComparison.Ordinal) => Get("color"),
             "justify-items" when value == "legacy" => "normal",
             // Chrome's initial value.
             "text-autospace" when value == "normal" => "no-autospace",
@@ -127,6 +133,61 @@ internal sealed partial class StyleHost
             },
             _ => value == "-0px" ? "0px" : value,
         };
+
+        private static string DoubleQuoteStrings(string value)
+        {
+            var result = new StringBuilder(value.Length);
+            var text = new StringBuilder();
+            for (int i = 0; i < value.Length;)
+            {
+                char quote = value[i];
+                if (quote is not ('"' or '\''))
+                {
+                    result.Append(quote);
+                    i++;
+                    continue;
+                }
+
+                int end = i + 1;
+                while (end < value.Length && value[end] != quote)
+                {
+                    end += value[end] == '\\' ? 2 : 1;
+                }
+
+                end = Math.Min(end, value.Length);
+                text.Clear();
+                for (int k = i + 1; k < end; k++)
+                {
+                    if (value[k] != '\\' || k + 1 >= end)
+                    {
+                        text.Append(value[k]);
+                        continue;
+                    }
+
+                    // CSS Syntax §4.3.7 "consume an escaped code point".
+                    int hex = ++k;
+                    while (hex < end && hex - k < 6 && char.IsAsciiHexDigit(value[hex]))
+                    {
+                        hex++;
+                    }
+
+                    if (hex == k)
+                    {
+                        text.Append(value[k]);
+                        continue;
+                    }
+
+                    int code = int.Parse(value.AsSpan(k, hex - k), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+                    text.Append(Rune.TryCreate(code, out Rune rune) && code != 0 ? rune.ToString() : "\uFFFD");
+                    k = hex < end && value[hex] == ' ' ? hex : hex - 1;
+                }
+
+                result.Append(CssSerializer.SerializeString(text.ToString()));
+                i = end + 1;
+            }
+
+            return result.ToString();
+        }
 
         // CSSOM "serialize a font-family": a name that is more than one word is written as a string.
         private static string QuoteFamilies(string value) => string.Join(", ", CssStrings.SplitTopLevel(value, ',').Select(family =>
@@ -181,6 +242,12 @@ internal sealed partial class StyleHost
                     || IsBorderWidthOrStyle(name));
             // A math function the cascade could not work out: the renderer, which knows the font and the box sizes, does.
             bool math = Array.Exists(s_math, f => computed.Contains(f, StringComparison.Ordinal));
+            // Asking the renderer lays the page out. Where it keeps the styles just read, most of what it would say is already in them.
+            if (!math && (name == "transform" ? computed == "none" : !layout && other) && !RendererAdds(name, computed))
+            {
+                return null;
+            }
+
             if (!layout && !other && !math)
             {
                 return null;
@@ -198,6 +265,62 @@ internal sealed partial class StyleHost
                     || (name == "font-family" && used == "serif" && computed != "serif")
                     || (math && used == "none"));
             return worse ? null : used;
+        }
+
+        // True when the renderer's answer may differ from the styles it keeps: it applies some attributes itself, makes addresses
+        // absolute, blockifies, and writes some values as browsers do.
+        private bool RendererAdds(string name, string computed)
+        {
+            if (host._host.Seams.ResolvedStyles is not null || host._host.CreatedLayout is not IStyleLayout
+                || element.LocalName is "input" or "textarea" or "select" or "option" or "button" or "fieldset" or "img" or "noscript"
+                    or "table" or "caption" or "colgroup" or "col" or "thead" or "tbody" or "tfoot" or "tr" or "td" or "th"
+                || computed.Contains("url(", StringComparison.Ordinal))
+            {
+                return true;
+            }
+
+            return name switch
+            {
+                "display" => (computed.StartsWith("inline", StringComparison.Ordinal) || computed.StartsWith("table-", StringComparison.Ordinal))
+                    && (IsOutOfFlow() || style.GetComputedValue("float") != "none" || IsFlexOrGridItem()),
+                "float" => computed != "none" && IsOutOfFlow(),
+                "filter" or "backdrop-filter" or "counter-increment" or "counter-reset" or "counter-set" => computed != "none",
+                "color" or "fill" or "stroke" => IsOtherColor(computed),
+                _ => name.EndsWith("-color", StringComparison.Ordinal) && IsOtherColor(computed),
+            };
+
+            static bool IsOtherColor(string value) => !value.StartsWith("rgb", StringComparison.Ordinal) && value is not ("currentcolor" or "auto" or "none");
+        }
+
+        private bool IsOutOfFlow() => style.GetComputedValue("position") is "absolute" or "fixed";
+
+        private bool IsFlexOrGridItem()
+        {
+            MutableNode n = pseudo is null or "" ? element.MNode.Parent : element.MNode;
+            while (!n.IsNull)
+            {
+                if (n.Kind != NodeKind.Element)
+                {
+                    n = n.Host;
+                    continue;
+                }
+
+                // Slotted into a tree this walk does not follow.
+                if (pseudo is null or "" && n == element.MNode.Parent && !n.ShadowRoot.IsNull)
+                {
+                    return true;
+                }
+
+                string display = host._host.Wrap(n) is Element parent ? host.GetComputedStyle(parent, null)?.GetComputedValue("display") ?? "" : "";
+                if (display != "contents")
+                {
+                    return display.EndsWith("flex", StringComparison.Ordinal) || display.EndsWith("grid", StringComparison.Ordinal);
+                }
+
+                n = n.Parent;
+            }
+
+            return false;
         }
 
         // The renderer knows the used sizes, its own style sheet's defaults and the serialization of what it computes.

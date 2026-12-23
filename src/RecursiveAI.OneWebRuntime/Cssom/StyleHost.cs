@@ -79,12 +79,6 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
     private int _stylesRegistrations;
     // Links inserted or repointed whose load has not been started yet.
     private readonly List<MutableNode> _unstarted = [];
-    // HTML §15.3.8 keeps a hidden row, row group or column as a collapsed table part; browsers compute display: none for it instead, and
-    // leave one the author gives another display (or hidden=until-found) visible. The layout applies the same rules.
-    private static readonly Stylesheet HiddenTableParts = Stylesheet.Parse(
-        "colgroup[hidden], col[hidden], thead[hidden], tbody[hidden], tfoot[hidden], tr[hidden] { visibility: inherit } "
-        + ":is(colgroup, col, thead, tbody, tfoot, tr)[hidden]:not([hidden=until-found i]) { display: none }");
-
     // The styles computed here, for a document whose layout hands out none.
     private WorkingSnapshot? _snapshot;
     private DocumentStyles? _styles;
@@ -595,6 +589,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
             throw new RecursiveAI.OneWebRuntime.Dom.DomException("The property is already registered.", "InvalidModificationError");
         }
 
+        (_host.CreatedLayout as IStyleLayout)?.SetRegisteredProperties(new List<RegisteredProperty>(Registrations.Values));
         _host.Loop?.NoteWork();
     }
 
@@ -1004,22 +999,17 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
     /// <summary>How many times this host has styled the document itself, in whole or in part.</summary>
     internal int OwnStylePasses { get; private set; }
 
-    // The styles to read element from: those of the layout that has the document, else this host's own.
+    // The styles to read element from: those of the layout that renders the document, else this host's own.
     private bool TryCurrentStyles(MutableNode element, [NotNullWhen(true)] out DocumentStyles? styles, out OneHtmlNode node)
     {
-        // A layout not made yet is not made for this. A renderer does not know the registered custom properties, so with any the
-        // host styles the document itself.
-        if (Registrations.Count == 0 && _host.CreatedLayout is IStyleLayout layout)
+        // Sheets as script left them, and links held back before the renderer would fetch them itself.
+        StartPendingLinks();
+        Sync();
+        if (StyleLayout() is { } layout && layout.TryGetStyles(element, out styles, out node))
         {
-            // Sheets as script left them, and links held back before the renderer would fetch them itself.
-            StartPendingLinks();
-            Sync();
-            if (layout.TryGetStyles(element, out styles, out node))
-            {
-                _styles = null;
-                _snapshot = null;
-                return true;
-            }
+            _styles = null;
+            _snapshot = null;
+            return true;
         }
 
         DocumentStyles own = CurrentStyles(out WorkingSnapshot snapshot);
@@ -1028,6 +1018,49 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         node = contained ? snapshot.ToNode(element) : default;
         return contained;
     }
+
+    private IStyleLayout? StyleLayout()
+    {
+        try
+        {
+            return _host.Layout as IStyleLayout;
+        }
+        catch (InvalidOperationException)
+        {
+            // The host has not made its page yet.
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// True when the renderer must be asked whether an animation or transition drives a property of <paramref name="element"/>:
+    /// something has animated in this document, or the element or one it inherits from declares an animation or a transition, which
+    /// the renderer starts only when it lays out.
+    /// </summary>
+    internal bool MayBeAnimated(IStyleLayout layout, MutableNode element, ComputedStyle style)
+    {
+        if (layout.MayAnimate || DeclaresMotion(style))
+        {
+            return true;
+        }
+
+        for (MutableNode n = element.Parent; !n.IsNull; n = n.Kind == NodeKind.Element ? n.Parent : n.Host)
+        {
+            if (n.Kind == NodeKind.Element && TryCurrentStyles(n, out DocumentStyles? styles, out OneHtmlNode node) && DeclaresMotion(styles.GetStyle(node)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool DeclaresMotion(ComputedStyle style) =>
+        style.GetComputedValue("animation-name") is not ("none" or "")
+        || HasTime(style.GetComputedValue("transition-duration")) || HasTime(style.GetComputedValue("transition-delay"));
+
+    // A list of times that are not all zero.
+    private static bool HasTime(string times) => times.AsSpan().IndexOfAnyInRange('1', '9') >= 0;
 
     private DocumentStyles CurrentStyles(out WorkingSnapshot snapshot)
     {
@@ -1084,7 +1117,6 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         StyleSourceOptions options = _host.Document.CreateStyleSourceOptions(snapshot, new StyleSourceOptions
         {
             BaseUrl = _host.DocumentUrl?.AbsoluteUri,
-            UserSheets = [HiddenTableParts],
             Resolver = url => _linkText.TryGetValue(url, out string? t) ? new StylesheetResource(t) : null,
         });
         context = context.WithFormState(form);

@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- With OneRender layout, `getComputedStyle` reads the page's own styles, so a document is styled once, and most reads after an edit no longer lay the page out. Computed styles now include hover, active and focus, and `content` strings are written with double quotes.
+- `OneRenderLayoutProvider.FlushStyles` gives a host the current styles of a document.
+- Builds against the OneRender 1.12.0 and OneHtml 1.12.0 previews.
 - External and module scripts are parsed off the event loop's thread as they arrive and the parses are kept for later loads: [`WebHost.PreparedScripts`](docs/scripts-and-modules.md#parsing-ahead).
 - [What a host says about the device and the page](docs/embedding.md#settings-a-host-changes-while-a-page-is-open), changeable while the page is open: `NavigatorInfo` is settable and gains `MaxTouchPoints` and `Locale` (the default locale of `Intl`, else `Language`); `WebHost.Settings` sets the screen, its orientation, `devicePixelRatio` and whether the page's scripts run; `ScriptingContext.HostSettingsChanged` fires the events.
 - `navigator.geolocation`, answered from `WebHost.Geolocation` under the `geolocation` permission.

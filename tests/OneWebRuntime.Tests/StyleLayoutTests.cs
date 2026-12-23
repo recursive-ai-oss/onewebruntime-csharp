@@ -1,25 +1,25 @@
-using System;
-using System.Collections.Generic;
-using RecursiveAI.OneHtml.Css;
 using RecursiveAI.OneHtml.Mutation;
-using RecursiveAI.OneWebRuntime.Host;
+using RecursiveAI.OneWebRuntime.Layout;
 using Xunit;
-using Node = RecursiveAI.OneHtml.Node;
 
 namespace RecursiveAI.OneWebRuntime.Tests;
 
 // getComputedStyle reads the styles of a layout that keeps them, and answers as it does with styles of its own.
 public sealed class StyleLayoutTests
 {
-    private const string Html = "<!doctype html><style id=s>:root{--x:root} p{color:red} p::before{content:\"b\";color:lime} #n{display:none;color:blue}</style>"
-        + "<p id=p>x</p><div id=n><span id=c>y</span></div><div id=h></div>";
+    private const string Html = """
+        <!doctype html><style id=s>:root{--x:root} p{color:red} p::before{content:'it\'s "b"';color:lime} #n{display:none;color:blue}
+        #k:checked{color:blue}</style><p id=p>x</p><div id=n><span id=c>y</span></div><div id=h></div><input id=k type=checkbox>
+        <table><tr id=r hidden><td>x</td></tr></table><a id=a href=x>l</a>
+        """;
 
     private const string Reads = """
-        const out = [], s = document.getElementById('s'), p = document.getElementById('p');
-        const read = (e, name, pseudo) => { try { out.push(getComputedStyle(e, pseudo).getPropertyValue(name)); } catch (x) { out.push('ERR ' + x.message); } };
+        const out = [], s = document.getElementById('s'), p = document.getElementById('p'), k = document.getElementById('k');
+        const read = (e, name, pseudo) => out.push(getComputedStyle(e, pseudo).getPropertyValue(name));
         document.body.offsetWidth;
         read(p, 'color'); read(p, '--x'); read(p, 'content', '::before'); read(p, 'color', '::before');
         read(document.getElementById('n'), 'display'); read(document.getElementById('c'), 'color');
+        read(document.getElementById('r'), 'display'); read(document.getElementById('r'), 'visibility');
         p.setAttribute('style', 'color: blue; --x: own'); read(p, 'color'); read(p, '--x');
         p.removeAttribute('style'); s.textContent += 'p { color: green }'; read(p, 'color');
         const added = document.head.appendChild(document.createElement('style')); added.textContent = 'p { color: black }'; read(p, 'color');
@@ -29,115 +29,80 @@ public sealed class StyleLayoutTests
         root.innerHTML = '<style>span { color: teal }</style><span>z</span>'; read(root.querySelector('span'), 'color');
         const gone = document.createElement('p'); read(gone, 'color');
         document.body.appendChild(gone); read(gone, 'color'); gone.remove(); read(gone, 'color');
+        k.checked = true; read(k, 'color');
+        CSS.registerProperty({ name: '--len', syntax: '<length>', inherits: false, initialValue: '7px' }); read(p, '--len');
+        p.style.setProperty('--len', 'red'); read(p, '--len');
         out.join('|')
         """;
 
-    private const string Expected = "rgb(255, 0, 0)|root|\"b\"|rgb(0, 255, 0)|none|rgb(0, 0, 255)|rgb(0, 0, 255)|own|rgb(0, 128, 0)|rgb(0, 0, 0)"
-        + "|rgb(255, 255, 255)|rgb(255, 255, 0)|rgb(0, 128, 128)||rgb(255, 255, 0)|";
+    private const string Expected = "rgb(255, 0, 0)|root|\"it's \\\"b\\\"\"|rgb(0, 255, 0)|none|rgb(0, 0, 255)|none|visible|rgb(0, 0, 255)|own"
+        + "|rgb(0, 128, 0)|rgb(0, 0, 0)|rgb(255, 255, 255)|rgb(255, 255, 0)|rgb(0, 128, 128)||rgb(255, 255, 0)||rgb(0, 0, 255)|7px|7px";
 
-    private static (Env Env, FakeFactory? Factory) Open(bool withLayout)
+    private static (Env Env, OneRenderLayoutFactory? Factory) Open(string html, bool withLayout)
     {
-        FakeFactory? factory = withLayout ? new FakeFactory() : null;
-        var env = new Env(MutableDocument.Parse(Html), layout: factory);
+        OneRenderLayoutFactory? factory = withLayout ? new OneRenderLayoutFactory { Fonts = OneRender.Image.FontProviders.CreateDefault() } : null;
+        var env = new Env(MutableDocument.Parse(html), layout: factory);
         env.Page.Dom!.MakeCurrent();
         return (env, factory);
     }
+
+    private static string Run(Env env, string script) => env.Page.Engine.Evaluate(script).AsString;
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void Script_sees_the_same_styles_whoever_computes_them(bool withLayout)
     {
-        (Env env, FakeFactory? factory) = Open(withLayout);
-        Assert.Equal(Expected, env.Page.Engine.Evaluate(Reads).AsString);
-        if (factory is null)
-        {
-            Assert.True(env.Page.Dom!.Styles.OwnStylePasses > 0);
-        }
-        else
-        {
-            // The layout was made before the first read: the document never styled itself.
-            Assert.Equal(0, env.Page.Dom!.Styles.OwnStylePasses);
-            Assert.True(factory.Layout!.Reads > 0);
-        }
+        (Env env, _) = Open(Html, withLayout);
+        Assert.Equal(Expected, Run(env, Reads));
+        // With a page the document never styles itself.
+        Assert.Equal(withLayout, env.Page.Dom!.Styles.OwnStylePasses == 0);
     }
 
     [Fact]
-    public void Registered_properties_are_computed_by_the_document_itself()
+    public void Reading_styles_after_an_edit_does_not_lay_the_page_out()
     {
-        (Env env, _) = Open(withLayout: true);
-        Assert.Equal("7px", env.Page.Engine.Evaluate("""
-            document.body.offsetWidth;
-            CSS.registerProperty({ name: '--len', syntax: '<length>', inherits: false, initialValue: '7px' });
-            getComputedStyle(document.getElementById('p')).getPropertyValue('--len')
-            """).AsString);
-        Assert.Equal(1, env.Page.Dom!.Styles.OwnStylePasses);
+        (Env env, OneRenderLayoutFactory? factory) = Open(Html, withLayout: true);
+        Run(env, "document.body.offsetWidth; ''");
+        Assert.Equal("rgb(0, 0, 255)|block", Run(env, """
+            const p = document.getElementById('p'); p.style.color = 'blue';
+            getComputedStyle(p).color + '|' + getComputedStyle(p).display
+            """));
+        Assert.True(factory!.Current!.Page.HasPendingChanges);
     }
 
-    private sealed class FakeFactory : ILayoutProviderFactory
+    [Fact]
+    public void Animations_and_transitions_give_their_current_values()
     {
-        public FakeLayout? Layout { get; private set; }
-
-        public ILayoutProvider Create(MutableDocument document, Uri documentUrl) => Layout = new FakeLayout(document);
+        (Env env, _) = Open("""
+            <!doctype html><style>#t{opacity:0;color:black;transition:opacity 10s, color 10s} @keyframes a{from{width:10px}to{width:20px}}
+            #w{animation:a 10s paused}</style><div id=t><span id=i>x</span></div><div id=m></div>
+            """, withLayout: true);
+        Assert.Equal("0|rgb(0, 0, 0)", Run(env, "const t = document.getElementById('t'); getComputedStyle(t).opacity + '|' + getComputedStyle(t).color"));
+        // Read straight after the change: the transition starts from the old values, and a child inherits them.
+        Assert.Equal("0|rgb(0, 0, 0)", Run(env, """
+            t.style.opacity = 1; t.style.color = 'red';
+            getComputedStyle(t).opacity + '|' + getComputedStyle(document.getElementById('i')).color
+            """));
+        Assert.Equal("0.5", Run(env, """
+            const m = document.getElementById('m'); m.animate([{ opacity: 0.5 }, { opacity: 0.5 }], { duration: 1, fill: 'both' });
+            getComputedStyle(m).opacity
+            """));
+        Assert.Equal("10px", Run(env, """
+            const w = document.body.appendChild(document.createElement('div')); w.id = 'w'; getComputedStyle(w).width
+            """));
     }
 
-    // A layout with no boxes that keeps styles of its own, as a renderer does.
-    private sealed class FakeLayout(MutableDocument document) : ILayoutProvider, IStyleLayout
+    [Fact]
+    public void A_visited_link_reads_as_unvisited()
     {
-        public int Reads { get; private set; }
-
-        public bool TryGetStyles(MutableNode element, out DocumentStyles styles, out Node node)
-        {
-            Reads++;
-            if (document.HasPendingChanges)
-            {
-                document.Commit();
-            }
-
-            WorkingSnapshot snapshot = document.Snapshot();
-            styles = DocumentStyles.Create(snapshot.Document, StyleContext.Default, document.CreateStyleSourceOptions(snapshot, new StyleSourceOptions()));
-            node = snapshot.ToNode(element);
-            return true;
-        }
-
-        public event Action? Changed { add { } remove { } }
-
-        public double ViewportWidth => 800;
-        public double ViewportHeight => 600;
-        public double DevicePixelRatio => 1;
-        public double ViewportScrollX => 0;
-        public double ViewportScrollY => 0;
-        public long Version => 0;
-        public void UpdateStyleAndLayout() { }
-        public void GetClientRects(MutableNode element, List<LayoutRect> into) => into.Clear();
-        public LayoutRect GetBoundingClientRect(MutableNode element) => default;
-        public bool HasBox(MutableNode element) => false;
-        public MutableNode OffsetParent(MutableNode element) => default;
-        public int OffsetLeft(MutableNode element) => 0;
-        public int OffsetTop(MutableNode element) => 0;
-        public int OffsetWidth(MutableNode element) => 0;
-        public int OffsetHeight(MutableNode element) => 0;
-        public int ClientLeft(MutableNode element) => 0;
-        public int ClientTop(MutableNode element) => 0;
-        public int ClientWidth(MutableNode element) => 0;
-        public int ClientHeight(MutableNode element) => 0;
-        public int ScrollWidth(MutableNode element) => 0;
-        public int ScrollHeight(MutableNode element) => 0;
-        public double ScrollLeft(MutableNode element) => 0;
-        public double ScrollTop(MutableNode element) => 0;
-        public bool ScrollTo(MutableNode element, double left, double top) => false;
-        public bool ScrollViewportTo(double left, double top) => false;
-        public bool ScrollIntoView(MutableNode element, ScrollAlignment block, ScrollAlignment inline) => false;
-        public bool TryGetBoxMetrics(MutableNode element, out BoxMetrics metrics) { metrics = default; return false; }
-        public bool TryGetResizeObservation(MutableNode element, out LayoutResizeObservation observation) { observation = default; return false; }
-        public bool ComputeIntersection(MutableNode target, MutableNode root, in LayoutMargins rootMargin, in LayoutMargins scrollMargin, out LayoutIntersection result) { result = default; return false; }
-        public bool CheckVisibility(MutableNode element, in LayoutVisibilityOptions options) => false;
-        public string? GetResolvedValue(MutableNode element, string? pseudoElement, string property) => null;
-        public int PendingScrollEventCount => 0;
-        public int DispatchPendingScrollEvents() => 0;
-        public MutableNode ElementFromPoint(double x, double y, MutableNode root) => default;
-        public void ElementsFromPoint(double x, double y, List<MutableNode> into) => into.Clear();
-        public bool CaretPositionFromPoint(double x, double y, out MutableNode node, out int offset) { node = default; offset = 0; return false; }
-        public void Dispose() { }
+        (Env env, OneRenderLayoutFactory? factory) = Open(
+            "<!doctype html><style>a:link{color:red} a:visited{color:lime} a:visited span{color:blue}</style><a id=a href=x><span id=s>l</span></a>", withLayout: true);
+        Run(env, "document.body.offsetWidth; ''");
+        factory!.Current!.Page.SetVisitedLinks(_ => true);
+        Assert.Equal("rgb(255, 0, 0)|rgb(255, 0, 0)", Run(env, """
+            const a = document.getElementById('a');
+            getComputedStyle(a).color + '|' + getComputedStyle(document.getElementById('s')).color
+            """));
     }
 }

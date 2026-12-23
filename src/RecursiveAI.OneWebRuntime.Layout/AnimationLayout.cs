@@ -25,6 +25,7 @@ public sealed partial class OneRenderLayoutProvider : IAnimationLayout, IFontLay
     AnimationHandle IAnimationLayout.Animate(MutableNode target, string? pseudoElement, IReadOnlyList<KeyframeData> keyframes, TimingData timing, CompositeOperation composite, double timelineOrigin, bool play)
     {
         PageTimeline timeline = TimelineOf(timelineOrigin);
+        _animated = true;
         return Guard(() => HandleOf(_page.Animate(_page.NodeOf(target), PseudoOf(pseudoElement), ToModel(keyframes), ToModel(timing), ToModel(composite), timeline, play)));
     }
 
