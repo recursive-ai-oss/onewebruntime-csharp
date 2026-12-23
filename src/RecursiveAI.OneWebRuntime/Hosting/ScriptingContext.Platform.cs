@@ -235,6 +235,39 @@ public sealed partial class ScriptingContext
         LoadEventDispatched = null;
         ContentLoadedDispatched = null;
         Loop.Discard();
+        ForgetProxyHost();
+        ReleaseRealms();
+    }
+
+    // The engine forgets the document's realms; what other documents still hold of them goes on working. The engine's first realm
+    // stays as long as the engine does.
+    private void ReleaseRealms()
+    {
+        if (Realm.Js.IsReleased)
+        {
+            return;
+        }
+
+        Navigation.Navigable.ForgetProxies(this);
+        foreach (ScriptWorld world in _isolated)
+        {
+            ReleaseRealm(world.Realm);
+        }
+
+        ReleaseRealm(Realm);
+    }
+
+    private void ReleaseRealm(WebRealm realm)
+    {
+        if (ReferenceEquals(realm.Js, Engine.MainRealm))
+        {
+            return;
+        }
+
+        // What a surviving object may still ask for is compiled now: a released realm takes no new source.
+        Bindings.ScriptValues.Prepare(realm);
+        Navigation.CrossOriginWindow.Prepare(realm);
+        Engine.ReleaseRealm(realm.Js);
     }
 
     private readonly DocumentScheduler? _scheduler;
@@ -318,6 +351,11 @@ public sealed partial class ScriptingContext
     internal void DefineFrameAccessors(System.Collections.Generic.IReadOnlyList<Navigation.Navigable> frames)
     {
         JsRealm js = Realm.Js;
+        if (js.IsReleased)
+        {
+            return;
+        }
+
         JsValue define = js.Evaluate(
             "(function (w, made, keys, get) { for (const k of made.splice(0)) delete w[k]; for (const k of keys) { if (k !== '' && !(k in w)) { Object.defineProperty(w, k, { configurable: true, get: () => get(k) }); made.push(k); } } })",
             "frame-accessors");
@@ -412,6 +450,12 @@ public sealed partial class ScriptingContext
     internal bool TryEvaluateClassic(string source, string name, out JsValue result)
     {
         JsValue value = default;
+        if (Realm.Js.IsReleased)
+        {
+            result = value;
+            return false;
+        }
+
         try
         {
             Enter(() => value = Realm.Js.Evaluate(source, name));

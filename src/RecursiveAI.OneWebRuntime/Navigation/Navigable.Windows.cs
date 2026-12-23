@@ -192,13 +192,6 @@ public sealed partial class Navigable
             return null;
         }
 
-        // A popup of the same origin is another document of the opener's script engine, which holds only so many.
-        if (!noOpener && source.Agent.Documents >= MaxDocumentsPerAgent)
-        {
-            source.Console.Warn("A window was not opened: a page's script engine holds " + MaxDocumentsPerAgent + " documents at most.");
-            return null;
-        }
-
         var request = new WindowOpenRequest(this, url, blank ? string.Empty : name)
         {
             NoOpener = noOpener,
@@ -323,7 +316,7 @@ public sealed partial class Navigable
         History.Entries[History.Index] = new SessionHistoryEntry(entry.Url, null, ScrollRestoration.Auto, context.DocumentId);
         _active = context;
         _proxies.Clear();
-        _proxies[context.Agent] = (context.Realm.Js, context.WindowProxyObject!);
+        _proxies[context.Agent] = (context.Realm.Js, context.WindowProxyObject!, false);
 
         using IDisposable scope = context.MakeCurrent();
         DocumentActivated?.Invoke(context);

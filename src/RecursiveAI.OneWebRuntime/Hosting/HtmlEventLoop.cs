@@ -321,6 +321,9 @@ public sealed class HtmlEventLoop : IEventLoop
                 q.Clear();
             }
         }
+
+        // The queue the agent's loops share outlives this one.
+        _microtasks.Leave(this);
     }
 
     /// <inheritdoc />

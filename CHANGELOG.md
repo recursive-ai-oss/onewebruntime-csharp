@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - With OneRender layout, `MediaFeatures.Type` set to `Print` lays the page out as printed, while it is open too, and frames follow the page's media features.
 - [A host can ask about a document's policies](docs/networking.md#loads-a-host-makes-itself): `ScriptingContext.CheckLoad` judges a load the host makes itself (Content Security Policy, Mixed Content, Upgrade Insecure Requests, Referrer Policy), with `AllowsBaseUrl` and `DecodeStyleSheet`. `ILayoutProviderFactory.Create` is called with `ScriptingContext.Current` set to the document being laid out.
 - `document.all`: an `HTMLAllCollection` that is falsy and whose `typeof` is `"undefined"`, as browsers have it, with its index, name and call forms.
+- A removed frame, a document a frame or window navigates away from and a closed window give their script realm back to the engine (`ScriptEngine.ReleaseRealm`), so memory no longer grows with them, and the limit of 250 documents an engine could hold is gone; instead one frame loads at most 200 documents in ten seconds. What script still holds of them works as before; their pending jobs never run, `RunClassicScript` returns false and `ScriptWorld.Evaluate` throws `InvalidOperationException`.
+- `close()` on a window of another origin closed the asking window instead.
 - With OneRender layout, the current frame of a `video` is painted.
 - `PageInput.PressKey`, `KeyDown` and `KeyUp` take a physical key's `code`, and `IFrameLayoutFactory` is public.
 - The content of an `iframe` is painted and takes pointer, wheel and keyboard input, frames in frames and other origins included, and a frame with focus is the embedding document's `activeElement`.

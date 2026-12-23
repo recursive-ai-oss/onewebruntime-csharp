@@ -73,6 +73,7 @@ public sealed class WebModuleLoader : IModuleLoader
     // The engine imports for its main realm; a script of another realm gets its own by asking itself.
     internal JsValue Import(string id) => Realm is null || ReferenceEquals(Realm, Engine!.MainRealm)
         ? Engine!.ImportModule(id)
+        : Realm.IsReleased ? JsValue.Undefined
         : Realm.Evaluate("import(\"" + System.Text.Json.JsonEncodedText.Encode(id) + "\")", DocumentUrl.AbsoluteUri);
 
     /// <summary>

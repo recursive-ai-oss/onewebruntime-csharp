@@ -126,7 +126,6 @@ public sealed partial class ScriptingContext
 
         Agent.Add(realm, this);
         _counted = true;
-        Agent.Documents++;
         Agent.LiveDocuments++;
         Realm = created!;
         foreach (BindingGroup group in WindowGroups())
@@ -160,7 +159,7 @@ public sealed partial class ScriptingContext
         InstallConsole(Realm.Js);
         InstallWebPlatform();
         // Generated typed proxies reach script through this; the most recently created environment is the one they use.
-        var proxyHost = new ScriptProxyHost(this);
+        var proxyHost = _proxyHost = new ScriptProxyHost(this);
         Proxies.JsBridge.Host = proxyHost;
         ProxyHostsByRealm.AddOrUpdate(Realm, proxyHost);
         Proxies.JsBridge.HostResolver = HostOfTarget;
@@ -385,6 +384,12 @@ public sealed partial class ScriptingContext
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(name);
+        // Scripting is over for a document that was unloaded, whoever still holds it.
+        if (Realm.Js.IsReleased)
+        {
+            return false;
+        }
+
         try
         {
             Enter(() => Realm.Js.Evaluate(source, name));
@@ -400,6 +405,17 @@ public sealed partial class ScriptingContext
     private int _scriptDepth;
 
     // Typed proxies find the environment of the document their target belongs to, so several environments in a process do not take over each other.
+    private ScriptProxyHost? _proxyHost;
+
+    // An unloaded document is no longer the one typed proxies reach script through.
+    private void ForgetProxyHost()
+    {
+        if (_proxyHost is not null && ReferenceEquals(Proxies.JsBridge.Host, _proxyHost))
+        {
+            Proxies.JsBridge.Host = Navigable?.Top.ActiveContext is { IsDiscarded: false } top ? top._proxyHost : null;
+        }
+    }
+
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Dom.Document, ScriptProxyHost> ProxyHostsByDocument = new();
 
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<WebRealm, ScriptProxyHost> ProxyHostsByRealm = new();
