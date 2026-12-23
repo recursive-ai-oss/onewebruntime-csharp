@@ -75,6 +75,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- `which` on the mouse events of a pointer moving with a button held names that button, as in Chrome; it was 0, so drag code that reads it took every move for a release.
 - With OneRender layout, animated GIF and WebP images move with the page’s clock; they stayed on their first frame.
 - With OneRender layout, a background or other style image that is an SVG picture with only a `viewBox` is fitted into its box instead of being drawn at a stand-in size.
 - A `Location` or `History` object kept across a navigation no longer reads the new document's address or state across origins.

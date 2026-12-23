@@ -262,6 +262,28 @@ public sealed class InputEventTests
     // ---- the click sequence ----
 
     [Fact]
+    public void MoveWithAButtonHeldNamesItInWhich()
+    {
+        var env = new InputEnv("<body style='margin:0'><div id='a' style='width:300px;height:200px'></div>");
+        Element a = env.Id("a");
+        var seen = new List<string>();
+        foreach (string type in (string[])["mousemove", "pointermove"])
+        {
+            a.On(type, e => seen.Add($"{e.Type} {((UIEvent)e).Which}"), new AddEventListenerOptions());
+        }
+        env.Do(input => input.MoveTo(10, 10));
+        foreach (PointerButton button in (PointerButton[])[PointerButton.Primary, PointerButton.Auxiliary, PointerButton.Secondary])
+        {
+            env.Do(input => input.PressButton(button));
+            env.Do(input => input.MoveTo(20 + (int)button, 20));
+            env.Do(input => input.ReleaseButton(button));
+        }
+        Assert.Equal(
+            ["pointermove 0", "mousemove 0", "pointermove 0", "mousemove 1", "pointermove 0", "mousemove 2", "pointermove 0", "mousemove 3"],
+            seen);
+    }
+
+    [Fact]
     public void A_click_raises_the_pointer_then_the_compatibility_mouse_events_then_click_with_trusted_typed_events()
     {
         var env = new InputEnv(Page);
