@@ -19,6 +19,7 @@ Counts per spec group namespace. Members are the generated members (attributes, 
 | RecursiveAI.OneWebRuntime.Html | 164 | 52 | 36 | 10 | 0 | 2031 | 60 |
 | RecursiveAI.OneWebRuntime.IndexedDb | 12 | 6 | 4 | 0 | 0 | 139 | 2 |
 | RecursiveAI.OneWebRuntime.Media | 5 | 11 | 8 | 0 | 0 | 79 | 3 |
+| RecursiveAI.OneWebRuntime.Notifications | 1 | 2 | 2 | 1 | 0 | 44 | 1 |
 | RecursiveAI.OneWebRuntime.Observers | 5 | 3 | 1 | 2 | 0 | 48 | 1 |
 | RecursiveAI.OneWebRuntime.Permissions | 2 | 2 | 1 | 0 | 0 | 7 | 0 |
 | RecursiveAI.OneWebRuntime.Pointerlock | 0 | 1 | 0 | 0 | 0 | 1 | 0 |

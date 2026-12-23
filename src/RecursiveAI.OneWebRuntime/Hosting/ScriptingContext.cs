@@ -214,6 +214,7 @@ public sealed partial class ScriptingContext
 
         groups.Add(global::RecursiveAI.OneWebRuntime.Permissions.PermissionsBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Workers.WorkersBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Notifications.NotificationsBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.CredentialManagement.CredentialManagementBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Webauthn.WebauthnBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Media.MediaBindings.Group);
@@ -626,6 +627,12 @@ public sealed partial class ScriptingContext
         JsValue globalValue = JsValue.FromObject(global);
 
         void Fn(string name, int length, HostFunction f) => js.DefineData(global, name, JsValue.FromObject(js.NewFunction(name, length, f)), JsAttributes.Method);
+
+        // HTML, the Window object: for historical reasons HTMLDocument is a second name of the Document interface object.
+        if (_window is not null && js.Get(global, "Document") is { IsObject: true } documentInterface)
+        {
+            js.DefineData(global, "HTMLDocument", documentInterface, JsAttributes.Method);
+        }
 
         Fn("requestIdleCallback", 1, (_, a) =>
         {
