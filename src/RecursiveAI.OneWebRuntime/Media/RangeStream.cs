@@ -60,9 +60,6 @@ internal sealed class RangeStream : Stream
 
     internal int NoWaitThread { get; set; }
 
-    // A read on NoWaitThread found its bytes missing.
-    internal bool Missed { get; private set; }
-
     internal bool Fetching
     {
         get
@@ -177,7 +174,6 @@ internal sealed class RangeStream : Stream
 
                     if (Environment.CurrentManagedThreadId == NoWaitThread)
                     {
-                        Missed = true;
                         throw new IOException("The media has not arrived yet.");
                     }
 

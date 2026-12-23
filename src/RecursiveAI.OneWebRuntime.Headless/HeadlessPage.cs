@@ -408,7 +408,7 @@ public sealed class HeadlessPage : IDisposable
         for (var n = root; !n.IsNull; n = Dom.DomHost.NextInTree(n, root))
         {
             if (n.Kind == NodeKind.Element && n.LocalName == "link" && n.GetAttribute("href") is { } href
-                && Uri.TryCreate(baseUrl, href, out Uri? target) && target == sheet && Html.CspNonce.Of(dom, n) is { } nonce)
+                && Html.UrlResolution.TryResolve(baseUrl, href, DomDocument.UrlEncoding, out Uri? target) && target == sheet && Html.CspNonce.Of(dom, n) is { } nonce)
             {
                 return nonce;
             }

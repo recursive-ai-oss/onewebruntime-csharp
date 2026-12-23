@@ -42,6 +42,8 @@ public partial class HTMLScriptElement
         set
         {
             ForceAsync = false;
+            // The loader has its own copy, and hears nothing when the attribute does not change.
+            Ctx?.Scripting?.Scripts?.SetForceAsync(MNode, false);
             ToggleAttribute("async", value);
         }
     }

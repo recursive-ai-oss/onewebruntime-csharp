@@ -494,13 +494,14 @@ public sealed class ScriptElements : MutationHooks
     {
         if (st.Failed || st.Text is null)
         {
-            QueueEvent(st, "error");
+            FireEvent(st, "error");
             return;
         }
         ExecuteClassic(st, st.Text, st.Url?.AbsoluteUri ?? st.InlineName!);
+        // HTML "execute the script element": load fires now, before the next script of a list can run.
         if (st.HasSrc)
         {
-            QueueEvent(st, "load");
+            FireEvent(st, "load");
         }
     }
 
@@ -577,7 +578,7 @@ public sealed class ScriptElements : MutationHooks
                     // A graph that failed to fetch is an error event; a module that threw is a reported exception (HTML "run a module script").
                     if (WebModuleLoader.IsFetchFailure(_context.Realm.Js, value))
                     {
-                        QueueEvent(st, "error");
+                        FireEvent(st, "error");
                     }
                     else
                     {
@@ -586,7 +587,7 @@ public sealed class ScriptElements : MutationHooks
                 }
                 else if (st.HasSrc)
                 {
-                    QueueEvent(st, "load");
+                    FireEvent(st, "load");
                 }
                 AdvanceAll();
             });
@@ -662,13 +663,15 @@ public sealed class ScriptElements : MutationHooks
         Advance(_deferred, gate: true);
     }
 
-    // HTML "queue an element task on the networking task source to fire an event": non-bubbling, not cancelable.
-    private void QueueEvent(Entry st, string type) =>
-        _loop.QueueTask(TaskSource.Networking, () =>
+    // HTML "queue an element task on the networking task source to fire an event".
+    private void QueueEvent(Entry st, string type) => _loop.QueueTask(TaskSource.Networking, () => FireEvent(st, type));
+
+    // Non-bubbling, not cancelable.
+    private void FireEvent(Entry st, string type)
+    {
+        if (!st.Node.IsStale)
         {
-            if (!st.Node.IsStale)
-            {
-                EventDispatcher.Dispatch(new EventTargetRef(st.Node), new DomEvent(type) { IsTrusted = true }, _context.Document?.EventHooks);
-            }
-        });
+            EventDispatcher.Dispatch(new EventTargetRef(st.Node), new DomEvent(type) { IsTrusted = true }, _context.Document?.EventHooks);
+        }
+    }
 }
