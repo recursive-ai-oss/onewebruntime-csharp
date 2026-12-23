@@ -44,6 +44,10 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
         public ImageHandle Handle = new(handle);
         public ICanvasSurface? Surface;
         public Func<MediaFrame?>? Video;
+
+        // The document that draws the video's showing captions over a picture of a size, and the last one drawn.
+        public Func<int, int, string?>? Captions;
+        public (string Document, RgbaImage Image)? Overlay;
         public RgbaImage? Image;
         public bool Stale;
         public bool InPage;
@@ -232,6 +236,7 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
                 }
 
                 frame.CopyRgba(entry.Image.Pixels);
+                DrawCaptions(entry, entry.Image);
                 entry.Stale = false;
             }
 
@@ -269,9 +274,37 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
         return entry.Image;
     }
 
+    private static void DrawCaptions(Entry entry, RgbaImage picture)
+    {
+        if (entry.Captions?.Invoke(picture.Width, picture.Height) is not { } document)
+        {
+            entry.Overlay = null;
+            return;
+        }
+
+        if (entry.Overlay is not { } overlay || overlay.Document != document || overlay.Image.Width != picture.Width || overlay.Image.Height != picture.Height)
+        {
+            overlay = (document, HtmlRender.ToImage(document, new HtmlRenderOptions { Width = picture.Width, Height = picture.Height, PageColor = default, ScriptingEnabled = false }));
+            entry.Overlay = overlay;
+        }
+
+        byte[] from = overlay.Image.Pixels, to = picture.Pixels;
+        for (int i = 0; i + 3 < from.Length && i + 3 < to.Length; i += 4)
+        {
+            int alpha = from[i + 3];
+            if (alpha != 0)
+            {
+                to[i] = (byte)(((from[i] * alpha) + (to[i] * (255 - alpha)) + 127) / 255);
+                to[i + 1] = (byte)(((from[i + 1] * alpha) + (to[i + 1] * (255 - alpha)) + 127) / 255);
+                to[i + 2] = (byte)(((from[i + 2] * alpha) + (to[i + 2] * (255 - alpha)) + 127) / 255);
+                to[i + 3] = (byte)Math.Max(to[i + 3], alpha);
+            }
+        }
+    }
+
     // A video element shows another frame, or none any more. True when the page was laid out again for it: the first frame, another
     // size, or no frame.
-    internal bool ShowVideo(InteractivePage page, MutableNode video, Func<MediaFrame?> source)
+    internal bool ShowVideo(InteractivePage page, MutableNode video, Func<MediaFrame?> source, Func<int, int, string?>? captions = null)
     {
         MediaFrame? frame = source();
         if (!_byNode.TryGetValue(video, out Entry? entry))
@@ -286,6 +319,7 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
         }
 
         entry.Video = source;
+        entry.Captions = captions;
         entry.Stale = true;
         int width = frame?.Width ?? 0, height = frame?.Height ?? 0;
         if (width == entry.ReportedWidth && height == entry.ReportedHeight)

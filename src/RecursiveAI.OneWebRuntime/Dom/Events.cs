@@ -173,6 +173,9 @@ public partial class Event
 
     private DomEvent _inner = null!;
 
+    // Fired by the platform's own steps at a media element, as opposed to the renderer's built-in controls.
+    internal bool FromPlatform { get; set; }
+
     /// <summary>
     /// A copy of the payload of a trusted event the renderer raised, taken when the first listener sees it. The renderer reuses one event
     /// object per kind of input, so a listener that keeps an event and reads it later would see the next one; the fields that describe

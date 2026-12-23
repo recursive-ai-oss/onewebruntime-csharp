@@ -29,7 +29,9 @@ internal sealed class MediaState(MediaHost host, HTMLMediaElement element)
     // Counts loads, so work queued for an earlier one is dropped.
     public int Generation;
 
-    public bool Deferred;
+
+    // Set while preload=none holds the chosen resource back.
+    public Action? Resume;
     public bool Exhausted;
     public bool PlayRequested;
     public bool CanAutoplay = true;
@@ -182,6 +184,7 @@ internal sealed class MediaHost : MutationHooks, IDisposable
         {
             if (IsMedia(n) && n.IsConnected)
             {
+                Guard(n);
                 Inserted(n);
             }
         }
@@ -201,12 +204,77 @@ internal sealed class MediaHost : MutationHooks, IDisposable
 
     private static bool IsSource(MutableNode n) => n.Namespace == ElementNamespace.Html && n.LocalName == "source";
 
+    // ---- the built-in controls ----
+
+    private static readonly string[] MediaEvents =
+    [
+        "abort", "canplay", "canplaythrough", "durationchange", "emptied", "ended", "error", "loadeddata", "loadedmetadata", "loadstart", "pause", "play",
+        "playing", "progress", "ratechange", "resize", "seeked", "seeking", "stalled", "suspend", "timeupdate", "volumechange", "waiting",
+    ];
+
+    private readonly HashSet<MutableNode> _guarded = [];
+
+    // The renderer's controls are a view of the element: it keeps state of its own to draw them, and raises media events for that state. The page
+    // must see only the element's own, so a capture listener on the element's tree, registered before the page's, stops the others.
+    private void Guard(MutableNode media)
+    {
+        MutableNode root = media;
+        while (!root.Parent.IsNull)
+        {
+            root = root.Parent;
+        }
+
+        EventTarget? target = root == _host.Document.Root ? _host.DefaultView : _host.Wrap(root);
+        if (target is null || !_guarded.Add(root))
+        {
+            return;
+        }
+
+        foreach (string type in MediaEvents)
+        {
+            target.AddEventListener(type, new ViewEvents(), true);
+        }
+    }
+
+    private sealed class ViewEvents : EventListener
+    {
+        public void HandleEvent(Event @event)
+        {
+            if (@event is { IsTrusted: true, FromPlatform: false, Target: HTMLMediaElement })
+            {
+                @event.StopImmediatePropagation();
+            }
+        }
+    }
+
+    private bool _notifying;
+
+    // Tells the controls to read the element again.
+    internal void Notify(HTMLMediaElement element)
+    {
+        if (_disposed || _notifying || _host.CreatedLayout is not IVideoLayout layout || element.MNode.IsStale || !element.MNode.IsConnected)
+        {
+            return;
+        }
+
+        _notifying = true;
+        try
+        {
+            layout.MediaElementChanged(element);
+        }
+        finally
+        {
+            _notifying = false;
+        }
+    }
+
     // ---- the tree ----
 
     public override void PostConnectionSteps(MutableNode connected)
     {
         if (IsMedia(connected))
         {
+            Guard(connected);
             Inserted(connected);
         }
         else if (IsSource(connected) && connected.Parent is { IsNull: false } parent && IsMedia(parent))
@@ -343,6 +411,7 @@ internal sealed class MediaHost : MutationHooks, IDisposable
         IMediaPlayer player = Playback.CreatePlayer(_host.Seams.Clock);
         player.Volume = element.Volume;
         player.Muted = element.Muted;
+        player.PreservesPitch = element.PreservesPitch;
         player.DefaultPlaybackRate = element.DefaultPlaybackRate;
         player.PlaybackRate = element.PlaybackRate;
         player.Loop = element.HasAttribute("loop");
@@ -359,6 +428,7 @@ internal sealed class MediaHost : MutationHooks, IDisposable
         state.Source = null;
         state.Opened = false;
         state.Phase = 0;
+        state.Resume = null;
         _players.Remove(state);
         IMediaPlayer? player = state.Player;
         state.Player = null;
@@ -397,7 +467,7 @@ internal sealed class MediaHost : MutationHooks, IDisposable
         state.Generation++;
         state.NextCandidate = null;
         CancelFetch(state);
-        state.Deferred = false;
+        state.Resume = null;
         state.TriedSources.Clear();
         bool had = state.Phase != 0 || state.Opened;
         DropBytes(state);
@@ -510,15 +580,6 @@ internal sealed class MediaHost : MutationHooks, IDisposable
         }
 
         MutableNode node = state.Element.MNode;
-        if (string.Equals(node.GetAttribute("preload"), "none", StringComparison.OrdinalIgnoreCase)
-            && !node.HasAttribute("autoplay") && !state.PlayRequested)
-        {
-            state.Deferred = true;
-            state.Phase = 1;
-            Fire.Simple(state.Element, "suspend");
-            return;
-        }
-
         Continue(state, generation, attribute);
     }
 
@@ -689,6 +750,16 @@ internal sealed class MediaHost : MutationHooks, IDisposable
         if (url is null)
         {
             Later(failed);
+            return;
+        }
+
+        // preload=none: the resource is chosen, and fetched only when something plays it.
+        if (string.Equals(state.Element.GetAttribute("preload"), "none", StringComparison.OrdinalIgnoreCase)
+            && !state.Element.HasAttribute("autoplay") && !state.PlayRequested)
+        {
+            state.Resume = () => FetchAndOpen(state, generation, url, failed);
+            state.Phase = 1;
+            Fire.Simple(state.Element, "suspend");
             return;
         }
 
@@ -867,11 +938,11 @@ internal sealed class MediaHost : MutationHooks, IDisposable
         state.PlayRequested = true;
         state.CanAutoplay = false;
         state.Stream?.ReadAhead(eager: true);
-        if (state.Deferred)
+        if (state.Resume is { } resume)
         {
-            state.Deferred = false;
+            state.Resume = null;
             state.Phase = 2;
-            Continue(state, state.Generation, node.HasAttribute("src"));
+            resume();
         }
 
         var promise = new TaskCompletionSource();
@@ -1003,6 +1074,14 @@ internal sealed class MediaHost : MutationHooks, IDisposable
             return;
         }
 
+        if (all)
+        {
+            foreach (MediaState state in _players.ToArray())
+            {
+                Notify(state.Element);
+            }
+        }
+
         foreach (MediaState state in _players.ToArray())
         {
             if (state.Element is not HTMLVideoElement)
@@ -1011,11 +1090,21 @@ internal sealed class MediaHost : MutationHooks, IDisposable
             }
 
             long id = state.Picture()?.Id ?? -1;
-            if (id != state.ShownFrame || (all && id >= 0))
+            if ((id != state.ShownFrame && (id >= 0 || state.ShownFrame != -1)) || (all && id >= 0))
             {
                 state.ShownFrame = id;
                 layout.VideoChanged(state.Element.MNode, state.Picture);
             }
+        }
+    }
+
+    // The cues that show changed: the picture is painted again, captions and all.
+    internal void CaptionsChanged(MediaState state)
+    {
+        if (state.ShownFrame >= 0)
+        {
+            state.ShownFrame = -2;
+            Pump();
         }
     }
 

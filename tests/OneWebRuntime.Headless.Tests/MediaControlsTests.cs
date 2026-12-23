@@ -1,0 +1,120 @@
+using System;
+using System.Linq;
+using OneRender.Interaction;
+using Xunit;
+
+namespace RecursiveAI.OneWebRuntime.Headless.Tests;
+
+public sealed partial class MediaElementTests
+{
+    private const string Controlled =
+        "document.body.style.margin = 0; window.v = watch(document.createElement('video')); v.id = 'v'; v.controls = true; v.style.cssText = 'display:block;width:400px;height:300px';"
+        + "v.addEventListener('seeked', () => log.push('seeked')); v.src = 'a.webm'; document.body.append(v);";
+
+    private static MediaControlInfo Control(HeadlessPage page, MediaControlKind kind)
+    {
+        MediaControlInfo? found = null;
+        page.RunOnLoop(() =>
+        {
+            found = page.View.GetMediaControls(page.View.NodeOf(page.Document.GetElementById("v")!)).Single(c => c.Kind == kind);
+            return string.Empty;
+        });
+        return found!.Value;
+    }
+
+    private static void Click(HeadlessPage page, double x, double y)
+    {
+        page.Interact(input => input.ClickAt(x, y));
+        page.RunUntilIdle(100);
+    }
+
+    private static void Press(HeadlessPage page, MediaControlKind kind)
+    {
+        var bounds = Control(page, kind).Bounds;
+        Click(page, bounds.X + (bounds.Width / 2), bounds.Y + (bounds.Height / 2));
+    }
+
+    [Fact]
+    public void The_built_in_controls_drive_the_element_and_the_page_hears_only_the_elements_events()
+    {
+        var playback = new Playback();
+        using HeadlessPage page = Open(Controlled, playback);
+        page.RunUntilIdle(100);
+        Run(page, "log.length = 0");
+        Assert.Equal("play", Control(page, MediaControlKind.PlayPause).Name);
+        Assert.False(Control(page, MediaControlKind.PlayPause).Disabled);
+
+        // A click on the picture plays, one on the button pauses.
+        Click(page, 200, 100);
+        Assert.Equal("false play,playing", Eval(page, "v.paused + ' ' + log"));
+        Assert.Equal("pause", Control(page, MediaControlKind.PlayPause).Name);
+        Press(page, MediaControlKind.PlayPause);
+        Assert.Equal("true play,playing,pause", Eval(page, "v.paused + ' ' + log"));
+
+        Run(page, "log.length = 0");
+        Press(page, MediaControlKind.Mute);
+        Assert.Equal("true", Eval(page, "String(v.muted)"));
+
+        // Three quarters along the bar of a four second resource.
+        var bar = Control(page, MediaControlKind.Timeline).Bounds;
+        Click(page, bar.X + (bar.Width * 0.75), bar.Y + (bar.Height / 2));
+        Assert.Equal("3", Eval(page, "Math.round(v.currentTime)"));
+
+        // With the focus on the player, the space bar plays and pauses.
+        Run(page, "v.focus()");
+        page.Interact(input => input.PressKey(" "));
+        page.RunUntilIdle(100);
+        Assert.Equal("false", Eval(page, "String(v.paused)"));
+        page.Interact(input => input.PressKey(" "));
+        page.RunUntilIdle(100);
+        Assert.Equal("true", Eval(page, "String(v.paused)"));
+
+        // What script does shows on the controls.
+        Run(page, "v.muted = false; v.play()");
+        Assert.Equal("pause", Control(page, MediaControlKind.PlayPause).Name);
+        Assert.Equal("mute", Control(page, MediaControlKind.Mute).Name);
+    }
+
+    [Fact]
+    public void PreservesPitch_reaches_the_player()
+    {
+        var playback = new Playback();
+        using HeadlessPage page = Open(Controlled + "v.preservesPitch = false;", playback);
+        Assert.False(Assert.Single(playback.Players).PreservesPitch);
+        Run(page, "v.preservesPitch = true");
+        Assert.True(playback.Players[0].PreservesPitch);
+    }
+
+    [Theory]
+    [InlineData("v.src = 'a.webm';")]
+    [InlineData("const s = document.createElement('source'); s.src = 'a.webm'; s.type = 'video/webm'; v.append(s);")]
+    public void With_preload_none_the_source_is_chosen_and_fetched_only_to_play(string source)
+    {
+        var playback = new Playback();
+        using HeadlessPage page = Open("window.v = watch(document.createElement('video')); v.preload = 'none'; v.muted = true; document.body.append(v);" + source, playback);
+        Assert.Equal("true 1 0", Eval(page, "v.currentSrc.endsWith('/a.webm') + ' ' + v.networkState + ' ' + v.readyState"));
+        Run(page, "v.play()");
+        page.RunUntilIdle(100);
+        Assert.Equal("4 false", Eval(page, "v.readyState + ' ' + v.paused"));
+    }
+
+    [Fact]
+    public void A_showing_cue_is_drawn_over_the_picture()
+    {
+        var playback = new Playback();
+        using HeadlessPage page = Open(
+            "document.body.style.margin = 0; window.v = document.createElement('video'); v.muted = true; v.style.cssText = 'display:block;width:2px;height:2px';"
+            + "v.src = 'a.webm'; document.body.append(v); window.t = v.addTextTrack('captions'); t.mode = 'showing';",
+            playback);
+        Assert.Equal((255, 0, 0), Pixel(page, 1, 1));
+
+        // The picture is two pixels wide, so the cue's background covers it.
+        Run(page, "const c = new VTTCue(0, 4, 'words'); c.snapToLines = false; c.line = 0; t.addCue(c)");
+        page.RunUntilIdle(100);
+        Assert.NotEqual((255, 0, 0), Pixel(page, 1, 1));
+
+        Run(page, "t.mode = 'hidden'");
+        page.RunUntilIdle(100);
+        Assert.Equal((255, 0, 0), Pixel(page, 1, 1));
+    }
+}

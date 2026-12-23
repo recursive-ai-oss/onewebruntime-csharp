@@ -15,6 +15,12 @@ internal static class Fire
     public static bool Dispatch(EventTarget target, Event e)
     {
         e.Inner.IsTrusted = true;
+        if (target is HTMLMediaElement media)
+        {
+            e.FromPlatform = true;
+            media.MediaHostIfAny?.Notify(media);
+        }
+
         return target.DispatchEvent(e);
     }
 }

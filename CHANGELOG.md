@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- With OneRender layout, the built-in controls of `<video controls>` and `<audio controls>` work: play and pause, the timeline, mute and volume, speed, a click on the picture and the keyboard.
+- With OneRender layout, showing WebVTT cues are drawn over the video.
+- `preservesPitch` reaches the player: `IMediaPlayer.PreservesPitch`, with a default for players that always keep the pitch.
+- With `preload=none`, `currentSrc` names the chosen resource before anything is fetched.
 - The Cache API: `caches` in documents and workers (`CacheStorage`, `Cache`, `CacheQueryOptions`, `MultiCacheQueryOptions`, `Window.Caches`, `WorkerGlobalScope.Caches`), without service workers. Caches are kept in the host's storage under `StorageKind.CacheStorage`.
 - The `Origin` interface; `window.locationbar` and the other bars report a popup; `HTMLInputElement.CancelFileSelection()` for a host that closes its file picker; `IWindowHost.MaxOpenWindows`.
 - Named access on the window finds `embed`, `form`, `img` and `object` elements by name, with a collection for several.
