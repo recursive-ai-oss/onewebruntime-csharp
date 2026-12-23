@@ -90,6 +90,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Fixed
 
 - A page whose renderer retries from messages it posts to itself until a script has run no longer spends a thousand turns before each fetched `async` or added script: such a script now waits for at most 64 tasks.
+- `element.style` has the at-rule descriptor attributes browsers give it (`fontDisplay`, `syntax`, `symbols` and the like), so a test for them finds them.
 - Scripts run in an order closer to browsers' when the host answers at once: a parser-blocking script no longer waits behind scripts that do not block the parser, and in `HeadlessPage` deferred scripts and `DOMContentLoaded` no longer wait for every added or `async` script.
 - `script.async` is false for a script the HTML parser made, as in browsers; it was true for every one without the attribute.
 - Finding which document a rejected promise belongs to no longer runs page script: a `constructor` getter or a proxy on the prototype chain is not called, and nothing it would throw reaches the engine.

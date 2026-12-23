@@ -24,6 +24,13 @@ public static class CssPropertyNames
     private static CssPropertyName[]? s_all;
     private static Dictionary<string, string>? s_byName;
 
+    private static readonly string[] s_descriptors =
+    [
+        "additive-symbols", "ascent-override", "base-palette", "descent-override", "fallback", "font-display", "inherits", "initial-value",
+        "line-gap-override", "navigation", "negative", "override-colors", "pad", "page-orientation", "prefix", "range", "result", "size-adjust",
+        "src", "suffix", "symbols", "syntax", "system", "types", "unicode-range",
+    ];
+
     /// <summary>Every property attribute, ordered by property name then camel-cased, webkit-cased, dashed.</summary>
     public static IReadOnlyList<CssPropertyName> All => Build();
 
@@ -89,6 +96,10 @@ public static class CssPropertyNames
                     names.Add(name);
                 }
             }
+
+            // At-rule descriptors, which browsers also give every style object as attributes (pages test for them); on an element's style they
+            // read as empty and take no value.
+            names.AddRange(s_descriptors.Where(n => !PropertyTable.TryGet(n, out _)));
 
             names.Sort(StringComparer.Ordinal);
             var list = new List<CssPropertyName>(names.Count * 2);
