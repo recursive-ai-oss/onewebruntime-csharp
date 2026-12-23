@@ -26,9 +26,12 @@ public interface IFrameLayoutFactory : ILayoutProviderFactory
     void FollowScrolling(Func<bool> disabled);
 }
 
-// A layout provider that draws the pictures of video elements.
+// A layout provider that draws the pictures of video elements and the built-in controls of media elements.
 internal interface IVideoLayout
 {
     // The element shows another frame, or none any more; frame gives the current one whenever it is painted.
     void VideoChanged(MutableNode video, Func<MediaFrame?> frame);
+
+    // What script or the player says about a media element changed: the built-in controls follow it.
+    void MediaElementChanged(Html.HTMLMediaElement element);
 }

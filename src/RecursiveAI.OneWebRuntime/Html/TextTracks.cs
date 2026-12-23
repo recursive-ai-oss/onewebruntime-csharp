@@ -123,6 +123,11 @@ namespace RecursiveAI.OneWebRuntime.Html
                 return;
             }
 
+            if (State is { } shown)
+            {
+                shown.Host.CaptionsChanged(shown);
+            }
+
             if (pause && !Paused)
             {
                 Pause();
@@ -208,6 +213,11 @@ namespace RecursiveAI.OneWebRuntime.Html
         // One change event for all the mode changes of a task.
         internal void ModeChanged()
         {
+            if (_media?.State is { } shown)
+            {
+                shown.Host.CaptionsChanged(shown);
+            }
+
             if (_changeQueued)
             {
                 return;

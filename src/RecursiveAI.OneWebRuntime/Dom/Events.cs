@@ -73,7 +73,13 @@ public partial class EventTarget
             return;
         }
         var ctx = Context;
-        AddCore(type, de => callback.HandleEvent(Event.For(de, ctx)), ToOptions(options), callback);
+        ListenerOptions listener = ToOptions(options);
+        if (listener.Capture)
+        {
+            ctx?.Media?.GuardBefore(this, type);
+        }
+
+        AddCore(type, de => callback.HandleEvent(Event.For(de, ctx)), listener, callback);
     }
 
     /// <summary>Implements <c>removeEventListener(type, callback, options)</c>.</summary>
@@ -172,6 +178,9 @@ public partial class Event
     }
 
     private DomEvent _inner = null!;
+
+    // Fired by the platform's own steps at a media element, as opposed to the renderer's built-in controls.
+    internal bool FromPlatform { get; set; }
 
     /// <summary>
     /// A copy of the payload of a trusted event the renderer raised, taken when the first listener sees it. The renderer reuses one event

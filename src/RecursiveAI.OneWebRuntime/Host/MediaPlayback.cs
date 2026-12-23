@@ -86,6 +86,13 @@ public interface IMediaPlayer : IDisposable
     /// <summary><c>loop</c>.</summary>
     bool Loop { get; set; }
 
+    /// <summary><c>preservesPitch</c>: true to keep the pitch of sound when the speed changes, as media elements do by default.</summary>
+    bool PreservesPitch
+    {
+        get => true;
+        set { }
+    }
+
     /// <summary><c>videoWidth</c>.</summary>
     int VideoWidth { get; }
 

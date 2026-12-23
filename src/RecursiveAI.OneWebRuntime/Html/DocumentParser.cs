@@ -508,9 +508,12 @@ public sealed class DocumentParser
     {
         public override bool IsXmlDocument(MutableDocument document) => document.IsXmlDocument;
 
-        public override void EraseEventListeners(MutableDocument document) =>
+        public override void EraseEventListeners(MutableDocument document)
+        {
             // HTML §8.4.2 document open, steps 9-10: the document's tree and, as the active document of a window, the window.
             document.EraseAllEventListeners(includeWindow: true);
+            owner._context.Dom?.Media?.ListenersErased();
+        }
 
         public override void ParserAborted(MutableDocument document, IncrementalParser aborted)
         {

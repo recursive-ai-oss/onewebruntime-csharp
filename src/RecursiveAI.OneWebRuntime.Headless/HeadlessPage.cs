@@ -838,9 +838,19 @@ public sealed class HeadlessPage : IDisposable
     public DisplayList Paint(CancellationToken cancellationToken = default)
     {
         Layout.UpdateStyleAndLayout();
-        var list = new DisplayList();
-        View.Page.Paint(list, null, cancellationToken);
-        return list;
+        cancellationToken.ThrowIfCancellationRequested();
+
+        // Painted through the interactive page: what it holds beside the tree (the state of media controls) is drawn too.
+        var list = new RetainedDisplayList();
+        View.Repaint(new Painter(), list, new PaintOptions(View.ViewportWidth, View.ViewportHeight)
+        {
+            Scroll = View.Page.Scroll,
+            Fonts = View.Page.Options.Fonts,
+            Images = View.Page.Options.Images,
+            BaseUrl = View.Page.Options.BaseUrl,
+            DevicePixelRatio = View.DevicePixelRatio,
+        });
+        return list.Current;
     }
 
     /// <summary>The page as pixels at the viewport size and device pixel ratio, on a white background, as the renderer paints it.</summary>
