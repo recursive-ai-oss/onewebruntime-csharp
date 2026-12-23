@@ -68,6 +68,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - `importScripts()` in a worker loads another origin's script.
 - An uncaught `DOMException` that script threw is reported with its name and message.
 - An error a built-in function throws is reported at the script that called it.
+- `getComputedStyle` of a `hidden` table row or row group is `display: none`, and visible when a style gives it a display, as in browsers.
 - An error in an inline script is reported with the document's address and its line and column in the document, as in browsers, not a position within the script.
 - The style sheets and pictures the renderer reads itself (headless and OneApp) are requested with the `Referrer` the referrer policy gives.
 - Style sheets are decoded by byte order mark, `Content-Type` charset, `@charset` and the referring document or sheet, not always as UTF-8.
