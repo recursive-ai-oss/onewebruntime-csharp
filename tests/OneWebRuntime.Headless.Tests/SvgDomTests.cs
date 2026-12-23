@@ -173,6 +173,16 @@ public sealed class SvgDomTests
     }
 
     [Fact]
+    public void Shapes_that_are_not_rendered_have_no_client_rects()
+    {
+        Assert.Equal("1|0|0|0|0", Run("""
+            const m = (id) => document.getElementById(id).getClientRects().length;
+            console.log(m('a')); console.log(m('b')); console.log(m('c')); console.log(m('d')); console.log(m('e'));
+            """, "<svg><rect id=a width=4 height=4 /><defs><rect id=b width=4 height=4 /></defs><symbol><rect id=c width=4 height=4 /></symbol><g style='display:none'><rect id=d width=4 height=4 /></g></svg>"
+            + "<div style='display:none'><svg><rect id=e width=4 height=4 /></svg></div>"));
+    }
+
+    [Fact]
     public void Ctm_composes_transforms_and_the_view_box_and_screen_ctm_adds_the_page_position()
     {
         // 200x100 viewport over a 100x50 view box is scale 2; the group adds translate(10,20).

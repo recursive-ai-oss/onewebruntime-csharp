@@ -875,7 +875,7 @@ internal static class SvgGeometry
             return false;
         }
 
-        if (e is not SVGGraphicsElement || e is SVGDefsElement || !IsDrawnWhereItStands(e) || ScreenCtm(e) is not { } m)
+        if (e is not SVGGraphicsElement || e is SVGDefsElement || !IsDrawnWhereItStands(e) || root.GetClientRects().Length == 0 || ScreenCtm(e) is not { } m)
         {
             return true;
         }
