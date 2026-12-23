@@ -71,6 +71,7 @@ internal sealed partial class LayoutServices
     private bool _followsPrint;
     private bool _stepsAdded;
     private bool _frameRequested;
+    private bool _awaitsSheets;
     private IScheduler? _scheduler;
     private long _lastVersion = long.MinValue;
     private double _lastWidth = -1;
@@ -80,6 +81,41 @@ internal sealed partial class LayoutServices
     private readonly List<IntersectionObserver> _notify = [];
 
     internal LayoutServices(DomHost host) => _host = host;
+
+    // Whether a layout exists or can still be made, without making it.
+    internal bool HasLayout => _provider is not null || (!_providerMade && _host.Seams.Layout is not null && !Doc.DocumentElement.IsNull);
+
+    // Brings the media environment up to date with the viewport. A layout does that; the host may manage without making one.
+    internal void SyncMedia()
+    {
+        if (_provider is null && HasLayout && !_host.Seams.Layout!.TrySyncMedia(Doc))
+        {
+            _ = Provider;
+        }
+    }
+
+    // The provider for a rendering update. HTML holds rendering back while render-blocking style sheets load, and a layout made then
+    // would hold the thread, the parser with it, until they arrive: there is none until they have.
+    internal ILayoutProvider? RenderingProvider
+    {
+        get
+        {
+            if (!_providerMade && _host.Seams.Layout is not null)
+            {
+                _host.StartPendingLinks();
+                if (_host.Styles.HasScriptBlockingStyleSheet)
+                {
+                    if (!_awaitsSheets)
+                    {
+                        _awaitsSheets = true;
+                        _host.Styles.ScriptBlockingChanged += RequestFrame;
+                    }
+                    return null;
+                }
+            }
+            return Provider;
+        }
+    }
 
     // The renderer takes the media type when it makes a page, so going to print or back makes another. The viewport's scroll position
     // is kept; what a user did to the old page's boxes (hover, inner scroll positions) is not.
@@ -268,7 +304,7 @@ internal sealed partial class LayoutServices
     // HTML §8.1.7.3 "run the resize steps": the resize event fires at the window when the viewport's size changed since the last update.
     private void RunResizeSteps()
     {
-        if (Provider is not { } p)
+        if (RenderingProvider is not { } p)
         {
             return;
         }
@@ -347,7 +383,7 @@ internal sealed partial class LayoutServices
     // HTML §8.1.7.3 "run the scroll steps".
     private void RunScrollSteps()
     {
-        if (Provider is { } p)
+        if (RenderingProvider is { } p)
         {
             p.UpdateStyleAndLayout();
             p.DispatchPendingScrollEvents();

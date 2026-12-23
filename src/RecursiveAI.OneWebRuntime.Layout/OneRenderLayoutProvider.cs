@@ -119,6 +119,18 @@ public sealed class OneRenderLayoutFactory : IFrameLayoutFactory
     };
 
     /// <inheritdoc/>
+    /// <remarks>False for a frame's factory, whose viewport is known only from the layout around it, and when the host makes the page.</remarks>
+    public bool TrySyncMedia(MutableDocument document)
+    {
+        if (Media is not { } media || FrameSize is not null || ExistingPage is not null || AwaitExistingPage)
+        {
+            return false;
+        }
+        media.Features = media.Features with { Width = ViewportWidth, Height = ViewportHeight, DevicePixelRatio = DevicePixelRatio };
+        return true;
+    }
+
+    /// <inheritdoc/>
     public ILayoutProvider Create(MutableDocument document, Uri documentUrl)
     {
         ArgumentNullException.ThrowIfNull(document);

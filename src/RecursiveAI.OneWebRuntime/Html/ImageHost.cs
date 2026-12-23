@@ -365,8 +365,12 @@ internal sealed class ImageHost : MutationHooks
             return;
         }
 
-        // Making the layout provider brings the media environment (viewport size, pixel ratio) up to date before media conditions are read.
-        _ = _host.Layout;
+        // A choice among sources reads the viewport's size and pixel ratio; a lone src needs neither, and no layout.
+        if (img.HasAttribute("srcset") || InPicture(img))
+        {
+            _host.Services.SyncMedia();
+        }
+
         Uri? baseUrl = TryBase();
         string? selected = SelectSource(img, out double density);
         // WPT null-image-source expects no error for an empty srcset or a bare picture child, only for a src attribute or a non-empty srcset.
@@ -437,7 +441,7 @@ internal sealed class ImageHost : MutationHooks
         }
 
         e.LazyRequest = null;
-        if (IsLazy(img) && _host.Layout is not null)
+        if (IsLazy(img) && _host.Services.HasLayout)
         {
             // HTML §4.8.4.3 lazy loading: nothing is fetched, and the load event is not delayed, until the image is near the viewport.
             e.LazyRequest = request;
@@ -848,18 +852,13 @@ internal sealed class ImageHost : MutationHooks
 
     private void RunLazySteps()
     {
-        if (_host.Layout is not { } layout)
-        {
-            return;
-        }
-
         bool any = false;
         foreach (Entry e in _entries.Values)
         {
             any |= e.LazyRequest is not null;
         }
 
-        if (!any)
+        if (!any || _host.Services.RenderingProvider is not { } layout)
         {
             return;
         }
