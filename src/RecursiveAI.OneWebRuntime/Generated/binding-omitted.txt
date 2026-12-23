@@ -40,7 +40,6 @@ ContainerQueryList.matches
 ContainerQueryList.query
 Credential.id
 Credential.type
-Document.all
 Document.ariaNotify()
 Document.exitPointerLock()
 Document.parseHTML()
@@ -92,9 +91,6 @@ GroupEffect.clone()
 GroupEffect.firstChild
 GroupEffect.lastChild
 GroupEffect.prepend()
-HTMLAllCollection.item()
-HTMLAllCollection.length
-HTMLAllCollection.namedItem()
 HTMLElement.scrollParent
 HTMLEmbedElement.getSVGDocument()
 HTMLFrameElement.contentDocument
@@ -304,7 +300,6 @@ interface FontFacePalette
 interface FontFacePalettes
 interface FontFaceVariationAxis
 interface FontFaceVariations
-interface HTMLAllCollection
 interface MimeType
 interface NavigateEvent
 interface Navigation

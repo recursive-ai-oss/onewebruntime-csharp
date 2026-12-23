@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- `document.all`: an `HTMLAllCollection` that is falsy and whose `typeof` is `"undefined"`, as browsers have it, with its index, name and call forms.
 - With OneRender layout, the current frame of a `video` is painted.
 - `PageInput.PressKey`, `KeyDown` and `KeyUp` take a physical key's `code`, and `IFrameLayoutFactory` is public.
 - The content of an `iframe` is painted and takes pointer, wheel and keyboard input, frames in frames and other origins included, and a frame with focus is the embedding document's `activeElement`.
@@ -63,6 +64,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- A promise-returning member called on the wrong object returns a rejected promise instead of throwing.
+- `importScripts()` in a worker loads another origin's script.
+- An uncaught `DOMException` that script threw is reported with its name and message.
+- An error a built-in function throws is reported at the script that called it.
+- An error in an inline script is reported with the document's address and its line and column in the document, as in browsers, not a position within the script.
 - The style sheets and pictures the renderer reads itself (headless and OneApp) are requested with the `Referrer` the referrer policy gives.
 - Style sheets are decoded by byte order mark, `Content-Type` charset, `@charset` and the referring document or sheet, not always as UTF-8.
 - Form submission uses the form's encoding (`accept-charset`, else the document's), with `_charset_` naming it and numeric character references for what it lacks.

@@ -108,11 +108,14 @@ public sealed class ScriptElements : MutationHooks
     private Entry? _parsingBlocking;
     private bool _parsingFinished;
     private int _inlineCount;
+    private readonly Dictionary<string, int> _inlineTexts = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (string Text, int Earlier)> _inlineSources = new(StringComparer.Ordinal);
 
     internal ScriptElements(ScriptingContext context, MutableDocument document)
     {
         _context = context;
         _loop = context.Loop;
+        context.Loop.Locate = LocateInline;
         document.AddMutationHooks(this, "script");
         context.Modules.Quiesced += AdvanceAll;
     }
@@ -328,17 +331,66 @@ public sealed class ScriptElements : MutationHooks
                 // HTML prepare the script element: a parser-inserted inline classic script waits while a style sheet blocks scripts.
                 st.List = ListKind.ParsingBlocking;
                 st.Text = source;
-                st.InlineName = baseUrl.AbsoluteUri.Split('#')[0] + "#inline-script-" + (++_inlineCount);
+                st.InlineName = InlineScriptName(baseUrl, source, parserInserted);
                 st.Ready = true;
                 _parsingBlocking = st;
                 return;
             case ScriptKind.Classic:
-                ExecuteClassic(st, source, baseUrl.AbsoluteUri.Split('#')[0] + "#inline-script-" + (++_inlineCount));
+                ExecuteClassic(st, source, InlineScriptName(baseUrl, source, parserInserted));
                 return;
             default:
                 PrepareModule(st, source, baseUrl);
                 return;
         }
+    }
+
+    private string InlineScriptName(Uri baseUrl, string source, bool parserInserted)
+    {
+        string name = baseUrl.AbsoluteUri.Split('#')[0] + "#inline-script-" + (++_inlineCount);
+        if (parserInserted && source.Length > 0)
+        {
+            // Scripts with the same text are told apart by their order in the document.
+            int earlier = _inlineTexts.GetValueOrDefault(source);
+            _inlineTexts[source] = earlier + 1;
+            _inlineSources[name] = (source, earlier);
+        }
+        return name;
+    }
+
+    // HTML "report an exception": the filename and line of an error in an inline script are the document's address and the line in the
+    // document, not a line counted from the start of the script. Worked out only when an error is reported.
+    private ErrorReport LocateInline(ErrorReport report)
+    {
+        if (!_inlineSources.TryGetValue(report.Source, out (string Text, int Earlier) script) || _context.Parser is not { } parser)
+        {
+            return report;
+        }
+        string document = parser.SourceText();
+        int at = -1;
+        for (int found = 0; found <= script.Earlier;)
+        {
+            at = document.IndexOf(script.Text, at + 1, StringComparison.Ordinal);
+            if (at < 0)
+            {
+                return report; // written by document.write, or the input was not read as the parser read it
+            }
+            if (at > 0 && document[at - 1] == '>' && document.AsSpan(at + script.Text.Length).StartsWith("</script", StringComparison.OrdinalIgnoreCase))
+            {
+                found++;
+            }
+        }
+        ReadOnlySpan<char> before = document.AsSpan(0, at);
+        int line = before.Count('\n') + 1;
+        int column = at - before.LastIndexOf('\n');
+        return new ErrorReport(report.Message)
+        {
+            Source = _context.Modules.DocumentUrl.AbsoluteUri.Split('#')[0],
+            Line = line + report.Line - 1,
+            Column = report.Line == 1 ? column + report.Column - 1 : report.Column,
+            Value = report.Value,
+            Exception = report.Exception,
+            Stack = report.Stack,
+        };
     }
 
     private static string NormalizeCrossOrigin(string? value) =>

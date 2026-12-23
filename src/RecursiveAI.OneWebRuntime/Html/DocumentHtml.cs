@@ -245,6 +245,11 @@ public partial class Document
 
     private HTMLCollection? _images, _links, _forms, _scripts, _embeds, _anchors, _applets;
 
+    private HTMLAllCollection? _all;
+
+    /// <summary>Implements <c>all</c>. Script sees an object that is falsy and whose <c>typeof</c> is <c>"undefined"</c>.</summary>
+    public virtual partial HTMLAllCollection All => _all ??= new HTMLAllCollection(this);
+
     /// <summary>Implements <c>images</c>.</summary>
     public virtual partial HTMLCollection Images => _images ??= LiveHtmlCollection.ForFilter(this, static n => IsHtml(n, "img"));
 

@@ -16,6 +16,7 @@ namespace RecursiveAI.OneWebRuntime.Tests;
 /// Dedicated and shared workers on real threads: the page is driven by hand through a manual host context, the workers run on their own
 /// threads with the real clock, and the tests wait (bounded) for what crosses between them.
 /// </summary>
+[Collection("Workers")] // the live worker count is process-wide
 public sealed class WorkerTests
 {
     private const string PageUrl = "https://app.test/dir/index.html";
@@ -319,6 +320,18 @@ public sealed class WorkerTests
         var p = new Page().Worker("idle.js", "onmessage = e => postMessage('got');");
         p.Script("const w = new Worker('idle.js'); try { w.postMessage(() => 1); } catch (e) { log(e.name); } w.terminate();");
         Assert.Equal(["DataCloneError"], p.Lines);
+        UntilWorkersGone(baseline);
+    }
+
+    [Fact]
+    public void ImportScripts_loads_another_origins_script_and_an_uncaught_DOMException_is_named()
+    {
+        int baseline = WorkerAgent.LiveCount;
+        var p = new Page().Worker("main.js", "importScripts('https://cdn.test/a.js'); postMessage(seen); throw new DOMException('gone', 'NetworkError');");
+        p.Resolver.Add("https://cdn.test/a.js", "var seen = 'a';", "text/javascript");
+        p.Script("const w = new Worker('main.js'); w.onmessage = e => log(e.data); w.onerror = e => { e.preventDefault(); log(e.message); w.terminate(); };");
+        p.UntilLog(2);
+        Assert.Equal(["a", "NetworkError: gone"], p.Lines);
         UntilWorkersGone(baseline);
     }
 

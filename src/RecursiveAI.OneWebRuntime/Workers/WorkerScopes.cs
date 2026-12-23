@@ -178,7 +178,8 @@ public partial class WorkerGlobalScope
         {
             Directives = Csp.Destinations.ScriptElement,
             Referrer = scripting.DocumentUrl,
-            Mode = "same-origin",
+            // HTML "fetch a classic worker-imported script": a script request, so another origin's script loads.
+            Mode = "no-cors",
             Credentials = "same-origin",
             InitiatorOrigin = scripting.OriginString == "null" ? null : scripting.OriginString,
         };

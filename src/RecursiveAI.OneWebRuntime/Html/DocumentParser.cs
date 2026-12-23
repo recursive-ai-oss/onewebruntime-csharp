@@ -145,6 +145,7 @@ public sealed class DocumentParser
     public void Feed(ReadOnlyMemory<byte> bytes)
     {
         byte[] copy = bytes.ToArray();
+        _fed.Add(copy);
         _context.Loop.QueueTask(TaskSource.Networking, () => Step(p => p.Feed(copy)));
     }
 
@@ -153,7 +154,30 @@ public sealed class DocumentParser
     public void Feed(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
+        _fed.Add(text);
         _context.Loop.QueueTask(TaskSource.Networking, () => Step(p => p.Feed(text)));
+    }
+
+    // What the parser was fed, kept so that an error in an inline script can be given its place in the document.
+    private readonly System.Collections.Generic.List<object> _fed = [];
+    private string? _sourceText;
+    private int _sourceChunks;
+
+    /// <summary>The fed input as text with newlines normalized (HTML §13.2.3.5); bytes are read as UTF-8, or Latin-1 for other encodings.</summary>
+    internal string SourceText()
+    {
+        if (_sourceText is null || _sourceChunks != _fed.Count)
+        {
+            System.Text.Encoding encoding = _context.DocumentObject?.CharacterSet is null or "UTF-8" ? System.Text.Encoding.UTF8 : System.Text.Encoding.Latin1;
+            var text = new System.Text.StringBuilder();
+            foreach (object chunk in _fed)
+            {
+                text.Append(chunk as string ?? encoding.GetString((byte[])chunk));
+            }
+            _sourceChunks = _fed.Count;
+            _sourceText = text.ToString().Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
+        }
+        return _sourceText;
     }
 
     // Input the parser takes in the caller's turn: the tree an opened window has before any task runs.

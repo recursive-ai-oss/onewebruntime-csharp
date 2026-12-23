@@ -317,7 +317,6 @@ public partial class Document : Node
 
     /// <summary>The IDL attribute <c>all</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.HTMLAllCollection All { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Html.HTMLAllCollection All => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.All");
 
     /// <summary>Raised for the <c>pointerlockchange</c> event (the IDL attribute <c>onpointerlockchange</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<Event>? Pointerlockchange

@@ -51,14 +51,22 @@ public sealed class ErrorReport
             int line = 0;
             int column = 0;
             IReadOnlyList<StackFrameInfo> frames = js.Frames;
+            // A built-in's frame has no source text: the error is at the script that called it.
+            int top = 0;
+            while (top < frames.Count - 1 && frames[top].Source.Text.Length == 0)
+            {
+                top++;
+            }
             if (frames.Count > 0)
             {
-                StackFrameInfo f = frames[0];
+                StackFrameInfo f = frames[top];
                 source = f.Source.Name;
                 (line, column) = LineColumn(f.Source.Text, f.Span.Start);
             }
             string? stack = js.Report?.Headline;
-            return new ErrorReport(js.Message) { Source = source, Line = line, Column = column, Value = js.Value, Exception = js, Stack = stack };
+            // A thrown DOMException reads as its name and message, as when the platform itself throws it.
+            string message = js.Value is { } value && WebRealm.TryUnwrap<Dom.DOMException>(value, out Dom.DOMException thrown) ? thrown.Name + ": " + thrown.Message : js.Message;
+            return new ErrorReport(message) { Source = source, Line = line, Column = column, Value = js.Value, Exception = js, Stack = stack };
         }
         if (exception is RecursiveAI.OneHtml.Mutation.DomException mutable && mutable.Kind != RecursiveAI.OneHtml.Mutation.DomExceptionKind.TypeError)
         {

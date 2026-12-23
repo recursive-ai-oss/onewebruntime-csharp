@@ -447,10 +447,14 @@ public sealed class HtmlEventLoop : IEventLoop
     // Set when the document has isolated worlds: true for a value (an error, a rejected promise) of one, which fires no event the page could see.
     internal Func<JsValue, bool>? HiddenFromPage { get; set; }
 
+    // Turns a position inside an inline script into one in its document.
+    internal Func<ErrorReport, ErrorReport>? Locate { get; set; }
+
     /// <inheritdoc />
     public void ReportException(ErrorReport report)
     {
         ArgumentNullException.ThrowIfNull(report);
+        report = Locate?.Invoke(report) ?? report;
         if (IsScriptStop(report.Exception))
         {
             // An unresponsive-script stop: the engine ended the run and script cannot see it, so no error event; the jobs the stopped run

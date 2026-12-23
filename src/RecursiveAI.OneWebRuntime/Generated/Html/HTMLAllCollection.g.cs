@@ -20,15 +20,12 @@ public partial class HTMLAllCollection : RecursiveAI.OneWebRuntime.PlatformObjec
 
     /// <summary>The IDL attribute <c>length</c> (read-only).</summary>
     public virtual partial uint Length { get; }
-    public virtual partial uint Length => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAllCollection.Length");
 
     /// <summary>The IDL operation <c>namedItem</c>.</summary>
     public virtual partial RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.HTMLCollection, global::RecursiveAI.OneWebRuntime.Dom.Element>? NamedItem(string name);
-    public virtual partial RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.HTMLCollection, global::RecursiveAI.OneWebRuntime.Dom.Element>? NamedItem(string name) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAllCollection.NamedItem");
 
     /// <summary>The IDL operation <c>item</c>.</summary>
     public virtual partial RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.HTMLCollection, global::RecursiveAI.OneWebRuntime.Dom.Element>? Item(string? nameOrIndex);
-    public virtual partial RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.HTMLCollection, global::RecursiveAI.OneWebRuntime.Dom.Element>? Item(string? nameOrIndex) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAllCollection.Item");
 
     /// <summary>Overload of <c>item</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Dom.HTMLCollection, global::RecursiveAI.OneWebRuntime.Dom.Element>? Item() => Item(default(string?));
@@ -36,7 +33,6 @@ public partial class HTMLAllCollection : RecursiveAI.OneWebRuntime.PlatformObjec
     /// <summary>The indexed property accessor.</summary>
     [System.Runtime.CompilerServices.IndexerName("Indexer")]
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Element this[uint index] { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Element this[uint index] { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("HTMLAllCollection.this"); }
 
     /// <summary>The named property accessor.</summary>
     [System.Runtime.CompilerServices.IndexerName("Indexer")]

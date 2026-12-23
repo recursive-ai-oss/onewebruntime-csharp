@@ -30,6 +30,7 @@ public static class HtmlBindings
          DataTransferItemListJs.Binding,
          ElementInternalsJs.Binding,
          ExternalJs.Binding,
+         HTMLAllCollectionJs.Binding,
          HistoryJs.Binding,
          IdleDeadlineJs.Binding,
          ImageBitmapJs.Binding,

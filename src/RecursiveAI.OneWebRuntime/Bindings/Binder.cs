@@ -31,7 +31,7 @@ internal static class Binder
                     throw ErrorMap.Map(realm, e) ?? Rethrow(e);
                 }
             },
-            flags);
+            promise ? flags | JsExtendedAttributes.ReturnsPromise : flags);
 
     public static void Attribute(WebRealm realm, JsInterface iface, string name, JsPlatformGetter getter, JsPlatformSetter? setter, JsExtendedAttributes flags = JsExtendedAttributes.None, bool reactions = false, bool promise = false) =>
         iface.Attribute(
@@ -64,7 +64,7 @@ internal static class Binder
                     throw ErrorMap.Map(realm, e) ?? Rethrow(e);
                 }
             },
-            flags);
+            promise ? flags | JsExtendedAttributes.ReturnsPromise : flags);
 
     public static JsObject StaticOperation(WebRealm realm, JsInterface iface, string name, int length, HostFunction body, bool reactions = false, bool promise = false) =>
         iface.StaticOperation(

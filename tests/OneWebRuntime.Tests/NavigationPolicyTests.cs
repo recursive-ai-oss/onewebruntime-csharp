@@ -9,6 +9,7 @@ using Rig = RecursiveAI.OneWebRuntime.Tests.TargetNavigationTests.Rig;
 namespace RecursiveAI.OneWebRuntime.Tests;
 
 /// <summary>The Content Security Policy directives that govern navigations and documents.</summary>
+[Collection("Workers")] // starts a worker, which the worker tests would count
 public sealed class NavigationPolicyTests
 {
     private const string App = "https://app.test/";
