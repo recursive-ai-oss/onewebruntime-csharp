@@ -1104,16 +1104,21 @@ public sealed partial class Navigable
     // HTML "unload a document" and, for its frames, "destroy": pagehide (persisted false), visibility hidden, unload, then it is discarded.
     private void UnloadDocument(ScriptingContext old)
     {
-        Window window = old.WindowObject;
-        old.DialogsBlocked++;
-        if (old.PageShowing)
+        // A stopped engine runs no handler and takes no event: the document and its frames are discarded without them.
+        if (!old.Engine.IsTerminated)
         {
-            old.PageShowing = false;
-            window.DispatchEventReportingErrors(new PageTransitionEvent("pagehide", new PageTransitionEventInit { Persisted = false }), old.Loop);
-            old.HideDocument();
+            Window window = old.WindowObject;
+            old.DialogsBlocked++;
+            if (old.PageShowing)
+            {
+                old.PageShowing = false;
+                window.DispatchEventReportingErrors(new PageTransitionEvent("pagehide", new PageTransitionEventInit { Persisted = false }), old.Loop);
+                old.HideDocument();
+            }
+
+            window.DispatchEventReportingErrors(new Dom.Event("unload"), old.Loop);
         }
 
-        window.DispatchEventReportingErrors(new Dom.Event("unload"), old.Loop);
         DestroyChildren();
         old.Discard();
     }

@@ -75,6 +75,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- A `localStorage` area no longer keeps the first document that used it, and closing a window whose script was stopped discards its documents; both kept a whole page in memory.
 - With OneRender layout, the documents of a process share the packaged font files; each held its own copy, about 8 MB for every document and frame.
 - With `WebHost.FreesReplacedDocuments`, a navigable's document does not stay in memory, with all its script made and its frames, after another replaces it.
 - `which` on the mouse events of a pointer moving with a button held names that button, as in Chrome; it was 0, so drag code that reads it took every move for a release.

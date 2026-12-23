@@ -408,7 +408,8 @@ public sealed partial class Navigable
     internal void FramesChanged()
     {
         ScriptingContext context = _active;
-        if (context is null || context.IsDiscarded)
+        // A stopped engine takes no new property, and its documents are going.
+        if (context is null || context.IsDiscarded || context.Engine.IsTerminated)
         {
             return;
         }

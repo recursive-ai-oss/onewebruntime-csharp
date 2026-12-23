@@ -110,7 +110,7 @@ internal sealed class DocumentStorage
     {
         try
         {
-            var area = WebStorageRegistry.For(_host.Storage).Get(kind, Origin, partition, _context.Loop);
+            var area = WebStorageRegistry.For(_host.Storage).Get(kind, Origin, partition);
             return new Storage(area, Url, _context.Loop, OnRemoteChange);
         }
         catch (DomError e)
@@ -193,7 +193,7 @@ internal sealed class DocumentStorage
             try
             {
                 // Web Storage counts UTF-16 code units; two bytes each.
-                usage = checked((ulong)WebStorageRegistry.For(_host.Storage).Get(StorageKind.LocalStorage, Origin, "", _context.Loop).UsedUnits * 2);
+                usage = checked((ulong)WebStorageRegistry.For(_host.Storage).Get(StorageKind.LocalStorage, Origin, "").UsedUnits * 2);
                 if (_idb is not null)
                 {
                     usage = checked(usage + (ulong)_idb.Backend.EstimateBytes());
