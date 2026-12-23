@@ -46,6 +46,9 @@ public interface IWindowHost
     /// </summary>
     bool AllowsPopups => false;
 
+    /// <summary>The most windows that one first window and those opened from it can have open at once; further requests are blocked.</summary>
+    int MaxOpenWindows => 20;
+
     /// <summary>
     /// Makes a window: a new <see cref="Navigable.Create(WebHost)"/> with whatever the host keeps per tab attached to it, on the same event-loop
     /// thread as <see cref="WindowOpenRequest.Source"/>. Subscribe to <see cref="Navigable.DocumentCreated"/> before returning: the engine

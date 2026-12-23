@@ -103,7 +103,7 @@ public sealed class HeadlessOptions
     /// Called once on the page's event-loop thread after the page exists and before any script of the document (and before
     /// <see cref="InitScripts"/>) runs: the place to attach C# listeners, define host objects or set up a test driver. Default none.
     /// </summary>
-    public Action<HeadlessPage>? BeforeScripts { get; init; }
+    public Action<HeadlessPage>? BeforeScripts { get => _beforeScripts; init => _beforeScripts = value; }
 
     /// <summary>
     /// Whether <c>img</c> elements load: they fetch through <see cref="Resolver"/>, decode, fire <c>load</c> or <c>error</c> and delay the document's
@@ -113,4 +113,14 @@ public sealed class HeadlessOptions
 
     /// <summary>The media player behind <c>video</c>, <c>audio</c> and Media Source Extensions (<see cref="WebHost.Playback"/>). Default: none, so no format can be played.</summary>
     public IMediaPlayback? Playback { get; init; }
+
+    private Action<HeadlessPage>? _beforeScripts;
+
+    // A copy with another BeforeScripts: every other setting is the caller's.
+    internal HeadlessOptions WithBeforeScripts(Action<HeadlessPage> beforeScripts)
+    {
+        var copy = (HeadlessOptions)MemberwiseClone();
+        copy._beforeScripts = beforeScripts;
+        return copy;
+    }
 }

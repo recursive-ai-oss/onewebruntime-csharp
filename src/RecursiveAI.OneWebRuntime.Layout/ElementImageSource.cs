@@ -108,6 +108,19 @@ internal sealed class ElementImageSource(IImageSource inner, ImageStore store, O
         return true;
     }
 
+    // A background or other style image may be a vector picture with a ratio and no size.
+    public bool TryGetImageRatio(string address, out double ratio)
+    {
+        ratio = 0;
+        string url = Split(address).Url;
+        return url.Length > 0 && inner.TryGetImageRatio(url, out ratio);
+    }
+
+    public bool TryGetImageAlpha(ReadOnlySpan<char> address, out int width, out int height, out ReadOnlyMemory<byte> alpha) =>
+        ((OneRender.Tree.IResourceResolver)store).TryGetImageAlpha(address, out width, out height, out alpha);
+
+    public bool TryGetSvg(string address, out string? svg) => ((OneRender.Tree.IResourceResolver)store).TryGetSvg(address, out svg);
+
     public bool TryGetDocument(string address, out string? html) => store.TryGetDocument(address, out html);
 
     public bool TryGetNaturalRatio(ReplacedKind kind, ReadOnlySpan<char> source, out double ratio) =>

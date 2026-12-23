@@ -6,11 +6,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- Workers run on 16 MB stacks, so a host that raises `EngineLimits.MaxNativeDepth` in [`WebHost.ScriptLimits`](docs/workers.md) has room for it in workers too.
 - `WebHost.DataUrlFetched`: a host is told of `fetch` and `XMLHttpRequest` of `data:` URLs.
 - `Navigable.NavigationRefused`: a navigation refused by Content Security Policy, `X-Frame-Options` or mixed content rules, with the reason.
 - `Navigable.SameDocumentNavigated` says what changed the address (`SameDocumentNavigationKind`: fragment, history update or traversal).
 - A frame sent to another address by its `src` adds a history entry once its document has completely loaded, and `Navigable.HistoryUrls` gives the top-level window's address for every entry, a frame's too.
 - `document.open` in a window with a navigation under way, one that ended in 204 included, stops the document loading its images; a document reopened before it completed fires one `load`.
+- The `Origin` interface; `window.locationbar` and the other bars report a popup; `HTMLInputElement.CancelFileSelection()` for a host that closes its file picker; `IWindowHost.MaxOpenWindows`.
+- Named access on the window finds `embed`, `form`, `img` and `object` elements by name, with a collection for several.
 - External and module scripts are parsed off the event loop's thread as they arrive and the parses are kept for later loads: [`WebHost.PreparedScripts`](docs/scripts-and-modules.md#parsing-ahead).
 - [What a host says about the device and the page](docs/embedding.md#settings-a-host-changes-while-a-page-is-open), changeable while the page is open: `NavigatorInfo` is settable and gains `MaxTouchPoints` and `Locale` (the default locale of `Intl`, else `Language`); `WebHost.Settings` sets the screen, its orientation, `devicePixelRatio` and whether the page's scripts run; `ScriptingContext.HostSettingsChanged` fires the events.
 - `navigator.geolocation`, answered from `WebHost.Geolocation` under the `geolocation` permission.
@@ -77,6 +80,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- `reportError` of a value whose string conversion throws reports that value instead of throwing, and a promise rejected with a value whose `stack` getter throws no longer leaves the awaiting host waiting.
+- With OneRender layout, a background or other style image that is an SVG picture with only a `viewBox` is fitted into its box instead of being drawn at a stand-in size.
+- A `Location` or `History` object kept across a navigation no longer reads the new document's address or state across origins.
+- A document that only listens for `storage` receives it; `beforeunload` reaches the documents of frames; cross-origin windows and locations give accessor descriptors; with scripting off, `<noscript>` in a new window or frame is read as markup.
+- `TestHarnessRun.Load` keeps every `HeadlessOptions` setting.
 - An unhandled rejection of a frame's promise is told to the frame, not to the page around it, and one of a removed frame to nobody, as in browsers.
 - `document.open` gives a document opened by another one's script that document's URL, so its history can then be changed as in browsers.
 - An inline script with a `//# sourceURL=` comment is named by it in stacks and error reports.

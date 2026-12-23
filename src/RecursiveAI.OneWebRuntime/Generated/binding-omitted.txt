@@ -164,10 +164,6 @@ NotRestoredReasons.url
 Notification.actions
 Notification.navigate
 Notification.timestamp
-Origin.from()
-Origin.isSameOrigin()
-Origin.isSameSite()
-Origin.opaque
 PageSwapEvent.activation
 PasswordCredential.iconURL
 PasswordCredential.name
@@ -311,7 +307,6 @@ interface NavigationPrecommitController
 interface NavigationTransition
 interface NotRestoredReasonDetails
 interface NotRestoredReasons
-interface Origin
 interface PageRevealEvent
 interface PageSwapEvent
 interface PasswordCredential

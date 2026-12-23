@@ -29,6 +29,8 @@ public interface IServerHandlers
 internal sealed class WptHandlers
 {
     private readonly Dictionary<string, string> _stash = new(StringComparer.Ordinal);
+    // common/dispatcher: a queue of messages per id, how one test document hands work to another.
+    private readonly Dictionary<string, Queue<byte[]>> _queues = new(StringComparer.Ordinal);
 
     public HostResponse? Handle(HostRequest request)
     {
@@ -51,6 +53,23 @@ internal sealed class WptHandlers
 
         switch (path[(path.LastIndexOf('/') + 1)..])
         {
+            case "dispatcher.py":
+                if (!_queues.TryGetValue(Get("uuid"), out Queue<byte[]>? queue))
+                {
+                    _queues[Get("uuid")] = queue = new Queue<byte[]>();
+                }
+                byte[] reply = [];
+                if (request.Method == "POST")
+                {
+                    queue.Enqueue(body);
+                    reply = Latin("done");
+                }
+                else if (request.Method != "OPTIONS")
+                {
+                    reply = queue.TryDequeue(out byte[]? next) ? next : Latin("not ready");
+                }
+                return Answer(request, 200, reply, ("Cache-Control", "no-cache, no-store, must-revalidate"), ("Access-Control-Allow-Credentials", "true"),
+                    ("Access-Control-Allow-Methods", "OPTIONS, GET, POST"), ("Access-Control-Allow-Headers", "Content-Type"), ("Access-Control-Allow-Origin", HeaderOr("Origin", "*")));
             case "content.py":
                 return Answer(request, 200, query.ContainsKey("content") ? Latin(Get("content")) : body,
                     ("Content-Type", "text/plain" + (query.ContainsKey("response_charset_label") ? ";charset=" + Get("response_charset_label") : "")),

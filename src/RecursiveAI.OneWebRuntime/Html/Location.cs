@@ -24,12 +24,23 @@ public partial class Location
     // HTML §7.2.4 CrossOriginProperties: every member asks the access rules first (see OriginAccess).
     private ScriptingContext Checked(string member, bool write)
     {
-        ScriptingContext scripting = _scripting ?? throw new InvalidOperationException("This Location has no document.");
+        ScriptingContext scripting = Relevant;
         OriginAccess.CheckLocationAccess(scripting, member, write);
         return scripting;
     }
 
-    private SessionHistory History => (_scripting ?? throw new InvalidOperationException("This Location has no document.")).SessionHistory;
+    // The "relevant Document" (HTML §7.2.4) is what the window shows now: a Location kept across a navigation is the new document's, with
+    // the access rules of its origin, so that a page cannot read where another origin's document went through an object it held.
+    private ScriptingContext Relevant
+    {
+        get
+        {
+            ScriptingContext scripting = _scripting ?? throw new InvalidOperationException("This Location has no document.");
+            return scripting.Navigable is { IsClosed: false } navigable ? navigable.ActiveContext : scripting;
+        }
+    }
+
+    private SessionHistory History => Relevant.SessionHistory;
 
     private UrlRecord Current => History.Url;
 
@@ -44,7 +55,7 @@ public partial class Location
 
     // HTML "Location-object navigate": a document that is not completely loaded is replaced, so a redirecting script leaves no entry behind.
     private void NavigateTo(UrlRecord url, bool replace = false) =>
-        History.Navigate(url, replace || _scripting?.DocumentObject?.ReadyState is { } state && state != DocumentReadyState.Complete);
+        History.Navigate(url, replace || Relevant.DocumentObject?.ReadyState is { } state && state != DocumentReadyState.Complete);
 
     private static Exception SyntaxError(string value) => WebErrors.Dom("Failed to parse URL from '" + value + "'", "SyntaxError");
 
@@ -201,7 +212,21 @@ public partial class History
         _scripting = scripting;
     }
 
-    private SessionHistory Session => (_scripting ?? throw new InvalidOperationException("This History has no document.")).SessionHistory;
+    // HTML §7.2.5: only the history of a fully active document answers. A History kept across a navigation must not show the state or
+    // address the next document, perhaps another origin's, gave its entry.
+    private SessionHistory Session
+    {
+        get
+        {
+            ScriptingContext scripting = _scripting ?? throw new InvalidOperationException("This History has no document.");
+            if (scripting.Navigable is { } navigable && (navigable.IsDetached || !ReferenceEquals(navigable.ActiveContext, scripting)))
+            {
+                throw WebErrors.Dom("The document of this History is not fully active.", "SecurityError");
+            }
+
+            return scripting.SessionHistory;
+        }
+    }
 
     /// <summary><c>history.length</c>: the number of entries of this document's session history, at least 1.</summary>
     public virtual partial uint Length => (uint)Session.Length;
