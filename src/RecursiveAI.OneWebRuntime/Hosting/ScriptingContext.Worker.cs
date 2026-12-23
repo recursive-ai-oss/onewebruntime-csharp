@@ -160,6 +160,7 @@ public sealed partial class ScriptingContext
         groups.Add(global::RecursiveAI.OneWebRuntime.Files.FilesBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Fetch.FetchBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Storage.StorageBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Workers.WorkersBindings.Group);
         if (WebFeatures.IndexedDb)
         {
             groups.Add(global::RecursiveAI.OneWebRuntime.IndexedDb.IndexedDbBindings.Group);

@@ -21,6 +21,6 @@ public class ServiceWorkerTests
             </script>
             """);
         page.RunUntilIdle();
-        Assert.Equal("true|true|null|false|count 0|registration false", string.Join("|", page.Console.Select(m => m.Text)));
+        Assert.Equal("true|true|null|true|count 0|registration false", string.Join("|", page.Console.Select(m => m.Text)));
     }
 }

@@ -37,6 +37,7 @@ internal static class WorkerGlobalScopeJs
         Binder.Attribute(realm, iface, "crossOriginIsolated", self => Out.Bool(((WorkerGlobalScope)self.Target).CrossOriginIsolated), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "indexedDB", self => Out.Platform(realm, ((WorkerGlobalScope)self.Target).IndexedDB), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "performance", self => Out.Platform(realm, ((WorkerGlobalScope)self.Target).Performance), null, JsExtendedAttributes.Replaceable);
+        Binder.Attribute(realm, iface, "caches", self => Out.Platform(realm, ((WorkerGlobalScope)self.Target).Caches), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "crypto", self => Out.Platform(realm, ((WorkerGlobalScope)self.Target).Crypto), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "importScripts", 0, (self, args) => Op_importScripts(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "reportError", 1, (self, args) => Op_reportError(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);

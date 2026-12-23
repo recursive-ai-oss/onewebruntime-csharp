@@ -88,7 +88,7 @@ webvtt.idl
 !BufferedChangeEvent
 !MediaSourceHandle
 webdriver.idl
-service-workers.idl: Navigator ServiceWorkerContainer ServiceWorker ServiceWorkerRegistration ServiceWorkerState ServiceWorkerUpdateViaCache RegistrationOptions  # navigator.serviceWorker, without caches or the worker side
+service-workers.idl: Cache CacheStorage CacheQueryOptions MultiCacheQueryOptions WindowOrWorkerGlobalScope Navigator ServiceWorkerContainer ServiceWorker ServiceWorkerRegistration ServiceWorkerState ServiceWorkerUpdateViaCache RegistrationOptions  # navigator.serviceWorker and the Cache API, without the worker side
 credential-management.idl
 webauthn.idl
 nonstandard.idl

@@ -62,6 +62,9 @@ public partial class WorkerGlobalScope
     /// <exception cref="DomException"><c>SecurityError</c> for an opaque origin or when the host provides no storage.</exception>
     public virtual partial IndexedDb.IDBFactory IndexedDB => Scripting.DocumentStorage.IndexedDb;
 
+    /// <summary>Implements <c>caches</c>: the origin's named request and response stores.</summary>
+    public virtual partial CacheStorage Caches => Scripting.DocumentStorage.Caches;
+
     /// <summary>Implements <c>performance</c>.</summary>
     public virtual partial Timing.Performance Performance => _performance ??= new Timing.Performance(Scripting);
 

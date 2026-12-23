@@ -190,6 +190,7 @@ internal static class WindowJs
         Binder.Attribute(realm, iface, "crossOriginIsolated", self => Out.Bool(((Window)self.Target).CrossOriginIsolated), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "indexedDB", self => Out.Platform(realm, ((Window)self.Target).IndexedDB), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "performance", self => Out.Platform(realm, ((Window)self.Target).Performance), null, JsExtendedAttributes.Replaceable);
+        Binder.Attribute(realm, iface, "caches", self => Out.Platform(realm, ((Window)self.Target).Caches), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "crypto", self => Out.Platform(realm, ((Window)self.Target).Crypto), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "sessionStorage", self => Out.Platform(realm, ((Window)self.Target).SessionStorage), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "localStorage", self => Out.Platform(realm, ((Window)self.Target).LocalStorage), null, JsExtendedAttributes.None);

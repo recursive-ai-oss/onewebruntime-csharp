@@ -81,6 +81,9 @@ public partial class WorkerGlobalScope : global::RecursiveAI.OneWebRuntime.Dom.E
     /// <summary>The IDL attribute <c>performance</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Timing.Performance Performance { get; }
 
+    /// <summary>The IDL attribute <c>caches</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Workers.CacheStorage Caches { get; }
+
     /// <summary>The IDL attribute <c>crypto</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Crypto.Crypto Crypto { get; }
 

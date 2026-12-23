@@ -91,6 +91,10 @@ internal sealed class WptHandlers
                 }
                 return Answer(request, status, [], [.. headers]);
             }
+            case "fetch-status.py":
+                return Answer(request, Number(Get("status"), 200), []);
+            case "vary.py":
+                return Answer(request, 200, Latin("vary response"), Get("vary") is { Length: > 0 } vary ? [("Vary", vary)] : []);
             case "status.py":
                 return Answer(request, Number(Get("code"), 200), Latin(Get("content")), Get("text", "OMG"), ("Content-Type", Get("type")), ("X-Request-Method", request.Method));
             case "message.py":

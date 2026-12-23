@@ -67,6 +67,29 @@ internal sealed class DocumentStorage
 
     private static Exception Denied(DomError e) => IdbErrors.ToException(e);
 
+    // Service Workers, the caches attribute. The attribute itself always answers; for an opaque origin, or a host without storage for it,
+    // the object refuses every operation with a SecurityError.
+    public Workers.CacheStorage Caches => _caches ??= new Workers.CacheStorage(FindCaches());
+
+    private Workers.CacheStorage? _caches;
+
+    private Workers.CacheStore? FindCaches()
+    {
+        if (Origin == "null")
+        {
+            return null;
+        }
+
+        try
+        {
+            return Workers.CacheStore.For(_host.Storage, Origin, _context.PartitionSite ?? "");
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
     public Storage Local => _local ??= MakeStorage(StorageKind.LocalStorage, _context.PartitionSite ?? "");
 
     // One session per top-level traversable: the documents a navigable shows share it (HTML "session storage").
@@ -179,6 +202,16 @@ internal sealed class DocumentStorage
             catch (DomError)
             {
                 // Storage the host does not provide uses nothing.
+            }
+
+            try
+            {
+                long cached = await Workers.CacheStore.For(_host.Storage, Origin, _context.PartitionSite ?? "").UsageAsync().ConfigureAwait(true);
+                usage = checked(usage + (ulong)cached);
+            }
+            catch (Exception e) when (e is InvalidOperationException or DomException)
+            {
+                // No cache storage, or one that cannot be read, counts nothing.
             }
         }
         var answer = new StorageUsage(usage, IStorageQuota.DefaultQuota);

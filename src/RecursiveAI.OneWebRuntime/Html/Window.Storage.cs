@@ -15,6 +15,9 @@ public partial class Window
     /// <exception cref="Dom.DomException"><c>SecurityError</c> for an opaque origin or when the host provides no storage.</exception>
     public virtual partial Storage SessionStorage => Scripting.DocumentStorage.Session;
 
+    /// <summary><c>window.caches</c>: the origin's named request and response stores (Service Workers, the <c>caches</c> attribute).</summary>
+    public virtual partial Workers.CacheStorage Caches => Scripting.DocumentStorage.Caches;
+
     /// <summary><c>window.indexedDB</c>: the factory of the origin's databases.</summary>
     /// <exception cref="Dom.DomException"><c>SecurityError</c> for an opaque origin or when the host provides no storage.</exception>
     public virtual partial IDBFactory IndexedDB => Scripting.DocumentStorage.IndexedDb;

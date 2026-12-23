@@ -93,6 +93,11 @@ public partial class Request
         _signal = signal;
     }
 
+    // The request a cache holds: a GET of the stored URL with the stored headers, immutable.
+    internal static Request FromCache(string url, HeaderList headers) => new(
+        new FetchRequestData { UrlList = [UrlParser.Parse(url, null)!], Headers = headers.Clone(), Mode = RequestMode.Cors, Origin = WebContext.Current.Origin },
+        HeadersGuard.Immutable, AbortSignal.New(DomHost.Current));
+
     /// <summary>The request data the fetch algorithm works on.</summary>
     internal FetchRequestData Data => _data;
 

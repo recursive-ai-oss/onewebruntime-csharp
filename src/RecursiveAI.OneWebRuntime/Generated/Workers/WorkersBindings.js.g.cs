@@ -15,7 +15,9 @@ public static class WorkersBindings
 
     /// <summary>The group's bindings, created on first use; a group nothing refers to is removed by the trimmer.</summary>
     public static BindingGroup Group => s_group ??= new BindingGroup("Workers",
-        [ServiceWorkerContainerJs.Binding],
+        [CacheJs.Binding,
+         CacheStorageJs.Binding,
+         ServiceWorkerContainerJs.Binding],
         [global::RecursiveAI.OneWebRuntime.Dom.DomBindings.Group],
         InstallGlobals);
 

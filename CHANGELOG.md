@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- The Cache API: `caches` in documents and workers (`CacheStorage`, `Cache`, `CacheQueryOptions`, `MultiCacheQueryOptions`, `Window.Caches`, `WorkerGlobalScope.Caches`), without service workers. Caches are kept in the host's storage under `StorageKind.CacheStorage`.
 - The `Origin` interface; `window.locationbar` and the other bars report a popup; `HTMLInputElement.CancelFileSelection()` for a host that closes its file picker; `IWindowHost.MaxOpenWindows`.
 - Named access on the window finds `embed`, `form`, `img` and `object` elements by name, with a collection for several.
 - External and module scripts are parsed off the event loop's thread as they arrive and the parses are kept for later loads: [`WebHost.PreparedScripts`](docs/scripts-and-modules.md#parsing-ahead).

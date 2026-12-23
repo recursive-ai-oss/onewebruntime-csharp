@@ -1,4 +1,4 @@
-# Web Storage, IndexedDB and the storage manager
+# Web Storage, IndexedDB, the Cache API and the storage manager
 
 How the storage APIs are built, what they depend on in the host, and where they differ from the specifications.
 
@@ -7,6 +7,16 @@ How the storage APIs are built, what they depend on in the host, and where they 
 1. **Engine** (`IndexedDb/Engine`, internal): the IndexedDB algorithms of the specification on plain engine values — keys and key ranges, key paths, stores, indexes, cursors, transactions with the spec's scheduling and cleanup, the upgrade flow and connection queues. It persists through OneLite (`OneLitePersistence`) over the host's `IStorageArea`. It knows nothing about script: values go through an `IIdbValueModel` (structured clone, key conversion, key-path evaluation).
 2. **Platform objects** (`IndexedDb/IDB*.cs`): the hand-written parts of the generated `IDBFactory`, `IDBOpenDBRequest`, `IDBRequest`, `IDBDatabase`, `IDBTransaction`, `IDBObjectStore`, `IDBIndex`, `IDBCursor`, `IDBCursorWithValue`, `IDBKeyRange`, `IDBRecord` and `IDBVersionChangeEvent`. Each wraps one engine object; the engine object holds its wrapper, so there is one C# object per request, transaction, store handle and so on.
 3. **Document wiring** (`Html/DocumentStorage.cs`, `Window.Storage.cs`, `Navigator.cs`): `window.localStorage`, `sessionStorage`, `indexedDB` and `navigator.storage`, made on first use from the document's URL, the host and the event loop.
+
+## The Cache API
+
+`caches` (Service Workers, the Cache API) works in documents and workers without service workers: `CacheStorage` and `Cache` over our `Request` and `Response` (`Workers/CacheStorage.cs`, `Workers/CacheStore.cs`).
+
+- One set of caches per storage key, in the area `WebHost.Storage` gives for `StorageKind.CacheStorage`: an `index` blob with every entry's request and response headers, and one `body-N` blob per body. The host decides where that lives and how large it may grow; a write it refuses with an `IOException` is a `QuotaExceededError` and leaves the caches as they were.
+- Operations of one key run one at a time. Every change rewrites the index, so a cache with very many entries costs time on each change; `addAll` rewrites it once.
+- A `Cache` object of a deleted cache keeps working on what it held, in memory.
+- An opaque origin, or a host without storage for the key, has a `caches` object whose operations all reject with `SecurityError`.
+- Response bodies are read whole when stored. `estimate()` counts their bytes.
 
 ## Events and errors
 
