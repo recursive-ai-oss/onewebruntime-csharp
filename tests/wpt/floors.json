@@ -14,9 +14,17 @@
       "filesFullyPassing": 24,
       "subtestsPassed": 101
     },
+    "content-security-policy": {
+      "filesFullyPassing": 91,
+      "subtestsPassed": 980
+    },
     "cookies": {
       "filesFullyPassing": 18,
       "subtestsPassed": 301
+    },
+    "cors": {
+      "filesFullyPassing": 0,
+      "subtestsPassed": 36
     },
     "css/css-animations": {
       "filesFullyPassing": 43,
@@ -129,6 +137,10 @@
     "encoding": {
       "filesFullyPassing": 37,
       "subtestsPassed": 11492
+    },
+    "fetch/api/cors": {
+      "filesFullyPassing": 0,
+      "subtestsPassed": 112
     },
     "html/browsers/browsing-the-web": {
       "filesFullyPassing": 41,
