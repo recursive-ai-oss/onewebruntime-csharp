@@ -72,6 +72,24 @@ public sealed class StyleLayoutTests
     }
 
     [Fact]
+    public void Values_that_need_no_box_do_not_lay_the_page_out()
+    {
+        (Env env, OneRenderLayoutFactory? factory) = Open("""
+            <!doctype html><style>p{font:10px/1.5 serif;padding:2px;margin:3px;transition:color 1s} #n{display:none;width:50%;top:4px}
+            span{width:9px}</style><p id=p>x <span id=s>s</span></p><div id=n></div>
+            """, withLayout: true);
+        Run(env, "document.body.offsetWidth; ''");
+        Assert.Equal("50%|4px|auto|9px|2px|3px|15px|0px|none|block", Run(env, """
+            const p = document.getElementById('p'), n = document.getElementById('n'), s = document.getElementById('s');
+            p.title = 'edited';
+            const read = (e, name) => getComputedStyle(e).getPropertyValue(name);
+            [read(n, 'width'), read(n, 'top'), read(p, 'top'), read(s, 'width'), read(p, 'padding-left'), read(p, 'margin-top'),
+             read(p, 'line-height'), read(p, 'min-width'), read(p, 'transform'), read(p, 'display')].join('|')
+            """));
+        Assert.True(factory!.Current!.Page.HasPendingChanges);
+    }
+
+    [Fact]
     public void Animations_and_transitions_give_their_current_values()
     {
         (Env env, _) = Open("""

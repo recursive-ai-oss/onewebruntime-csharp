@@ -4,7 +4,7 @@
   </PropertyGroup>
   <PropertyGroup>
     <!-- Set the environment variable OneRenderVersion, OneHtmlVersion or OneEcmaVersion to build against another version, such as a local package. -->
-    <OneRenderVersion Condition="'$(OneRenderVersion)' == ''">1.12.0-ob.2</OneRenderVersion>
+    <OneRenderVersion Condition="'$(OneRenderVersion)' == ''">1.12.0-ob.3</OneRenderVersion>
     <OneHtmlVersion Condition="'$(OneHtmlVersion)' == ''">1.12.0-preview.0.7</OneHtmlVersion>
     <OneEcmaVersion Condition="'$(OneEcmaVersion)' == ''">1.4.0</OneEcmaVersion>
   </PropertyGroup>

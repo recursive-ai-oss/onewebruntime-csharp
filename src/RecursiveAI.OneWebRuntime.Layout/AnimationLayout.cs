@@ -25,7 +25,7 @@ public sealed partial class OneRenderLayoutProvider : IAnimationLayout, IFontLay
     AnimationHandle IAnimationLayout.Animate(MutableNode target, string? pseudoElement, IReadOnlyList<KeyframeData> keyframes, TimingData timing, CompositeOperation composite, double timelineOrigin, bool play)
     {
         PageTimeline timeline = TimelineOf(timelineOrigin);
-        _animated = true;
+        _scriptAnimated.Add(target.Key);
         return Guard(() => HandleOf(_page.Animate(_page.NodeOf(target), PseudoOf(pseudoElement), ToModel(keyframes), ToModel(timing), ToModel(composite), timeline, play)));
     }
 
@@ -132,7 +132,7 @@ public sealed partial class OneRenderLayoutProvider : IAnimationLayout, IFontLay
     {
         if (!_handles.TryGetValue(a, out PageAnimationHandle? h))
         {
-            h = new PageAnimationHandle(a, _page);
+            h = new PageAnimationHandle(a, _page, _scriptAnimated);
             _handles.Add(a, h);
         }
         return h;
@@ -200,7 +200,7 @@ public sealed partial class OneRenderLayoutProvider : IAnimationLayout, IFontLay
 
     private static CompositeOperation FromModel(AnimationComposite c) => c switch { AnimationComposite.Add => CompositeOperation.Add, AnimationComposite.Accumulate => CompositeOperation.Accumulate, _ => CompositeOperation.Replace };
 
-    private sealed class PageAnimationHandle(PageAnimation a, InteractivePage page) : AnimationHandle
+    private sealed class PageAnimationHandle(PageAnimation a, InteractivePage page, HashSet<ulong> scriptAnimated) : AnimationHandle
     {
         public override AnimationOriginKind Origin => (AnimationOriginKind)(int)a.Origin;
 
@@ -222,7 +222,12 @@ public sealed partial class OneRenderLayoutProvider : IAnimationLayout, IFontLay
         {
             try
             {
-                Guard(() => a.SetTarget(target is { } t ? page.NodeOf(t) : default, PseudoOf(pseudoElement)));
+                if (target is { } animated)
+            {
+                scriptAnimated.Add(animated.Key);
+            }
+
+            Guard(() => a.SetTarget(target is { } t ? page.NodeOf(t) : default, PseudoOf(pseudoElement)));
             }
             catch (ArgumentException e)
             {

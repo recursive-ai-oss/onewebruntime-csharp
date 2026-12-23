@@ -317,15 +317,8 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     public OneHtml.Css.DocumentStyles FlushStyles(CancellationToken cancellationToken = default)
     {
         ApplyFrameSize();
-        MutableDocument document = _page.MutableDocument!;
-        if (document.HasPendingChanges)
-        {
-            // Form state is read from a committed tree.
-            document.Commit();
-        }
-
         ApplyRegistrations();
-        SyncFormState();
+        ApplySelectedIndexes();
         bool pending = _page.HasPendingChanges;
         OneHtml.Css.DocumentStyles styles = _page.FlushStyles(cancellationToken);
         if (pending && !_page.HasPendingChanges)
@@ -338,20 +331,10 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
         return styles;
     }
 
-    // Set once anything has animated: a filled animation keeps its values after it stops running.
-    private bool _animated;
+    // The elements script has animated: a filled animation keeps its values after it stops running, and no style says so.
+    private readonly HashSet<ulong> _scriptAnimated = [];
 
-    bool Host.IStyleLayout.MayAnimate => _animated |= _page.IsAnimating;
-
-    // The elements with hover and focus at the last rendering update. FlushStyles can lag behind a change of them (a focus or
-    // mouseover listener reads before the page has restyled), so until the next update the renderer is asked.
-    private (MutableNode Hovered, MutableNode Focused) _states;
-
-    private (MutableNode, MutableNode) States() => (
-        _page.HoveredElement.IsNull ? default : _page.EventNodeOf(_page.HoveredElement),
-        _page.FocusedElement.IsNull ? default : _page.EventNodeOf(_page.FocusedElement));
-
-    bool Host.IStyleLayout.StatesMoved => _states != States();
+    bool Host.IStyleLayout.HasScriptAnimation(MutableNode element) => _scriptAnimated.Count > 0 && _scriptAnimated.Contains(element.Key);
 
     // The host clock's reading at the document's time origin; input times are given to the page relative to it (see PageInput).
     internal double TimeOrigin { get; private set; }
@@ -556,7 +539,6 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
         Sync();
         ApplySelectedIndexes();
         UpdateFrames();
-        _states = States();
     }
 
     private readonly Dictionary<MutableNode, int> _selectedIndexes = [];

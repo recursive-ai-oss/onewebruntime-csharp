@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using ElementNamespace = RecursiveAI.OneHtml.ElementNamespace;
 using NodeKind = RecursiveAI.OneHtml.NodeKind;
 using RecursiveAI.OneHtml.Css;
 using RecursiveAI.OneHtml.Mutation;
@@ -69,7 +70,7 @@ internal sealed partial class StyleHost
             // An animation or transition that drives the property decides its value (Web Animations 1 §4.4.18 / CSS Transitions: computed values include the animated ones).
             bool unsettled = false;
             if (!computedOnly && element.MNode.IsConnected && host._host.Services.Provider is IAnimationLayout animated
-                && (unsettled = animated is not IStyleLayout kept || host.MayDiffer(kept, element.MNode, pseudo, style))
+                && (unsettled = animated is not IStyleLayout kept || host.MayBeAnimated(kept, element.MNode, pseudo, style, name))
                 && animated.GetAnimatedValue(element.MNode, pseudo, name) is { } driven)
             {
                 return driven;
@@ -96,7 +97,7 @@ internal sealed partial class StyleHost
             value = Canonical(info, value);
             value = computedOnly ? value : Spelled(name, value);
 
-            return name is "min-width" or "min-height" && !computedOnly && style.GetComputedValue(name) == "auto" ? MinimumAuto(value) : value;
+            return name is "min-width" or "min-height" && !computedOnly && style.GetComputedValue(name) == "auto" ? MinimumAuto() : value;
         }
 
         // The forms Chrome reports where they differ from the value as written or computed (observed).
@@ -195,22 +196,19 @@ internal sealed partial class StyleHost
             family.Contains(' ') && family[0] is not ('"' or '\'') && !family.Contains('(') ? "\"" + family + "\"" : family));
 
         // CSS Sizing 4 §5: an automatic minimum size resolves to 0px where no box is generated, and stays auto on a box with an aspect ratio.
-        private string MinimumAuto(string value)
+        private string MinimumAuto()
         {
             if (host._host.Layout is null)
             {
-                return value;
+                return "auto";
             }
 
-            for (Element? e = element; e is not null; e = e.ParentElement)
+            if (IsWithoutBox())
             {
-                if (host.GetComputedStyle(e, null)?.GetComputedValue("display") == "none")
-                {
-                    return "0px";
-                }
+                return "0px";
             }
 
-            return style.GetComputedValue("aspect-ratio") is "auto" or "" ? value : "auto";
+            return style.GetComputedValue("aspect-ratio") is not ("auto" or "") || IsFlexOrGridItem() ? "auto" : "0px";
         }
 
         private static bool IsBorderWidthOrStyle(string name) => name.StartsWith("border-", StringComparison.Ordinal)
@@ -244,10 +242,15 @@ internal sealed partial class StyleHost
             // A math function the cascade could not work out: the renderer, which knows the font and the box sizes, does.
             bool math = Array.Exists(s_math, f => computed.Contains(f, StringComparison.Ordinal));
             // Asking the renderer lays the page out. Where it keeps the styles just read, most of what it would say is already in them.
-            // Animations change what other properties compute to (var(), inheritance), and container queries what applies.
-            if (!math && !unsettled && (name == "transform" ? computed == "none" : !layout && other) && !RendererAdds(name, computed))
+            // An animation changes what other properties compute to (var(), inheritance).
+            if (!math && !unsettled && !layout && other && !RendererAdds(name, computed))
             {
                 return null;
+            }
+
+            if (!unsettled && layout && KeepsStyles && !NeedsBox(name, computed))
+            {
+                return name == "line-height" ? UsedLineHeight(computed) : null;
             }
 
             if (!layout && !other && !math)
@@ -269,29 +272,84 @@ internal sealed partial class StyleHost
             return worse ? null : used;
         }
 
+        private bool KeepsStyles => host._host.Seams.ResolvedStyles is null && host._host.CreatedLayout is IStyleLayout;
+
         // True when the renderer's answer may differ from the styles it keeps: it applies some attributes itself, makes addresses
         // absolute, blockifies, and writes some values as browsers do.
         private bool RendererAdds(string name, string computed)
         {
-            if (host._host.Seams.ResolvedStyles is not null || host._host.CreatedLayout is not IStyleLayout
-                || element.LocalName is "input" or "textarea" or "select" or "option" or "button" or "fieldset" or "img" or "noscript"
-                    or "table" or "caption" or "colgroup" or "col" or "thead" or "tbody" or "tfoot" or "tr" or "td" or "th"
-                || computed.Contains("url(", StringComparison.Ordinal))
+            if (!KeepsStyles || computed.Contains("url(", StringComparison.Ordinal))
             {
                 return true;
             }
 
             return name switch
             {
-                "display" => (computed.StartsWith("inline", StringComparison.Ordinal) || computed.StartsWith("table-", StringComparison.Ordinal))
-                    && (IsOutOfFlow() || style.GetComputedValue("float") != "none" || IsFlexOrGridItem()),
+                "display" => element.LocalName == "noscript"
+                    || ((computed.StartsWith("inline", StringComparison.Ordinal) || computed.StartsWith("table-", StringComparison.Ordinal))
+                        && (IsOutOfFlow() || style.GetComputedValue("float") != "none" || IsFlexOrGridItem())),
                 "float" => computed != "none" && IsOutOfFlow(),
                 "filter" or "backdrop-filter" or "counter-increment" or "counter-reset" or "counter-set" => computed != "none",
+                "text-wrap-mode" or "white-space-collapse" => element.LocalName is "input" or "textarea" or "select",
                 "color" or "fill" or "stroke" => IsOtherColor(computed),
-                _ => name.EndsWith("-color", StringComparison.Ordinal) && IsOtherColor(computed),
+                // The border attribute of a table or an image is the renderer's to apply.
+                _ when IsBorderWidthOrStyle(name) => element.LocalName is "img" or "table" or "tr" or "td" or "th" or "thead" or "tbody" or "tfoot" or "col" or "colgroup",
+                // The renderer paints controls with border colors of its own.
+                _ => name.EndsWith("-color", StringComparison.Ordinal) && (IsOtherColor(computed)
+                    || (name.StartsWith("border-", StringComparison.Ordinal) && element.LocalName is "input" or "textarea" or "select" or "button")),
             };
 
             static bool IsOtherColor(string value) => !value.StartsWith("rgb", StringComparison.Ordinal) && value is not ("currentcolor" or "auto" or "none");
+        }
+
+        // CSSOM §9 "resolved value": these are the used value only for an element that has the box the property applies to, and
+        // otherwise, or when the two are the same, the computed value, which takes no layout.
+        private bool NeedsBox(string name, string computed)
+        {
+            // min-width and min-height are not used values at all (see MinimumAuto); line-height needs no box.
+            if (name is "line-height" or "min-width" or "min-height" || IsWithoutBox())
+            {
+                return false;
+            }
+
+            return name switch
+            {
+                "transform" => computed != "none",
+                "top" or "right" or "bottom" or "left" => style.GetComputedValue("position") != "static",
+                "width" or "height" => !IsInlineBox(),
+                "grid-template-columns" or "grid-template-rows" => style.GetComputedValue("display").EndsWith("grid", StringComparison.Ordinal),
+                // An absolute length is the used one, tables aside.
+                _ when name.StartsWith("margin-", StringComparison.Ordinal) || name.StartsWith("padding-", StringComparison.Ordinal) =>
+                    !IsPixels(computed) || style.GetComputedValue("display").Contains("table", StringComparison.Ordinal),
+                _ => true,
+            };
+
+            static bool IsPixels(string value) => value.EndsWith("px", StringComparison.Ordinal)
+                && double.TryParse(value.AsSpan(0, value.Length - 2), NumberStyles.Float, CultureInfo.InvariantCulture, out _);
+        }
+
+        private bool IsWithoutBox() => style.GetComputedValue("display") is "none" or "contents"
+            || (pseudo is "::before" or "::after" or ":before" or ":after" && style.GetComputedValue("content") is "none" or "normal")
+            || host.IsInHiddenTree(element.MNode);
+
+        // A box width and height do not apply to.
+        private bool IsInlineBox() => style.GetComputedValue("display") == "inline" && !IsOutOfFlow() && style.GetComputedValue("float") == "none"
+            && element.MNode.Namespace == ElementNamespace.Html
+            && (pseudo is not (null or "") || element.LocalName is not ("img" or "video" or "canvas" or "iframe" or "embed" or "object" or "input" or "textarea" or "select" or "button" or "audio"))
+            && !IsFlexOrGridItem();
+
+        private string? UsedLineHeight(string computed)
+        {
+            bool percent = computed.EndsWith('%');
+            if (!double.TryParse(computed.AsSpan(0, computed.Length - (percent ? 1 : 0)), NumberStyles.Float, CultureInfo.InvariantCulture, out double factor))
+            {
+                return null;
+            }
+
+            string size = style.GetComputedValue("font-size");
+            return size.EndsWith("px", StringComparison.Ordinal) && double.TryParse(size.AsSpan(0, size.Length - 2), NumberStyles.Float, CultureInfo.InvariantCulture, out double pixels)
+                ? (pixels * (percent ? factor / 100 : factor)).ToString("0.####", CultureInfo.InvariantCulture) + "px"
+                : null;
         }
 
         private bool IsOutOfFlow() => style.GetComputedValue("position") is "absolute" or "fixed";

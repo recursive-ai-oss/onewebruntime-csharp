@@ -1034,13 +1034,18 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
     }
 
     /// <summary>
-    /// True when the renderer must be asked about <paramref name="element"/>, because the kept styles may not say what is computed:
-    /// something has animated in this document; hover or focus just moved; the element or one it inherits from declares an animation or a transition, which the
-    /// renderer starts only when it lays out; or one of them is a query container, whose size the renderer's styles depend on.
+    /// True when the renderer must be asked about <paramref name="name"/> of <paramref name="element"/>, because the kept styles hold
+    /// no animated values: the element or one it inherits from declares an animation, or a transition that reaches the property
+    /// (the renderer starts it when it lays out), or script animates it.
     /// </summary>
-    internal bool MayDiffer(IStyleLayout layout, MutableNode element, string? pseudo, ComputedStyle style)
+    internal bool MayBeAnimated(IStyleLayout layout, MutableNode element, string? pseudo, ComputedStyle style, string name)
     {
-        if (layout.MayAnimate || layout.StatesMoved || (!string.IsNullOrEmpty(pseudo) && Unsettles(style)) || _read is null)
+        if (_read is null)
+        {
+            return true;
+        }
+
+        if (!string.IsNullOrEmpty(pseudo) && Reaches(Motion(style), name))
         {
             return true;
         }
@@ -1051,20 +1056,101 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
             return true;
         }
 
-        if (!ReferenceEquals(_unsettledStyles, _read))
-        {
-            _unsettledStyles = _read;
-            _unsettled.Clear();
-        }
-
-        return InheritsUnsettled(element, snapshot);
+        Forget(_read);
+        return Reaches(InheritedMotion(layout, element, snapshot), name);
     }
 
-    // Whether the element, or one it inherits from, is unsettled in _unsettledStyles. Every read asks, so the answers are kept.
-    private DocumentStyles? _unsettledStyles;
-    private readonly Dictionary<ulong, bool> _unsettled = [];
+    // What was learnt of each element from one set of styles: every read asks, so the answers are kept.
+    private DocumentStyles? _known;
+    private readonly Dictionary<ulong, string> _motion = [];
+    private readonly Dictionary<ulong, bool> _hidden = [];
 
-    private bool InheritsUnsettled(MutableNode n, WorkingSnapshot snapshot)
+    private void Forget(DocumentStyles styles)
+    {
+        if (!ReferenceEquals(_known, styles))
+        {
+            _known = styles;
+            _motion.Clear();
+            _hidden.Clear();
+        }
+    }
+
+    // The transition-property names of the element and those it inherits from, "*" for an animation, or nothing.
+    private string InheritedMotion(IStyleLayout layout, MutableNode n, WorkingSnapshot snapshot)
+    {
+        while (!n.IsNull && n.Kind != NodeKind.Element)
+        {
+            n = n.Kind == NodeKind.Document ? default : n.Host;
+        }
+
+        if (n.IsNull)
+        {
+            return string.Empty;
+        }
+
+        if (!_motion.TryGetValue(n.Key, out string? motion))
+        {
+            motion = layout.HasScriptAnimation(n) ? "*" : Motion(_known!.GetStyle(snapshot.ToNode(n)));
+            string above = InheritedMotion(layout, n.Parent, snapshot);
+            motion = motion.Length == 0 ? above : above.Length == 0 ? motion : motion + "," + above;
+            _motion[n.Key] = motion;
+        }
+
+        return motion;
+    }
+
+    private static string Motion(ComputedStyle style)
+    {
+        if (style.GetComputedValue("animation-name") is not ("none" or ""))
+        {
+            return "*";
+        }
+
+        return HasTime(style.GetComputedValue("transition-duration")) || HasTime(style.GetComputedValue("transition-delay"))
+            ? style.GetComputedValue("transition-property") is var names && names != "none" ? names : string.Empty
+            : string.Empty;
+    }
+
+    // Whether a transition of one of the names can change what the property computes to.
+    private static bool Reaches(string motion, string name)
+    {
+        foreach (System.Range range in motion.AsSpan().Split(','))
+        {
+            string moved = motion[range].Trim();
+            // Custom properties and the font size reach anything that uses them; logical names depend on the writing mode.
+            if (moved.Length > 0 && (moved == name || moved is "*" or "all" or "font" or "font-size"
+                || moved.StartsWith("--", StringComparison.Ordinal)
+                || moved.Contains("-inline", StringComparison.Ordinal) || moved.Contains("-block", StringComparison.Ordinal)
+                // currentcolor is in shadows and the like too.
+                || (moved == "color" && (name.EndsWith("color", StringComparison.Ordinal) || name.EndsWith("shadow", StringComparison.Ordinal) || name is "fill" or "stroke"))
+                || (PropertyTable.TryGet(moved, out PropertyInfo? info) && info.IsShorthand && Array.IndexOf(info.Longhands, name) >= 0)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>True when the element or one around it is <c>display: none</c>, as far as the tree (not its slots) says.</summary>
+    internal bool IsInHiddenTree(MutableNode element)
+    {
+        if (_read is null)
+        {
+            return false;
+        }
+
+        WorkingSnapshot snapshot = _host.Snapshot();
+        if (!ReferenceEquals(snapshot.Document, _read.Document))
+        {
+            return false;
+        }
+
+        Forget(_read);
+        return Hidden(element, snapshot);
+    }
+
+    private bool Hidden(MutableNode n, WorkingSnapshot snapshot)
     {
         while (!n.IsNull && n.Kind != NodeKind.Element)
         {
@@ -1076,19 +1162,14 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
             return false;
         }
 
-        if (!_unsettled.TryGetValue(n.Key, out bool unsettled))
+        if (!_hidden.TryGetValue(n.Key, out bool hidden))
         {
-            unsettled = Unsettles(_unsettledStyles!.GetStyle(snapshot.ToNode(n))) || InheritsUnsettled(n.Parent, snapshot);
-            _unsettled[n.Key] = unsettled;
+            hidden = _known!.GetStyle(snapshot.ToNode(n)).GetComputedValue("display") == "none" || Hidden(n.Parent, snapshot);
+            _hidden[n.Key] = hidden;
         }
 
-        return unsettled;
+        return hidden;
     }
-
-    private static bool Unsettles(ComputedStyle style) =>
-        style.GetComputedValue("animation-name") is not ("none" or "")
-        || style.GetComputedValue("container-type") is not ("normal" or "")
-        || HasTime(style.GetComputedValue("transition-duration")) || HasTime(style.GetComputedValue("transition-delay"));
 
     // A list of times that are not all zero.
     private static bool HasTime(string times) => times.AsSpan().IndexOfAnyInRange('1', '9') >= 0;

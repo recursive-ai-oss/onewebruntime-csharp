@@ -16,9 +16,6 @@ internal interface IStyleLayout
     // The names registered with CSS.registerProperty; taken in by the next read or update.
     void SetRegisteredProperties(IReadOnlyList<RegisteredProperty> properties);
 
-    // False only while no animation or transition has run or been made by script, so that no element has an animated value.
-    bool MayAnimate { get; }
-
-    // True when hover or focus moved since the last rendering update: the styles may not show it yet.
-    bool StatesMoved { get; }
+    // True when script has made an animation of the element: its values may be animated though no style declares it.
+    bool HasScriptAnimation(MutableNode element);
 }
