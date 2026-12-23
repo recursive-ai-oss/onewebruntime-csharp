@@ -19,6 +19,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - `Navigable.SameDocumentNavigated` says what changed the address (`SameDocumentNavigationKind`: fragment, history update or traversal).
 - A frame sent to another address by its `src` adds a history entry once its document has completely loaded, and `Navigable.HistoryUrls` gives the top-level window's address for every entry, a frame's too.
 - `document.open` in a window with a navigation under way, one that ended in 204 included, stops the document loading its images; a document reopened before it completed fires one `load`.
+- With OneRender layout, `getComputedStyle` reads the page's own styles, so a document is styled once, and most reads after an edit no longer lay the page out. Computed styles now include hover, active and focus, and `content` strings are written with double quotes.
+- `OneRenderLayoutProvider.FlushStyles` gives a host the current styles of a document.
 - The `Origin` interface; `window.locationbar` and the other bars report a popup; `HTMLInputElement.CancelFileSelection()` for a host that closes its file picker; `IWindowHost.MaxOpenWindows`.
 - Named access on the window finds `embed`, `form`, `img` and `object` elements by name, with a collection for several.
 - External and module scripts are parsed off the event loop's thread as they arrive and the parses are kept for later loads: [`WebHost.PreparedScripts`](docs/scripts-and-modules.md#parsing-ahead).

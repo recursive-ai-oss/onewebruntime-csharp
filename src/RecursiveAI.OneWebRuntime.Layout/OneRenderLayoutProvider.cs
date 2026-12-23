@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Linq;
 using System.Collections.Generic;
 using OneRender;
@@ -268,7 +269,7 @@ public sealed class OneRenderLayoutFactory : IFrameLayoutFactory
 /// The layout of one document on OneRender's <see cref="InteractivePage"/>. Every query commits the document's pending edits and
 /// brings the page up to date first (CSSOM View §6 "update style and layout"); the page itself stays available for painting and input.
 /// </summary>
-public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLayout, Host.IPrintLayout, Host.ITimeOriginSink, Host.IDiscardableLayout
+public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLayout, Host.IPrintLayout, Host.ITimeOriginSink, Host.IDiscardableLayout, Host.IStyleLayout
 {
     // Set by the factory: undoes what it wired from longer-lived objects to this layout.
     internal Action? Unwire { get; set; }
@@ -294,6 +295,74 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
         Unwire?.Invoke();
         Unwire = null;
     }
+
+    private IReadOnlyList<OneHtml.Css.RegisteredProperty>? _registrations;
+
+    void Host.IStyleLayout.SetRegisteredProperties(IReadOnlyList<OneHtml.Css.RegisteredProperty> properties)
+    {
+        _registrations = properties;
+        _version++;
+        Changed?.Invoke();
+    }
+
+    private void ApplyRegistrations()
+    {
+        if (_registrations is { } properties)
+        {
+            _registrations = null;
+            _page.SetRegisteredProperties(properties);
+        }
+    }
+
+    bool Host.IStyleLayout.TryGetStyles(MutableNode element, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out OneHtml.Css.DocumentStyles? styles, out OneHtml.Node node)
+    {
+        OneHtml.Css.DocumentStyles current = FlushStyles();
+        MutableDocument document = _page.MutableDocument!;
+        // A read from a listener that runs while the page updates gets the page as it was: not the document as it is.
+        if (!document.HasPendingChanges && document.Snapshot() is var snapshot && ReferenceEquals(current.Document, snapshot.Document) && snapshot.Contains(element))
+        {
+            styles = current;
+            node = snapshot.ToNode(element);
+            return true;
+        }
+
+        styles = null;
+        node = default;
+        return false;
+    }
+
+    /// <summary>
+    /// Brings the styles of the document up to date (its pending edits, the state of its form controls, registered properties and the
+    /// size of its frame) and returns them, without layout where the page does not need it: the styles <c>getComputedStyle</c> reads.
+    /// </summary>
+    /// <remarks>
+    /// The styles are of the document's current snapshot, so <c>Page.MutableDocument.Snapshot().ToNode</c> gives the node to ask about;
+    /// they hold until the next change and hold no animated values. Call on the event-loop thread.
+    /// </remarks>
+    /// <param name="cancellationToken">Cancels the work.</param>
+    public OneHtml.Css.DocumentStyles FlushStyles(CancellationToken cancellationToken = default)
+    {
+        ApplyFrameSize();
+        ApplyRegistrations();
+        ApplySelectedIndexes();
+        bool pending = _page.HasPendingChanges;
+        OneHtml.Css.DocumentStyles styles = _page.FlushStyles(cancellationToken);
+        if (pending && !_page.HasPendingChanges)
+        {
+            // Container queries and the like: the page had to lay out.
+            _version++;
+            NotifyEmbedder();
+        }
+
+        return styles;
+    }
+
+    // The elements script has animated: a filled animation keeps its values after it stops running, and no style says so.
+    private readonly HashSet<ulong> _scriptAnimated = [];
+
+    bool Host.IStyleLayout.HasScriptAnimation(MutableNode element) => _scriptAnimated.Count > 0 && _scriptAnimated.Contains(element.Key);
+
+    int Host.IStyleLayout.ScriptAnimatedCount => _scriptAnimated.Count;
 
     // The host clock's reading at the document's time origin; input times are given to the page relative to it (see PageInput).
     internal double TimeOrigin { get; private set; }
@@ -425,7 +494,7 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     // Commits the document's pending edits and lays them out, counting the change.
     internal Func<(double Width, double Height)>? FrameSize { get; set; }
 
-    private void Sync()
+    private void ApplyFrameSize()
     {
         if (FrameSize is { } size)
         {
@@ -438,7 +507,12 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
                 Touched();
             }
         }
+    }
 
+    private void Sync()
+    {
+        ApplyFrameSize();
+        ApplyRegistrations();
         if (_imagesChanged)
         {
             _imagesChanged = false;
@@ -491,48 +565,8 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     public void UpdateStyleAndLayout()
     {
         Sync();
-        SyncFormState();
+        ApplySelectedIndexes();
         UpdateFrames();
-    }
-
-    private readonly List<OneHtml.Selectors.FormStateChange> _formChanges = [];
-
-    // HTML §4.10.5.4 and §4.10.7: a checkbox's checkedness and a select's selectedness that script set are part of how the control is drawn,
-    // but they live in the document's form state, not in its attributes, so the page does not see them as edits. Once per rendering update the
-    // changes since the last one are handed to the page, which restyles and repaints what they reach.
-    private void SyncFormState()
-    {
-        MutableDocument document = _page.MutableDocument!;
-        ApplySelectedIndexes();
-        OneHtml.Mutation.WorkingSnapshot snapshot;
-        try
-        {
-            snapshot = document.Snapshot();
-        }
-        catch (InvalidOperationException)
-        {
-            // Edits are still pending: the next update takes the changes.
-            return;
-        }
-        _formChanges.Clear();
-        if (document.TakeFormStateChanges(snapshot, _formChanges) == 0)
-        {
-            return;
-        }
-        foreach (OneHtml.Selectors.FormStateChange change in _formChanges)
-        {
-            if (change.Kind != OneHtml.Selectors.FormStateKind.Checked)
-            {
-                continue;
-            }
-            MutableNode node = snapshot.ToMutable(change.Element);
-            string tag = node.TagName;
-            if (string.Equals(tag, "input", StringComparison.OrdinalIgnoreCase))
-            {
-                _page.SetChecked(_page.NodeOf(node), node.Checked);
-            }
-        }
-        ApplySelectedIndexes();
     }
 
     private readonly Dictionary<MutableNode, int> _selectedIndexes = [];
@@ -545,6 +579,8 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     /// <inheritdoc/>
     public void SetOptionSelected(MutableNode option, bool selected) => _optionSelectedness[option] = selected;
 
+    // Selectedness that script set is part of how a select is drawn; the page is told it at each update. Checkedness and the rest of
+    // the form state and top layer the page takes from the document itself.
     private void ApplySelectedIndexes()
     {
         if (_optionSelectedness.Count > 0)

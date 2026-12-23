@@ -182,6 +182,11 @@ internal sealed partial class LayoutServices
                         sink.TimeOriginMonotonic = scripting.Environment.TimeOriginMonotonic;
                     }
 
+                    if (_provider is IStyleLayout styled && _host.CreatedStyles?.Registrations is { Count: > 0 } registered)
+                    {
+                        styled.SetRegisteredProperties(new System.Collections.Generic.List<RecursiveAI.OneHtml.Css.RegisteredProperty>(registered.Values));
+                    }
+
                     (_provider as IEmbeddingLayout)?.Attach(_host);
                     _provider.Changed += OnProviderChanged;
                     _host.Media?.ShowFrames(all: true);
