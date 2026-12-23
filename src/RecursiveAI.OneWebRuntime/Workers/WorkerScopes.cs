@@ -124,7 +124,7 @@ public partial class WorkerGlobalScope
         Scripting.Loop.ReportException(e is Exception ex
             ? ErrorReport.FromException(ex)
             : thrown is { } value
-                ? new ErrorReport(Scripting.Realm.Js.ToDisplayString(value)) { Value = value }
+                ? ErrorReport.FromValue(Scripting.Realm.Js, value)
                 : new ErrorReport(Convert.ToString(e, System.Globalization.CultureInfo.InvariantCulture) ?? "null"));
     }
 

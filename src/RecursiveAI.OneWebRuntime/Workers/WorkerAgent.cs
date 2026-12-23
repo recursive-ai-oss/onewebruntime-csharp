@@ -80,6 +80,10 @@ internal sealed class PreloadedResolver(IResourceResolver inner, PreloadedBody b
 /// </remarks>
 internal sealed class WorkerAgent : IDisposable
 {
+    // The platform's default is about 1 MB on Windows, too little for script that recurses through native callbacks under a raised
+    // WebHost.ScriptLimits. Only the pages of the stack a worker reaches are committed.
+    private const int StackBytes = 16 * 1024 * 1024;
+
     private static readonly List<Thread> s_threads = [];
     private static readonly List<WeakReference<ScriptingContext>> s_realms = [];
     private static readonly ConditionalWeakTable<IStorageResolver, SharedRegistry> Registries = new();
@@ -140,7 +144,7 @@ internal sealed class WorkerAgent : IDisposable
         _contextResolver = preloaded is null ? unwrapped : new PreloadedResolver(unwrapped, preloaded);
         _spec = spec;
         _insideState = insideState;
-        _thread = new Thread(Main) { IsBackground = true, Name = "OneWebRuntime worker " + spec.Name };
+        _thread = new Thread(Main, StackBytes) { IsBackground = true, Name = "OneWebRuntime worker " + spec.Name };
     }
 
     /// <summary>

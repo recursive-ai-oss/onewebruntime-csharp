@@ -40,6 +40,22 @@ public sealed class ErrorReport
     /// <summary>The script stack text of the error, when known.</summary>
     public string? Stack { get; init; }
 
+    // The report of a value given to reportError. Its text is the value's string conversion, which runs script and can throw (a toString that
+    // throws, an array nested too deeply to join): the value is still the one reported, with a plain text.
+    internal static ErrorReport FromValue(JsRealm realm, JsValue value)
+    {
+        string message;
+        try
+        {
+            message = realm.ToDisplayString(value);
+        }
+        catch (Exception e) when (e is JsException or JsLimitException)
+        {
+            message = "Uncaught exception";
+        }
+        return new ErrorReport(message) { Value = value };
+    }
+
     /// <summary>Describes an exception that escaped a callback, task or script.</summary>
     /// <param name="exception">The exception; a <see cref="JsException"/> contributes its thrown value, its first script frame and its stack.</param>
     public static ErrorReport FromException(Exception exception)

@@ -343,16 +343,24 @@ public sealed class TaskPromiseBridge : IPromiseBridge
     public static Exception ToDotNetException(JsRealm realm, JsValue reason)
     {
         ArgumentNullException.ThrowIfNull(realm);
-        if (reason.IsObject)
+        try
         {
-            JsValue stack = realm.Get(reason.AsObject!, "stack");
-            if (stack.IsString)
+            if (reason.IsObject)
             {
-                var e = new JsException(reason);
-                e.Data["JsStack"] = stack.AsString;
-                return e;
+                JsValue stack = realm.Get(reason.AsObject!, "stack");
+                if (stack.IsString)
+                {
+                    var e = new JsException(reason);
+                    e.Data["JsStack"] = stack.AsString;
+                    return e;
+                }
             }
+            return new JsRejectedException(reason, "Promise rejected with " + realm.Describe(reason));
         }
-        return new JsRejectedException(reason, "Promise rejected with " + realm.Describe(reason));
+        catch (Exception e) when (e is JsException or JsLimitException)
+        {
+            // Reading the stack or describing the value ran script of the value's, which threw: the reason is still the one rejected with.
+            return new JsRejectedException(reason, "Promise rejected with a value that cannot be described");
+        }
     }
 }
