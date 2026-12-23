@@ -18,6 +18,12 @@ All tasks queue on the event loop's networking task source. Nothing blocks the l
 
 An application's documents are same-origin with their assets. CORS is enforced by the engine (Fetch Standard): a response of another origin is readable only if it says so, requests a form could not make are preflighted, and `crossorigin` subresources are checked at every redirect. A resolver only fetches: it sees each hop of a checked load as its own request with `Redirect = "manual"` and returns 3xx responses as they are. The Referrer Policy is applied to each request (`Referrer` on the request is already cut down); a host that fetches a document itself passes its headers to `ScriptingContext.ApplyResponseHeaders`. Mixed content is enforced by the engine: a secure page, and every frame inside one, fetches insecure images, audio and video over `https` and is refused other `http` and `ws` loads and frames; loopback counts as secure. Content Security Policy fetch directives are enforced by the engine too (not yet: `frame-src`, `frame-ancestors`, `form-action`, `base-uri`, `sandbox`, violation events and reports, and `style` attributes). Request `mode`, `credentials`, `cache` and `referrer` are recorded on every request.
 
+## Loads a host makes itself
+
+The engine holds its own loads to the document's policies. A host that fetches for a document by itself (a preload scan, a renderer reading sheets, fonts and pictures) asks `ScriptingContext.CheckLoad` before the first request and again for every redirect. The answer is a refusal, or the URL to fetch (upgraded where Upgrade Insecure Requests or Mixed Content say so) and the referrer to send; violations are reported unless `LoadCheck.Report` is false. `LoadCheck.ByAddress` is for a renderer's reads, which name only an address: the nonce and referrer policy come from the `link` or `img` element that names it. `AllowsBaseUrl` answers `base-uri`, and `DecodeStyleSheet` turns a sheet's bytes into text as the document would.
+
+All documents of a page share the renderer's readers. While layout or the image decoder calls them, `ScriptingContext.Current` is the document asking, so ask that one: a frame's pictures and fonts follow the frame's policy.
+
 ## The resolver contract
 
 `IResourceResolver.FetchAsync(ResourceRequest, CancellationToken)` and `ConnectWebSocketAsync(...)`. The shared request and response types grew compatibly; existing users (scripts, modules, styles, the embedded asset resolver, storage) are unchanged.

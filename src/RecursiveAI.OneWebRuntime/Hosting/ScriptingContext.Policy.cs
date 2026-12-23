@@ -123,24 +123,132 @@ public sealed partial class ScriptingContext
         return _base.Allowed;
     }
 
-    // The referrer of a read the renderer makes by address alone: by the policy of an element that names the address, else the document's.
-    internal Uri? RendererReferrer(Uri url)
+    /// <summary>
+    /// Judges a load a host is about to make for this document by itself, by the rules the document's own loads are held to: Upgrade Insecure
+    /// Requests, Mixed Content, Content Security Policy and Referrer Policy. Ask before the first request and again for every redirect
+    /// (<see cref="LoadCheck.RedirectedFrom"/>). It may be called from any thread unless <see cref="LoadCheck.ByAddress"/> is set.
+    /// </summary>
+    /// <param name="load">The load.</param>
+    /// <returns>The URL to fetch and the referrer to send, or a refusal.</returns>
+    public LoadDecision CheckLoad(LoadCheck load)
     {
-        string policy = ReferrerPolicy;
-        if (DocumentObject is { } document && Uri.TryCreate(document.BaseUrl, UriKind.Absolute, out Uri? baseUrl))
+        ArgumentNullException.ThrowIfNull(load);
+        string? nonce = load.Nonce;
+        string? referrerPolicy = load.ReferrerPolicy;
+        if (load.ByAddress)
         {
-            var named = document.QuerySelectorAll("img[referrerpolicy], link[referrerpolicy]");
-            for (uint i = 0; i < named.Length; i++)
-            {
-                if (named.Item(i) is Dom.Element element && (element.GetAttribute("src") ?? element.GetAttribute("href")) is { } address
-                    && Html.UrlResolution.TryResolve(baseUrl, address, document.UrlEncoding, out Uri? resolved) && resolved == url)
-                {
-                    policy = Referrers.Token(element.GetAttribute("referrerpolicy")) ?? policy;
-                }
-            }
+            FromElement(load.RedirectedFrom ?? load.Url, ref nonce, ref referrerPolicy);
         }
 
-        return Referrers.Determine(DocumentUrl, url, policy);
+        Uri? url = Secured(load.Url, load.Kind, load.FromImageSet);
+        if (url is null)
+        {
+            return default;
+        }
+
+        if (_csp is { IsEmpty: false } policies && PolicyResolver.Directives(load.Kind) is { } directives
+            && !policies.AllowsUrl(directives, url, nonce, load.ParserInserted, load.Integrity, load.RedirectedFrom is not null, load.RedirectedFrom, load.Report))
+        {
+            return default;
+        }
+
+        return new LoadDecision(url, Referrers.Determine(DocumentUrl, url, Referrers.Meta(referrerPolicy) ?? ReferrerPolicy));
+    }
+
+    /// <summary>Whether the policy's <c>base-uri</c> lets a <c>base</c> element set this address; nothing is reported.</summary>
+    /// <param name="url">The absolute address.</param>
+    public bool AllowsBaseUrl(Uri url)
+    {
+        ArgumentNullException.ThrowIfNull(url);
+        return _csp is not { IsEmpty: false } policies || policies.AllowsUrl(Destinations.BaseUri, url, report: false);
+    }
+
+    /// <summary>
+    /// The text of a style sheet a host read for this document: by its byte order mark, then the charset of its <c>Content-Type</c>, its
+    /// <c>@charset</c> rule and else the document's encoding. For a sheet the document has loaded itself, the encoding it was read with then.
+    /// The document's thread only.
+    /// </summary>
+    /// <param name="url">The address the sheet was asked for by, before any upgrade or redirect.</param>
+    /// <param name="bytes">The body as received.</param>
+    /// <param name="contentType">The response's <c>Content-Type</c>, or null.</param>
+    public string DecodeStyleSheet(Uri url, ReadOnlyMemory<byte> bytes, string? contentType)
+    {
+        ArgumentNullException.ThrowIfNull(url);
+        if (Dom?.Styles.SheetEncoding(url.GetLeftPart(UriPartial.Query)) is { } known)
+        {
+            contentType = "text/css; charset=" + known;
+        }
+
+        return DocumentDecoding.DecodeStyleSheet(bytes, contentType, DocumentObject?.CharacterSet).Text;
+    }
+
+    // Whether the renderer may show a picture it names: asked before each look, so that one document's refusal is never remembered as
+    // the picture being missing, nor another's copy shown.
+    internal bool RendererMayShow(string address)
+    {
+        if (_csp is not { IsEmpty: false } && !ProhibitsMixedContent)
+        {
+            return true;
+        }
+
+        // Most addresses are absolute, and need no look at the document's base.
+        if (!Uri.TryCreate(address, UriKind.Absolute, out Uri? url)
+            && (!Uri.TryCreate(DocumentObject?.BaseURI, UriKind.Absolute, out Uri? baseUrl) || !Uri.TryCreate(baseUrl, address, out url)))
+        {
+            return true;
+        }
+
+        if (url.Scheme is not ("http" or "https" or "data" or "blob"))
+        {
+            return true;
+        }
+
+        return Secured(url, ResourceKind.Image, fromImageSet: false) is { } secured
+            && (_csp is not { IsEmpty: false } policies || policies.AllowsUrl(Destinations.Image, secured, report: false));
+    }
+
+    // Mixed Content and Upgrade Insecure Requests; null when the address must not be asked for.
+    private Uri? Secured(Uri url, ResourceKind kind, bool fromImageSet)
+    {
+        if (UpgradesInsecureRequests)
+        {
+            url = PolicyResolver.UpgradeInsecure(url);
+        }
+
+        if (kind == ResourceKind.Document || !ProhibitsMixedContent || Referrers.IsTrustworthy(url))
+        {
+            return url;
+        }
+
+        return kind is ResourceKind.Image or ResourceKind.Media && !fromImageSet ? PolicyResolver.Upgrade(url) : null;
+    }
+
+    // The nonce and referrer policy of the element that names an address.
+    private void FromElement(Uri url, ref string? nonce, ref string? referrerPolicy)
+    {
+        if (Dom is not { } dom || DocumentObject is not { } document || !Uri.TryCreate(document.BaseURI, UriKind.Absolute, out Uri? baseUrl))
+        {
+            return;
+        }
+
+        var named = document.QuerySelectorAll("img, link[href]");
+        for (uint i = 0; i < named.Length; i++)
+        {
+            if (named.Item(i) is Dom.Element element && (element.GetAttribute(element.LocalName == "img" ? "src" : "href")) is { } address
+                && Html.UrlResolution.TryResolve(baseUrl, address, document.UrlEncoding, out Uri? resolved) && resolved == url)
+            {
+                nonce ??= Html.CspNonce.Of(dom, MutableNodeOf(element));
+                referrerPolicy ??= Referrers.Token(element.GetAttribute("referrerpolicy"));
+            }
+        }
+    }
+
+    // The referrer of a read the renderer makes by address alone.
+    internal Uri? RendererReferrer(Uri url)
+    {
+        string? nonce = null, policy = null;
+        FromElement(url, ref nonce, ref policy);
+        return Referrers.Determine(DocumentUrl, url, policy ?? ReferrerPolicy);
     }
 
     // form-action: whether this document's policy lets a form send its entries there.

@@ -99,7 +99,11 @@ internal sealed partial class LayoutServices
                 {
                     try
                     {
-                        _provider = factory.Create(Doc, LayoutBaseUrl());
+                        // The factory learns whose layout this is from ScriptingContext.Current.
+                        using (_host.Scripting?.MakeCurrent())
+                        {
+                            _provider = factory.Create(Doc, LayoutBaseUrl());
+                        }
                     }
                     catch
                     {

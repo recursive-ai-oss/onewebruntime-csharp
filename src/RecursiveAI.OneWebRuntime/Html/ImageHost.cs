@@ -673,6 +673,8 @@ internal sealed class ImageHost : MutationHooks
         {
             try
             {
+                // The decoder's reads are this document's.
+                using IDisposable? current = _host.Scripting?.MakeCurrent();
                 ok = _decoder.TryDecode(task.Result.Final, bytes, out DecodedImage image);
                 if (ok)
                 {

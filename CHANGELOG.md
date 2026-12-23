@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- [A host can ask about a document's policies](docs/networking.md#loads-a-host-makes-itself): `ScriptingContext.CheckLoad` judges a load the host makes itself (Content Security Policy, Mixed Content, Upgrade Insecure Requests, Referrer Policy), with `AllowsBaseUrl` and `DecodeStyleSheet`. `ILayoutProviderFactory.Create` is called with `ScriptingContext.Current` set to the document being laid out.
 - `document.all`: an `HTMLAllCollection` that is falsy and whose `typeof` is `"undefined"`, as browsers have it, with its index, name and call forms.
 - With OneRender layout, the current frame of a `video` is painted.
 - `PageInput.PressKey`, `KeyDown` and `KeyUp` take a physical key's `code`, and `IFrameLayoutFactory` is public.
@@ -64,6 +65,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- With OneRender layout, the pictures and fonts a frame's style sheets name follow the frame's Content Security Policy, not the top page's.
 - A promise-returning member called on the wrong object returns a rejected promise instead of throwing.
 - `importScripts()` in a worker loads another origin's script.
 - An uncaught `DOMException` that script threw is reported with its name and message.

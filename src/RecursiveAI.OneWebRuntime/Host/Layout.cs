@@ -344,6 +344,10 @@ public interface ILayoutProvider : IDisposable
 public interface ILayoutProviderFactory
 {
     /// <summary>Creates the provider that lays out <paramref name="document"/>. Called on the event-loop thread, once per document, when the document first needs layout.</summary>
+    /// <remarks>
+    /// The engine calls this with <see cref="Hosting.ScriptingContext.Current"/> set to the environment of the document being laid out, whose
+    /// policies the layout's reads are held to (<see cref="Hosting.ScriptingContext.CheckLoad"/>).
+    /// </remarks>
     /// <param name="document">The document's mutable tree; the provider follows it.</param>
     /// <param name="documentUrl">The document's address, the base of its relative references.</param>
     ILayoutProvider Create(MutableDocument document, Uri documentUrl);

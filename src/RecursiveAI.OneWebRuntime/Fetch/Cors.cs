@@ -223,19 +223,22 @@ internal sealed class PolicyResolver(IResourceResolver inner, Func<string> origi
             return true;
         }
 
-        string[]? directives = request.Directives ?? request.Kind switch
-        {
-            ResourceKind.Script => Destinations.ScriptElement,
-            ResourceKind.Style => Destinations.StyleElement,
-            ResourceKind.Image => Destinations.Image,
-            ResourceKind.Font => Destinations.Font,
-            ResourceKind.Media => Destinations.Media,
-            ResourceKind.Fetch or ResourceKind.Xhr or ResourceKind.EventSource or ResourceKind.Other => Destinations.Connect,
-            ResourceKind.Worker => Destinations.Worker,
-            _ => null,
-        };
+        string[]? directives = request.Directives ?? Directives(request.Kind);
         return directives is null || policies.AllowsUrl(directives, url, request.Nonce, request.ParserInserted, request.Integrity, redirected, requested);
     }
+
+    /// <summary>The directives a load of this kind falls under; null where none governs it.</summary>
+    internal static string[]? Directives(ResourceKind kind) => kind switch
+    {
+        ResourceKind.Script => Destinations.ScriptElement,
+        ResourceKind.Style => Destinations.StyleElement,
+        ResourceKind.Image => Destinations.Image,
+        ResourceKind.Font => Destinations.Font,
+        ResourceKind.Media => Destinations.Media,
+        ResourceKind.Fetch or ResourceKind.Xhr or ResourceKind.EventSource or ResourceKind.Other => Destinations.Connect,
+        ResourceKind.Worker => Destinations.Worker,
+        _ => null,
+    };
 
     /// <summary>The <c>https</c> form of an <c>http</c> URL, or null: an address by number is not upgraded.</summary>
     internal static Uri? Upgrade(Uri url) => url.Scheme == "http" && url.HostNameType == UriHostNameType.Dns

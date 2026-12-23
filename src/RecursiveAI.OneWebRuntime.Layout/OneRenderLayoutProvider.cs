@@ -156,11 +156,26 @@ public sealed class OneRenderLayoutFactory : IFrameLayoutFactory
             (viewportWidth, viewportHeight) = frameSize();
             viewportWidth = Math.Clamp(viewportWidth, 1, InteractivePage.MaxViewportSize);
             viewportHeight = Math.Clamp(viewportHeight, 1, InteractivePage.MaxViewportSize);
-            if (images is not null && replaced is not null && documentUrl.IsAbsoluteUri && documentUrl.Scheme != "about")
+        }
+        // The engine sets the document it makes this layout for; its policies hold for what the layout reads.
+        Hosting.ScriptingContext? owner = Hosting.ScriptingContext.Current;
+        Uri? frameBase = FrameSize is not null && documentUrl.IsAbsoluteUri && documentUrl.Scheme != "about" ? documentUrl : null;
+        if (images is not null && replaced is not null && (owner is not null || frameBase is not null))
+        {
+            var own = new DocumentImageSource(images, replaced, frameBase, owner);
+            (images, replaced) = (own, own);
+        }
+        Func<string, byte[]?>? sheets = StylesheetBytes;
+        if (sheets is not null && owner is not null)
+        {
+            Func<string, byte[]?> read = sheets;
+            sheets = address =>
             {
-                var frameImages = new FrameImageSource(images, replaced, documentUrl);
-                (images, replaced) = (frameImages, frameImages);
-            }
+                using (owner.MakeCurrent())
+                {
+                    return read(address);
+                }
+            };
         }
         var frames = new OneRenderLayoutProvider.FrameHost(fonts);
         var options = new HtmlPageOptions(fonts)
@@ -172,7 +187,7 @@ public sealed class OneRenderLayoutFactory : IFrameLayoutFactory
             ViewportHeight = viewportHeight,
             DevicePixelRatio = DevicePixelRatio,
             BaseUrl = documentUrl.IsAbsoluteUri && documentUrl.Scheme != "about" ? documentUrl.AbsoluteUri : null,
-            StylesheetBytes = StylesheetBytes,
+            StylesheetBytes = sheets,
             Scrollbars = _scrollingDisabled?.Invoke() == true ? ScrollbarMode.Hidden : Scrollbars,
             Images = images,
             Replaced = replaced,
