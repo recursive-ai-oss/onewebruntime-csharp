@@ -248,13 +248,20 @@ public sealed partial class ScriptingContext
             return;
         }
 
-        Navigation.Navigable.ForgetProxies(this);
-        foreach (ScriptWorld world in _isolated)
+        try
         {
-            ReleaseRealm(world.Realm);
-        }
+            Navigation.Navigable.ForgetProxies(this);
+            foreach (ScriptWorld world in _isolated)
+            {
+                ReleaseRealm(world.Realm);
+            }
 
-        ReleaseRealm(Realm);
+            ReleaseRealm(Realm);
+        }
+        catch (JsLimitException) when (Engine.IsTerminated)
+        {
+            // A stopped engine compiles nothing more, and takes its realms with it.
+        }
     }
 
     private void ReleaseRealm(WebRealm realm)

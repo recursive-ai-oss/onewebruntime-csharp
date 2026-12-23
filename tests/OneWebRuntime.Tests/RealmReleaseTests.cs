@@ -62,6 +62,20 @@ public sealed class RealmReleaseTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void A_document_of_a_stopped_engine_closes()
+    {
+        Rig r = Load("https://app.test");
+        r.Script("window.w = window.open('/a')");
+        r.Settle();
+        Navigation.Navigable popup = r.Opened[^1].Window;
+        popup.ActiveContext.GetOrCreateIsolatedWorld("tool");
+        Assert.Same(r.Main.ActiveContext.Engine, popup.ActiveContext.Engine);
+        r.Main.ActiveContext.Engine.Terminate();
+        popup.Close();
+        r.Main.Close();
+    }
+
+    [Fact]
     public void What_is_still_held_of_a_removed_frame_works_as_before()
     {
         Rig r = new Rig().Page("/a", "<p id=p onclick='parent.clicked = true'>text</p><script>let n = 0; window.fn = () => ++n; window.ev = s => eval(s);"
