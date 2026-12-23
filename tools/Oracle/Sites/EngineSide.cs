@@ -1,4 +1,5 @@
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -69,11 +70,11 @@ internal static class EngineSide
                     AnyPointer = RecursiveAI.OneHtml.Css.PointerCapability.None,
                     AnyHover = RecursiveAI.OneHtml.Css.HoverCapability.None,
                 },
-                InitScripts = [PageScripts.SiteEnvironment],
+                InitScripts = [HeadlessChromeScreen, PageScripts.SiteEnvironment],
             });
             Enter("settle");
             RunResult run = page.RunUntilIdle(ChromeSide.SettleMilliseconds);
-            if (run.Reason is StopReason.StepBudget or StopReason.ScriptTimeout)
+            if (run.Reason is StopReason.StepBudget)
             {
                 result.Status = "no-settle";
                 result.Detail = run.Reason.ToString();
@@ -96,7 +97,15 @@ internal static class EngineSide
         }
         if (page is not null)
         {
-            result.Errors.AddRange(page.UncaughtErrors.Select(e => (JsonNode)SiteResult.Error(e.Message, e.Source ?? "", e.Line, e.Column, e.Stack)));
+            // A script the host stopped for running too long is our time limit (wall time, so a busy machine reaches it sooner), not an error of
+            // the page: the page's result is that it timed out.
+            const string Stopped = "JsLimitException: Execution was interrupted by the host";
+            if (page.UncaughtErrors.Any(e => e.Message.StartsWith(Stopped, StringComparison.Ordinal)) && result.Status != "exception")
+            {
+                result.Status = "timeout";
+                result.Detail = "a script ran longer than the time limit";
+            }
+            result.Errors.AddRange(page.UncaughtErrors.Where(e => !e.Message.StartsWith(Stopped, StringComparison.Ordinal)).Select(e => (JsonNode)SiteResult.Error(e.Message, e.Source ?? "", e.Line, e.Column, e.Stack)));
             result.Console.AddRange(page.Console.Where(m => m.Level == ConsoleLevel.Error).Select(m => m.Text));
             // A rejection nothing handles reaches the console only; Chrome reports it beside its exceptions.
             const string Rejected = "Uncaught (in promise) ";
@@ -118,6 +127,12 @@ internal static class EngineSide
         System.Console.Out.WriteLine("stage " + name);
         System.Console.Out.Flush();
     }
+
+    // Headless Chrome, which recorded the page and gives the result we compare with, reports an 800 by 600 screen whatever viewport it is
+    // given, and pages lay themselves out by it. A host here reports the viewport.
+    private const string HeadlessChromeScreen =
+        "for (const [name, value] of [['width', 800], ['height', 600], ['availWidth', 800], ['availHeight', 600]]) "
+        + "Object.defineProperty(Screen.prototype, name, { get: () => value, configurable: true, enumerable: true });";
 
     private sealed class Replay(Recording recording) : HostIResourceResolver
     {
@@ -143,12 +158,49 @@ internal static class EngineSide
                     }
                     continue;
                 }
-                return ValueTask.FromResult(new HostResourceResponse(answer.Status, new MemoryStream(answer.Body, writable: false))
+                List<KeyValuePair<string, string>> headers = [.. answer.Headers.SelectMany(h => h.Value.Split('\n').Select(v => KeyValuePair.Create(h.Key, v)))];
+                byte[] body = Negotiated(request, url, answer.Body, headers);
+                return ValueTask.FromResult(new HostResourceResponse(answer.Status, new MemoryStream(body, writable: false))
                 {
                     FinalUrl = url,
-                    Headers = [.. answer.Headers.SelectMany(h => h.Value.Split('\n').Select(v => KeyValuePair.Create(h.Key, v)))],
+                    Headers = [.. headers],
                 });
             }
+        }
+
+        // Chrome asks for AVIF, so a server that negotiates answered the recording with it. Ours does not ask, and such a server would send
+        // another format of the same size: a blank PNG stands in for that, which leaves the layout as the real answer would.
+        private static byte[] Negotiated(HostResourceRequest request, Uri url, byte[] body, List<KeyValuePair<string, string>> headers)
+        {
+            bool asked = request.Headers.Any(h => h.Key.Equals("accept", StringComparison.OrdinalIgnoreCase) && h.Value.Contains("image/avif", StringComparison.OrdinalIgnoreCase));
+            int type = headers.FindIndex(h => h.Key.Equals("content-type", StringComparison.OrdinalIgnoreCase));
+            if (asked || type < 0 || !headers[type].Value.StartsWith("image/avif", StringComparison.OrdinalIgnoreCase)
+                || url.AbsolutePath.EndsWith(".avif", StringComparison.OrdinalIgnoreCase) || !TryAvifSize(body, out int width, out int height))
+            {
+                return body;
+            }
+
+            headers[type] = KeyValuePair.Create(headers[type].Key, "image/png");
+            return Png.Encode(new PixelBuffer(width, height, new byte[width * height * 4]));
+        }
+
+        // The largest image spatial extents property (ISO/IEC 23008-12 section 6.5.3): the picture's own, beside any thumbnail or tile.
+        private static bool TryAvifSize(ReadOnlySpan<byte> avif, out int width, out int height)
+        {
+            (width, height) = (0, 0);
+            for (int at = avif.IndexOf("ispe"u8); at >= 0 && at + 16 <= avif.Length;)
+            {
+                uint w = BinaryPrimitives.ReadUInt32BigEndian(avif[(at + 8)..]), h = BinaryPrimitives.ReadUInt32BigEndian(avif[(at + 12)..]);
+                if (w is > 0 and <= 8192 && h is > 0 and <= 8192 && (long)w * h > (long)width * height)
+                {
+                    (width, height) = ((int)w, (int)h);
+                }
+
+                int next = avif[(at + 4)..].IndexOf("ispe"u8);
+                at = next < 0 ? -1 : at + 4 + next;
+            }
+
+            return width > 0;
         }
 
         public ValueTask<IWebSocketChannel> ConnectWebSocketAsync(Uri url, IReadOnlyList<string> protocols, string? initiatorOrigin, CancellationToken cancellationToken) =>

@@ -5,6 +5,7 @@ using OneRender.Image;
 using OneRender.Painting;
 using OneRender.Style;
 using OneRender.Tree;
+using RecursiveAI.OneHtml;
 using RecursiveAI.OneHtml.Mutation;
 
 namespace RecursiveAI.OneWebRuntime.Layout;
@@ -21,9 +22,6 @@ internal sealed class ElementImageSource(IImageSource inner, ImageStore store, O
 {
     private const char Separator = '\u0001';
 
-    // The address of a lazy image that has not been fetched: an image of no size that paints nothing.
-    internal const string Pending = "about:lazy-image";
-
     public bool TryGetElementSource(OneHtml.Node element, out string address)
     {
         address = string.Empty;
@@ -35,9 +33,17 @@ internal sealed class ElementImageSource(IImageSource inner, ImageStore store, O
                 return false;
             }
 
-            if (!choices.TryGetChoice(snapshot.ToMutable(element), out string url, out double density))
+            MutableNode image = snapshot.ToMutable(element);
+            if (!choices.TryGetChoice(image, out string url, out double density))
             {
-                return false;
+                if (!ChoosesAmongSources(image))
+                {
+                    return false;
+                }
+
+                // Nothing is chosen yet, and src may not be the source at all, so it must not be fetched as though it were.
+                address = Separator.ToString();
+                return true;
             }
 
             address = density == 1 ? url : url + Separator + density.ToString("R", CultureInfo.InvariantCulture);
@@ -49,6 +55,10 @@ internal sealed class ElementImageSource(IImageSource inner, ImageStore store, O
         }
     }
 
+    // HTML §4.8.4.3: with a srcset, or inside a picture, the source is what selection picks, and only the image loader makes that pick.
+    private static bool ChoosesAmongSources(MutableNode img) =>
+        img.GetAttribute("srcset") is not null || (img.Parent is { IsNull: false } parent && parent.Kind == NodeKind.Element && parent.LocalName == "picture");
+
     public bool TryGetCanvas(OneHtml.Node element, out ImageInfo image) => inner.TryGetCanvas(element, out image);
 
     public bool TryGetImage(string address, out ImageInfo image) => TryGetImage(address, false, out image);
@@ -56,9 +66,9 @@ internal sealed class ElementImageSource(IImageSource inner, ImageStore store, O
     public bool TryGetImage(string address, bool storedOrientation, out ImageInfo image)
     {
         (string url, double density) = Split(address);
-        if (url == Pending)
+        if (url.Length == 0)
         {
-            image = default;
+            image = default; // a lazy image not fetched: nothing to ask the host for
             return false;
         }
 
@@ -78,10 +88,10 @@ internal sealed class ElementImageSource(IImageSource inner, ImageStore store, O
     public bool TryGetNaturalSize(ReplacedKind kind, ReadOnlySpan<char> source, out double width, out double height)
     {
         (string url, double density) = Split(source.ToString());
-        if (url == Pending)
+        if (url.Length == 0)
         {
-            width = height = 0;
-            return true;
+            (width, height) = (0, 0);
+            return false;
         }
 
         if (!store.TryGetNaturalSize(kind, url, out width, out height))

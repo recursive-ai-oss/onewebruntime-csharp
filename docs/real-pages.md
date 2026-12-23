@@ -46,3 +46,6 @@ Each run writes, per page, `chrome.json`, `chrome2.json` (the same load again, t
 another width and the first element of another height whose children agree, which is usually where a layout difference starts.
 
 A page matches when it loads, raises no new error, renders at least 98% of the words and places at least 95% of the boxes.
+An error is not new when Chrome raises one at the same script and line, or one with the same type and message in the same script (an inline script
+being part of its document); in the second case each of Chrome's errors accounts for one of ours at most.
+A script that runs longer than 15 s of wall time is stopped, and the page reports `timeout` instead of an error; on a busy machine, run it again.
