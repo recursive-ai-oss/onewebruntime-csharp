@@ -187,4 +187,17 @@ public sealed class ParserScriptTests
         page.RunUntilIdle();
         Assert.Equal("parser=false earlier=false attribute=true created=true clone=true innerHTML=false contextual=true", Assert.Single(page.Console).Text);
     }
+
+    // A renderer that waits for a script's code retries from a message it posts to itself, so its queue never empties.
+    [Fact]
+    public void A_page_that_keeps_posting_itself_messages_does_not_hold_an_async_script_back_for_long()
+    {
+        var files = new MapResolver().Add("/a.js", "done = true", "text/javascript");
+        files.Add("/index.html", "<script>var done = false, turns = 0; const c = new MessageChannel();"
+            + "c.port1.onmessage = () => { if (done || ++turns > 500) console.log(done + ' ' + (turns < 100)); else c.port2.postMessage(0); }; c.port2.postMessage(0);"
+            + "const s = document.createElement('script'); s.src = 'a.js'; document.head.append(s)</script>");
+        using HeadlessPage page = HeadlessPage.Load(new System.Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = files });
+        page.RunUntilIdle();
+        Assert.Equal("true true", Log(page));
+    }
 }
