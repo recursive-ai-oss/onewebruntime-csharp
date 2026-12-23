@@ -106,6 +106,26 @@ public sealed class ScriptElementTests
         Assert.Equal([expected], p.Log);
     }
 
+    // A renderer reads a link that has no sheet of its own, so one that failed must carry a disabled one.
+    [Theory]
+    [InlineData("", false)]
+    [InlineData("sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=", true)]
+    public void A_refused_style_sheet_is_off_for_the_renderer_too(string integrity, bool refused)
+    {
+        var p = new Page();
+        p.Env.Resolver.Add(Root + "s.css", "body{color:red}", "text/css");
+
+        MutableNode link = p.Doc.CreateElement("link");
+        link.SetAttribute("rel", "stylesheet");
+        link.SetAttribute("href", "s.css");
+        link.SetAttribute("integrity", integrity);
+        p.Watch(link, "s");
+        p.Body.AppendChild(link);
+        p.Env.RunUntil(() => p.Log.Count == 1);
+        p.Env.Run();
+        Assert.Equal(refused, link.OwnSheet is { Disabled: true, Resource: null });
+    }
+
     [Fact]
     public void Scripts_parsed_from_a_fragment_do_not_run_but_those_of_createContextualFragment_do()
     {

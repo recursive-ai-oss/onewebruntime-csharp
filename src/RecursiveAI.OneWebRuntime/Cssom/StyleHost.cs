@@ -514,8 +514,9 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         }
         else
         {
-            // Nothing applies while the sheet is on its way; with no load of ours, the host's renderer resolves the link itself.
-            Publish(e, null, e.Loading && e.Url is not null ? s_disabled : null);
+            // Nothing applies while the sheet is on its way, or when its load was refused or failed: the renderer must not read for itself
+            // what the checks here (integrity, CORS, nosniff, policy) turned away. With no load of ours, it resolves the link itself.
+            Publish(e, null, (e.Loading || e.Failed) && e.Url is not null ? s_disabled : null);
         }
     }
 

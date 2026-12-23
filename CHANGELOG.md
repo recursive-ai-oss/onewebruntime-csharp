@@ -72,6 +72,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- A style sheet whose load was refused or failed (integrity, CORS, nosniff, policy) could still be applied by a renderer that read its address itself.
 - A `MediaQueryList` with a listener is no longer collected while script holds no reference to it.
 - With OneRender layout, the pictures and fonts a frame's style sheets name follow the frame's Content Security Policy, not the top page's.
 - A style sheet served with `X-Content-Type-Options: nosniff` and `Content-Type: text/css` loads; its `link` fired `error`.
