@@ -333,6 +333,8 @@ public sealed class DocumentParser
         }
     }
 
+    private int _ends;
+
     private void Finish()
     {
         if (Finished is { } custom)
@@ -343,6 +345,8 @@ public sealed class DocumentParser
         // HTML "the end": interactive, deferred scripts, DOMContentLoaded, then complete and load.
         MutableDocument doc = _context.Document!;
         Dom.Document document = _context.DocumentObject!;
+        // A document reopened while it still waited to complete ends with the newer parser: one load event.
+        int end = ++_ends;
         _context.Loop.QueueTask(TaskSource.DomManipulation, () =>
         {
             document.UpdateReadiness(DocumentReadyState.Interactive);
@@ -356,6 +360,11 @@ public sealed class DocumentParser
                     // HTML "the end": the document waits for everything that delays the load event (an image still loading) before it completes.
                     void Complete()
                     {
+                        if (end != _ends)
+                        {
+                            return;
+                        }
+
                         document.UpdateReadiness(DocumentReadyState.Complete);
                         _context.GlobalEventTarget.DispatchEvent(new DomEvent("load"));
                         _context.LoadEventDispatched?.Invoke();
@@ -499,6 +508,7 @@ public sealed class DocumentParser
             // HTML §8.4.2 step 19: update the current document readiness to "loading".
             owner._context.DocumentObject!.UpdateReadiness(DocumentReadyState.Loading);
             owner.TakeUrlOfEntryDocument();
+            owner._context.Navigable?.OnDocumentOpened(owner._context);
         }
     }
 }

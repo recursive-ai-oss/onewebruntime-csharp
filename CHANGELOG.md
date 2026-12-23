@@ -7,6 +7,12 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Added
 
 - The Cache API: `caches` in documents and workers (`CacheStorage`, `Cache`, `CacheQueryOptions`, `MultiCacheQueryOptions`, `Window.Caches`, `WorkerGlobalScope.Caches`), without service workers. Caches are kept in the host's storage under `StorageKind.CacheStorage`.
+- Workers run on 16 MB stacks, so a host that raises `EngineLimits.MaxNativeDepth` in [`WebHost.ScriptLimits`](docs/workers.md) has room for it in workers too.
+- `WebHost.DataUrlFetched`: a host is told of `fetch` and `XMLHttpRequest` of `data:` URLs.
+- `Navigable.NavigationRefused`: a navigation refused by Content Security Policy, `X-Frame-Options` or mixed content rules, with the reason.
+- `Navigable.SameDocumentNavigated` says what changed the address (`SameDocumentNavigationKind`: fragment, history update or traversal).
+- A frame sent to another address by its `src` adds a history entry once its document has completely loaded, and `Navigable.HistoryUrls` gives the top-level window's address for every entry, a frame's too.
+- `document.open` in a window with a navigation under way, one that ended in 204 included, stops the document loading its images; a document reopened before it completed fires one `load`.
 - The `Origin` interface; `window.locationbar` and the other bars report a popup; `HTMLInputElement.CancelFileSelection()` for a host that closes its file picker; `IWindowHost.MaxOpenWindows`.
 - Named access on the window finds `embed`, `form`, `img` and `object` elements by name, with a collection for several.
 - External and module scripts are parsed off the event loop's thread as they arrive and the parses are kept for later loads: [`WebHost.PreparedScripts`](docs/scripts-and-modules.md#parsing-ahead).
@@ -78,6 +84,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Fixed
 
 - With OneRender layout, animated GIF and WebP images move with the page’s clock; they stayed on their first frame.
+- `reportError` of a value whose string conversion throws reports that value instead of throwing, and a promise rejected with a value whose `stack` getter throws no longer leaves the awaiting host waiting.
 - With OneRender layout, a background or other style image that is an SVG picture with only a `viewBox` is fitted into its box instead of being drawn at a stand-in size.
 - A `Location` or `History` object kept across a navigation no longer reads the new document's address or state across origins.
 - A document that only listens for `storage` receives it; `beforeunload` reaches the documents of frames; cross-origin windows and locations give accessor descriptors; with scripting off, `<noscript>` in a new window or frame is read as markup.

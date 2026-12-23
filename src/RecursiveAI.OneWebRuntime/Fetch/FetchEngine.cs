@@ -299,6 +299,11 @@ internal static class FetchEngine
             case "blob":
                 return BlobFetch(context, request);
             case "data":
+                if (context.Seams?.DataUrlFetched is { } told && Uri.TryCreate(url.Serialize(), UriKind.Absolute, out Uri? fetched))
+                {
+                    told(new ResourceRequest(fetched, ResourceKind.Fetch) { Method = request.Method });
+                }
+
                 return DataFetch(request);
             default:
                 return await context.OnLoop(HttpFetchAsync(context, request, controller)).ConfigureAwait(false);

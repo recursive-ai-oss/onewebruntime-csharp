@@ -38,6 +38,7 @@ public sealed class NavigationTests
                 Resolver = Resolver,
                 Console = Console,
                 NavigationPolicy = policy,
+                ImageDecoder = new OnePixel(),
             };
             Navigable = Navigable.Create(host);
             return this;
@@ -587,12 +588,130 @@ public sealed class NavigationTests
         r.Go("/a.html");
         r.Script("history.pushState(1, '', '?one')");
         r.Run(r.Navigable.ReloadAsync());
-        r.Navigable.SameDocumentNavigated += u => same.Add(u.Query);
+        r.Navigable.SameDocumentNavigated += (u, _) => same.Add(u.Query);
         ScriptingContext reloaded = r.Active;
         r.Script("history.back()");
         r.Go("https://app.test/a.html#part");
         Assert.Same(reloaded, r.Active);
         Assert.Equal(["", ""], same);
+    }
+
+    [Fact]
+    public void A_change_of_address_in_one_document_says_what_made_it()
+    {
+        Rig r = new Rig().Page("/a.html", "<p>a</p>").Start();
+        r.Go("/a.html");
+        var seen = new List<string>();
+        r.Navigable.SameDocumentNavigated += (u, kind) => seen.Add(kind + " " + u.PathAndQuery + u.Fragment);
+
+        r.Script("location.hash = 'one'");
+        r.Script("history.pushState(null, '', '#two')");
+        r.Script("history.replaceState(null, '', '?three')");
+        r.Script("history.back()");
+        r.Go("https://app.test/a.html#four");
+        r.Script("document.open(); document.close()");
+
+        Assert.Equal(["Fragment /a.html#one", "HistoryUpdate /a.html#two", "HistoryUpdate /a.html?three", "Traversal /a.html#one", "Fragment /a.html#four"], seen);
+    }
+
+    [Fact]
+    public void A_frames_history_entry_shows_the_address_of_its_page()
+    {
+        Rig r = new Rig().Page("/a.html", "<iframe src=one.html></iframe>").Page("/one.html", "1").Page("/two.html", "2").Start();
+        r.Go("/a.html");
+        r.Script("document.querySelector('iframe').src = 'two.html'");
+        r.Script("document.querySelector('iframe').src = 'two.html#part'");
+
+        Assert.Equal(["https://app.test/a.html", "https://app.test/a.html", "https://app.test/a.html"], r.Navigable.HistoryUrls.Select(u => u.AbsoluteUri));
+        Assert.Equal(2, r.Navigable.HistoryIndex);
+    }
+
+    [Theory]
+    [InlineData("X-Frame-Options", "DENY", "", "X-Frame-Options")]
+    [InlineData("Content-Security-Policy", "frame-ancestors 'none'", "", "Content Security Policy")]
+    [InlineData("X-Other", "x", "<meta http-equiv=Content-Security-Policy content=\"frame-src 'none'\">", "Content Security Policy")]
+    public void A_refused_frame_is_told_to_the_host_with_the_reason(string header, string value, string policy, string reason)
+    {
+        Rig r = new Rig().Page("/a.html", policy + "<p>a</p>").Page("/framed.html", "framed").Start();
+        r.Resolver.Headers("https://app.test/framed.html", new(header, value));
+        r.Go("/a.html");
+        var refused = new List<string>();
+        r.Navigable.FrameAttached += frame => frame.NavigationRefused += (u, why) => refused.Add(u.AbsolutePath + " " + why);
+
+        r.Script("const f = document.createElement('iframe'); f.src = 'framed.html'; document.body.append(f)");
+
+        Assert.Equal(["/framed.html " + reason], refused);
+    }
+
+    [Fact]
+    public void A_document_reopened_while_an_image_loads_still_waits_for_it_and_loads_once()
+    {
+        Rig r = new Rig().Page("/a.html", "<img src=i.png>").Page("/i.png", "x", "image/png").Start();
+        System.Threading.Tasks.TaskCompletionSource image = r.Resolver.Hold("https://app.test/i.png");
+        Task<NavigationResult> arriving = Reopen(r, before: "");
+        Assert.Equal("interactive", r.Eval("document.readyState"));
+
+        image.SetResult();
+        r.Run(arriving);
+        r.Settle();
+
+        Assert.Equal(["load"], r.Log);
+        Assert.Equal("complete", r.Eval("document.readyState"));
+    }
+
+    [Fact]
+    public void A_document_reopened_after_a_navigation_that_brought_nothing_stops_loading_its_images()
+    {
+        Rig r = new Rig().Page("/a.html", "<img src=i.png>").Page("/i.png", "x", "image/png").Page("/none", "", status: 204).Start();
+        r.Resolver.Hold("https://app.test/i.png");
+
+        Reopen(r, before: "location.href = '/none'");
+        Pump(r, () => r.Eval("document.readyState") == "complete");
+
+        Assert.Equal(["load"], r.Log);
+    }
+
+    // Loads /a.html as far as it gets, then runs document.open, write and close in it.
+    private static Task<NavigationResult> Reopen(Rig r, string before)
+    {
+        Task<NavigationResult> arriving = r.Navigable.NavigateAsync(new Uri("https://app.test/a.html"));
+        Pump(r, () => r.Active.DocumentUrl.AbsolutePath == "/a.html" && r.Eval("document.readyState") == "interactive");
+        if (before.Length > 0)
+        {
+            r.Script(before);
+        }
+
+        r.ResetLog();
+        ScriptingContext context = r.Active;
+        context.Loop.QueueTask(TaskSource.Miscellaneous, () => context.RunClassicScript(
+            "document.open(); addEventListener('load', () => console.log('load')); document.write('<p>new</p>'); document.close()", "test.js"));
+        for (int i = 0; i < 20; i++)
+        {
+            r.Sync.RunUntilEmpty();
+        }
+
+        return arriving;
+    }
+
+    private static void Pump(Rig r, Func<bool> done)
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        do
+        {
+            r.Sync.RunUntilEmpty();
+            System.Threading.Thread.Sleep(1);
+        }
+        while (!done() && clock.Elapsed < TimeSpan.FromSeconds(10));
+        Assert.True(done());
+    }
+
+    private sealed class OnePixel : IImageDecoder
+    {
+        public bool TryDecode(Uri url, ReadOnlyMemory<byte> bytes, out DecodedImage image)
+        {
+            image = new DecodedImage(1, 1);
+            return true;
+        }
     }
 
     [Fact]

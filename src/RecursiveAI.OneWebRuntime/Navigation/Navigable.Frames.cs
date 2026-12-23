@@ -249,13 +249,20 @@ public sealed partial class Navigable
 
     private void NavigateFrame(ScriptingContext parent, NavigationRequest request)
     {
+        // HTML "navigate an iframe or frame": a new history entry, unless the frame's document has not completely loaded (or, by "navigate"
+        // itself, the address is the one it has).
+        if (_active.DocumentObject!.ReadyState == DocumentReadyState.Complete && request.Url.AbsoluteUri != _active.DocumentUrl.AbsoluteUri)
+        {
+            request = request with { Kind = NavigationKind.Push };
+        }
+
         using IDisposable scope = parent.MakeCurrent();
         Navigate(_active, request);
     }
 
     // Whether the response lets itself be framed here: its policies' frame-ancestors, and where no enforced policy has that directive,
     // X-Frame-Options.
-    private bool MayBeFramed(ResourceResponse response, Uri url, Uri? referrer)
+    private string? FramingRefusal(ResourceResponse response, Uri url, Uri? referrer)
     {
         IReadOnlyList<KeyValuePair<string, string>> headers = response.Headers;
         var origins = new List<string>();
@@ -275,7 +282,12 @@ public sealed partial class Navigable
             parent.Console.Warn((violation.Policy.ReportOnly ? "Report only: " : string.Empty) + "Content Security Policy does not let " + violation.Blocked + " be framed here.");
             Csp.CspReports.Send(resolver, violation, source, secure: url.Scheme == "https", upgrade: policies.Enforces("upgrade-insecure-requests"));
         };
-        return policies.AllowsAncestors(origins, url) && (policies.Enforces("frame-ancestors") || FrameOptionsAllow(headers, url));
+        if (!policies.AllowsAncestors(origins, url))
+        {
+            return "Content Security Policy";
+        }
+
+        return policies.Enforces("frame-ancestors") || FrameOptionsAllow(headers, url) ? null : "X-Frame-Options";
     }
 
     // HTML "check a navigation response's adherence to X-Frame-Options": DENY, and SAMEORIGIN unless every page around the frame has

@@ -142,7 +142,7 @@ public sealed partial class ScriptingContext
     internal string StorageKey => _inheritedKey ?? (OriginString == "null" ? _opaqueKey : OriginString);
 
     /// <summary>The steps that follow a change of the document's URL: relative URLs now resolve against it.</summary>
-    internal void OnDocumentUrlChanged(UrlRecord url)
+    internal void OnDocumentUrlChanged(UrlRecord url, Navigation.SameDocumentNavigationKind kind)
     {
         _documentUrl = SessionHistory.AsUri(url);
         Modules.DocumentUrl = _documentUrl;
@@ -151,7 +151,7 @@ public sealed partial class ScriptingContext
             Dom.DocumentUrl = _documentUrl;
         }
 
-        Navigable?.OnSameDocumentNavigation(this, _documentUrl);
+        Navigable?.OnSameDocumentNavigation(this, _documentUrl, kind);
     }
 
     /// <summary>

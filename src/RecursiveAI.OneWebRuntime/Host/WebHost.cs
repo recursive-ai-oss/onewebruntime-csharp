@@ -56,6 +56,12 @@ public sealed class WebHost
     /// </summary>
     public PreparedScriptCache? PreparedScripts { get; init; } = new();
 
+    /// <summary>
+    /// Told of each <c>fetch</c> or <c>XMLHttpRequest</c> of a <c>data:</c> URL, in a document or a worker, on that one's thread. The engine
+    /// answers these itself, so <see cref="Resolver"/> never sees them.
+    /// </summary>
+    public Action<ResourceRequest>? DataUrlFetched { get; init; }
+
     // A frame's documents share every seam but layout, which each lays out for itself.
     internal WebHost ForFrame(Func<(double Width, double Height)> size, Func<bool> scrollingDisabled)
     {
@@ -109,6 +115,7 @@ public sealed class WebHost
     /// The engine's resource limits for every page and worker realm of this host. Default <see langword="null"/>: the fuel and allocation budgets
     /// are effectively unbounded, because the engine counts them as totals over a realm's whole life and a long-lived page must not be ended
     /// by a lifetime budget; the depth and string-length limits keep the engine's defaults. A host that runs script it does not trust sets its own.
+    /// A host that raises <c>MaxNativeDepth</c> gives the thread it runs a page on a stack to match; workers run on 16 MB stacks.
     /// </summary>
     public RecursiveAI.OneEcma.EngineLimits? ScriptLimits { get; init; }
 

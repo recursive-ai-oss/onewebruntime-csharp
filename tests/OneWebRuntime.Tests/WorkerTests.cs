@@ -23,12 +23,12 @@ public sealed class WorkerTests
 
     private sealed class Page
     {
-        public Page(TimeSpan scriptTimeout = default, IClock? clock = null)
+        public Page(TimeSpan scriptTimeout = default, IClock? clock = null, RecursiveAI.OneEcma.EngineLimits? limits = null)
         {
             Sync = new ManualSynchronizationContext();
             Resolver = new TestResolver();
             Console = new RecordingConsole();
-            Host = new WebHost { Resolver = Resolver, Console = Console, SynchronizationContext = Sync, ScriptTimeout = scriptTimeout, Clock = clock ?? SystemClock.Instance };
+            Host = new WebHost { Resolver = Resolver, Console = Console, SynchronizationContext = Sync, ScriptTimeout = scriptTimeout, Clock = clock ?? SystemClock.Instance, ScriptLimits = limits };
             Context = new ScriptingContext(Host, new Uri(PageUrl));
             JsRealm js = Context.Realm.Js;
             js.DefineData(js.Global, "log", JsValue.FromObject(js.NewFunction("log", 1, (_, a) =>
@@ -97,6 +97,53 @@ public sealed class WorkerTests
         }
 
         public void UntilLog(int count, int seconds = 15) => Until(() => Lines.Length >= count, seconds);
+    }
+
+    [Fact]
+    public void A_worker_recurses_through_native_callbacks_to_the_hosts_depth_and_endless_recursion_ends_only_that_script()
+    {
+        var limits = new RecursiveAI.OneEcma.EngineLimits { Fuel = 1L << 62, MaxAllocatedBytes = 1L << 62, MaxNativeDepth = 1000 };
+        var p = new Page(limits: limits)
+            .Worker("w.js", """
+                let depth = 0;
+                const walk = n => { depth++; return n ? [n - 1].map(walk)[0] + 1 : 0; };
+                const target = new EventTarget();
+                const endless = {
+                  map: () => { const f = () => [0].map(f); f(); },
+                  getter: () => { const o = { get x() { return o.x; } }; o.x; },
+                  toJSON: () => { const o = { toJSON() { return JSON.stringify(o); } }; JSON.stringify(o); },
+                  event: () => { target.addEventListener('x', () => target.dispatchEvent(new Event('x'))); target.dispatchEvent(new Event('x')); },
+                };
+                onmessage = e => { if (e.data === 'walk') postMessage(walk(900)); else { setTimeout(() => postMessage(e.data + ' ended')); endless[e.data](); postMessage('returned'); } };
+                """);
+        p.Script("var w = new Worker('w.js'); w.onmessage = e => log(e.data); w.postMessage('walk');");
+        p.UntilLog(1);
+        foreach (string way in (string[])["map", "getter", "toJSON", "event"])
+        {
+            int before = p.Lines.Length;
+            p.Script($"w.postMessage('{way}')");
+            p.Until(() => p.Lines.Contains(way + " ended"));
+            Assert.True(p.Lines.Length > before);
+        }
+
+        p.Script("w.postMessage('walk')");
+        p.Until(() => p.Lines.Count(l => l == "900") == 2);
+        p.Context.TerminateWorkers();
+    }
+
+    [Fact]
+    public void A_thrown_value_that_cannot_be_converted_to_a_string_is_still_the_one_reported()
+    {
+        var p = new Page();
+        p.Script("""
+            var thrown = { toString() { throw new Error('no'); } };
+            addEventListener('error', e => { log(e.error === thrown, e.message); e.preventDefault(); });
+            reportError(thrown);
+            log('after');
+            """);
+        Assert.Equal(["true Uncaught exception", "after"], p.Lines);
+        var reason = p.Context.Engine.Evaluate("({ get stack() { throw new Error('no'); } })");
+        Assert.Same(reason.AsObject, Assert.IsType<JsRejectedException>(TaskPromiseBridge.ToDotNetException(p.Context.Realm.Js, reason)).Reason.AsObject);
     }
 
     private static void UntilWorkersGone(int baseline, int seconds = 15)

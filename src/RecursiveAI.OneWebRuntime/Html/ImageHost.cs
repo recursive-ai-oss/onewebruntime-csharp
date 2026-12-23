@@ -803,6 +803,19 @@ internal sealed class ImageHost : MutationHooks
         }
     }
 
+    /// <summary>Gives up every image still being fetched (HTML "abort a document").</summary>
+    internal void Abort()
+    {
+        foreach (Entry e in new List<Entry>(_entries.Values))
+        {
+            CancelPending(e);
+            if (e.Current.Delaying)
+            {
+                CancelRequest(e.Current);
+            }
+        }
+    }
+
     // ---- delaying the load event ----
 
     private void BeginDelay(Request r)
