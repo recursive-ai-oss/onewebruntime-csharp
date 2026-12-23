@@ -109,6 +109,8 @@ internal sealed partial class Recording
         }
     }
 
+    public bool Has(string url) => _exact.ContainsKey(Key("GET", url, null));
+
     public Recorded? Find(string method, string url, string? postText)
     {
         lock (_gate)

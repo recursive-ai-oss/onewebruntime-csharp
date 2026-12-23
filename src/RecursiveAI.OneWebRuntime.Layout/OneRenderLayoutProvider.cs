@@ -1002,6 +1002,15 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     }
 
     /// <inheritdoc/>
+    public bool IsTextSelectionBackward(MutableNode control)
+    {
+        Sync();
+        Node n = _page.NodeOfEventNode(control);
+        // The page's selection is that of the focused control.
+        return !n.IsNull && _page.FocusedElement.Equals(n) && _page.DocumentSelection.IsBackward;
+    }
+
+    /// <inheritdoc/>
     public void SetTextSelection(MutableNode control, int start, int end)
     {
         Sync();

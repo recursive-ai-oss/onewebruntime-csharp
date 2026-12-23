@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using RecursiveAI.OneHtml.Events;
 using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneWebRuntime.Dom;
 using RecursiveAI.OneWebRuntime.Html;
@@ -26,6 +27,7 @@ internal sealed partial class InputBridge
     private bool _haveLast;
     private double _moveX;
     private double _moveY;
+    private H.EventCallback? _controlSelection;
 
     private static readonly string[] s_pointerTypes =
     [
@@ -76,6 +78,8 @@ internal sealed partial class InputBridge
         }
         window.AddEventListener("input", OnInput, options);
         window.AddEventListener("keydown", OnKeyDownDefaultAction, new H.ListenerOptions { Capture = false, Passive = true });
+        window.AddEventListener("select", OnControlSelection, options);
+        window.AddEventListener("selectionchange", OnControlSelection, options);
         foreach (string type in s_selectionSync)
         {
             window.AddEventListener(type, OnSelectionSync, options);
@@ -257,8 +261,40 @@ internal sealed partial class InputBridge
 
     // ---- text editing ----
 
+    // The keys and the pointer move the selection of a text field inside the renderer, which says so with select and selectionchange (HTML
+    // §4.10.20). The element takes it over before a listener reads selectionStart.
+    private void OnControlSelection(H.DomEvent e)
+    {
+        if (e.IsTrusted && FieldOf(e) is { } field)
+        {
+            TextControlSync.PullSelection(field);
+        }
+    }
+
+    private HTMLElement? FieldOf(H.DomEvent e)
+    {
+        H.EventTargetRef[] path = e.ComposedPath();
+        return path.Length > 0 && path[0].IsNode && _host.Wrap(path[0].Node) is HTMLElement field and (HTMLInputElement or HTMLTextAreaElement) ? field : null;
+    }
+
+    // Neither event is composed, so a field in a shadow tree is listened to itself, from the first key or press that reaches it. Adding the same
+    // listener again does nothing (DOM §2.7).
+    private void WatchField(H.DomEvent e)
+    {
+        if (FieldOf(e) is { } field)
+        {
+            var options = new H.ListenerOptions { Capture = true, Passive = true };
+            _ = field.MNode.AddEventListener("select", _controlSelection ??= OnControlSelection, options, this);
+            _ = field.MNode.AddEventListener("selectionchange", _controlSelection, options, this);
+        }
+    }
+
     private void OnSelectionSync(H.DomEvent e)
     {
+        if (e.IsTrusted && e.Type is "keydown" or "pointerdown")
+        {
+            WatchField(e);
+        }
         if (!e.IsTrusted || _host.DocumentObject.GetSelection() is not { } selection)
         {
             return;

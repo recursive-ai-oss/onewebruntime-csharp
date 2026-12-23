@@ -50,6 +50,25 @@ public sealed class ParserScriptTests
         Assert.Equal("after write,w,next", Log(page));
     }
 
+    // HTML "the end": DOMContentLoaded waits for the scripts that run after parsing, however late they arrive.
+    [Theory]
+    [InlineData("<script type=module src=late.js></script>")]
+    [InlineData("<script defer src=late.js></script>")]
+    [InlineData("<script type=module>import './late.js';</script>")]
+    public async Task DOMContentLoaded_waits_for_a_late_deferred_or_module_script(string script)
+    {
+        var files = new MapResolver().Add("/late.js", "window.utils = 'set'; console.log('late')", "text/javascript");
+        TaskCompletionSource gate = files.Hold("/late.js");
+        files.Add("/index.html", script + "<script>document.addEventListener('DOMContentLoaded', () => console.log('ready ' + window.utils)); " +
+            "addEventListener('load', () => console.log('load'));</script>");
+        var loading = Task.Run(() => HeadlessPage.Load(new System.Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = files }));
+        await Task.Delay(100);
+        Assert.False(loading.IsCompleted);
+        gate.SetResult();
+        using HeadlessPage page = await loading;
+        Assert.Equal("late,ready set,load", Log(page));
+    }
+
     [Fact]
     public void Write_inside_an_external_blocking_script_is_tokenized_before_write_returns()
     {

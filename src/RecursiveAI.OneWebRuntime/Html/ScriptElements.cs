@@ -111,6 +111,7 @@ public sealed class ScriptElements : MutationHooks
     private readonly List<(Entry Script, Task<FetchedText> Fetch)> _behindStyleSheets = [];
     private Entry? _parsingBlocking;
     private bool _parsingFinished;
+    private Action? _afterDeferred;
     private int _asap;
     private Action? _noAsap;
     private int _inlineCount;
@@ -810,6 +811,8 @@ public sealed class ScriptElements : MutationHooks
         {
             _advancing = false;
         }
+
+        NotifyDeferredRan();
     }
 
     /// <summary>
@@ -824,6 +827,23 @@ public sealed class ScriptElements : MutationHooks
 
     // True while a deferred or module script is still to run before DOMContentLoaded.
     internal bool HasDeferredScripts => _deferred.Count > 0;
+
+    // HTML "the end": DOMContentLoaded comes after the last of those scripts, which may still be on its way. Runs the continuation now when
+    // none is left.
+    internal void WhenDeferredScriptsRan(Action continuation)
+    {
+        _afterDeferred = continuation;
+        NotifyDeferredRan();
+    }
+
+    private void NotifyDeferredRan()
+    {
+        if (_deferred.Count == 0 && _afterDeferred is { } continuation)
+        {
+            _afterDeferred = null;
+            continuation();
+        }
+    }
 
     // HTML "queue an element task on the networking task source to fire an event".
     private void QueueEvent(Entry st, string type) => _loop.QueueTask(TaskSource.Networking, () => FireEvent(st, type));

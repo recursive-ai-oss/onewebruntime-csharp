@@ -154,11 +154,11 @@ public partial class HTMLTextAreaElement
     /// <summary>Implements <c>select()</c>.</summary>
     public virtual partial void Select()
     {
+        // Observed in Chrome 156: select() on a field that is not focused focuses it. Focusing first: it reports the caret the field had.
+        Focus(null);
         _selStart = 0;
         _selEnd = Value.Length;
         _selDir = "none";
-        // Observed in Chrome 156: select() on a field that is not focused focuses it.
-        Focus(null);
         TextControlSync.PushSelection(this, _selStart, _selEnd);
         NodeDocument.QueueElementTask(() => Fire.Simple(this, "select", bubbles: true));
     }

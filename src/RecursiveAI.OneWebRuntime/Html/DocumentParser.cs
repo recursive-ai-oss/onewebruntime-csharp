@@ -366,7 +366,7 @@ public sealed class DocumentParser
         {
             document.UpdateReadiness(DocumentReadyState.Interactive);
             _scripts.DocumentFinishedParsing();
-            _context.Loop.QueueTask(TaskSource.DomManipulation, () =>
+            _scripts.WhenDeferredScriptsRan(() => _context.Loop.QueueTask(TaskSource.DomManipulation, () =>
             {
                 EventDispatcher.Dispatch(new EventTargetRef(doc.Root), new DomEvent("DOMContentLoaded", bubbles: true), doc.EventHooks);
                 _context.ContentLoadedDispatched?.Invoke();
@@ -420,7 +420,7 @@ public sealed class DocumentParser
                         AfterScripts();
                     }
                 });
-            });
+            }));
         });
     }
 

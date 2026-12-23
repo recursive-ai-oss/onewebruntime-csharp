@@ -69,7 +69,9 @@ internal static class ChromeSide
         }
         string page = await EvaluateStringAsync(browser, session, "JSON.stringify([location.href, document.title, (document.body && document.body.innerText || '').slice(0, 3000)])", ct).ConfigureAwait(false);
         JsonArray facts = JsonNode.Parse(page)!.AsArray();
-        recording.Url = facts[0]!.GetValue<string>();
+        // Loading starts at the address the visit ended at only when that was fetched: one a script set with the history API was not.
+        string ended = facts[0]!.GetValue<string>();
+        recording.Url = recording.Has(ended) ? ended : url;
         await File.WriteAllBytesAsync(Path.Combine(directory, "recorded.png"), await ScreenshotAsync(browser, session, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
         recording.Save();
         string? refusal = Refusal(documentStatus, facts[1]!.GetValue<string>(), facts[2]!.GetValue<string>());
