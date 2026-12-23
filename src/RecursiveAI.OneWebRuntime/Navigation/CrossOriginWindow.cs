@@ -11,8 +11,11 @@ namespace RecursiveAI.OneWebRuntime.Navigation;
 /// </summary>
 internal static class CrossOriginWindow
 {
+    // Each realm's factory, compiled once.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<WebRealm, JsObject> s_factories = [];
+
     private const string Factory = """
-        (function (lookup, names, post, self, navigate, focus) {
+        (function (lookup, names, post, self, navigate, focus, close) {
           'use strict';
           const deny = () => { throw new DOMException('Blocked a frame from accessing a cross-origin frame.', 'SecurityError'); };
           const quiet = k => k === 'then' || k === Symbol.toStringTag || k === Symbol.hasInstance || k === Symbol.isConcatSpreadable;
@@ -136,8 +139,15 @@ internal static class CrossOriginWindow
         });
         // The asker's own postMessage over a wrapper of the other window that script never gets: it converts and clones in the asker's realm.
         JsValue post = js.Get(js.Global, "postMessage");
-        JsObject self = asker.Realm.WrapGlobal(target.ActiveWindow);
-        JsValue factory = js.Evaluate(Factory, "cross-origin-window");
+        // A stand-in, not the window itself: the engine keeps a wrapper for as long as its object lives, and the other window may
+        // outlive the asker's whole engine.
+        JsObject self = asker.Realm.WrapGlobal(new Html.Window(target.ActiveContext));
+        JsValue factory = JsValue.FromObject(FactoryOf(asker.Realm));
         return js.Call(factory, JsValue.Undefined, JsValue.FromObject(lookup), JsValue.FromObject(names), post, JsValue.FromObject(self), JsValue.FromObject(navigate), JsValue.FromObject(focus), JsValue.FromObject(close)).AsObject!;
     }
+
+    /// <summary>Compiles the factory of a realm that is about to take no more source.</summary>
+    internal static void Prepare(WebRealm realm) => FactoryOf(realm);
+
+    private static JsObject FactoryOf(WebRealm realm) => s_factories.GetValue(realm, r => r.Js.Evaluate(Factory, "cross-origin-window").AsObject!);
 }

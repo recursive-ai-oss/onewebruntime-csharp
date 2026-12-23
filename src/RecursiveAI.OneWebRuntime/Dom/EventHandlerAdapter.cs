@@ -216,6 +216,12 @@ public static class EventHandlerAdapter
                 return null;
             }
             var scripting = owner.Scripting;
+            // Scripting is disabled in a document that was unloaded.
+            if (scripting.Realm.Js.IsReleased)
+            {
+                return null;
+            }
+
             if (!scripting.Csp.AllowsInline(RecursiveAI.OneWebRuntime.Csp.InlineKind.ScriptAttribute, raw.Source, element: raw.Element.MNode))
             {
                 return null;

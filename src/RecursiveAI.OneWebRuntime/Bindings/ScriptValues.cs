@@ -127,6 +127,9 @@ internal static class ScriptValues
         })()
         """;
 
+    /// <summary>Compiles the helpers of a realm that is about to take no more source.</summary>
+    internal static void Prepare(WebRealm realm) => HelpersOf(realm);
+
     private static JsValue[] HelpersOf(WebRealm realm)
     {
         if (realm.ValueHelpers is { } existing)

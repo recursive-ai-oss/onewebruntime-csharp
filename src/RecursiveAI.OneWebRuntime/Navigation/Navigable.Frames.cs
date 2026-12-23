@@ -16,11 +16,10 @@ public sealed partial class Navigable
     // Bounds on what one page can make the browser hold: nesting, frames alive at once, and documents one script engine has held.
     private const int MaxDepth = 10;
     private const int MaxFrames = 1000;
-    private const int MaxDocumentsPerAgent = 250;
 
     private static long s_frameIds;
     private readonly List<Navigable> _children = [];
-    private readonly Dictionary<ScriptAgent, (JsRealm Realm, JsObject Proxy)> _proxies = [];
+    private readonly Dictionary<ScriptAgent, (JsRealm Realm, JsObject Proxy, bool Foreign)> _proxies = [];
     private MutableNode _element;
     private int _liveFrames;
     private bool _delaysParent;
@@ -80,7 +79,6 @@ public sealed partial class Navigable
         ScriptAgent? agent = (sandbox & SandboxFlags.Origin) != 0 ? null : parent.Agent;
         string? limit = depth > MaxDepth ? "frames nest " + MaxDepth + " deep at most"
             : top._liveFrames >= MaxFrames ? "a page holds " + MaxFrames + " frames at most"
-            : agent is { Documents: >= MaxDocumentsPerAgent } ? "a page's script engine holds " + MaxDocumentsPerAgent + " documents at most"
             : null;
         if (limit is not null)
         {
@@ -169,7 +167,7 @@ public sealed partial class Navigable
 
         context.FallbackBaseUrl = parent.DocumentObject!.BaseUrl;
         _active = context;
-        _proxies[context.Agent] = (context.Realm.Js, context.WindowProxyObject!);
+        _proxies[context.Agent] = (context.Realm.Js, context.WindowProxyObject!, false);
         History.SetInitial(this, new SessionHistoryEntry(UrlParser.Parse("about:blank", null)!, null, ScrollRestoration.Auto, context.DocumentId));
         using IDisposable scope = context.MakeCurrent();
         DocumentCreated?.Invoke(context);
@@ -414,37 +412,45 @@ public sealed partial class Navigable
     internal JsObject WindowProxyFor(ScriptingContext asker)
     {
         ScriptAgent agent = asker.Agent;
-        if (_proxies.TryGetValue(agent, out (JsRealm Realm, JsObject Proxy) known))
+        if (_proxies.TryGetValue(agent, out (JsRealm Realm, JsObject Proxy, bool Foreign) known))
         {
             return known.Proxy;
         }
 
         JsRealm realm = asker.Realm.Js;
-        JsObject proxy = realm.NewWindowProxy(CrossOriginWindow.Create(asker, this));
-        _proxies[agent] = (realm, proxy);
+        // Made in the engine's first realm, which stays: the asking document may go while others still hold the object.
+        JsObject proxy = agent.Engine.MainRealm.NewWindowProxy(CrossOriginWindow.Create(asker, this));
+        if (!realm.IsReleased)
+        {
+            _proxies[agent] = (realm, proxy, true);
+            agent.Proxied.AddOrUpdate(this, null);
+        }
+
         return proxy;
     }
 
     // After a document is committed, every holder of the window of this navigable reaches what it may of the new one.
     private void Retarget(ScriptingContext context, ScriptAgent previous)
     {
-        if (_proxies.TryGetValue(context.Agent, out (JsRealm Realm, JsObject Proxy) own))
+        if (_proxies.TryGetValue(context.Agent, out (JsRealm Realm, JsObject Proxy, bool Foreign) own))
         {
             context.AdoptWindowProxy(own.Proxy);
+            _proxies[context.Agent] = (context.Realm.Js, own.Proxy, false);
         }
-        else if (previous.LiveDocuments == 0 && _proxies.Remove(previous, out (JsRealm Realm, JsObject Proxy) left))
+        else if (previous.LiveDocuments == 0 && _proxies.Remove(previous, out (JsRealm Realm, JsObject Proxy, bool Foreign) left))
         {
             // Nothing runs in the engine left behind, so a host that kept the object finds the new document through it.
             context.AdoptWindowProxy(left.Proxy);
-            _proxies[context.Agent] = (context.Realm.Js, left.Proxy);
+            _proxies[context.Agent] = (context.Realm.Js, left.Proxy, false);
         }
         else
         {
-            _proxies[context.Agent] = (context.Realm.Js, context.WindowProxyObject!);
+            _proxies[context.Agent] = (context.Realm.Js, context.WindowProxyObject!, false);
         }
 
         List<ScriptAgent>? dead = null;
-        foreach ((ScriptAgent agent, (JsRealm realm, JsObject proxy)) in _proxies)
+        List<(ScriptAgent Agent, ScriptingContext Asker, JsObject Proxy)>? crossed = null;
+        foreach ((ScriptAgent agent, (JsRealm realm, JsObject proxy, _)) in _proxies)
         {
             if (ReferenceEquals(agent, context.Agent))
             {
@@ -455,13 +461,44 @@ public sealed partial class Navigable
             {
                 (dead ??= []).Add(agent);
             }
-            else if (agent.DocumentOf(realm) is { } asker)
+            else if ((agent.DocumentOf(realm) is { IsDiscarded: false } own0 ? own0 : agent.AnyLiveDocument()) is { } asker)
             {
-                JsRealm.SetWindowProxyTarget(proxy, CrossOriginWindow.Create(asker, this));
+                (crossed ??= []).Add((agent, asker, proxy));
             }
         }
 
         dead?.ForEach(a => _proxies.Remove(a));
+        foreach ((ScriptAgent agent, ScriptingContext asker, JsObject proxy) in crossed ?? [])
+        {
+            JsRealm.SetWindowProxyTarget(proxy, CrossOriginWindow.Create(asker, this));
+            _proxies[agent] = (asker.Realm.Js, proxy, true);
+            agent.Proxied.AddOrUpdate(this, null);
+        }
+    }
+
+    // A document is going: the navigables that kept a window proxy made for it let go of its realm.
+    internal static void ForgetProxies(ScriptingContext gone)
+    {
+        ScriptAgent agent = gone.Agent;
+        foreach ((Navigable navigable, _) in agent.Proxied)
+        {
+            if (!navigable._proxies.TryGetValue(agent, out (JsRealm Realm, JsObject Proxy, bool Foreign) entry)
+                || !entry.Foreign || !ReferenceEquals(entry.Realm, gone.Realm.Js))
+            {
+                continue;
+            }
+
+            if (agent.AnyLiveDocument() is { } other && !navigable.IsDetached)
+            {
+                // The same object, now answering another document of the engine.
+                JsRealm.SetWindowProxyTarget(entry.Proxy, CrossOriginWindow.Create(other, navigable));
+                navigable._proxies[agent] = (other.Realm.Js, entry.Proxy, true);
+            }
+            else
+            {
+                navigable._proxies.Remove(agent);
+            }
+        }
     }
 
     // HTML "obtain a similar-origin window agent", among the documents of this page that stay when the navigation commits.

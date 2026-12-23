@@ -35,6 +35,11 @@ public sealed partial class ScriptingContext
             }
         }
 
+        if (IsDiscarded)
+        {
+            throw new InvalidOperationException("The document has been unloaded.");
+        }
+
         Window window = WindowObject;
         ScriptWorld main = MainWorld;
         WebRealm? created = null;

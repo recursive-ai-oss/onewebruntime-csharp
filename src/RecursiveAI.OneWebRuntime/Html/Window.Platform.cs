@@ -102,7 +102,7 @@ public partial class Window
                 ev = new MessageEvent("messageerror", new MessageEventInit { Origin = senderOrigin, Source = source }).Trust();
             }
 
-            this.DispatchEventReportingErrors(ev, target.Loop);
+            target.WindowObject.DispatchEventReportingErrors(ev, target.Loop);
         });
     }
 

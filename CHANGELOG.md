@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- A removed frame, a document a frame or window navigates away from and a closed window give their script realm back to the engine (`ScriptEngine.ReleaseRealm`), so memory no longer grows with them, and the limit of 250 documents an engine could hold is gone. What script still holds of them works as before; their pending jobs never run, `RunClassicScript` returns false and `ScriptWorld.Evaluate` throws `InvalidOperationException`.
+- `close()` on a window of another origin closed the asking window instead.
 - Text tracks: `textTracks`, `addTextTrack`, `TextTrack`, `TextTrackList`, `TextTrackCueList`, `VTTCue`, `TrackEvent`, and `<track>` loading WebVTT files, with cues and their events following playback.
 - `ScriptDialogKind.BeforeUnload`: with `WebHost.Dialogs` set, a cancelled `beforeunload` of a page the user touched asks it. No dialogs show from unload listeners, and `Navigable.TryClose()` asks before closing.
 - The engine submits forms in a `Navigable`'s document when the host set no `WebHost.FormSubmission` (URL-encoded, multipart with files, `text/plain`).

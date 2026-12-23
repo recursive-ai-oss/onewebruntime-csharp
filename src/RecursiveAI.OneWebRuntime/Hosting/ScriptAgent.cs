@@ -13,21 +13,36 @@ internal sealed class ScriptAgent
 {
     private readonly ConditionalWeakTable<JsRealm, ScriptingContext> _documents = [];
 
+    // The navigables that keep a window proxy made for one of these documents; held weakly, as a closed window must not stay for it.
+    internal ConditionalWeakTable<Navigation.Navigable, object?> Proxied { get; } = [];
+
     internal ScriptAgent(MicrotaskQueue microtasks) => Microtasks = microtasks;
 
     internal MicrotaskQueue Microtasks { get; }
 
     internal ScriptEngine Engine { get; set; } = null!;
 
-    /// <summary>Documents the engine has held, and those not yet discarded. The engine keeps every realm it made until it is collected.</summary>
-    internal int Documents { get; set; }
-
+    /// <summary>The documents not yet discarded.</summary>
     internal int LiveDocuments { get; set; }
 
     internal void Add(JsRealm realm, ScriptingContext document) => _documents.AddOrUpdate(realm, document);
 
     /// <summary>The document whose realm <paramref name="realm"/> is; null for a realm that is not a document's main one.</summary>
     internal ScriptingContext? DocumentOf(JsRealm realm) => _documents.TryGetValue(realm, out ScriptingContext? document) ? document : null;
+
+    /// <summary>A document of this agent that has not been discarded, if there is one.</summary>
+    internal ScriptingContext? AnyLiveDocument()
+    {
+        foreach ((_, ScriptingContext document) in _documents)
+        {
+            if (!document.IsDiscarded)
+            {
+                return document;
+            }
+        }
+
+        return null;
+    }
 
     /// <summary>The running document when it is one of this agent's, else <paramref name="fallback"/>.</summary>
     internal ScriptingContext Running(ScriptingContext fallback) =>

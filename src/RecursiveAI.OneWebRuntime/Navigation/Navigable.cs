@@ -64,7 +64,7 @@ public sealed partial class Navigable
         History.Entries.Add(new SessionHistoryEntry(UrlParser.Parse(context.DocumentUrl.AbsoluteUri, null) ?? UrlParser.Parse("about:blank", null)!, null, ScrollRestoration.Auto, context.DocumentId) { Owner = this });
         History.SetInitial(this, History.Entries[0]);
         _active = context;
-        _proxies[context.Agent] = (context.Realm.Js, context.WindowProxyObject!);
+        _proxies[context.Agent] = (context.Realm.Js, context.WindowProxyObject!, false);
     }
 
     /// <summary>Creates a top-level navigable showing an empty <c>about:blank</c> document.</summary>
@@ -925,14 +925,6 @@ public sealed partial class Navigable
         bool opaque = response.ErrorDocument || ((Sandbox | arriving.Sandbox) & SandboxFlags.Origin) != 0;
         bool inherits = !opaque && response.Url.Scheme == "about";
         ScriptAgent? agent = opaque ? null : inherits ? creator?.Agent : AgentFor(WebContext.OriginOf(response.Url));
-        // A frame that keeps loading documents of an origin whose engine stays would fill it: realms are not released before the engine.
-        if (Parent is not null && agent is { Documents: >= MaxDocumentsPerAgent })
-        {
-            Top._active.Console.Warn("A frame was not loaded: a page's script engine holds " + MaxDocumentsPerAgent + " documents at most.");
-            Finish(pending, NavigationOutcome.Failed, old.DocumentUrl, response.Status);
-            return;
-        }
-
         MutableDocument document;
         IncrementalParser? parser = null;
         if (xml is null)
