@@ -39,3 +39,16 @@ public sealed record NavigationResult(NavigationOutcome Outcome, Uri Url, int St
     /// <summary>Why the request failed, for <see cref="NavigationOutcome.Failed"/> when the resolver or the body threw.</summary>
     public Exception? Error { get; init; }
 }
+
+/// <summary>What changed a document's URL without replacing the document.</summary>
+public enum SameDocumentNavigationKind
+{
+    /// <summary>A navigation to a fragment of the document.</summary>
+    Fragment,
+
+    /// <summary><c>history.pushState</c>, <c>history.replaceState</c>, or <c>document.open</c>.</summary>
+    HistoryUpdate,
+
+    /// <summary>A traversal between session history entries of the document.</summary>
+    Traversal,
+}

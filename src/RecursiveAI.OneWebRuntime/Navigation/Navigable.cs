@@ -124,15 +124,16 @@ public sealed partial class Navigable
     /// <summary>The index of the active entry, from 0.</summary>
     public int HistoryIndex => History.Index;
 
-    /// <summary>The URLs of the session history entries, oldest first.</summary>
+    /// <summary>For each session history entry, oldest first, the URL the top-level window shows at it: a frame's entry has its page's URL.</summary>
     public IReadOnlyList<Uri> HistoryUrls
     {
         get
         {
             var urls = new List<Uri>(History.Entries.Count);
-            foreach (SessionHistoryEntry e in History.Entries)
+            Navigable top = Top;
+            for (int i = 0; i < History.Entries.Count; i++)
             {
-                urls.Add(SessionHistory.AsUri(e.Url));
+                urls.Add(SessionHistory.AsUri(History.At(top, i).Url));
             }
 
             return urls;
@@ -153,17 +154,43 @@ public sealed partial class Navigable
     public event Action<ScriptingContext>? DocumentContentLoaded;
 
     /// <summary>
-    /// Raised when the active document's URL or history entry changed without a new document: a fragment navigation, <c>pushState</c>,
-    /// <c>replaceState</c> or a traversal between entries of one document.
+    /// Raised when the active document's URL or history entry changed without a new document, with the new URL and what changed it.
     /// </summary>
-    public event Action<Uri>? SameDocumentNavigated;
+    public event Action<Uri, SameDocumentNavigationKind>? SameDocumentNavigated;
 
-    internal void OnSameDocumentNavigation(ScriptingContext source, Uri url)
+    internal void OnSameDocumentNavigation(ScriptingContext source, Uri url, SameDocumentNavigationKind kind)
     {
         if (ReferenceEquals(source, _active))
         {
-            SameDocumentNavigated?.Invoke(url);
+            SameDocumentNavigated?.Invoke(url, kind);
         }
+    }
+
+    /// <summary>
+    /// Raised when a navigation of this window or frame is refused by a rule of the pages around it or of the response (Content Security Policy,
+    /// <c>X-Frame-Options</c>, mixed content), with the address asked for and the reason. A refused frame then shows an empty document.
+    /// </summary>
+    public event Action<Uri, string>? NavigationRefused;
+
+    // A navigation that ended in 204 or 205 stays the ongoing one (HTML "navigate"), which document.open stops.
+    private bool _endedWithoutContent;
+
+    // HTML §8.4.2 document open: with a navigation under way, the document stops loading what it was loading.
+    internal void OnDocumentOpened(ScriptingContext source)
+    {
+        if (!ReferenceEquals(source, _active) || (_pending is null && !_endedWithoutContent))
+        {
+            return;
+        }
+
+        _endedWithoutContent = false;
+        if (_pending is { } pending)
+        {
+            pending.Cancel.Cancel();
+            Finish(pending, NavigationOutcome.Cancelled, _active.DocumentUrl);
+        }
+
+        source.Dom?.Images?.Abort();
     }
 
     /// <summary>Raised after the new document's <c>load</c> event and <c>pageshow</c>, just before the navigation's task completes.</summary>
@@ -434,6 +461,7 @@ public sealed partial class Navigable
         _pending?.Done.TrySetResult(new NavigationResult(NavigationOutcome.Superseded, stay));
         var pending = new Pending(++_navigationIds, source, request, target, initiator);
         _pending = pending;
+        _endedWithoutContent = false;
         Sandbox = CurrentSandbox();
         if (Parent is { } parent && parent._active.DocumentObject!.ReadyState != DocumentReadyState.Complete)
         {
@@ -577,6 +605,9 @@ public sealed partial class Navigable
         /// <summary>A navigation that was refused and shows an empty document of an opaque origin.</summary>
         internal bool ErrorDocument { get; init; }
 
+        /// <summary>Why the navigation was refused.</summary>
+        internal string? Refusal { get; init; }
+
         /// <summary>A response the engine does not show, unread: the host is offered it.</summary>
         internal ResourceResponse? Unshown { get; init; }
     }
@@ -631,9 +662,21 @@ public sealed partial class Navigable
                 return;
             }
 
+            if (response.Refusal is { } refusal)
+            {
+                NavigationRefused?.Invoke(response.Url, refusal);
+                // The host may have answered by navigating.
+                if (!IsLive(pending))
+                {
+                    return;
+                }
+            }
+
             if (response.Outcome is { } outcome)
             {
-                Finish(pending, outcome, active.DocumentUrl, response.Status);
+                _endedWithoutContent = outcome == NavigationOutcome.NoContent;
+                Finish(pending, outcome, active.DocumentUrl, response.Status,
+                    response.Refusal is { } why ? new ResourceResolverException("Refused by " + why + ": " + response.Url) : null);
                 return;
             }
 
@@ -666,7 +709,7 @@ public sealed partial class Navigable
         CspList? framing = Parent?._active.Csp;
         CspList? form = navigation.FormPolicy;
         Uri? judged = null;
-        string? Refusal(Uri to, bool redirected)
+        string? Judge(Uri to, bool redirected)
         {
             judged = to;
             bool framed = framing?.AllowsUrl(Destinations.Frame, to, redirected: redirected, requested: url) ?? true;
@@ -674,9 +717,9 @@ public sealed partial class Navigable
             return framed && sent ? null : "Content Security Policy";
         }
 
-        if (url.Scheme != "about" && Refusal(url, redirected: false) is not null)
+        if (url.Scheme != "about" && Judge(url, redirected: false) is not null)
         {
-            return Refused(url);
+            return Refused(url, "Content Security Policy");
         }
 
         switch (url.Scheme)
@@ -732,14 +775,14 @@ public sealed partial class Navigable
         if (secureFrame && !Referrers.IsTrustworthy(requested))
         {
             _active.Console.Warn("A frame was left empty: a secure page may not frame " + requested.GetLeftPart(UriPartial.Path) + ".");
-            return Refused(requested);
+            return Refused(requested, "mixed content rules");
         }
 
-        bool refused = false;
+        string? refused = null;
         var cookies = new CookieResolver(_host.Resolver, _host.Cookies, _host.CookieHandling, _host.Clock, () => Parent?._active.CookieSiteUrl(requested) ?? requested, (to, redirected) =>
             {
-                string? refusal = secureFrame && !Referrers.IsTrustworthy(to) ? "Mixed content" : redirected ? Refusal(to, true) : null;
-                refused |= refusal is not null;
+                string? refusal = secureFrame && !Referrers.IsTrustworthy(to) ? "Mixed content" : redirected ? Judge(to, true) : null;
+                refused ??= refusal;
                 return refusal;
             },
             upgrade ? PolicyResolver.UpgradeInsecure : null);
@@ -748,10 +791,14 @@ public sealed partial class Navigable
         {
             response = await cookies.FetchAsync(request, token).ConfigureAwait(false);
         }
-        catch (ResourceResolverException e) when (refused && Parent is not null)
+        catch (ResourceResolverException e) when (refused is not null)
         {
-            _active.Console.Warn("A frame was left empty. " + e.Message);
-            return Refused(requested);
+            if (Parent is not null)
+            {
+                _active.Console.Warn("A frame was left empty. " + e.Message);
+            }
+
+            return Refused(requested, refused == "Mixed content" ? "mixed content rules" : refused);
         }
 
         bool handedOn = false;
@@ -789,20 +836,20 @@ public sealed partial class Navigable
             if (!attachment && Parent is { } around && around.ActiveContext.ProhibitsMixedContent && !Referrers.IsTrustworthy(final))
             {
                 _active.Console.Warn("A frame was left empty: a secure page may not frame " + final.GetLeftPart(UriPartial.Path) + ".");
-                return Refused(requested, response.Status);
+                return Refused(requested, "mixed content rules", response.Status);
             }
 
             // A resolver that followed redirects itself: the address it arrived at.
-            if (response.FinalUrl is { } arrived && arrived.GetLeftPart(UriPartial.Query) != judged?.GetLeftPart(UriPartial.Query) && Refusal(arrived, redirected: true) is not null)
+            if (response.FinalUrl is { } arrived && arrived.GetLeftPart(UriPartial.Query) != judged?.GetLeftPart(UriPartial.Query) && Judge(arrived, redirected: true) is not null)
             {
-                return Refused(requested, response.Status);
+                return Refused(requested, "Content Security Policy", response.Status);
             }
 
             // A page that may not be framed here shows nothing, as a network error does.
-            if (Parent is not null && !attachment && !MayBeFramed(response, final, referrer))
+            if (Parent is not null && !attachment && FramingRefusal(response, final, referrer) is { } unframable)
             {
                 _active.Console.Warn("A frame was left empty: " + final.GetLeftPart(UriPartial.Path) + " may not be framed here.");
-                return Refused(requested, response.Status);
+                return Refused(requested, unframable, response.Status);
             }
 
             bool redirected = final != requested;
@@ -837,8 +884,8 @@ public sealed partial class Navigable
 
     // A frame that may not show what it was sent to gets an error document (HTML "navigation errors"): empty, of an opaque origin, and the
     // element still fires load. A top-level window stays where it is.
-    private Response Refused(Uri url, int status = 200) =>
-        new([], "text/html", url, status) { Outcome = Parent is null ? NavigationOutcome.Failed : null, ErrorDocument = Parent is not null };
+    private Response Refused(Uri url, string refusal, int status = 200) =>
+        new([], "text/html", url, status) { Outcome = Parent is null ? NavigationOutcome.Failed : null, ErrorDocument = Parent is not null, Refusal = refusal };
 
     // Content-Type for a body, and the Origin a request that is not a GET or HEAD names (Fetch "append a request Origin header").
     private static List<KeyValuePair<string, string>> NavigationHeaders(NavigationRequest navigation, ScriptingContext? source)

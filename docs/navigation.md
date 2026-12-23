@@ -12,8 +12,8 @@ HTML §7.3 (navigables), §7.4 (navigating, session history), §7.1.1 (origins),
 ## C# API
 
 - Start: `NavigateAsync(url, kind)` or `NavigateAsync(NavigationRequest)` with `Method`, `Body`, `ContentType` and `Referrer`; `ReloadAsync()`; `TraverseAsync(delta)`. The task gives a `NavigationResult`: outcome, URL, HTTP `Status` and, for a failed request, `Error`.
-- History: `HistoryLength`, `HistoryIndex`, `HistoryUrls`; go to entry `i` with `TraverseAsync(i - HistoryIndex)`.
-- Events: `DocumentCreated` (environment exists), `DocumentActivated` (commit), `DocumentContentLoaded`, `DocumentLoaded` (after `load` and `pageshow`), `SameDocumentNavigated` (fragment, `pushState`, `replaceState`, in-document traversal).
+- History: `HistoryLength`, `HistoryIndex`, `HistoryUrls`; go to entry `i` with `TraverseAsync(i - HistoryIndex)`. `HistoryUrls` gives the top-level address at each entry, so a frame's entry repeats its page's.
+- Events: `DocumentCreated` (environment exists), `DocumentActivated` (commit), `DocumentContentLoaded`, `DocumentLoaded` (after `load` and `pageshow`), `SameDocumentNavigated` (with a `SameDocumentNavigationKind`: fragment, history update or traversal), `NavigationRefused` (the address and the rule that refused it; a refused frame shows an empty document, which the events above report too).
 - `Stop()` gives up the navigation being fetched. It is how a host ends a page that keeps reloading itself; what the scripts of a document still loading ask for after it is ignored too.
 - `InitScripts` run in every new document once it is the active one, before its own scripts.
 

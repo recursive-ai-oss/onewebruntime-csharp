@@ -228,14 +228,14 @@ internal sealed class SessionHistory
         }
 
         RestoreState(entry);
-        PublishUrl();
+        PublishUrl(global::RecursiveAI.OneWebRuntime.Navigation.SameDocumentNavigationKind.HistoryUpdate);
     }
 
     // HTML §8.4.2 document open, "URL and history update steps": the active entry takes another URL and keeps its state.
     internal void ReplaceUrl(UrlRecord url)
     {
         _history.Replace(_owner, _index, new SessionHistoryEntry(url, Active.State, Active.ScrollRestoration, _context.DocumentId));
-        PublishUrl();
+        PublishUrl(global::RecursiveAI.OneWebRuntime.Navigation.SameDocumentNavigationKind.HistoryUpdate);
     }
 
     /// <summary>"Can have its URL rewritten" (§7.2.2.1).</summary>
@@ -359,7 +359,7 @@ internal sealed class SessionHistory
         }
 
         _stateValue = null;
-        PublishUrl();
+        PublishUrl(global::RecursiveAI.OneWebRuntime.Navigation.SameDocumentNavigationKind.Fragment);
         _context.ScrollToFragment();
         FireTraversalEvents(oldUrl, entry);
     }
@@ -380,7 +380,7 @@ internal sealed class SessionHistory
         }
 
         RestoreState(entry);
-        PublishUrl();
+        PublishUrl(global::RecursiveAI.OneWebRuntime.Navigation.SameDocumentNavigationKind.Traversal);
         if (oldUrl.Fragment != entry.Url.Fragment)
         {
             _context.ScrollToFragment();
@@ -419,7 +419,7 @@ internal sealed class SessionHistory
     }
 
     /// <summary>Makes the active entry's URL the document's URL everywhere the environment keeps one.</summary>
-    private void PublishUrl() => _context.OnDocumentUrlChanged(Url);
+    private void PublishUrl(global::RecursiveAI.OneWebRuntime.Navigation.SameDocumentNavigationKind kind) => _context.OnDocumentUrlChanged(Url, kind);
 
     internal static Uri AsUri(UrlRecord url) => Uri.TryCreate(url.Serialize(), UriKind.Absolute, out Uri? uri) ? uri : new Uri("about:blank");
 }

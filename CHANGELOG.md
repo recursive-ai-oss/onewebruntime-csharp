@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- `Navigable.NavigationRefused`: a navigation refused by Content Security Policy, `X-Frame-Options` or mixed content rules, with the reason.
+- `Navigable.SameDocumentNavigated` says what changed the address (`SameDocumentNavigationKind`: fragment, history update or traversal).
+- A frame sent to another address by its `src` adds a history entry once its document has completely loaded, and `Navigable.HistoryUrls` gives the top-level window's address for every entry, a frame's too.
+- `document.open` in a window with a navigation under way, one that ended in 204 included, stops the document loading its images; a document reopened before it completed fires one `load`.
 - External and module scripts are parsed off the event loop's thread as they arrive and the parses are kept for later loads: [`WebHost.PreparedScripts`](docs/scripts-and-modules.md#parsing-ahead).
 - [What a host says about the device and the page](docs/embedding.md#settings-a-host-changes-while-a-page-is-open), changeable while the page is open: `NavigatorInfo` is settable and gains `MaxTouchPoints` and `Locale` (the default locale of `Intl`, else `Language`); `WebHost.Settings` sets the screen, its orientation, `devicePixelRatio` and whether the page's scripts run; `ScriptingContext.HostSettingsChanged` fires the events.
 - `navigator.geolocation`, answered from `WebHost.Geolocation` under the `geolocation` permission.
