@@ -54,6 +54,7 @@ public partial class Window
         ArgumentNullException.ThrowIfNull(transfer);
         ScriptingContext incumbent = ScriptingContext.Current ?? Scripting;
         string senderOrigin = incumbent.OriginString;
+        string senderKey = incumbent.StorageKey;
         string? required;
         if (targetOrigin == "*")
         {
@@ -95,7 +96,7 @@ public partial class Window
             try
             {
                 object? data = target.Messaging.Deserialize(serialized, out IReadOnlyList<MessagePort> ports);
-                ev = new MessageEvent("message", new MessageEventInit { Data = data, Origin = senderOrigin, Source = source, Ports = ports }).Trust();
+                ev = new MessageEvent("message", new MessageEventInit { Data = data, Origin = senderOrigin, Source = source, Ports = ports }) { SenderOriginKey = senderKey }.Trust();
             }
             catch (Exception e) when (e is DomException or InvalidOperationException)
             {

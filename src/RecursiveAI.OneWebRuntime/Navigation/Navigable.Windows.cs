@@ -12,8 +12,8 @@ namespace RecursiveAI.OneWebRuntime.Navigation;
 // Windows that know of each other: target names, openers, new windows and closing (HTML §7.3).
 public sealed partial class Navigable
 {
-    // The most windows that one first window and those it opened can have open at once.
-    private const int MaxOpenedWindows = 20;
+    // How far a chain of openers is followed to find a familiar window.
+    private const int MaxOpenerDepth = 20;
 
     private sealed class OpenedCount
     {
@@ -29,6 +29,9 @@ public sealed partial class Navigable
 
     private Navigable? _opener;
     private bool _openedByScript;
+
+    // HTML "is popup": window.open's features asked for a popup.
+    internal bool IsPopup { get; private set; }
     private bool _closed;
 
     // The sandboxing a popup takes from the frame that opened it.
@@ -180,7 +183,7 @@ public sealed partial class Navigable
         }
 
         Navigable top = Top;
-        if (_host.Windows is not { } windows || top._destroyed || _unloading || top._unloading || !ReferenceEquals(source, _active) || top._opened.Open >= MaxOpenedWindows
+        if (_host.Windows is not { } windows || top._destroyed || _unloading || top._unloading || !ReferenceEquals(source, _active) || top._opened.Open >= windows.MaxOpenWindows
             || (source.Sandbox & SandboxFlags.Popups) != 0)
         {
             return null;
@@ -216,6 +219,7 @@ public sealed partial class Navigable
         created = true;
         top._opened.Open++;
         window._openedByScript = true;
+        window.IsPopup = request.Popup;
         window._opened = top._opened;
         window.Name = request.Name;
         if ((source.Sandbox & SandboxFlags.PopupsEscape) != 0)
@@ -290,7 +294,7 @@ public sealed partial class Navigable
             }
         }
 
-        return depth < MaxOpenedWindows && other.Parent is null && other.Opener is { } opener && IsFamiliarWith(opener, depth + 1);
+        return depth < MaxOpenerDepth && other.Parent is null && other.Opener is { } opener && IsFamiliarWith(opener, depth + 1);
     }
 
     // The initial about:blank of an opened window has its creator's origin (HTML §7.1.1), which the document the host's Create made cannot have.

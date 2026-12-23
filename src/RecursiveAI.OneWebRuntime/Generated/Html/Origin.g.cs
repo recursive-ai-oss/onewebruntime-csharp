@@ -21,19 +21,15 @@ public partial class Origin : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>opaque</c> (read-only).</summary>
     public virtual partial bool Opaque { get; }
-    public virtual partial bool Opaque => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Origin.Opaque");
 
     /// <summary>The IDL operation <c>from</c> (static).</summary>
     public static partial Origin From(object? value);
-    public static partial Origin From(object? value) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Origin.From");
 
     /// <summary>The IDL operation <c>isSameOrigin</c>.</summary>
     public virtual partial bool IsSameOrigin(Origin other);
-    public virtual partial bool IsSameOrigin(Origin other) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Origin.IsSameOrigin");
 
     /// <summary>The IDL operation <c>isSameSite</c>.</summary>
     public virtual partial bool IsSameSite(Origin other);
-    public virtual partial bool IsSameSite(Origin other) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Origin.IsSameSite");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public Origin() : this(default(RecursiveAI.OneWebRuntime.InheritanceToken))
@@ -42,8 +38,4 @@ public partial class Origin : RecursiveAI.OneWebRuntime.PlatformObject
     }
 
     private partial void Construct();
-    private partial void Construct()
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Origin constructor");
-    }
 }

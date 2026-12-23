@@ -21,4 +21,36 @@ public partial class Window
 
     /// <summary><c>window.navigator</c>.</summary>
     public virtual partial Navigator Navigator => _navigator ??= new Navigator(Scripting);
+
+    internal override RecursiveAI.OneHtml.Events.ListenerToken AddCore(string type, RecursiveAI.OneHtml.Events.EventCallback callback, RecursiveAI.OneHtml.Events.ListenerOptions options, object key)
+    {
+        HearStorage(type);
+        return base.AddCore(type, callback, options, key);
+    }
+
+    internal override void SetHandlerCore(string type, RecursiveAI.OneHtml.Events.EventCallback? handler)
+    {
+        HearStorage(type);
+        base.SetHandlerCore(type, handler);
+    }
+
+    // A storage event reaches every document of the origin (HTML §12.2.1). The areas are only watched once opened, so a
+    // document that listens opens them, whether or not it ever reads them.
+    private void HearStorage(string type)
+    {
+        if (type != "storage" || _scripting is null)
+        {
+            return;
+        }
+
+        try
+        {
+            _ = Scripting.DocumentStorage.Local;
+            _ = Scripting.DocumentStorage.Session;
+        }
+        catch (Dom.DomException)
+        {
+            // An opaque origin, or a host without storage: there is nothing to hear.
+        }
+    }
 }
