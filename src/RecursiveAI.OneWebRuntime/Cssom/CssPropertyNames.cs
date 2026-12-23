@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using RecursiveAI.OneHtml.Css;
 
@@ -79,6 +80,14 @@ public static class CssPropertyNames
             foreach (PropertyInfo p in PropertyTable.All)
             {
                 names.Add(p.Name);
+            }
+
+            foreach (string name in BrowserProperties.Aliases.Keys.Concat(BrowserProperties.Constants.Keys))
+            {
+                if (!PropertyTable.TryGet(name, out _))
+                {
+                    names.Add(name);
+                }
             }
 
             names.Sort(StringComparer.Ordinal);

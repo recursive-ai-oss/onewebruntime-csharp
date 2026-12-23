@@ -90,6 +90,10 @@ public sealed class HeadlessPage : IDisposable
         _images = new ImageStore(u => LoadSync(u, ResourceKind.Image), url.AbsoluteUri);
         _canvases = new CanvasBitmaps(_images);
         var media = new MediaEnvironment();
+        if (options.Media is { } features)
+        {
+            media.Features = features;
+        }
         var imageDecoder = options.LoadImages ? new OneRenderImageDecoder(_images) : null;
         _layout = new OneRenderLayoutFactory
         {

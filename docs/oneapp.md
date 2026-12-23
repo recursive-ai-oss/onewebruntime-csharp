@@ -47,6 +47,14 @@ For a second window use `host.OpenWindow(windowOptions.UseWebRuntime(runtime)).U
 
 The runtime runs the HTML event loop on the window's `SynchronizationContext`, so C# continuations, promise jobs and timers interleave in the spec's order on the UI thread. The members of `runtime.Web` (a `WebPage`) are for that thread.
 
+## A window made from HTML
+
+`new AppOptions(html).CreateHost(web)` runs the scripts of the html. The window's document is parsed before script exists, so they are prepared as parser-inserted scripts in tree order, from a task on the window's thread: classic scripts in order (a fetched one without `async` or `defer` holds back what follows), then `defer` and module scripts, then `DOMContentLoaded` and `load`, and `async` scripts when they arrive (HTML "prepare the script element" and "the end"). Step or run the host for them to run. A window without a `script` element creates no script environment until `web.Web` is used.
+
+Two things differ from a page parsed while it loads: a script sees the elements after it too, and `document.write` from these scripts is ignored (with a console warning).
+
+`CreateHost` (and `host.UseWebRuntime`) steps the host once for such a window, so `web.Web` works as soon as it returns, and what the app runs there runs before the page's own scripts. A second window opened with `host.OpenWindow` has its document after the next `host.Step`.
+
 ## Use JavaScript elements in markup
 
 Add the npm packages to a library project (the project that holds the elements, see below):

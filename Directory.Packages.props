@@ -2,15 +2,21 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
+  <PropertyGroup>
+    <!-- Set the environment variable OneRenderVersion, OneHtmlVersion or OneEcmaVersion to build against another version, such as a local package. -->
+    <OneRenderVersion Condition="'$(OneRenderVersion)' == ''">1.9.0</OneRenderVersion>
+    <OneHtmlVersion Condition="'$(OneHtmlVersion)' == ''">1.10.0</OneHtmlVersion>
+    <OneEcmaVersion Condition="'$(OneEcmaVersion)' == ''">1.3.0</OneEcmaVersion>
+  </PropertyGroup>
   <ItemGroup Label="Family libraries (nuget.org)">
-    <PackageVersion Include="RecursiveAI.OneHtml" Version="1.9.1" />
-    <PackageVersion Include="RecursiveAI.OneRender" Version="1.7.0" />
-    <PackageVersion Include="RecursiveAI.OneRender.Image" Version="1.7.0" />
-    <PackageVersion Include="RecursiveAI.OneEcma" Version="1.3.0" />
-    <PackageVersion Include="RecursiveAI.OneUI" Version="1.3.0" />
-    <PackageVersion Include="RecursiveAI.OneApp" Version="1.4.0" />
-    <PackageVersion Include="RecursiveAI.OneApp.Browser" Version="1.4.0" />
-    <PackageVersion Include="RecursiveAI.OneLite" Version="1.0.0" />
+    <PackageVersion Include="RecursiveAI.OneHtml" Version="$(OneHtmlVersion)" />
+    <PackageVersion Include="RecursiveAI.OneRender" Version="$(OneRenderVersion)" />
+    <PackageVersion Include="RecursiveAI.OneRender.Image" Version="$(OneRenderVersion)" />
+    <PackageVersion Include="RecursiveAI.OneEcma" Version="$(OneEcmaVersion)" />
+    <PackageVersion Include="RecursiveAI.OneUI" Version="1.6.1" />
+    <PackageVersion Include="RecursiveAI.OneApp" Version="1.8.2" />
+    <PackageVersion Include="RecursiveAI.OneApp.Browser" Version="1.8.2" />
+    <PackageVersion Include="RecursiveAI.OneLite" Version="1.0.1" />
   </ItemGroup>
   <ItemGroup Label="Compile-time only (never reach a consumer)">
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0" />

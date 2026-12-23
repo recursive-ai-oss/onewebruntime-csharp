@@ -107,6 +107,11 @@ public partial class Navigator
     /// <summary><c>mimeTypes</c> (HTML §8.9.1.5): empty.</summary>
     public virtual partial MimeTypeArray MimeTypes => _mimeTypes ??= MimeTypeArray.Empty();
 
+    private CredentialManagement.CredentialsContainer? _credentials;
+
+    /// <summary><c>credentials</c> (Credential Management §2.3).</summary>
+    public virtual partial CredentialManagement.CredentialsContainer Credentials => _credentials ??= new CredentialManagement.CredentialsContainer(Context);
+
     /// <summary><c>permissions</c> (Permissions §6).</summary>
     public virtual partial Permissions.Permissions Permissions => _permissions ??= new Permissions.Permissions(Context);
 

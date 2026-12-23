@@ -1,4 +1,8 @@
 Animation.trigger: type AnimationTrigger is outside the generated groups
+AuthenticationExtensionsClientInputs.hmacGetSecret: type HMACGetSecretInput is outside the generated groups
+AuthenticationExtensionsClientInputs.payment: type AuthenticationExtensionsPaymentInputs is outside the generated groups
+AuthenticationExtensionsClientOutputs.hmacGetSecret: type HMACGetSecretOutput is outside the generated groups
+AuthenticationExtensionsClientOutputs.payment: type AuthenticationExtensionsPaymentOutputs is outside the generated groups
 BoxQuadOptions.relativeTo: type CSSPseudoElement is outside the generated groups
 CSSFontFaceDescriptors.ascent-override: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
 CSSFontFaceDescriptors.descent-override: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
@@ -25,6 +29,10 @@ CSSPageDescriptors.margin-left: dashed alias of the camel-cased attribute; reach
 CSSPageDescriptors.margin-right: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
 CSSPageDescriptors.margin-top: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
 CSSPageDescriptors.page-orientation: dashed alias of the camel-cased attribute; reachable by name through GetPropertyValue and SetProperty
+CredentialCreationOptions.digital: type DigitalCredentialCreationOptions is outside the generated groups
+CredentialRequestOptions.digital: type DigitalCredentialRequestOptions is outside the generated groups
+CredentialRequestOptions.identity: type IdentityCredentialRequestOptions is outside the generated groups
+CredentialRequestOptions.otp: type OTPCredentialRequestOptions is outside the generated groups
 Document.convertPointFromNode: type CSSPseudoElement is outside the generated groups
 Document.convertQuadFromNode: type CSSPseudoElement is outside the generated groups
 Document.convertRectFromNode: type CSSPseudoElement is outside the generated groups
@@ -46,6 +54,7 @@ Request.referrerPolicy: type ReferrerPolicy is outside the generated groups
 RequestInit.privateToken: type PrivateToken is outside the generated groups
 RequestInit.referrerPolicy: type ReferrerPolicy is outside the generated groups
 RequestInit.targetAddressSpace: type IPAddressSpace is outside the generated groups
+ServiceWorkerRegistration.navigationPreload: type NavigationPreloadManager is outside the generated groups
 ShadowAnimation.constructor: type CSSPseudoElement is outside the generated groups
 SharedWorkerOptions.sameSiteCookies: type SameSiteCookiesType is outside the generated groups
 Text.convertPointFromNode: type CSSPseudoElement is outside the generated groups

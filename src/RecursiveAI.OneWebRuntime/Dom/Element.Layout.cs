@@ -164,6 +164,15 @@ public partial class Element
         return s_scrolled;
     }
 
+    /// <summary>Implements <c>scrollIntoViewIfNeeded(centerIfNeeded)</c>, which browsers have and no specification defines: a scrolling box that shows the element whole stays put, one that shows part of it moves the least, and one that shows none centres it (or, with false, moves the least).</summary>
+    public virtual partial void ScrollIntoViewIfNeeded(bool centerIfNeeded)
+    {
+        if (MNode.IsConnected)
+        {
+            Ctx.Services.ScrollIntoViewIfNeeded(MNode, centerIfNeeded ? ScrollAlignment.Center : ScrollAlignment.Nearest);
+        }
+    }
+
     private static ScrollAlignment Align(ScrollLogicalPosition p) => p switch
     {
         ScrollLogicalPosition.Start => ScrollAlignment.Start,

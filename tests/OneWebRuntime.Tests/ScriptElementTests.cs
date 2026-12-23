@@ -63,6 +63,31 @@ public sealed class ScriptElementTests
         }
     }
 
+    // Fetch "should response to request be blocked due to its MIME type?" and "... due to nosniff?".
+    [Theory]
+    [InlineData("image/gif", false, "s:error")]
+    [InlineData("audio/mpeg", false, "s:error")]
+    [InlineData("video/mp4", false, "s:error")]
+    [InlineData("text/csv", false, "s:error")]
+    [InlineData("text/plain", true, "s:error")]
+    [InlineData("text/plain", false, "ran,s:load")]
+    [InlineData("text/javascript", true, "ran,s:load")]
+    public void A_script_served_as_something_else_is_not_run(string type, bool noSniff, string expected)
+    {
+        var p = new Page();
+        p.Env.Resolver.Add(Root + "s.js", "log('ran')", type);
+        if (noSniff)
+        {
+            p.Env.Resolver.NoSniff.Add(Root + "s.js");
+        }
+
+        MutableNode s = p.Make(src: "s.js");
+        p.Watch(s, "s");
+        p.Body.AppendChild(s);
+        p.Env.RunUntil(() => p.Log.Count == expected.Split(',').Length);
+        Assert.Equal(expected.Split(','), p.Log);
+    }
+
     [Fact]
     public void Scripts_parsed_from_a_fragment_do_not_run_but_those_of_createContextualFragment_do()
     {

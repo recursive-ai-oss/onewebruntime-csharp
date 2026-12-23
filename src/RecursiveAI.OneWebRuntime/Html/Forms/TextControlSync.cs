@@ -1,4 +1,5 @@
 using System;
+using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneWebRuntime.Dom;
 using RecursiveAI.OneWebRuntime.Host;
 
@@ -30,6 +31,16 @@ internal static class TextControlSync
             {
                 layout.SetTextValue(control.MNode, value);
             }
+        }
+    }
+
+    /// <summary>HTML "set the selection range": queues the <c>select</c> event for a selection script changed.</summary>
+    public static void QueueSelect(HTMLElement control)
+    {
+        // A selection taken from the renderer was made by the user, and the renderer has fired the event.
+        if (!s_applying)
+        {
+            control.NodeDocument.QueueElementTask(() => Fire.Simple(control, "select", bubbles: true));
         }
     }
 
