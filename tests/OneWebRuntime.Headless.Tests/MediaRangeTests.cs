@@ -154,24 +154,28 @@ public sealed partial class MediaElementTests
     }
 
     [Fact]
-    public void A_server_without_ranges_sends_it_all_and_an_unprepared_open_takes_it_all()
+    public void A_server_without_ranges_sends_it_all()
     {
         var server = new Ranges { Serves = false };
-        using (HeadlessPage page = OpenLarge(server, new Playback { Streams = true }))
-        {
-            Assert.Equal("loadedmetadata", Eval(page, "log.join()"));
-            Assert.Equal(["headless.test 0-0"], server.Asked);
-        }
+        using HeadlessPage page = OpenLarge(server, new Playback { Streams = true });
+        Assert.Equal("loadedmetadata", Eval(page, "log.join()"));
+        Assert.Equal(["headless.test 0-0"], server.Asked);
+    }
 
-        server = new Ranges();
-        var playback = new Playback { Streams = true, Prepares = false };
-        using (HeadlessPage page = OpenLarge(server, playback))
-        {
-            Settle(page);
-            Assert.Equal("loadedmetadata", Eval(page, "log.join()"));
-            Assert.IsType<MemoryStream>(Assert.Single(playback.Players).Source);
-            Assert.Equal("headless.test all", server.Asked[^1]);
-        }
+    [Fact]
+    public void A_source_that_fails_after_open_has_returned_gives_way_to_the_next()
+    {
+        var server = new Ranges();
+        server.Data[0] = 0;
+        var playback = new Playback { Streams = true };
+        using HeadlessPage page = HeadlessPage.Load(new Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = server, Playback = playback });
+        page.RunUntilIdle();
+        Run(page, "window.v = document.createElement('video'); window.log = []; v.onerror = () => log.push('element');"
+            + "for (const src of ['big.webm', 'other.webm']) { const s = document.createElement('source'); s.src = src; s.onerror = () => log.push(src); v.append(s); }");
+        Settle(page);
+        Settle(page);
+        Settle(page);
+        Assert.Equal("big.webm,other.webm|3", Eval(page, "log.join() + '|' + v.networkState"));
     }
 
     [Fact]

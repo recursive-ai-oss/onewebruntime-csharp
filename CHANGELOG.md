@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
-- Media is read by byte ranges for a player that can stream: `IMediaPlayer.CanStream` and `PrepareAsync`, a bounded cache, seeking without downloading what lies between, and `buffered`, `progress` and `suspend` following the requests.
+- Media is read by byte ranges for a player that can stream: `IMediaPlayer.CanStream`, a bounded cache, seeking without downloading what lies between, and `buffered`, `progress` and `suspend` following the requests.
 - `navigator.serviceWorker`. No service worker runs: `register()` and `ready` stay pending, `controller` is null and there are no registrations. There is no `caches`.
 - Credential Management and Web Authentication as a browser with no authenticator: `navigator.credentials` and `PublicKeyCredential` exist, and a request for a public key credential is refused with `NotAllowedError`.
 - `Element.scrollIntoViewIfNeeded(centerIfNeeded)`, which browsers have and pages use to keep the current item of a sidebar in view without moving what is already in sight.

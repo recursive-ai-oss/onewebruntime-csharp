@@ -41,18 +41,20 @@ public sealed partial class MediaElementTests
         public IReadOnlyList<MediaRange> Played => [];
         public (long Total, long Dropped, long Corrupted) FrameCounts => default;
 
-        // With ranges, opening reads the start and, as for an index kept there, the end.
+        // With ranges, opening reads the start and, as for an index kept there, the end, on a thread of its own.
         public bool Streams { get; init; }
-        public bool Prepares { get; init; } = true;
         public Stream? Source { get; private set; }
+        private Task<string>? _opening;
 
         public bool CanStream => Streams;
 
-        public Task PrepareAsync(Stream stream, CancellationToken cancellationToken) =>
-            Prepares ? Task.Run(() => Head(stream), cancellationToken) : Task.CompletedTask;
-
         private static string Head(Stream stream)
         {
+            if (stream.Length < 5)
+            {
+                return new StreamReader(stream).ReadToEnd();
+            }
+
             byte[] head = new byte[5];
             stream.Position = 0;
             stream.ReadExactly(head);
@@ -64,15 +66,19 @@ public sealed partial class MediaElementTests
         public void Open(Stream stream)
         {
             Source = stream;
-            string text = "";
-            try
+            if (stream is MemoryStream)
             {
-                text = stream.Length >= 5 ? Head(stream) : "";
+                Opened(Head(stream));
             }
-            catch (IOException)
+            else
             {
+                NetworkState = 2;
+                _opening = Task.Run(() => Head(stream));
             }
+        }
 
+        private void Opened(string text)
+        {
             if (text == "media")
             {
                 ReadyState = 4;
@@ -129,6 +135,12 @@ public sealed partial class MediaElementTests
 
         public void Update()
         {
+            if (_opening is { IsCompleted: true } done)
+            {
+                _opening = null;
+                Opened(done.IsCompletedSuccessfully ? done.Result : "");
+            }
+
             while (_events.TryDequeue(out string? name))
             {
                 Event?.Invoke(name);
@@ -163,11 +175,10 @@ public sealed partial class MediaElementTests
     {
         public List<Player> Players { get; } = [];
         public bool Streams { get; init; }
-        public bool Prepares { get; init; } = true;
 
         public IMediaPlayer CreatePlayer(IClock clock)
         {
-            var player = new Player { Streams = Streams, Prepares = Prepares };
+            var player = new Player { Streams = Streams };
             Players.Add(player);
             return player;
         }

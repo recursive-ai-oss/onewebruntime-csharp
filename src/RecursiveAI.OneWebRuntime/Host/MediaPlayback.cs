@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace RecursiveAI.OneWebRuntime.Host;
 
@@ -112,18 +110,11 @@ public interface IMediaPlayer : IDisposable
 
     /// <summary>
     /// Whether <see cref="Open(Stream)"/> may be given a stream that fetches the resource by byte ranges as it is read. Such a player reads it
-    /// from threads of its own after opening: a read blocks until the bytes are there, and throws <see cref="IOException"/> if it is made on
-    /// the event loop's thread and they are not. False, the default, gets the whole resource.
+    /// only from threads of its own, never on the calling one: a read blocks until the bytes are there, which takes the event loop, and throws
+    /// <see cref="IOException"/> if it is made on the loop's thread and they are not. It may report what <see cref="Open(Stream)"/> found, a
+    /// failure included, from a later <see cref="Update"/>. False, the default, gets the whole resource.
     /// </summary>
     bool CanStream => false;
-
-    /// <summary>
-    /// Called before <see cref="Open(Stream)"/> with a stream that fetches by ranges. Reads, on other threads than the calling one, everything
-    /// <see cref="Open(Stream)"/> will read, without changing this player.
-    /// </summary>
-    /// <param name="stream">The stream that <see cref="Open(Stream)"/> will be given.</param>
-    /// <param name="cancellationToken">The load was given up.</param>
-    Task PrepareAsync(Stream stream, CancellationToken cancellationToken) => Task.CompletedTask;
 
     /// <summary>Attaches a media source made by <see cref="IMediaPlayback.CreateMediaSource"/>.</summary>
     void Open(IMediaSourceBackend source);

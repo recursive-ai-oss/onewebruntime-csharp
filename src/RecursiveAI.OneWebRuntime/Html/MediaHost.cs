@@ -44,6 +44,8 @@ internal sealed class MediaState(MediaHost host, HTMLMediaElement element)
     // Set while the resource is read by byte ranges.
     public RangeStream? Stream;
     public bool Downloading;
+    // For a candidate source element: goes on to the next one, should the player fail to open this one later than in the call.
+    public Action? NextCandidate;
     public long Reported;
     public double ReportedAt;
     public MediaSource? Source;
@@ -368,6 +370,7 @@ internal sealed class MediaHost : MutationHooks, IDisposable
 
         MediaState state = StateOf(element);
         state.Generation++;
+        state.NextCandidate = null;
         CancelFetch(state);
         state.Deferred = false;
         state.TriedSources.Clear();
@@ -572,7 +575,7 @@ internal sealed class MediaHost : MutationHooks, IDisposable
         Touch(state);
     }
 
-    private void FetchAndOpen(MediaState state, int generation, Uri? url, Action failed, bool whole = false)
+    private void FetchAndOpen(MediaState state, int generation, Uri? url, Action failed)
     {
         // The player is given the resource: false when a candidate source did not open and the next one is up.
         bool Open(Stream content, long held, bool originClean)
@@ -581,6 +584,7 @@ internal sealed class MediaHost : MutationHooks, IDisposable
             state.Bytes = held;
             _bytes += held;
             IMediaPlayer player = state.Player!;
+            state.NextCandidate = Candidate();
             player.Open(content);
             state.Opened = true;
             if (player.ErrorCode != 0 && !state.Element.MNode.HasAttribute("src"))
@@ -593,6 +597,8 @@ internal sealed class MediaHost : MutationHooks, IDisposable
             Touch(state);
             return true;
         }
+
+        Action? Candidate() => state.Element.MNode.HasAttribute("src") ? null : failed;
 
         void Done(byte[]? bytes, bool originClean)
         {
@@ -625,21 +631,14 @@ internal sealed class MediaHost : MutationHooks, IDisposable
                 return;
             }
 
+            // A read on the loop, where the requests are made, would wait for itself.
             stream.NoWaitThread = Environment.CurrentManagedThreadId;
             state.OriginClean = originClean;
             state.Bytes = held;
             _bytes += held;
+            state.NextCandidate = Candidate();
             player.Open(stream);
-            stream.NoWaitThread = 0;
             state.Opened = true;
-            if (stream.Missed)
-            {
-                // The player read something its preparation had not: take the whole resource instead.
-                Discard(state, player);
-                FetchAndOpen(state, generation, url, failed, whole: true);
-                return;
-            }
-
             if (player.ErrorCode != 0 && !state.Element.MNode.HasAttribute("src"))
             {
                 Discard(state, player);
@@ -730,7 +729,7 @@ internal sealed class MediaHost : MutationHooks, IDisposable
             TaskContinuationOptions.ExecuteSynchronously,
             TaskScheduler.Default);
 
-        bool ranges = !whole && url.Scheme is "http" or "https" && state.Player!.CanStream;
+        bool ranges = url.Scheme is "http" or "https" && state.Player!.CanStream;
         Task<MediaContent> fetch = MediaFetch.ContentAsync(
             _host.Seams.Resolver, url, _host.DocumentUrl, state.Element.GetAttribute("crossorigin"),
             MaxResourceBytes, Math.Max(0, MaxDocumentBytes - _bytes), ranges, action => loop.QueueTask(TaskSource.Networking, action), cancel.Token);
@@ -754,15 +753,9 @@ internal sealed class MediaHost : MutationHooks, IDisposable
                     return;
                 }
 
-                // The player reads what opening will need, off this thread.
+                CancelFetch(state);
                 state.Stream = stream;
-                Task<bool> prepared = state.Player!.PrepareAsync(stream, cancel.Token).ContinueWith(
-                    p => p.Exception is null, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-                Then(prepared, _ =>
-                {
-                    CancelFetch(state);
-                    Streamed(stream, content.OriginClean);
-                });
+                Streamed(stream, content.OriginClean);
             },
             content => content.Stream?.Dispose());
     }
@@ -785,6 +778,7 @@ internal sealed class MediaHost : MutationHooks, IDisposable
     // Takes a candidate that would not open back out of the player, without the element hearing of it.
     private void Discard(MediaState state, IMediaPlayer player)
     {
+        state.NextCandidate = null;
         DropBytes(state);
         state.Silenced = true;
         try
@@ -924,6 +918,17 @@ internal sealed class MediaHost : MutationHooks, IDisposable
 
         state.ForgetTime();
         state.PollUntil = Now + PollWindow;
+        if (type == "loadedmetadata")
+        {
+            state.NextCandidate = null;
+        }
+        else if (type == "error" && state.NextCandidate is { } next && player.ReadyState == 0)
+        {
+            Discard(state, player);
+            next();
+            return;
+        }
+
         state.Sought |= type == "seeking";
         HTMLMediaElement element = state.Element;
         if (type == "loadedmetadata" && state.Source is null && element.DefaultStartPosition > 0)
