@@ -465,48 +465,8 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     public void UpdateStyleAndLayout()
     {
         Sync();
-        SyncFormState();
+        ApplySelectedIndexes();
         UpdateFrames();
-    }
-
-    private readonly List<OneHtml.Selectors.FormStateChange> _formChanges = [];
-
-    // HTML §4.10.5.4 and §4.10.7: a checkbox's checkedness and a select's selectedness that script set are part of how the control is drawn,
-    // but they live in the document's form state, not in its attributes, so the page does not see them as edits. Once per rendering update the
-    // changes since the last one are handed to the page, which restyles and repaints what they reach.
-    private void SyncFormState()
-    {
-        MutableDocument document = _page.MutableDocument!;
-        ApplySelectedIndexes();
-        OneHtml.Mutation.WorkingSnapshot snapshot;
-        try
-        {
-            snapshot = document.Snapshot();
-        }
-        catch (InvalidOperationException)
-        {
-            // Edits are still pending: the next update takes the changes.
-            return;
-        }
-        _formChanges.Clear();
-        if (document.TakeFormStateChanges(snapshot, _formChanges) == 0)
-        {
-            return;
-        }
-        foreach (OneHtml.Selectors.FormStateChange change in _formChanges)
-        {
-            if (change.Kind != OneHtml.Selectors.FormStateKind.Checked)
-            {
-                continue;
-            }
-            MutableNode node = snapshot.ToMutable(change.Element);
-            string tag = node.TagName;
-            if (string.Equals(tag, "input", StringComparison.OrdinalIgnoreCase))
-            {
-                _page.SetChecked(_page.NodeOf(node), node.Checked);
-            }
-        }
-        ApplySelectedIndexes();
     }
 
     private readonly Dictionary<MutableNode, int> _selectedIndexes = [];
@@ -519,6 +479,8 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     /// <inheritdoc/>
     public void SetOptionSelected(MutableNode option, bool selected) => _optionSelectedness[option] = selected;
 
+    // Selectedness that script set is part of how a select is drawn; the page is told it at each update. Checkedness and the rest of
+    // the form state and top layer the page takes from the document itself.
     private void ApplySelectedIndexes()
     {
         if (_optionSelectedness.Count > 0)
