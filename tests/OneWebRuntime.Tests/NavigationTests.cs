@@ -620,9 +620,10 @@ public sealed class NavigationTests
         Rig r = new Rig().Page("/a.html", "<iframe src=one.html></iframe>").Page("/one.html", "1").Page("/two.html", "2").Start();
         r.Go("/a.html");
         r.Script("document.querySelector('iframe').src = 'two.html'");
+        r.Script("document.querySelector('iframe').src = 'two.html#part'");
 
-        Assert.Equal(["https://app.test/a.html", "https://app.test/a.html"], r.Navigable.HistoryUrls.Select(u => u.AbsoluteUri));
-        Assert.Equal(1, r.Navigable.HistoryIndex);
+        Assert.Equal(["https://app.test/a.html", "https://app.test/a.html", "https://app.test/a.html"], r.Navigable.HistoryUrls.Select(u => u.AbsoluteUri));
+        Assert.Equal(2, r.Navigable.HistoryIndex);
     }
 
     [Theory]

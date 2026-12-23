@@ -251,7 +251,7 @@ public sealed partial class Navigable
     {
         // HTML "navigate an iframe or frame": a new history entry, unless the frame's document has not completely loaded (or, by "navigate"
         // itself, the address is the one it has).
-        if (_active.DocumentObject!.ReadyState == DocumentReadyState.Complete && request.Url != _active.DocumentUrl)
+        if (_active.DocumentObject!.ReadyState == DocumentReadyState.Complete && request.Url.AbsoluteUri != _active.DocumentUrl.AbsoluteUri)
         {
             request = request with { Kind = NavigationKind.Push };
         }

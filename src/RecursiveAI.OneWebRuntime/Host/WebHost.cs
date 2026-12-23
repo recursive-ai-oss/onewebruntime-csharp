@@ -56,6 +56,12 @@ public sealed class WebHost
     /// </summary>
     public PreparedScriptCache? PreparedScripts { get; init; } = new();
 
+    /// <summary>
+    /// Told of each <c>fetch</c> or <c>XMLHttpRequest</c> of a <c>data:</c> URL, in a document or a worker, on that one's thread. The engine
+    /// answers these itself, so <see cref="Resolver"/> never sees them.
+    /// </summary>
+    public Action<ResourceRequest>? DataUrlFetched { get; init; }
+
     // A frame's documents share every seam but layout, which each lays out for itself.
     internal WebHost ForFrame(Func<(double Width, double Height)> size, Func<bool> scrollingDisabled)
     {

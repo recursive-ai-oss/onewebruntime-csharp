@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- `WebHost.DataUrlFetched`: a host is told of `fetch` and `XMLHttpRequest` of `data:` URLs.
 - `Navigable.NavigationRefused`: a navigation refused by Content Security Policy, `X-Frame-Options` or mixed content rules, with the reason.
 - `Navigable.SameDocumentNavigated` says what changed the address (`SameDocumentNavigationKind`: fragment, history update or traversal).
 - A frame sent to another address by its `src` adds a history entry once its document has completely loaded, and `Navigable.HistoryUrls` gives the top-level window's address for every entry, a frame's too.
