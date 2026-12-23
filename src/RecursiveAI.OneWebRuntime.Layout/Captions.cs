@@ -40,9 +40,10 @@ internal static class Captions
             return null;
         }
 
-        // Cues with no line of their own stack up from the bottom, above where the built-in controls are.
-        int bottom = video.HasAttribute("controls") ? 14 : 4;
-        return string.Create(CultureInfo.InvariantCulture, $"<!doctype html><meta charset=utf-8><style>html,body{{margin:0;width:{width}px;height:{height}px;overflow:hidden;background:transparent}}div.c{{font:{font}px/{line}px sans-serif;color:#fff}}span{{background:rgba(0,0,0,.8);padding:0 .2em;box-decoration-break:clone}}</style><body>{placed}<div style=\"position:absolute;left:0;width:100%;bottom:{bottom}%\">{stacked}</div>");
+        // Cues with no line of their own stack up from the bottom, above where the built-in controls are. The bar has one height whatever the
+        // picture's, so on a small picture it takes a larger share.
+        double bottom = Math.Round(video.HasAttribute("controls") ? Math.Max(height * 0.22, Math.Min(80, height * 0.4)) : height * 0.04);
+        return string.Create(CultureInfo.InvariantCulture, $"<!doctype html><meta charset=utf-8><style>html,body{{margin:0;width:{width}px;height:{height}px;overflow:hidden;background:transparent}}div.c{{font:{font}px/{line}px sans-serif;color:#fff}}span{{background:rgba(0,0,0,.8);padding:0 .2em;box-decoration-break:clone}}</style><body>{placed}<div style=\"position:absolute;left:0;width:100%;bottom:{bottom}px\">{stacked}</div>");
     }
 
     private static void Add(VTTCue cue, double lineHeight, StringBuilder placed, StringBuilder stacked)
