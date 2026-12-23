@@ -12,13 +12,13 @@ public class WebStorageTests
 {
     private const string Origin = "https://a.test";
 
-    private static WebStorageArea Local(IStorageResolver r, StubLoop? loop = null) =>
-        WebStorageRegistry.For(r).Get(StorageKind.LocalStorage, Origin, "", loop);
+    private static WebStorageArea Local(IStorageResolver r) =>
+        WebStorageRegistry.For(r).Get(StorageKind.LocalStorage, Origin, "");
 
     [Fact]
     public void Items_keep_insertion_order_and_report_length_and_keys()
     {
-        var a = new WebStorageArea(null, null);
+        var a = new WebStorageArea(null);
         a.Set("b", "1", "u", null);
         a.Set("a", "2", "u", null);
         a.Set("b", "3", "u", null);
@@ -37,7 +37,7 @@ public class WebStorageTests
     [Fact]
     public void Quota_is_five_mebi_code_units_for_keys_and_values_and_a_failed_set_changes_nothing()
     {
-        var a = new WebStorageArea(null, null);
+        var a = new WebStorageArea(null);
         string big = new('x', (int)(WebStorageArea.QuotaUnits - 1) - 1);
         a.Set("k", big, "u", null);   // 1 + (quota - 2) units
         Assert.Equal(WebStorageArea.QuotaUnits - 1, a.UsedUnits);
@@ -58,7 +58,7 @@ public class WebStorageTests
     public void Setting_an_equal_value_does_nothing_and_sends_no_event()
     {
         var loop = new StubLoop();
-        var a = new WebStorageArea(null, null);
+        var a = new WebStorageArea(null);
         var a1 = new object();
         var a2 = new object();
         var got = new List<StorageChange>();
@@ -73,7 +73,7 @@ public class WebStorageTests
     public void Changes_reach_every_other_watcher_as_a_task_but_not_the_source()
     {
         var loop = new StubLoop();
-        var area = new WebStorageArea(null, null);
+        var area = new WebStorageArea(null);
         var src = new object();
         var other1 = new object();
         var other2 = new object();
@@ -109,8 +109,8 @@ public class WebStorageTests
         var resolver = new InMemoryStorageResolver();
         var loop = new StubLoop();
         var received = new List<(string? Key, string? Old, string? New, string Url, HtmlStorage Target)>();
-        var s1 = new HtmlStorage(Local(resolver, loop), "https://a.test/one", loop, (c, s) => received.Add((c.Key, c.OldValue, c.NewValue, c.Url, s)));
-        var s2 = new HtmlStorage(Local(resolver, loop), "https://a.test/two", loop, (c, s) => received.Add((c.Key, c.OldValue, c.NewValue, c.Url, s)));
+        var s1 = new HtmlStorage(Local(resolver), "https://a.test/one", loop, (c, s) => received.Add((c.Key, c.OldValue, c.NewValue, c.Url, s)));
+        var s2 = new HtmlStorage(Local(resolver), "https://a.test/two", loop, (c, s) => received.Add((c.Key, c.OldValue, c.NewValue, c.Url, s)));
         s1.SetItem("color", "red");
         Assert.Equal("red", s2.GetItem("color"));
         Assert.Equal(1u, s2.Length);
@@ -156,9 +156,11 @@ public class WebStorageTests
     {
         var resolver = new InMemoryStorageResolver();
         var loop = new StubLoop();
-        var a = Local(resolver, loop);
-        a.Set("a", "1", "u", null);
-        a.Set("b", "2", "u", null);
+        var a = Local(resolver);
+        var writer = new object();
+        using IDisposable watching = a.Subscribe(writer, loop, _ => { });
+        a.Set("a", "1", "u", writer);
+        a.Set("b", "2", "u", writer);
         Assert.Equal(1, loop.QueuedTasks);
         Assert.Equal(0, WebStorageRegistryProbe(resolver));   // nothing written yet
         loop.RunUntilIdle();
@@ -204,8 +206,8 @@ public class WebStorageTests
     {
         var resolver = new InMemoryStorageResolver();
         var reg = WebStorageRegistry.For(resolver);
-        Assert.Equal("SecurityError", Assert.Throws<DomError>(() => reg.Get(StorageKind.LocalStorage, "null", "", null)).Name);
-        Assert.Equal("SecurityError", Assert.Throws<DomError>(() => WebStorageRegistry.For(new Refusing()).Get(StorageKind.SessionStorage, Origin, "s1", null)).Name);
+        Assert.Equal("SecurityError", Assert.Throws<DomError>(() => reg.Get(StorageKind.LocalStorage, "null", "")).Name);
+        Assert.Equal("SecurityError", Assert.Throws<DomError>(() => WebStorageRegistry.For(new Refusing()).Get(StorageKind.SessionStorage, Origin, "s1")).Name);
     }
 
     private sealed class Refusing : IStorageResolver
@@ -217,14 +219,14 @@ public class WebStorageTests
     public void Local_and_session_storage_and_sessions_are_separate()
     {
         var reg = WebStorageRegistry.For(new InMemoryStorageResolver());
-        var local = reg.Get(StorageKind.LocalStorage, Origin, "", null);
-        var s1 = reg.Get(StorageKind.SessionStorage, Origin, "tab1", null);
-        var s2 = reg.Get(StorageKind.SessionStorage, Origin, "tab2", null);
+        var local = reg.Get(StorageKind.LocalStorage, Origin, "");
+        var s1 = reg.Get(StorageKind.SessionStorage, Origin, "tab1");
+        var s2 = reg.Get(StorageKind.SessionStorage, Origin, "tab2");
         local.Set("k", "local", "u", null);
         s1.Set("k", "one", "u", null);
         Assert.Equal("local", local.Get("k"));
         Assert.Equal("one", s1.Get("k"));
         Assert.Null(s2.Get("k"));
-        Assert.Same(s1, reg.Get(StorageKind.SessionStorage, Origin, "tab1", null));
+        Assert.Same(s1, reg.Get(StorageKind.SessionStorage, Origin, "tab1"));
     }
 }

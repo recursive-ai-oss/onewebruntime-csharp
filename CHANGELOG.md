@@ -88,6 +88,10 @@ All notable changes to this project are documented here. The format follows [Kee
 - Finding which document a rejected promise belongs to no longer runs page script: a `constructor` getter or a proxy on the prototype chain is not called, and nothing it would throw reaches the engine.
 - `DOMContentLoaded` and `load` wait for deferred and module scripts that are still being fetched; they fired before such a script ran.
 - `selectionStart`, `selectionEnd` and `selectionDirection` of an input or textarea follow a selection the user makes with the keyboard or the pointer (Ctrl+A, shift with the arrow, Home and End keys), not only typed text.
+- A `localStorage` area no longer keeps the first document that used it, and closing a window whose script was stopped discards its documents; both kept a whole page in memory.
+- With OneRender layout, the documents of a process share the packaged font files; each held its own copy, about 8 MB for every document and frame.
+- With `WebHost.FreesReplacedDocuments`, a navigable's document does not stay in memory, with all its script made and its frames, after another replaces it.
+- `which` on the mouse events of a pointer moving with a button held names that button, as in Chrome; it was 0, so drag code that reads it took every move for a release.
 - With OneRender layout, animated GIF and WebP images move with the page’s clock; they stayed on their first frame.
 - `reportError` of a value whose string conversion throws reports that value instead of throwing, and a promise rejected with a value whose `stack` getter throws no longer leaves the awaiting host waiting.
 - With OneRender layout, a background or other style image that is an SVG picture with only a `viewBox` is fitted into its box instead of being drawn at a stand-in size.

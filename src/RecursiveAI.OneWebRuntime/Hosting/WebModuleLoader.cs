@@ -391,9 +391,9 @@ public sealed class WebModuleLoader : IModuleLoader
 /// </summary>
 public sealed class WebScriptHost : DefaultHost, IJsJobQueueHost
 {
-    private readonly WebHost _host;
-    private readonly HtmlEventLoop _loop;
-    private readonly WebModuleLoader _modules;
+    private WebHost _host;
+    private HtmlEventLoop _loop;
+    private WebModuleLoader _modules;
 
     // A weak-reference collection point is a full blocking collection, so its price grows with the live heap. The engine's default of
     // 8 MiB of new allocation between two of them made a script-heavy page that holds a WeakRef collect after nearly every task. When a
@@ -424,7 +424,11 @@ public sealed class WebScriptHost : DefaultHost, IJsJobQueueHost
     // Set when the engine serves documents: a hook then works for whichever of them is running.
     internal ScriptAgent? Agent { get; init; }
 
-    internal ScriptingContext? Document { get; init; }
+    internal ScriptingContext? Document { get; set; }
+
+    // Takes the settings of another document of the agent, letting go of those of the one it had.
+    internal void Follow(ScriptingContext document, WebHost host, HtmlEventLoop loop, WebModuleLoader modules) =>
+        (Document, _host, _loop, _modules) = (document, host, loop, modules);
 
     internal ScriptingContext? Worker { get; init; }
 
@@ -448,7 +452,17 @@ public sealed class WebScriptHost : DefaultHost, IJsJobQueueHost
     public override string TimeZoneId => _host.Clock.TimeZoneId;
 
     /// <inheritdoc />
-    public override void Print(string text) => PrintSink?.Invoke(text);
+    public override void Print(string text)
+    {
+        if (Document is { } first)
+        {
+            Agent!.Running(first).Console.Log(text);
+        }
+        else
+        {
+            PrintSink?.Invoke(text);
+        }
+    }
 
     // The engine's host-owned job queue (ECMA-262 9.5): promise jobs share the loop's microtask queue.
 

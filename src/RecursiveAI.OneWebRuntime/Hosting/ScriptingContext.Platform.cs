@@ -235,6 +235,12 @@ public sealed partial class ScriptingContext
         LoadEventDispatched = null;
         ContentLoadedDispatched = null;
         Loop.Discard();
+        // The engine's host answers with the settings of one of its documents, which it then keeps: a live one where there is one.
+        if (ReferenceEquals(Agent.Host?.Document, this) && Agent.AnyLiveDocument() is { } other)
+        {
+            Agent.Host.Follow(other, other._host, other.Loop, other.Modules);
+        }
+
         ForgetProxyHost();
         ReleaseRealms();
     }

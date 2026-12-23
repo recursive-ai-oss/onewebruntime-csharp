@@ -445,9 +445,22 @@ public partial class MouseEvent
 
     /// <summary>
     /// The legacy <c>which</c> of a mouse event: the button plus one for events that report a button change, and for events made by
-    /// script; 0 for the events the user agent raises while the pointer only moves, enters, leaves or scrolls (observed in Chrome).
+    /// script. For the user agent's own move, over, out, enter and leave mouse events, the button held down (left 1, else middle 2,
+    /// else right 3, else 0); 0 for its pointer, wheel and other events that report no change (observed in Chrome).
     /// </summary>
-    internal override uint LegacyWhich() => Payload.IsTrusted && !ChangesButton ? 0 : (uint)Math.Max(0, Button + 1);
+    internal override uint LegacyWhich()
+    {
+        if (!Payload.IsTrusted || ChangesButton)
+        {
+            return (uint)Math.Max(0, Button + 1);
+        }
+        if (Payload.Type is not ("mousemove" or "mouseover" or "mouseout" or "mouseenter" or "mouseleave"))
+        {
+            return 0;
+        }
+        ushort held = Buttons;
+        return (held & 1) != 0 ? 1u : (held & 4) != 0 ? 2u : (held & 2) != 0 ? 3u : 0u;
+    }
 
     /// <summary>Implements <c>getModifierState(keyArg)</c>.</summary>
     public virtual partial bool GetModifierState(string keyArg) => ModifierState(keyArg);

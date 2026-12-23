@@ -22,6 +22,8 @@ internal sealed class ScriptAgent
 
     internal ScriptEngine Engine { get; set; } = null!;
 
+    internal WebScriptHost? Host { get; set; }
+
     /// <summary>The documents not yet discarded.</summary>
     internal int LiveDocuments { get; set; }
 
