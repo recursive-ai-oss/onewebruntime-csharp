@@ -86,6 +86,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Scripts run in an order closer to browsers' when the host answers at once: a parser-blocking script no longer waits behind scripts that do not block the parser, and in `HeadlessPage` deferred scripts and `DOMContentLoaded` no longer wait for every added or `async` script.
 - `script.async` is false for a script the HTML parser made, as in browsers; it was true for every one without the attribute.
 - Finding which document a rejected promise belongs to no longer runs page script: a `constructor` getter or a proxy on the prototype chain is not called, and nothing it would throw reaches the engine.
+- `element.style.WebkitLineClamp` and the other capitalised `-webkit-` attributes work, as `webkitLineClamp` does; assigning one did nothing.
 - `DOMContentLoaded` and `load` wait for deferred and module scripts that are still being fetched; they fired before such a script ran.
 - `selectionStart`, `selectionEnd` and `selectionDirection` of an input or textarea follow a selection the user makes with the keyboard or the pointer (Ctrl+A, shift with the arrow, Home and End keys), not only typed text.
 - A `localStorage` area no longer keeps the first document that used it, and closing a window whose script was stopped discards its documents; both kept a whole page in memory.
