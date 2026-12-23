@@ -23,4 +23,20 @@ public sealed class FrameRejectionTests
         string[] log = [.. page.Console.Select(m => m.Text.Split('\n')[0])];
         Assert.Equal(["kept saw it", "Uncaught (in promise) Error: kept", "top saw own", "Uncaught (in promise) Error: own"], log);
     }
+
+    [Fact]
+    public void Finding_whose_a_rejected_promise_is_runs_no_page_script()
+    {
+        const string html = "<body><script>"
+            + "addEventListener('unhandledrejection', e => { e.preventDefault(); console.log('saw ' + e.reason); });"
+            + "function reject(prototype, reason) { const p = Promise.reject(reason); Object.setPrototypeOf(p, prototype); }"
+            + "reject({ get constructor() { throw new Error('thrown'); } }, 'throwing getter');"
+            + "reject({ get constructor() { console.log('getter ran'); return Promise; } }, 'getter');"
+            + "reject(new Proxy({}, { get() { console.log('get ran'); }, getPrototypeOf() { console.log('trap ran'); return null; } }), 'proxy');"
+            + "const r = Proxy.revocable(function () {}, {}); r.revoke(); reject({ constructor: r.proxy }, 'revoked');"
+            + "</script>";
+        using HeadlessPage page = Pages.Open(html);
+        page.RunUntilIdle();
+        Assert.Equal(["saw throwing getter", "saw getter", "saw proxy", "saw revoked"], page.Console.Select(m => m.Text));
+    }
 }

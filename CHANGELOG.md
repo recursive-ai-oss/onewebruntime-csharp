@@ -83,6 +83,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- Scripts run in an order closer to browsers' when the host answers at once: a parser-blocking script no longer waits behind scripts that do not block the parser, and in `HeadlessPage` deferred scripts and `DOMContentLoaded` no longer wait for every added or `async` script.
+- `script.async` is false for a script the HTML parser made, as in browsers; it was true for every one without the attribute.
+- Finding which document a rejected promise belongs to no longer runs page script: a `constructor` getter or a proxy on the prototype chain is not called, and nothing it would throw reaches the engine.
 - With OneRender layout, animated GIF and WebP images move with the page’s clock; they stayed on their first frame.
 - `reportError` of a value whose string conversion throws reports that value instead of throwing, and a promise rejected with a value whose `stack` getter throws no longer leaves the awaiting host waiting.
 - With OneRender layout, a background or other style image that is an SVG picture with only a `viewBox` is fitted into its box instead of being drawn at a stand-in size.

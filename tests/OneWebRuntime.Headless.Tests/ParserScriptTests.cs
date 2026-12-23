@@ -153,4 +153,19 @@ public sealed class ParserScriptTests
         page.RunUntilIdle();
         Assert.Equal("1", string.Join(",", page.Console.Select(m => m.Text)));
     }
+
+    // HTML §4.12.1 "force async": on for a script the DOM made, off for one a parser made.
+    [Fact]
+    public void A_script_the_parser_made_is_not_async_unless_it_says_so()
+    {
+        const string html = "<body><script id=a>var log = []; var p = (n, e) => log.push(n + '=' + e.async);</script>"
+            + "<script id=b>p('parser', document.currentScript); p('earlier', document.getElementById('a'))</script>"
+            + "<script async id=c>p('attribute', document.currentScript)</script><div id=d></div><script>"
+            + "p('created', document.createElement('script')); p('clone', b.cloneNode()); d.innerHTML = '<script><\\/script>'; p('innerHTML', d.firstChild);"
+            + "p('contextual', document.createRange().createContextualFragment('<script><\\/script>').firstChild);"
+            + "console.log(log.join(' '))</script>";
+        using HeadlessPage page = Pages.Open(html);
+        page.RunUntilIdle();
+        Assert.Equal("parser=false earlier=false attribute=true created=true clone=true innerHTML=false contextual=true", Assert.Single(page.Console).Text);
+    }
 }

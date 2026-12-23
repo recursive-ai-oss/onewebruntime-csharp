@@ -228,7 +228,16 @@ public sealed class DocumentParser
             _scripts.ParserDepth--;
             _running--;
         }
+
+        if (_running == 0 && _finishOwed)
+        {
+            _finishOwed = false;
+            Finish();
+        }
     }
+
+    // The document ended inside the parser's run; a host's end steps run scripts, so they wait until the parser has returned.
+    private bool _finishOwed;
 
     private static bool IsParserFailure(Exception e) => e is HtmlLimitExceededException or InvalidOperationException or RecursiveAI.OneHtml.Mutation.DomException;
 
@@ -339,6 +348,12 @@ public sealed class DocumentParser
     {
         if (Finished is { } custom)
         {
+            if (_running > 0)
+            {
+                _finishOwed = true;
+                return;
+            }
+
             custom();
             return;
         }

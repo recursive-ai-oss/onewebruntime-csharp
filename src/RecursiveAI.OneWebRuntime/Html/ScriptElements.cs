@@ -158,6 +158,9 @@ public sealed class ScriptElements : MutationHooks
     /// <param name="value">The new value.</param>
     public void SetForceAsync(MutableNode script, bool value) => GetEntry(script).ForceAsync = value;
 
+    /// <summary>The element's "force async", or null when the loader has not seen it: it is then as the DOM made it.</summary>
+    internal bool? ForceAsyncOf(MutableNode script) => _entries.TryGetValue(script.Key, out Entry? e) ? e.ForceAsync : null;
+
     private Entry GetEntry(MutableNode node)
     {
         if (!_entries.TryGetValue(node.Key, out Entry? e))
@@ -187,7 +190,10 @@ public sealed class ScriptElements : MutationHooks
         if (IsScript(inserted) && Dom.MarkupFragments.InsertingParsedFragment)
         {
             // HTML §13.4: the fragment parser marks the script elements it makes as "already started", so they never run.
-            GetEntry(inserted).AlreadyStarted = true;
+            // The fragment parser is an HTML parser too, so "force async" is off (HTML §4.12.1).
+            Entry parsed = GetEntry(inserted);
+            parsed.AlreadyStarted = true;
+            parsed.ForceAsync = false;
         }
         else if (ParserDepth > 0 && IsScript(inserted))
         {
@@ -513,6 +519,17 @@ public sealed class ScriptElements : MutationHooks
             : ScriptFetcher.FetchTextAsync(new Files.BlobUrlResolver(_context.Environment.BlobUrls, _context.Realm.Host.Resolver), request, st.Charset ?? _context.DocumentObject?.CharacterSet ?? "UTF-8", CancellationToken.None).AsTask();
         PreparedScriptCache? cache = _context.PreparedScripts;
         string name = st.Url!.AbsoluteUri;
+        // A script that blocks the parser, or is deferred, and that the host answered at once is ready now, as one a browser requested
+        // ahead of the parser is (HTML, speculative HTML parsing). Waiting a turn for it would run scripts that do not block the
+        // parser first, which a browser's higher priority for these avoids. The order of network tasks is the user agent's to choose.
+        // One that a script wrote still waits for that script to end (document.write returns before it runs).
+        if (st.List is ListKind.ParsingBlocking or ListKind.Deferred && fetch.IsCompleted && !(_loop.Microtasks is Hosting.MicrotaskQueue queue && queue.IsScriptRunning()))
+        {
+            st.Parse = fetch.IsCompletedSuccessfully ? cache?.Load(name, fetch.Result.Text, isModule: false) : null;
+            OnClassicFetched(st, fetch);
+            _loop.EndExternal();
+            return;
+        }
         _ = fetch.ContinueWith(
             (task, _) =>
             {
@@ -804,6 +821,9 @@ public sealed class ScriptElements : MutationHooks
         _parsingFinished = true;
         Advance(_deferred, gate: true);
     }
+
+    // True while a deferred or module script is still to run before DOMContentLoaded.
+    internal bool HasDeferredScripts => _deferred.Count > 0;
 
     // HTML "queue an element task on the networking task source to fire an event".
     private void QueueEvent(Entry st, string type) => _loop.QueueTask(TaskSource.Networking, () => FireEvent(st, type));

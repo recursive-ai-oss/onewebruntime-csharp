@@ -64,7 +64,7 @@ internal sealed class MicrotaskQueue : IMicrotasks
     }
 
     // Frames marked async are only the stitched history of the code that queued this task.
-    private bool IsScriptRunning()
+    internal bool IsScriptRunning()
     {
         if (_engine is null || _engine.IsTerminated)
         {

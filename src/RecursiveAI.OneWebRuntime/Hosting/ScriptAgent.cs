@@ -34,13 +34,22 @@ internal sealed class ScriptAgent
     /// The document whose realm a promise comes from, found through its constructor, when that is not <paramref name="first"/>, the
     /// document the engine was made for; else null.
     /// </summary>
+    /// <remarks>
+    /// This runs inside the engine's rejection tracker (ECMA-262 HostPromiseRejectionTracker), which must neither run page script nor
+    /// throw. The walk reads plain data properties only and ends at a getter, a proxy or any other exotic object.
+    /// </remarks>
     internal ScriptingContext? DocumentOfPromise(JsRealm asking, JsObject promise, ScriptingContext? first)
     {
         JsObject? prototype = asking.GetPrototypeOf(promise);
         for (int depth = 0; prototype is not null && depth < 8; depth++, prototype = asking.GetPrototypeOf(prototype))
         {
-            JsValue constructor = asking.Get(prototype, "constructor");
-            if (constructor.AsObject is { } function && JsRealm.IsCallable(constructor) && asking.RealmOf(function) is { } realm
+            // True means the prototype is an ordinary object, so asking for its own prototype next runs no trap.
+            if (!asking.TryGetData(prototype, "constructor", out JsValue constructor))
+            {
+                return null;
+            }
+
+            if (constructor.AsObject is { } function && JsRealm.IsCallable(constructor) && RealmOfOrNull(asking, function) is { } realm
                 && DocumentOf(realm) is { } document)
             {
                 return ReferenceEquals(document, first) ? null : document;
@@ -48,6 +57,19 @@ internal sealed class ScriptAgent
         }
 
         return null;
+    }
+
+    // A revoked proxy has no realm and asking for it throws (ECMA-262 GetFunctionRealm).
+    private static JsRealm? RealmOfOrNull(JsRealm asking, JsObject function)
+    {
+        try
+        {
+            return asking.RealmOf(function);
+        }
+        catch (JsException)
+        {
+            return null;
+        }
     }
 
     /// <summary>A document of this agent that has not been discarded, if there is one.</summary>

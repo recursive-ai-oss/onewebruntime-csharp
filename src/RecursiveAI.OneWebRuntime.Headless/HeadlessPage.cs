@@ -344,11 +344,33 @@ public sealed class HeadlessPage : IDisposable
         // until the resolver has answered. Nothing else of the page runs a clock tick meanwhile.
         DocumentParser parser = context.Parser!;
         bool parsed = false;
+        bool contentLoaded = false;
+        void ContentLoaded()
+        {
+            contentLoaded = true;
+            EventDispatcher.Dispatch(new EventTargetRef(Document.Root), new DomEvent("DOMContentLoaded", bubbles: true), Document.EventHooks);
+            context.ScrollToFragment();
+        }
+
         parser.Finished = () =>
         {
             // Only the navigation's parser is finished by this tail; a document opened later by script ends with the default steps.
             parsed = true;
             parser.Finished = null;
+            // A style sheet still to arrive blocks the deferred scripts too: then they run after the drain below.
+            if (!ReferenceEquals(Navigable.ActiveContext, context) || context.Scripts!.HasBlockingStyleSheet())
+            {
+                return;
+            }
+
+            // HTML "the end": interactive and the deferred scripts follow the last of the markup at once, and DOMContentLoaded waits
+            // for those only. A task queued here would instead run after every script that happens to have arrived meanwhile.
+            context.DocumentObject!.UpdateReadiness(DocumentReadyState.Interactive);
+            context.Scripts!.DocumentFinishedParsing();
+            if (!context.Scripts.HasDeferredScripts)
+            {
+                context.Loop.QueueTask(TaskSource.DomManipulation, ContentLoaded);
+            }
         };
         if (_parser is null)
         {
@@ -373,20 +395,31 @@ public sealed class HeadlessPage : IDisposable
         // The live page is the point of this host; ask for it once the document has its elements.
         OnLoop(() => _ = context.DocumentObject!.DocumentElement?.GetBoundingClientRect());
         WebDocument doc = context.DocumentObject!;
-        OnLoop(() => doc.UpdateReadiness(DocumentReadyState.Interactive));
-        OnLoop(scripts.DocumentFinishedParsing);
         Drain(null);
         if (Replaced())
         {
             return;
         }
 
-        OnLoop(() => EventDispatcher.Dispatch(new EventTargetRef(Document.Root), new DomEvent("DOMContentLoaded", bubbles: true), Document.EventHooks));
-        OnLoop(context.ScrollToFragment);
-        Drain(null);
-        if (Replaced())
+        if (!contentLoaded)
         {
-            return;
+            if (doc.ReadyState == DocumentReadyState.Loading)
+            {
+                OnLoop(() => doc.UpdateReadiness(DocumentReadyState.Interactive));
+                OnLoop(scripts.DocumentFinishedParsing);
+                Drain(null);
+                if (Replaced())
+                {
+                    return;
+                }
+            }
+
+            OnLoop(ContentLoaded);
+            Drain(null);
+            if (Replaced())
+            {
+                return;
+            }
         }
 
         OnLoop(() =>
