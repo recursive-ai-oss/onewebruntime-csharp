@@ -708,14 +708,23 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
             Mode = crossOrigin is null && wanted != ResourceKind.Font ? "no-cors" : "cors",
             Credentials = crossOrigin is null && wanted != ResourceKind.Font || string.Equals(crossOrigin, "use-credentials", StringComparison.OrdinalIgnoreCase) ? "include" : "same-origin",
         };
+        Hosting.ScriptingContext? scripting = _host.Scripting;
         Fetched(request).ContinueWith(
-            (task, _) => loop.QueueTask(TaskSource.Networking, () =>
+            (task, _) =>
             {
-                if (!link.IsStale)
+                if (wanted == ResourceKind.Script && task.IsCompletedSuccessfully)
                 {
-                    Fire(link, task.IsCompletedSuccessfully ? "load" : "error");
+                    // Parsed ahead of the script element that names it; a module preload goes through the module map instead.
+                    scripting?.PreparedScripts?.Load(request.Url.AbsoluteUri, task.Result.Text, isModule: false);
                 }
-            }),
+                loop.QueueTask(TaskSource.Networking, () =>
+                {
+                    if (!link.IsStale)
+                    {
+                        Fire(link, task.IsCompletedSuccessfully ? "load" : "error");
+                    }
+                });
+            },
             null,
             CancellationToken.None,
             TaskContinuationOptions.ExecuteSynchronously,

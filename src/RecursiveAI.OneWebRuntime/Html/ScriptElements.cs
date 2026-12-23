@@ -89,6 +89,9 @@ public sealed class ScriptElements : MutationHooks
 
         public string? Text { get; set; }
 
+        /// <summary>The fetched script's parse, under way or done.</summary>
+        public Lazy<PreparedSource?>? Parse { get; set; }
+
         public bool Ready { get; set; }
 
         public bool Failed { get; set; }
@@ -476,12 +479,20 @@ public sealed class ScriptElements : MutationHooks
         Task<FetchedText> fetch = _context.PolicyRefuses(request)
             ? Task.FromException<FetchedText>(new ResourceResolverException("Content Security Policy does not allow the script."))
             : ScriptFetcher.FetchTextAsync(new Files.BlobUrlResolver(_context.Environment.BlobUrls, _context.Realm.Host.Resolver), request, st.Charset ?? _context.DocumentObject?.CharacterSet ?? "UTF-8", CancellationToken.None).AsTask();
+        PreparedScriptCache? cache = _context.PreparedScripts;
+        string name = st.Url!.AbsoluteUri;
         _ = fetch.ContinueWith(
             (task, _) =>
             {
                 try
                 {
-                    _loop.QueueTask(TaskSource.Networking, () => OnClassicFetched(st, task));
+                    // Every check of the load is part of the fetch: only a script that passed them is looked up.
+                    Lazy<PreparedSource?>? parse = task.IsCompletedSuccessfully ? cache?.Load(name, task.Result.Text, isModule: false) : null;
+                    _loop.QueueTask(TaskSource.Networking, () =>
+                    {
+                        st.Parse = parse;
+                        OnClassicFetched(st, task);
+                    });
                 }
                 finally
                 {
@@ -549,7 +560,7 @@ public sealed class ScriptElements : MutationHooks
             FireEvent(st, "error");
             return;
         }
-        ExecuteClassic(st, st.Text, st.Url?.AbsoluteUri ?? st.InlineName!);
+        ExecuteClassic(st, st.Text, st.Url?.AbsoluteUri ?? st.InlineName!, st.Parse);
         // HTML "execute the script element": load fires now, before the next script of a list can run.
         if (st.HasSrc)
         {
@@ -558,7 +569,7 @@ public sealed class ScriptElements : MutationHooks
     }
 
     // HTML "execute the script element" for a classic script: currentScript, the nesting level, "run a classic script".
-    private void ExecuteClassic(Entry st, string text, string name)
+    private void ExecuteClassic(Entry st, string text, string name, Lazy<PreparedSource?>? parse = null)
     {
         MutableNode previous = CurrentScript;
         CurrentScript = st.Node.GetRootNode().IsShadowRoot ? default : st.Node;
@@ -569,7 +580,7 @@ public sealed class ScriptElements : MutationHooks
         ParserDepth = 0;
         try
         {
-            _context.RunClassicScript(text, name);
+            _context.RunClassicScript(text, name, parse?.Value);
         }
         finally
         {

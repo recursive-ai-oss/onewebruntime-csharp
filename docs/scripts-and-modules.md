@@ -52,6 +52,10 @@ The order is compared with Chrome for Testing in `testdata/oracle/script-order` 
 - **Dynamic `import()`** from classic scripts resolves against the script's name when it is a URL (else the document URL); from modules against the module.
 - **Errors.** A failed fetch rejects with a `TypeError` `Failed to fetch module <url>: <reason>`; the script element tells it apart from a thrown error by that message.
 
+## Parsing ahead
+
+External classic scripts and module scripts are parsed on a pool thread as soon as their fetch has passed its checks, `preload` and `modulepreload` links included, and the loop's thread waits only for a parse it needs and that is not done. The parses are kept in `WebHost.PreparedScripts` under the script's address and exact text, so a later document, frame or page that loads the same script does not parse it again. Every load is still fetched and checked. A host with several pages gives their `WebHost`s one `PreparedScriptCache`, can call `Prepare` for bytes it has before a document asks, and `Trim` under memory pressure; null turns it off. Inline scripts and the scripts workers import with `importScripts` are parsed when they run.
+
 ## Import maps (§8.1.5.3, Import Maps)
 
 `ImportMap.Parse` follows "parse an import map string" and "sort and normalize": URL-like keys are normalised against the base, bad entries drop with a warning (the console gets them as warnings), keys and scope prefixes sort longest first. `Resolve` is "resolve a module specifier": the first scope whose prefix matches the referrer, then the top level, then the specifier itself when it is a URL; prefix keys cannot backtrack out of their address; a `null` address blocks. `Merge` implements "merge existing and new import maps": a later map cannot change a rule that already exists or one that already resolved a specifier (`WebModuleLoader` records the resolved module set, up to 100,000 entries). Hostile input: text over 16 MB, nesting over 64 and invalid JSON give an empty map and a warning. URLs are `System.Uri`, so corner cases of normalisation follow .NET.
