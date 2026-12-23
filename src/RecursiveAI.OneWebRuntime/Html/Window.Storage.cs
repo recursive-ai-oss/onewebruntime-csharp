@@ -46,6 +46,12 @@ public partial class Window
         try
         {
             _ = Scripting.DocumentStorage.Local;
+            // Session storage is heard between a tab and its frames. A window a script opened is left alone: the host keeps a session
+            // area for as long as it lives, and pop-ups that only listen must not each leave one behind.
+            if (Scripting.Navigable?.Top.IsOpenedByScript != true)
+            {
+                _ = Scripting.DocumentStorage.Session;
+            }
         }
         catch (Dom.DomException)
         {

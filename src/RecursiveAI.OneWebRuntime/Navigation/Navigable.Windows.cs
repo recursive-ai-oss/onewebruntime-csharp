@@ -30,6 +30,8 @@ public sealed partial class Navigable
     private Navigable? _opener;
     private bool _openedByScript;
 
+    internal bool IsOpenedByScript => _openedByScript;
+
     // HTML "is popup": window.open's features asked for a popup.
     internal bool IsPopup { get; private set; }
     private bool _closed;
