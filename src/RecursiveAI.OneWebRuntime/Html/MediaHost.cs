@@ -206,16 +206,17 @@ internal sealed class MediaHost : MutationHooks, IDisposable
 
     // ---- the built-in controls ----
 
-    private static readonly string[] MediaEvents =
+    private static readonly System.Collections.Frozen.FrozenSet<string> MediaEvents = System.Collections.Frozen.FrozenSet.ToFrozenSet(
     [
         "abort", "canplay", "canplaythrough", "durationchange", "emptied", "ended", "error", "loadeddata", "loadedmetadata", "loadstart", "pause", "play",
         "playing", "progress", "ratechange", "resize", "seeked", "seeking", "stalled", "suspend", "timeupdate", "volumechange", "waiting",
-    ];
+    ], StringComparer.Ordinal);
 
-    private readonly HashSet<MutableNode> _guarded = [];
+    private readonly HashSet<EventTarget> _guarded = [];
 
     // The renderer's controls are a view of the element: it keeps state of its own to draw them, and raises media events for that state. The page
-    // must see only the element's own, so a capture listener on the element's tree, registered before the page's, stops the others.
+    // must see only the element's own, so a capture listener stops the others. It stands on the window, or on the shadow root that holds the
+    // element (media events do not leave one), and has to be registered before any capture listener of the page's there.
     private void Guard(MutableNode media)
     {
         MutableNode root = media;
@@ -224,8 +225,31 @@ internal sealed class MediaHost : MutationHooks, IDisposable
             root = root.Parent;
         }
 
-        EventTarget? target = root == _host.Document.Root ? _host.DefaultView : _host.Wrap(root);
-        if (target is null || !_guarded.Add(root))
+        Guard(root == _host.Document.Root ? _host.DefaultView : _host.Wrap(root));
+    }
+
+    // document.open() takes every listener away, these too.
+    internal void ListenersErased()
+    {
+        _guarded.Clear();
+        foreach (MediaState state in _players)
+        {
+            Guard(state.Element.MNode);
+        }
+    }
+
+    // The page is about to listen in the capture phase.
+    internal void GuardBefore(EventTarget target, string type)
+    {
+        if (target is Window or ShadowRoot && MediaEvents.Contains(type))
+        {
+            Guard(target);
+        }
+    }
+
+    private void Guard(EventTarget? target)
+    {
+        if (target is null || !_guarded.Add(target))
         {
             return;
         }
@@ -1179,7 +1203,8 @@ internal sealed class MediaHost : MutationHooks, IDisposable
             return;
         }
 
-        bool fetching = stream.Fetching;
+        // Until the player knows what it has, it will ask for more: a pause between its requests is not a suspended download.
+        bool fetching = stream.Fetching || state.Player is { ReadyState: 0, ErrorCode: 0 };
         long received = stream.Received;
         if (received != state.Reported && (!fetching || Now - state.ReportedAt >= ProgressMilliseconds))
         {

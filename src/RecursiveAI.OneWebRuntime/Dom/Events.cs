@@ -73,7 +73,13 @@ public partial class EventTarget
             return;
         }
         var ctx = Context;
-        AddCore(type, de => callback.HandleEvent(Event.For(de, ctx)), ToOptions(options), callback);
+        ListenerOptions listener = ToOptions(options);
+        if (listener.Capture)
+        {
+            ctx?.Media?.GuardBefore(this, type);
+        }
+
+        AddCore(type, de => callback.HandleEvent(Event.For(de, ctx)), listener, callback);
     }
 
     /// <summary>Implements <c>removeEventListener(type, callback, options)</c>.</summary>

@@ -342,6 +342,10 @@
       "filesFullyPassing": 48,
       "subtestsPassed": 725
     },
+    "html/semantics/embedded-content/media-elements": {
+      "filesFullyPassing": 110,
+      "subtestsPassed": 482
+    },
     "html/semantics/forms": {
       "filesFullyPassing": 280,
       "subtestsPassed": 4030

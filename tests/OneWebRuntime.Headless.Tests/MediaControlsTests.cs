@@ -52,8 +52,12 @@ public sealed partial class MediaElementTests
         Assert.Equal("true play,playing,pause", Eval(page, "v.paused + ' ' + log"));
 
         Run(page, "log.length = 0");
+        byte[] unmuted = page.Capture().Pixels.ToArray();
         Press(page, MediaControlKind.Mute);
         Assert.Equal("true", Eval(page, "String(v.muted)"));
+
+        // The picture of the controls follows.
+        Assert.False(unmuted.AsSpan().SequenceEqual(page.Capture().Pixels.ToArray()));
 
         // Three quarters along the bar of a four second resource.
         var bar = Control(page, MediaControlKind.Timeline).Bounds;
@@ -116,5 +120,33 @@ public sealed partial class MediaElementTests
         Run(page, "t.mode = 'hidden'");
         page.RunUntilIdle(100);
         Assert.Equal((255, 0, 0), Pixel(page, 1, 1));
+    }
+
+    // The capture listeners are the page's own, added before there is any media element.
+    [Theory]
+    [InlineData("const root = document.body;", "window")]
+    [InlineData("const d = document.createElement('div'); document.body.append(d); const root = d.attachShadow({ mode: 'open' });", "root")]
+    public void A_listener_in_the_capture_phase_hears_only_the_elements_events(string setup, string target)
+    {
+        var playback = new Playback();
+        using HeadlessPage page = Open(
+            "document.body.style.margin = 0; " + setup + "window.seen = []; const on = " + target + ";"
+            + "for (const t of ['play','playing','pause']) on.addEventListener(t, e => { seen.push(t); if (window.stop) e.stopImmediatePropagation(); }, true);"
+            + "window.v = watch(document.createElement('video')); v.id = 'v'; v.controls = true; v.muted = true; v.style.cssText = 'display:block;width:400px;height:300px';"
+            + "v.src = 'a.webm'; root.append(v);",
+            playback);
+        page.RunUntilIdle(100);
+        Click(page, 200, 100);
+        Click(page, 200, 100);
+        Assert.Equal("true|play,playing,pause", Eval(page, "v.paused + '|' + seen"));
+
+        // Stopped on its way, an event reaches no one further; the controls still follow the element.
+        Run(page, "log.length = seen.length = 0; window.stop = true; v.play()");
+        page.RunUntilIdle(100);
+        Assert.Equal("play,playing|", Eval(page, "seen + '|' + log"));
+
+        // Events that script makes are the page's business.
+        Run(page, "window.stop = false; seen.length = 0; v.dispatchEvent(new Event('pause'))");
+        Assert.Equal("pause|pause", Eval(page, "seen + '|' + log"));
     }
 }
