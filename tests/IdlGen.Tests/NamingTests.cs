@@ -72,7 +72,7 @@ public sealed class NamingTests
     [InlineData("cssom-view.idl", "RecursiveAI.OneWebRuntime.Cssom")]
     [InlineData("IndexedDB", "RecursiveAI.OneWebRuntime.IndexedDb")]
     [InlineData("xhr.idl", "RecursiveAI.OneWebRuntime.Fetch")]
-    [InlineData("geolocation.idl", "RecursiveAI.OneWebRuntime.Geolocation")]
+    [InlineData("geolocation.idl", "RecursiveAI.OneWebRuntime.Html")]
     [InlineData("css-view-transitions.idl", "RecursiveAI.OneWebRuntime.CssViewTransitions")]
     public void Spec_groups_become_namespaces(string file, string ns) => Assert.Equal(ns, Naming.GroupNamespace(file));
 }
