@@ -182,18 +182,30 @@ internal static class ChromeSide
         // Reading needs a frame or two of virtual time, no more: left to run free, time passes while the screenshot is taken, far enough for a
         // page's own time limits to fire on work that is still running.
         await browser.SendAsync("Emulation.setVirtualTimePolicy", new JsonObject { ["policy"] = "advance", ["budget"] = ReadingMilliseconds }, session, ct: ct).ConfigureAwait(false);
-        try
+        for (bool again = true; ;)
         {
-            // The screenshot comes first: it makes the browser render a frame, and until one is rendered an animation started late in the load
-            // is still at its first keyframe for the boxes the script reads.
-            await File.WriteAllBytesAsync(Path.Combine(output, name + ".png"), await ScreenshotAsync(browser, session, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
-            result.Facts = JsonNode.Parse(await EvaluateStringAsync(browser, session, PageScripts.SiteFacts, ct).ConfigureAwait(false));
+            try
+            {
+                // The screenshot comes first: it makes the browser render a frame, and until one is rendered an animation started late in the load
+                // is still at its first keyframe for the boxes the script reads.
+                await File.WriteAllBytesAsync(Path.Combine(output, name + ".png"), await ScreenshotAsync(browser, session, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
+                result.Facts = JsonNode.Parse(await EvaluateStringAsync(browser, session, PageScripts.SiteFacts, ct).ConfigureAwait(false));
+                break;
+            }
+            catch (TimeoutException) when (again)
+            {
+                // The moment ran out before a frame was drawn, which leaves nothing to compare with: read again with time running free.
+                again = false;
+                await browser.SendAsync("Emulation.setVirtualTimePolicy", new JsonObject { ["policy"] = "advance" }, session, ct: ct).ConfigureAwait(false);
+            }
+            catch (Exception e) when (e is InvalidOperationException or TimeoutException)
+            {
+                result.Status = "hang";
+                result.Detail = e.Message;
+                break;
+            }
         }
-        catch (Exception e) when (e is InvalidOperationException or TimeoutException)
-        {
-            result.Status = "hang";
-            result.Detail = e.Message;
-        }
+
         lock (errors)
         {
             result.Errors.AddRange(errors);

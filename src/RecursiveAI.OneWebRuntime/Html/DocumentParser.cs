@@ -375,13 +375,25 @@ public sealed class DocumentParser
                         }
                     }
 
-                    if (_context.Dom?.Images is { Delays: > 0 } images)
+                    void AfterScripts()
                     {
-                        images.WhenNoDelays(() => _context.Loop.QueueTask(TaskSource.DomManipulation, AfterImages));
+                        if (_context.Dom?.Images is { Delays: > 0 } images)
+                        {
+                            images.WhenNoDelays(() => _context.Loop.QueueTask(TaskSource.DomManipulation, AfterImages));
+                        }
+                        else
+                        {
+                            AfterImages();
+                        }
+                    }
+
+                    if (_scripts.HasAsapScripts)
+                    {
+                        _scripts.WhenNoAsapScripts(() => _context.Loop.QueueTask(TaskSource.DomManipulation, AfterScripts));
                     }
                     else
                     {
-                        AfterImages();
+                        AfterScripts();
                     }
                 });
             });
@@ -455,6 +467,19 @@ public sealed class DocumentParser
         }
     }
 
+    // HTML §8.4.2 document open steps: a document opened by another one's script gets that document's URL, without its fragment.
+    private void TakeUrlOfEntryDocument()
+    {
+        if (ScriptingContext.Current is not { } entry || ReferenceEquals(entry, _context)
+            || Url.UrlParser.Parse(entry.DocumentUrl.AbsoluteUri, null) is not { } url)
+        {
+            return;
+        }
+
+        url.Fragment = null;
+        _context.SessionHistory.ReplaceUrl(url);
+    }
+
     private sealed class OpenHost(DocumentParser owner) : DocumentOpenHost
     {
         public override bool IsXmlDocument(MutableDocument document) => document.IsXmlDocument;
@@ -473,6 +498,7 @@ public sealed class DocumentParser
         {
             // HTML §8.4.2 step 19: update the current document readiness to "loading".
             owner._context.DocumentObject!.UpdateReadiness(DocumentReadyState.Loading);
+            owner.TakeUrlOfEntryDocument();
         }
     }
 }

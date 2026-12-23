@@ -27,11 +27,18 @@ public sealed class HtmlEventLoop : IEventLoop
 {
     private const int SourceCount = (int)TaskSource.Rendering + 1;
 
+    // One queue after those of the task sources, for work a browser gives a low priority.
+    private const int LowPriority = SourceCount;
+
+    // A page that always has a task waiting must not hold low priority work back for ever.
+    private const int LowPriorityPatience = 1000;
+    private int _passedOver;
+
     private readonly SynchronizationContext _host;
     private readonly LoopContext _context;
     private readonly MicrotaskQueue _microtasks;
     private readonly object _gate = new();
-    private readonly Queue<(long Sequence, Action Steps, int Nesting)>[] _queues = new Queue<(long, Action, int)>[SourceCount];
+    private readonly Queue<(long Sequence, Action Steps, int Nesting)>[] _queues = new Queue<(long, Action, int)>[SourceCount + 1];
     private readonly List<ICommitParticipant> _participants = [];
     private readonly List<IRenderingStep> _steps = [];
     private readonly List<RejectionRecord> _aboutToNotify = [];
@@ -282,6 +289,24 @@ public sealed class HtmlEventLoop : IEventLoop
             }
 
             _queues[(int)source].Enqueue((_sequence++, steps, timerNestingLevel));
+        }
+        PostTurn();
+    }
+
+    /// <summary>
+    /// Queues a task that waits for the other tasks but the idle ones: the run of a fetched <c>async</c> script. A browser asks for such a script
+    /// with a low priority, so work the page had already started is done when it runs. HTML §8.1.7.3 leaves the choice of the next queue to us.
+    /// </summary>
+    internal void QueueLowPriorityTask(Action steps)
+    {
+        lock (_gate)
+        {
+            if (_discarded)
+            {
+                return;
+            }
+
+            _queues[LowPriority].Enqueue((_sequence++, steps, 0));
         }
         PostTurn();
     }
@@ -550,7 +575,7 @@ public sealed class HtmlEventLoop : IEventLoop
             long bestSeq = long.MaxValue;
             for (int i = 0; i < _queues.Length; i++)
             {
-                if (i == (int)TaskSource.Idle || _queues[i].Count == 0)
+                if (i == (int)TaskSource.Idle || i == LowPriority || _queues[i].Count == 0)
                 {
                     continue;
                 }
@@ -560,6 +585,11 @@ public sealed class HtmlEventLoop : IEventLoop
                     bestSeq = seq;
                     best = i;
                 }
+            }
+            if (_queues[LowPriority].Count > 0 && (best < 0 || ++_passedOver >= LowPriorityPatience))
+            {
+                best = LowPriority;
+                _passedOver = 0;
             }
             if (best < 0 && _queues[(int)TaskSource.Idle].Count > 0)
             {
