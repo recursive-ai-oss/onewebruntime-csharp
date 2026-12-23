@@ -25,7 +25,7 @@ internal readonly record struct StorageChange(string? Key, string? OldValue, str
 /// <para>Quota: the sum of the UTF-16 code units of every key and value must stay within <see cref="QuotaUnits"/> (5 Mi code units,
 /// the limit browsers apply to a typical origin). A change that would pass it throws <c>QuotaExceededError</c> and changes nothing.</para>
 /// <para>Order: entries keep their insertion order, which the specification leaves to the implementation (HTML "reorder").</para>
-/// <para>Persistence: a change marks the area dirty and the blob is rewritten once, in a task on the area's loop (or at once when no loop
+/// <para>Persistence: a change marks the area dirty and the blob is rewritten once, in a task on the writer's loop (or at once when it has none
 /// was given). A blob that fails to parse is ignored and replaced by the next write: storage never takes the page down.</para>
 /// </remarks>
 internal sealed class WebStorageArea
@@ -38,7 +38,6 @@ internal sealed class WebStorageArea
     private const int MaxEntries = 1 << 20;
 
     private readonly IStorageArea? _persist;
-    private readonly IEventLoop? _loop;
     private readonly List<string> _keys = [];
     private readonly Dictionary<string, string> _map = new(StringComparer.Ordinal);
     private readonly List<Subscription> _subscribers = [];
@@ -48,11 +47,9 @@ internal sealed class WebStorageArea
 
     /// <summary>Creates an area, loading what the host kept for it.</summary>
     /// <param name="persist">The host's blobs for this location, or null for a memory-only area.</param>
-    /// <param name="loop">The loop that flushes writes; null flushes at once.</param>
-    public WebStorageArea(IStorageArea? persist, IEventLoop? loop)
+    public WebStorageArea(IStorageArea? persist)
     {
         _persist = persist;
-        _loop = loop;
         if (persist is not null)
         {
             Load(persist);
@@ -102,7 +99,7 @@ internal sealed class WebStorageArea
         }
         _map[key] = value;
         _units += delta;
-        Changed();
+        Changed(source);
         Broadcast(new StorageChange(key, old, value, url), source);
     }
 
@@ -115,7 +112,7 @@ internal sealed class WebStorageArea
         }
         _keys.Remove(key);
         _units -= (long)key.Length + old.Length;
-        Changed();
+        Changed(source);
         Broadcast(new StorageChange(key, old, null, url), source);
     }
 
@@ -129,7 +126,7 @@ internal sealed class WebStorageArea
         _keys.Clear();
         _map.Clear();
         _units = 0;
-        Changed();
+        Changed(source);
         Broadcast(new StorageChange(null, null, null, url), source);
     }
 
@@ -175,22 +172,23 @@ internal sealed class WebStorageArea
         stream.Flush();
     }
 
-    private void Changed()
+    private void Changed(object? source)
     {
         _dirty = true;
         if (_persist is null)
         {
             return;
         }
-        // The area outlives the document that made it; that document's loop takes no more tasks.
-        if (_loop is null or HtmlEventLoop { IsDiscarded: true })
+        // The write is flushed by a task of the writer's loop. The area outlives documents, so it keeps the loop of none of them.
+        IEventLoop? loop = _subscribers.Find(s => ReferenceEquals(s.Owner, source))?.Loop;
+        if (loop is null or HtmlEventLoop { IsDiscarded: true })
         {
             Flush();
         }
         else if (!_flushQueued)
         {
             _flushQueued = true;
-            _loop.QueueTask(TaskSource.Miscellaneous, Flush);
+            loop.QueueTask(TaskSource.Miscellaneous, Flush);
         }
     }
 
@@ -333,9 +331,8 @@ internal sealed class WebStorageRegistry
     /// <param name="kind">Local or session storage.</param>
     /// <param name="origin">The serialized origin of the storage key.</param>
     /// <param name="partition">The top-level site of a partitioned key, or for session storage the session id; empty otherwise.</param>
-    /// <param name="loop">The loop of the document asking; used for deferred flushes.</param>
     /// <exception cref="DomError"><c>SecurityError</c> when the origin is opaque or the host provides no storage for the location (HTML §12.2.1).</exception>
-    public WebStorageArea Get(StorageKind kind, string origin, string partition, IEventLoop? loop)
+    public WebStorageArea Get(StorageKind kind, string origin, string partition)
     {
         if (kind is not (StorageKind.LocalStorage or StorageKind.SessionStorage))
         {
@@ -359,6 +356,6 @@ internal sealed class WebStorageRegistry
         {
             throw new DomError("SecurityError", "The host does not allow storage here: " + e.Message);
         }
-        return _areas[location] = new WebStorageArea(host, loop);
+        return _areas[location] = new WebStorageArea(host);
     }
 }

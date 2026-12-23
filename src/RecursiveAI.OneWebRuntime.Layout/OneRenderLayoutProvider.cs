@@ -135,7 +135,7 @@ public sealed class OneRenderLayoutFactory : IFrameLayoutFactory
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(documentUrl);
-        IFontProvider fonts = Fonts ?? FontProviders.CreateDefault();
+        IFontProvider fonts = Fonts ?? PackagedFonts.CreateProvider();
         if (AwaitExistingPage && ExistingPage is null)
         {
             throw new InvalidOperationException("The host has not made the page for this document yet, so layout is not available.");

@@ -28,6 +28,7 @@ public sealed partial class ScriptingContext
 {
     private readonly WebHost _host;
     private readonly Window? _window;
+    // A worker's; a window's engine host belongs to its agent.
     private readonly WebScriptHost? _scriptHost;
     private readonly Html.FrameElements? _frameElements;
     private Uri _documentUrl;
@@ -52,7 +53,7 @@ public sealed partial class ScriptingContext
     /// <c>about:blank</c> and <c>about:srcdoc</c>): when <paramref name="creator"/> is given and the URL is <c>about:blank</c>, the
     /// document takes the creator's origin, and with it the creator's storage partition.
     /// </summary>
-    internal ScriptingContext(WebHost host, Uri documentUrl, MutableDocument? document, ScriptingContext? creator, ScriptAgent? agent = null, Navigation.Navigable? navigable = null)
+    internal ScriptingContext(WebHost host, Uri documentUrl, MutableDocument? document, ScriptingContext? creator, ScriptAgent? agent = null, Navigation.Navigable? navigable = null, bool replaceable = false)
     {
         // Set before anything reads it: the document's origin, cookies and storage depend on where it is.
         Navigable = navigable;
@@ -112,15 +113,22 @@ public sealed partial class ScriptingContext
         // is another realm in it.
         WebRealm? created = null;
         JsRealm realm;
+        // An engine keeps its first realm, and all that realm's script made, for as long as it lives. A host that frees replaced documents
+        // (see WebHost.FreesReplacedDocuments) has that realm be nobody's; a document the embedder made itself is always the first realm.
         if (agent is null)
         {
-            _scriptHost = new WebScriptHost(host, Loop, Modules) { Agent = Agent, Document = this };
-            Engine = Agent.Engine = new ScriptEngine(new ScriptEngineOptions { Host = _scriptHost, ThrowOnUnhandledRejection = false, Limits = host.ScriptLimits ?? RealmLimits.ForApplicationScript(), CreateGlobal = r => CreateWindowGlobal(r, host, out created) });
-            realm = Engine.MainRealm;
+            var scriptHost = Agent.Host = new WebScriptHost(host, Loop, Modules) { Agent = Agent, Document = this };
+            bool bare = host.FreesReplacedDocuments && (replaceable || navigable is not null);
+            Engine = Agent.Engine = new ScriptEngine(new ScriptEngineOptions { Host = scriptHost, ThrowOnUnhandledRejection = false, Limits = host.ScriptLimits ?? RealmLimits.ForApplicationScript(), CreateGlobal = bare ? null : r => CreateWindowGlobal(r, host, out created) });
+            realm = bare ? Engine.CreateRealm(r => CreateWindowGlobal(r, host, out created)) : Engine.MainRealm;
         }
         else
         {
-            _scriptHost = null;
+            if (agent.Host!.Document is { IsDiscarded: true })
+            {
+                agent.Host.Follow(this, host, Loop, Modules);
+            }
+
             Engine = agent.Engine;
             realm = Engine.CreateRealm(r => CreateWindowGlobal(r, host, out created));
         }
@@ -151,11 +159,6 @@ public sealed partial class ScriptingContext
         Idle = new IdleCallbackService(Loop, host.Clock, scheduler);
         Console = new WebConsole(sink, host.Clock);
         InstallConsoleHooks();
-        if (_scriptHost is not null)
-        {
-            _scriptHost.PrintSink = text => Console.Log(text);
-        }
-
         InstallGlobals(Realm.Js);
         InstallConsole(Realm.Js);
         InstallWebPlatform();

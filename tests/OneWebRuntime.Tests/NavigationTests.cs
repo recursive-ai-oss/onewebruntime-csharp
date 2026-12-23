@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.CompilerServices;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -26,6 +27,8 @@ public sealed class NavigationTests
 
         public RecordingConsole Console { get; } = new();
 
+        public bool FreesReplacedDocuments { get; init; }
+
         public Navigable Navigable { get; private set; } = null!;
 
         public Rig Start()
@@ -39,6 +42,7 @@ public sealed class NavigationTests
                 Console = Console,
                 NavigationPolicy = policy,
                 ImageDecoder = new OnePixel(),
+                FreesReplacedDocuments = FreesReplacedDocuments,
             };
             Navigable = Navigable.Create(host);
             return this;
@@ -112,6 +116,32 @@ public sealed class NavigationTests
         "</script><p id={0}>{0}</p>";
 
     private static string Traced(string name) => Tracer.Replace("{0}", name, StringComparison.Ordinal);
+
+    [Fact]
+    public void A_replaced_document_is_freed_with_what_its_script_made_when_the_host_asks()
+    {
+        Rig r = new Rig { FreesReplacedDocuments = true }
+            .Page("/a.html", "<p id=a>A</p><script>var kept = new Array(1000).fill('x')</script>")
+            .Page("/b.html", "<p id=b>B</p>").Start();
+        Assert.Equal(NavigationOutcome.Completed, r.Go("/a.html").Outcome);
+        r.Settle();
+        WeakReference replaced = DocumentOf(r.Navigable);
+
+        Assert.Equal(NavigationOutcome.Completed, r.Go("/b.html").Outcome);
+        r.Settle();
+        for (int i = 0; i < 3; i++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+        }
+
+        Assert.False(replaced.IsAlive);
+        Assert.Equal("B", r.Active.MainWorld.Evaluate("document.getElementById('b').textContent", "t.js").ToString());
+    }
+
+    // In a method of its own, so that nothing on the test's stack holds the document.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference DocumentOf(Navigable navigable) => new(navigable.ActiveContext.Document);
 
     [Fact]
     public void A_navigation_fetches_the_page_and_fires_the_unload_and_load_events_in_order()
