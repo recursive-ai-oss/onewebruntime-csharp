@@ -375,13 +375,25 @@ public sealed class DocumentParser
                         }
                     }
 
-                    if (_context.Dom?.Images is { Delays: > 0 } images)
+                    void AfterScripts()
                     {
-                        images.WhenNoDelays(() => _context.Loop.QueueTask(TaskSource.DomManipulation, AfterImages));
+                        if (_context.Dom?.Images is { Delays: > 0 } images)
+                        {
+                            images.WhenNoDelays(() => _context.Loop.QueueTask(TaskSource.DomManipulation, AfterImages));
+                        }
+                        else
+                        {
+                            AfterImages();
+                        }
+                    }
+
+                    if (_scripts.HasAsapScripts)
+                    {
+                        _scripts.WhenNoAsapScripts(() => _context.Loop.QueueTask(TaskSource.DomManipulation, AfterScripts));
                     }
                     else
                     {
-                        AfterImages();
+                        AfterScripts();
                     }
                 });
             });

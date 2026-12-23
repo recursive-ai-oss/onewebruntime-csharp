@@ -72,6 +72,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- A fetched `async` script runs after the tasks already waiting, as it does in browsers, which ask for it with a low priority. A page whose own database reads or timers lose that race in no browser no longer throws here.
+- The `load` event waits for `async` scripts that have not run yet.
 - A script added by a script, or an `async` one, no longer runs before the style sheets the parser is waiting for have arrived, so it no longer finds a document without the body it would have in a browser.
 - A style sheet whose load was refused or failed (integrity, CORS, nosniff, policy) could still be applied by a renderer that read its address itself.
 - A `MediaQueryList` with a listener is no longer collected while script holds no reference to it.

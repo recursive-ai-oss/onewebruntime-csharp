@@ -84,7 +84,7 @@ internal static class SitesCommand
         string verb = a.Words.Length > 1 ? a.Words[1] : "";
         if (verb == "engine")
         {
-            EngineSide.Run(a.Words[2], a.Words[3]);
+            EngineSide.Run(a.Words[2], a.Words[3], a.Opt("--user-agent"));
             return 0;
         }
         string runtime = Environment.GetEnvironmentVariable("ONEWEBRUNTIME_HOME") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "onewebruntime");
@@ -131,7 +131,7 @@ internal static class SitesCommand
                             }
                         }
                     }
-                    await EngineAsync(recording, into, token).ConfigureAwait(false);
+                    await EngineAsync(recording, into, o.UserAgent, token).ConfigureAwait(false);
                     System.Console.WriteLine("ran " + id);
                 }).ConfigureAwait(false);
                 SitesReport.Write(output, ids);
@@ -176,7 +176,7 @@ internal static class SitesCommand
         }).ConfigureAwait(false);
     }
 
-    private static async Task EngineAsync(string recording, string output, CancellationToken ct)
+    private static async Task EngineAsync(string recording, string output, string? userAgent, CancellationToken ct)
     {
         string result = Path.Combine(output, "owr.json");
         File.Delete(result);
@@ -191,6 +191,11 @@ internal static class SitesCommand
         foreach (string arg in new[] { "sites", "engine", Path.GetFullPath(recording), Path.GetFullPath(output) })
         {
             psi.ArgumentList.Add(arg);
+        }
+        if (userAgent is not null)
+        {
+            psi.ArgumentList.Add("--user-agent");
+            psi.ArgumentList.Add(userAgent);
         }
         // A page that needs more than this has hit a limit of the engine.
         psi.Environment["DOTNET_GCHeapHardLimit"] = "0x100000000";
