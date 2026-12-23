@@ -57,7 +57,7 @@ public sealed partial class Navigable
         History = new TraversableHistory();
         // The initial document (HTML §7.3.1 "create a new top-level traversable"): an empty about:blank with its own opaque origin, or the
         // document the host already built.
-        ScriptingContext context = existing ?? new ScriptingContext(host, new Uri("about:blank"), MutableDocument.Parse(string.Empty), null);
+        ScriptingContext context = existing ?? new ScriptingContext(host, new Uri("about:blank"), MutableDocument.Parse(string.Empty), null, replaceable: true);
         context.Navigable = this;
         _initialBlank = existing is null;
         context.PageShowing = existing is not null;

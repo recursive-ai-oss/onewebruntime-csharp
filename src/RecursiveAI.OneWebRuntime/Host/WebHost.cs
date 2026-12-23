@@ -56,6 +56,15 @@ public sealed class WebHost
     /// </summary>
     public PreparedScriptCache? PreparedScripts { get; init; } = new();
 
+    /// <summary>
+    /// For a host whose navigables browse: whether a document of a <see cref="Navigation.Navigable.Create(WebHost)"/> navigable is freed, with all
+    /// its script made, once another replaces it. The engine of its origin then starts with a realm that is no document's, so
+    /// <see cref="Hosting.ScriptingContext.Engine"/>'s own <c>Evaluate</c> sees no window: run script through
+    /// <see cref="Hosting.ScriptingContext.MainWorld"/> or <see cref="Hosting.ScriptingContext.JsRealm"/>. Default false: the first document's
+    /// realm lasts as long as the engine.
+    /// </summary>
+    public bool FreesReplacedDocuments { get; init; }
+
     // A frame's documents share every seam but layout, which each lays out for itself.
     internal WebHost ForFrame(Func<(double Width, double Height)> size, Func<bool> scrollingDisabled)
     {

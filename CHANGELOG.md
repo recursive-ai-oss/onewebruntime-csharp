@@ -75,6 +75,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- With OneRender layout, the documents of a process share the packaged font files; each held its own copy, about 8 MB for every document and frame.
+- With `WebHost.FreesReplacedDocuments`, a navigable's document does not stay in memory, with all its script made and its frames, after another replaces it.
 - `which` on the mouse events of a pointer moving with a button held names that button, as in Chrome; it was 0, so drag code that reads it took every move for a release.
 - With OneRender layout, animated GIF and WebP images move with the page’s clock; they stayed on their first frame.
 - With OneRender layout, a background or other style image that is an SVG picture with only a `viewBox` is fitted into its box instead of being drawn at a stand-in size.
