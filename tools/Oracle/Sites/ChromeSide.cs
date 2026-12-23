@@ -15,6 +15,7 @@ internal static class ChromeSide
     public const int Width = 1280;
     public const int Height = 800;
     public const int SettleMilliseconds = 10_000;
+    private const int ReadingMilliseconds = 500;
 
     // Notes that a script of the page asked for the user agent; reading it for the report goes through the same getter afterwards.
     private const string AgentReadProbe = "(function(){var d=Object.getOwnPropertyDescriptor(Navigator.prototype,'userAgent');"
@@ -178,7 +179,9 @@ internal static class ChromeSide
         await browser.SendAsync("Emulation.setVirtualTimePolicy", new JsonObject { ["policy"] = "pauseIfNetworkFetchesPending", ["budget"] = SettleMilliseconds, ["maxVirtualTimeTaskStarvationCount"] = 10_000 }, session, ct: ct).ConfigureAwait(false);
         await Task.WhenAny(settled.Task, Task.Delay(60_000, ct)).ConfigureAwait(false);
         SiteResult result = new() { Status = !loaded ? "no-load" : settled.Task.IsCompleted ? "ok" : "no-settle" };
-        await browser.SendAsync("Emulation.setVirtualTimePolicy", new JsonObject { ["policy"] = "advance" }, session, ct: ct).ConfigureAwait(false);
+        // Reading needs a frame or two of virtual time, no more: left to run free, time passes while the screenshot is taken, far enough for a
+        // page's own time limits to fire on work that is still running.
+        await browser.SendAsync("Emulation.setVirtualTimePolicy", new JsonObject { ["policy"] = "advance", ["budget"] = ReadingMilliseconds }, session, ct: ct).ConfigureAwait(false);
         try
         {
             // The screenshot comes first: it makes the browser render a frame, and until one is rendered an animation started late in the load
