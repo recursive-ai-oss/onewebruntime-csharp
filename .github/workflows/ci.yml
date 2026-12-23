@@ -1,11 +1,25 @@
 name: ci
 
-# Private repository: every run costs paid minutes. Tests run on self-hosted test machines that post commit statuses matrix/<job> and matrix.
+# Build, test and NativeAOT smoke on four platforms, plus a pack of the packages.
+
 on:
+  push:
+    branches: [main, 'ci-check/**', 'release/**']
+    paths-ignore: ['**/README.md', 'docs/**']
+  pull_request:
+    branches: [main, 'release/**']
+    paths-ignore: ['**/README.md', 'docs/**']
+  schedule:
+    - cron: '31 7 * * 1'
   workflow_dispatch:
 
 permissions:
   contents: read
+
+# On main every commit gets its own run: a release needs a finished run on exactly the tagged commit.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.ref == 'refs/heads/main' && github.sha || '' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   build:
@@ -18,13 +32,15 @@ jobs:
           - { os: ubuntu-24.04-arm, rid: linux-arm64 }
           - { os: macos-latest, rid: osx-arm64 }
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      # Build output goes outside the checkout, as it does locally; the runner context is only available inside steps.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Artifacts directory
         shell: bash
         run: echo "ONEWEBRUNTIME_ARTIFACTS=$RUNNER_TEMP/artifacts" >> "$GITHUB_ENV"
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
           global-json-file: global.json
       # The browser-wasm backend and its smoke host need the WebAssembly build tools.
@@ -51,19 +67,22 @@ jobs:
   pack:
     # Builds the packages as artifacts only; nothing is pushed anywhere.
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Artifacts directory
         shell: bash
         run: echo "ONEWEBRUNTIME_ARTIFACTS=$RUNNER_TEMP/artifacts" >> "$GITHUB_ENV"
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
           global-json-file: global.json
       - name: WebAssembly workload
         run: dotnet workload install wasm-tools
       - name: Pack
         run: dotnet pack OneWebRuntime.slnx -c Release -o ${{ runner.temp }}/packages
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: packages
           path: ${{ runner.temp }}/packages/*
