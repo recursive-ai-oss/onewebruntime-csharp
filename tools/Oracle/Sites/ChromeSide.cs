@@ -248,13 +248,19 @@ internal static class ChromeSide
                 await browser.SendAsync("Fetch.failRequest", new JsonObject { ["requestId"] = id, ["errorReason"] = "Failed" }, session).ConfigureAwait(false);
                 return;
             }
-            await browser.SendAsync("Fetch.fulfillRequest", new JsonObject
+            JsonObject fulfil = new()
             {
                 ["requestId"] = id,
                 ["responseCode"] = answer.Status,
                 ["responseHeaders"] = new JsonArray([.. answer.Headers.SelectMany(h => h.Value.Split('\n').Select(v => (JsonNode)new JsonObject { ["name"] = h.Key, ["value"] = v }))]),
                 ["body"] = Convert.ToBase64String(answer.Body),
-            }, session).ConfigureAwait(false);
+            };
+            if (!System.Enum.IsDefined((System.Net.HttpStatusCode)answer.Status))
+            {
+                // Chrome refuses a code it has no phrase for unless one is given, and the request would then never be answered.
+                fulfil["responsePhrase"] = "Recorded";
+            }
+            await browser.SendAsync("Fetch.fulfillRequest", fulfil, session).ConfigureAwait(false);
         }
         catch (Exception e) when (e is InvalidOperationException or TimeoutException)
         {

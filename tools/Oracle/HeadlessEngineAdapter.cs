@@ -71,6 +71,8 @@ public sealed class HeadlessEngineAdapter : IEngineAdapter, IHarnessEngine
             Clipboard = new RecursiveAI.OneWebRuntime.Host.InMemoryClipboard(),
             // Pop-ups are allowed, as under WPT's own runner.
             Windows = new PopupHost(),
+            // The touch tests are written for a device with a touch screen; without one the legacy touch API is not exposed.
+            Navigator = spec.PathAndQuery.StartsWith("/touch-events/", StringComparison.Ordinal) ? new RecursiveAI.OneWebRuntime.Host.NavigatorInfo { MaxTouchPoints = 1 } : null,
         };
         using TestHarnessRun run = TestHarnessRun.Load(PageUrl(spec), options, new TestHarnessOptions { TimeoutMilliseconds = timeoutMilliseconds }, cancellationToken);
         HarnessResult result = run.Run();

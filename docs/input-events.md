@@ -74,8 +74,8 @@ them. `InputBridge` only makes the platform `TouchEvent` of each one before any 
 `changedTouches` built from the event's touch points (the identifier counts from 0 within a touch sequence and is not the pointer id; the bridge numbers the contacts the same way to find the size, pressure and twist on the pointer event before). Page and screen positions follow from the viewport scroll and the window's place on
 the screen; `radiusX/Y`, `force` and `rotationAngle` (the twist modulo 90) come from the pointer event just before, because the renderer's touch points carry only an identifier and a
 position. `touch-action`, native touch order and `pointerrawupdate` are the renderer's. `Touch`, `TouchList` and `TouchEvent` exist in every
-document (as in Chrome); the `ontouch*` handler properties are always present, where Chrome has them only when a touch screen is present
-(deviation: `'ontouchstart' in window` is true).
+document. The `ontouch*` handler properties and `createEvent('TouchEvent')` are there only when the host reports a touch screen
+(`NavigatorInfo.MaxTouchPoints` above 0 when the document's scripting starts), as in Chrome.
 
 **Known differences from Chrome.** The order of `compositionupdate` and `beforeinput` in an IME update is the renderer's
 (UI Events §5.7); it has not been compared with a Chrome trace.

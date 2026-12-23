@@ -20,7 +20,9 @@ public partial class Document
     public virtual partial Event CreateEvent(string @interface)
     {
         ArgumentNullException.ThrowIfNull(@interface);
-        Event e = Events.UiEventFactory.CreateByName(@interface) ?? throw new DomException("The provided event type ('" + @interface + "') is invalid.", "NotSupportedError");
+        // DOM §4.5: "touchevent" only where the legacy touch interfaces are exposed, which is where there is touch input.
+        bool noTouch = Ctx.Scripting?.Host.Navigator.MaxTouchPoints == 0 && @interface.Equals("touchevent", StringComparison.OrdinalIgnoreCase);
+        Event e = (noTouch ? null : Events.UiEventFactory.CreateByName(@interface)) ?? throw new DomException("The provided event type ('" + @interface + "') is invalid.", "NotSupportedError");
         e.BindHost(Ctx);
         return e;
     }

@@ -181,7 +181,7 @@ public sealed class TestHarnessTests
             " for (const n of ['pointerdown','touchstart','pointerup','touchend','gotpointercapture','lostpointercapture','touchmove']) d.addEventListener(n, e => log.push(e.type + ':' + (e.pointerType || e.changedTouches.length)));" +
             " await new test_driver.Actions().addPointer('f', 'touch').pointerMove(30, 30, {origin: 'viewport'}).pointerDown({width: 10, height: 12}).pointerMove(200, 30).pointerUp().send();" +
             " assert_array_equals(log, ['pointerdown:touch', 'touchstart:1', 'gotpointercapture:touch', 'touchmove:1', 'pointerup:touch', 'touchend:1', 'lostpointercapture:touch']);" +
-            " assert_true(TouchEvent.length >= 0 && 'ontouchstart' in window); }, 'touch');" +
+            " assert_true(TouchEvent.length >= 0); }, 'touch');" +
             "promise_test(async t => { let pe = null; d.addEventListener('pointerdown', e => { pe = e; d.setPointerCapture(e.pointerId); assert_true(d.hasPointerCapture(e.pointerId)); });" +
             " await new test_driver.Actions().addPointer('p', 'pen').pointerMove(30, 30).pointerDown({pressure: 0.5, tiltX: 12, tiltY: -3, twist: 40}).pointerUp().send();" +
             " assert_equals(pe.pointerType, 'pen'); assert_equals(pe.tiltX, 12); assert_equals(pe.tiltY, -3); assert_equals(pe.twist, 40);" +

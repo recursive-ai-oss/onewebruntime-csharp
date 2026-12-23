@@ -443,6 +443,8 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
     /// <summary>The sheet of a <c>style</c> or <c>link</c> element, or null (<c>sheet</c> of <c>LinkStyle</c>).</summary>
     public CSSStyleSheet? SheetOf(MutableNode element)
     {
+        // A link made or repointed by the running script has started by the time anyone asks what it holds.
+        StartPendingLinks();
         Sync();
         return _entries.TryGetValue(element.Key, out Entry? e) ? e.Sheet : null;
     }
@@ -663,7 +665,21 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         e.Url = url;
         string integrity = link.GetAttribute("integrity") ?? string.Empty;
         var request = SheetRequest(url, link.GetAttribute("crossorigin"), integrity, LinkReferrerPolicy(link), CspNonce.Of(_host, link));
-        Task<FetchedText> fetch = Fetched(request, _host.DocumentObject.EncodingName);
+        Task<FetchedText> fetch;
+        if (_preloadedSheets.Remove((url, link.GetAttribute("crossorigin"), integrity), out FetchedText? preloaded))
+        {
+            // Browsers apply a preloaded sheet as soon as a link asks for it, so a style read right after sees it; the event
+            // still comes in a task of its own.
+            fetch = Task.FromResult(preloaded);
+            _linkText[url] = preloaded.Text;
+            NoteOrigin(url, preloaded);
+            _dirty = true;
+        }
+        else
+        {
+            fetch = Fetched(request, _host.DocumentObject.EncodingName);
+        }
+
         fetch.ContinueWith(
             (task, _) => loop.QueueTask(TaskSource.Networking, () => LinkFetched(link, url, task)),
             null,
@@ -678,6 +694,10 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
             : Fetch.Referrers.Token(link.GetAttribute("referrerpolicy"));
 
     private readonly HashSet<(ulong Link, string Url)> _preloads = [];
+
+    // Style sheets fetched by a preload and not yet taken by a link (HTML "consume a preloaded resource": same address, CORS
+    // setting and integrity metadata, once).
+    private readonly Dictionary<(string Url, string? CrossOrigin, string Integrity), FetchedText> _preloadedSheets = [];
 
     // HTML §4.6.7 "preload" and "prefetch": the resource is requested and the element told how it went. Pages hang real work on that
     // event (a preload that turns itself into a style sheet in onload), so it fires even though nothing keeps the body.
@@ -710,7 +730,8 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
             Credentials = crossOrigin is null && wanted != ResourceKind.Font || string.Equals(crossOrigin, "use-credentials", StringComparison.OrdinalIgnoreCase) ? "include" : "same-origin",
         };
         Hosting.ScriptingContext? scripting = _host.Scripting;
-        Fetched(request).ContinueWith(
+        string integrity = request.Integrity;
+        Fetched(request, wanted == ResourceKind.Style ? _host.DocumentObject.EncodingName : null).ContinueWith(
             (task, _) =>
             {
                 if (wanted == ResourceKind.Script && task.IsCompletedSuccessfully)
@@ -720,6 +741,10 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
                 }
                 loop.QueueTask(TaskSource.Networking, () =>
                 {
+                    if (wanted == ResourceKind.Style && task.IsCompletedSuccessfully)
+                    {
+                        _preloadedSheets[(url, crossOrigin, integrity)] = task.Result;
+                    }
                     if (!link.IsStale)
                     {
                         Fire(link, task.IsCompletedSuccessfully ? "load" : "error");
@@ -1105,6 +1130,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
             return null;
         }
 
+        StartPendingLinks();
         DocumentStyles styles = CurrentStyles(out WorkingSnapshot snap);
         if (!snap.Contains(m))
         {

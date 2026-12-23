@@ -93,6 +93,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - With OneRender layout, the documents of a process share the packaged font files; each held its own copy, about 8 MB for every document and frame.
 - With `WebHost.FreesReplacedDocuments`, a navigable's document does not stay in memory, with all its script made and its frames, after another replaces it.
 - `which` on the mouse events of a pointer moving with a button held names that button, as in Chrome; it was 0, so drag code that reads it took every move for a release.
+- A preloaded style sheet applies as soon as a link asks for it (a preload turned into `rel=stylesheet` in its `load` handler), and `getComputedStyle` and `link.sheet` see links the running script just made. Pages that read custom properties from such a sheet got empty values.
+- On a host without a touch screen (`NavigatorInfo.MaxTouchPoints` 0, the default) `ontouchstart` and the other touch handler properties are absent and `createEvent('TouchEvent')` throws `NotSupportedError`, as in desktop Chrome. Pages no longer take such a host for a phone.
 - With OneRender layout, animated GIF and WebP images move with the page’s clock; they stayed on their first frame.
 - `reportError` of a value whose string conversion throws reports that value instead of throwing, and a promise rejected with a value whose `stack` getter throws no longer leaves the awaiting host waiting.
 - With OneRender layout, a background or other style image that is an SVG picture with only a `viewBox` is fitted into its box instead of being drawn at a stand-in size.

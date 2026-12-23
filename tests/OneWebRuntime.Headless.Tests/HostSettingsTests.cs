@@ -29,6 +29,18 @@ public sealed class HostSettingsTests
 
     private static string Log(HeadlessPage page) => string.Join("|", page.Console.Select(m => m.Text));
 
+    [Theory]
+    [InlineData(0, "false,false,false,undefined,NotSupportedError")]
+    [InlineData(5, "true,true,true,object,TouchEvent")]
+    public void Touch_handler_attributes_are_there_only_with_touch_input(int points, string expected)
+    {
+        using HeadlessPage page = Open("<div id=d></div>", new NavigatorInfo { MaxTouchPoints = points });
+        Assert.Equal(expected, Eval(page, """
+            [window, document, d].map(o => 'ontouchstart' in o).concat(typeof d.ontouchend,
+              (() => { try { return document.createEvent('TouchEvent').constructor.name; } catch (e) { return e.name; } })()).join()
+            """));
+    }
+
     [Fact]
     public void Settings_change_while_the_page_is_open_and_workers_see_them()
     {
