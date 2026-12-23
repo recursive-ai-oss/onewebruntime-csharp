@@ -7,7 +7,7 @@ namespace RecursiveAI.OneWebRuntime.Headless.Tests;
 public sealed class LazyImageLayoutTests
 {
     // HTML §4.8.4.3: a lazy image far from the viewport is not fetched, so it has no size of its own until it is.
-    [Fact(Skip = "Needs a OneRender later than 1.9.0, which gives an image with an empty chosen source no room; 1.9.0 shows its alt text.")]
+    [Fact]
     public void A_lazy_image_far_from_the_viewport_takes_no_room_until_fetched()
     {
         const string Svg = "<svg xmlns='http://www.w3.org/2000/svg' width='100' height='170'></svg>";
