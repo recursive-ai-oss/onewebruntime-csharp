@@ -1095,7 +1095,8 @@ public sealed partial class Navigable
         // A reload or traversal keeps what its entry had; a new or replaced entry takes this response's request.
         if (response.Resource is { } resource)
         {
-            History.At(this, History.Index).Resource = resource;
+            // A history entry outlives the document that started the navigation, which the policy it was checked against holds.
+            History.At(this, History.Index).Resource = resource with { FormPolicy = null };
         }
 
         _active = context;

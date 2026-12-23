@@ -157,7 +157,7 @@ internal sealed partial class LayoutServices
         get
         {
             _host.StartPendingLinks();
-            if (!_providerMade)
+            if (!_providerMade && !_host.IsReleased)
             {
                 _providerMade = true;
                 if (_host.Seams.Layout is { } factory && !Doc.DocumentElement.IsNull)

@@ -15,4 +15,26 @@ public sealed class LayoutMemoryTests
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
         Assert.True(allocated < 3 << 20, $"{allocated >> 10} KB");
     }
+
+    // Script of another document can ask an unloaded one for its styles after it was released.
+    [Fact]
+    public void AReleasedDocumentAskedForStylesIsNotKeptByTheHost()
+    {
+        var seams = new Host.WebHost();
+        WeakReference released = ReleaseAndAsk(seams);
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        Assert.False(released.IsAlive);
+        GC.KeepAlive(seams);
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static WeakReference ReleaseAndAsk(Host.WebHost seams)
+    {
+        var host = new Dom.DomHost(RecursiveAI.OneHtml.Mutation.MutableDocument.Parse("<style>p{color:red}</style><p>p</p>"), seams);
+        host.Release();
+        _ = host.Styles.Features;
+        return new WeakReference(host);
+    }
 }
