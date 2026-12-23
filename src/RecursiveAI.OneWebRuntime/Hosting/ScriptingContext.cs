@@ -628,6 +628,12 @@ public sealed partial class ScriptingContext
 
         void Fn(string name, int length, HostFunction f) => js.DefineData(global, name, JsValue.FromObject(js.NewFunction(name, length, f)), JsAttributes.Method);
 
+        // HTML, the Window object: for historical reasons HTMLDocument is a second name of the Document interface object.
+        if (_window is not null && js.Get(global, "Document") is { IsObject: true } documentInterface)
+        {
+            js.DefineData(global, "HTMLDocument", documentInterface, JsAttributes.Method);
+        }
+
         Fn("requestIdleCallback", 1, (_, a) =>
         {
             JsValue cb = a.Length > 0 ? a[0] : default;
