@@ -72,6 +72,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- An unhandled rejection of a frame's promise is told to the frame, not to the page around it, and one of a removed frame to nobody, as in browsers.
 - `document.open` gives a document opened by another one's script that document's URL, so its history can then be changed as in browsers.
 - An inline script with a `//# sourceURL=` comment is named by it in stacks and error reports.
 - A fetched `async` script runs after the tasks already waiting, as it does in browsers, which ask for it with a low priority. A page whose own database reads or timers lose that race in no browser no longer throws here.
