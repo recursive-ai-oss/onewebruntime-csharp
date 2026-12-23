@@ -106,6 +106,12 @@ public sealed class StyleLayoutTests
             const m = document.getElementById('m'); m.animate([{ opacity: 0.5 }, { opacity: 0.5 }], { duration: 1, fill: 'both' });
             getComputedStyle(m).opacity
             """));
+        // Animated after a read of it, with no change to any style.
+        Assert.Equal("1|0.5", Run(env, """
+            const l = document.body.appendChild(document.createElement('p')); const before = getComputedStyle(l).opacity;
+            l.animate([{ opacity: 0.5 }, { opacity: 0.5 }], { duration: 1, fill: 'both' });
+            before + '|' + getComputedStyle(l).opacity
+            """));
         Assert.Equal("10px", Run(env, """
             const w = document.body.appendChild(document.createElement('div')); w.id = 'w'; getComputedStyle(w).width
             """));

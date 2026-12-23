@@ -336,6 +336,8 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
 
     bool Host.IStyleLayout.HasScriptAnimation(MutableNode element) => _scriptAnimated.Count > 0 && _scriptAnimated.Contains(element.Key);
 
+    int Host.IStyleLayout.ScriptAnimatedCount => _scriptAnimated.Count;
+
     // The host clock's reading at the document's time origin; input times are given to the page relative to it (see PageInput).
     internal double TimeOrigin { get; private set; }
 

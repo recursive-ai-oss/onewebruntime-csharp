@@ -1057,11 +1057,19 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         }
 
         Forget(_read);
+        // Script can animate an element with no change to the styles: what was learnt before that does not hold.
+        if (_scriptAnimations != layout.ScriptAnimatedCount)
+        {
+            _scriptAnimations = layout.ScriptAnimatedCount;
+            _motion.Clear();
+        }
+
         return Reaches(InheritedMotion(layout, element, snapshot), name);
     }
 
     // What was learnt of each element from one set of styles: every read asks, so the answers are kept.
     private DocumentStyles? _known;
+    private int _scriptAnimations;
     private readonly Dictionary<ulong, string> _motion = [];
     private readonly Dictionary<ulong, bool> _hidden = [];
 
@@ -1101,7 +1109,8 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
 
     private static string Motion(ComputedStyle style)
     {
-        if (style.GetComputedValue("animation-name") is not ("none" or ""))
+        // An animation reaches any property. So does a size query container: what applies below it depends on layout.
+        if (style.GetComputedValue("animation-name") is not ("none" or "") || style.GetComputedValue("container-type") is not ("normal" or ""))
         {
             return "*";
         }

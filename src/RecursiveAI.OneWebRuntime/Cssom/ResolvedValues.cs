@@ -248,7 +248,8 @@ internal sealed partial class StyleHost
                 return null;
             }
 
-            if (!unsettled && layout && KeepsStyles && !NeedsBox(name, computed))
+            // (The renderer also works out what the cascade left in a math function.)
+            if (!math && !unsettled && layout && KeepsStyles && !NeedsBox(name, computed))
             {
                 return name == "line-height" ? UsedLineHeight(computed) : null;
             }

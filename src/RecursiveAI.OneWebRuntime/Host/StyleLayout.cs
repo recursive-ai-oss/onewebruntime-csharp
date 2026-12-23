@@ -18,4 +18,7 @@ internal interface IStyleLayout
 
     // True when script has made an animation of the element: its values may be animated though no style declares it.
     bool HasScriptAnimation(MutableNode element);
+
+    // Grows as script animates further elements.
+    int ScriptAnimatedCount { get; }
 }
