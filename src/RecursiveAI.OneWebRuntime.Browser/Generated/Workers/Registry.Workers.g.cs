@@ -11,6 +11,8 @@ internal static partial class Registry
     /// <summary>Tells the runtime how to make the C# object for each interface of the group.</summary>
     internal static void RegisterWorkers()
     {
+        global::RecursiveAI.OneWebRuntime.Js.Register("Cache", global::RecursiveAI.OneWebRuntime.Workers.Cache.OwrCreateCache);
+        global::RecursiveAI.OneWebRuntime.Js.Register("CacheStorage", global::RecursiveAI.OneWebRuntime.Workers.CacheStorage.OwrCreateCacheStorage);
         global::RecursiveAI.OneWebRuntime.Js.Register("ServiceWorker", global::RecursiveAI.OneWebRuntime.Workers.ServiceWorker.OwrCreateServiceWorker);
         global::RecursiveAI.OneWebRuntime.Js.Register("ServiceWorkerContainer", global::RecursiveAI.OneWebRuntime.Workers.ServiceWorkerContainer.OwrCreateServiceWorkerContainer);
         global::RecursiveAI.OneWebRuntime.Js.Register("ServiceWorkerRegistration", global::RecursiveAI.OneWebRuntime.Workers.ServiceWorkerRegistration.OwrCreateServiceWorkerRegistration);

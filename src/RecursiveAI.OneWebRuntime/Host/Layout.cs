@@ -352,6 +352,14 @@ public interface ILayoutProviderFactory
     /// <param name="documentUrl">The document's address, the base of its relative references.</param>
     ILayoutProvider Create(MutableDocument document, Uri documentUrl);
 
+    /// <summary>
+    /// Brings the document's media environment up to date with the viewport it will be laid out in, without making a layout. Called on the event-loop
+    /// thread while the document has none, when something such as the choice of an image's source depends on the viewport.
+    /// </summary>
+    /// <param name="document">The document's mutable tree.</param>
+    /// <returns>False when only a layout can tell (the default): one is then made.</returns>
+    bool TrySyncMedia(MutableDocument document) => false;
+
     /// <summary>The factory for the documents of one frame, or null when frames have no layout.</summary>
     /// <param name="media">The frame's own media environment, which its layout keeps to its viewport.</param>
     /// <param name="size">The size of the frame element's content box in CSS pixels now: the frame's viewport.</param>
