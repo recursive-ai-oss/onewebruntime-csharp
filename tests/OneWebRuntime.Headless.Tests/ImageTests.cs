@@ -66,6 +66,22 @@ public sealed class ImageTests
         }
     }
 
+    // CSS Images 3 §5.3: a background picture with a ratio and no size of its own is contained in the area. CSS Backgrounds 3 §3.9 draws it
+    // at that size, not at the size its viewBox is written in.
+    [Fact]
+    public void A_background_vector_with_only_a_view_box_is_contained_in_its_box()
+    {
+        const string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 200'><rect width='400' height='200' fill='red'/></svg>";
+        const string html = "<body style='margin:0'><div style='width:40px;height:40px;background:url(v.svg) no-repeat'></div>";
+        using HeadlessPage page = Open(Files().Add("/v.svg", svg, "image/svg+xml"), html);
+        page.Capture();
+        page.RunUntilIdle();
+        RgbaImage shown = page.Capture();
+        int At(int x, int y) => shown.Pixels[(((y * shown.Width) + x) * 4) + 1];
+        Assert.Equal(0, At(30, 10));
+        Assert.Equal(255, At(30, 30));
+    }
+
     [Fact]
     public void A_loaded_image_fires_load_before_the_window_load_and_reports_its_size()
     {

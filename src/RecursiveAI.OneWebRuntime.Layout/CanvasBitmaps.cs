@@ -138,6 +138,9 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
     /// <inheritdoc/>
     public bool TryGetImage(string address, bool storedOrientation, out ImageInfo image) => _images.TryGetImage(address, storedOrientation, out image);
 
+    // An SVG picture with only a viewBox has a ratio and no size; the store's own answer is the interface's default otherwise.
+    bool IImageSource.TryGetImageRatio(string address, out double ratio) => ((IImageSource)_images).TryGetImageRatio(address, out ratio);
+
     /// <inheritdoc/>
     public bool TryGetCanvas(Node element, out ImageInfo image) => TryGetCanvas(element, _page, _unmapped, out image);
 
