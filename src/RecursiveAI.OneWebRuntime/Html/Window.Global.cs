@@ -251,7 +251,7 @@ public partial class Window
     }
 
     private static bool NamedOnWindow(MutableNode n, string name) =>
-        n.Kind == NodeKind.Element && n.Namespace == ElementNamespace.Html && n.LocalName is "embed" or "form" or "img" or "object" && n.GetAttribute("name") == name;
+        n.Kind == NodeKind.Element && n.Namespace == ElementNamespace.Html && n.LocalName is "embed" or "form" or "img" or "object" && n.GetAttributeNS(null, "name") == name;
 
     /// <summary>Implements <c>setTimeout(handler, timeout, ...arguments)</c> (§8.6): a function is called with the arguments, a string is run as a classic script.</summary>
     public virtual partial int SetTimeout(Union<string, Function> handler, int timeout, params IReadOnlyList<object?> arguments) =>

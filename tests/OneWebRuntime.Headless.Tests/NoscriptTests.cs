@@ -10,9 +10,9 @@ public sealed class NoscriptTests
     [Fact]
     public void With_scripting_off_noscript_holds_elements()
     {
-        using var page = HeadlessPage.Load(new Uri("https://app.test/"), new HeadlessOptions
+        using var page = HeadlessPage.Load(new Uri("https://app.test/index.html"), new HeadlessOptions
         {
-            Resolver = new MapResolver(),
+            Resolver = new MapResolver().Add("/index.html", "<p>"),
             Settings = new PageSettings { ScriptingEnabled = false },
         });
 
