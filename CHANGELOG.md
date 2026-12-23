@@ -64,6 +64,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- A style sheet served with `X-Content-Type-Options: nosniff` and `Content-Type: text/css` loads; its `link` fired `error`.
 - A promise-returning member called on the wrong object returns a rejected promise instead of throwing.
 - `importScripts()` in a worker loads another origin's script.
 - An uncaught `DOMException` that script threw is reported with its name and message.
