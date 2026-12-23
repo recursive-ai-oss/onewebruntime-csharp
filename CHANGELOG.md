@@ -89,6 +89,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- Closing a window or removing an `<iframe>` no longer throws `NullReferenceException` when a frame nested in it never got its first document (the engine was stopped, or the host closed the window as it heard of the frame).
 - A page whose renderer retries from messages it posts to itself until a script has run no longer spends a thousand turns before each fetched `async` or added script: such a script now waits for at most 64 tasks.
 - Scripts run in an order closer to browsers' when the host answers at once: a parser-blocking script no longer waits behind scripts that do not block the parser, and in `HeadlessPage` deferred scripts and `DOMContentLoaded` no longer wait for every added or `async` script.
 - `script.async` is false for a script the HTML parser made, as in browsers; it was true for every one without the attribute.

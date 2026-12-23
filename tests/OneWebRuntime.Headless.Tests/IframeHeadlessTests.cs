@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Xunit;
 
@@ -16,6 +17,57 @@ public sealed class IframeHeadlessTests
         HeadlessPage page = Pages.Open(files, html);
         page.RunUntilIdle();
         return page;
+    }
+
+    [Theory]
+    [InlineData("stop")]
+    [InlineData("close")]
+    [InlineData("remove")]
+    public void A_window_closes_although_a_nested_frame_could_not_be_made(string what)
+    {
+        var files = new MapResolver().Add("/a.html", "<iframe srcdoc=\"<iframe></iframe>\"></iframe>");
+        using HeadlessPage page = Pages.Open(files, "<iframe id=f></iframe>");
+        page.RunUntilIdle();
+        int frames = 0;
+        page.Navigable.FrameAttached += frame =>
+        {
+            if (++frames != 2)
+            {
+                return;
+            }
+
+            // The second is inside the first, which is inside f.
+            if (what == "stop")
+            {
+                page.Script.Engine.Terminate();
+            }
+            else if (what == "close")
+            {
+                page.Navigable.Close();
+            }
+            else
+            {
+                Assert.NotNull(frame.Parent);
+                frame.Parent!.ContainerElement!.Remove();
+            }
+        };
+        try
+        {
+            page.RunOnLoop(() => page.Script.Engine.Evaluate("document.getElementById('f').src = 'a.html'"));
+            page.RunUntilIdle();
+        }
+        catch (Exception e) when (e is OneEcma.JsException or OneEcma.JsLimitException or InvalidOperationException)
+        {
+            // What a stopped engine does to the work under way.
+        }
+
+        page.RunOnLoop(() =>
+        {
+            page.Navigable.Close();
+            return true;
+        });
+        Assert.True(frames >= 2);
+        Assert.Empty(page.Navigable.Children);
     }
 
     [Fact]

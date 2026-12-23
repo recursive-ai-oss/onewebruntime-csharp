@@ -101,9 +101,23 @@ public sealed partial class Navigable
         var child = new Navigable(this, element, sandbox);
         _children.Add(child);
         top._liveFrames++;
-        top.FrameAttached?.Invoke(child);
-        child.ShowInitialDocument(parent, agent);
-        return child;
+        try
+        {
+            top.FrameAttached?.Invoke(child);
+            // The host may have closed the window, or removed the element, when it heard of the frame.
+            if (!child.IsDetached)
+            {
+                child.ShowInitialDocument(parent, agent);
+            }
+        }
+        catch when (child._active is null)
+        {
+            // A frame that could not be given its first document (the engine was stopped meanwhile) is no frame.
+            child.Destroy();
+            throw;
+        }
+
+        return child.IsDetached ? null : child;
     }
 
     private Navigable(Navigable parent, MutableNode element, SandboxFlags sandbox)
@@ -384,12 +398,21 @@ public sealed partial class Navigable
         }
 
         Navigable top = Top;
-        Stop();
+        // A frame that goes while it is being made has no document yet.
+        if (_active is not null)
+        {
+            Stop();
+        }
+
         _loading = null;
         IsDetached = true;
         _unloading = true;
-        UnloadDocument(_active);
-        History.Remove(this);
+        if (_active is not null)
+        {
+            UnloadDocument(_active);
+            History.Remove(this);
+        }
+
         // A removed frame is nobody's opener.
         foreach (Navigable member in top._group)
         {
