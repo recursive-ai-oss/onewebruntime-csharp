@@ -320,9 +320,16 @@ internal sealed partial class DomHost : IDisposable
         _htmlHookRegistration.Dispose();
     }
 
+    /// <summary>
+    /// True for a document without a browsing context, and once <see cref="Release"/> ran. Script can still ask such a document for
+    /// styles or boxes, and nothing made then may subscribe to a host-wide object, which would keep the document for as long as the host.
+    /// </summary>
+    internal bool IsUnshown { get; private set; }
+
     /// <summary>Drops what host-wide objects (the media environment, the layout host) hold of a document that was unloaded.</summary>
     internal void Release()
     {
+        IsUnshown = true;
         Dispose();
         Images?.Release();
         _services?.StopFollowingPrint();
