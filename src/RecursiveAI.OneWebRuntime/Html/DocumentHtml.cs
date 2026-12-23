@@ -281,6 +281,11 @@ public partial class Document
             {
                 return (Element?)Ctx.Wrap(focused);
             }
+            // Focus inside a frame's document makes the frame element the focused area of this one (HTML §6.6.3).
+            if (Ctx.CreatedLayout is Host.IEmbeddingLayout layout && layout.FocusedFrame is { IsNull: false } frame)
+            {
+                return (Element?)Ctx.Wrap(frame);
+            }
             return Body ?? DocumentElement;
         }
     }

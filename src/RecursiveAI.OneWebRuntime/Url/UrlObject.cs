@@ -1,3 +1,4 @@
+using RecursiveAI.OneWebRuntime.Encoding;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -51,10 +52,10 @@ internal static class FormUrlEncoded
     }
 
     /// <summary>The application/x-www-form-urlencoded byte serializer for one string: space becomes plus.</summary>
-    internal static string SerializeString(string s)
+    internal static string SerializeString(string s, WebEncoding? encoding = null)
     {
         StringBuilder sb = new(s.Length + 8);
-        byte[] bytes = System.Text.Encoding.UTF8.GetBytes(PercentEncoding.ScrubSurrogates(s));
+        byte[] bytes = Encoders.Encode(PercentEncoding.ScrubSurrogates(s), encoding);
         foreach (byte b in bytes)
         {
             if (b == ' ')
@@ -75,7 +76,7 @@ internal static class FormUrlEncoded
     }
 
     /// <summary>Serializes pairs: name=value joined by &amp;.</summary>
-    internal static string Serialize(IReadOnlyList<KeyValuePair<string, string>> pairs)
+    internal static string Serialize(IReadOnlyList<KeyValuePair<string, string>> pairs, WebEncoding? encoding = null)
     {
         StringBuilder sb = new();
         foreach (KeyValuePair<string, string> p in pairs)
@@ -85,7 +86,7 @@ internal static class FormUrlEncoded
                 sb.Append('&');
             }
 
-            sb.Append(SerializeString(p.Key)).Append('=').Append(SerializeString(p.Value));
+            sb.Append(SerializeString(p.Key, encoding)).Append('=').Append(SerializeString(p.Value, encoding));
         }
 
         return sb.ToString();
@@ -310,7 +311,7 @@ internal sealed class UrlObject
     }
 
     /// <summary><c>URL.parse</c>: null instead of throwing.</summary>
-    internal static UrlObject? TryCreate(string url, string? baseUrl = null)
+    internal static UrlObject? TryCreate(string url, string? baseUrl = null, WebEncoding? encoding = null)
     {
         UrlRecord? parsedBase = null;
         if (baseUrl is not null)
@@ -322,7 +323,7 @@ internal sealed class UrlObject
             }
         }
 
-        UrlRecord? parsed = UrlParser.Parse(url, parsedBase);
+        UrlRecord? parsed = UrlParser.Parse(url, parsedBase, encoding);
         return parsed is null ? null : new UrlObject(parsed);
     }
 

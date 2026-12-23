@@ -62,7 +62,7 @@ internal sealed class DeclarativeRefresh : MutationHooks
         }
 
         string? baseUrl = _context.DocumentObject?.BaseUrl;
-        UrlRecord? record = url.Length == 0 ? _context.SessionHistory.Url : UrlParser.Parse(url, baseUrl is null ? null : UrlParser.Parse(baseUrl, null));
+        UrlRecord? record = url.Length == 0 ? _context.SessionHistory.Url : UrlParser.Parse(url, baseUrl is null ? null : UrlParser.Parse(baseUrl, null), _context.DocumentObject?.UrlEncoding);
         if (record is null || record.Scheme is "javascript")
         {
             return;

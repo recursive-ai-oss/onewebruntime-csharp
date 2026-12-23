@@ -297,7 +297,7 @@ public sealed class ScriptElements : MutationHooks
         if (st.HasSrc)
         {
             string src = el.GetAttribute("src") ?? "";
-            if (src.Length == 0 || kind == ScriptKind.ImportMap || !Uri.TryCreate(baseUrl, src, out Uri? url))
+            if (src.Length == 0 || kind == ScriptKind.ImportMap || !UrlResolution.TryResolve(baseUrl, src, _context.DocumentObject?.UrlEncoding, out Uri? url))
             {
                 QueueEvent(st, "error");
                 return;
@@ -416,7 +416,8 @@ public sealed class ScriptElements : MutationHooks
             Nonce = st.Nonce,
             ParserInserted = st.InsertedByParser,
             Mode = st.CrossOrigin.Length == 0 ? "no-cors" : "cors",
-            Credentials = st.CrossOrigin == "use-credentials" ? "include" : "same-origin",
+            // HTML "create a potential-CORS request": without crossorigin the request is no-cors and takes credentials.
+            Credentials = st.CrossOrigin is "" or "use-credentials" ? "include" : "same-origin",
         };
         // The fetch counts as an external operation until its result task is queued, so a host that decides the page is idle waits for it.
         _loop.BeginExternal();
@@ -493,13 +494,14 @@ public sealed class ScriptElements : MutationHooks
     {
         if (st.Failed || st.Text is null)
         {
-            QueueEvent(st, "error");
+            FireEvent(st, "error");
             return;
         }
         ExecuteClassic(st, st.Text, st.Url?.AbsoluteUri ?? st.InlineName!);
+        // HTML "execute the script element": load fires now, before the next script of a list can run.
         if (st.HasSrc)
         {
-            QueueEvent(st, "load");
+            FireEvent(st, "load");
         }
     }
 
@@ -576,7 +578,7 @@ public sealed class ScriptElements : MutationHooks
                     // A graph that failed to fetch is an error event; a module that threw is a reported exception (HTML "run a module script").
                     if (WebModuleLoader.IsFetchFailure(_context.Realm.Js, value))
                     {
-                        QueueEvent(st, "error");
+                        FireEvent(st, "error");
                     }
                     else
                     {
@@ -585,7 +587,7 @@ public sealed class ScriptElements : MutationHooks
                 }
                 else if (st.HasSrc)
                 {
-                    QueueEvent(st, "load");
+                    FireEvent(st, "load");
                 }
                 AdvanceAll();
             });
@@ -661,13 +663,15 @@ public sealed class ScriptElements : MutationHooks
         Advance(_deferred, gate: true);
     }
 
-    // HTML "queue an element task on the networking task source to fire an event": non-bubbling, not cancelable.
-    private void QueueEvent(Entry st, string type) =>
-        _loop.QueueTask(TaskSource.Networking, () =>
+    // HTML "queue an element task on the networking task source to fire an event".
+    private void QueueEvent(Entry st, string type) => _loop.QueueTask(TaskSource.Networking, () => FireEvent(st, type));
+
+    // Non-bubbling, not cancelable.
+    private void FireEvent(Entry st, string type)
+    {
+        if (!st.Node.IsStale)
         {
-            if (!st.Node.IsStale)
-            {
-                EventDispatcher.Dispatch(new EventTargetRef(st.Node), new DomEvent(type) { IsTrusted = true }, _context.Document?.EventHooks);
-            }
-        });
+            EventDispatcher.Dispatch(new EventTargetRef(st.Node), new DomEvent(type) { IsTrusted = true }, _context.Document?.EventHooks);
+        }
+    }
 }

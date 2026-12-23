@@ -390,7 +390,7 @@ public partial class HTMLElement
     public virtual partial void Blur()
     {
         var before = OneFocus.FocusedElement(Ctx.Document);
-        if (before == MNode && Ctx.InputLayout is { } input)
+        if ((before == MNode || DelegatesTo(before)) && Ctx.InputLayout is { } input)
         {
             // The renderer keeps the editing state of the focused control, so it takes focus away.
             input.Blur();
@@ -403,6 +403,24 @@ public partial class HTMLElement
         {
             Ctx.Seams.Page.FocusChanged(null, true, false);
         }
+    }
+
+    // HTML "unfocusing steps": blur() on a shadow host that delegates focus applies to the focused element inside its shadow tree.
+    private bool DelegatesTo(MutableNode focused)
+    {
+        if (!MNode.IsShadowHost || !MNode.ShadowRoot.DelegatesFocus)
+        {
+            return false;
+        }
+        MutableNode root = MNode.ShadowRoot;
+        for (MutableNode n = focused; !n.IsNull; n = n.Parent.IsNull ? n.Host : n.Parent)
+        {
+            if (n == root)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     /// <summary>

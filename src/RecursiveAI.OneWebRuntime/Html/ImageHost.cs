@@ -442,6 +442,12 @@ internal sealed class ImageHost : MutationHooks
             // HTML §4.8.4.3 lazy loading: nothing is fetched, and the load event is not delayed, until the image is near the viewport.
             e.LazyRequest = request;
             e.LazyRestart = restart;
+            // Until it is fetched the element shows nothing: layout must not load the src attribute on its own.
+            if (e.Current.State != RequestState.CompletelyAvailable && _decoder is IImageElementSink sink)
+            {
+                sink.ImageChanged(e.Node, string.Empty, 1);
+            }
+
             EnsureLazyStep();
             _host.Services.RequestFrame();
             return;
@@ -464,13 +470,13 @@ internal sealed class ImageHost : MutationHooks
         }
     }
 
-    private static Uri? ParseUrl(Uri baseUrl, string text)
+    private Uri? ParseUrl(Uri baseUrl, string text)
     {
         try
         {
             // URL Standard basic URL parser, so a leading C0 control or a no-break space behaves as in a browser (System.Uri trims and escapes differently).
             Url.UrlRecord? baseRecord = Url.UrlParser.Parse(baseUrl.AbsoluteUri, null);
-            Url.UrlRecord? record = baseRecord is null ? null : Url.UrlParser.Parse(text, baseRecord);
+            Url.UrlRecord? record = baseRecord is null ? null : Url.UrlParser.Parse(text, baseRecord, _host.DocumentObject.UrlEncoding);
             return record is null ? null : new Uri(record.Serialize(), UriKind.Absolute);
         }
         catch (UriFormatException)
@@ -524,7 +530,7 @@ internal sealed class ImageHost : MutationHooks
         List<ImageCandidate> list = own is null ? [] : ImageSourceSelection.ParseSrcset(own);
         if (src is { Length: > 0 })
         {
-            // The src attribute is the 1x candidate when no candidate has one (and no candidate has a width).
+            // The src attribute is the 1x candidate only when no candidate has that density and none has a width (HTML §4.8.4.3).
             bool anyWidth = false, has1x = false;
             foreach (ImageCandidate c in list)
             {
@@ -535,10 +541,6 @@ internal sealed class ImageHost : MutationHooks
             if (!anyWidth && !has1x)
             {
                 list.Add(new ImageCandidate(src, 0, 1));
-            }
-            else if (anyWidth && list.Count > 0)
-            {
-                list.Add(new ImageCandidate(src, 0, 1)); // ignored beside width candidates
             }
         }
 

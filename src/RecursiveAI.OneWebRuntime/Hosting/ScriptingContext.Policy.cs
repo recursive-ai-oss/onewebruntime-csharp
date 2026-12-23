@@ -123,6 +123,26 @@ public sealed partial class ScriptingContext
         return _base.Allowed;
     }
 
+    // The referrer of a read the renderer makes by address alone: by the policy of an element that names the address, else the document's.
+    internal Uri? RendererReferrer(Uri url)
+    {
+        string policy = ReferrerPolicy;
+        if (DocumentObject is { } document && Uri.TryCreate(document.BaseUrl, UriKind.Absolute, out Uri? baseUrl))
+        {
+            var named = document.QuerySelectorAll("img[referrerpolicy], link[referrerpolicy]");
+            for (uint i = 0; i < named.Length; i++)
+            {
+                if (named.Item(i) is Dom.Element element && (element.GetAttribute("src") ?? element.GetAttribute("href")) is { } address
+                    && Html.UrlResolution.TryResolve(baseUrl, address, document.UrlEncoding, out Uri? resolved) && resolved == url)
+                {
+                    policy = Referrers.Token(element.GetAttribute("referrerpolicy")) ?? policy;
+                }
+            }
+        }
+
+        return Referrers.Determine(DocumentUrl, url, policy);
+    }
+
     // form-action: whether this document's policy lets a form send its entries there.
     internal bool AllowsFormAction(Uri url) => _csp is null
         || _csp.AllowsUrl(Destinations.FormAction, UpgradesInsecureRequests ? PolicyResolver.UpgradeInsecure(url) : url);

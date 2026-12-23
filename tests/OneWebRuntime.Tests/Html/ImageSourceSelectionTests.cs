@@ -37,10 +37,22 @@ public sealed class ImageSourceSelectionTests
     [InlineData("bogus, 300px", 800, 300)]
     [InlineData("", 800, 800)]
     [InlineData("(min-width: 100px) auto", 800, 800)]
+    [InlineData("max(100vw, 14rem)", 800, 800)]
+    [InlineData("min(50vw, 300px)", 800, 300)]
+    [InlineData("clamp(100px, 50vw, 300px)", 800, 300)]
+    [InlineData("calc(max(10vw, 2em) + 1px)", 800, 81)]
+    [InlineData("max(1px,), 300px", 800, 300)]
     public void The_source_size_is_the_first_matching_entry(string sizes, double viewport, double expected)
     {
         double size = ImageSourceSelection.SourceSize(sizes, cond => cond.Contains("min-width: 600px", StringComparison.Ordinal) ? viewport >= 600 : cond.Contains("min-width: 100px", StringComparison.Ordinal), viewport);
         Assert.Equal(expected, size, 3);
+    }
+
+    [Fact]
+    public void Deeply_nested_parentheses_are_refused_without_overflowing_the_stack()
+    {
+        string sizes = "calc(" + new string('(', 100_000) + "1px";
+        Assert.Equal(800, ImageSourceSelection.SourceSize(sizes, _ => true, 800));
     }
 
     [Theory]

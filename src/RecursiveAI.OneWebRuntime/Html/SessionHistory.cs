@@ -202,7 +202,7 @@ internal sealed class SessionHistory
         UrlRecord newUrl = Url;
         if (!string.IsNullOrEmpty(url))
         {
-            UrlRecord? parsed = UrlParser.Parse(url, Url);
+            UrlRecord? parsed = UrlParser.Parse(url, Url, _context.DocumentObject?.UrlEncoding);
             if (parsed is null)
             {
                 throw WebErrors.Dom("Failed to parse the URL '" + url + "'.", "SecurityError");

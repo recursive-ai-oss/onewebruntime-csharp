@@ -417,7 +417,7 @@ internal sealed class TokenList : DOMTokenList
         return true;
     }
 
-    /// <summary>Implements <c>supports(token)</c>: <c>rel</c> of <c>link</c>, <c>a</c>, <c>area</c> and <c>form</c> has supported tokens (HTML §4.6.7); other lists have none.</summary>
+    /// <summary>Implements <c>supports(token)</c>: <c>rel</c> of <c>link</c>, <c>a</c>, <c>area</c> and <c>form</c> (HTML §4.6.7) and <c>sandbox</c> of <c>iframe</c> (HTML §4.8.5) have supported tokens; other lists have none.</summary>
     /// <exception cref="ArgumentException">Always: the platform's TypeError.</exception>
     public override bool Supports(string token)
     {
@@ -431,8 +431,8 @@ internal sealed class TokenList : DOMTokenList
 
         return element switch
         {
-            "link" => token.ToLowerInvariant() is "alternate" or "modulepreload" or "prefetch" or "preload" or "stylesheet",
-            "a" or "area" or "form" => token.ToLowerInvariant() is "noopener" or "noreferrer" or "opener",
+            "link" when _attribute == "rel" => token.ToLowerInvariant() is "alternate" or "modulepreload" or "prefetch" or "preload" or "stylesheet",
+            "a" or "area" or "form" when _attribute == "rel" => token.ToLowerInvariant() is "noopener" or "noreferrer" or "opener",
             _ => throw new ArgumentException("The attribute '" + _attribute + "' has no supported tokens."),
         };
     }

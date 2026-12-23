@@ -104,9 +104,17 @@ public interface IMediaPlayer : IDisposable
     /// <summary>Frames decoded and dropped since the source was opened.</summary>
     (long Total, long Dropped, long Corrupted) FrameCounts { get; }
 
-    /// <summary>Opens a whole resource. Bytes that are no playable media end in an <c>error</c> event and a non-zero <see cref="ErrorCode"/>, not an exception.</summary>
+    /// <summary>Opens a resource: whole in memory, or a stream that reads by ranges (see <see cref="CanStream"/>). Bytes that are no playable media end in an <c>error</c> event and a non-zero <see cref="ErrorCode"/>, not an exception.</summary>
     /// <param name="stream">A seekable stream, which the player owns from here on.</param>
     void Open(Stream stream);
+
+    /// <summary>
+    /// Whether <see cref="Open(Stream)"/> may be given a stream that fetches the resource by byte ranges as it is read. Such a player reads it
+    /// only from threads of its own, never on the calling one: a read blocks until the bytes are there, which takes the event loop, and throws
+    /// <see cref="IOException"/> if it is made on the loop's thread and they are not. It may report what <see cref="Open(Stream)"/> found, a
+    /// failure included, from a later <see cref="Update"/>. False, the default, gets the whole resource.
+    /// </summary>
+    bool CanStream => false;
 
     /// <summary>Attaches a media source made by <see cref="IMediaPlayback.CreateMediaSource"/>.</summary>
     void Open(IMediaSourceBackend source);

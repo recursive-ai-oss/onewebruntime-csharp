@@ -90,6 +90,10 @@ public sealed class HeadlessPage : IDisposable
         _images = new ImageStore(u => LoadSync(u, ResourceKind.Image), url.AbsoluteUri);
         _canvases = new CanvasBitmaps(_images);
         var media = new MediaEnvironment();
+        if (options.Media is { } features)
+        {
+            media.Features = features;
+        }
         var imageDecoder = options.LoadImages ? new OneRenderImageDecoder(_images) : null;
         _layout = new OneRenderLayoutFactory
         {
@@ -404,7 +408,7 @@ public sealed class HeadlessPage : IDisposable
         for (var n = root; !n.IsNull; n = Dom.DomHost.NextInTree(n, root))
         {
             if (n.Kind == NodeKind.Element && n.LocalName == "link" && n.GetAttribute("href") is { } href
-                && Uri.TryCreate(baseUrl, href, out Uri? target) && target == sheet && Html.CspNonce.Of(dom, n) is { } nonce)
+                && Html.UrlResolution.TryResolve(baseUrl, href, DomDocument.UrlEncoding, out Uri? target) && target == sheet && Html.CspNonce.Of(dom, n) is { } nonce)
             {
                 return nonce;
             }
@@ -425,6 +429,8 @@ public sealed class HeadlessPage : IDisposable
             ResourceKind.Font => RecursiveAI.OneWebRuntime.Csp.Destinations.Font,
             _ => RecursiveAI.OneWebRuntime.Csp.Destinations.Image,
         };
+        // The document knows a sheet by the address before any upgrade.
+        string sheet = abs.GetLeftPart(UriPartial.Query);
         if (Script.UpgradesInsecureRequests)
         {
             abs = Fetch.PolicyResolver.UpgradeInsecure(abs);
@@ -458,6 +464,7 @@ public sealed class HeadlessPage : IDisposable
                 Mode = "no-cors",
                 Credentials = "include",
                 InitiatorOrigin = Url.Scheme is "http" or "https" ? Url.GetLeftPart(UriPartial.Authority) : null,
+                Referrer = Script.RendererReferrer(abs),
             };
             using ResourceResponse r = _options.Resolver.FetchAsync(request, CancellationToken.None).AsTask().GetAwaiter().GetResult();
             if (r.Status >= 400)
@@ -466,7 +473,17 @@ public sealed class HeadlessPage : IDisposable
             }
             using var ms = new MemoryStream();
             r.Body.CopyTo(ms);
-            return ms.ToArray();
+            // The renderer knows neither a sheet's response charset nor who refers to it, so it is given a sheet as UTF-8. It reads fonts
+            // through here too, so only what is a style sheet is touched.
+            string? known = kind == ResourceKind.Style ? _context.Dom?.Styles.SheetEncoding(sheet) : null;
+            string? type = DocumentDecoding.ContentTypeOf(r.Headers);
+            if (kind != ResourceKind.Style || (known is null && type?.TrimStart().StartsWith("text/css", StringComparison.OrdinalIgnoreCase) != true))
+            {
+                return ms.ToArray();
+            }
+
+            string text = DocumentDecoding.DecodeStyleSheet(ms.ToArray(), known is null ? type : "text/css; charset=" + known, DomDocument.EncodingName).Text;
+            return [0xEF, 0xBB, 0xBF, .. System.Text.Encoding.UTF8.GetBytes(text)];
         }
         catch (ResourceResolverException)
         {

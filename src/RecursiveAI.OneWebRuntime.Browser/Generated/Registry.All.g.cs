@@ -15,50 +15,58 @@ public enum WebGroups
     Animations = 1,
     /// <summary>The <c>Clipboard</c> group.</summary>
     Clipboard = 2,
+    /// <summary>The <c>CredentialManagement</c> group.</summary>
+    CredentialManagement = 4,
     /// <summary>The <c>Crypto</c> group.</summary>
-    Crypto = 4,
+    Crypto = 8,
     /// <summary>The <c>Csp</c> group.</summary>
-    Csp = 8,
+    Csp = 16,
     /// <summary>The <c>Cssom</c> group.</summary>
-    Cssom = 16,
+    Cssom = 32,
     /// <summary>The <c>Dom</c> group.</summary>
-    Dom = 32,
+    Dom = 64,
     /// <summary>The <c>Encoding</c> group.</summary>
-    Encoding = 64,
+    Encoding = 128,
     /// <summary>The <c>Events</c> group.</summary>
-    Events = 128,
+    Events = 256,
     /// <summary>The <c>Fetch</c> group.</summary>
-    Fetch = 256,
+    Fetch = 512,
     /// <summary>The <c>Files</c> group.</summary>
-    Files = 512,
+    Files = 1024,
     /// <summary>The <c>Fonts</c> group.</summary>
-    Fonts = 1024,
+    Fonts = 2048,
     /// <summary>The <c>Geometry</c> group.</summary>
-    Geometry = 2048,
+    Geometry = 4096,
     /// <summary>The <c>Html</c> group.</summary>
-    Html = 4096,
+    Html = 8192,
     /// <summary>The <c>IndexedDb</c> group.</summary>
-    IndexedDb = 8192,
+    IndexedDb = 16384,
     /// <summary>The <c>Media</c> group.</summary>
-    Media = 16384,
+    Media = 32768,
+    /// <summary>The <c>Notifications</c> group.</summary>
+    Notifications = 65536,
     /// <summary>The <c>Observers</c> group.</summary>
-    Observers = 32768,
+    Observers = 131072,
     /// <summary>The <c>Permissions</c> group.</summary>
-    Permissions = 65536,
+    Permissions = 262144,
     /// <summary>The <c>Storage</c> group.</summary>
-    Storage = 131072,
+    Storage = 524288,
     /// <summary>The <c>Streams</c> group.</summary>
-    Streams = 262144,
+    Streams = 1048576,
     /// <summary>The <c>Svg</c> group.</summary>
-    Svg = 524288,
+    Svg = 2097152,
     /// <summary>The <c>Timing</c> group.</summary>
-    Timing = 1048576,
+    Timing = 4194304,
     /// <summary>The <c>Url</c> group.</summary>
-    Url = 2097152,
+    Url = 8388608,
+    /// <summary>The <c>Webauthn</c> group.</summary>
+    Webauthn = 16777216,
     /// <summary>The <c>Webvtt</c> group.</summary>
-    Webvtt = 4194304,
+    Webvtt = 33554432,
+    /// <summary>The <c>Workers</c> group.</summary>
+    Workers = 67108864,
     /// <summary>Every group.</summary>
-    All = 8388607,
+    All = 134217727,
 }
 
 internal static partial class Registry
@@ -73,6 +81,10 @@ internal static partial class Registry
         if ((groups & WebGroups.Clipboard) != 0)
         {
             RegisterClipboard();
+        }
+        if ((groups & WebGroups.CredentialManagement) != 0)
+        {
+            RegisterCredentialManagement();
         }
         if ((groups & WebGroups.Crypto) != 0)
         {
@@ -126,6 +138,10 @@ internal static partial class Registry
         {
             RegisterMedia();
         }
+        if ((groups & WebGroups.Notifications) != 0)
+        {
+            RegisterNotifications();
+        }
         if ((groups & WebGroups.Observers) != 0)
         {
             RegisterObservers();
@@ -154,9 +170,17 @@ internal static partial class Registry
         {
             RegisterUrl();
         }
+        if ((groups & WebGroups.Webauthn) != 0)
+        {
+            RegisterWebauthn();
+        }
         if ((groups & WebGroups.Webvtt) != 0)
         {
             RegisterWebvtt();
+        }
+        if ((groups & WebGroups.Workers) != 0)
+        {
+            RegisterWorkers();
         }
     }
 }

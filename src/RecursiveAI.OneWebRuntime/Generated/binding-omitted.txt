@@ -12,6 +12,15 @@ AudioTrack.id
 AudioTrack.kind
 AudioTrack.label
 AudioTrack.language
+AuthenticatorAssertionResponse.authenticatorData
+AuthenticatorAssertionResponse.signature
+AuthenticatorAssertionResponse.userHandle
+AuthenticatorAttestationResponse.attestationObject
+AuthenticatorAttestationResponse.getAuthenticatorData()
+AuthenticatorAttestationResponse.getPublicKey()
+AuthenticatorAttestationResponse.getPublicKeyAlgorithm()
+AuthenticatorAttestationResponse.getTransports()
+AuthenticatorResponse.clientDataJSON
 CSSSupportsConditionRule.name
 CharacterData.afterHTML()
 CharacterData.afterHTMLUnsafe()
@@ -29,6 +38,8 @@ ClipboardChangeEvent.changeId
 ClipboardChangeEvent.types
 ContainerQueryList.matches
 ContainerQueryList.query
+Credential.id
+Credential.type
 Document.all
 Document.ariaNotify()
 Document.exitPointerLock()
@@ -54,6 +65,10 @@ Element.streamPrependHTML()
 Element.streamPrependHTMLUnsafe()
 Element.streamReplaceWithHTML()
 Element.streamReplaceWithHTMLUnsafe()
+FederatedCredential.iconURL
+FederatedCredential.name
+FederatedCredential.protocol
+FederatedCredential.provider
 FetchLaterResult.activated
 FileReaderSync.readAsArrayBuffer()
 FileReaderSync.readAsBinaryString()
@@ -150,11 +165,17 @@ NotRestoredReasons.reasons
 NotRestoredReasons.src
 NotRestoredReasons.toJSON()
 NotRestoredReasons.url
+Notification.actions
+Notification.navigate
+Notification.timestamp
 Origin.from()
 Origin.isSameOrigin()
 Origin.isSameSite()
 Origin.opaque
 PageSwapEvent.activation
+PasswordCredential.iconURL
+PasswordCredential.name
+PasswordCredential.password
 PerformanceTimingConfidence.randomizedTriggerRate
 PerformanceTimingConfidence.toJSON()
 PerformanceTimingConfidence.value
@@ -171,6 +192,17 @@ ProcessingInstruction.hasAttributes()
 ProcessingInstruction.removeAttribute()
 ProcessingInstruction.setAttribute()
 ProcessingInstruction.toggleAttribute()
+PublicKeyCredential.authenticatorAttachment
+PublicKeyCredential.getClientCapabilities()
+PublicKeyCredential.getClientExtensionResults()
+PublicKeyCredential.parseCreationOptionsFromJSON()
+PublicKeyCredential.parseRequestOptionsFromJSON()
+PublicKeyCredential.rawId
+PublicKeyCredential.response
+PublicKeyCredential.signalAllAcceptedCredentials()
+PublicKeyCredential.signalCurrentUserDetails()
+PublicKeyCredential.signalUnknownCredential()
+PublicKeyCredential.toJSON()
 QuotaExceededError.quota
 QuotaExceededError.requested
 Request.textStream()
@@ -199,6 +231,16 @@ Sanitizer.replaceElementWithChildren()
 Sanitizer.setComments()
 Sanitizer.setDataAttributes()
 Sanitizer.setJavascriptURLs()
+ServiceWorker.postMessage()
+ServiceWorker.scriptURL
+ServiceWorker.state
+ServiceWorkerRegistration.active
+ServiceWorkerRegistration.installing
+ServiceWorkerRegistration.scope
+ServiceWorkerRegistration.unregister()
+ServiceWorkerRegistration.update()
+ServiceWorkerRegistration.updateViaCache
+ServiceWorkerRegistration.waiting
 ShadowAnimation.sourceAnimation
 ShadowRoot.appendHTML()
 ShadowRoot.pointerLockElement
@@ -249,9 +291,13 @@ XSLTProcessor.setParameter()
 XSLTProcessor.transformToDocument()
 XSLTProcessor.transformToFragment()
 interface AnimationNodeList
+interface AuthenticatorAssertionResponse
+interface AuthenticatorAttestationResponse
+interface AuthenticatorResponse
 interface CSSSupportsConditionRule
 interface ClipboardChangeEvent
 interface ContainerQueryList
+interface FederatedCredential
 interface FetchLaterResult
 interface FileReaderSync
 interface FontFacePalette
@@ -273,10 +319,13 @@ interface NotRestoredReasons
 interface Origin
 interface PageRevealEvent
 interface PageSwapEvent
+interface PasswordCredential
 interface PerformanceTimingConfidence
 interface Plugin
 interface QuotaExceededError
 interface Sanitizer
+interface ServiceWorker
+interface ServiceWorkerRegistration
 interface ShadowAnimation
 interface TextEvent
 interface VTTRegion

@@ -35,11 +35,23 @@ internal sealed class MediaState(MediaHost host, HTMLMediaElement element)
     public bool CanAutoplay = true;
     public bool Silenced;
     public bool OriginClean = true;
+
+    // The frame last handed to layout (-1 for none), and HTML's show poster flag.
+    public long ShownFrame = -1;
+    public bool ShowPoster = true;
     public long Bytes;
     public double PollUntil;
 
     // The position jumped since the cues were last looked at.
     public bool Sought;
+
+    // Set while the resource is read by byte ranges.
+    public RangeStream? Stream;
+    public bool Downloading;
+    // For a candidate source element: goes on to the next one, should the player fail to open this one later than in the call.
+    public Action? NextCandidate;
+    public long Reported;
+    public double ReportedAt;
     public MediaSource? Source;
     public List<TaskCompletionSource> Pending = [];
     public List<TaskCompletionSource> Aborted = [];
@@ -50,7 +62,21 @@ internal sealed class MediaState(MediaHost host, HTMLMediaElement element)
     private double _time;
     private long _timeTask = -1;
 
-    public ushort NetworkState => Opened && Player is { } p ? (ushort)p.NetworkState : Phase;
+    public ushort NetworkState => !Opened || Player is not { } p ? Phase
+        : p.NetworkState == 1 && Stream is { Fetching: true } ? (ushort)2 : (ushort)p.NetworkState;
+
+    // What has arrived of a resource read by ranges, as times: an estimate from the bytes, as browsers make for a plain file.
+    public IReadOnlyList<MediaRange> Buffered(IMediaPlayer player)
+    {
+        double duration = player.Duration;
+        if (Stream is not { } stream || !double.IsFinite(duration))
+        {
+            return player.Buffered;
+        }
+
+        double length = stream.Length;
+        return stream.Held().ConvertAll(r => new MediaRange(r.Start / length * duration, r.End / length * duration));
+    }
 
     public ushort ReadyState => Opened && Player is { } p ? (ushort)p.ReadyState : (ushort)0;
 
@@ -90,6 +116,18 @@ internal sealed class MediaState(MediaHost host, HTMLMediaElement element)
 
     public void ForgetTime() => _timeTask = -1;
 
+    // What a video element shows: its current frame, or null while there is none or its poster stands (HTML §4.8.9).
+    public MediaFrame? Picture()
+    {
+        if (!Opened || Player is not { ReadyState: >= 2 } player)
+        {
+            return null;
+        }
+
+        ShowPoster &= player.Paused && !player.Seeking && player.CurrentTime <= 0;
+        return !(ShowPoster && Element.HasAttribute("poster")) && player.TryGetFrame(out MediaFrame frame) ? frame : null;
+    }
+
     public void Seek(double time, bool fast = false)
     {
         // Before metadata the element keeps the position; a media source player keeps it too, and applies it when the media arrives.
@@ -121,9 +159,9 @@ internal sealed class MediaHost : MutationHooks, IDisposable
     internal const int MaxPlayers = 32;
     internal const long MaxResourceBytes = 256L * 1024 * 1024;
     internal const long MaxDocumentBytes = 384L * 1024 * 1024;
-    private const int MaxRedirects = 20;
     private const double PollMilliseconds = 16;
     private const double PollWindow = 5000;
+    private const double ProgressMilliseconds = 350;
 
     private readonly DomHost _host;
     private readonly List<MediaState> _players = [];
@@ -324,11 +362,24 @@ internal sealed class MediaHost : MutationHooks, IDisposable
         _players.Remove(state);
         IMediaPlayer? player = state.Player;
         state.Player = null;
+        state.ShowPoster = true;
         player?.Dispose();
+        if (state.ShownFrame >= 0)
+        {
+            state.ShownFrame = -1;
+            if (!_disposed && _host.CreatedLayout is IVideoLayout layout)
+            {
+                layout.VideoChanged(state.Element.MNode, static () => null);
+            }
+        }
     }
 
+    // Also ends the range requests of a stream, which wakes the player's threads: before the player is closed, which waits for them.
     private void DropBytes(MediaState state)
     {
+        state.Stream?.Dispose();
+        state.Stream = null;
+        state.Downloading = false;
         _bytes -= state.Bytes;
         state.Bytes = 0;
     }
@@ -344,10 +395,12 @@ internal sealed class MediaHost : MutationHooks, IDisposable
 
         MediaState state = StateOf(element);
         state.Generation++;
+        state.NextCandidate = null;
         CancelFetch(state);
         state.Deferred = false;
         state.TriedSources.Clear();
         bool had = state.Phase != 0 || state.Opened;
+        DropBytes(state);
         state.Exhausted = false;
         if (had)
         {
@@ -364,7 +417,6 @@ internal sealed class MediaHost : MutationHooks, IDisposable
             }
         }
 
-        DropBytes(state);
         state.Source = null;
         state.Opened = false;
         state.OriginClean = true;
@@ -532,7 +584,7 @@ internal sealed class MediaHost : MutationHooks, IDisposable
     private Uri? Resolve(string? src)
     {
         Uri? baseUrl = _host.Scripting?.Environment.BaseUrl ?? _host.DocumentUrl;
-        if (src is null || baseUrl is null || Url.UrlParser.Parse(src, Url.UrlParser.Parse(baseUrl.AbsoluteUri, null)) is not { } record)
+        if (src is null || baseUrl is null || Url.UrlParser.Parse(src, Url.UrlParser.Parse(baseUrl.AbsoluteUri, null), _host.DocumentObject?.UrlEncoding) is not { } record)
         {
             return null;
         }
@@ -550,9 +602,32 @@ internal sealed class MediaHost : MutationHooks, IDisposable
 
     private void FetchAndOpen(MediaState state, int generation, Uri? url, Action failed)
     {
+        // The player is given the resource: false when a candidate source did not open and the next one is up.
+        bool Open(Stream content, long held, bool originClean)
+        {
+            state.OriginClean = originClean;
+            state.Bytes = held;
+            _bytes += held;
+            IMediaPlayer player = state.Player!;
+            state.NextCandidate = Candidate();
+            player.Open(content);
+            state.Opened = true;
+            if (player.ErrorCode != 0 && !state.Element.MNode.HasAttribute("src"))
+            {
+                Discard(state, player);
+                failed();
+                return false;
+            }
+
+            Touch(state);
+            return true;
+        }
+
+        Action? Candidate() => state.Element.MNode.HasAttribute("src") ? null : failed;
+
         void Done(byte[]? bytes, bool originClean)
         {
-            if (generation != state.Generation || !FullyActive || state.Player is not { } player)
+            if (generation != state.Generation || !FullyActive || state.Player is null)
             {
                 return;
             }
@@ -563,10 +638,31 @@ internal sealed class MediaHost : MutationHooks, IDisposable
                 return;
             }
 
+            Open(new MemoryStream(bytes, writable: false), bytes.Length, originClean);
+        }
+
+        void Streamed(RangeStream stream, bool originClean)
+        {
+            if (generation != state.Generation || !FullyActive || state.Player is not { } player)
+            {
+                return;
+            }
+
+            long held = Math.Min(stream.Length, (long)RangeStream.MaxSegments * RangeStream.SegmentSize);
+            if (_bytes + held > MaxDocumentBytes)
+            {
+                DropBytes(state);
+                failed();
+                return;
+            }
+
+            // A read on the loop, where the requests are made, would wait for itself.
+            stream.NoWaitThread = Environment.CurrentManagedThreadId;
             state.OriginClean = originClean;
-            state.Bytes = bytes.Length;
-            _bytes += bytes.Length;
-            player.Open(new MemoryStream(bytes, writable: false));
+            state.Bytes = held;
+            _bytes += held;
+            state.NextCandidate = Candidate();
+            player.Open(stream);
             state.Opened = true;
             if (player.ErrorCode != 0 && !state.Element.MNode.HasAttribute("src"))
             {
@@ -575,6 +671,10 @@ internal sealed class MediaHost : MutationHooks, IDisposable
                 return;
             }
 
+            string? preload = state.Element.GetAttribute("preload");
+            stream.ReadAhead(eager: state.PlayRequested || state.Element.HasAttribute("autoplay")
+                || !string.Equals(preload, "metadata", StringComparison.OrdinalIgnoreCase));
+            state.Downloading = true;
             Touch(state);
         }
 
@@ -638,29 +738,57 @@ internal sealed class MediaHost : MutationHooks, IDisposable
         state.Fetch = cancel;
         state.FetchCounted = true;
         loop.BeginExternal();
-        Task<(byte[]? Bytes, bool OriginClean)> fetch = FetchAsync(
-            _host.Seams.Resolver, url, _host.DocumentUrl, state.Element.GetAttribute("crossorigin"),
-            Math.Min(MaxResourceBytes, MaxDocumentBytes - _bytes), _host.Scripting?.ReferrerPolicy, cancel.Token);
-        fetch.ContinueWith(
+
+        // Runs on the loop once the task has finished, unless the load has been given up.
+        void Then<T>(Task<T> task, Action<Task<T>> steps, Action<T>? abandoned = null) => task.ContinueWith(
             t => loop.QueueTask(TaskSource.Networking, () =>
             {
                 if (state.Fetch == cancel)
                 {
-                    CancelFetch(state);
-                    if (t.IsCompletedSuccessfully)
-                    {
-                        Done(t.Result.Bytes, t.Result.OriginClean);
-                    }
-                    else
-                    {
-                        _ = t.Exception;
-                        Done(null, false);
-                    }
+                    steps(t);
+                }
+                else if (t.IsCompletedSuccessfully)
+                {
+                    abandoned?.Invoke(t.Result);
+                }
+                else
+                {
+                    _ = t.Exception;
                 }
             }),
             CancellationToken.None,
             TaskContinuationOptions.ExecuteSynchronously,
             TaskScheduler.Default);
+
+        bool ranges = url.Scheme is "http" or "https" && state.Player!.CanStream;
+        Task<MediaContent> fetch = MediaFetch.ContentAsync(
+            _host.Seams.Resolver, url, _host.DocumentUrl, state.Element.GetAttribute("crossorigin"),
+            MaxResourceBytes, Math.Max(0, MaxDocumentBytes - _bytes), ranges, action => loop.QueueTask(TaskSource.Networking, action), _host.Scripting?.ReferrerPolicy, cancel.Token);
+        Then(
+            fetch,
+            t =>
+            {
+                if (!t.IsCompletedSuccessfully)
+                {
+                    _ = t.Exception;
+                    CancelFetch(state);
+                    Done(null, false);
+                    return;
+                }
+
+                MediaContent content = t.Result;
+                if (content.Stream is not { } stream)
+                {
+                    CancelFetch(state);
+                    Done(content.Bytes, content.OriginClean);
+                    return;
+                }
+
+                CancelFetch(state);
+                state.Stream = stream;
+                Streamed(stream, content.OriginClean);
+            },
+            content => content.Stream?.Dispose());
     }
 
     private void CancelFetch(MediaState state)
@@ -678,111 +806,11 @@ internal sealed class MediaHost : MutationHooks, IDisposable
         }
     }
 
-    // The request of a media element (HTML "potential-CORS request"). Redirects are followed here so that every address on the way counts:
-    // one of another origin makes the bytes unreadable by script, unless the element asked with CORS and every response allowed it.
-    internal static async Task<(byte[]? Bytes, bool OriginClean)> FetchAsync(
-        IResourceResolver resolver, Uri url, Uri? document, string? crossOrigin, long limit, string? referrerPolicy, CancellationToken token,
-        bool requireSameOrigin = false)
-    {
-        string? origin = document is null ? null : WebContext.OriginOf(document);
-        bool cors = crossOrigin is not null;
-        bool credentials = string.Equals(crossOrigin, "use-credentials", StringComparison.OrdinalIgnoreCase);
-        bool clean = true;
-        for (int redirects = 0; redirects <= MaxRedirects; redirects++)
-        {
-            // Only the first address may be a file: a redirect goes to the network.
-            if (url.Scheme is not ("http" or "https") && (redirects > 0 || url.Scheme != "file"))
-            {
-                return (null, false);
-            }
-
-            bool sameOrigin = origin is not null && origin != "null" && WebContext.OriginOf(url) == origin;
-            if (requireSameOrigin && !sameOrigin)
-            {
-                return (null, false);
-            }
-
-            var request = new ResourceRequest(url, ResourceKind.Media)
-            {
-                Mode = cors ? "cors" : requireSameOrigin ? "same-origin" : "no-cors",
-                Credentials = !cors || credentials ? "include" : "same-origin",
-                Redirect = "manual",
-                Redirected = redirects > 0,
-                InitiatorOrigin = origin,
-                Referrer = Fetch.Referrers.Determine(document, url, referrerPolicy),
-                Headers = cors && !sameOrigin ? [new("Origin", origin ?? "null")] : [],
-            };
-            using ResourceResponse response = await resolver.FetchAsync(request, token).ConfigureAwait(false);
-
-            // A resolver that followed redirects itself says where it ended up.
-            Uri final = response.FinalUrl ?? url;
-            if (!sameOrigin || WebContext.OriginOf(final) != origin)
-            {
-                if (!cors)
-                {
-                    clean = false;
-                }
-                else if (!Allows(response, origin ?? "null", credentials))
-                {
-                    return (null, false);
-                }
-            }
-
-            if (response.Status is 301 or 302 or 303 or 307 or 308 && Header(response, "Location") is { } location
-                && Uri.TryCreate(url, location, out Uri? next))
-            {
-                url = next;
-                continue;
-            }
-
-            if (response.Status is < 200 or > 299)
-            {
-                return (null, false);
-            }
-
-            using var buffer = new MemoryStream();
-            byte[] chunk = new byte[64 * 1024];
-            int read;
-            while ((read = await response.Body.ReadAsync(chunk, token).ConfigureAwait(false)) > 0)
-            {
-                if (buffer.Length + read > limit)
-                {
-                    return (null, false);
-                }
-
-                buffer.Write(chunk, 0, read);
-            }
-
-            return (buffer.ToArray(), clean);
-        }
-
-        return (null, false);
-    }
-
-    private static string? Header(ResourceResponse response, string name)
-    {
-        foreach (KeyValuePair<string, string> header in response.Headers)
-        {
-            if (string.Equals(header.Key, name, StringComparison.OrdinalIgnoreCase))
-            {
-                return header.Value;
-            }
-        }
-
-        return null;
-    }
-
-    private static bool Allows(ResourceResponse response, string origin, bool credentials)
-    {
-        string? allowed = Header(response, "Access-Control-Allow-Origin");
-        return credentials
-            ? allowed == origin && Header(response, "Access-Control-Allow-Credentials") == "true"
-            : allowed == "*" || allowed == origin;
-    }
-
     // Takes a candidate that would not open back out of the player, without the element hearing of it.
     private void Discard(MediaState state, IMediaPlayer player)
     {
+        state.NextCandidate = null;
+        DropBytes(state);
         state.Silenced = true;
         try
         {
@@ -800,7 +828,6 @@ internal sealed class MediaHost : MutationHooks, IDisposable
         }
 
         state.Opened = false;
-        DropBytes(state);
     }
 
     // ---- play, pause, autoplay ----
@@ -839,6 +866,7 @@ internal sealed class MediaHost : MutationHooks, IDisposable
 
         state.PlayRequested = true;
         state.CanAutoplay = false;
+        state.Stream?.ReadAhead(eager: true);
         if (state.Deferred)
         {
             state.Deferred = false;
@@ -921,6 +949,17 @@ internal sealed class MediaHost : MutationHooks, IDisposable
 
         state.ForgetTime();
         state.PollUntil = Now + PollWindow;
+        if (type == "loadedmetadata")
+        {
+            state.NextCandidate = null;
+        }
+        else if (type == "error" && state.NextCandidate is { } next && player.ReadyState == 0)
+        {
+            Discard(state, player);
+            next();
+            return;
+        }
+
         state.Sought |= type == "seeking";
         HTMLMediaElement element = state.Element;
         if (type == "loadedmetadata" && state.Source is null && element.DefaultStartPosition > 0)
@@ -951,6 +990,32 @@ internal sealed class MediaHost : MutationHooks, IDisposable
                 player.Play();
                 Pump();
                 break;
+        }
+    }
+
+    // ---- the picture ----
+
+    // Tells layout which videos show another frame; a layout made after the frames gets them all.
+    internal void ShowFrames(bool all = false)
+    {
+        if (_host.CreatedLayout is not IVideoLayout layout)
+        {
+            return;
+        }
+
+        foreach (MediaState state in _players.ToArray())
+        {
+            if (state.Element is not HTMLVideoElement)
+            {
+                continue;
+            }
+
+            long id = state.Picture()?.Id ?? -1;
+            if (id != state.ShownFrame || (all && id >= 0))
+            {
+                state.ShownFrame = id;
+                layout.VideoChanged(state.Element.MNode, state.Picture);
+            }
         }
     }
 
@@ -996,17 +1061,58 @@ internal sealed class MediaHost : MutationHooks, IDisposable
             state.ForgetTime();
             state.Element.UpdateCues(normalPlayback: !state.Sought);
             state.Sought = state.Player?.Seeking ?? false;
+            ReportProgress(state);
+        }
+
+        ShowFrames();
+        if (_disposed)
+        {
+            return;
         }
 
         double now = Now;
         foreach (MediaState state in _players)
         {
             if (state is { Opened: true, Player: { } p }
-                && (p.Seeking || (!p.Paused && !p.Ended && p.ErrorCode == 0) || (p.ReadyState < 4 && p.ErrorCode == 0 && now < state.PollUntil)))
+                && (state.Downloading || state.Stream is { Fetching: true } || p.Seeking || (!p.Paused && !p.Ended && p.ErrorCode == 0) || (p.ReadyState < 4 && p.ErrorCode == 0 && now < state.PollUntil)))
             {
                 Arm();
                 return;
             }
+        }
+    }
+
+    // HTML "progress" while bytes arrive (every 350 ms) and "suspend" when they stop.
+    private void ReportProgress(MediaState state)
+    {
+        if (state is not { Opened: true, Stream: { } stream })
+        {
+            return;
+        }
+
+        bool fetching = stream.Fetching;
+        long received = stream.Received;
+        if (received != state.Reported && (!fetching || Now - state.ReportedAt >= ProgressMilliseconds))
+        {
+            state.Reported = received;
+            state.ReportedAt = Now;
+            state.Downloading = true;
+            Fire.Simple(state.Element, "progress");
+        }
+
+        if (state.Stream != stream)
+        {
+            return;
+        }
+
+        if (fetching)
+        {
+            state.Downloading = true;
+        }
+        else if (state.Downloading)
+        {
+            state.Downloading = false;
+            Fire.Simple(state.Element, "suspend");
         }
     }
 

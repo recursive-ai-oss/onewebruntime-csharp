@@ -1,3 +1,4 @@
+using RecursiveAI.OneWebRuntime.Encoding;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -144,6 +145,29 @@ internal static class PercentEncoding
             EncodeCodePoint(sb, cp, set);
         }
 
+        return sb.ToString();
+    }
+
+    /// <summary>
+    /// "Percent-encode after encoding" (§1.3) in a legacy encoding: a code point it lacks becomes the percent-encoded form of its decimal
+    /// numeric character reference.
+    /// </summary>
+    internal static string EncodeString(string input, PercentEncodeSet set, WebEncoding encoding)
+    {
+        StringBuilder sb = new(input.Length + 8);
+        List<byte> bytes = [];
+        void Flush()
+        {
+            EncodeBytes(sb, System.Runtime.InteropServices.CollectionsMarshal.AsSpan(bytes), set);
+            bytes.Clear();
+        }
+
+        Encoders.Run(input, encoding, bytes, cp =>
+        {
+            Flush();
+            sb.Append("%26%23").Append(cp).Append("%3B");
+        });
+        Flush();
         return sb.ToString();
     }
 

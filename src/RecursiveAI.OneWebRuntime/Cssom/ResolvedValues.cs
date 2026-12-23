@@ -21,19 +21,36 @@ internal sealed partial class StyleHost
             return style.TryGetCustomProperty(name, out string v) ? v : string.Empty;
         }
 
-        if (!PropertyTable.TryGet(name, out PropertyInfo? info))
-        {
-            return string.Empty;
-        }
-
-        info = PropertyTable.ResolveAlias(info);
         var reader = new Reader(this, element, pseudo, style, computedOnly);
-        return info.IsShorthand ? reader.Shorthand(info) : reader.Longhand(info);
+        string value = reader.Get(name);
+        return value.Length == 0 ? reader.Prefixed(name) : value;
     }
 
     private readonly struct Reader(StyleHost host, Element element, string? pseudo, ComputedStyle style, bool computedOnly)
     {
-        private string Get(string name) =>
+        public string Prefixed(string name)
+        {
+            if (BrowserProperties.Constants.TryGetValue(name, out string? constant))
+            {
+                return constant;
+            }
+
+            if (!BrowserProperties.Aliases.TryGetValue(name, out string? standard))
+            {
+                return string.Empty;
+            }
+
+            string value = Get(standard);
+            if (standard == "border-spacing")
+            {
+                List<string> pair = CssStrings.SplitTopLevel(value, ' ');
+                return name.Contains("horizontal", StringComparison.Ordinal) ? pair[0] : pair[^1];
+            }
+
+            return value;
+        }
+
+        public string Get(string name) =>
             PropertyTable.TryGet(name, out PropertyInfo? info)
                 ? PropertyTable.ResolveAlias(info) is { IsShorthand: true } s ? Shorthand(s) : Longhand(PropertyTable.ResolveAlias(info))
                 : string.Empty;
@@ -73,13 +90,47 @@ internal sealed partial class StyleHost
             }
 
             value = Canonical(info, value);
-            if (name == "-webkit-line-clamp" && value == "auto")
-            {
-                value = "none";
-            }
+            value = computedOnly ? value : Spelled(name, value);
 
             return name is "min-width" or "min-height" && !computedOnly && style.GetComputedValue(name) == "auto" ? MinimumAuto(value) : value;
         }
+
+        // The forms Chrome reports where they differ from the value as written or computed (observed).
+        private string Spelled(string name, string value) => name switch
+        {
+            "-webkit-line-clamp" when value == "auto" => "none",
+            "color-interpolation" or "color-interpolation-filters" => value.ToLowerInvariant(),
+            "caret-color" when value == "auto" => Get("color"),
+            "justify-items" when value == "legacy" => "normal",
+            // Chrome's initial value.
+            "text-autospace" when value == "normal" => "no-autospace",
+            "column-rule-width" or "row-rule-width" => value switch { "thin" => "1px", "medium" => "3px", "thick" => "5px", _ => value },
+            "mask-border-slice" or "-webkit-mask-box-image-slice" when value == "0" => "0 fill",
+            "ruby-position" when value == "alternate" => "over",
+            "speak" when value == "auto" => "normal",
+            "text-emphasis-position" when value == "over right" => "over",
+            "offset-rotate" when value == "auto" => "auto 0deg",
+            "view-transition-name" when value == "none" && element.ParentElement is null => "root",
+            "cursor" => string.Join(", ", CssStrings.SplitTopLevel(value, ',')),
+            "font-family" => QuoteFamilies(value),
+            "stroke-width" or "stroke-dashoffset" when double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out _) => value + "px",
+            _ when name.Contains("-rule-inset", StringComparison.Ordinal) && value == "0" => "0px",
+            _ when name.StartsWith("corner-", StringComparison.Ordinal) => value switch
+            {
+                "round" => "superellipse(1)",
+                "squircle" => "superellipse(2)",
+                "square" => "superellipse(infinity)",
+                "bevel" => "superellipse(0)",
+                "scoop" => "superellipse(-1)",
+                "notch" => "superellipse(-infinity)",
+                _ => value,
+            },
+            _ => value == "-0px" ? "0px" : value,
+        };
+
+        // CSSOM "serialize a font-family": a name that is more than one word is written as a string.
+        private static string QuoteFamilies(string value) => string.Join(", ", CssStrings.SplitTopLevel(value, ',').Select(family =>
+            family.Contains(' ') && family[0] is not ('"' or '\'') && !family.Contains('(') ? "\"" + family + "\"" : family));
 
         // CSS Sizing 4 §5: an automatic minimum size resolves to 0px where no box is generated, and stays auto on a box with an aspect ratio.
         private string MinimumAuto(string value)
@@ -99,6 +150,10 @@ internal sealed partial class StyleHost
 
             return style.GetComputedValue("aspect-ratio") is "auto" or "" ? value : "auto";
         }
+
+        private static bool IsBorderWidthOrStyle(string name) => name.StartsWith("border-", StringComparison.Ordinal)
+            && !name.StartsWith("border-image-", StringComparison.Ordinal)
+            && (name.EndsWith("-width", StringComparison.Ordinal) || name.EndsWith("-style", StringComparison.Ordinal));
 
         private static readonly string[] s_math = ["calc(", "calc-mix(", "min(", "max(", "clamp(", "sign(", "abs(", "round(", "mod(", "rem(", "pow(", "sqrt(", "hypot(", "exp(", "log(", "sin(", "cos(", "tan(", "progress("];
 
@@ -120,8 +175,10 @@ internal sealed partial class StyleHost
             // The renderer does not see properties registered by script.
             bool other = host.Registrations.Count == 0
                 && (name is "display" or "float" or "font-family" or "word-spacing" or "outline-width" or "background-image" or "filter" or "backdrop-filter"
-                        or "cursor" or "mask-image" or "list-style-image" or "text-wrap-mode" or "white-space-collapse" or "color" or "fill" or "stroke"
-                    || name.EndsWith("-color", StringComparison.Ordinal));
+                        or "cursor" or "mask-image" or "list-style-image" or "text-wrap-mode" or "white-space-collapse" or "color" or "counter-increment" or "counter-reset" or "counter-set" or "fill" or "stroke"
+                    || name.EndsWith("-color", StringComparison.Ordinal)
+                    // The border attribute of a table or an image is the renderer's to apply.
+                    || IsBorderWidthOrStyle(name));
             // A math function the cascade could not work out: the renderer, which knows the font and the box sizes, does.
             bool math = Array.Exists(s_math, f => computed.Contains(f, StringComparison.Ordinal));
             if (!layout && !other && !math)
@@ -162,7 +219,8 @@ internal sealed partial class StyleHost
             if (name.StartsWith("border-", StringComparison.Ordinal) && name.EndsWith("-width", StringComparison.Ordinal) && name != "border-image-width")
             {
                 // CSS Backgrounds 3 §4.1: a border with style none or hidden has a computed width of 0; keyword widths are thin 1px, medium 3px, thick 5px.
-                string borderStyle = style.GetComputedValue(name[..^5] + "style").Trim();
+                string side = name[..^5] + "style";
+                string borderStyle = (Used(side) ?? style.GetComputedValue(side)).Trim();
                 value = borderStyle is "" or "none" or "hidden" ? "0px" : value switch { "thin" => "1px", "medium" => "3px", "thick" => "5px", _ => value };
             }
 
@@ -279,6 +337,26 @@ internal sealed partial class StyleHost
             {
                 case "all":
                     return string.Empty;
+                case "animation-delay":
+                    // The animation shorthand sets this name itself; its start and end longhands are not filled in by the cascade.
+                    return style.GetComputedValue(name) is { Length: > 0 } delay ? delay : "0s";
+                case "background-position":
+                    {
+                        List<string> x = CssStrings.SplitTopLevel(Get(parts[0]), ',');
+                        List<string> y = CssStrings.SplitTopLevel(Get(parts[1]), ',');
+                        return string.Join(", ", x.Select((v, i) => v + " " + y[i % y.Count]));
+                    }
+
+                case "offset":
+                    return Join(Values(["offset-path", "offset-distance", "offset-rotate"]));
+                case "container":
+                    return Get("container-type") is "normal" or "" ? Get("container-name") : Get("container-name") + " / " + Get("container-type");
+                case "position-try":
+                    return Get("position-try-order") is "normal" or "" ? Get("position-try-fallbacks") : Sparse(parts);
+                case "text-box" when Get("text-box-trim") is "none" or "" && Get("text-box-edge") is "auto" or "":
+                    return "normal";
+                case "text-emphasis":
+                    return Join(Values(parts));
                 case "margin" or "padding" or "inset" or "border-width" or "border-style" or "border-color" or "scroll-margin"
                     or "scroll-padding" or "overflow-clip-margin":
                     return Box(Values(parts));
@@ -305,7 +383,11 @@ internal sealed partial class StyleHost
                     return Join(Values([name + "-width", name + "-style", name + "-color"]));
                 case "outline":
                     return Join([Get("outline-color"), Get("outline-style"), Get("outline-width")]);
-                case "column-rule" or "row-rule" or "-webkit-text-stroke" or "flex":
+                case "column-rule" or "row-rule":
+                    return Join([.. Values([name + "-width", name + "-style", name + "-color"]).Where((v, i) => i != 1 || v != "none")]);
+                case "rule":
+                    return Get("column-rule") is var column && column == Get("row-rule") ? column : string.Empty;
+                case "-webkit-text-stroke" or "flex" or "flex-flow":
                     return Join(Values(parts));
                 case "font-synthesis":
                     {
@@ -324,8 +406,6 @@ internal sealed partial class StyleHost
                     return "none";
                 case "timeline-trigger-range":
                     return Get("timeline-trigger-activation-range");
-                case "flex-flow":
-                    return Sparse(parts);
                 case "background":
                     return Background();
                 case "font":
@@ -343,11 +423,17 @@ internal sealed partial class StyleHost
                     };
                 case "text-align":
                     // The renderer computes this one under the shorthand's name.
-                    return Used(name) ?? Get("text-align-all");
+                    // The renderer writes the side that match-parent came to.
+                    return style.GetComputedValue("text-align-all") == "match-parent" && Used(name) == "left" ? "start" : Used(name) ?? Get("text-align-all");
                 case "vertical-align":
                     {
+                        if (Used(name) is { } aligned && aligned != "baseline")
+                        {
+                            return aligned;
+                        }
+
                         string shift = Get("baseline-shift");
-                        return shift is "0px" or "0" or "" ? Get("alignment-baseline") : shift;
+                        return shift is not ("0px" or "0" or "") ? shift : Get("alignment-baseline");
                     }
 
                 case "box-shadow":
@@ -376,22 +462,18 @@ internal sealed partial class StyleHost
                     }
 
                 case "grid-template" or "grid" or "grid-lanes":
-                    {
-                        if (Get("grid-template-areas") is not ("none" or "")
-                            || (name == "grid" && (Get("grid-auto-flow") != "row" || Get("grid-auto-rows") != "auto" || Get("grid-auto-columns") != "auto")))
-                        {
-                            return string.Empty;
-                        }
-
-                        string rows = Get("grid-template-rows");
-                        string columns = Get("grid-template-columns");
-                        return rows == "none" && columns == "none" ? "none" : rows + " / " + columns;
-                    }
-
+                    return GridTemplate(name);
                 case "line-clamp" or "-webkit-line-clamp":
                     return Get("max-lines") is "auto" or "none" or "" ? "none" : Sparse(parts);
                 case "border-image" or "mask-border" or "-webkit-mask-box-image":
                     return Get(parts.Length > 0 ? parts[0] : name) is "none" ? "none" : Sparse(parts);
+            }
+
+            // The inset and corner shorthands of one value for all write it once.
+            if ((name.Contains("rule-inset", StringComparison.Ordinal) || name.StartsWith("corner-", StringComparison.Ordinal) || name == "rule-width")
+                && Values(parts) is { Length: > 1 } all && all.Distinct().Count() == 1)
+            {
+                return all[0];
             }
 
             // Two longhands for the two sides or axes of the same thing: one value when they agree.
@@ -403,6 +485,56 @@ internal sealed partial class StyleHost
             }
 
             return Sparse(parts);
+        }
+
+        // CSS Grid 2 §7.4 and §7.8: "rows / columns", each row written after its area string when the grid names areas. The grid
+        // shorthand has no form for both areas or an explicit grid and automatic tracks, and then reads as empty.
+        private string GridTemplate(string name)
+        {
+            if (name == "grid" && (Get("grid-auto-flow") != "row" || Get("grid-auto-rows") != "auto" || Get("grid-auto-columns") != "auto"))
+            {
+                return string.Empty;
+            }
+
+            string areas = Get("grid-template-areas");
+            string rows = Get("grid-template-rows");
+            string columns = Get("grid-template-columns");
+            if (areas is "none" or "")
+            {
+                return rows == "none" && columns == "none" ? "none" : rows + " / " + columns;
+            }
+
+            List<string> strings = CssStrings.SplitTopLevel(areas, ' ');
+            List<string> tracks = CssStrings.SplitTopLevel(rows, ' ');
+            var sb = new StringBuilder();
+            int next = 0;
+            foreach (string area in strings)
+            {
+                while (next < tracks.Count && tracks[next].StartsWith('['))
+                {
+                    sb.Append(tracks[next++]).Append(' ');
+                }
+
+                sb.Append(area).Append(' ');
+                if (next < tracks.Count && tracks[next] != "none")
+                {
+                    sb.Append(tracks[next++]).Append(' ');
+                }
+            }
+
+            while (next < tracks.Count && tracks[next].StartsWith('['))
+            {
+                sb.Append(tracks[next++]).Append(' ');
+            }
+
+            // Rows without a string, or a repetition, cannot be written this way.
+            if ((next < tracks.Count && tracks[next] != "none") || rows.Contains("repeat(", StringComparison.Ordinal) || columns.Contains("repeat(", StringComparison.Ordinal))
+            {
+                return string.Empty;
+            }
+
+            string written = sb.ToString().TrimEnd();
+            return columns == "none" ? written : written + " / " + columns;
         }
 
         private static bool IsPair(string a, string b)
@@ -474,7 +606,7 @@ internal sealed partial class StyleHost
             var down = new string[4];
             for (int i = 0; i < 4; i++)
             {
-                List<string> pair = Split(corners[i], ' ');
+                List<string> pair = CssStrings.SplitTopLevel(corners[i], ' ');
                 across[i] = pair[0];
                 down[i] = pair[^1];
             }
@@ -484,47 +616,10 @@ internal sealed partial class StyleHost
             return h == v ? h : h + " / " + v;
         }
 
-        // Splits at a separator outside parentheses and quotes.
-        private static List<string> Split(string text, char separator)
-        {
-            var parts = new List<string>();
-            int depth = 0;
-            int start = 0;
-            char quote = '\0';
-            for (int i = 0; i < text.Length; i++)
-            {
-                char c = text[i];
-                if (c == '\\')
-                {
-                    i++;
-                }
-                else if (quote != '\0')
-                {
-                    quote = c == quote ? '\0' : quote;
-                }
-                else if (c is '"' or '\'')
-                {
-                    quote = c;
-                }
-                else if (c is '(' or ')')
-                {
-                    depth += c == '(' ? 1 : -1;
-                }
-                else if (c == separator && depth == 0)
-                {
-                    parts.Add(text[start..i].Trim());
-                    start = i + 1;
-                }
-            }
-
-            parts.Add(text[start..].Trim());
-            return parts;
-        }
-
         // Coordinated list properties (CSS Values 4 §3.3): one entry per layer of the first list, shorter lists repeating.
         private string Layers(string[] names, string allInitial)
         {
-            List<string>[] lists = [.. Values(names).Select(v => Split(v, ','))];
+            List<string>[] lists = [.. Values(names).Select(v => CssStrings.SplitTopLevel(v, ','))];
             int lead = Math.Max(0, Array.FindIndex(names, n => n is "transition-property" or "animation-name"));
             var result = new StringBuilder();
             for (int layer = 0; layer < lists[lead].Count; layer++)
@@ -538,7 +633,13 @@ internal sealed partial class StyleHost
                     bool keep = v != (names[i].EndsWith("-delay", StringComparison.Ordinal) ? "0s" : Initial(names[i]))
                         || (names[i].EndsWith("-duration", StringComparison.Ordinal) && lists[Array.FindIndex(names, n => n.EndsWith("-delay", StringComparison.Ordinal))] is var delays
                             && delays[layer % delays.Count] != "0s");
-                    if (v.Length > 0 && keep && !(names[i] == "animation-duration" && v == "auto"))
+                    // A duration of 0s is as good as none unless a delay follows it.
+                    if (names[i] == "animation-duration" && v is "auto" or "0s")
+                    {
+                        keep = v == "0s" && lists[Array.IndexOf(names, "animation-delay")] is var later && later[layer % later.Count] != "0s";
+                    }
+
+                    if (v.Length > 0 && keep)
                     {
                         sb.Append(sb.Length > 0 ? " " : string.Empty).Append(v);
                     }
@@ -552,9 +653,9 @@ internal sealed partial class StyleHost
 
         private string Background()
         {
-            List<string> images = Split(Get("background-image"), ',');
+            List<string> images = CssStrings.SplitTopLevel(Get("background-image"), ',');
             string[] names = ["background-repeat", "background-attachment", "background-position", "background-size", "background-origin", "background-clip"];
-            List<string>[] lists = [.. Values(names).Select(v => Split(v, ','))];
+            List<string>[] lists = [.. Values(names).Select(v => CssStrings.SplitTopLevel(v, ','))];
             var result = new StringBuilder();
             for (int layer = 0; layer < images.Count; layer++)
             {
@@ -586,7 +687,21 @@ internal sealed partial class StyleHost
             Add(Get("font-style"), "normal");
             Add(Get("font-variant-caps"), "normal");
             Add(Get("font-weight") is "400" ? "normal" : Get("font-weight"), "normal");
-            Add(Get("font-stretch") is "100%" ? "normal" : Get("font-stretch"), "normal");
+            // CSS Fonts 4 §2.3: the shorthand takes the width keywords, not percentages.
+            string stretch = Get("font-stretch") switch
+            {
+                "50%" => "ultra-condensed",
+                "62.5%" => "extra-condensed",
+                "75%" => "condensed",
+                "87.5%" => "semi-condensed",
+                "100%" => "normal",
+                "112.5%" => "semi-expanded",
+                "125%" => "expanded",
+                "150%" => "extra-expanded",
+                "200%" => "ultra-expanded",
+                var other => other,
+            };
+            Add(stretch, "normal");
             sb.Append(Get("font-size"));
             string line = Get("line-height");
             if (line is not ("normal" or ""))

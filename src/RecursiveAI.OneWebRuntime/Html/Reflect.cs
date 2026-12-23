@@ -81,7 +81,7 @@ internal static class Reflect
         {
             return string.Empty;
         }
-        return UrlResolution.Resolve(v, e.NodeDocument.BaseUrl) ?? v;
+        return UrlResolution.Resolve(v, e.NodeDocument.BaseUrl, e.NodeDocument.UrlEncoding) ?? v;
     }
 
     /// <summary>An enumerated attribute (HTML §2.6.1 "limited to only known values"): the canonical keyword, or the missing or invalid default.</summary>

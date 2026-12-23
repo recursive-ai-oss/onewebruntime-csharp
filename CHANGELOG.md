@@ -8,6 +8,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - A removed frame, a document a frame or window navigates away from and a closed window give their script realm back to the engine (`ScriptEngine.ReleaseRealm`), so memory no longer grows with them, and the limit of 250 documents an engine could hold is gone. What script still holds of them works as before; their pending jobs never run, `RunClassicScript` returns false and `ScriptWorld.Evaluate` throws `InvalidOperationException`.
 - `close()` on a window of another origin closed the asking window instead.
+- With OneRender layout, the current frame of a `video` is painted.
+- `PageInput.PressKey`, `KeyDown` and `KeyUp` take a physical key's `code`, and `IFrameLayoutFactory` is public.
+- The content of an `iframe` is painted and takes pointer, wheel and keyboard input, frames in frames and other origins included, and a frame with focus is the embedding document's `activeElement`.
+- Media is read by byte ranges for a player that can stream: `IMediaPlayer.CanStream` and `PrepareAsync`, a bounded cache, seeking without downloading what lies between, and `buffered`, `progress` and `suspend` following the requests.
+- Moves to OneRender 1.10.0, OneHtml 1.11.0 and OneEcma 1.4.0.
+- `Notification`, as in a browser whose user blocks notifications: `permission` is `denied` and a constructed notification gets `error`.
+- `navigator.serviceWorker`. No service worker runs: `register()` and `ready` stay pending, `controller` is null and there are no registrations. There is no `caches`.
+- Credential Management and Web Authentication as a browser with no authenticator: `navigator.credentials` and `PublicKeyCredential` exist, and a request for a public key credential is refused with `NotAllowedError`.
+- `Element.scrollIntoViewIfNeeded(centerIfNeeded)`, which browsers have and pages use to keep the current item of a sidebar in view without moving what is already in sight.
+- `HeadlessOptions.Media`: the media features (pointer, hover, preferences) a headless page matches.
 - Text tracks: `textTracks`, `addTextTrack`, `TextTrack`, `TextTrackList`, `TextTrackCueList`, `VTTCue`, `TrackEvent`, and `<track>` loading WebVTT files, with cues and their events following playback.
 - `ScriptDialogKind.BeforeUnload`: with `WebHost.Dialogs` set, a cancelled `beforeunload` of a page the user touched asks it. No dialogs show from unload listeners, and `Navigable.TryClose()` asks before closing.
 - The engine submits forms in a `Navigable`'s document when the host set no `WebHost.FormSubmission` (URL-encoded, multipart with files, `text/plain`).
@@ -48,17 +58,37 @@ All notable changes to this project are documented here. The format follows [Kee
 - A request with an opaque initiator (`Origin: null`) is cross-site to the cookie jar.
 - Script no longer sees members and interfaces that have no behaviour (`window.navigation`, `element.setHTML`, `iframe.contentWindow`, ...), so feature tests take their fallback path. They existed and threw. The C# members still throw `PlatformMemberNotImplementedException`.
 - Headless pages navigate between documents by default. `location.origin` of an `about:blank` document is its creator's origin. Headless `InitScripts` run in every document the page shows, and `RunOnLoop` runs its steps in the next document when a navigation replaces the current one first.
+- Moves to OneHtml 1.10.0, OneRender 1.8.1, OneApp and OneApp.Browser 1.8.2, OneUI 1.6.1 and OneLite 1.0.1.
 - Requests of a page now carry cookies and `document.cookie` works. Set `CookieJar.Enabled = false` to turn cookies off.
 - The engine follows the redirects of scripts, style sheets, images and fonts itself (the resolver is asked with `Redirect = "manual"`), so each hop has its own cookies.
 - [Isolated worlds](docs/isolated-worlds.md): `ScriptingContext.GetOrCreateIsolatedWorld(name)` gives a host a second script world over a document, with the same DOM and event loop and its own globals, built-ins, expandos and event handler attributes. `ScriptWorld` evaluates and calls in a world, awaits its promises, moves nodes between worlds and adds host functions to it.
 
 ### Fixed
 
+- The style sheets and pictures the renderer reads itself (headless and OneApp) are requested with the `Referrer` the referrer policy gives.
+- Style sheets are decoded by byte order mark, `Content-Type` charset, `@charset` and the referring document or sheet, not always as UTF-8.
+- Form submission uses the form's encoding (`accept-charset`, else the document's), with `_charset_` naming it and numeric character references for what it lacks.
+- URL queries of a document in a legacy encoding (links, `src`, `action`, `location`, `history`, `window.open`, `<meta http-equiv=refresh>`) are encoded in that encoding, not UTF-8.
+- A classic `<script>` without `crossorigin` from another origin is requested with credentials, as images and style sheets are.
+- The document of a window that `window.open` has just returned has `html`, `head` and `body` at once.
+- A file input submitted one empty file whatever was selected: form submission and `new FormData(form)` now carry every file in `files`, `value` names the first, `required` is satisfied, and `value = ""` and reset clear the selection.
+- A drawn SVG element with no geometry, such as an empty `g`, has an empty client rectangle where its coordinates start.
+- `window.HTMLDocument` exists: it is the `Document` interface object, as the HTML standard has it.
+- An `img` whose `srcset` has width descriptors no longer takes its `src` as a candidate, and its `src` is not fetched while a lazy image waits for its turn.
+- A script served as audio, an image, video or CSV, or with `nosniff` and a type that is not JavaScript, is not run: the element fires `error`. `importScripts` requires a JavaScript MIME type.
+- `getComputedStyle()` reports the borders the renderer gives an element for its `border` attribute: a table with `border="0"` reads `0px` and `none` instead of the style sheet's width.
+- `getBoundingClientRect()` and `getClientRects()` of SVG shapes are the fill geometry, without the stroke, as in browsers; a `<use>` element has the box of what it draws.
+- `crypto.subtle` accepts algorithm and JSON web key dictionaries written as script objects; they were rejected with a `TypeError`.
+- A `fetch()` network error reads `Failed to fetch`, as in browsers; the reason is on the .NET exception's inner exception.
+- `loading=lazy` images far from the viewport are not loaded or sized by layout until they are fetched.
+- The pointer, hover and preference features of `MediaEnvironment` apply to the page’s style sheets, not only to `matchMedia`.
 - `document.scrollingElement` is the body in quirks mode, and an XPath prefix resolver may answer the empty namespace.
 - A byte stream's chunk reaches script as a `Uint8Array` (a BYOB read as the kind of view it was given), not as an `ArrayBuffer`.
 - Reading a `Blob`'s stream, or awaiting a body that is already there, no longer takes a turn through the thread pool, so a headless page is not reported idle with the read still on its way.
 - Scripts: an empty or data block script from the parser runs once script gives it text or a source; a script `type` with parameters and a `for`/`event` script for another target do not run; script `load`/`error` events are trusted; classic and module scripts load from `blob:` URLs.
 - A linked style sheet fires `load`, and stops blocking scripts, only once the sheets it imports have arrived.
+- Computed style answers the prefixed property names browsers list (`webkitMarginStart`, `webkitFontSmoothing` and the like), writes the `grid` shorthand with template areas and writes more values the way Chrome does.
+- The longhands of `text-emphasis`, `-webkit-text-stroke`, `marker`, `position-try`, `rule`, `scroll-timeline` and `view-timeline` can be read and removed one by one on `element.style`.
 - `FrozenArray` attributes (`navigator.languages`, `event.ports`, ...) return a frozen array, the same one while the elements are unchanged.
 - `getComputedStyle` reads every property: shorthands such as `textAlign`, `whiteSpace`, `background`, `font` and `transition`, and `style.float`; flow-relative properties follow the writing mode; the renderer's resolved values give used grid tracks, `matrix()` transforms, quoted `font-family` and `0px` for an `auto` minimum size.
 - Style sheets, images and fonts load from `data:` URLs in the headless and OneApp hosts.
@@ -66,6 +96,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - `animationstart`, `animationend`, `transitionend` and their siblings are `AnimationEvent` and `TransitionEvent` objects with `animationName`, `propertyName`, `elapsedTime` and `pseudoElement`.
 - `<link rel=preload>` and `rel=prefetch` request the resource and fire `load` or `error`, so a preload that turns itself into a style sheet in `onload` applies.
 - `link.relList.supports()` answers instead of throwing.
+- `iframe.sandbox.supports()` answers instead of throwing.
+- `<img sizes>` accepts `min()`, `max()` and `clamp()`; such an image used to fall back to its `src`.
 - A plain object or a document as a request body, and script chunks of a `ReadableStream` body, are read as Web IDL says. Setting an enumeration attribute to an unknown value is ignored. `WebSocket.send(null)` sends `null`. An empty `IntersectionObserver` margin means `0px`.
 - `unhandledrejection` and `rejectionhandled` events are `PromiseRejectionEvent` objects with `promise` and `reason`, where listeners saw neither.
 - `document.all` is no longer visible to script, where reading it threw.
@@ -77,6 +109,14 @@ All notable changes to this project are documented here. The format follows [Kee
 - An input event no longer reports the position or key of an earlier one on a page that had not asked for layout.
 - No microtask checkpoint runs while script is on the stack. A listener called from a string timer or an idle callback, for example by a synchronous `XMLHttpRequest`, ran one, which failed with "ClearKeptObjects can only be called from the host's event loop".
 - Setting `location.protocol` to something that is not a scheme throws `SyntaxError`, and a result that is not `http` or `https` does nothing. Both used to navigate to the unchanged URL, so a page that did this while loading could reload itself forever.
+- Setting the selection of a text control from script (`setSelectionRange`, `selectionStart`, `selectionEnd`, `selectionDirection`, `setRangeText`) queues one `select` event when the selection changed, as HTML "set the selection range" says; `setRangeText` on a `textarea` now also moves the visible selection.
+- A OneApp window made from HTML runs the document's `script` elements, in the order HTML gives parser-inserted scripts, and its `web.Web` works as soon as `CreateHost` returns.
+- `select` and `selectionchange` come once for one change, and a `popovertarget` or `commandfor` button runs once per click.
+- `noscript` content is no longer drawn in a document OneWebRuntime lays out itself, an empty modal dialog no longer leaves focus on the inert page behind it, and popovers and modal dialogs stack in the order they were opened.
+- `blur()` on a shadow host that delegates focus now takes focus from the field inside it in the renderer too, so a later `focus()` focuses it again.
+- A focused text field sends one `selectionchange`, at the field.
+- `select` and `selectionchange` come once for one change, and a `popovertarget` or `commandfor` button runs once per click.
+- `noscript` content is no longer drawn in a document OneWebRuntime lays out itself, an empty modal dialog no longer leaves focus on the inert page behind it, and popovers and modal dialogs stack in the order they were opened, and closing a modal dialog is applied before focus moves on.
 
 ## [1.0.1] - 2026-12-08
 

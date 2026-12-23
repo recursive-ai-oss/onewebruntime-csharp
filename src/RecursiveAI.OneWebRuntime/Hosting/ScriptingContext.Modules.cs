@@ -102,7 +102,7 @@ public sealed partial class ScriptingContext
         Uri? url;
         try
         {
-            url = new Uri(Modules.DocumentUrl, href);
+            url = Html.UrlResolution.TryResolve(Modules.DocumentUrl, href, DocumentObject?.UrlEncoding, out Uri? resolved) ? resolved : null;
         }
         catch (UriFormatException)
         {

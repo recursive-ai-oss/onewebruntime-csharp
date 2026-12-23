@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneWebRuntime.Html;
+using OneFocus = RecursiveAI.OneHtml.Events.Focus;
 
 namespace RecursiveAI.OneWebRuntime.Dom;
 
@@ -426,6 +428,19 @@ public partial class Selection
         }
     }
 
+    private bool _rendererEcho;
+
+    /// <summary>Whether this is the platform's own <c>selectionchange</c> being dispatched.</summary>
+    internal bool IsFiring { get; private set; }
+
+    /// <summary>Whether the renderer's next <c>selectionchange</c> repeats one already scheduled here; asking uses it up.</summary>
+    internal bool TakeRendererEcho()
+    {
+        bool echo = _rendererEcho;
+        _rendererEcho = false;
+        return echo;
+    }
+
     /// <summary>Selection API §6.2.1: schedules one <c>selectionchange</c> event at the document, however many changes come before it runs.</summary>
     internal void RangeChanged()
     {
@@ -439,7 +454,15 @@ public partial class Selection
         {
             _scheduled = false;
             // §6.2.2: at a document the event does not bubble and cannot be canceled.
-            Fire.Simple(_document, "selectionchange");
+            IsFiring = true;
+            try
+            {
+                Fire.Simple(_document, "selectionchange");
+            }
+            finally
+            {
+                IsFiring = false;
+            }
         }
         // The user interaction task source; without an event loop the event is fired at once.
         if (_document.Ctx.Loop is { } loop)
@@ -465,6 +488,7 @@ public partial class Selection
         }
         _toRenderer = false;
         // The renderer fires selectionchange for what it is given; script has been told of this change already.
+        bool had = layout.TryGetDocumentSelection(out var an0, out int ao0, out var fn0, out int fo0);
         IsPushing = true;
         try
         {
@@ -481,6 +505,8 @@ public partial class Selection
         {
             IsPushing = false;
         }
+        bool has = layout.TryGetDocumentSelection(out var an1, out int ao1, out var fn1, out int fo1);
+        _rendererEcho |= had != has || (has && (an0 != an1 || ao0 != ao1 || fn0 != fn1 || fo0 != fo1));
     }
 
     // A script can replace the nodes the caret is in (an editor re-rendering its line after an edit) and leave the platform's selection where the
@@ -506,6 +532,29 @@ public partial class Selection
         }
     }
 
+    // The renderer's selection can be in a shadow tree (a focused text control there). This selection only holds points of the document tree, so
+    // such a point becomes the outermost shadow host's place in its parent, as browsers report it. Holding the shadow point instead would never
+    // compare equal to what the renderer holds, and each read back would schedule another selectionchange.
+    private bool TryRetarget(Node node, ref int offset, out Node retargeted)
+    {
+        retargeted = node;
+        while (retargeted.GetRootNode(null) is ShadowRoot root)
+        {
+            Element host = root.Host;
+            if (host.ParentNode is not { } parent)
+            {
+                return false;
+            }
+            offset = 0;
+            for (Node? sibling = host.PreviousSibling; sibling is not null; sibling = sibling.PreviousSibling)
+            {
+                offset++;
+            }
+            retargeted = parent;
+        }
+        return InDocumentTree(retargeted);
+    }
+
     /// <summary>
     /// Takes the selection the renderer holds after a user edit or movement (a caret placed by a press, moved by a key, or left after typing) into this
     /// selection without scheduling <c>selectionchange</c>: the renderer fires that event itself. Does nothing when the renderer holds no selection.
@@ -514,7 +563,8 @@ public partial class Selection
     {
         if (_toRenderer || _document.Ctx.CreatedInputLayout is not { } layout
             || !layout.TryGetDocumentSelection(out var an, out int ao, out var fn, out int fo)
-            || _document.Ctx.Wrap(an) is not { } anchor || _document.Ctx.Wrap(fn) is not { } focus)
+            || _document.Ctx.Wrap(an) is not { } anchorNode || _document.Ctx.Wrap(fn) is not { } focusNode
+            || !TryRetarget(anchorNode, ref ao, out Node anchor) || !TryRetarget(focusNode, ref fo, out Node focus))
         {
             return;
         }
@@ -536,7 +586,18 @@ public partial class Selection
             range.SetStart(focus, (uint)fo);
             range.SetEnd(anchor, (uint)ao);
         }
-        SetRange(range, order > 0 ? SelectionDirection.Backwards : SelectionDirection.Forwards, notify: false);
+        // A focused text control's selection is reported at the control's place in the document. Its selectionchange is the one at the control, so
+        // the document gets none of its own (observed in Chrome).
+        MutableNode focused = OneFocus.FocusedElement(_document.Ctx.Document);
+        if (!focused.IsNull && layout.TryGetTextSelection(focused, out _, out _))
+        {
+            SetRange(range, SelectionDirection.Forwards, notify: false);
+            return;
+        }
+        // The user moved the selection: the event is scheduled here, so that it does not wait for the renderer's next frame.
+        SetRange(range, order > 0 ? SelectionDirection.Backwards : SelectionDirection.Forwards, notify: true);
+        _toRenderer = false;
+        _rendererEcho = true;
     }
 }
 

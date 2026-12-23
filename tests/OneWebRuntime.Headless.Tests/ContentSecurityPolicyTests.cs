@@ -198,4 +198,15 @@ public sealed class ContentSecurityPolicyTests
             "default-src 'nonce-n'");
         Assert.Equal("7", Log(page));
     }
+
+    [Fact]
+    public void A_refused_script_fires_error_in_its_place_among_ordered_scripts()
+    {
+        using HeadlessPage page = Load(new Server().On(App + "a.js", "console.log('a runs')").On(App + "c.js", "console.log('c runs')"),
+            "<script nonce=n>for (const [name, src] of [['a', '/a.js'], ['b', 'https://other.test/b.js'], ['m', 'http://app.test/m.js'], ['c', '/c.js']]) {"
+            + "const s = document.createElement('script'); s.async = false; s.src = src; s.onload = () => console.log(name + ' load'); "
+            + "s.onerror = () => console.log(name + ' error'); document.head.append(s); }</script>",
+            "script-src 'self' 'nonce-n' http://app.test");
+        Assert.Equal("a runs|a load|b error|m error|c runs|c load", Log(page));
+    }
 }

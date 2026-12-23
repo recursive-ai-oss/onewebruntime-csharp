@@ -75,7 +75,7 @@ public partial class Location
         }
     }
 
-    private UrlRecord Parse(string value) => UrlParser.Parse(value, Current) ?? throw SyntaxError(value);
+    private UrlRecord Parse(string value) => UrlParser.Parse(value, Current, _scripting?.DocumentObject?.UrlEncoding) ?? throw SyntaxError(value);
 
     /// <summary><c>location.origin</c>: the origin serialized, <c>null</c> for an opaque origin.</summary>
     public virtual partial string Origin => Checked("origin", false).OriginString;

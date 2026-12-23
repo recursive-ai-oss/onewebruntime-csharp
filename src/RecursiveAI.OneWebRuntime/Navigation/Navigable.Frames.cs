@@ -25,6 +25,8 @@ public sealed partial class Navigable
     private bool _delaysParent;
     private Action? _framesLoaded;
 
+    internal MutableNode FrameElement => _element;
+
     /// <summary>The navigable this frame is nested in; null for a top-level traversable.</summary>
     public Navigable? Parent { get; private set; }
 
@@ -50,6 +52,15 @@ public sealed partial class Navigable
     public event Action<Navigable>? FrameDetached;
 
     internal SandboxFlags Sandbox { get; private set; }
+
+    // The embedding document paints this frame: it looks again after the frame shows another document or finished loading one.
+    private void NotifyEmbedder()
+    {
+        if (Parent?._active?.Dom?.CreatedLayout is IEmbeddingLayout layout && !IsDetached)
+        {
+            layout.FrameChanged(_element);
+        }
+    }
 
     internal Navigable? ChildFor(MutableNode element)
     {
@@ -100,7 +111,7 @@ public sealed partial class Navigable
         Parent = parent;
         _element = element;
         Sandbox = sandbox;
-        _host = parent._host.ForFrame(ContentSize);
+        _host = parent._host.ForFrame(ContentSize, () => element.GetAttribute("scrolling")?.Trim().ToLowerInvariant() is "no" or "noscroll" or "off");
         _proxy = new WindowProxy(this);
         History = parent.History;
         Name = element.GetAttribute("name") ?? string.Empty;
@@ -199,7 +210,7 @@ public sealed partial class Navigable
 
         Uri? url = null;
         if (_element.GetAttribute("src") is { Length: > 0 } src
-            && UrlParser.Parse(src, UrlParser.Parse(parent.DocumentObject!.BaseUrl, null)) is { } record)
+            && UrlParser.Parse(src, UrlParser.Parse(parent.DocumentObject!.BaseUrl, null), parent.DocumentObject.UrlEncoding) is { } record)
         {
             _ = Uri.TryCreate(record.Serialize(), UriKind.Absolute, out url);
         }
@@ -311,6 +322,7 @@ public sealed partial class Navigable
             return;
         }
 
+        NotifyEmbedder();
         ScriptingContext context = parent._active;
         using IDisposable scope = context.MakeCurrent();
         var load = new Dom.Event("load").Trust();
@@ -432,6 +444,7 @@ public sealed partial class Navigable
     // After a document is committed, every holder of the window of this navigable reaches what it may of the new one.
     private void Retarget(ScriptingContext context, ScriptAgent previous)
     {
+        NotifyEmbedder();
         if (_proxies.TryGetValue(context.Agent, out (JsRealm Realm, JsObject Proxy, bool Foreign) own))
         {
             context.AdoptWindowProxy(own.Proxy);

@@ -47,7 +47,7 @@ internal sealed class HyperlinkActivation(DomHost owner) : ActivationBehavior
             return;
         }
 
-        UrlRecord? url = UrlParser.Parse(href, UrlParser.Parse(link.NodeDocument.BaseUrl, null));
+        UrlRecord? url = UrlParser.Parse(href, UrlParser.Parse(link.NodeDocument.BaseUrl, null), link.NodeDocument.UrlEncoding);
         if (url is null)
         {
             return;

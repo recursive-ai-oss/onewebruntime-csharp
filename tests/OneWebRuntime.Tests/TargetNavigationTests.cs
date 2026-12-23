@@ -501,4 +501,128 @@ public sealed class TargetNavigationTests
         Assert.Equal(shown ? "x" : string.Empty, r.Eval("document.body.textContent", r.Main.Children[0]));
         Assert.Equal("true", r.Eval("String(window.loaded)"));
     }
+
+    private const string Upload = "<form id=f action=/to method=post enctype=multipart/form-data><input type=file id=i name=f multiple required></form>"
+        + "<script>function pick(...names) { const d = new DataTransfer(); for (const n of names) d.items.add(new File(['in ' + n], n, {type: 'text/plain'})); i.files = d.files; }</script>";
+
+    [Fact]
+    public void A_file_input_submits_every_selected_file()
+    {
+        Rig r = new Rig().Page("/to", "<p>got</p>").Start(Upload);
+        r.Script("pick('a.txt', 'b.txt'); f.requestSubmit()");
+        string type = r.Header("Content-Type");
+        string boundary = "--" + type[(type.IndexOf('=', StringComparison.Ordinal) + 1)..];
+        string Part(string n) => boundary + "\r\nContent-Disposition: form-data; name=\"f\"; filename=\"" + n + "\"\r\nContent-Type: text/plain\r\n\r\nin " + n + "\r\n";
+        Assert.Equal(Part("a.txt") + Part("b.txt") + boundary + "--\r\n", r.Body);
+    }
+
+    [Fact]
+    public void A_file_input_has_its_files_in_form_data_value_and_validity_until_it_is_cleared()
+    {
+        Rig r = new Rig().Start(Upload);
+        const string State = "[...new FormData(f).getAll('f')].map(x => x.name + ':' + x.type + ':' + x.size).join() + '|' + i.value + '|' + i.checkValidity() + '|' + i.files.length";
+        const string Empty = ":application/octet-stream:0||false|0";
+        Assert.Equal(Empty, r.Eval(State));
+        r.Script("pick('a.txt', 'b.txt')");
+        Assert.Equal("a.txt:text/plain:8,b.txt:text/plain:8|C:\\fakepath\\a.txt|true|2", r.Eval(State));
+        foreach (string clear in new[] { "i.value = ''", "f.reset()", "i.type = 'text'; i.value = 'typed'; i.type = 'file'" })
+        {
+            r.Script("pick('a.txt'); " + clear);
+            Assert.Equal(Empty, r.Eval(State));
+        }
+    }
+
+    [Fact]
+    public void An_opened_window_has_its_body_at_once_and_keeps_what_is_put_there()
+    {
+        Rig r = new Rig { AllowsPopups = true }.Start("<p>opener</p>");
+        r.Activate();
+        r.Script("window.w = window.open(); window.seen = w.document.documentElement.outerHTML; w.document.body.innerHTML = '<p>written</p>'");
+        Assert.Equal("<html><head></head><body></body></html>", r.Eval("seen"));
+        Assert.Equal("<html><head></head><body><p>written</p></body></html> complete", r.Eval("w.document.documentElement.outerHTML + ' ' + w.document.readyState"));
+    }
+
+    // Text: e-acute is in none of these; U+65E5 is 93 FA in Shift_JIS; "a b" shows the separators stay.
+    private static string Sjis(string form) => "<meta charset=shift_jis>" + form
+        + "<script>for (const i of f.querySelectorAll('[data-v]')) i.value = '\\u65e5 \\u00e9';</script>";
+
+    [Fact]
+    public void A_form_of_a_legacy_document_is_submitted_in_its_encoding()
+    {
+        const string Fields = "<input name=q data-v><input type=hidden name=_charset_></form>";
+        const string Encoded = "q=%93%FA+%26%23233%3B&_charset_=Shift_JIS";
+        Rig r = new Rig().Page($"/to?{Encoded}", "<p>got</p>").Start(Sjis("<form id=f action=/to>" + Fields));
+        r.Script("f.requestSubmit()");
+        Assert.Equal("https://app.test/to?" + Encoded, r.Last.Url.AbsoluteUri);
+
+        r = new Rig().Page("/to", "<p>got</p>").Start(Sjis("<form id=f action=/to method=post>" + Fields));
+        r.Script("f.requestSubmit()");
+        Assert.Equal(Encoded, r.Body);
+
+        r = new Rig().Page("/to", "<p>got</p>").Start(Sjis("<form id=f action=/to method=post enctype=text/plain>" + Fields));
+        r.Script("f.requestSubmit()");
+        Assert.Equal("q=\u0093\u00fa &#233;\r\n_charset_=Shift_JIS\r\n", System.Text.Encoding.Latin1.GetString(r.Last.Body.Span));
+
+        r = new Rig().Page("/to", "<p>got</p>").Start(Sjis("<form id=f action=/to method=post enctype=multipart/form-data><input name='\"' data-v></form>")
+            .Replace("name='\"'", "name='&quot;&#x65e5;'", StringComparison.Ordinal));
+        r.Script("const d = new DataTransfer(); d.items.add(new File(['x'], '\u65e5.txt')); const i = document.createElement('input'); i.type = 'file'; i.name = 'u'; i.files = d.files; f.append(i); f.requestSubmit()");
+        string body = System.Text.Encoding.Latin1.GetString(r.Last.Body.Span);
+        Assert.Contains("name=\"%22\u0093\u00fa\"\r\n\r\n\u0093\u00fa &#233;\r\n", body);
+        Assert.Contains("filename=\"\u0093\u00fa.txt\"", body);
+    }
+
+    [Theory]
+    [InlineData("shift_jis", "bogus utf-8", "%E6%97%A5")]
+    [InlineData("utf-8", "bogus euc-jp shift_jis", "%C6%FC")]
+    [InlineData("shift_jis", "bogus", "%E6%97%A5")]
+    [InlineData("utf-8", "utf-16", "%E6%97%A5")]
+    public void Accept_charset_chooses_the_encoding_of_a_submission(string document, string accepted, string sent)
+    {
+        Rig r = new Rig().Page("/to?q=" + sent, "<p>got</p>").Start(
+            $"<meta charset={document}><form id=f action=/to accept-charset='{accepted}'><input name=q></form>");
+        r.Script("f.q.value = '\u65e5'; f.requestSubmit()");
+        Assert.Equal("https://app.test/to?q=" + sent, r.Last.Url.AbsoluteUri);
+    }
+
+    [Theory]
+    [InlineData("windows-1252", "\u00e9\u20ac\u65e5", "%E9%80%26%2326085%3B")]
+    [InlineData("shift_jis", "\u65e5\uff71\u2212", "%93%FA%B1%81|")]
+    [InlineData("euc-jp", "\u65e5\uff71", "%C6%FC%8E%B1")]
+    [InlineData("iso-2022-jp", "\u65e5a\u00a5\u00e9", "%1B$BF|%1B(Ba%1B(J\\%26%23233%3B%1B(B")]
+    [InlineData("euc-kr", "\uac00", "%B0%A1")]
+    [InlineData("big5", "\u4e2d\u5341", "%A4%A4%A4Q")]
+    [InlineData("gbk", "\u4e2d\u20ac\ud83d\ude00", "%D6%D0%80%26%23128512%3B")]
+    [InlineData("gb18030", "\u4e2d\u20ac\ud83d\ude00", "%D6%D0%A2%E3%949%FC6")]
+    public void A_url_query_takes_the_document_encoding(string charset, string text, string query)
+    {
+        Rig r = new Rig().Start($"<meta charset={charset}><a id=a></a>");
+        r.Script($"a.setAttribute('href', '/p?{text}')");
+        Assert.Equal("?" + query, r.Eval("a.search"));
+    }
+
+    [Fact]
+    public void Elements_and_location_encode_queries_and_scripted_requests_stay_utf8()
+    {
+        Rig r = new Rig().Page("/go?%93%FA", "<p>got</p>").Start(
+            "<meta charset=shift_jis><img id=i><form id=f></form><a id=a href=''></a>");
+        Assert.Equal("https://app.test/x?%93%FA https://app.test/x?%93%FA https://app.test/x?%E6%97%A5 /%E6%97%A5", r.Eval(
+            "i.setAttribute('src', '/x?\u65e5'); f.setAttribute('action', '/x?\u65e5'); [i.src, f.action, new URL('/x?\u65e5', location).href, new URL('https://app.test/\u65e5').pathname].join(' ')"));
+        r.Script("history.pushState(null, '', '/h?\u65e5')");
+        Assert.Equal("?%93%FA", r.Eval("location.search"));
+        r.Script("fetch('/y?\u65e5').catch(() => {})");
+        Assert.Equal("?%E6%97%A5", r.Last.Url.Query);
+        r.Script("location.href = '/go?\u65e5'");
+        Assert.Equal("https://app.test/go?%93%FA", r.Last.Url.AbsoluteUri);
+    }
+
+    [Fact]
+    public void Policy_directives_hold_for_addresses_in_the_document_encoding()
+    {
+        Rig r = new Rig().Page("/to?q=%93%FA", "<p>got</p>").Start(
+            "<meta charset=shift_jis><meta http-equiv=content-security-policy content=\"upgrade-insecure-requests; form-action https://app.test; base-uri https://app.test\">"
+            + "<base href='https://app.test/b/?&#x65e5;'><a id=a href=''></a><form id=f action='http://app.test/to'><input name=q></form>");
+        Assert.Equal("https://app.test/b/?%93%FA", r.Eval("a.href"));
+        r.Script("f.q.value = '\\u65e5'; f.requestSubmit()");
+        Assert.Equal("https://app.test/to?q=%93%FA", r.Last.Url.AbsoluteUri);
+    }
 }

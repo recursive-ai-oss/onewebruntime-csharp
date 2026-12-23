@@ -16,7 +16,7 @@ public sealed class RealmReleaseTests(ITestOutputHelper output)
         + "addEventListener('message', () => {}); setInterval(() => {}, 1000); requestAnimationFrame(() => {}); Promise.resolve().then(() => {});"
         + "new MutationObserver(() => {}).observe(p, { attributes: true }); new BroadcastChannel('c').onmessage = () => {};"
         + "matchMedia('(width > 1px)').onchange = () => {}; new ResizeObserver(() => {}).observe(p); addEventListener('storage', () => {});"
-        + "localStorage.length; navigator.userAgent; history.length; new AbortController(); crypto.randomUUID(); fetch('/nothing').catch(() => {});"
+        + "localStorage.length; navigator.userAgent; history.length; new AbortController(); crypto.randomUUID(); navigator.serviceWorker?.ready.then(() => {}); navigator.credentials; fetch('/nothing').catch(() => {});"
         + "try { parent.location.href; parent.navigator.userAgent; parent.document.body.classList.length; parent.localStorage.length; parent.history.length } catch {}</script>";
 
     // Megabytes of managed memory each repetition leaves behind, after a warm-up.

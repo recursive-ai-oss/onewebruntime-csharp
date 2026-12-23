@@ -39,9 +39,9 @@ public sealed class ReferrerPolicyTests
         public ValueTask<IWebSocketChannel> ConnectWebSocketAsync(Uri url, IReadOnlyList<string> protocols, string? initiatorOrigin, CancellationToken cancellationToken) =>
             throw new ResourceResolverException("no sockets");
 
-        // The renderer reads pictures and sheets a second time by address alone, with no referrer.
+        // The renderer reads pictures and sheets a second time, so there can be two requests: both must say the same.
         public string Referrer(string url) => Requests.Where(r => r.Url.AbsoluteUri == url).ToList() is { Count: > 0 } sent
-            ? sent.Select(r => r.Referrer?.AbsoluteUri).FirstOrDefault(r => r is not null) ?? ""
+            ? Assert.Single(sent.Select(r => r.Referrer?.AbsoluteUri ?? "").Distinct())
             : throw new InvalidOperationException("Not requested: " + url);
     }
 

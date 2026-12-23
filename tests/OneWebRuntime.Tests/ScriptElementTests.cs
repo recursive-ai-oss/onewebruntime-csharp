@@ -63,6 +63,31 @@ public sealed class ScriptElementTests
         }
     }
 
+    // Fetch "should response to request be blocked due to its MIME type?" and "... due to nosniff?".
+    [Theory]
+    [InlineData("image/gif", false, "s:error")]
+    [InlineData("audio/mpeg", false, "s:error")]
+    [InlineData("video/mp4", false, "s:error")]
+    [InlineData("text/csv", false, "s:error")]
+    [InlineData("text/plain", true, "s:error")]
+    [InlineData("text/plain", false, "ran,s:load")]
+    [InlineData("text/javascript", true, "ran,s:load")]
+    public void A_script_served_as_something_else_is_not_run(string type, bool noSniff, string expected)
+    {
+        var p = new Page();
+        p.Env.Resolver.Add(Root + "s.js", "log('ran')", type);
+        if (noSniff)
+        {
+            p.Env.Resolver.NoSniff.Add(Root + "s.js");
+        }
+
+        MutableNode s = p.Make(src: "s.js");
+        p.Watch(s, "s");
+        p.Body.AppendChild(s);
+        p.Env.RunUntil(() => p.Log.Count == expected.Split(',').Length);
+        Assert.Equal(expected.Split(','), p.Log);
+    }
+
     [Fact]
     public void Scripts_parsed_from_a_fragment_do_not_run_but_those_of_createContextualFragment_do()
     {
@@ -157,8 +182,8 @@ public sealed class ScriptElementTests
         var holdC = p.Env.Resolver.Hold(Root + "c.js");
         MutableNode c = p.Make(src: "/c.js");
         MutableNode d = p.Make(src: "/d.js");
-        p.Scripts.SetForceAsync(c, false);
-        p.Scripts.SetForceAsync(d, false);
+        ((HTMLScriptElement)p.Env.Page.Dom!.Wrap(c)!).Async = false;
+        ((HTMLScriptElement)p.Env.Page.Dom!.Wrap(d)!).Async = false;
         p.Body.AppendChild(c);
         p.Body.AppendChild(d);
         p.Env.Run();
@@ -166,6 +191,26 @@ public sealed class ScriptElementTests
         holdC.SetResult();
         p.Env.WaitAndRun();
         Assert.Equal(["c", "d"], p.Log);
+    }
+
+    [Fact]
+    public void Load_and_error_fire_before_the_next_script_of_a_list_runs()
+    {
+        var p = new Page();
+        p.Env.Resolver.Add(Root + "a.js", "log('a')").Add(Root + "b.js", "log('b')").Add(Root + "bad.js", "", "text/javascript", 500);
+        var hold = p.Env.Resolver.Hold(Root + "bad.js");
+        foreach (string name in new[] { "bad", "a", "b" })
+        {
+            MutableNode script = p.Make(src: "/" + name + ".js");
+            p.Scripts.SetForceAsync(script, false);
+            p.Watch(script, name);
+            p.Body.AppendChild(script);
+        }
+
+        p.Env.Run();
+        hold.SetResult();
+        p.Env.WaitAndRun();
+        Assert.Equal(["bad:error", "a", "a:load", "b", "b:load"], p.Log);
     }
 
     [Fact]

@@ -182,6 +182,9 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         InitiatorOrigin = _host.InitiatorOrigin,
     };
 
+    // The encoding a fetched sheet was read in, for a renderer that reads the same address's bytes itself.
+    internal string? SheetEncoding(string url) => _sheetEncodings.GetValueOrDefault(url);
+
     private string? ResolveUrl(string href, string? baseUrl = null)
     {
         if (href.Length == 0)
@@ -194,7 +197,10 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
             // HTML "document base URL": the first base element with an href, else the document's address.
             Uri? b = baseUrl is not null ? new Uri(baseUrl, UriKind.Absolute)
                 : Uri.TryCreate(_host.DocumentObject.BaseUrl, UriKind.Absolute, out Uri? documentBase) ? documentBase : _host.DocumentUrl;
-            Uri uri = b is not null ? new Uri(b, href) : new Uri(href, UriKind.Absolute);
+            // An element's address takes the document's encoding; a URL inside a sheet is UTF-8.
+            Uri uri = b is null ? new Uri(href, UriKind.Absolute)
+                : baseUrl is null && Html.UrlResolution.TryResolve(b, href, _host.DocumentObject.UrlEncoding, out Uri? resolved) ? resolved
+                : new Uri(b, href);
             return uri.GetLeftPart(UriPartial.Query);
         }
         catch (UriFormatException)
@@ -546,7 +552,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         e.Url = url;
         string integrity = link.GetAttribute("integrity") ?? string.Empty;
         var request = SheetRequest(url, link.GetAttribute("crossorigin"), integrity, LinkReferrerPolicy(link), CspNonce.Of(_host, link));
-        Task<FetchedText> fetch = Fetched(request);
+        Task<FetchedText> fetch = Fetched(request, _host.DocumentObject.EncodingName);
         fetch.ContinueWith(
             (task, _) => loop.QueueTask(TaskSource.Networking, () => LinkFetched(link, url, task)),
             null,
@@ -631,9 +637,9 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
     /// <summary>Raised on the event loop after a linked style sheet finished loading or failed (the point where it stops blocking scripts).</summary>
     internal event Action? ScriptBlockingChanged;
 
-    private Task<FetchedText> Fetched(ResourceRequest request) => _host.Scripting?.PolicyRefuses(request) == true
+    private Task<FetchedText> Fetched(ResourceRequest request, string? environment = null) => _host.Scripting?.PolicyRefuses(request) == true
         ? Task.FromException<FetchedText>(new ResourceResolverException("Content Security Policy does not allow the style sheet."))
-        : ScriptFetcher.FetchTextAsync(_host.Seams.Resolver, request, CancellationToken.None).AsTask();
+        : ScriptFetcher.FetchTextAsync(_host.Seams.Resolver, request, environment, CancellationToken.None, styleSheet: environment is not null).AsTask();
 
     private void LinkFetched(MutableNode link, string url, Task<FetchedText> task)
     {
@@ -766,7 +772,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
                 {
                     _importWaiters[url] = waiters = [];
                     var request = SheetRequest(url, null, string.Empty);
-                    Task<FetchedText> fetch = Fetched(request);
+                    Task<FetchedText> fetch = Fetched(request, _sheetEncodings.GetValueOrDefault(sheet.HrefCore ?? string.Empty) ?? _host.DocumentObject.EncodingName);
                     fetch.ContinueWith(
                         (task, _) => loop.QueueTask(TaskSource.Networking, () => ImportFetched(url, task)),
                         null,
@@ -784,10 +790,18 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
     // Sheets fetched cross-origin without CORS: they style the page, and script may not read their rules (CSSOM "origin-clean flag").
     private readonly HashSet<string> _opaqueSheets = new(StringComparer.Ordinal);
 
+    // The encoding each fetched sheet was read in.
+    private readonly Dictionary<string, string> _sheetEncodings = new(StringComparer.Ordinal);
+
     internal bool IsOpaqueSheet(string url) => _opaqueSheets.Contains(url);
 
     private void NoteOrigin(string url, FetchedText fetched)
     {
+        if (fetched.Encoding is { } encoding)
+        {
+            _sheetEncodings[url] = encoding;
+        }
+
         if (fetched.Opaque)
         {
             _opaqueSheets.Add(url);

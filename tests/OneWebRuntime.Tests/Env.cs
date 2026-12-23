@@ -27,6 +27,9 @@ internal sealed class TestResolver : IResourceResolver
         return this;
     }
 
+    /// <summary>URLs answered with <c>X-Content-Type-Options: nosniff</c>.</summary>
+    public HashSet<string> NoSniff { get; } = [];
+
     private readonly Dictionary<string, KeyValuePair<string, string>> _headers = [];
 
     public Dictionary<string, KeyValuePair<string, string>> ExtraHeaders { get; } = [];
@@ -63,6 +66,11 @@ internal sealed class TestResolver : IResourceResolver
         {
             headers.Add(new KeyValuePair<string, string>("Content-Type", file.Type));
         }
+        if (NoSniff.Contains(key))
+        {
+            headers.Add(new KeyValuePair<string, string>("X-Content-Type-Options", "nosniff"));
+        }
+
         if (_headers.TryGetValue(key, out KeyValuePair<string, string> extra))
         {
             headers.Add(extra);

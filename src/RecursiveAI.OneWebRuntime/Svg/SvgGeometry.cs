@@ -760,7 +760,12 @@ internal static class SvgGeometry
         e is SVGGraphicsElement && e is not SVGDefsElement && !(e is SVGSymbolElement) && e is not SVGMarkerElement;
 
     /// <summary>The object bounding box of an element in its own user space (SVG 2 §8.? "bounding boxes", the <c>fill</c> box).</summary>
-    internal static SvgBox ObjectBox(Element e)
+    internal static SvgBox ObjectBox(Element e) => ObjectBox(e, 0);
+
+    // A use element draws another element, which may itself be a use element: a chain that is longer than any real drawing is a cycle.
+    private const int MaxUseDepth = 8;
+
+    private static SvgBox ObjectBox(Element e, int uses)
     {
         if (IsNotRendered(e))
         {
@@ -776,6 +781,8 @@ internal static class SvgGeometry
         {
             case SVGTextContentElement:
                 return TextBox(e);
+            case SVGUseElement:
+                return uses < MaxUseDepth ? UsedBox(e, uses + 1) : SvgBox.None;
             case SVGImageElement or SVGForeignObjectElement:
             {
                 double w = Len(e, "width", 'x'), h = Len(e, "height", 'y');
@@ -796,7 +803,7 @@ internal static class SvgGeometry
                 continue;
             }
 
-            SvgBox child = ObjectBox(c);
+            SvgBox child = ObjectBox(c, uses);
             if (child.Valid)
             {
                 union = union.Union(child.Transform(Local(c)));
@@ -806,9 +813,58 @@ internal static class SvgGeometry
         return union;
     }
 
+    // The box of what a use element draws, in the user space after its x and y (SVG 2 section 5.6): a referenced symbol or svg is a viewport of the
+    // use element's width and height, a referenced graphics element keeps its own transform.
+    private static SvgBox UsedBox(Element use, int uses)
+    {
+        if (UseTarget(use) is not { } target)
+        {
+            return SvgBox.None;
+        }
+
+        if (target is not (SVGSymbolElement or SVGSVGElement))
+        {
+            SvgBox box = ObjectBox(target, uses);
+            return box.Valid ? box.Transform(Local(target)) : box;
+        }
+
+        SvgBox union = SvgBox.None;
+        for (Element? c = target.FirstElementChild; c is not null; c = c.NextElementSibling)
+        {
+            if (Contributes(c) && ObjectBox(c, uses) is { Valid: true } child)
+            {
+                union = union.Union(child.Transform(Local(c)));
+            }
+        }
+
+        if (!union.Valid)
+        {
+            return union;
+        }
+
+        double Side(string name, char axis) => LengthOr(use, name, axis, LengthOr(target, name, axis, PercentBasis(use, axis)));
+        return union.Transform(ViewBoxMatrix(target.MNode.GetAttribute("viewBox"), target.MNode.GetAttribute("preserveAspectRatio"), Side("width", 'x'), Side("height", 'y')));
+    }
+
+    private static Element? UseTarget(Element use)
+    {
+        string? href = use.MNode.GetAttribute("href") ?? use.GetAttributeNS("http://www.w3.org/1999/xlink", "href");
+        if (href is not [ '#', .. ])
+        {
+            return null;
+        }
+
+        return use.GetRootNode() switch
+        {
+            Document d => d.GetElementById(href[1..]),
+            DocumentFragment f => f.GetElementById(href[1..]),
+            _ => null,
+        };
+    }
+
     /// <summary>
-    /// The client rectangle of an SVG element inside an <c>svg</c> (CSSOM View §10 for SVG boxes): the element's bounding box, widened by half its stroke
-    /// width, mapped to client coordinates through its screen matrix. Handled is false for the outermost <c>svg</c> and for elements outside one, whose
+    /// The client rectangle of an SVG element inside an <c>svg</c> (CSSOM View §10 for SVG boxes): the element's object bounding box (the fill
+    /// geometry, without stroke or markers, as browsers report it), mapped to client coordinates through its screen matrix. Handled is false for the outermost <c>svg</c> and for elements outside one, whose
     /// boxes the layout engine owns; the rectangle is null for an element that is not rendered.
     /// </summary>
     internal static bool TryClientRect(Element e, out DOMRect? rect)
@@ -819,20 +875,49 @@ internal static class SvgGeometry
             return false;
         }
 
-        if (e is not SVGGraphicsElement || ObjectBox(e) is not { Valid: true } box || ScreenCtm(e) is not { } m)
+        if (e is not SVGGraphicsElement || e is SVGDefsElement || !IsDrawnWhereItStands(e) || root.GetClientRects().Length == 0 || ScreenCtm(e) is not { } m)
         {
             return true;
         }
 
-        if (e is SVGGeometryElement && StrokeWidth(e) is var sw and > 0)
+        // An element that is drawn and holds no geometry still has a place: an empty rectangle where its coordinates start, as browsers report it.
+        SvgBox box = ObjectBox(e);
+        if (!box.Valid)
         {
-            box = SvgBox.FromEdges(box.X - (sw / 2), box.Y - (sw / 2), box.Right + (sw / 2), box.Bottom + (sw / 2));
+            box = EmptyBox(e);
         }
 
         SvgBox b = box.Transform(m);
         rect = new DOMRect(b.X, b.Y, b.W, b.H);
         return true;
     }
+
+    // SVG 2 §5: what defs, symbol, clipPath and the like hold is drawn only where something refers to it, and display: none takes a
+    // whole subtree out.
+    private static bool IsDrawnWhereItStands(Element e)
+    {
+        for (Element? a = e; a is not null && a.IsConnected; a = a.ParentElement)
+        {
+            if (IsNotRendered(a) || (!ReferenceEquals(a, e) && !IsContainer(a) && a is not SVGTextContentElement))
+            {
+                return false;
+            }
+
+            if (a is SVGSVGElement && ReferenceEquals(a, OutermostSvg(e)))
+            {
+                break;
+            }
+        }
+
+        return true;
+    }
+
+    private static SvgBox EmptyBox(Element e) => e switch
+    {
+        SVGRectElement or SVGImageElement or SVGForeignObjectElement => new SvgBox(Len(e, "x", 'x'), Len(e, "y", 'y'), 0, 0, true),
+        SVGCircleElement or SVGEllipseElement => new SvgBox(Len(e, "cx", 'x'), Len(e, "cy", 'y'), 0, 0, true),
+        _ => new SvgBox(0, 0, 0, 0, true),
+    };
 
     /// <summary>The stroke width of an element (computed <c>stroke-width</c>), 0 when it has no stroke.</summary>
     internal static double StrokeWidth(Element e)

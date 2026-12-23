@@ -93,6 +93,8 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
     private ICanvasHost? _canvasHost;
     private CanvasBitmaps? _bitmaps;
     private bool _disposed;
+    private bool _ranDocumentScripts;
+    private bool _holdDocumentScripts;
 
     /// <summary>Creates the runtime for one window. Nothing is attached yet.</summary>
     /// <param name="options">The document's address and the host seams.</param>
@@ -117,7 +119,8 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
     /// The web platform over the window's document, created on first use. <c>Document</c>, <c>Window</c>, <c>RunScript</c> and
     /// <c>ImportModuleAsync</c> are on it.
     /// </summary>
-    /// <exception cref="InvalidOperationException">Nothing has told the runtime about the window's document yet: it was not given <see cref="Setup"/>.</exception>
+    /// <exception cref="InvalidOperationException">The window has no document yet: it was not given <see cref="Setup"/>, or it was opened with
+    /// <c>AppHost.OpenWindow</c> and the host has not stepped since. (A window made from HTML text by <c>CreateHost</c> has its document on return.)</exception>
     /// <exception cref="ObjectDisposedException">The runtime was disposed.</exception>
     public WebPage Web => _web ?? CreateWeb();
 
@@ -162,7 +165,12 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
 
         try
         {
-            using ResourceResponse response = Resolver.FetchAsync(new ResourceRequest(uri, kind), System.Threading.CancellationToken.None).AsTask().GetAwaiter().GetResult();
+            // By the script environment's policy where there is one, else by the default.
+            var request = new ResourceRequest(uri, kind)
+            {
+                Referrer = OneAppFeatures.Script && _web is { } web ? web.Script.RendererReferrer(uri) : Fetch.Referrers.Determine(_options.Url, uri, null),
+            };
+            using ResourceResponse response = Resolver.FetchAsync(request, System.Threading.CancellationToken.None).AsTask().GetAwaiter().GetResult();
             if (response.Status >= 400)
             {
                 return null;
@@ -195,7 +203,8 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
 
     /// <summary>
     /// Receives the window's page when OneApp makes it: pass it as <c>AppOptions.Setup</c> (or <c>AppWindowOptions.Setup</c>). The page is only
-    /// recorded; the web platform is attached on first use.
+    /// recorded and the web platform is attached on first use, except that a window made from HTML whose markup has a <c>script</c> element
+    /// starts it here, so that the scripts run.
     /// </summary>
     /// <param name="page">The window's page, made over its mutable document.</param>
     /// <exception cref="ArgumentNullException"><paramref name="page"/> is null.</exception>
@@ -204,11 +213,84 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
         ArgumentNullException.ThrowIfNull(page);
         _page = page;
         Bitmaps.Attach(page);
-        if (OneAppFeatures.Script && _web is { HasPage: false } web)
+        if (!OneAppFeatures.Script)
+        {
+            return;
+        }
+
+        if (_web is { HasPage: false } web)
         {
             web.AttachPage(page);
         }
+
+        if (!_holdDocumentScripts)
+        {
+            StartDocumentScripts();
+        }
     }
+
+    // Makes the window's first frame, and with it the document, then starts the markup's scripts: after the step, so that they run at a
+    // later one and what the caller does next comes before them.
+    internal void FirstStep(AppHost host)
+    {
+        _holdDocumentScripts = true;
+        try
+        {
+            host.Step(0);
+        }
+        finally
+        {
+            _holdDocumentScripts = false;
+        }
+
+        StartDocumentScripts();
+    }
+
+    private void StartDocumentScripts()
+    {
+        // A component window has had Attach called by now; only a window made from HTML text has markup whose scripts have to run.
+        if (_events is null && !_ranDocumentScripts && _page?.MutableDocument is { } document && HasScriptElements(document))
+        {
+            _ranDocumentScripts = true;
+            // The document is already parsed: its scripts are prepared as parser-inserted ones, in tree order, from a task on the window's
+            // thread, then "the end" (HTML §13.2.7) runs: deferred and module scripts, DOMContentLoaded and load.
+            Web.Script.Parser!.AttachParsed();
+        }
+    }
+
+    private static bool HasScriptElements(MutableDocument document)
+    {
+        for (MutableNode n = document.Root; !n.IsNull; n = Following(n))
+        {
+            if (n.Kind == RecursiveAI.OneHtml.NodeKind.Element && n.LocalName == "script")
+            {
+                return true;
+            }
+        }
+
+        return false;
+
+        static MutableNode Following(MutableNode n)
+        {
+            if (!n.FirstChild.IsNull)
+            {
+                return n.FirstChild;
+            }
+
+            for (; !n.IsNull; n = n.Parent)
+            {
+                if (!n.NextSibling.IsNull)
+                {
+                    return n.NextSibling;
+                }
+            }
+
+            return default;
+        }
+    }
+
+    /// <summary>Whether the runtime has not been told of the window's document: a window made from HTML text before its first step.</summary>
+    internal bool NeedsFirstStep => OneAppFeatures.Script && _events is null && _page is null;
 
     /// <summary>
     /// Joins the runtime to its window: the rendering steps run before each frame the window draws, and what script changes is drawn.
@@ -259,7 +341,7 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
         }
 
         ObjectDisposedException.ThrowIf(_disposed, this);
-        MutableDocument document = known ?? _page?.MutableDocument ?? throw new InvalidOperationException("The window has no document yet: pass OneAppWebRuntime.Setup as AppOptions.Setup, or use the runtime after a template has used a custom element.");
+        MutableDocument document = known ?? _page?.MutableDocument ?? throw new InvalidOperationException("The window has no document yet. A window opened with AppHost.OpenWindow gets it at the next host.Step; options made without UseWebRuntime need OneAppWebRuntime.Setup as their Setup.");
         var options = new WebPageOptions
         {
             Url = _options.Url,
@@ -566,6 +648,12 @@ public static class AppHostExtensions
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(runtime);
         runtime.Bind(host.MainWindow);
+        if (runtime.NeedsFirstStep)
+        {
+            // A window made from HTML text gets its document with its first frame. It is made here, so that Web works as soon as the host exists.
+            runtime.FirstStep(host);
+        }
+
         return host;
     }
 
