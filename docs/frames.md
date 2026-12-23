@@ -20,7 +20,7 @@ A frame's requests are not top-level navigations. Cookies are judged against the
 
 ## Bounds
 
-Frames nest 10 deep, a page holds 1000 at a time, and a URL already shown by two ancestors is not loaded. A frame over a limit stays empty and a console warning says why.
+Frames nest 10 deep, a page holds 1000 at a time, one frame shows at most 200 documents in ten seconds (which stops a document that reloads itself), and a URL already shown by two ancestors is not loaded. A frame over a limit stays empty and a console warning says why.
 
 ## Painting and input
 

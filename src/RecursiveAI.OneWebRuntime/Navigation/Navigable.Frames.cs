@@ -489,6 +489,30 @@ public sealed partial class Navigable
         }
     }
 
+    private const int MaxFrameLoads = 200;
+    private const double FrameLoadWindow = 10_000;
+
+    private double _loadWindowStart;
+    private int _loadsInWindow;
+
+    // Whether this frame may show another document now: at most MaxFrameLoads in FrameLoadWindow milliseconds of the host's clock.
+    private bool CountFrameLoad()
+    {
+        double now = _host.Clock.MonotonicMilliseconds;
+        if (now - _loadWindowStart >= FrameLoadWindow)
+        {
+            _loadWindowStart = now;
+            _loadsInWindow = 0;
+        }
+
+        if (++_loadsInWindow == MaxFrameLoads + 1)
+        {
+            Top._active.Console.Warn("A frame was not loaded: it loaded " + MaxFrameLoads + " documents within ten seconds.");
+        }
+
+        return _loadsInWindow <= MaxFrameLoads;
+    }
+
     // A document is going: the navigables that kept a window proxy made for it let go of its realm.
     internal static void ForgetProxies(ScriptingContext gone)
     {

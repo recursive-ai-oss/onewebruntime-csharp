@@ -925,6 +925,13 @@ public sealed partial class Navigable
         bool opaque = response.ErrorDocument || ((Sandbox | arriving.Sandbox) & SandboxFlags.Origin) != 0;
         bool inherits = !opaque && response.Url.Scheme == "about";
         ScriptAgent? agent = opaque ? null : inherits ? creator?.Agent : AgentFor(WebContext.OriginOf(response.Url));
+        // A frame that does nothing but load again (a document that reloads itself) is stopped for a while.
+        if (Parent is not null && !CountFrameLoad())
+        {
+            Finish(pending, NavigationOutcome.Failed, old.DocumentUrl, response.Status);
+            return;
+        }
+
         MutableDocument document;
         IncrementalParser? parser = null;
         if (xml is null)

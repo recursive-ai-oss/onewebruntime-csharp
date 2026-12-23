@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
-- A removed frame, a document a frame or window navigates away from and a closed window give their script realm back to the engine (`ScriptEngine.ReleaseRealm`), so memory no longer grows with them, and the limit of 250 documents an engine could hold is gone. What script still holds of them works as before; their pending jobs never run, `RunClassicScript` returns false and `ScriptWorld.Evaluate` throws `InvalidOperationException`.
+- A removed frame, a document a frame or window navigates away from and a closed window give their script realm back to the engine (`ScriptEngine.ReleaseRealm`), so memory no longer grows with them, and the limit of 250 documents an engine could hold is gone; instead one frame loads at most 200 documents in ten seconds. What script still holds of them works as before; their pending jobs never run, `RunClassicScript` returns false and `ScriptWorld.Evaluate` throws `InvalidOperationException`.
 - `close()` on a window of another origin closed the asking window instead.
 - With OneRender layout, the current frame of a `video` is painted.
 - `PageInput.PressKey`, `KeyDown` and `KeyUp` take a physical key's `code`, and `IFrameLayoutFactory` is public.
