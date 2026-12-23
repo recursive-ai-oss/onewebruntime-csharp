@@ -45,6 +45,8 @@ public sealed class DocumentParser
             // HTML §4.2.4: scripts wait while a style sheet blocks them; the parser resumes when the sheet loads or fails.
             _scripts.HasBlockingStyleSheet = () => dom.Styles.HasScriptBlockingStyleSheet;
             dom.Styles.ScriptBlockingChanged += OnBlockingScriptReady;
+            _scripts.ParserWaitsForStyleSheets = () => _waiting && dom.Styles.HasScriptBlockingStyleSheet;
+            dom.Styles.ScriptBlockingChanged += _scripts.StyleSheetsChanged;
         }
     }
 
