@@ -244,7 +244,7 @@ internal sealed class DeclarationBlock
                     decl = new Declaration(name, text, important) { PendingLonghands = names };
                     break;
                 default:
-                    decl = new Declaration(name, text, important);
+                    decl = new Declaration(name, text, important) { Expanded = LocalShorthands.Expand(name, text) };
                     break;
             }
 
@@ -403,6 +403,11 @@ internal sealed class DeclarationBlock
         if (s_composable.ContainsKey(name))
         {
             return Compose(name, LonghandValue) ?? string.Empty;
+        }
+
+        if (LocalShorthands.Compose(name, LonghandValue) is { } composed)
+        {
+            return composed;
         }
 
         return string.Empty;

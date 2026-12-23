@@ -271,6 +271,13 @@ internal sealed partial class InputBridge
             }
             return;
         }
+        // Selection API: the document's selectionchange. The renderer queues one for a change it was given or that was read back from it, and
+        // script has been told of those already.
+        if (e.Type == "selectionchange" && !e.Bubbles && !selection.IsFiring && selection.TakeRendererEcho())
+        {
+            e.StopImmediatePropagation();
+            return;
+        }
         switch (e.Type)
         {
             case "pointerdown" or "mousedown" or "keydown" or "keypress" or "compositionstart" or "compositionupdate" or "beforeinput" or "copy" or "cut" or "paste":

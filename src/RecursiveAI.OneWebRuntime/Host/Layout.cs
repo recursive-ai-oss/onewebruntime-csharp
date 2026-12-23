@@ -265,6 +265,15 @@ public interface ILayoutProvider : IDisposable
     /// <returns>True when any position changed.</returns>
     bool ScrollIntoView(MutableNode element, ScrollAlignment block, ScrollAlignment inline);
 
+    /// <summary>
+    /// <c>scrollIntoViewIfNeeded()</c>: as <see cref="ScrollIntoView"/>, but on each axis of each scrolling box an element wholly in sight stays, one partly
+    /// in sight moves the least that shows it, and only one out of sight is aligned as asked. A provider that does not override it moves the least.
+    /// </summary>
+    /// <param name="element">The element.</param>
+    /// <param name="alignment">The alignment of an element that is out of sight, on both axes.</param>
+    /// <returns>True when any position changed.</returns>
+    bool ScrollIntoViewIfNeeded(MutableNode element, ScrollAlignment alignment) => ScrollIntoView(element, ScrollAlignment.Nearest, ScrollAlignment.Nearest);
+
     /// <summary>The border box size and the border and padding widths of the element's first box, or false when it has no such box (not rendered, or an inline box that is not replaced). <c>getBoxQuads</c> uses it for the padding and content boxes.</summary>
     /// <param name="element">The element.</param>
     /// <param name="metrics">Receives the sizes.</param>
@@ -445,7 +454,7 @@ public interface IInputLayout
     /// <param name="focusOffset">The offset in it.</param>
     void SetDocumentSelection(MutableNode anchorNode, int anchorOffset, MutableNode focusNode, int focusOffset) { }
 
-    /// <summary>Sets the selection of a text control (<c>setSelectionRange</c>).</summary>
+    /// <summary>Sets the selection of a text control (<c>setSelectionRange</c>). No <c>select</c> event is fired for it: the element queues its own.</summary>
     /// <param name="control">An <c>input</c> or <c>textarea</c>.</param>
     /// <param name="start">The smaller offset.</param>
     /// <param name="end">The larger offset.</param>

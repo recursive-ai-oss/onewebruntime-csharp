@@ -60,7 +60,7 @@ public interface IImageElementSink
 {
     /// <summary>The current image of <paramref name="element"/> changed.</summary>
     /// <param name="element">The <c>img</c> element.</param>
-    /// <param name="address">The absolute URL of the available image, or null when the element shows none (broken, or nothing to load).</param>
+    /// <param name="address">The absolute URL of the available image, null when the element shows none (broken, or nothing to load), or empty while a lazy image has not been fetched yet and the element must show nothing.</param>
     /// <param name="density">The pixel density of the chosen candidate (1 for <c>1x</c>, <c>src</c> and <c>w</c> candidates resolved to a density); the natural size is the decoded size divided by it.</param>
     void ImageChanged(RecursiveAI.OneHtml.Mutation.MutableNode element, string? address, double density);
 }

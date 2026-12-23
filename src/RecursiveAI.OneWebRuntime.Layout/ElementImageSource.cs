@@ -53,6 +53,12 @@ internal sealed class ElementImageSource(IImageSource inner, ImageStore store, O
     public bool TryGetImage(string address, bool storedOrientation, out ImageInfo image)
     {
         (string url, double density) = Split(address);
+        if (url.Length == 0)
+        {
+            image = default; // a lazy image not fetched: nothing to ask the host for
+            return false;
+        }
+
         if (!inner.TryGetImage(url, storedOrientation, out image))
         {
             return false;

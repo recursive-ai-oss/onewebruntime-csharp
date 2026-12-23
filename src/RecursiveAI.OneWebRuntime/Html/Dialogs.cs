@@ -56,6 +56,7 @@ public partial class HTMLDialogElement
                     NodeDocument.TopLayer.Remove(this);
                     _isModal = false;
                     Doc.SetFormState(MNode, FormStateKind.Modal, null);
+            Ctx.TopLayerChanged();
                 }
                 _previouslyFocused = null;
                 NodeDocument.QueueElementTask(() => Fire.Simple(this, "close"));
@@ -134,6 +135,7 @@ public partial class HTMLDialogElement
         _isModal = true;
         Doc.SetFormState(MNode, FormStateKind.Modal, true);
         NodeDocument.TopLayer.Add(this);
+        Ctx.TopLayerChanged();
         _previouslyFocused = (Element?)Ctx.Wrap(OneFocus.FocusedElement(Ctx.Document));
         DialogFocusingSteps();
         QueueDialogToggle("closed", "open");
@@ -227,7 +229,12 @@ public partial class HTMLDialogElement
             Ctx.SelfFocusTarget = control == MNode ? MNode : default;
             try
             {
-                el.FocusingSteps(preventScroll: false, focusVisible: null, autofocus: false);
+                if (!el.FocusingSteps(preventScroll: false, focusVisible: null, autofocus: false) && control == MNode && _isModal)
+                {
+                    // The page that edits text gives a dialog no focus of its own. What had focus is behind the modal dialog now and inert, so it
+                    // loses it (HTML "focus fixup").
+                    Ctx.InputLayout?.Blur();
+                }
             }
             finally
             {
