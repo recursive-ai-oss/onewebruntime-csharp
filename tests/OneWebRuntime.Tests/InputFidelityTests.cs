@@ -252,7 +252,8 @@ public sealed class InputFidelityTests
         var finger = new PointerDevice("touch", 2) { Width = 20, Height = 30, Twist = 100 };
         env.Do(i => i.MoveTo(finger, 30, 40));
         env.Do(i => i.Press(finger));
-        env.Do(i => i.MoveTo(finger, 60, 50));
+        // Within the touch slop: a contact that moves further is no tap and makes no click.
+        env.Do(i => i.MoveTo(finger, 36, 46));
         env.Do(i => i.Release(finger));
         // A touch event follows its pointer event; the compatibility mouse events of a tap come after touchend, as in Chrome (Touch Events \u00a77, Pointer Events \u00a711.3).
         Assert.Equal(["pointerdown", "touchstart", "pointermove", "touchmove", "pointerup", "touchend", "mousedown", "mouseup", "click"], log);
@@ -266,7 +267,7 @@ public sealed class InputFidelityTests
         Assert.Same(env.Id("a"), t0.Target);
         Assert.Equal(1u, start.TargetTouches.Length);
         TouchEvent move = touches[1];
-        Assert.Equal((60d, 50d), (move.ChangedTouches[0]!.ClientX, move.ChangedTouches[0]!.ClientY));
+        Assert.Equal((36d, 46d), (move.ChangedTouches[0]!.ClientX, move.ChangedTouches[0]!.ClientY));
         // The touch stays targeted at the element it started on and its end lists nothing as still down.
         TouchEvent end = touches[2];
         Assert.Equal((0u, 0u, 1u), (end.Touches.Length, end.TargetTouches.Length, end.ChangedTouches.Length));
