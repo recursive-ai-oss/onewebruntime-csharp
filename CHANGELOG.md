@@ -9,6 +9,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - With OneRender layout, `getComputedStyle` reads the page's own styles, so a document is styled once, and most reads after an edit no longer lay the page out. Computed styles now include hover, active and focus, and `content` strings are written with double quotes.
 - `OneRenderLayoutProvider.FlushStyles` gives a host the current styles of a document.
 - Builds against the OneRender 1.12.0 and OneHtml 1.12.0 previews.
+- The `Origin` interface; `window.locationbar` and the other bars report a popup; `HTMLInputElement.CancelFileSelection()` for a host that closes its file picker; `IWindowHost.MaxOpenWindows`.
+- Named access on the window finds `embed`, `form`, `img` and `object` elements by name, with a collection for several.
 - External and module scripts are parsed off the event loop's thread as they arrive and the parses are kept for later loads: [`WebHost.PreparedScripts`](docs/scripts-and-modules.md#parsing-ahead).
 - [What a host says about the device and the page](docs/embedding.md#settings-a-host-changes-while-a-page-is-open), changeable while the page is open: `NavigatorInfo` is settable and gains `MaxTouchPoints` and `Locale` (the default locale of `Intl`, else `Language`); `WebHost.Settings` sets the screen, its orientation, `devicePixelRatio` and whether the page's scripts run; `ScriptingContext.HostSettingsChanged` fires the events.
 - `navigator.geolocation`, answered from `WebHost.Geolocation` under the `geolocation` permission.
@@ -75,6 +77,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- With OneRender layout, a background or other style image that is an SVG picture with only a `viewBox` is fitted into its box instead of being drawn at a stand-in size.
+- A `Location` or `History` object kept across a navigation no longer reads the new document's address or state across origins.
+- A document that only listens for `storage` receives it; `beforeunload` reaches the documents of frames; cross-origin windows and locations give accessor descriptors; with scripting off, `<noscript>` in a new window or frame is read as markup.
+- `TestHarnessRun.Load` keeps every `HeadlessOptions` setting.
+- An unhandled rejection of a frame's promise is told to the frame, not to the page around it, and one of a removed frame to nobody, as in browsers.
 - `document.open` gives a document opened by another one's script that document's URL, so its history can then be changed as in browsers.
 - An inline script with a `//# sourceURL=` comment is named by it in stacks and error reports.
 - A fetched `async` script runs after the tasks already waiting, as it does in browsers, which ask for it with a low priority. A page whose own database reads or timers lose that race in no browser no longer throws here.

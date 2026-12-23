@@ -461,18 +461,10 @@ public sealed partial class Navigable
 
     private bool ConfirmUnload(ScriptingContext active, NavigationRequest request)
     {
-        BeforeUnloadEvent e = BeforeUnloadEvent.Create();
-        active.DialogsBlocked++;
-        try
-        {
-            active.WindowObject.DispatchEventReportingErrors(e, active.Loop);
-        }
-        finally
-        {
-            active.DialogsBlocked--;
-        }
-
-        if (!e.DefaultPrevented)
+        // HTML "checking if unloading is canceled": the document and then those of its frames, every one asked; one prompt for all.
+        ScriptingContext? canceler = null;
+        AskBeforeUnload(this, active, ref canceler);
+        if (canceler is null)
         {
             return true;
         }
@@ -483,7 +475,39 @@ public sealed partial class Navigable
         }
 
         // The prompt is for a page the user has interacted with (HTML "prompt to unload a document"); another is left without asking.
-        return active.Dom?.Activation.HasSticky != true || active.ShowDialog(ScriptDialogKind.BeforeUnload, string.Empty, string.Empty).Accepted;
+        return canceler.Dom?.Activation.HasSticky != true || canceler.ShowDialog(ScriptDialogKind.BeforeUnload, string.Empty, string.Empty).Accepted;
+    }
+
+    private static void AskBeforeUnload(Navigable navigable, ScriptingContext document, ref ScriptingContext? canceler)
+    {
+        // Listed first: a handler may add or remove frames.
+        Navigable[] children = [.. navigable._children];
+        BeforeUnloadEvent e = BeforeUnloadEvent.Create();
+        document.DialogsBlocked++;
+        try
+        {
+            using (document.MakeCurrent())
+            {
+                document.WindowObject.DispatchEventReportingErrors(e, document.Loop);
+            }
+        }
+        finally
+        {
+            document.DialogsBlocked--;
+        }
+
+        if (e.DefaultPrevented)
+        {
+            canceler ??= document;
+        }
+
+        foreach (Navigable child in children)
+        {
+            if (!child.IsDetached)
+            {
+                AskBeforeUnload(child, child._active, ref canceler);
+            }
+        }
     }
 
     private void Finish(Pending pending, NavigationOutcome outcome, Uri url, int status = 0, Exception? error = null)

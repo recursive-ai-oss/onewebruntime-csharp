@@ -107,8 +107,8 @@
       "subtestsPassed": 3393
     },
     "dom/events": {
-      "filesFullyPassing": 120,
-      "subtestsPassed": 690
+      "filesFullyPassing": 122,
+      "subtestsPassed": 699
     },
     "dom/nodes": {
       "filesFullyPassing": 239,
@@ -147,20 +147,20 @@
       "subtestsPassed": 80
     },
     "html/browsers/history": {
-      "filesFullyPassing": 60,
-      "subtestsPassed": 265
+      "filesFullyPassing": 78,
+      "subtestsPassed": 295
     },
     "html/browsers/origin": {
-      "filesFullyPassing": 0,
-      "subtestsPassed": 2
+      "filesFullyPassing": 31,
+      "subtestsPassed": 306
     },
     "html/browsers/the-window-object": {
-      "filesFullyPassing": 10,
-      "subtestsPassed": 270
+      "filesFullyPassing": 54,
+      "subtestsPassed": 769
     },
     "html/browsers/windows": {
-      "filesFullyPassing": 9,
-      "subtestsPassed": 27
+      "filesFullyPassing": 35,
+      "subtestsPassed": 56
     },
     "html/canvas/element": {
       "filesFullyPassing": 979,
@@ -335,8 +335,8 @@
       "subtestsPassed": 353
     },
     "html/semantics/embedded-content/the-iframe-element": {
-      "filesFullyPassing": 69,
-      "subtestsPassed": 93
+      "filesFullyPassing": 80,
+      "subtestsPassed": 106
     },
     "html/semantics/embedded-content/the-img-element": {
       "filesFullyPassing": 48,
@@ -451,8 +451,8 @@
       "subtestsPassed": 193
     },
     "url": {
-      "filesFullyPassing": 43,
-      "subtestsPassed": 10192
+      "filesFullyPassing": 44,
+      "subtestsPassed": 10651
     },
     "web-animations/interfaces": {
       "filesFullyPassing": 14,
@@ -471,8 +471,8 @@
       "subtestsPassed": 207
     },
     "webstorage": {
-      "filesFullyPassing": 21,
-      "subtestsPassed": 1247
+      "filesFullyPassing": 39,
+      "subtestsPassed": 1276
     },
     "workers": {
       "filesFullyPassing": 183,

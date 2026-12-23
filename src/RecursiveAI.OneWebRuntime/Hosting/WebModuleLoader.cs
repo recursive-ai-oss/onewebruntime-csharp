@@ -518,7 +518,7 @@ public sealed class WebScriptHost : DefaultHost, IJsJobQueueHost
             JsValue captured = reason;
             describe = () => realm.ToDisplayString(captured);
         }
-        _loop.TrackRejection(promise, handled, reason, describe);
+        _loop.TrackRejection(promise, handled, reason, describe, handled ? null : Agent?.DocumentOfPromise(realm, promise, Document));
     }
 
     /// <inheritdoc />
