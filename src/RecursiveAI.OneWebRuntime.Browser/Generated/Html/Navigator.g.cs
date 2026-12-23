@@ -26,6 +26,10 @@ public partial class Navigator : RecursiveAI.OneWebRuntime.PlatformObject
     public virtual partial global::RecursiveAI.OneWebRuntime.CredentialManagement.CredentialsContainer Credentials { get; }
     public virtual partial global::RecursiveAI.OneWebRuntime.CredentialManagement.CredentialsContainer Credentials => global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<global::RecursiveAI.OneWebRuntime.CredentialManagement.CredentialsContainer>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "credentials"));
 
+    /// <summary>The IDL attribute <c>geolocation</c> (read-only).</summary>
+    public virtual partial Geolocation Geolocation { get; }
+    public virtual partial Geolocation Geolocation => global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<Geolocation>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "geolocation"));
+
     /// <summary>The IDL attribute <c>userActivation</c> (read-only).</summary>
     public virtual partial UserActivation UserActivation { get; }
     public virtual partial UserActivation UserActivation => global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<UserActivation>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "userActivation"));

@@ -423,6 +423,13 @@ public sealed class HeadlessPage : IDisposable
         // What arrives must be allowed as what it is, whatever it was named.
         bool Judged(byte[] body) => kind != ResourceKind.Style || IsFont(body) == font || Check(font ? ResourceKind.Style : ResourceKind.Font).Allowed;
 
+        // A sheet the asking document fetches itself (an @import, or a link without one of its own) is not asked for a second time. The document
+        // knows it by the address before any upgrade.
+        if (kind == ResourceKind.Style && asker.Dom is { } dom && dom.Styles.TryGetSheet(abs.GetLeftPart(UriPartial.Query), out string? held))
+        {
+            return held is null ? null : [0xEF, 0xBB, 0xBF, .. System.Text.Encoding.UTF8.GetBytes(held)];
+        }
+
         if (target.Scheme == "data")
         {
             return Fetch.DataUrl.Read(target) is { } data && Judged(data) ? data : null;

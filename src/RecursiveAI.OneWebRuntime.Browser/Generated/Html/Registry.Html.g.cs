@@ -36,6 +36,10 @@ internal static partial class Registry
         global::RecursiveAI.OneWebRuntime.Js.Register("EventSource", global::RecursiveAI.OneWebRuntime.Html.EventSource.OwrCreateEventSource);
         global::RecursiveAI.OneWebRuntime.Js.Register("External", global::RecursiveAI.OneWebRuntime.Html.External.OwrCreateExternal);
         global::RecursiveAI.OneWebRuntime.Js.Register("FormDataEvent", global::RecursiveAI.OneWebRuntime.Html.FormDataEvent.OwrCreateFormDataEvent);
+        global::RecursiveAI.OneWebRuntime.Js.Register("Geolocation", global::RecursiveAI.OneWebRuntime.Html.Geolocation.OwrCreateGeolocation);
+        global::RecursiveAI.OneWebRuntime.Js.Register("GeolocationCoordinates", global::RecursiveAI.OneWebRuntime.Html.GeolocationCoordinates.OwrCreateGeolocationCoordinates);
+        global::RecursiveAI.OneWebRuntime.Js.Register("GeolocationPosition", global::RecursiveAI.OneWebRuntime.Html.GeolocationPosition.OwrCreateGeolocationPosition);
+        global::RecursiveAI.OneWebRuntime.Js.Register("GeolocationPositionError", global::RecursiveAI.OneWebRuntime.Html.GeolocationPositionError.OwrCreateGeolocationPositionError);
         global::RecursiveAI.OneWebRuntime.Js.Register("HTMLAllCollection", global::RecursiveAI.OneWebRuntime.Html.HTMLAllCollection.OwrCreateHTMLAllCollection);
         global::RecursiveAI.OneWebRuntime.Js.Register("HTMLAnchorElement", global::RecursiveAI.OneWebRuntime.Html.HTMLAnchorElement.OwrCreateHTMLAnchorElement);
         global::RecursiveAI.OneWebRuntime.Js.Register("HTMLAreaElement", global::RecursiveAI.OneWebRuntime.Html.HTMLAreaElement.OwrCreateHTMLAreaElement);

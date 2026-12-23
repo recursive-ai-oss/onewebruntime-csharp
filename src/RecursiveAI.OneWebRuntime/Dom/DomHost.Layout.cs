@@ -120,6 +120,7 @@ internal sealed partial class LayoutServices
     {
         get
         {
+            _host.StartPendingLinks();
             if (!_providerMade)
             {
                 _providerMade = true;
