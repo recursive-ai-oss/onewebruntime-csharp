@@ -99,7 +99,7 @@ public sealed class LayoutQueryTests
         </body></html>
         """;
 
-    [Fact(Skip = "Needs a OneRender later than 1.9.0, which can scroll only when needed and centre; on 1.9.0 the element is scrolled the least distance into view.")]
+    [Fact]
     public void Scroll_into_view_if_needed_leaves_what_is_in_sight_and_centres_what_is_not()
     {
         var env = new LayoutEnv("<body style='margin:0'><div id=s style='height:200px;overflow:hidden'><div id=a style='height:40px'></div><div style='height:460px'></div><div id=b style='height:40px'></div><div style='height:500px'></div></div></body>");
