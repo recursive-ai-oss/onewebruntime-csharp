@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- External and module scripts are parsed off the event loop's thread as they arrive and the parses are kept for later loads: [`WebHost.PreparedScripts`](docs/scripts-and-modules.md#parsing-ahead).
 - [What a host says about the device and the page](docs/embedding.md#settings-a-host-changes-while-a-page-is-open), changeable while the page is open: `NavigatorInfo` is settable and gains `MaxTouchPoints` and `Locale` (the default locale of `Intl`, else `Language`); `WebHost.Settings` sets the screen, its orientation, `devicePixelRatio` and whether the page's scripts run; `ScriptingContext.HostSettingsChanged` fires the events.
 - `navigator.geolocation`, answered from `WebHost.Geolocation` under the `geolocation` permission.
 - With OneRender layout, `MediaFeatures.Type` set to `Print` lays the page out as printed, while it is open too, and frames follow the page's media features.

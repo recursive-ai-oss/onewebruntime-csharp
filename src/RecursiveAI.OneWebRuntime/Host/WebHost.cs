@@ -49,6 +49,13 @@ public sealed class WebHost
     /// </summary>
     public CookieHandling CookieHandling { get; init; }
 
+    /// <summary>
+    /// Where external and module scripts are parsed ahead, off the event loop's thread, and kept for later loads of the same script. Give
+    /// the hosts of a browser one cache between them. Null: each script is parsed when it runs. Default: a new cache, which this host's
+    /// documents and frames share.
+    /// </summary>
+    public PreparedScriptCache? PreparedScripts { get; init; } = new();
+
     // A frame's documents share every seam but layout, which each lays out for itself.
     internal WebHost ForFrame(Func<(double Width, double Height)> size, Func<bool> scrollingDisabled)
     {
