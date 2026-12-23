@@ -72,6 +72,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- `document.open` gives a document opened by another one's script that document's URL, so its history can then be changed as in browsers.
+- An inline script with a `//# sourceURL=` comment is named by it in stacks and error reports.
 - A fetched `async` script runs after the tasks already waiting, as it does in browsers, which ask for it with a low priority. A page whose own database reads or timers lose that race in no browser no longer throws here.
 - The `load` event waits for `async` scripts that have not run yet.
 - A script added by a script, or an `async` one, no longer runs before the style sheets the parser is waiting for have arrived, so it no longer finds a document without the body it would have in a browser.

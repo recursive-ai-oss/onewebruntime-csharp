@@ -352,7 +352,8 @@ public sealed class ScriptElements : MutationHooks
 
     private string InlineScriptName(Uri baseUrl, string source, bool parserInserted)
     {
-        string name = baseUrl.AbsoluteUri.Split('#')[0] + "#inline-script-" + (++_inlineCount);
+        _inlineCount++;
+        string name = SourceUrl(source) ?? baseUrl.AbsoluteUri.Split('#')[0] + "#inline-script-" + _inlineCount;
         if (parserInserted && source.Length > 0)
         {
             // Scripts with the same text are told apart by their order in the document.
@@ -361,6 +362,32 @@ public sealed class ScriptElements : MutationHooks
             _inlineSources[name] = (source, earlier);
         }
         return name;
+    }
+
+    // Browsers name a script by its last "//# sourceURL=" comment, in stacks and in the errors they report (ECMA-426 describes such
+    // magic comments for source maps). Only a comment alone on its line is read, which keeps the name out of strings; scripts fetched by
+    // URL keep their address, which dynamic import() resolves against.
+    private static string? SourceUrl(string source)
+    {
+        for (int at = source.LastIndexOf("sourceURL=", StringComparison.Ordinal); at >= 4; at = source.LastIndexOf("sourceURL=", at - 1, StringComparison.Ordinal))
+        {
+            ReadOnlySpan<char> before = source.AsSpan(0, at);
+            if (!before.EndsWith("//# ", StringComparison.Ordinal) && !before.EndsWith("//@ ", StringComparison.Ordinal)
+                || !before[(before.LastIndexOf('\n') + 1)..^4].IsWhiteSpace())
+            {
+                continue;
+            }
+
+            ReadOnlySpan<char> value = source.AsSpan(at + "sourceURL=".Length);
+            int end = value.IndexOf('\n');
+            value = (end < 0 ? value : value[..end]).Trim();
+            if (!value.IsEmpty && value.IndexOfAny(" \t\"'") < 0)
+            {
+                return value.ToString();
+            }
+        }
+
+        return null;
     }
 
     // HTML "report an exception": the filename and line of an error in an inline script are the document's address and the line in the
@@ -390,7 +417,8 @@ public sealed class ScriptElements : MutationHooks
         int column = at - before.LastIndexOf('\n');
         return new ErrorReport(report.Message)
         {
-            Source = _context.Modules.DocumentUrl.AbsoluteUri.Split('#')[0],
+            // A script named by a sourceURL comment is reported under that name, at its place in the document.
+            Source = report.Source.Contains("#inline-script-", StringComparison.Ordinal) ? _context.Modules.DocumentUrl.AbsoluteUri.Split('#')[0] : report.Source,
             Line = line + report.Line - 1,
             Column = report.Line == 1 ? column + report.Column - 1 : report.Column,
             Value = report.Value,
