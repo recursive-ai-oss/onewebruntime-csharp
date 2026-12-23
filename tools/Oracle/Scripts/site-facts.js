@@ -15,6 +15,13 @@
     }
   }
 
+  // The settled page is compared: headless Chrome starts an animation only when a frame is rendered, so one begun late in the load is
+  // caught at its first moment, by when the engine has run it out. Endless ones refuse to finish and stay as they are.
+  var animations = document.getAnimations ? document.getAnimations() : [];
+  for (var a = 0; a < animations.length; a++) {
+    try { animations[a].finish(); } catch (e) { }
+  }
+
   function visit(element, path, depth) {
     if (elements.length >= MAX_ELEMENTS || depth > MAX_DEPTH) { return; }
     var tag = element.localName;

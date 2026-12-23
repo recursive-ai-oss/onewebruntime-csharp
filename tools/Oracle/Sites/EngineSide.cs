@@ -71,7 +71,7 @@ internal static class EngineSide
                     AnyPointer = RecursiveAI.OneHtml.Css.PointerCapability.None,
                     AnyHover = RecursiveAI.OneHtml.Css.HoverCapability.None,
                 },
-                InitScripts = [PageScripts.SiteEnvironment],
+                InitScripts = [HeadlessChromeScreen, PageScripts.SiteEnvironment],
             });
             Enter("settle");
             RunResult run = page.RunUntilIdle(ChromeSide.SettleMilliseconds);
@@ -128,6 +128,12 @@ internal static class EngineSide
         System.Console.Out.WriteLine("stage " + name);
         System.Console.Out.Flush();
     }
+
+    // Headless Chrome, which recorded the page and gives the result we compare with, reports an 800 by 600 screen whatever viewport it is
+    // given, and pages lay themselves out by it. A host here reports the viewport.
+    private const string HeadlessChromeScreen =
+        "for (const [name, value] of [['width', 800], ['height', 600], ['availWidth', 800], ['availHeight', 600]]) "
+        + "Object.defineProperty(Screen.prototype, name, { get: () => value, configurable: true, enumerable: true });";
 
     private sealed class Replay(Recording recording) : HostIResourceResolver
     {

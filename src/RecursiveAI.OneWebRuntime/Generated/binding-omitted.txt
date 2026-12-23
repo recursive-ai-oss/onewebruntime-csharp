@@ -165,6 +165,9 @@ NotRestoredReasons.reasons
 NotRestoredReasons.src
 NotRestoredReasons.toJSON()
 NotRestoredReasons.url
+Notification.actions
+Notification.navigate
+Notification.timestamp
 Origin.from()
 Origin.isSameOrigin()
 Origin.isSameSite()

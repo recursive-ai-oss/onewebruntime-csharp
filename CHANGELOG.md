@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- Moves to OneEcma 1.4.0.
+- `Notification`, as in a browser whose user blocks notifications: `permission` is `denied` and a constructed notification gets `error`.
 - `navigator.serviceWorker`. No service worker runs: `register()` and `ready` stay pending, `controller` is null and there are no registrations. There is no `caches`.
 - Credential Management and Web Authentication as a browser with no authenticator: `navigator.credentials` and `PublicKeyCredential` exist, and a request for a public key credential is refused with `NotAllowedError`.
 - `Element.scrollIntoViewIfNeeded(centerIfNeeded)`, which browsers have and pages use to keep the current item of a sidebar in view without moving what is already in sight.
@@ -51,6 +53,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- A drawn SVG element with no geometry, such as an empty `g`, has an empty client rectangle where its coordinates start.
+- `window.HTMLDocument` exists: it is the `Document` interface object, as the HTML standard has it.
 - An `img` whose `srcset` has width descriptors no longer takes its `src` as a candidate, and its `src` is not fetched while a lazy image waits for its turn.
 - A script served as audio, an image, video or CSV, or with `nosniff` and a type that is not JavaScript, is not run: the element fires `error`. `importScripts` requires a JavaScript MIME type.
 - `getComputedStyle()` reports the borders the renderer gives an element for its `border` attribute: a table with `border="0"` reads `0px` and `none` instead of the style sheet's width.

@@ -89,3 +89,4 @@ service-workers.idl: Navigator ServiceWorkerContainer ServiceWorker ServiceWorke
 credential-management.idl
 webauthn.idl
 nonstandard.idl
+notifications.idl: Notification NotificationPermission NotificationPermissionCallback NotificationOptions NotificationDirection NotificationAction  # the Notification object of a page that may not notify; no service worker side
