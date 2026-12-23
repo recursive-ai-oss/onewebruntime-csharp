@@ -10,10 +10,12 @@ namespace RecursiveAI.OneWebRuntime.Html;
 
 public partial class BarProp
 {
-    internal static BarProp Make() => new();
+    private RecursiveAI.OneWebRuntime.Navigation.Navigable? _window;
 
-    /// <summary><c>visible</c> (HTML §7.2.2.5): true, the page is not in a popup window.</summary>
-    public virtual partial bool Visible => true;
+    internal static BarProp Make(RecursiveAI.OneWebRuntime.Navigation.Navigable? window) => new() { _window = window };
+
+    /// <summary><c>visible</c> (HTML §7.2.2.5): false in a popup window, one <c>window.open</c>'s features asked to be without the browser's controls.</summary>
+    public virtual partial bool Visible => _window?.Top.IsPopup != true;
 }
 
 public partial class External
@@ -37,22 +39,22 @@ public partial class Window
     private External? _external;
 
     /// <summary><c>locationbar</c>.</summary>
-    public virtual partial BarProp Locationbar => _locationbar ??= BarProp.Make();
+    public virtual partial BarProp Locationbar => _locationbar ??= BarProp.Make(Scripting.Navigable);
 
     /// <summary><c>menubar</c>.</summary>
-    public virtual partial BarProp Menubar => _menubar ??= BarProp.Make();
+    public virtual partial BarProp Menubar => _menubar ??= BarProp.Make(Scripting.Navigable);
 
     /// <summary><c>personalbar</c>.</summary>
-    public virtual partial BarProp Personalbar => _personalbar ??= BarProp.Make();
+    public virtual partial BarProp Personalbar => _personalbar ??= BarProp.Make(Scripting.Navigable);
 
     /// <summary><c>scrollbars</c>.</summary>
-    public virtual partial BarProp Scrollbars => _scrollbars ??= BarProp.Make();
+    public virtual partial BarProp Scrollbars => _scrollbars ??= BarProp.Make(Scripting.Navigable);
 
     /// <summary><c>statusbar</c>.</summary>
-    public virtual partial BarProp Statusbar => _statusbar ??= BarProp.Make();
+    public virtual partial BarProp Statusbar => _statusbar ??= BarProp.Make(Scripting.Navigable);
 
     /// <summary><c>toolbar</c>.</summary>
-    public virtual partial BarProp Toolbar => _toolbar ??= BarProp.Make();
+    public virtual partial BarProp Toolbar => _toolbar ??= BarProp.Make(Scripting.Navigable);
 
     /// <summary><c>external</c>.</summary>
     public virtual partial External External => _external ??= External.Make();

@@ -30,6 +30,9 @@ public partial class MessageEvent
     /// <summary>The serialized origin of the sender (<c>origin</c>); empty when none.</summary>
     public virtual partial string Origin => _origin;
 
+    // What Origin.from(event) gives: set on messages the engine knows the sender of, never on one a script made.
+    internal string? SenderOriginKey { get; set; }
+
     /// <summary>The last event ID of the event stream (<c>lastEventId</c>); empty for other senders.</summary>
     public virtual partial string LastEventId => _lastEventId;
 

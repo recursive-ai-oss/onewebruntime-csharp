@@ -19,14 +19,22 @@ internal static class CrossOriginWindow
           'use strict';
           const deny = () => { throw new DOMException('Blocked a frame from accessing a cross-origin frame.', 'SecurityError'); };
           const quiet = k => k === 'then' || k === Symbol.toStringTag || k === Symbol.hasInstance || k === Symbol.isConcatSpreadable;
-          const restrict = (target, read, write, keys) => new Proxy(target, {
-            get(t, k) { const d = read(k); return d ? d.value : quiet(k) ? undefined : deny(); },
-            set(t, k, v) { return write(k, v) || deny(); },
+          // HTML "CrossOriginGetOwnPropertyHelper": `read` gives the descriptor script gets, or undefined for a name it may not see.
+          const restrict = (target, read, keys) => new Proxy(target, {
+            get(t, k, receiver) {
+              const d = read(k);
+              if (!d) return quiet(k) ? undefined : deny();
+              return 'value' in d ? d.value : d.get ? Reflect.apply(d.get, receiver, []) : deny();
+            },
+            set(t, k, v, receiver) {
+              const d = read(k);
+              if (!d || !d.set) deny();
+              Reflect.apply(d.set, receiver, [v]);
+              return true;
+            },
             has(t, k) { return !!read(k) || quiet(k) || deny(); },
             getOwnPropertyDescriptor(t, k) {
-              const d = read(k);
-              if (d) return { value: d.value, writable: false, enumerable: !!d.enumerable, configurable: true };
-              return quiet(k) ? { value: undefined, writable: false, enumerable: false, configurable: true } : deny();
+              return read(k) || (quiet(k) ? { value: undefined, writable: false, enumerable: false, configurable: true } : deny());
             },
             ownKeys() { return [...keys(), 'then', Symbol.toStringTag, Symbol.hasInstance, Symbol.isConcatSpreadable]; },
             defineProperty: deny,
@@ -35,30 +43,40 @@ internal static class CrossOriginWindow
             setPrototypeOf(t, p) { return p === null; },
             preventExtensions() { return false; },
           });
+          const method = value => ({ value, writable: false, enumerable: false, configurable: true });
+          const accessor = (get, set) => ({ get, set, enumerable: false, configurable: true });
+          // An accessor run on an object that only inherits from a cross-origin one is a TypeError. What script holds may be the engine's
+          // own proxy over ours, so the test is for the null prototype, not for identity.
+          const only = self => { if (Object.getPrototypeOf(self) !== null) throw new TypeError('Illegal invocation'); };
+          const getter = (name, value) => Object.getOwnPropertyDescriptor({ get [name]() { only(this); return value(); } }, name).get;
+          const setter = (name, run) => Object.getOwnPropertyDescriptor({ set [name](v) { only(this); run(v); } }, name).set;
 
-          const operations = { __proto__: null,
+          const operations = {
             close() { close(); }, focus() { focus(); }, blur() {},
             postMessage(message) { return post.apply(self, arguments); },
           };
           const replace = { replace(url) { navigate(`${url}`, true); } }.replace;
-          const location = restrict({ __proto__: null },
-            k => k === 'replace' ? { value: replace, enumerable: true } : undefined,
-            (k, v) => k === 'href' && (navigate(`${v}`, false), true),
-            () => ['href', 'replace']);
+          const onLocation = { __proto__: null,
+            href: accessor(undefined, setter('href', v => navigate(`${v}`, false))),
+            replace: method(replace),
+          };
+          const location = restrict({ __proto__: null }, k => typeof k === 'string' ? onLocation[k] : undefined, () => ['href', 'replace']);
 
           let proxy;
           const members = ['window', 'self', 'location', 'close', 'closed', 'focus', 'blur', 'frames', 'length', 'top', 'opener', 'parent', 'postMessage'];
+          const own = { __proto__: null };
+          for (const name of ['window', 'self', 'frames']) own[name] = accessor(getter(name, () => proxy));
+          for (const name of ['closed', 'length', 'top', 'opener', 'parent']) own[name] = accessor(getter(name, () => lookup(name)));
+          own.location = accessor(getter('location', () => location), setter('location', v => navigate(`${v}`, false)));
+          for (const name of ['close', 'focus', 'blur', 'postMessage']) own[name] = method(operations[name]);
+          // A child window by index or by name.
           const read = k => {
             if (typeof k !== 'string') return undefined;
-            if (k === 'window' || k === 'self' || k === 'frames') return { value: proxy, enumerable: true };
-            if (k === 'location') return { value: location, enumerable: true };
-            if (k in operations) return { value: operations[k], enumerable: true };
+            if (own[k]) return own[k];
             const value = lookup(k);
-            return value === undefined ? undefined : { value, enumerable: members.includes(k) || /^\d+$/.test(k) };
+            return value === undefined ? undefined : { value, writable: false, enumerable: /^\d+$/.test(k), configurable: true };
           };
-          proxy = restrict({ __proto__: null }, read,
-            (k, v) => k === 'location' && (navigate(`${v}`, false), true),
-            () => [...members, ...names()]);
+          proxy = restrict({ __proto__: null }, read, () => [...names(), ...members]);
           return proxy;
         })
         """;

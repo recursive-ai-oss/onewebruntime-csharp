@@ -5,6 +5,9 @@ using System;
 using RecursiveAI.OneWebRuntime.Host;
 using System.Collections.Generic;
 using RecursiveAI.OneWebRuntime.Dom;
+using ElementNamespace = RecursiveAI.OneHtml.ElementNamespace;
+using MutableNode = RecursiveAI.OneHtml.Mutation.MutableNode;
+using NodeKind = RecursiveAI.OneHtml.NodeKind;
 
 namespace RecursiveAI.OneWebRuntime.Html;
 
@@ -208,8 +211,47 @@ public partial class Window
     {
     }
 
-    /// <summary>Implements the named property getter (§7.3.3 "named access on the Window object"): the element of the document with that id, or null.</summary>
-    public virtual partial object this[string name] => (object?)Context?.DocumentObject.GetElementById(name)!;
+    /// <summary>
+    /// Implements the named property getter (HTML §7.3.3 "named access on the Window object"): the <c>embed</c>, <c>form</c>, <c>img</c> or
+    /// <c>object</c> element of that <c>name</c>, or the element with that id; a live <c>HTMLCollection</c> when those are several; else null.
+    /// Child windows are properties of the global itself. Several elements that share only an id answer the first.
+    /// </summary>
+    public virtual partial object this[string name]
+    {
+        get
+        {
+            if (Context?.DocumentObject is not { } document || string.IsNullOrEmpty(name))
+            {
+                return null!;
+            }
+
+            // Both lookups are indexed: a script probing for a global that is not there must not walk the document.
+            Element? byId = document.GetElementById(name);
+            MutableNode? first = null;
+            int count = 0;
+            foreach (MutableNode node in document.NamedElements.Lookup(name))
+            {
+                if (NamedOnWindow(node, name))
+                {
+                    first ??= node;
+                    count++;
+                }
+            }
+
+            if (first is not { } named)
+            {
+                return byId!;
+            }
+
+            Element element = (Element)document.Context!.Wrap(named)!;
+            return count == 1 && (byId is null || byId == element)
+                ? element
+                : LiveHtmlCollection.ForFilter(document, n => NamedOnWindow(n, name) || (n.Kind == NodeKind.Element && n.GetAttribute("id") == name));
+        }
+    }
+
+    private static bool NamedOnWindow(MutableNode n, string name) =>
+        n.Kind == NodeKind.Element && n.Namespace == ElementNamespace.Html && n.LocalName is "embed" or "form" or "img" or "object" && n.GetAttributeNS(null, "name") == name;
 
     /// <summary>Implements <c>setTimeout(handler, timeout, ...arguments)</c> (§8.6): a function is called with the arguments, a string is run as a classic script.</summary>
     public virtual partial int SetTimeout(Union<string, Function> handler, int timeout, params IReadOnlyList<object?> arguments) =>

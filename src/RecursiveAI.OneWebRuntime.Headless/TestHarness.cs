@@ -170,28 +170,12 @@ public sealed class TestHarnessRun : IDisposable
         harness ??= new TestHarnessOptions();
         TestHarnessRun? run = null;
         Action<HeadlessPage>? userBefore = options.BeforeScripts;
-        var wired = new HeadlessOptions
+        HeadlessOptions wired = options.WithBeforeScripts(page =>
         {
-            Resolver = options.Resolver,
-            Clock = options.Clock,
-            Width = options.Width,
-            Height = options.Height,
-            DevicePixelRatio = options.DevicePixelRatio,
-            Console = options.Console,
-            Fonts = options.Fonts,
-            StepBudget = options.StepBudget,
-            ResolverWaitMilliseconds = options.ResolverWaitMilliseconds,
-            InitScripts = options.InitScripts,
-            FrameIntervalMilliseconds = options.FrameIntervalMilliseconds,
-            Clipboard = options.Clipboard,
-            Permissions = options.Permissions,
-            BeforeScripts = page =>
-            {
-                run = new TestHarnessRun(page, harness);
-                run.Install();
-                userBefore?.Invoke(page);
-            },
-        };
+            run = new TestHarnessRun(page, harness);
+            run.Install();
+            userBefore?.Invoke(page);
+        });
         HeadlessPage loaded = HeadlessPage.Load(url, wired, cancellationToken);
         return run!.Page == loaded ? run : throw new InvalidOperationException("The page was not the one the harness was installed on.");
     }

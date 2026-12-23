@@ -46,6 +46,7 @@ public static class HtmlBindings
          MimeTypeArrayJs.Binding,
          NavigatorJs.Binding,
          OffscreenCanvasRenderingContext2DJs.Binding,
+         OriginJs.Binding,
          Path2DJs.Binding,
          PluginArrayJs.Binding,
          StorageJs.Binding,

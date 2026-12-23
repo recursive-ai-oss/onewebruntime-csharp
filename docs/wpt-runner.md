@@ -37,6 +37,12 @@ recorded as `TIMEOUT`, and an engine failure to load or run the page as `CRASH`.
 
 Chrome is a valid target as well (`oracle wpt run ...`), which checks the runner against a real browser.
 
+Pages may open windows without a user gesture, `common/dispatcher` is answered in process, and
+`html/browsers/origin/cross-origin-objects` is served over http, as its tests require.
+
+Pages may open windows without a user gesture, `common/dispatcher` is answered in process, and
+`html/browsers/origin/cross-origin-objects` is served over http, as its tests require.
+
 ## Report
 
 `onewebruntime-wpt-report/1`: `roots` (counts per requested directory, sub-directories included), `directories` (counts per exact

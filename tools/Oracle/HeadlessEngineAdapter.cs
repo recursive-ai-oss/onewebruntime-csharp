@@ -47,6 +47,8 @@ public sealed class HeadlessEngineAdapter : IEngineAdapter, IHarnessEngine
             Console = new ListConsole(Console),
             // A page under test has a clipboard of its own, as a browser under automation has: tests set the permissions through test_driver.
             Clipboard = new RecursiveAI.OneWebRuntime.Host.InMemoryClipboard(),
+            // Pop-ups are allowed, as under WPT's own runner.
+            Windows = new PopupHost(),
         };
         HeadlessPage page = HeadlessPage.Load(PageUrl(spec), options, cancellationToken);
         return Task.FromResult<IEnginePage>(new Page(page));
@@ -67,6 +69,8 @@ public sealed class HeadlessEngineAdapter : IEngineAdapter, IHarnessEngine
             Console = new ListConsole(Console),
             // A page under test has a clipboard of its own, as a browser under automation has: tests set the permissions through test_driver.
             Clipboard = new RecursiveAI.OneWebRuntime.Host.InMemoryClipboard(),
+            // Pop-ups are allowed, as under WPT's own runner.
+            Windows = new PopupHost(),
         };
         using TestHarnessRun run = TestHarnessRun.Load(PageUrl(spec), options, new TestHarnessOptions { TimeoutMilliseconds = timeoutMilliseconds }, cancellationToken);
         HarnessResult result = run.Run();
@@ -83,7 +87,8 @@ public sealed class HeadlessEngineAdapter : IEngineAdapter, IHarnessEngine
 
     // The cookie and security policy tests tell secure from insecure pages by the scheme, as the WPT server serves a file without
     // ".https." over http.
-    private static readonly string[] SchemeSensitive = ["/cookies/", "/content-security-policy/", "/cors/", "/fetch/api/cors/", "/mixed-content/", "/referrer-policy/"];
+    private static readonly string[] SchemeSensitive = ["/cookies/", "/content-security-policy/", "/cors/", "/fetch/api/cors/", "/mixed-content/", "/referrer-policy/",
+        "/html/browsers/origin/cross-origin-objects/"];
 
     private static Uri PageUrl(PageSpec spec) => new(Array.Exists(SchemeSensitive, f => spec.PathAndQuery.StartsWith(f, StringComparison.Ordinal))
             && !spec.PathAndQuery.Contains(".https.", StringComparison.Ordinal)
@@ -230,6 +235,18 @@ public sealed class HeadlessEngineAdapter : IEngineAdapter, IHarnessEngine
     }
 
     // The host resolver over the oracle's: the page loads what the fixture server would have served, by path and query.
+    // New windows share the page's host, so they load from the same files and run on the same loop and clock; nothing shows them.
+    private sealed class PopupHost : RecursiveAI.OneWebRuntime.Host.IWindowHost
+    {
+        public bool AllowsPopups => true;
+
+        // Some tests open a window per case, all at once.
+        public int MaxOpenWindows => 1000;
+
+        public RecursiveAI.OneWebRuntime.Navigation.Navigable Open(RecursiveAI.OneWebRuntime.Host.WindowOpenRequest request) =>
+            RecursiveAI.OneWebRuntime.Navigation.Navigable.Create(request.Source.Host);
+    }
+
     private sealed class Resolver(IResourceResolver inner) : HostResolver
     {
         public async ValueTask<HostResponse> FetchAsync(HostRequest request, CancellationToken cancellationToken)
