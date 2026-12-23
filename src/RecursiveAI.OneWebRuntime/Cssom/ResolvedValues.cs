@@ -70,7 +70,8 @@ internal sealed partial class StyleHost
             // An animation or transition that drives the property decides its value (Web Animations 1 §4.4.18 / CSS Transitions: computed values include the animated ones).
             bool unsettled = false;
             if (!computedOnly && element.MNode.IsConnected && host._host.Services.Provider is IAnimationLayout animated
-                && (unsettled = animated is not IStyleLayout kept || host.MayBeAnimated(kept, element.MNode, pseudo, style, name))
+                // A value that takes a layout anyway is asked for as it stands: finding out whether it may be animated would cost more.
+                && (unsettled = animated is not IStyleLayout kept || (IsUsedSize(name) && NeedsBox(name, style.GetComputedValue(name))) || host.MayBeAnimated(kept, element.MNode, pseudo, style, name))
                 && animated.GetAnimatedValue(element.MNode, pseudo, name) is { } driven)
             {
                 return driven;
@@ -219,12 +220,15 @@ internal sealed partial class StyleHost
 
         // The properties whose resolved value is the used one (CSSOM §9), and those the renderer serializes as browsers do or computes from
         // its own default style sheet. Every other property is the cascade's computed value, which needs no layout.
+        // The properties CSSOM §9 resolves to a used size or position where the element has a box.
+        private static bool IsUsedSize(string name) => name is "width" or "height" or "margin-top" or "margin-right" or "margin-bottom"
+            or "margin-left" or "padding-top" or "padding-right" or "padding-bottom" or "padding-left" or "top" or "right" or "bottom" or "left"
+            or "transform-origin" or "perspective-origin" or "grid-template-columns" or "grid-template-rows";
+
         private string? FromRenderer(string name, bool unsettled)
         {
             string computed = style.GetComputedValue(name);
-            bool layout = name is "width" or "height" or "margin-top" or "margin-right" or "margin-bottom" or "margin-left" or "padding-top"
-                or "padding-right" or "padding-bottom" or "padding-left" or "top" or "right" or "bottom" or "left" or "transform" or "transform-origin"
-                or "perspective-origin" or "grid-template-columns" or "grid-template-rows" or "min-width" or "min-height" or "line-height";
+            bool layout = IsUsedSize(name) || name is "transform" or "min-width" or "min-height" or "line-height";
 
             // Of an image list or a cursor the renderer adds only the absolute form of its addresses.
             if (name is "background-image" or "mask-image" or "list-style-image" or "cursor" && !computed.Contains("url(", StringComparison.Ordinal))
