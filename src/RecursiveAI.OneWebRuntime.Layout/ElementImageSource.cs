@@ -22,18 +22,31 @@ internal sealed class ElementImageSource(IImageSource inner, ImageStore store, O
 {
     internal const char Separator = '\u0001';
 
+    /// <summary>The mutable node behind a node the page shows, or null when the page cannot say (it is still being made).</summary>
+    public Func<OneHtml.Node, MutableNode?>? PageNodes { get; set; }
+
     public bool TryGetElementSource(OneHtml.Node element, out string address)
     {
         address = string.Empty;
         try
         {
-            WorkingSnapshot snapshot = document.Snapshot();
-            if (!ReferenceEquals(snapshot.Document, element.Document))
+            // A page behind the document asks about a node of the version it shows, which only the page can still name.
+            MutableNode image;
+            if (PageNodes?.Invoke(element) is { } shown)
             {
-                return false;
+                image = shown;
+            }
+            else
+            {
+                WorkingSnapshot snapshot = document.Snapshot();
+                if (!ReferenceEquals(snapshot.Document, element.Document))
+                {
+                    return false;
+                }
+
+                image = snapshot.ToMutable(element);
             }
 
-            MutableNode image = snapshot.ToMutable(element);
             if (!choices.TryGetChoice(image, out string url, out double density))
             {
                 if (!ChoosesAmongSources(image))

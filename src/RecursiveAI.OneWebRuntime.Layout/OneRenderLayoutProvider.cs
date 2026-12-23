@@ -196,6 +196,20 @@ public sealed class OneRenderLayoutFactory : IFrameLayoutFactory
             Media = Media?.Features is { } features ? features with { Width = viewportWidth, Height = viewportHeight, DevicePixelRatio = DevicePixelRatio } : null,
         };
         InteractivePage page = InteractivePage.Create(document, options);
+        if (elementImages is not null)
+        {
+            elementImages.PageNodes = node =>
+            {
+                try
+                {
+                    return page.MutableNodeOf(node);
+                }
+                catch (ArgumentException)
+                {
+                    return null; // a node of a version the page does not show yet
+                }
+            };
+        }
         Canvases?.Attach(page);
         canvasView?.Attach(page);
         var provider = new OneRenderLayoutProvider(page, Media, fonts) { Printing = options.PrintMedia };

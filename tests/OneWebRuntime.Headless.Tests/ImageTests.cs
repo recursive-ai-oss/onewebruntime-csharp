@@ -233,4 +233,17 @@ public sealed class ImageTests
         WaitUntil(page, () => page.Console.Count >= 1);
         Assert.Equal("x2:4x2 w:8x4 pic:16x8 plain:4x2", Log(page));
     }
+
+    [Fact]
+    public void A_srcset_image_keeps_its_box_when_another_image_arrives_after_edits_that_cancel_out()
+    {
+        // src is only the fallback and does not exist: a box that lost the chosen source would show the alt text instead.
+        const string html = "<div id=d><img id=i src=missing.png srcset=\"a.png 1x\" alt=none></div>" +
+            "<script>window.onload = () => setTimeout(() => { var i = document.getElementById('i'), d = document.getElementById('d');" +
+            "i.offsetWidth; var s = document.createElement('span'); d.appendChild(s); s.remove(); i.offsetWidth; var n = new Image();" +
+            "n.onload = () => setTimeout(() => console.log(i.offsetWidth, i.offsetHeight, getComputedStyle(i).display), 50); n.srcset = 'b.png 1x'; }, 0)</script>";
+        using HeadlessPage page = Open(Files(), html);
+        WaitUntil(page, () => page.Console.Count >= 1);
+        Assert.Equal("4 2 inline", Log(page));
+    }
 }
