@@ -73,10 +73,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - A `MediaQueryList` with a listener is no longer collected while script holds no reference to it.
 - With OneRender layout, the pictures and fonts a frame's style sheets name follow the frame's Content Security Policy, not the top page's.
+- A style sheet served with `X-Content-Type-Options: nosniff` and `Content-Type: text/css` loads; its `link` fired `error`.
 - A promise-returning member called on the wrong object returns a rejected promise instead of throwing.
 - `importScripts()` in a worker loads another origin's script.
 - An uncaught `DOMException` that script threw is reported with its name and message.
 - An error a built-in function throws is reported at the script that called it.
+- `getComputedStyle` of a `hidden` table row or row group is `display: none`, and visible when a style gives it a display, as in browsers.
 - An error in an inline script is reported with the document's address and its line and column in the document, as in browsers, not a position within the script.
 - The style sheets and pictures the renderer reads itself (headless and OneApp) are requested with the `Referrer` the referrer policy gives.
 - Style sheets are decoded by byte order mark, `Content-Type` charset, `@charset` and the referring document or sheet, not always as UTF-8.

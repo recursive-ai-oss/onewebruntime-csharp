@@ -88,6 +88,24 @@ public sealed class ScriptElementTests
         Assert.Equal(expected.Split(','), p.Log);
     }
 
+    [Theory]
+    [InlineData("text/css", "s:load")]
+    [InlineData("text/plain", "s:error")]
+    public void A_style_sheet_served_with_nosniff_loads_only_as_text_css(string type, string expected)
+    {
+        var p = new Page();
+        p.Env.Resolver.Add(Root + "s.css", "body{color:red}", type);
+        p.Env.Resolver.NoSniff.Add(Root + "s.css");
+
+        MutableNode link = p.Doc.CreateElement("link");
+        link.SetAttribute("rel", "stylesheet");
+        link.SetAttribute("href", "s.css");
+        p.Watch(link, "s");
+        p.Body.AppendChild(link);
+        p.Env.RunUntil(() => p.Log.Count == 1);
+        Assert.Equal([expected], p.Log);
+    }
+
     [Fact]
     public void Scripts_parsed_from_a_fragment_do_not_run_but_those_of_createContextualFragment_do()
     {

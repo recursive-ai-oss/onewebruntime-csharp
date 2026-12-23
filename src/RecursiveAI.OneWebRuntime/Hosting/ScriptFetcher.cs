@@ -87,10 +87,12 @@ public static class ScriptFetcher
         }
         string essence = MimeEssence(response.Headers);
         CheckScriptType(request, essence);
-        // Fetch "should response to request be blocked due to nosniff?", for classic scripts (the ones read with a fallback encoding).
-        if (fallbackEncoding is not null && !IsJavaScriptMimeType(essence) && IsNoSniff(response.Headers))
+        // Fetch "should response to request be blocked due to nosniff?": a style sheet has to be text/css, and a classic script (the other
+        // text read with a fallback encoding) a script type.
+        if (IsNoSniff(response.Headers) && (styleSheet ? essence != "text/css" : fallbackEncoding is not null && !IsJavaScriptMimeType(essence)))
         {
-            throw new ResourceResolverException("The script at " + request.Url + " is served with nosniff and the MIME type \"" + essence + "\", which is not a script type.");
+            throw new ResourceResolverException((styleSheet ? "The style sheet at " : "The script at ") + request.Url + " is served with nosniff and the MIME type \"" + essence
+                + (styleSheet ? "\", which is not text/css." : "\", which is not a script type."));
         }
         using var buffer = new MemoryStream();
         byte[] chunk = new byte[16 * 1024];

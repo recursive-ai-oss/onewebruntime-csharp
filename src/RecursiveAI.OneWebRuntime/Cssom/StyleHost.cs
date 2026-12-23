@@ -78,6 +78,12 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
     private int _stylesRegistrations;
     // Links inserted or repointed whose load has not been started yet.
     private readonly List<MutableNode> _unstarted = [];
+    // HTML §15.3.8 keeps a hidden row, row group or column as a collapsed table part; browsers compute display: none for it instead, and
+    // leave one the author gives another display (or hidden=until-found) visible. The layout applies the same rules.
+    private static readonly Stylesheet HiddenTableParts = Stylesheet.Parse(
+        "colgroup[hidden], col[hidden], thead[hidden], tbody[hidden], tfoot[hidden], tr[hidden] { visibility: inherit } "
+        + ":is(colgroup, col, thead, tbody, tfoot, tr)[hidden]:not([hidden=until-found i]) { display: none }");
+
     private WorkingSnapshot? _snapshot;
     private DocumentStyles? _styles;
     private MediaFeatures _stylesMedia = MediaFeatures.Default;
@@ -1036,6 +1042,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         StyleSourceOptions options = _host.Document.CreateStyleSourceOptions(snapshot, new StyleSourceOptions
         {
             BaseUrl = _host.DocumentUrl?.AbsoluteUri,
+            UserSheets = [HiddenTableParts],
             Resolver = url => _linkText.TryGetValue(url, out string? t) ? new StylesheetResource(t) : null,
         });
         context = context.WithFormState(form);

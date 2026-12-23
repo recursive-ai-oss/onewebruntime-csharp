@@ -46,6 +46,20 @@ public sealed class ComputedStyleTests
     }
 
     [Fact]
+    public void A_hidden_table_row_given_a_display_is_visible()
+    {
+        string log = Run("""
+            <style>#b{display:block}</style><table><tr id=a hidden><td>x</td></tr><tr id=b hidden=until-found><td>y</td></tr></table><script>
+            for (const e of [a, b]) {
+              const s = getComputedStyle(e);
+              console.log(s.display, s.visibility);
+            }
+            </script>
+            """);
+        Assert.Equal("none visible|block visible", log);
+    }
+
+    [Fact]
     public void Longhands_are_resolved_and_serialized()
     {
         string log = Run("""
