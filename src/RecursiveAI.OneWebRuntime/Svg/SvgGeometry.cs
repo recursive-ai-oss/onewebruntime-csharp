@@ -875,15 +875,49 @@ internal static class SvgGeometry
             return false;
         }
 
-        if (e is not SVGGraphicsElement || ObjectBox(e) is not { Valid: true } box || ScreenCtm(e) is not { } m)
+        if (e is not SVGGraphicsElement || e is SVGDefsElement || !IsDrawnWhereItStands(e) || ScreenCtm(e) is not { } m)
         {
             return true;
+        }
+
+        // An element that is drawn and holds no geometry still has a place: an empty rectangle where its coordinates start, as browsers report it.
+        SvgBox box = ObjectBox(e);
+        if (!box.Valid)
+        {
+            box = EmptyBox(e);
         }
 
         SvgBox b = box.Transform(m);
         rect = new DOMRect(b.X, b.Y, b.W, b.H);
         return true;
     }
+
+    // SVG 2 §5: what defs, symbol, clipPath and the like hold is drawn only where something refers to it, and display: none takes a
+    // whole subtree out.
+    private static bool IsDrawnWhereItStands(Element e)
+    {
+        for (Element? a = e; a is not null && a.IsConnected; a = a.ParentElement)
+        {
+            if (IsNotRendered(a) || (!ReferenceEquals(a, e) && !IsContainer(a) && a is not SVGTextContentElement))
+            {
+                return false;
+            }
+
+            if (a is SVGSVGElement && ReferenceEquals(a, OutermostSvg(e)))
+            {
+                break;
+            }
+        }
+
+        return true;
+    }
+
+    private static SvgBox EmptyBox(Element e) => e switch
+    {
+        SVGRectElement or SVGImageElement or SVGForeignObjectElement => new SvgBox(Len(e, "x", 'x'), Len(e, "y", 'y'), 0, 0, true),
+        SVGCircleElement or SVGEllipseElement => new SvgBox(Len(e, "cx", 'x'), Len(e, "cy", 'y'), 0, 0, true),
+        _ => new SvgBox(0, 0, 0, 0, true),
+    };
 
     /// <summary>The stroke width of an element (computed <c>stroke-width</c>), 0 when it has no stroke.</summary>
     internal static double StrokeWidth(Element e)
