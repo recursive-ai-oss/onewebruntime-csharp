@@ -180,6 +180,8 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory, IFrameLayou
             Scrollbars = _scrollingDisabled?.Invoke() == true ? ScrollbarMode.Hidden : Scrollbars,
             Images = images,
             Replaced = replaced,
+            // The pointer, hover and preference features of the host's media environment decide the cascade as they decide matchMedia.
+            Media = Media?.Features,
         };
         InteractivePage page = InteractivePage.Create(document, options);
         Canvases?.Attach(page);
@@ -196,8 +198,18 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory, IFrameLayou
             choices.ChoicesChanged += provider.ImagesChanged;
         }
 
+        if (Media is { } environment)
+        {
+            environment.Changed += provider.MediaChanged;
+        }
+
         provider.Unwire = () =>
         {
+            if (Media is { } watched)
+            {
+                watched.Changed -= provider.MediaChanged;
+            }
+
             if (ImageDecoder is { } wired)
             {
                 wired.ChoicesChanged -= provider.ImagesChanged;
@@ -295,6 +307,14 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
         SyncMedia();
         Changed?.Invoke();
         NotifyEmbedder();
+    }
+
+    // The host changed what media queries see; a change of the viewport values alone is one the page made itself.
+    internal void MediaChanged()
+    {
+        _page.SetMedia(_media!.Features);
+        _version++;
+        Changed?.Invoke();
     }
 
     private void SyncMedia()
@@ -634,10 +654,13 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     };
 
     /// <inheritdoc/>
-    public bool ScrollIntoView(MutableNode element, ScrollAlignment block, ScrollAlignment inline)
+    public bool ScrollIntoView(MutableNode element, ScrollAlignment block, ScrollAlignment inline) =>
+        ScrollIntoView(element, new ScrollIntoViewOptions { Behavior = ScrollBehavior.Instant, Block = Map(block), Inline = Map(inline) });
+
+    private bool ScrollIntoView(MutableNode element, in ScrollIntoViewOptions options)
     {
         Sync();
-        bool moved = _page.ScrollIntoView(element, new ScrollIntoViewOptions { Behavior = ScrollBehavior.Instant, Block = Map(block), Inline = Map(inline) });
+        bool moved = _page.ScrollIntoView(element, in options);
         if (moved)
         {
             _version++;

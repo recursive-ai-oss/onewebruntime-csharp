@@ -295,6 +295,15 @@ internal sealed partial class LayoutServices
         return changed;
     }
 
+    /// <summary>"Scroll an element into view" for only what is out of sight.</summary>
+    internal void ScrollIntoViewIfNeeded(MutableNode element, ScrollAlignment alignment)
+    {
+        if (Provider?.ScrollIntoViewIfNeeded(element, alignment) == true)
+        {
+            RequestFrame();
+        }
+    }
+
     // HTML §8.1.7.3 "run the scroll steps".
     private void RunScrollSteps()
     {

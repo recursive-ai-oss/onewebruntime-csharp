@@ -21,6 +21,9 @@ public partial class Navigator : RecursiveAI.OneWebRuntime.PlatformObject
     /// <summary>The IDL attribute <c>clipboard</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Clipboard.Clipboard Clipboard { get; }
 
+    /// <summary>The IDL attribute <c>credentials</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.CredentialManagement.CredentialsContainer Credentials { get; }
+
     /// <summary>The IDL attribute <c>userActivation</c> (read-only).</summary>
     public virtual partial UserActivation UserActivation { get; }
 
@@ -32,6 +35,9 @@ public partial class Navigator : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL attribute <c>maxTouchPoints</c> (read-only).</summary>
     public virtual partial int MaxTouchPoints { get; }
+
+    /// <summary>The IDL attribute <c>serviceWorker</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Workers.ServiceWorkerContainer ServiceWorker { get; }
 
     /// <summary>The IDL attribute <c>appCodeName</c> (read-only).</summary>
     public virtual partial string AppCodeName { get; }

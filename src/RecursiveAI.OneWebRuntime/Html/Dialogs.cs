@@ -56,6 +56,7 @@ public partial class HTMLDialogElement
                     NodeDocument.TopLayer.Remove(this);
                     _isModal = false;
                     Doc.SetFormState(MNode, FormStateKind.Modal, null);
+            Ctx.TopLayerChanged();
                 }
                 _previouslyFocused = null;
                 NodeDocument.QueueElementTask(() => Fire.Simple(this, "close"));

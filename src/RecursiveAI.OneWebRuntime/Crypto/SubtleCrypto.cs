@@ -119,9 +119,9 @@ public partial class SubtleCrypto
     public virtual partial Task<Memory<byte>> Decrypt(Union<object, string> algorithm, CryptoKey key, object data) =>
         Run(() => Mem(Cipher("decrypt", algorithm, key, BufferBytes.Copy(data, "data"))));
 
-    private static byte[] Cipher(string operation, Union<object, string> algorithm, CryptoKey key, byte[] data)
+    private byte[] Cipher(string operation, Union<object, string> algorithm, CryptoKey key, byte[] data)
     {
-        NormalizedAlgorithm alg = Algorithms.Normalize(algorithm, operation);
+        NormalizedAlgorithm alg = Normalize(algorithm, operation);
         CheckKey(key, alg.Name, operation);
         bool encrypt = operation == "encrypt";
         switch (alg.Name)
@@ -150,7 +150,7 @@ public partial class SubtleCrypto
         Run(() =>
         {
             byte[] bytes = BufferBytes.Copy(data, "data");
-            NormalizedAlgorithm alg = Algorithms.Normalize(algorithm, "sign");
+            NormalizedAlgorithm alg = Normalize(algorithm, "sign");
             CheckKey(key, alg.Name, "sign");
             switch (alg.Name)
             {
@@ -175,7 +175,7 @@ public partial class SubtleCrypto
         {
             byte[] sig = BufferBytes.Copy(signature, "signature");
             byte[] bytes = BufferBytes.Copy(data, "data");
-            NormalizedAlgorithm alg = Algorithms.Normalize(algorithm, "verify");
+            NormalizedAlgorithm alg = Normalize(algorithm, "verify");
             CheckKey(key, alg.Name, "verify");
             switch (alg.Name)
             {
@@ -197,7 +197,7 @@ public partial class SubtleCrypto
         Run(() =>
         {
             byte[] bytes = BufferBytes.Copy(data, "data");
-            return Mem(Primitives.Digest(Algorithms.Normalize(algorithm, "digest").Name, bytes));
+            return Mem(Primitives.Digest(Normalize(algorithm, "digest").Name, bytes));
         });
 
     // ---- keys ---------------------------------------------------------------------------------------------------------------
@@ -210,7 +210,7 @@ public partial class SubtleCrypto
         Run(() =>
         {
             string[] usages = Usages(keyUsages);
-            object made = KeyOps.Generate(Algorithms.Normalize(algorithm, "generateKey"), extractable, usages);
+            object made = KeyOps.Generate(Normalize(algorithm, "generateKey"), extractable, usages);
             return made is CryptoKeyPair pair ? new Union<CryptoKey, CryptoKeyPair>(pair) : new Union<CryptoKey, CryptoKeyPair>((CryptoKey)made);
         });
 
@@ -221,7 +221,7 @@ public partial class SubtleCrypto
     /// <param name="extractable">Whether the key may be exported.</param>
     /// <param name="keyUsages">What the key may be used for.</param>
     public virtual partial Task<CryptoKey> ImportKey(KeyFormat format, object keyData, Union<object, string> algorithm, bool extractable, IReadOnlyList<KeyUsage> keyUsages) =>
-        Run(() => KeyOps.Import(format, keyData, Algorithms.Normalize(algorithm, "importKey"), extractable, Usages(keyUsages)));
+        Run(() => KeyOps.Import(format, KeyData(format, keyData), Normalize(algorithm, "importKey"), extractable, Usages(keyUsages)));
 
     /// <summary><c>exportKey(format, key)</c> (§14.3.10): the bytes for <c>raw</c>, <c>spki</c> and <c>pkcs8</c>, a <see cref="JsonWebKey"/> for <c>jwk</c>.</summary>
     /// <param name="format">The format.</param>
@@ -248,15 +248,15 @@ public partial class SubtleCrypto
         Run(() =>
         {
             string[] usages = Usages(keyUsages);
-            NormalizedAlgorithm import = Algorithms.Normalize(derivedKeyType, "importKey");
-            uint? length = KeyOps.GetKeyLength(Algorithms.Normalize(derivedKeyType, "get key length"));
+            NormalizedAlgorithm import = Normalize(derivedKeyType, "importKey");
+            uint? length = KeyOps.GetKeyLength(Normalize(derivedKeyType, "get key length"));
             byte[] bits = Derive(algorithm, baseKey, length, "deriveKey");
             return KeyOps.Import(KeyFormat.Raw, bits, import, extractable, usages);
         });
 
-    private static byte[] Derive(Union<object, string> algorithm, CryptoKey baseKey, uint? length, string usage)
+    private byte[] Derive(Union<object, string> algorithm, CryptoKey baseKey, uint? length, string usage)
     {
-        NormalizedAlgorithm alg = Algorithms.Normalize(algorithm, "deriveBits");
+        NormalizedAlgorithm alg = Normalize(algorithm, "deriveBits");
         CheckKey(baseKey, alg.Name, usage);
         switch (alg.Name)
         {
@@ -293,7 +293,7 @@ public partial class SubtleCrypto
             ArgumentNullException.ThrowIfNull(key);
             ArgumentNullException.ThrowIfNull(wrappingKey);
             bool kw = TryNormalize(wrapAlgorithm, "wrapKey", out NormalizedAlgorithm? alg);
-            alg ??= Algorithms.Normalize(wrapAlgorithm, "encrypt");
+            alg ??= Normalize(wrapAlgorithm, "encrypt");
             CheckKey(wrappingKey, alg.Name, "wrapKey");
             Union<Memory<byte>, JsonWebKey> exported = KeyOps.Export(format, key);
             byte[] bytes = exported.Is1 ? exported.As1().ToArray() : Jwk.ToJson(exported.As2());
@@ -314,20 +314,20 @@ public partial class SubtleCrypto
             byte[] wrapped = BufferBytes.Copy(wrappedKey, "wrappedKey");
             ArgumentNullException.ThrowIfNull(unwrappingKey);
             string[] usages = Usages(keyUsages);
-            NormalizedAlgorithm import = Algorithms.Normalize(unwrappedKeyAlgorithm, "importKey");
+            NormalizedAlgorithm import = Normalize(unwrappedKeyAlgorithm, "importKey");
             bool kw = TryNormalize(unwrapAlgorithm, "unwrapKey", out NormalizedAlgorithm? alg);
-            alg ??= Algorithms.Normalize(unwrapAlgorithm, "decrypt");
+            alg ??= Normalize(unwrapAlgorithm, "decrypt");
             CheckKey(unwrappingKey, alg.Name, "unwrapKey");
             byte[] plain = kw ? Primitives.AesKwUnwrap(Secret(unwrappingKey), wrapped) : Cipher("decrypt", unwrapAlgorithm, unwrappingKey, wrapped, skipUsage: true);
             object keyData = format == KeyFormat.Jwk ? Jwk.FromJson(plain) : plain;
-            return KeyOps.Import(format, keyData, import, extractable, usages);
+            return KeyOps.Import(format, KeyData(format, keyData), import, extractable, usages);
         });
 
-    private static bool TryNormalize(Union<object, string> algorithm, string operation, out NormalizedAlgorithm? result)
+    private bool TryNormalize(Union<object, string> algorithm, string operation, out NormalizedAlgorithm? result)
     {
         try
         {
-            result = Algorithms.Normalize(algorithm, operation);
+            result = Normalize(algorithm, operation);
             return true;
         }
         catch (DomException e) when (e.Name == "NotSupportedError")
@@ -338,14 +338,14 @@ public partial class SubtleCrypto
     }
 
     // Wrapping through a cipher needs the wrapKey/unwrapKey usage on the key, not encrypt/decrypt.
-    private static byte[] Cipher(string operation, Union<object, string> algorithm, CryptoKey key, byte[] data, bool skipUsage)
+    private byte[] Cipher(string operation, Union<object, string> algorithm, CryptoKey key, byte[] data, bool skipUsage)
     {
         if (!skipUsage)
         {
             return Cipher(operation, algorithm, key, data);
         }
 
-        NormalizedAlgorithm alg = Algorithms.Normalize(algorithm, operation);
+        NormalizedAlgorithm alg = Normalize(algorithm, operation);
         CheckKey(key, alg.Name, "");
         bool encrypt = operation == "encrypt";
         if (alg.Name == "RSA-OAEP")
