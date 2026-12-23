@@ -107,8 +107,8 @@
       "subtestsPassed": 3393
     },
     "dom/events": {
-      "filesFullyPassing": 115,
-      "subtestsPassed": 622
+      "filesFullyPassing": 120,
+      "subtestsPassed": 690
     },
     "dom/nodes": {
       "filesFullyPassing": 239,
@@ -135,8 +135,8 @@
       "subtestsPassed": 6359
     },
     "encoding": {
-      "filesFullyPassing": 37,
-      "subtestsPassed": 11492
+      "filesFullyPassing": 850,
+      "subtestsPassed": 793000
     },
     "fetch/api/cors": {
       "filesFullyPassing": 0,
@@ -147,8 +147,8 @@
       "subtestsPassed": 80
     },
     "html/browsers/history": {
-      "filesFullyPassing": 46,
-      "subtestsPassed": 138
+      "filesFullyPassing": 60,
+      "subtestsPassed": 265
     },
     "html/browsers/origin": {
       "filesFullyPassing": 0,
@@ -319,8 +319,8 @@
       "subtestsPassed": 22
     },
     "html/dom": {
-      "filesFullyPassing": 130,
-      "subtestsPassed": 64039
+      "filesFullyPassing": 140,
+      "subtestsPassed": 74000
     },
     "html/editing/dnd": {
       "filesFullyPassing": 135,
@@ -343,12 +343,12 @@
       "subtestsPassed": 725
     },
     "html/semantics/forms": {
-      "filesFullyPassing": 245,
-      "subtestsPassed": 3619
+      "filesFullyPassing": 280,
+      "subtestsPassed": 4030
     },
     "html/semantics/forms/form-submission-0": {
-      "filesFullyPassing": 5,
-      "subtestsPassed": 31
+      "filesFullyPassing": 20,
+      "subtestsPassed": 114
     },
     "html/semantics/interactive-elements": {
       "filesFullyPassing": 42,
