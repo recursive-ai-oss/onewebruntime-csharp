@@ -34,8 +34,8 @@ public partial class Window
         base.SetHandlerCore(type, handler);
     }
 
-    // A storage event reaches every document of the origin (HTML §12.2.1). The areas are only watched once opened, so a
-    // document that listens opens them, whether or not it ever reads them.
+    // A storage event reaches every document of the origin (HTML §12.2.1). An area is only watched once opened, so a
+    // document that listens opens localStorage, whether or not it ever reads it.
     private void HearStorage(string type)
     {
         if (type != "storage" || _scripting is null)
@@ -46,7 +46,6 @@ public partial class Window
         try
         {
             _ = Scripting.DocumentStorage.Local;
-            _ = Scripting.DocumentStorage.Session;
         }
         catch (Dom.DomException)
         {
