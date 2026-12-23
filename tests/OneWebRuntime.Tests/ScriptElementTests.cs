@@ -194,6 +194,26 @@ public sealed class ScriptElementTests
     }
 
     [Fact]
+    public void Load_and_error_fire_before_the_next_script_of_a_list_runs()
+    {
+        var p = new Page();
+        p.Env.Resolver.Add(Root + "a.js", "log('a')").Add(Root + "b.js", "log('b')").Add(Root + "bad.js", "", "text/javascript", 500);
+        var hold = p.Env.Resolver.Hold(Root + "bad.js");
+        foreach (string name in new[] { "bad", "a", "b" })
+        {
+            MutableNode script = p.Make(src: "/" + name + ".js");
+            p.Scripts.SetForceAsync(script, false);
+            p.Watch(script, name);
+            p.Body.AppendChild(script);
+        }
+
+        p.Env.Run();
+        hold.SetResult();
+        p.Env.WaitAndRun();
+        Assert.Equal(["bad:error", "a", "a:load", "b", "b:load"], p.Log);
+    }
+
+    [Fact]
     public void An_async_attribute_runs_a_script_as_soon_as_it_is_fetched_and_a_failed_fetch_fires_error()
     {
         var p = new Page();
