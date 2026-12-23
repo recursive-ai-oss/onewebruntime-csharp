@@ -63,6 +63,7 @@ internal static class EngineSide
                 Width = ChromeSide.Width,
                 Height = ChromeSide.Height,
                 // A browser run headless has no pointing device, so its pages match (hover: none) and (pointer: none).
+                Playback = new StandInPlayback(),
                 Media = new RecursiveAI.OneHtml.Css.MediaFeatures
                 {
                     PrimaryPointer = RecursiveAI.OneHtml.Css.PointerCapability.None,
@@ -137,7 +138,7 @@ internal static class EngineSide
             string? post = request.Body.IsEmpty ? null : System.Text.Encoding.UTF8.GetString(request.Body.Span);
             for (int redirects = 0; ; redirects++)
             {
-                Recorded? answer = recording.Find(method, url.AbsoluteUri, post);
+                Recorded? answer = recording.Find(method, url.AbsoluteUri, post) ?? (method == "GET" ? InPlaceOfAvif(url) : null);
                 if (answer is null)
                 {
                     throw new ResourceResolverException("Not in the recording: " + url.AbsoluteUri);
@@ -162,6 +163,27 @@ internal static class EngineSide
             }
         }
 
+        // Where a page offers AVIF and another format, Chrome took the AVIF and ours asks for the other, which was never recorded. A blank PNG
+        // of the AVIF's size stands in when exactly one recorded picture in the same folder has the same name up to the first dot.
+        private Recorded? InPlaceOfAvif(Uri url)
+        {
+            string path = url.AbsolutePath;
+            if (!(path.EndsWith(".webp", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".png", StringComparison.OrdinalIgnoreCase)
+                    || path.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase)))
+            {
+                return null;
+            }
+
+            string address = url.GetLeftPart(UriPartial.Path);
+            int name = address.LastIndexOf('/') + 1;
+            string stem = address[..(address.IndexOf('.', name) + 1)];
+            return recording.Only(stem, ".avif") is { } avif && TryAvifSize(avif.Body, out int width, out int height)
+                ? new Recorded(200, [KeyValuePair.Create("content-type", "image/png"), KeyValuePair.Create("access-control-allow-origin", "*")], Blank(width, height))
+                : null;
+        }
+
+        private static byte[] Blank(int width, int height) => Png.Encode(new PixelBuffer(width, height, new byte[width * height * 4]));
+
         // Chrome asks for AVIF, so a server that negotiates answered the recording with it. Ours does not ask, and such a server would send
         // another format of the same size: a blank PNG stands in for that, which leaves the layout as the real answer would.
         private static byte[] Negotiated(HostResourceRequest request, Uri url, byte[] body, List<KeyValuePair<string, string>> headers)
@@ -175,7 +197,7 @@ internal static class EngineSide
             }
 
             headers[type] = KeyValuePair.Create(headers[type].Key, "image/png");
-            return Png.Encode(new PixelBuffer(width, height, new byte[width * height * 4]));
+            return Blank(width, height);
         }
 
         // The largest image spatial extents property (ISO/IEC 23008-12 section 6.5.3): the picture's own, beside any thumbnail or tile.

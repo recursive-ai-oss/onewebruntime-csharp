@@ -57,6 +57,17 @@ internal sealed partial class Recording
         return r;
     }
 
+    /// <summary>The one recorded answer to a GET of an address that starts and ends so; null when there is none or more than one.</summary>
+    public Recorded? Only(string start, string end)
+    {
+        lock (_gate)
+        {
+            string prefix = Key("GET", start, null);
+            string[] found = [.. _exact.Keys.Where(k => k.StartsWith(prefix.TrimEnd(), StringComparison.Ordinal) && k.TrimEnd().EndsWith(end, StringComparison.Ordinal)).Take(2)];
+            return found.Length == 1 ? _exact[found[0]][0] : null;
+        }
+    }
+
     public void Add(string method, string url, string? post, int status, IEnumerable<KeyValuePair<string, string>> headers, byte[] body)
     {
         // The recorded body is already decoded, so what described its encoding and length on the wire no longer holds.
