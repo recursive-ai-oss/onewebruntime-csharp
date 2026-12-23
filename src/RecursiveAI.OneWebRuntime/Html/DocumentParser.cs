@@ -228,7 +228,16 @@ public sealed class DocumentParser
             _scripts.ParserDepth--;
             _running--;
         }
+
+        if (_running == 0 && _finishOwed)
+        {
+            _finishOwed = false;
+            Finish();
+        }
     }
+
+    // The document ended inside the parser's run; a host's end steps run scripts, so they wait until the parser has returned.
+    private bool _finishOwed;
 
     private static bool IsParserFailure(Exception e) => e is HtmlLimitExceededException or InvalidOperationException or RecursiveAI.OneHtml.Mutation.DomException;
 
@@ -339,6 +348,12 @@ public sealed class DocumentParser
     {
         if (Finished is { } custom)
         {
+            if (_running > 0)
+            {
+                _finishOwed = true;
+                return;
+            }
+
             custom();
             return;
         }
@@ -351,7 +366,7 @@ public sealed class DocumentParser
         {
             document.UpdateReadiness(DocumentReadyState.Interactive);
             _scripts.DocumentFinishedParsing();
-            _context.Loop.QueueTask(TaskSource.DomManipulation, () =>
+            _scripts.WhenDeferredScriptsRan(() => _context.Loop.QueueTask(TaskSource.DomManipulation, () =>
             {
                 EventDispatcher.Dispatch(new EventTargetRef(doc.Root), new DomEvent("DOMContentLoaded", bubbles: true), doc.EventHooks);
                 _context.ContentLoadedDispatched?.Invoke();
@@ -405,7 +420,7 @@ public sealed class DocumentParser
                         AfterScripts();
                     }
                 });
-            });
+            }));
         });
     }
 
@@ -493,9 +508,12 @@ public sealed class DocumentParser
     {
         public override bool IsXmlDocument(MutableDocument document) => document.IsXmlDocument;
 
-        public override void EraseEventListeners(MutableDocument document) =>
+        public override void EraseEventListeners(MutableDocument document)
+        {
             // HTML §8.4.2 document open, steps 9-10: the document's tree and, as the active document of a window, the window.
             document.EraseAllEventListeners(includeWindow: true);
+            owner._context.Dom?.Media?.ListenersErased();
+        }
 
         public override void ParserAborted(MutableDocument document, IncrementalParser aborted)
         {

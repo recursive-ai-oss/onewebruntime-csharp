@@ -60,6 +60,43 @@ internal static class TextControlSync
     public static string Shown(HTMLElement control, string committed) =>
         control.Ctx.CreatedInputLayout is { IsComposing: true } layout && layout.GetValueWithPreedit(control.MNode) is { } shown ? shown : committed;
 
+    /// <summary>
+    /// Takes the selection the user made in the renderer into the element (HTML §4.10.20: its start, end and direction). A selection equal to the
+    /// element's keeps the element's direction, so one that script set with direction <c>none</c> stays so.
+    /// </summary>
+    public static void PullSelection(HTMLElement control)
+    {
+        if (s_applying || control.Ctx.CreatedInputLayout is not { IsComposing: false } layout
+            || !layout.TryGetTextSelection(control.MNode, out int start, out int end))
+        {
+            return;
+        }
+        string direction = layout.IsTextSelectionBackward(control.MNode) ? "backward" : "forward";
+        var input = control as HTMLInputElement;
+        var area = control as HTMLTextAreaElement;
+        uint? oldStart = input is null ? area?.SelectionStart : input.SelectionStart;
+        if (oldStart is null)
+        {
+            return;
+        }
+        uint? oldEnd = input is null ? area!.SelectionEnd : input.SelectionEnd;
+        string? oldDirection = input is null ? area!.SelectionDirection : input.SelectionDirection;
+        if (oldStart == (uint)start && oldEnd == (uint)end && (oldDirection == "backward") == (direction == "backward"))
+        {
+            return;
+        }
+        s_applying = true;
+        try
+        {
+            input?.SetSelectionRange((uint)start, (uint)end, direction);
+            area?.SetSelectionRange((uint)start, (uint)end, direction);
+        }
+        finally
+        {
+            s_applying = false;
+        }
+    }
+
     /// <summary>Takes the renderer's value and selection of <paramref name="control"/> into the element, without pushing them back.</summary>
     public static void Pull(HTMLElement control)
     {

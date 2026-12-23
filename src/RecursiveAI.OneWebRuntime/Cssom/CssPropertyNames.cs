@@ -101,9 +101,20 @@ public static class CssPropertyNames
                 }
 
                 // Attributes are listed camel-cased (also webkit-cased), then dashed; a name without a dash is all three at once.
-                if (map.TryAdd(ToCamelCase(name), name))
+                string camel = ToCamelCase(name);
+                if (map.TryAdd(camel, name))
                 {
-                    list.Add(new CssPropertyName(ToCamelCase(name), name));
+                    list.Add(new CssPropertyName(camel, name));
+                }
+
+                // A -webkit- property has both casings: webkitLineClamp, and WebkitLineClamp as the leading dash gives it (what React writes).
+                if (name.StartsWith("-webkit-", StringComparison.Ordinal))
+                {
+                    string capital = "W" + camel[1..];
+                    if (map.TryAdd(capital, name))
+                    {
+                        list.Add(new CssPropertyName(capital, name));
+                    }
                 }
 
                 if (map.TryAdd(name, name))

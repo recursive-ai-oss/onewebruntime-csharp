@@ -440,6 +440,11 @@ public interface IInputLayout
     /// <param name="end">The larger offset.</param>
     bool TryGetTextSelection(MutableNode control, out int start, out int end);
 
+    /// <summary>Whether the selection of the focused text control runs backward: its moving end is its start.</summary>
+    /// <param name="control">A text field or textarea.</param>
+    /// <returns>False for a control that has no focus, and by default.</returns>
+    bool IsTextSelectionBackward(MutableNode control) => false;
+
     /// <summary>
     /// The document's selection as the renderer holds it, which is where typing in an editing host goes (HTML §6.8). A press, a key or an edit moves it.
     /// Default: none.

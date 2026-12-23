@@ -23,6 +23,8 @@ public partial class HTMLMediaElement
 
     internal MediaState? State { get; set; }
 
+    internal MediaHost? MediaHostIfAny => Ctx?.Media;
+
     private bool Supported => Ctx?.Media is not null;
 
     /// <summary><c>error</c>: the fatal error of the current resource, or null.</summary>
@@ -132,8 +134,19 @@ public partial class HTMLMediaElement
         }
     }
 
-    /// <summary><c>preservesPitch</c>: stored.</summary>
-    public virtual partial bool PreservesPitch { get => _preservesPitch; set => _preservesPitch = value; }
+    /// <summary><c>preservesPitch</c>.</summary>
+    public virtual partial bool PreservesPitch
+    {
+        get => _preservesPitch;
+        set
+        {
+            _preservesPitch = value;
+            if (State?.Player is { } player)
+            {
+                player.PreservesPitch = value;
+            }
+        }
+    }
 
 
     /// <summary><c>audioTracks</c>: empty.</summary>

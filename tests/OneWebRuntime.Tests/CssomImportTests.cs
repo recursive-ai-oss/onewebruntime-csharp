@@ -151,6 +151,11 @@ public sealed class CssomImportTests
         Assert.Equal("float", p);
         Assert.False(CssPropertyNames.TryGetProperty("notAProperty", out _));
         Assert.Equal("webkitMaskImage", CssPropertyNames.ToCamelCase("-webkit-mask-image"));
+        foreach (string attribute in new[] { "webkitLineClamp", "WebkitLineClamp", "-webkit-line-clamp" })
+        {
+            Assert.True(CssPropertyNames.TryGetProperty(attribute, out p));
+            Assert.Equal("-webkit-line-clamp", p);
+        }
         Assert.Contains(CssPropertyNames.All, a => a.Name == "borderTopLeftRadius" && a.Property == "border-top-left-radius");
         Assert.Equal(CssPropertyNames.All.Count, CssPropertyNames.All.Select(a => a.Name).Distinct().Count());
 

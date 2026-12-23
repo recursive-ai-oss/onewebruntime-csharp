@@ -38,7 +38,8 @@ public partial class HTMLScriptElement
     /// </summary>
     protected virtual partial bool AsyncCore
     {
-        get => ForceAsync || HasAttribute("async");
+        // The loader knows what the parser made; this object may be made long after.
+        get => (Ctx?.Scripting?.Scripts?.ForceAsyncOf(MNode) ?? ForceAsync) || HasAttribute("async");
         set
         {
             ForceAsync = false;

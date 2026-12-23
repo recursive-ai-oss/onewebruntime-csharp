@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- With OneRender layout, the built-in controls of `<video controls>` and `<audio controls>` work: play and pause, the timeline, mute and volume, speed, a click on the picture and the keyboard.
+- With OneRender layout, showing WebVTT cues are drawn over the video.
+- `preservesPitch` reaches the player: `IMediaPlayer.PreservesPitch`, with a default for players that always keep the pitch.
+- With `preload=none`, `currentSrc` names the chosen resource before anything is fetched.
+- A media resource read by byte ranges no longer reports `suspend` between the requests made while its metadata is still being read.
+- `HeadlessPage.Paint` and `Capture` draw the state of media controls, not their initial look.
 - The Cache API: `caches` in documents and workers (`CacheStorage`, `Cache`, `CacheQueryOptions`, `MultiCacheQueryOptions`, `Window.Caches`, `WorkerGlobalScope.Caches`), without service workers. Caches are kept in the host's storage under `StorageKind.CacheStorage`.
 - Workers run on 16 MB stacks, so a host that raises `EngineLimits.MaxNativeDepth` in [`WebHost.ScriptLimits`](docs/workers.md) has room for it in workers too.
 - `WebHost.DataUrlFetched`: a host is told of `fetch` and `XMLHttpRequest` of `data:` URLs.
@@ -27,7 +33,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - `PageInput.PressKey`, `KeyDown` and `KeyUp` take a physical key's `code`, and `IFrameLayoutFactory` is public.
 - The content of an `iframe` is painted and takes pointer, wheel and keyboard input, frames in frames and other origins included, and a frame with focus is the embedding document's `activeElement`.
 - Media is read by byte ranges for a player that can stream: `IMediaPlayer.CanStream` and `PrepareAsync`, a bounded cache, seeking without downloading what lies between, and `buffered`, `progress` and `suspend` following the requests.
-- Moves to OneRender 1.10.0, OneHtml 1.11.0 and OneEcma 1.4.0.
+- Moves to OneRender 1.11.0, OneHtml 1.12.0 and OneEcma 1.4.0.
 - `Notification`, as in a browser whose user blocks notifications: `permission` is `denied` and a constructed notification gets `error`.
 - `navigator.serviceWorker`. No service worker runs: `register()` and `ready` stay pending, `controller` is null and there are no registrations. There is no `caches`.
 - Credential Management and Web Authentication as a browser with no authenticator: `navigator.credentials` and `PublicKeyCredential` exist, and a request for a public key credential is refused with `NotAllowedError`.
@@ -83,10 +89,18 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- Scripts run in an order closer to browsers' when the host answers at once: a parser-blocking script no longer waits behind scripts that do not block the parser, and in `HeadlessPage` deferred scripts and `DOMContentLoaded` no longer wait for every added or `async` script.
+- `script.async` is false for a script the HTML parser made, as in browsers; it was true for every one without the attribute.
+- Finding which document a rejected promise belongs to no longer runs page script: a `constructor` getter or a proxy on the prototype chain is not called, and nothing it would throw reaches the engine.
+- `element.style.WebkitLineClamp` and the other capitalised `-webkit-` attributes work, as `webkitLineClamp` does; assigning one did nothing.
+- `DOMContentLoaded` and `load` wait for deferred and module scripts that are still being fetched; they fired before such a script ran.
+- `selectionStart`, `selectionEnd` and `selectionDirection` of an input or textarea follow a selection the user makes with the keyboard or the pointer (Ctrl+A, shift with the arrow, Home and End keys), not only typed text.
 - A `localStorage` area no longer keeps the first document that used it, and closing a window whose script was stopped discards its documents; both kept a whole page in memory.
 - With OneRender layout, the documents of a process share the packaged font files; each held its own copy, about 8 MB for every document and frame.
 - With `WebHost.FreesReplacedDocuments`, a navigable's document does not stay in memory, with all its script made and its frames, after another replaces it.
 - `which` on the mouse events of a pointer moving with a button held names that button, as in Chrome; it was 0, so drag code that reads it took every move for a release.
+- A preloaded style sheet applies as soon as a link asks for it (a preload turned into `rel=stylesheet` in its `load` handler), and `getComputedStyle` and `link.sheet` see links the running script just made. Pages that read custom properties from such a sheet got empty values.
+- On a host without a touch screen (`NavigatorInfo.MaxTouchPoints` 0, the default) `ontouchstart` and the other touch handler properties are absent and `createEvent('TouchEvent')` throws `NotSupportedError`, as in desktop Chrome. Pages no longer take such a host for a phone.
 - With OneRender layout, animated GIF and WebP images move with the page’s clock; they stayed on their first frame.
 - `reportError` of a value whose string conversion throws reports that value instead of throwing, and a promise rejected with a value whose `stack` getter throws no longer leaves the awaiting host waiting.
 - With OneRender layout, a background or other style image that is an SVG picture with only a `viewBox` is fitted into its box instead of being drawn at a stand-in size.
@@ -160,7 +174,6 @@ All notable changes to this project are documented here. The format follows [Kee
 - `noscript` content is no longer drawn in a document OneWebRuntime lays out itself, an empty modal dialog no longer leaves focus on the inert page behind it, and popovers and modal dialogs stack in the order they were opened.
 - `blur()` on a shadow host that delegates focus now takes focus from the field inside it in the renderer too, so a later `focus()` focuses it again.
 - A focused text field sends one `selectionchange`, at the field.
-- `select` and `selectionchange` come once for one change, and a `popovertarget` or `commandfor` button runs once per click.
 - `noscript` content is no longer drawn in a document OneWebRuntime lays out itself, an empty modal dialog no longer leaves focus on the inert page behind it, and popovers and modal dialogs stack in the order they were opened, and closing a modal dialog is applied before focus moves on.
 
 ## [1.0.1] - 2026-12-08

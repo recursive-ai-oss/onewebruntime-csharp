@@ -531,16 +531,14 @@ public partial class HTMLInputElement
         {
             return;
         }
+        // Observed in Chrome 156: select() on a field that is not focused focuses it (the HTML text does not say so; editors rely on it).
+        // Focusing first: it reports the caret the field had, which the selection then replaces.
+        Focus(null);
         if (InputTypes.SupportsSelection(t))
         {
             _selStart = 0;
             _selEnd = ValueLength;
             _selDir = "none";
-        }
-        // Observed in Chrome 156: select() on a field that is not focused focuses it (the HTML text does not say so; editors rely on it).
-        Focus(null);
-        if (InputTypes.SupportsSelection(t))
-        {
             TextControlSync.PushSelection(this, _selStart, _selEnd);
         }
         NodeDocument.QueueElementTask(() => Fire.Simple(this, "select", bubbles: true));

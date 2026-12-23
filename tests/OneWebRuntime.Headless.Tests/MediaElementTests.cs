@@ -36,6 +36,7 @@ public sealed partial class MediaElementTests
         public double Volume { get; set; } = 1;
         public bool Muted { get; set; }
         public bool Loop { get; set; }
+        public bool PreservesPitch { get; set; } = true;
         public int VideoWidth => ReadyState > 0 ? 2 : 0;
         public int VideoHeight => VideoWidth;
         public IReadOnlyList<MediaRange> Buffered => ReadyState > 0 ? [new(0, 4)] : [];

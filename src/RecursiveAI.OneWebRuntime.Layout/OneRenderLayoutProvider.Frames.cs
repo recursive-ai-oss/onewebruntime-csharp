@@ -30,13 +30,37 @@ public sealed partial class OneRenderLayoutProvider : IEmbeddingLayout, IVideoLa
         }
 
         Sync();
-        if (bitmaps.ShowVideo(_page, video, frame))
+        Func<int, int, string?>? captions = _document?.Wrap(video) is Html.HTMLVideoElement element ? (width, height) => Captions.Document(element, width, height) : null;
+        if (bitmaps.ShowVideo(_page, video, frame, captions))
         {
             Touched();
         }
     }
 
     private DomHost? _document;
+
+    private MediaControls? _controls;
+
+    void IVideoLayout.MediaElementChanged(Html.HTMLMediaElement element)
+    {
+        if (_document is null)
+        {
+            return;
+        }
+
+        Sync();
+        if (_controls is null)
+        {
+            _controls = new MediaControls(_page, _document);
+            _page.MediaHost = _controls;
+        }
+
+        _controls.Push(element);
+        if (_page.NeedsMediaPaint)
+        {
+            Touched();
+        }
+    }
 
     // The layout last shown in each frame element.
     private readonly Dictionary<MutableNode, OneRenderLayoutProvider> _frames = [];

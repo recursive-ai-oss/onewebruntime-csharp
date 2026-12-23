@@ -21,6 +21,17 @@ public sealed partial class MediaElementTests
 
         public byte[] Data { get; } = Make(40 * 1024 * 1024);
         public List<string> Asked { get; } = [];
+
+        public int Count
+        {
+            get
+            {
+                lock (_gate)
+                {
+                    return Asked.Count;
+                }
+            }
+        }
         public bool Serves { get; init; } = true;
         public bool Holds { get; set; }
         public string? MovedTo { get; set; }
@@ -114,6 +125,17 @@ public sealed partial class MediaElementTests
         return task.GetAwaiter().GetResult();
     }
 
+    // Requests and the player's reads run on the thread pool: wait for their outcome, however busy the machine is.
+    private static void Until(HeadlessPage page, Func<bool> done)
+    {
+        // The clock creeps: the host stops asking a player that says nothing for some seconds of page time.
+        for (int i = 0; i < 2000 && !done(); i++)
+        {
+            page.AdvanceTime(2);
+            Thread.Sleep(10);
+        }
+    }
+
     private static void Settle(HeadlessPage page)
     {
         for (int i = 0; i < 8; i++)
@@ -129,12 +151,13 @@ public sealed partial class MediaElementTests
         var server = new Ranges();
         var playback = new Playback { Streams = true };
         using HeadlessPage page = OpenLarge(server, playback);
-        Settle(page);
+        Until(page, () => Eval(page, "log.join()").EndsWith("suspend", StringComparison.Ordinal));
         Player player = Assert.Single(playback.Players);
         Stream stream = player.Source!;
         Assert.Equal(4, player.ReadyState);
         Assert.Equal(["headless.test 0-0", "headless.test 19-19"], server.Asked);
-        Assert.Equal("loadedmetadata,progress,suspend", Eval(page, "log.join()"));
+        // Bytes may be reported before the metadata is known, the download's end only after.
+        Assert.Matches("^(progress,)*loadedmetadata,(progress,)?suspend$", Eval(page, "log.join()"));
         Assert.Equal("2:0-0.2,3.8-4|1", Eval(page, "[...Array(v.buffered.length).keys()].map(i => +v.buffered.start(i).toFixed(2) + '-' + +v.buffered.end(i).toFixed(2)).reduce((a, r) => a + r + ',', v.buffered.length + ':').slice(0, -1) + '|' + v.networkState"));
 
         // A seek: the segment wanted, and on play what follows it.
@@ -144,6 +167,7 @@ public sealed partial class MediaElementTests
         Assert.Equal(["headless.test 9-9", "headless.test 10-10"], server.Asked);
         server.Asked.Clear();
         Run(page, "v.play()");
+        Until(page, () => server.Count >= 4);
         Settle(page);
         Assert.Equal(["headless.test 11-11", "headless.test 12-12", "headless.test 13-13", "headless.test 14-14"], server.Asked.Order());
 
@@ -172,9 +196,7 @@ public sealed partial class MediaElementTests
         page.RunUntilIdle();
         Run(page, "window.v = document.createElement('video'); window.log = []; v.onerror = () => log.push('element');"
             + "for (const src of ['big.webm', 'other.webm']) { const s = document.createElement('source'); s.src = src; s.onerror = () => log.push(src); v.append(s); }");
-        Settle(page);
-        Settle(page);
-        Settle(page);
+        Until(page, () => Eval(page, "log.length + ' ' + v.networkState") == "2 3");
         Assert.Equal("big.webm,other.webm|3", Eval(page, "log.join() + '|' + v.networkState"));
     }
 

@@ -33,7 +33,14 @@ internal static class Binder
             },
             promise ? flags | JsExtendedAttributes.ReturnsPromise : flags);
 
-    public static void Attribute(WebRealm realm, JsInterface iface, string name, JsPlatformGetter getter, JsPlatformSetter? setter, JsExtendedAttributes flags = JsExtendedAttributes.None, bool reactions = false, bool promise = false) =>
+    public static void Attribute(WebRealm realm, JsInterface iface, string name, JsPlatformGetter getter, JsPlatformSetter? setter, JsExtendedAttributes flags = JsExtendedAttributes.None, bool reactions = false, bool promise = false)
+    {
+        // Touch Events §5.4: the legacy handler attributes should be left out where there is no touch input. Pages read
+        // 'ontouchstart' in window to tell a phone from a desktop.
+        if (realm.Host.Navigator.MaxTouchPoints == 0 && name.StartsWith("ontouch", StringComparison.Ordinal))
+        {
+            return;
+        }
         iface.Attribute(
             name,
             self =>
@@ -65,6 +72,7 @@ internal static class Binder
                 }
             },
             promise ? flags | JsExtendedAttributes.ReturnsPromise : flags);
+    }
 
     public static JsObject StaticOperation(WebRealm realm, JsInterface iface, string name, int length, HostFunction body, bool reactions = false, bool promise = false) =>
         iface.StaticOperation(
