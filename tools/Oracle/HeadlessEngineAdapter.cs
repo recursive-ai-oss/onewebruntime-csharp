@@ -81,8 +81,12 @@ public sealed class HeadlessEngineAdapter : IEngineAdapter, IHarnessEngine
     /// <inheritdoc/>
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
-    // The cookie tests tell secure from insecure pages by the scheme, as the WPT server serves a file without ".https." over http.
-    private static Uri PageUrl(PageSpec spec) => new(spec.PathAndQuery.StartsWith("/cookies/", StringComparison.Ordinal) && !spec.PathAndQuery.Contains(".https.", StringComparison.Ordinal)
+    // The cookie and security policy tests tell secure from insecure pages by the scheme, as the WPT server serves a file without
+    // ".https." over http.
+    private static readonly string[] SchemeSensitive = ["/cookies/", "/content-security-policy/", "/cors/", "/fetch/api/cors/", "/mixed-content/", "/referrer-policy/"];
+
+    private static Uri PageUrl(PageSpec spec) => new(Array.Exists(SchemeSensitive, f => spec.PathAndQuery.StartsWith(f, StringComparison.Ordinal))
+            && !spec.PathAndQuery.Contains(".https.", StringComparison.Ordinal)
         ? "http://oracle.test" + spec.PathAndQuery
         : OwrEngineAdapter.Origin + spec.PathAndQuery);
 

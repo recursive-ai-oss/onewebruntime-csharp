@@ -159,7 +159,7 @@ internal sealed class CspList
     }
 
     /// <summary>Inline script or style, an event handler or <c>style</c> attribute, or a <c>javascript:</c> URL.</summary>
-    internal bool AllowsInline(InlineKind kind, string source, string? nonce = null, MutableNode element = default)
+    internal bool AllowsInline(InlineKind kind, string source, string? nonce = null, MutableNode element = default, bool parserInserted = true)
     {
         bool allowed = true;
         string[] fallback = kind switch
@@ -180,6 +180,8 @@ internal sealed class CspList
             bool own = kind is InlineKind.Script or InlineKind.Style;
             if ((!hashOrNonce && Has(sources, "'unsafe-inline'"))
                 || (own && NonceMatches(sources, nonce))
+                // 'strict-dynamic': a script element that a trusted script made, not the parser, runs too.
+                || (kind == InlineKind.Script && !parserInserted && Has(sources, "'strict-dynamic'"))
                 || ((own || Has(sources, "'unsafe-hashes'")) && HashMatches(sources, source)))
             {
                 continue;
@@ -215,7 +217,7 @@ internal sealed class CspList
 
     private static bool UrlMatches(CspPolicy policy, string destination, string[] sources, Uri url, string? nonce, bool parserInserted, string? integrity, bool redirected)
     {
-        if (destination == "script-src-elem")
+        if (destination is "script-src-elem" or "worker-src")
         {
             if (NonceMatches(sources, nonce) || IntegrityListed(sources, integrity))
             {
