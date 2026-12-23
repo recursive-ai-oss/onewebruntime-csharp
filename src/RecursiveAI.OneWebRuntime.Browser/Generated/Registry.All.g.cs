@@ -43,28 +43,30 @@ public enum WebGroups
     IndexedDb = 16384,
     /// <summary>The <c>Media</c> group.</summary>
     Media = 32768,
+    /// <summary>The <c>Notifications</c> group.</summary>
+    Notifications = 65536,
     /// <summary>The <c>Observers</c> group.</summary>
-    Observers = 65536,
+    Observers = 131072,
     /// <summary>The <c>Permissions</c> group.</summary>
-    Permissions = 131072,
+    Permissions = 262144,
     /// <summary>The <c>Storage</c> group.</summary>
-    Storage = 262144,
+    Storage = 524288,
     /// <summary>The <c>Streams</c> group.</summary>
-    Streams = 524288,
+    Streams = 1048576,
     /// <summary>The <c>Svg</c> group.</summary>
-    Svg = 1048576,
+    Svg = 2097152,
     /// <summary>The <c>Timing</c> group.</summary>
-    Timing = 2097152,
+    Timing = 4194304,
     /// <summary>The <c>Url</c> group.</summary>
-    Url = 4194304,
+    Url = 8388608,
     /// <summary>The <c>Webauthn</c> group.</summary>
-    Webauthn = 8388608,
+    Webauthn = 16777216,
     /// <summary>The <c>Webvtt</c> group.</summary>
-    Webvtt = 16777216,
+    Webvtt = 33554432,
     /// <summary>The <c>Workers</c> group.</summary>
-    Workers = 33554432,
+    Workers = 67108864,
     /// <summary>Every group.</summary>
-    All = 67108863,
+    All = 134217727,
 }
 
 internal static partial class Registry
@@ -135,6 +137,10 @@ internal static partial class Registry
         if ((groups & WebGroups.Media) != 0)
         {
             RegisterMedia();
+        }
+        if ((groups & WebGroups.Notifications) != 0)
+        {
+            RegisterNotifications();
         }
         if ((groups & WebGroups.Observers) != 0)
         {

@@ -20,6 +20,8 @@ public sealed partial class MediaElementTests
         public event Action<string>? Event;
 
         public bool Disposed;
+        public long FrameId = 1;
+        public bool Green;
         public int ReadyState { get; private set; }
         public int NetworkState { get; private set; }
         public bool Paused { get; private set; } = true;
@@ -149,24 +151,25 @@ public sealed partial class MediaElementTests
 
         public bool TryGetFrame(out MediaFrame frame)
         {
-            frame = new Red();
+            frame = new Solid(FrameId, Green);
             return true;
         }
 
         public void Dispose() => Disposed = true;
     }
 
-    private sealed class Red : MediaFrame
+    private sealed class Solid(long id, bool green) : MediaFrame
     {
-        public override long Id => 1;
+        public override long Id => id;
         public override int Width => 2;
         public override int Height => 2;
 
         public override void CopyRgba(Span<byte> rgba)
         {
+            rgba.Clear();
             for (int i = 0; i < 16; i += 4)
             {
-                rgba[i] = rgba[i + 3] = 255;
+                rgba[i + (green ? 1 : 0)] = rgba[i + 3] = 255;
             }
         }
     }
@@ -207,6 +210,49 @@ public sealed partial class MediaElementTests
     {
         Eval(page, script);
         page.RunUntilIdle();
+    }
+
+    private static (int, int, int) Pixel(HeadlessPage page, int x, int y)
+    {
+        var image = page.Capture();
+        int i = ((y * image.Width) + x) * 4;
+        return (image.Pixels[i], image.Pixels[i + 1], image.Pixels[i + 2]);
+    }
+
+    [Fact]
+    public void The_current_frame_is_drawn_and_follows_playback()
+    {
+        var playback = new Playback();
+        using HeadlessPage page = Open(
+            "document.body.style.margin = 0; window.v = document.createElement('video'); v.style.cssText = 'display:block;width:100px;height:100px';"
+            + "v.muted = true; v.src = 'a.webm'; document.body.append(v);",
+            playback);
+        Assert.Equal((255, 0, 0), Pixel(page, 50, 50));
+
+        Eval(page, "v.play()");
+        page.RunUntilIdle(100);
+        Player player = Assert.Single(playback.Players);
+        (player.FrameId, player.Green) = (2, true);
+        page.RunUntilIdle(100);
+        Assert.Equal((0, 255, 0), Pixel(page, 50, 50));
+
+        Run(page, "v.pause(); v.removeAttribute('src'); v.load()");
+        Assert.Equal((255, 255, 255), Pixel(page, 50, 50));
+    }
+
+    [Fact]
+    public void A_video_in_a_frame_is_drawn_and_a_poster_stands_until_playback()
+    {
+        var files = new MapResolver()
+            .Add("/index.html", "<body style='margin:0'><iframe src=f.html style='display:block;border:0;width:100px;height:100px'></iframe>")
+            .Add("/f.html", "<body style='margin:0'><video muted src=a.webm poster=none.png style='display:block;width:100px;height:100px'></video>")
+            .Add("/a.webm", "media");
+        using HeadlessPage page = HeadlessPage.Load(new Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = files, Playback = new Playback() });
+        page.RunUntilIdle();
+        Assert.Equal((255, 255, 255), Pixel(page, 50, 50));
+        Eval(page, "document.querySelector('iframe').contentDocument.querySelector('video').play()");
+        page.RunUntilIdle(100);
+        Assert.Equal((255, 0, 0), Pixel(page, 50, 50));
     }
 
     [Fact]

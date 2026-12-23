@@ -172,8 +172,10 @@ public sealed class PageInput
     {
         (_x, _y) = (x, y);
         _positioned = true;
+        _provider.UpdateFrames();
         InputOutcome o = Page.HandleWheel(new WheelInput { X = x, Y = y, DeltaX = deltaX, DeltaY = deltaY, Buttons = _buttons, Modifiers = Map(modifiers), Time = Now });
         _provider.Touched();
+        _provider.TouchFrames();
         return o;
     }
 
@@ -247,7 +249,13 @@ public sealed class PageInput
 
     private InputOutcome Send(PointerDevice d, PointerAction action, int button, InputModifiers modifiers)
     {
+        if (action == PointerAction.Down)
+        {
+            _provider.PointerPressed();
+        }
+
         d.Positioned = true;
+        _provider.UpdateFrames();
         InputOutcome o = Page.HandlePointer(new PointerInput
         {
             Action = action,
@@ -269,13 +277,20 @@ public sealed class PageInput
             NotPrimary = !d.IsPrimary,
         });
         _provider.Touched();
+        _provider.TouchFrames();
         return o;
     }
 
     private InputOutcome Pointer(PointerAction action, double x, double y, int button, InputModifiers modifiers)
     {
+        if (action == PointerAction.Down)
+        {
+            _provider.PointerPressed();
+        }
+
         (_x, _y) = (x, y);
         _positioned = true;
+        _provider.UpdateFrames();
         InputOutcome o = Page.HandlePointer(new PointerInput
         {
             Action = action,
@@ -287,6 +302,7 @@ public sealed class PageInput
             Time = Now,
         });
         _provider.Touched();
+        _provider.TouchFrames();
         return o;
     }
 
@@ -294,7 +310,13 @@ public sealed class PageInput
     {
         ArgumentNullException.ThrowIfNull(element);
         var r = element.GetBoundingClientRect();
-        return (r.X + r.Width / 2, r.Y + r.Height / 2);
+        double x = 0, y = 0;
+        // An element of a frame's document is measured in that frame; input is given in the top viewport.
+        if (element.Ctx.Scripting?.Navigable is { Parent: not null } frame && frame.TryGetContentRect(out double left, out double top, out _, out _))
+        {
+            (x, y) = (left, top);
+        }
+        return (x + r.X + r.Width / 2, y + r.Y + r.Height / 2);
     }
 
     private static MouseButtons Bit(PointerButton b) => b switch
@@ -329,20 +351,67 @@ public sealed class PageInput
     /// <returns>What happened.</returns>
     public InputOutcome KeyUp(string key, InputModifiers modifiers = InputModifiers.None) => Key(false, key, modifiers, false);
 
-    private InputOutcome Key(bool down, string key, InputModifiers modifiers, bool repeat)
+    /// <summary>Presses and releases a physical key, as <see cref="PressKey(string, InputModifiers)"/> does.</summary>
+    /// <param name="key">The <c>key</c> value.</param>
+    /// <param name="code">The <c>code</c> value of the key pressed; empty for none.</param>
+    /// <param name="modifiers">Keys held.</param>
+    /// <returns>What happened.</returns>
+    public InputOutcome PressKey(string key, string code, InputModifiers modifiers = InputModifiers.None)
+    {
+        InputOutcome o = KeyDown(key, code, modifiers);
+        return o | KeyUp(key, code, modifiers);
+    }
+
+    /// <summary>Presses a physical key down.</summary>
+    /// <param name="key">The <c>key</c> value.</param>
+    /// <param name="code">The <c>code</c> value of the key pressed; empty for none.</param>
+    /// <param name="modifiers">Keys held.</param>
+    /// <param name="repeat">Whether the key is held and repeating.</param>
+    /// <returns>What happened.</returns>
+    public InputOutcome KeyDown(string key, string code, InputModifiers modifiers = InputModifiers.None, bool repeat = false)
+    {
+        ArgumentNullException.ThrowIfNull(code);
+        return Key(true, key, modifiers, repeat, code);
+    }
+
+    /// <summary>Releases a physical key.</summary>
+    /// <param name="key">The <c>key</c> value.</param>
+    /// <param name="code">The <c>code</c> value of the key released; empty for none.</param>
+    /// <param name="modifiers">Keys held.</param>
+    /// <returns>What happened.</returns>
+    public InputOutcome KeyUp(string key, string code, InputModifiers modifiers = InputModifiers.None)
+    {
+        ArgumentNullException.ThrowIfNull(code);
+        return Key(false, key, modifiers, false, code);
+    }
+
+    private InputOutcome Key(bool down, string key, InputModifiers modifiers, bool repeat, string? code = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(key);
-        InputOutcome o = Page.HandleKey(new KeyInput
+        _provider.UpdateFrames();
+        OneRenderLayoutProvider target = _provider.KeyTarget(tab: key == "Tab");
+        InputOutcome o = target.Page.HandleKey(new KeyInput
         {
             Down = down,
             Key = key,
-            Code = CodeOf(key),
+            Code = code ?? CodeOf(key),
             Repeat = repeat,
             Modifiers = Map(modifiers),
             Time = Now,
         });
-        _provider.Touched();
+        Keyed(target);
+        _provider.TouchFrames();
         return o;
+    }
+
+    private void Keyed(OneRenderLayoutProvider target)
+    {
+        if (!ReferenceEquals(target, _provider))
+        {
+            target.Touched();
+        }
+
+        _provider.Touched();
     }
 
     /// <summary>Types text into the focused element one character at a time, each as a key press.</summary>
@@ -371,8 +440,11 @@ public sealed class PageInput
     public InputOutcome InsertText(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
-        InputOutcome o = Page.InsertText(text, Now);
-        _provider.Touched();
+        _provider.UpdateFrames();
+        OneRenderLayoutProvider target = _provider.KeyTarget(tab: false);
+        InputOutcome o = target.Page.InsertText(text, Now);
+        Keyed(target);
+        _provider.TouchFrames();
         return o;
     }
 

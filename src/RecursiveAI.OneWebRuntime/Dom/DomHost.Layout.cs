@@ -19,6 +19,9 @@ internal sealed partial class DomHost
     /// <summary>The document's layout provider, or null when the host supplied none (the document then answers as one that is not rendered).</summary>
     internal ILayoutProvider? Layout => Services.Provider;
 
+    // The provider if something made it already; never makes it.
+    internal ILayoutProvider? CreatedLayout => _services?.CreatedProvider;
+
     /// <summary>The layout provider as the owner of focus and text editing, made when needed; null when the host has none or it does not edit.</summary>
     internal IInputLayout? InputLayout => Services.Provider as IInputLayout;
 
@@ -96,7 +99,7 @@ internal sealed partial class LayoutServices
                 {
                     try
                     {
-                        _provider = factory.Create(Doc, _host.DocumentUrl ?? new Uri("about:blank"));
+                        _provider = factory.Create(Doc, LayoutBaseUrl());
                     }
                     catch
                     {
@@ -110,7 +113,9 @@ internal sealed partial class LayoutServices
                         sink.TimeOriginMonotonic = scripting.Environment.TimeOriginMonotonic;
                     }
 
+                    (_provider as IEmbeddingLayout)?.Attach(_host);
                     _provider.Changed += OnProviderChanged;
+                    _host.Media?.ShowFrames(all: true);
                     _lastWidth = _provider.ViewportWidth;
                     _lastHeight = _provider.ViewportHeight;
                     EnsureSteps();
@@ -129,6 +134,16 @@ internal sealed partial class LayoutServices
             }
             return _provider;
         }
+    }
+
+    // A frame showing about:blank or srcdoc resolves what it names against the base it took from its creator.
+    private Uri LayoutBaseUrl()
+    {
+        Uri url = _host.DocumentUrl ?? new Uri("about:blank");
+        return url.Scheme == "about" && _host.Scripting is { Navigable.Parent: not null } scripting
+            && Uri.TryCreate(scripting.DocumentObject?.BaseUrl, UriKind.Absolute, out Uri? inherited)
+            ? inherited
+            : url;
     }
 
     // ---- rendering steps ----
@@ -202,7 +217,9 @@ internal sealed partial class LayoutServices
     // After each task's commit: observers have something to look at when layout can answer differently than it did at the last update.
     private void AfterCommit()
     {
-        if ((ResizeObservers.Count > 0 || IntersectionObservers.Count > 0) && _provider is { } p && p.Version != _lastVersion)
+        // Observers look at the new layout, and frames follow their elements in it.
+        if ((ResizeObservers.Count > 0 || IntersectionObservers.Count > 0 || _host.Scripting?.Navigable is { Children.Count: > 0 })
+            && _provider is { } p && p.Version != _lastVersion)
         {
             RequestFrame();
         }

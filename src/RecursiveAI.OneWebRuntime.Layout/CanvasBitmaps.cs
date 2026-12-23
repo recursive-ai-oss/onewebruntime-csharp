@@ -14,7 +14,7 @@ namespace RecursiveAI.OneWebRuntime.Layout;
 
 /// <summary>
 /// The images of a OneRender page: an <see cref="ImageStore"/> for the pictures the document refers to, and the bitmaps of its
-/// <c>canvas</c> elements (HTML §4.12.5), which OneRender draws in the content box like an <c>img</c> through
+/// <c>canvas</c> elements (HTML §4.12.5) and the frames of its <c>video</c> elements (HTML §4.8.9), which OneRender draws in the content box like an <c>img</c> through
 /// <see cref="IImageSource.TryGetCanvas"/>. Use the same instance as the page's image source and as the rasterizer's image resolver.
 /// </summary>
 /// <remarks>
@@ -36,12 +36,14 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
     private readonly Dictionary<int, Entry> _byHandle = [];
     private readonly List<(Node Element, Entry Entry)> _unmapped = [];
     private InteractivePage? _page;
+    private readonly Dictionary<MutableDocument, FrameView> _views = [];
     private int _nextHandle = FirstHandle;
 
     private sealed class Entry(int handle)
     {
         public ImageHandle Handle = new(handle);
         public ICanvasSurface? Surface;
+        public Func<MediaFrame?>? Video;
         public RgbaImage? Image;
         public bool Stale;
         public bool InPage;
@@ -80,7 +82,13 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
     {
         ArgumentNullException.ThrowIfNull(page);
         _page = page;
-        foreach ((Node element, Entry entry) in _unmapped)
+        Map(page, _unmapped);
+    }
+
+    // Matches the canvases a page asked about while it was being made to their mutable nodes.
+    private void Map(InteractivePage page, List<(Node Element, Entry Entry)> unmapped)
+    {
+        foreach ((Node element, Entry entry) in unmapped)
         {
             MutableNode node = page.MutableNodeOf(element);
             if (node.IsNull)
@@ -99,7 +107,7 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
             _byNode[node] = entry;
         }
 
-        _unmapped.Clear();
+        unmapped.Clear();
     }
 
     // The canvases of a document that was unloaded.
@@ -109,6 +117,8 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
         {
             _page = null;
         }
+
+        _ = _views.Remove(document);
 
         foreach ((MutableNode node, Entry entry) in _byNode)
         {
@@ -129,10 +139,34 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
     public bool TryGetImage(string address, bool storedOrientation, out ImageInfo image) => _images.TryGetImage(address, storedOrientation, out image);
 
     /// <inheritdoc/>
-    public bool TryGetCanvas(Node element, out ImageInfo image)
+    public bool TryGetCanvas(Node element, out ImageInfo image) => TryGetCanvas(element, _page, _unmapped, out image);
+
+    private bool TryGetCanvas(Node element, InteractivePage? serving, List<(Node Element, Entry Entry)> unmapped, out ImageInfo image)
     {
+        if (element.LocalName == "video")
+        {
+            MutableNode video = serving?.MutableNodeOf(element) ?? default;
+            if (!video.IsNull && _byNode.TryGetValue(video, out Entry? shown) && shown.Video?.Invoke() is { } frame)
+            {
+                shown.InPage = true;
+                shown.ReportedWidth = frame.Width;
+                shown.ReportedHeight = frame.Height;
+                image = new ImageInfo(shown.Handle, frame.Width, frame.Height);
+                return true;
+            }
+
+            image = default;
+            return false;
+        }
+
+        if (element.LocalName != "canvas")
+        {
+            image = default;
+            return false;
+        }
+
         Entry entry;
-        if (_page is { } page)
+        if (serving is { } page)
         {
             MutableNode node = page.MutableNodeOf(element);
             if (node.IsNull)
@@ -153,7 +187,7 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
         {
             // The page is still being made: remember the element until Attach can name its mutable node.
             entry = New();
-            _unmapped.Add((element, entry));
+            unmapped.Add((element, entry));
         }
 
         entry.InPage = true;
@@ -177,6 +211,22 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
         if (!_byHandle.TryGetValue(handle.Value, out Entry? entry))
         {
             return _images.Resolve(handle);
+        }
+
+        if (entry.Video is { } video)
+        {
+            if (entry.Stale && video() is { Width: > 0, Height: > 0 } frame)
+            {
+                if (entry.Image is null || entry.Image.Width != frame.Width || entry.Image.Height != frame.Height)
+                {
+                    entry.Image = new RgbaImage(frame.Width, frame.Height, new byte[checked(frame.Width * frame.Height * 4)]);
+                }
+
+                frame.CopyRgba(entry.Image.Pixels);
+                entry.Stale = false;
+            }
+
+            return entry.Image;
         }
 
         if (entry.Surface is not { } surface || surface.Width <= 0 || surface.Height <= 0)
@@ -208,6 +258,51 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
         }
 
         return entry.Image;
+    }
+
+    // A video element shows another frame, or none any more. True when the page was laid out again for it: the first frame, another
+    // size, or no frame.
+    internal bool ShowVideo(InteractivePage page, MutableNode video, Func<MediaFrame?> source)
+    {
+        MediaFrame? frame = source();
+        if (!_byNode.TryGetValue(video, out Entry? entry))
+        {
+            if (frame is null)
+            {
+                return false;
+            }
+
+            entry = New();
+            _byNode[video] = entry;
+        }
+
+        entry.Video = source;
+        entry.Stale = true;
+        int width = frame?.Width ?? 0, height = frame?.Height ?? 0;
+        if (width == entry.ReportedWidth && height == entry.ReportedHeight)
+        {
+            Invalidated?.Invoke(entry.Handle);
+            return false;
+        }
+
+        // A new handle, as for a canvas of another size: a host may keep what it first saw behind one.
+        _ = _byHandle.Remove(entry.Handle.Value);
+        if (frame is null)
+        {
+            // Nothing to show: the copied pixels go too.
+            _ = _byNode.Remove(video);
+            _ = page.ImageAvailable();
+            SizeChanged?.Invoke();
+            return true;
+        }
+
+        entry.Handle = new ImageHandle(_nextHandle++);
+        _byHandle[entry.Handle.Value] = entry;
+        entry.ReportedWidth = width;
+        entry.ReportedHeight = height;
+        _ = page.ImageAvailable();
+        SizeChanged?.Invoke();
+        return true;
     }
 
     /// <summary>Records that the bitmap of a canvas changed and has the page repaint the items that draw it.</summary>
@@ -294,7 +389,9 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
 
     private void Show(HTMLCanvasElement canvas, Entry entry)
     {
-        if (_page is not { } page)
+        MutableDocument? document = canvas.MNode.Document;
+        FrameView? view = document is null ? null : _views.GetValueOrDefault(document);
+        if ((view?.Page ?? (_page is { } top && ReferenceEquals(top.MutableDocument, document) ? top : null)) is not { } page)
         {
             return;
         }
@@ -312,6 +409,7 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
                 entry.ReportedHeight = surface.Height;
                 // The page asks every canvas again when it is laid out again.
                 _ = page.ImageAvailable();
+                view?.Changed?.Invoke();
                 SizeChanged?.Invoke();
                 return;
             }
@@ -322,6 +420,33 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
         {
             // The page has not asked for this canvas yet: it learns of it when it is laid out again from the document.
             _ = page.ImageAvailable();
+            view?.Changed?.Invoke();
         }
+    }
+
+    // The images of one frame's page: the same store and bitmaps, so the embedding page's rasterizer resolves its handles.
+    internal sealed class FrameView(CanvasBitmaps canvases) : IImageSource
+    {
+        private readonly List<(Node Element, Entry Entry)> _unmapped = [];
+
+        public InteractivePage? Page { get; private set; }
+
+        // Called when the frame's page was laid out again for a canvas.
+        public Action? Changed { get; set; }
+
+        public void Attach(InteractivePage page)
+        {
+            Page = page;
+            canvases._views[page.MutableDocument!] = this;
+            canvases.Map(page, _unmapped);
+        }
+
+        public bool TryGetImage(string address, out ImageInfo image) => canvases._images.TryGetImage(address, out image);
+
+        public bool TryGetImage(string address, bool storedOrientation, out ImageInfo image) => canvases._images.TryGetImage(address, storedOrientation, out image);
+
+        public bool TryGetImageRatio(string address, out double ratio) => ((IImageSource)canvases._images).TryGetImageRatio(address, out ratio);
+
+        public bool TryGetCanvas(Node element, out ImageInfo image) => canvases.TryGetCanvas(element, Page, _unmapped, out image);
     }
 }

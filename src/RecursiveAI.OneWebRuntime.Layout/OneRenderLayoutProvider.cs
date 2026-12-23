@@ -25,7 +25,7 @@ namespace RecursiveAI.OneWebRuntime.Layout;
 /// style sheets are read. When <see cref="Media"/> is set, the provider keeps its width, height and device pixel ratio in step, so
 /// <c>matchMedia</c> and layout agree on the viewport. Not thread-safe; event-loop thread only.
 /// </remarks>
-public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
+public sealed class OneRenderLayoutFactory : IFrameLayoutFactory
 {
     /// <summary>The layout viewport width in CSS pixels. Default 800.</summary>
     public double ViewportWidth { get; init; } = 800;
@@ -93,8 +93,16 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
     // Set on the factory of a frame: its viewport follows the frame element.
     private Func<(double Width, double Height)>? FrameSize { get; init; }
 
+    private Func<bool>? _scrollingDisabled;
+
+    // The top page's canvases, for the frames' own.
+    private CanvasBitmaps? FrameCanvases { get; init; }
+
     /// <inheritdoc/>
-    /// <remarks>A frame's documents are laid out with this factory's fonts, sheets and images; <c>img</c> source choices and canvas pixels are the top page's alone.</remarks>
+    public void FollowScrolling(Func<bool> disabled) => _scrollingDisabled = disabled;
+
+    /// <inheritdoc/>
+    /// <remarks>A frame's documents are laid out with this factory's fonts, sheets, images, <c>img</c> source choices and canvas bitmaps.</remarks>
     public ILayoutProviderFactory? ForFrame(MediaEnvironment media, Func<(double Width, double Height)> size) => new OneRenderLayoutFactory
     {
         DevicePixelRatio = DevicePixelRatio,
@@ -102,10 +110,12 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
         ScreenOffsetY = ScreenOffsetY,
         StylesheetBytes = StylesheetBytes,
         Images = Images ?? Canvases?.Images,
+        ImageDecoder = ImageDecoder,
         Fonts = Fonts,
         Scrollbars = Scrollbars,
         Media = media,
         FrameSize = size,
+        FrameCanvases = Canvases ?? FrameCanvases,
     };
 
     /// <inheritdoc/>
@@ -129,29 +139,56 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
             Created?.Invoke(adopted);
             return adopted;
         }
-        // One image source chain: element choices first, then the canvases' source (which falls through to the store).
+        // One image source chain: element choices first, then the canvases' source (which falls through to the store). A frame has a view
+        // of the top page's canvases.
         OneRender.Image.ImageStore? store = Canvases?.Images ?? Images;
+        CanvasBitmaps.FrameView? canvasView = FrameSize is not null && FrameCanvases is { } shared ? new CanvasBitmaps.FrameView(shared) : null;
+        OneRender.Painting.IImageSource? source = (OneRender.Painting.IImageSource?)canvasView ?? Canvases ?? (OneRender.Painting.IImageSource?)Images;
         ElementImageSource? elementImages = store is not null && ImageDecoder is { } decoder
-            ? new ElementImageSource((OneRender.Painting.IImageSource?)Canvases ?? store, store, decoder, document)
+            ? new ElementImageSource(source!, store, decoder, document)
             : null;
+        var images = (OneRender.Painting.IImageSource?)elementImages ?? source;
+        var replaced = (OneRender.Tree.IResourceResolver?)elementImages ?? Canvases?.Images ?? Images;
+        double viewportWidth = ViewportWidth, viewportHeight = ViewportHeight;
+        if (FrameSize is { } frameSize)
+        {
+            // A frame's document starts at its element's size, so it sees no resize until the element changes.
+            (viewportWidth, viewportHeight) = frameSize();
+            viewportWidth = Math.Clamp(viewportWidth, 1, InteractivePage.MaxViewportSize);
+            viewportHeight = Math.Clamp(viewportHeight, 1, InteractivePage.MaxViewportSize);
+            if (images is not null && replaced is not null && documentUrl.IsAbsoluteUri && documentUrl.Scheme != "about")
+            {
+                var frameImages = new FrameImageSource(images, replaced, documentUrl);
+                (images, replaced) = (frameImages, frameImages);
+            }
+        }
+        var frames = new OneRenderLayoutProvider.FrameHost(fonts);
         var options = new HtmlPageOptions(fonts)
         {
+            FrameHost = frames,
             // The document runs scripts, so noscript is not drawn (HTML §15.3.1).
             HostRunsScripts = true,
-            ViewportWidth = ViewportWidth,
-            ViewportHeight = ViewportHeight,
+            ViewportWidth = viewportWidth,
+            ViewportHeight = viewportHeight,
             DevicePixelRatio = DevicePixelRatio,
             BaseUrl = documentUrl.IsAbsoluteUri && documentUrl.Scheme != "about" ? documentUrl.AbsoluteUri : null,
             StylesheetBytes = StylesheetBytes,
-            Scrollbars = Scrollbars,
-            Images = (OneRender.Painting.IImageSource?)elementImages ?? Canvases ?? (OneRender.Painting.IImageSource?)Images,
-            Replaced = (OneRender.Tree.IResourceResolver?)elementImages ?? Canvases?.Images ?? Images,
+            Scrollbars = _scrollingDisabled?.Invoke() == true ? ScrollbarMode.Hidden : Scrollbars,
+            Images = images,
+            Replaced = replaced,
             // The pointer, hover and preference features of the host's media environment decide the cascade as they decide matchMedia.
-            Media = Media?.Features,
+            Media = Media?.Features is { } features ? features with { Width = viewportWidth, Height = viewportHeight, DevicePixelRatio = DevicePixelRatio } : null,
         };
         InteractivePage page = InteractivePage.Create(document, options);
         Canvases?.Attach(page);
+        canvasView?.Attach(page);
         var provider = new OneRenderLayoutProvider(page, Media, fonts);
+        frames.Provider = provider;
+        provider.Bitmaps = Canvases ?? FrameCanvases;
+        if (canvasView is not null)
+        {
+            canvasView.Changed = provider.Touched;
+        }
         if (ImageDecoder is { } choices)
         {
             choices.ChoicesChanged += provider.ImagesChanged;
@@ -174,7 +211,7 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory
                 wired.ChoicesChanged -= provider.ImagesChanged;
             }
 
-            Canvases?.Detach(document);
+            (Canvases ?? FrameCanvases)?.Detach(document);
         };
         provider.ScreenOffsetX = ScreenOffsetX;
         provider.ScreenOffsetY = ScreenOffsetY;
@@ -265,6 +302,7 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
         _version++;
         SyncMedia();
         Changed?.Invoke();
+        NotifyEmbedder();
     }
 
     // The host changed what media queries see; a change of the viewport values alone is one the page made itself.
@@ -273,6 +311,7 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
         _page.SetMedia(_media!.Features);
         _version++;
         Changed?.Invoke();
+        NotifyEmbedder();
     }
 
     private void SyncMedia()
@@ -322,6 +361,7 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     {
         _imagesChanged = true;
         Changed?.Invoke();
+        NotifyEmbedder();
     }
 
     // Commits the document's pending edits and lays them out, counting the change.
@@ -347,17 +387,20 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
             _page.Flush();
             _page.ImageAvailable();
             _version++;
+            NotifyEmbedder();
         }
 
         if (_page.HasPendingChanges)
         {
             _version++;
             _page.Flush();
+            NotifyEmbedder();
         }
         else if ((_page.Flush() & InputOutcome.Relaid) != 0)
         {
             // Host-fed state (a popover opening, a dialog becoming modal) restyled the page without an edit to the tree.
             _version++;
+            NotifyEmbedder();
         }
         ApplyRangeValues();
     }
@@ -391,6 +434,7 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     {
         Sync();
         SyncFormState();
+        UpdateFrames();
     }
 
     private readonly List<OneHtml.Selectors.FormStateChange> _formChanges = [];
@@ -573,6 +617,11 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
         {
             _version++;
         }
+        if (moved)
+        {
+            NotifyEmbedder();
+        }
+
         return moved;
     }
 
@@ -585,6 +634,11 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
         {
             _version++;
         }
+        if (moved)
+        {
+            NotifyEmbedder();
+        }
+
         return moved;
     }
 
@@ -608,6 +662,11 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
         {
             _version++;
         }
+        if (moved)
+        {
+            NotifyEmbedder();
+        }
+
         return moved;
     }
 
@@ -805,7 +864,18 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     public void Focus(MutableNode element, bool preventScroll, bool? focusVisible)
     {
         Sync();
+        if (!MayTakeFocus())
+        {
+            return;
+        }
+
+        bool had = !_page.FocusedElement.IsNull;
         _page.Focus(element, preventScroll, focusVisible);
+        if (!_page.FocusedElement.IsNull)
+        {
+            TookFocus(had);
+        }
+
         Touched();
     }
 

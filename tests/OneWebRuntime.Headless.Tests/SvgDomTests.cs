@@ -16,6 +16,18 @@ public sealed class SvgDomTests
 
     private const string Svg = "<svg id=s width=200 height=100 viewBox='0 0 100 50'><g id=g transform='translate(10,20)'><rect id=r x=5 y=6 width=30 height=10 rx=2 /><circle id=c cx=50 cy=20 r=10 /><line id=l x1=0 y1=0 x2=3 y2=4 /><path id=p d='M0 0 H10 V10' /><text id=t x=2 y=30 font-size=10>Hello</text></g></svg>";
 
+    // CSSOM View getClientRects: a drawn element with no geometry has one empty rectangle where its coordinates start; what only a
+    // reference draws has none.
+    [Fact]
+    public void An_empty_svg_element_has_an_empty_rectangle_at_its_origin()
+    {
+        const string Html = "<!DOCTYPE html><body style='margin:0'><svg width=300 height=200 style='display:block'><g transform='translate(5,7)'>"
+            + "<g id=a></g><rect id=b x=4 y=6 /><defs><g id=c></g></defs><g id=d style='display:none'></g></g></svg>"
+            + "<script>console.log([...'abcd'].map(i => { const e = document.getElementById(i), r = e.getBoundingClientRect(); return e.getClientRects().length + ':' + [r.x, r.y, r.width] }).join(' '))</script>";
+        using HeadlessPage page = HeadlessPage.Load(new Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = new MapResolver().Add("/index.html", Html) });
+        Assert.Equal("1:5,7,0 1:9,13,0 0:0,0,0 0:0,0,0", page.Console[0].Text);
+    }
+
     [Fact]
     public void Elements_get_the_interface_of_their_name_in_markup_and_from_createElementNS()
     {
@@ -158,6 +170,16 @@ public sealed class SvgDomTests
             """, "<style>body{margin:0}svg{display:block}</style><svg width=200 height=200><path id=p d='M50 50H70V70H50Z' stroke=red stroke-width=8 />"
             + "<symbol id=s viewBox='0 0 10 10'><rect x=2 y=2 width=6 height=6 /></symbol><use id=u href='#s' x=150 y=150 width=20 height=20 />"
             + "<defs><rect id=q x=1 y=2 width=4 height=4 /></defs><use id=v href='#q' x=4 y=4 /></svg>"));
+    }
+
+    [Fact]
+    public void Shapes_that_are_not_rendered_have_no_client_rects()
+    {
+        Assert.Equal("1|0|0|0|0", Run("""
+            const m = (id) => document.getElementById(id).getClientRects().length;
+            console.log(m('a')); console.log(m('b')); console.log(m('c')); console.log(m('d')); console.log(m('e'));
+            """, "<svg><rect id=a width=4 height=4 /><defs><rect id=b width=4 height=4 /></defs><symbol><rect id=c width=4 height=4 /></symbol><g style='display:none'><rect id=d width=4 height=4 /></g></svg>"
+            + "<div style='display:none'><svg><rect id=e width=4 height=4 /></svg></div>"));
     }
 
     [Fact]
