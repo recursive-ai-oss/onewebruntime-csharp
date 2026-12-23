@@ -36,7 +36,7 @@ public partial class Geolocation
     public virtual partial int WatchPosition(PositionCallback successCallback, PositionErrorCallback? errorCallback, PositionOptions? options)
     {
         ArgumentNullException.ThrowIfNull(successCallback);
-        if (_watches.Count == 0 && Context.Dom is not { IsReleased: true })
+        if (_watches.Count == 0 && Context.Dom is not { IsUnshown: true })
         {
             Context.Host.Geolocation.Changed += OnChanged;
         }

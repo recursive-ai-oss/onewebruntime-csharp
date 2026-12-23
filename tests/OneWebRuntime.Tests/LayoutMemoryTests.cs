@@ -37,4 +37,26 @@ public sealed class LayoutMemoryTests
         _ = host.Styles.Features;
         return new WeakReference(host);
     }
+
+    // The documents of createHTMLDocument and DOMParser are never released: they must not subscribe at all.
+    [Fact]
+    public void ADocumentWithoutABrowsingContextIsNotKeptByTheHost()
+    {
+        var seams = new Host.WebHost();
+        var host = new Dom.DomHost(RecursiveAI.OneHtml.Mutation.MutableDocument.Parse("<p>p</p>"), seams);
+        WeakReference sibling = AskSibling(host);
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        Assert.False(sibling.IsAlive);
+        GC.KeepAlive(host);
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static WeakReference AskSibling(Dom.DomHost host)
+    {
+        Dom.DomHost sibling = host.CreateSibling(RecursiveAI.OneHtml.Mutation.MutableDocument.Parse("<style>p{color:red}</style><p>p</p>"));
+        _ = sibling.Styles.Features;
+        return new WeakReference(sibling);
+    }
 }

@@ -55,7 +55,7 @@ internal sealed partial class DomHost
     /// </summary>
     internal DomHost CreateSibling(MutableDocument document, Node? existing = null)
     {
-        var sibling = new DomHost(document, Seams) { DocumentUrl = new Uri("about:blank") };
+        var sibling = new DomHost(document, Seams) { DocumentUrl = new Uri("about:blank"), IsUnshown = true };
         if (existing is not null)
         {
             sibling.Register(existing, document.Root);

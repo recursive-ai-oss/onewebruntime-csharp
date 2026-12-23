@@ -856,7 +856,7 @@ internal sealed class ImageHost : MutationHooks
             loop.AddRenderingStep(new LazyStep(this));
         }
 
-        if (!_mediaHooked && !_host.IsReleased)
+        if (!_mediaHooked && !_host.IsUnshown)
         {
             _mediaHooked = true;
             _host.Seams.Media.Changed += OnEnvironmentChanged;

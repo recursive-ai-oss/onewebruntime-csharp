@@ -95,7 +95,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         _host = host;
         _registrations.Add(host.Document.AddMutationHooks(this, "style"));
         _registrations.Add(host.Document.AddMutationHooks(this, "link"));
-        if (!host.IsReleased)
+        if (!host.IsUnshown)
         {
             host.Seams.Media.Changed += OnMediaChanged;
         }
