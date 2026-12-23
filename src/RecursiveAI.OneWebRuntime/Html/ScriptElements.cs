@@ -111,6 +111,8 @@ public sealed class ScriptElements : MutationHooks
     private readonly List<(Entry Script, Task<FetchedText> Fetch)> _behindStyleSheets = [];
     private Entry? _parsingBlocking;
     private bool _parsingFinished;
+    private int _asap;
+    private Action? _noAsap;
     private int _inlineCount;
     private readonly Dictionary<string, int> _inlineTexts = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (string Text, int Earlier)> _inlineSources = new(StringComparer.Ordinal);
@@ -462,6 +464,7 @@ public sealed class ScriptElements : MutationHooks
         else
         {
             st.List = ListKind.Asap;
+            _asap++;
         }
         var request = new ResourceRequest(st.Url!, ResourceKind.Script)
         {
@@ -552,7 +555,7 @@ public sealed class ScriptElements : MutationHooks
         switch (st.List)
         {
             case ListKind.Asap:
-                ExecuteFetchedClassic(st);
+                _loop.QueueLowPriorityTask(() => ExecuteAsap(st));
                 break;
             case ListKind.InOrder:
                 Advance(_inOrder, gate: true);
@@ -567,6 +570,27 @@ public sealed class ScriptElements : MutationHooks
                 break;
         }
     }
+
+    private void ExecuteAsap(Entry st)
+    {
+        try
+        {
+            ExecuteFetchedClassic(st);
+        }
+        finally
+        {
+            if (--_asap == 0 && _noAsap is { } waiting)
+            {
+                _noAsap = null;
+                waiting();
+            }
+        }
+    }
+
+    // HTML "the end": the load event waits for the scripts that run as soon as possible.
+    internal bool HasAsapScripts => _asap > 0;
+
+    internal void WhenNoAsapScripts(Action callback) => _noAsap += callback;
 
     /// <summary>Runs the parser-blocking script once it is ready (HTML "execute the pending parsing-blocking script"). Does nothing when none is ready.</summary>
     public void ExecutePendingParsingBlockingScript()
