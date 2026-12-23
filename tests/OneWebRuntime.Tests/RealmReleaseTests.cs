@@ -7,6 +7,12 @@ using Rig = RecursiveAI.OneWebRuntime.Tests.TargetNavigationTests.Rig;
 
 namespace RecursiveAI.OneWebRuntime.Tests;
 
+// Reads the memory of the whole process, so nothing runs beside it.
+[CollectionDefinition(nameof(RealmReleaseTests), DisableParallelization = true)]
+#pragma warning disable CA1711 // xunit names these so.
+public sealed class RealmReleaseCollection;
+#pragma warning restore CA1711
+
 /// <summary>Removed frames, documents navigated away from and closed windows give their memory back.</summary>
 [Collection(nameof(RealmReleaseTests))]
 public sealed class RealmReleaseTests(ITestOutputHelper output)
