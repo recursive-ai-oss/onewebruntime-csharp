@@ -52,7 +52,11 @@ public sealed class OneRenderImageDecoder : IImageDecoder, IImageElementSink
     {
         if (address is null)
         {
-            _chosen.Remove(element.Key);
+            // An element that had no chosen image and still has none draws what it drew: an img without src must not cost a new layout.
+            if (!_chosen.Remove(element.Key))
+            {
+                return;
+            }
         }
         else
         {

@@ -56,6 +56,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- An image element that shows no image, such as an `img` without a source, no longer makes the renderer lay the page out again.
 - A linked or imported style sheet that arrives restyles what it changes instead of building every style again, and the headless renderer no longer fetches such a sheet a second time.
 - Referrer Policy: the header, `meta name=referrer`, `referrerpolicy` attributes, `rel=noreferrer`, `RequestInit.referrerPolicy` and redirects decide what each request says about where it comes from, and whether a non-CORS `POST` names its origin. `ScriptingContext.ApplyResponseHeaders` is for hosts that fetch a document themselves.
 - Content Security Policy, fetch directives: header and `meta` policies (enforced and report-only) govern scripts, styles, images, fonts, media, connections and workers, with nonces, hashes, `strict-dynamic`, `unsafe-inline`, `unsafe-hashes` and `unsafe-eval`. Documents from `about:`, `data:` and `blob:` URLs keep their maker's policy. Code a host evaluates in a `ScriptWorld` still runs.
