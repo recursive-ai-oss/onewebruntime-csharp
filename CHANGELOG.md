@@ -72,6 +72,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- A script added by a script, or an `async` one, no longer runs before the style sheets the parser is waiting for have arrived, so it no longer finds a document without the body it would have in a browser.
 - A `MediaQueryList` with a listener is no longer collected while script holds no reference to it.
 - With OneRender layout, the pictures and fonts a frame's style sheets name follow the frame's Content Security Policy, not the top page's.
 - A style sheet served with `X-Content-Type-Options: nosniff` and `Content-Type: text/css` loads; its `link` fired `error`.

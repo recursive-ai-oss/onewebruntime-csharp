@@ -108,6 +108,7 @@ public sealed class ScriptElements : MutationHooks
     private readonly Dictionary<ulong, Entry> _entries = [];
     private readonly List<Entry> _deferred = [];
     private readonly List<Entry> _inOrder = [];
+    private readonly List<(Entry Script, Task<FetchedText> Fetch)> _behindStyleSheets = [];
     private Entry? _parsingBlocking;
     private bool _parsingFinished;
     private int _inlineCount;
@@ -505,8 +506,34 @@ public sealed class ScriptElements : MutationHooks
             TaskScheduler.Default);
     }
 
+    /// <summary>Set by the parser: true while it waits and a style sheet is blocking scripts.</summary>
+    internal Func<bool> ParserWaitsForStyleSheets { get; set; } = static () => false;
+
+    // Called after the parser has had its turn at a change in the blocking style sheets.
+    internal void StyleSheetsChanged()
+    {
+        if (_behindStyleSheets.Count == 0 || ParserWaitsForStyleSheets())
+        {
+            return;
+        }
+        foreach ((Entry st, Task<FetchedText> task) in _behindStyleSheets)
+        {
+            _loop.QueueTask(TaskSource.Networking, () => OnClassicFetched(st, task));
+        }
+        _behindStyleSheets.Clear();
+    }
+
     private void OnClassicFetched(Entry st, Task<FetchedText> task)
     {
+        // Browsers request the style sheets further down the document ahead of the parser (HTML, speculative HTML parsing)
+        // and before the low-priority requests scripts make, so those sheets arrive first and the parser moves on before such a
+        // script runs. Here a sheet is requested when its element is reached, so a script that does not block the parser counts
+        // as arriving after the sheets the parser is waiting for. The order of network tasks is the user agent's to choose.
+        if (st.List is ListKind.Asap or ListKind.InOrder && ParserWaitsForStyleSheets())
+        {
+            _behindStyleSheets.Add((st, task));
+            return;
+        }
         st.Ready = true;
         if (task.IsCompletedSuccessfully)
         {
