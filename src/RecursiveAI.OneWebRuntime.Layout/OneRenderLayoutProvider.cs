@@ -343,6 +343,16 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
 
     bool Host.IStyleLayout.MayAnimate => _animated |= _page.IsAnimating;
 
+    // The elements with hover and focus at the last rendering update. FlushStyles can lag behind a change of them (a focus or
+    // mouseover listener reads before the page has restyled), so until the next update the renderer is asked.
+    private (MutableNode Hovered, MutableNode Focused) _states;
+
+    private (MutableNode, MutableNode) States() => (
+        _page.HoveredElement.IsNull ? default : _page.EventNodeOf(_page.HoveredElement),
+        _page.FocusedElement.IsNull ? default : _page.EventNodeOf(_page.FocusedElement));
+
+    bool Host.IStyleLayout.StatesMoved => _states != States();
+
     // The host clock's reading at the document's time origin; input times are given to the page relative to it (see PageInput).
     internal double TimeOrigin { get; private set; }
 
@@ -546,6 +556,7 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
         Sync();
         SyncFormState();
         UpdateFrames();
+        _states = States();
     }
 
     private readonly List<OneHtml.Selectors.FormStateChange> _formChanges = [];

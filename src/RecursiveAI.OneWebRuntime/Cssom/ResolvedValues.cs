@@ -67,15 +67,16 @@ internal sealed partial class StyleHost
             string name = info.Name;
 
             // An animation or transition that drives the property decides its value (Web Animations 1 §4.4.18 / CSS Transitions: computed values include the animated ones).
+            bool unsettled = false;
             if (!computedOnly && element.MNode.IsConnected && host._host.Services.Provider is IAnimationLayout animated
-                && (animated is not IStyleLayout kept || host.MayBeAnimated(kept, element.MNode, style))
+                && (unsettled = animated is not IStyleLayout kept || host.MayDiffer(kept, element.MNode, pseudo, style))
                 && animated.GetAnimatedValue(element.MNode, pseudo, name) is { } driven)
             {
                 return driven;
             }
 
             // The renderer knows the used sizes, its own style sheet's defaults and the serialization of what it computes.
-            string value = FromRenderer(name) ?? style.GetComputedValue(name);
+            string value = FromRenderer(name, unsettled) ?? style.GetComputedValue(name);
             if (value.Length == 0)
             {
                 value = Used(name) ?? string.Empty;
@@ -220,7 +221,7 @@ internal sealed partial class StyleHost
 
         // The properties whose resolved value is the used one (CSSOM §9), and those the renderer serializes as browsers do or computes from
         // its own default style sheet. Every other property is the cascade's computed value, which needs no layout.
-        private string? FromRenderer(string name)
+        private string? FromRenderer(string name, bool unsettled)
         {
             string computed = style.GetComputedValue(name);
             bool layout = name is "width" or "height" or "margin-top" or "margin-right" or "margin-bottom" or "margin-left" or "padding-top"
@@ -243,7 +244,8 @@ internal sealed partial class StyleHost
             // A math function the cascade could not work out: the renderer, which knows the font and the box sizes, does.
             bool math = Array.Exists(s_math, f => computed.Contains(f, StringComparison.Ordinal));
             // Asking the renderer lays the page out. Where it keeps the styles just read, most of what it would say is already in them.
-            if (!math && (name == "transform" ? computed == "none" : !layout && other) && !RendererAdds(name, computed))
+            // Animations change what other properties compute to (var(), inheritance), and container queries what applies.
+            if (!math && !unsettled && (name == "transform" ? computed == "none" : !layout && other) && !RendererAdds(name, computed))
             {
                 return null;
             }

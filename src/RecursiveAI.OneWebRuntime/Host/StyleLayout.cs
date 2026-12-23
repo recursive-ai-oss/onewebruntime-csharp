@@ -18,4 +18,7 @@ internal interface IStyleLayout
 
     // False only while no animation or transition has run or been made by script, so that no element has an animated value.
     bool MayAnimate { get; }
+
+    // True when hover or focus moved since the last rendering update: the styles may not show it yet.
+    bool StatesMoved { get; }
 }

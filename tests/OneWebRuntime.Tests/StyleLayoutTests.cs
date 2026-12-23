@@ -94,6 +94,22 @@ public sealed class StyleLayoutTests
     }
 
     [Fact]
+    public void Focus_and_an_animated_variable_show_in_computed_styles()
+    {
+        (Env env, _) = Open("""
+            <!doctype html><style>#t:focus{color:lime} @keyframes k{from{--v:lime}to{--v:lime}} #a{animation:k 10s paused;color:var(--v, red)}</style>
+            <div id=t tabindex=0>f</div><div id=a>a</div>
+            """, withLayout: true);
+        Assert.Equal("rgb(0, 255, 0)|rgb(0, 255, 0)", Run(env, """
+            document.body.offsetWidth;
+            const t = document.getElementById('t');
+            getComputedStyle(t).color;
+            t.focus();
+            getComputedStyle(t).color + '|' + getComputedStyle(document.getElementById('a')).color
+            """));
+    }
+
+    [Fact]
     public void A_visited_link_reads_as_unvisited()
     {
         (Env env, OneRenderLayoutFactory? factory) = Open(

@@ -1033,30 +1033,60 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
     }
 
     /// <summary>
-    /// True when the renderer must be asked whether an animation or transition drives a property of <paramref name="element"/>:
-    /// something has animated in this document, or the element or one it inherits from declares an animation or a transition, which
-    /// the renderer starts only when it lays out.
+    /// True when the renderer must be asked about <paramref name="element"/>, because the kept styles may not say what is computed:
+    /// something has animated in this document; hover or focus just moved; the element or one it inherits from declares an animation or a transition, which the
+    /// renderer starts only when it lays out; or one of them is a query container, whose size the renderer's styles depend on.
     /// </summary>
-    internal bool MayBeAnimated(IStyleLayout layout, MutableNode element, ComputedStyle style)
+    internal bool MayDiffer(IStyleLayout layout, MutableNode element, string? pseudo, ComputedStyle style)
     {
-        if (layout.MayAnimate || DeclaresMotion(style))
+        if (layout.MayAnimate || layout.StatesMoved || (!string.IsNullOrEmpty(pseudo) && Unsettles(style)) || _read is null)
         {
             return true;
         }
 
-        for (MutableNode n = element.Parent; !n.IsNull; n = n.Kind == NodeKind.Element ? n.Parent : n.Host)
+        WorkingSnapshot snapshot = _host.Snapshot();
+        if (!ReferenceEquals(snapshot.Document, _read.Document))
         {
-            if (n.Kind == NodeKind.Element && TryCurrentStyles(n, out DocumentStyles? styles, out OneHtmlNode node) && DeclaresMotion(styles.GetStyle(node)))
-            {
-                return true;
-            }
+            return true;
         }
 
-        return false;
+        if (!ReferenceEquals(_unsettledStyles, _read))
+        {
+            _unsettledStyles = _read;
+            _unsettled.Clear();
+        }
+
+        return InheritsUnsettled(element, snapshot);
     }
 
-    private static bool DeclaresMotion(ComputedStyle style) =>
+    // Whether the element, or one it inherits from, is unsettled in _unsettledStyles. Every read asks, so the answers are kept.
+    private DocumentStyles? _unsettledStyles;
+    private readonly Dictionary<ulong, bool> _unsettled = [];
+
+    private bool InheritsUnsettled(MutableNode n, WorkingSnapshot snapshot)
+    {
+        while (!n.IsNull && n.Kind != NodeKind.Element)
+        {
+            n = n.Kind == NodeKind.Document ? default : n.Host;
+        }
+
+        if (n.IsNull)
+        {
+            return false;
+        }
+
+        if (!_unsettled.TryGetValue(n.Key, out bool unsettled))
+        {
+            unsettled = Unsettles(_unsettledStyles!.GetStyle(snapshot.ToNode(n))) || InheritsUnsettled(n.Parent, snapshot);
+            _unsettled[n.Key] = unsettled;
+        }
+
+        return unsettled;
+    }
+
+    private static bool Unsettles(ComputedStyle style) =>
         style.GetComputedValue("animation-name") is not ("none" or "")
+        || style.GetComputedValue("container-type") is not ("normal" or "")
         || HasTime(style.GetComputedValue("transition-duration")) || HasTime(style.GetComputedValue("transition-delay"));
 
     // A list of times that are not all zero.
