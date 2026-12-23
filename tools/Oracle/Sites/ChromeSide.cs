@@ -16,6 +16,8 @@ internal static class ChromeSide
     public const int Height = 800;
     public const int SettleMilliseconds = 10_000;
     private const int ReadingMilliseconds = 500;
+    private const int SettleSlices = 10;
+    private const int BusySeconds = 20;
 
     // Notes that a script of the page asked for the user agent; reading it for the report goes through the same getter afterwards.
     private const string AgentReadProbe = "(function(){var d=Object.getOwnPropertyDescriptor(Navigator.prototype,'userAgent');"
@@ -136,7 +138,7 @@ internal static class ChromeSide
         Recording recording = Recording.Load(directory);
         await using CdpBrowser browser = await CdpBrowser.StartAsync(o.Chrome, o.Work, o.FontConfig, offline: true, ct).ConfigureAwait(false);
         Stopwatch clock = Stopwatch.StartNew();
-        TaskCompletionSource settled = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource expired = new(TaskCreationOptions.RunContinuationsAsynchronously);
         List<JsonNode> errors = [];
         List<string> console = [];
         bool loaded = false;
@@ -149,7 +151,7 @@ internal static class ChromeSide
                     _ = AnswerAsync(browser, s, p, recording);
                     break;
                 case "Emulation.virtualTimeBudgetExpired":
-                    settled.TrySetResult();
+                    expired.TrySetResult();
                     break;
                 case "Page.loadEventFired" when s == session:
                     loaded = true;
@@ -173,12 +175,23 @@ internal static class ChromeSide
         };
         await browser.SendAsync("Fetch.enable", new JsonObject { ["patterns"] = new JsonArray(new JsonObject { ["urlPattern"] = "*", ["requestStage"] = "Request" }) }, ct: ct).ConfigureAwait(false);
         session = await OpenPageAsync(browser, ct).ConfigureAwait(false);
-        // Time passes only while the page has nothing left to fetch, as on the other side's manual clock.
+        // Time passes only while the page has nothing left to fetch or to compute, as on the other side's manual clock. The protocol waits for
+        // fetches itself; workers and frames are waited for between slices of the settle time, up to a total for a page that never rests.
         await browser.SendAsync("Emulation.setVirtualTimePolicy", new JsonObject { ["policy"] = "pause", ["initialVirtualTime"] = recording.Time / 1000.0 }, session, ct: ct).ConfigureAwait(false);
         await browser.SendAsync("Page.navigate", new JsonObject { ["url"] = recording.Url }, session, 30_000, ct).ConfigureAwait(false);
-        await browser.SendAsync("Emulation.setVirtualTimePolicy", new JsonObject { ["policy"] = "pauseIfNetworkFetchesPending", ["budget"] = SettleMilliseconds, ["maxVirtualTimeTaskStarvationCount"] = 10_000 }, session, ct: ct).ConfigureAwait(false);
-        await Task.WhenAny(settled.Task, Task.Delay(60_000, ct)).ConfigureAwait(false);
-        SiteResult result = new() { Status = !loaded ? "no-load" : settled.Task.IsCompleted ? "ok" : "no-settle" };
+        Task deadline = Task.Delay(60_000, ct);
+        TimeSpan busy = TimeSpan.FromSeconds(BusySeconds);
+        bool settled = true;
+        for (int slice = 0; settled && slice < SettleSlices; slice++)
+        {
+            long waiting = Stopwatch.GetTimestamp();
+            await browser.IdleAsync(busy, ct).ConfigureAwait(false);
+            busy -= Stopwatch.GetElapsedTime(waiting);
+            expired = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            await browser.SendAsync("Emulation.setVirtualTimePolicy", new JsonObject { ["policy"] = "pauseIfNetworkFetchesPending", ["budget"] = SettleMilliseconds / SettleSlices, ["maxVirtualTimeTaskStarvationCount"] = 10_000 }, session, ct: ct).ConfigureAwait(false);
+            settled = await Task.WhenAny(expired.Task, deadline).ConfigureAwait(false) != deadline;
+        }
+        SiteResult result = new() { Status = !loaded ? "no-load" : settled ? "ok" : "no-settle" };
         // Reading needs a frame or two of virtual time, no more: left to run free, time passes while the screenshot is taken, far enough for a
         // page's own time limits to fire on work that is still running.
         await browser.SendAsync("Emulation.setVirtualTimePolicy", new JsonObject { ["policy"] = "advance", ["budget"] = ReadingMilliseconds }, session, ct: ct).ConfigureAwait(false);

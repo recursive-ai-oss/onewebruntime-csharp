@@ -3,6 +3,7 @@ using System.Buffers;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Net.WebSockets;
 using System.Text.Json;
@@ -25,6 +26,9 @@ internal sealed class CdpBrowser : IAsyncDisposable
     private readonly Process _process;
     private readonly string _profile;
     private int _nextId;
+
+    private const int SampleMilliseconds = 100;
+    private const int QuietSamples = 3;
 
     private CdpBrowser(Process process, string profile)
     {
@@ -187,6 +191,65 @@ internal sealed class CdpBrowser : IAsyncDisposable
         {
             done.TrySetException(new InvalidOperationException("the browser connection closed"));
         }
+    }
+
+    /// <summary>
+    /// Waits until the browser's processes stop using the processor, or until <paramref name="limit"/> passes. A page's workers and frames
+    /// compute in real time, which the protocol reports nowhere; where <c>/proc</c> is absent this returns at once.
+    /// </summary>
+    public async Task IdleAsync(TimeSpan limit, CancellationToken ct)
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+        Stopwatch clock = Stopwatch.StartNew();
+        long last = ProcessorTicks(_process.Id);
+        for (int quiet = 0; quiet < QuietSamples && clock.Elapsed < limit;)
+        {
+            await Task.Delay(SampleMilliseconds, ct).ConfigureAwait(false);
+            long now = ProcessorTicks(_process.Id);
+            // A tick is 10 ms; an idle browser still wakes for one now and then.
+            quiet = now - last <= 1 ? quiet + 1 : 0;
+            last = now;
+        }
+    }
+
+    // The processor time, in clock ticks, of a process and everything it started (proc_pid_stat(5): fields 4, 14 and 15).
+    private static long ProcessorTicks(int root)
+    {
+        Dictionary<int, (int Parent, long Ticks)> all = [];
+        foreach (string directory in Directory.EnumerateDirectories("/proc"))
+        {
+            if (!int.TryParse(Path.GetFileName(directory), NumberStyles.None, CultureInfo.InvariantCulture, out int pid))
+            {
+                continue;
+            }
+            try
+            {
+                string stat = File.ReadAllText(Path.Combine(directory, "stat"));
+                string[] f = stat[(stat.LastIndexOf(')') + 2)..].Split(' ');
+                all[pid] = (int.Parse(f[1], CultureInfo.InvariantCulture), long.Parse(f[11], CultureInfo.InvariantCulture) + long.Parse(f[12], CultureInfo.InvariantCulture));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // The process ended between the listing and the read.
+            }
+        }
+        long ticks = 0;
+        foreach ((int pid, (int parent, long own)) in all)
+        {
+            int at = pid;
+            for (int depth = 0; at != root && depth < 16 && all.TryGetValue(at, out (int Parent, long Ticks) entry); depth++)
+            {
+                at = entry.Parent;
+            }
+            if (at == root)
+            {
+                ticks += own;
+            }
+        }
+        return ticks;
     }
 
     public async ValueTask DisposeAsync()

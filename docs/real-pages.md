@@ -29,7 +29,14 @@ with an error status, a bot challenge or a wall gets a `refused.txt` and is left
 
 Both sides get a 1280 by 800 viewport, the same seeded `Math.random` and `crypto` values, a clock that starts at the time of the recording
 and is virtual (10 seconds of page time), and no network. A request is matched by method, address and body, then with long digit runs in the
-query ignored; anything else fails as a network error and is counted. Ours runs in a process of its own with a 120 second wall clock limit
+query ignored; anything else fails as a network error and is counted.
+
+Our side's clock moves only when nothing is left to do, workers and frames included. Chrome's virtual time waits for fetches but not for
+computation, so the harness also gives it the 10 seconds in ten slices and starts each one when the browser has stopped using the processor
+(Linux only; at most 20 seconds of waiting a load, for a page that never rests). Without this, a page whose frame compiles something is read
+before the result is shown.
+
+Ours runs in a process of its own with a 120 second wall clock limit
 and a 4 GiB heap, so a crash, a stack overflow or a hang is that page's result.
 
 ## What is compared
