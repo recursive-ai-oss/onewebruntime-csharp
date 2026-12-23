@@ -9,8 +9,17 @@ namespace RecursiveAI.OneWebRuntime.Layout;
 // The host's images as a frame's document names them: a relative address is resolved against the frame's own base first.
 internal sealed class FrameImageSource(IImageSource images, IResourceResolver resources, Uri baseUrl) : IImageSource, IResourceResolver
 {
-    private string Resolve(string address) =>
-        !address.StartsWith("data:", StringComparison.OrdinalIgnoreCase) && Uri.TryCreate(baseUrl, address, out Uri? absolute) ? absolute.AbsoluteUri : address;
+    private string Resolve(string address)
+    {
+        // A chosen source carries its density after a separator, which is not part of the address.
+        int cut = address.IndexOf(ElementImageSource.Separator, StringComparison.Ordinal);
+        string url = cut < 0 ? address : address[..cut];
+        return !url.StartsWith("data:", StringComparison.OrdinalIgnoreCase) && Uri.TryCreate(baseUrl, url, out Uri? absolute)
+            ? string.Concat(absolute.AbsoluteUri, address.AsSpan(url.Length))
+            : address;
+    }
+
+    public bool TryGetElementSource(Node element, out string address) => images.TryGetElementSource(element, out address);
 
     public bool TryGetImage(string address, out ImageInfo image) => images.TryGetImage(Resolve(address), out image);
 

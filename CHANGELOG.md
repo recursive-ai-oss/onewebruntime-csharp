@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Added
 
 - With OneRender layout, the current frame of a `video` is painted.
+- `PageInput.PressKey`, `KeyDown` and `KeyUp` take a physical key's `code`, and `IFrameLayoutFactory` is public.
 - The content of an `iframe` is painted and takes pointer, wheel and keyboard input, frames in frames and other origins included, and a frame with focus is the embedding document's `activeElement`.
 - Media is read by byte ranges for a player that can stream: `IMediaPlayer.CanStream` and `PrepareAsync`, a bounded cache, seeking without downloading what lies between, and `buffered`, `progress` and `suspend` following the requests.
 - `navigator.serviceWorker`. No service worker runs: `register()` and `ready` stay pending, `controller` is null and there are no registrations. There is no `caches`.

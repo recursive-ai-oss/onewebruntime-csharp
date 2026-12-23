@@ -58,7 +58,7 @@ public sealed class WebHost
         copy._layout = _layout?.ForFrame(copy._media, size);
         if (copy._layout is IFrameLayoutFactory frame)
         {
-            frame.ScrollingDisabled = scrollingDisabled;
+            frame.FollowScrolling(scrollingDisabled);
         }
         return copy;
     }

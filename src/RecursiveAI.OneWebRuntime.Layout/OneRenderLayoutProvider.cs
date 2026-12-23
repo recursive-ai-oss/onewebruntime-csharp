@@ -25,7 +25,7 @@ namespace RecursiveAI.OneWebRuntime.Layout;
 /// style sheets are read. When <see cref="Media"/> is set, the provider keeps its width, height and device pixel ratio in step, so
 /// <c>matchMedia</c> and layout agree on the viewport. Not thread-safe; event-loop thread only.
 /// </remarks>
-public sealed class OneRenderLayoutFactory : ILayoutProviderFactory, IFrameLayoutFactory
+public sealed class OneRenderLayoutFactory : IFrameLayoutFactory
 {
     /// <summary>The layout viewport width in CSS pixels. Default 800.</summary>
     public double ViewportWidth { get; init; } = 800;
@@ -98,13 +98,11 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory, IFrameLayou
     // The top page's canvases, for the frames' own.
     private CanvasBitmaps? FrameCanvases { get; init; }
 
-    Func<bool> IFrameLayoutFactory.ScrollingDisabled
-    {
-        set => _scrollingDisabled = value;
-    }
+    /// <inheritdoc/>
+    public void FollowScrolling(Func<bool> disabled) => _scrollingDisabled = disabled;
 
     /// <inheritdoc/>
-    /// <remarks>A frame's documents are laid out with this factory's fonts, sheets and images; <c>img</c> source choices and canvas pixels are the top page's alone.</remarks>
+    /// <remarks>A frame's documents are laid out with this factory's fonts, sheets, images, <c>img</c> source choices and canvas bitmaps.</remarks>
     public ILayoutProviderFactory? ForFrame(MediaEnvironment media, Func<(double Width, double Height)> size) => new OneRenderLayoutFactory
     {
         DevicePixelRatio = DevicePixelRatio,
@@ -112,6 +110,7 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory, IFrameLayou
         ScreenOffsetY = ScreenOffsetY,
         StylesheetBytes = StylesheetBytes,
         Images = Images ?? Canvases?.Images,
+        ImageDecoder = ImageDecoder,
         Fonts = Fonts,
         Scrollbars = Scrollbars,
         Media = media,
@@ -140,14 +139,16 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory, IFrameLayou
             Created?.Invoke(adopted);
             return adopted;
         }
-        // One image source chain: element choices first, then the canvases' source (which falls through to the store).
+        // One image source chain: element choices first, then the canvases' source (which falls through to the store). A frame has a view
+        // of the top page's canvases.
         OneRender.Image.ImageStore? store = Canvases?.Images ?? Images;
+        CanvasBitmaps.FrameView? canvasView = FrameSize is not null && FrameCanvases is { } shared ? new CanvasBitmaps.FrameView(shared) : null;
+        OneRender.Painting.IImageSource? source = (OneRender.Painting.IImageSource?)canvasView ?? Canvases ?? (OneRender.Painting.IImageSource?)Images;
         ElementImageSource? elementImages = store is not null && ImageDecoder is { } decoder
-            ? new ElementImageSource((OneRender.Painting.IImageSource?)Canvases ?? store, store, decoder, document)
+            ? new ElementImageSource(source!, store, decoder, document)
             : null;
-        var images = (OneRender.Painting.IImageSource?)elementImages ?? Canvases ?? (OneRender.Painting.IImageSource?)Images;
+        var images = (OneRender.Painting.IImageSource?)elementImages ?? source;
         var replaced = (OneRender.Tree.IResourceResolver?)elementImages ?? Canvases?.Images ?? Images;
-        CanvasBitmaps.FrameView? canvasView = null;
         double viewportWidth = ViewportWidth, viewportHeight = ViewportHeight;
         if (FrameSize is { } frameSize)
         {
@@ -155,11 +156,6 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory, IFrameLayou
             (viewportWidth, viewportHeight) = frameSize();
             viewportWidth = Math.Clamp(viewportWidth, 1, InteractivePage.MaxViewportSize);
             viewportHeight = Math.Clamp(viewportHeight, 1, InteractivePage.MaxViewportSize);
-            if (FrameCanvases is { } shared)
-            {
-                images = canvasView = new CanvasBitmaps.FrameView(shared);
-            }
-
             if (images is not null && replaced is not null && documentUrl.IsAbsoluteUri && documentUrl.Scheme != "about")
             {
                 var frameImages = new FrameImageSource(images, replaced, documentUrl);
@@ -181,7 +177,7 @@ public sealed class OneRenderLayoutFactory : ILayoutProviderFactory, IFrameLayou
             Images = images,
             Replaced = replaced,
             // The pointer, hover and preference features of the host's media environment decide the cascade as they decide matchMedia.
-            Media = Media?.Features,
+            Media = Media?.Features is { } features ? features with { Width = viewportWidth, Height = viewportHeight, DevicePixelRatio = DevicePixelRatio } : null,
         };
         InteractivePage page = InteractivePage.Create(document, options);
         Canvases?.Attach(page);
@@ -315,6 +311,7 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
         _page.SetMedia(_media!.Features);
         _version++;
         Changed?.Invoke();
+        NotifyEmbedder();
     }
 
     private void SyncMedia()

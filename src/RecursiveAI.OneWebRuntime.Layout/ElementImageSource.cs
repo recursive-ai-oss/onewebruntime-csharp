@@ -19,7 +19,7 @@ namespace RecursiveAI.OneWebRuntime.Layout;
 /// </remarks>
 internal sealed class ElementImageSource(IImageSource inner, ImageStore store, OneRenderImageDecoder choices, MutableDocument document) : IImageSource, IResourceResolver
 {
-    private const char Separator = '\u0001';
+    internal const char Separator = '\u0001';
 
     public bool TryGetElementSource(OneHtml.Node element, out string address)
     {

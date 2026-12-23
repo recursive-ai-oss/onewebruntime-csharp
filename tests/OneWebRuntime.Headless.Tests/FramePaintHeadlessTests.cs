@@ -201,4 +201,29 @@ public sealed class FramePaintHeadlessTests
         page.RunUntilIdle();
         Assert.EndsWith(",frame xw", Log(page), StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void A_frames_media_queries_and_image_choices_are_its_own()
+    {
+        var files = new MapResolver()
+            .Add("/sub/a.html", "<style>body{margin:0;background:#f00} @media (max-width:200px){body{background:#00f}}</style>"
+                + "<picture><source media='(max-width:200px)' srcset='g.png 2x'><img src=none.png style='display:block'></picture>")
+            .AddBytes("/sub/g.png", Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgaGAAAAEEAIFw9selAAAAAElFTkSuQmCC"), "image/png");
+        files.Add("/index.html", Box + "<iframe src=sub/a.html style='left:0;top:0'></iframe>");
+        using HeadlessPage page = HeadlessPage.Load(new Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = files, LoadImages = true });
+        page.RunUntilIdle();
+        // The 1 by 1 picture at twice the density covers no whole pixel; the blue is the frame's own media query.
+        Assert.Equal((0, 0, 255), Pixel(page, 20, 20));
+        Assert.Equal("0.5 true", Eval(page, "const i = document.querySelector('iframe').contentDocument.querySelector('img'); [i.getBoundingClientRect().width, i.currentSrc.endsWith('/sub/g.png')].join(' ')"));
+    }
+
+    [Fact]
+    public void A_key_keeps_the_code_it_was_given()
+    {
+        using HeadlessPage page = Open(new MapResolver(), "<input id=i><script>i.focus(); onkeydown = onkeyup = e => console.log(e.type + ' ' + e.key + ' ' + e.code)</script>");
+        page.Interact(input => input.PressKey("a", "KeyQ"));
+        page.Interact(input => input.PressKey("Enter", ""));
+        page.RunUntilIdle();
+        Assert.Equal("keydown a KeyQ,keyup a KeyQ,keydown Enter ,keyup Enter ", Log(page));
+    }
 }

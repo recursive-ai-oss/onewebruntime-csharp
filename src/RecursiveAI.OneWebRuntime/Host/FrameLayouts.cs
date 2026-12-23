@@ -15,10 +15,15 @@ internal interface IEmbeddingLayout
     MutableNode FocusedFrame { get; }
 }
 
-// A frame's layout factory that can follow the element's scrolling="no".
-internal interface IFrameLayoutFactory
+/// <summary>
+/// A factory <see cref="ILayoutProviderFactory.ForFrame"/> returns that can follow the frame element's <c>scrolling</c> attribute. A host that
+/// wraps another factory implements this too and passes the call on.
+/// </summary>
+public interface IFrameLayoutFactory : ILayoutProviderFactory
 {
-    Func<bool> ScrollingDisabled { set; }
+    /// <summary>Called once, before the first <see cref="ILayoutProviderFactory.Create"/>.</summary>
+    /// <param name="disabled">True while the element turns its frame's scroll bars off; read when a document of the frame is laid out.</param>
+    void FollowScrolling(Func<bool> disabled);
 }
 
 // A layout provider that draws the pictures of video elements.

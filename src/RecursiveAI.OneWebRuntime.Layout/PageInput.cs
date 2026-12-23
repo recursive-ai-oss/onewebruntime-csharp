@@ -351,7 +351,41 @@ public sealed class PageInput
     /// <returns>What happened.</returns>
     public InputOutcome KeyUp(string key, InputModifiers modifiers = InputModifiers.None) => Key(false, key, modifiers, false);
 
-    private InputOutcome Key(bool down, string key, InputModifiers modifiers, bool repeat)
+    /// <summary>Presses and releases a physical key, as <see cref="PressKey(string, InputModifiers)"/> does.</summary>
+    /// <param name="key">The <c>key</c> value.</param>
+    /// <param name="code">The <c>code</c> value of the key pressed; empty for none.</param>
+    /// <param name="modifiers">Keys held.</param>
+    /// <returns>What happened.</returns>
+    public InputOutcome PressKey(string key, string code, InputModifiers modifiers = InputModifiers.None)
+    {
+        InputOutcome o = KeyDown(key, code, modifiers);
+        return o | KeyUp(key, code, modifiers);
+    }
+
+    /// <summary>Presses a physical key down.</summary>
+    /// <param name="key">The <c>key</c> value.</param>
+    /// <param name="code">The <c>code</c> value of the key pressed; empty for none.</param>
+    /// <param name="modifiers">Keys held.</param>
+    /// <param name="repeat">Whether the key is held and repeating.</param>
+    /// <returns>What happened.</returns>
+    public InputOutcome KeyDown(string key, string code, InputModifiers modifiers = InputModifiers.None, bool repeat = false)
+    {
+        ArgumentNullException.ThrowIfNull(code);
+        return Key(true, key, modifiers, repeat, code);
+    }
+
+    /// <summary>Releases a physical key.</summary>
+    /// <param name="key">The <c>key</c> value.</param>
+    /// <param name="code">The <c>code</c> value of the key released; empty for none.</param>
+    /// <param name="modifiers">Keys held.</param>
+    /// <returns>What happened.</returns>
+    public InputOutcome KeyUp(string key, string code, InputModifiers modifiers = InputModifiers.None)
+    {
+        ArgumentNullException.ThrowIfNull(code);
+        return Key(false, key, modifiers, false, code);
+    }
+
+    private InputOutcome Key(bool down, string key, InputModifiers modifiers, bool repeat, string? code = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(key);
         _provider.UpdateFrames();
@@ -360,7 +394,7 @@ public sealed class PageInput
         {
             Down = down,
             Key = key,
-            Code = CodeOf(key),
+            Code = code ?? CodeOf(key),
             Repeat = repeat,
             Modifiers = Map(modifiers),
             Time = Now,
