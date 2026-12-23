@@ -165,7 +165,12 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
 
         try
         {
-            using ResourceResponse response = Resolver.FetchAsync(new ResourceRequest(uri, kind), System.Threading.CancellationToken.None).AsTask().GetAwaiter().GetResult();
+            // By the script environment's policy where there is one, else by the default.
+            var request = new ResourceRequest(uri, kind)
+            {
+                Referrer = OneAppFeatures.Script && _web is { } web ? web.Script.RendererReferrer(uri) : Fetch.Referrers.Determine(_options.Url, uri, null),
+            };
+            using ResourceResponse response = Resolver.FetchAsync(request, System.Threading.CancellationToken.None).AsTask().GetAwaiter().GetResult();
             if (response.Status >= 400)
             {
                 return null;

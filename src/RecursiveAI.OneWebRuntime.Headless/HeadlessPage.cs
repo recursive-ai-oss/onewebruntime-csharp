@@ -443,6 +443,7 @@ public sealed class HeadlessPage : IDisposable
                 Mode = "no-cors",
                 Credentials = "include",
                 InitiatorOrigin = Url.Scheme is "http" or "https" ? Url.GetLeftPart(UriPartial.Authority) : null,
+                Referrer = Script.RendererReferrer(abs),
             };
             using ResourceResponse r = _options.Resolver.FetchAsync(request, CancellationToken.None).AsTask().GetAwaiter().GetResult();
             if (r.Status >= 400)

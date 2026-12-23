@@ -58,6 +58,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- The style sheets and pictures the renderer reads itself (headless and OneApp) are requested with the `Referrer` the referrer policy gives.
 - Style sheets are decoded by byte order mark, `Content-Type` charset, `@charset` and the referring document or sheet, not always as UTF-8.
 - Form submission uses the form's encoding (`accept-charset`, else the document's), with `_charset_` naming it and numeric character references for what it lacks.
 - URL queries of a document in a legacy encoding (links, `src`, `action`, `location`, `history`, `window.open`, `<meta http-equiv=refresh>`) are encoded in that encoding, not UTF-8.
