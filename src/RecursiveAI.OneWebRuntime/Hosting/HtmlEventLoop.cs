@@ -30,8 +30,10 @@ public sealed class HtmlEventLoop : IEventLoop
     // One queue after those of the task sources, for work a browser gives a low priority.
     private const int LowPriority = SourceCount;
 
-    // A page that always has a task waiting must not hold low priority work back for ever.
-    private const int LowPriorityPatience = 1000;
+    // A page that always has a task waiting must not hold low priority work back for long. Startup chains (a few messages, database
+    // reads) are short; a scheduler that posts itself a message until a script has run (a suspended render retrying) is not, and
+    // each of its turns costs a whole pass.
+    private const int LowPriorityPatience = 64;
     private int _passedOver;
 
     private readonly SynchronizationContext _host;
