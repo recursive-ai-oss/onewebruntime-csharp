@@ -269,6 +269,8 @@ public sealed class HeadlessPage : IDisposable
         DocumentDecoding.Result decoded = DocumentDecoding.Decode(buffer.ToArray(), contentType, xml ?? "text/html");
         var page = new HeadlessPage(response.FinalUrl ?? url, options, clock, jar, decoded.Text, xml);
         page.DomDocument.EncodingName = decoded.Encoding;
+        page.Script.ResponseStatus = response.Status;
+        page.Script.ApplyResponseHeaders(response.Headers);
         if (response.Headers.FirstOrDefault(h => h.Key.Equals("Refresh", StringComparison.OrdinalIgnoreCase)).Value is { } refresh)
         {
             page.Script.Refresh?.Declare(refresh);
@@ -400,9 +402,38 @@ public sealed class HeadlessPage : IDisposable
         {
             return null;
         }
+        var directives = kind switch
+        {
+            ResourceKind.Style => RecursiveAI.OneWebRuntime.Csp.Destinations.StyleElement,
+            ResourceKind.Font => RecursiveAI.OneWebRuntime.Csp.Destinations.Font,
+            _ => RecursiveAI.OneWebRuntime.Csp.Destinations.Image,
+        };
+        // The document knows a sheet by the address before any upgrade.
+        string sheet = abs.GetLeftPart(UriPartial.Query);
+        if (Script.UpgradesInsecureRequests)
+        {
+            abs = Fetch.PolicyResolver.UpgradeInsecure(abs);
+        }
+
+        // The document itself asks for its pictures and sheets too, and reports them; fonts only the renderer asks for.
+        if (!Script.Csp.AllowsUrl(directives, abs, report: kind == ResourceKind.Font))
+        {
+            return null;
+        }
+
         if (abs.Scheme == "data")
         {
             return Fetch.DataUrl.Read(abs);
+        }
+        // Mixed content, as for the document's own loads: pictures are asked for securely, sheets and fonts not at all.
+        if (Script.ProhibitsMixedContent && !Fetch.Referrers.IsTrustworthy(abs))
+        {
+            if (kind != ResourceKind.Image || Fetch.PolicyResolver.Upgrade(abs) is not { } upgraded)
+            {
+                return null;
+            }
+
+            abs = upgraded;
         }
         try
         {
@@ -422,7 +453,7 @@ public sealed class HeadlessPage : IDisposable
             r.Body.CopyTo(ms);
             // The renderer knows neither a sheet's response charset nor who refers to it, so it is given a sheet as UTF-8. It reads fonts
             // through here too, so only what is a style sheet is touched.
-            string? known = kind == ResourceKind.Style ? _context.Dom?.Styles.SheetEncoding(abs.GetLeftPart(UriPartial.Query)) : null;
+            string? known = kind == ResourceKind.Style ? _context.Dom?.Styles.SheetEncoding(sheet) : null;
             string? type = DocumentDecoding.ContentTypeOf(r.Headers);
             if (kind != ResourceKind.Style || (known is null && type?.TrimStart().StartsWith("text/css", StringComparison.OrdinalIgnoreCase) != true))
             {

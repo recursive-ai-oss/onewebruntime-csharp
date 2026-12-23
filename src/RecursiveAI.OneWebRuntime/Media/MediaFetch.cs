@@ -18,7 +18,7 @@ internal static class MediaFetch
 {
     private const int MaxRedirects = 20;
 
-    private sealed record Source(IResourceResolver Resolver, Uri? Document, string? CrossOrigin, bool RequireSameOrigin)
+    private sealed record Source(IResourceResolver Resolver, Uri? Document, string? CrossOrigin, bool RequireSameOrigin, string? ReferrerPolicy)
     {
         public string? Origin => Document is null ? null : WebContext.OriginOf(Document);
     }
@@ -29,9 +29,9 @@ internal static class MediaFetch
     // ranges. limit bounds a whole resource, remaining what the document may still hold.
     public static async Task<MediaContent> ContentAsync(
         IResourceResolver resolver, Uri url, Uri? document, string? crossOrigin, long limit, long remaining, bool ranges,
-        Action<Action>? onLoop, CancellationToken token, bool requireSameOrigin = false)
+        Action<Action>? onLoop, string? referrerPolicy, CancellationToken token, bool requireSameOrigin = false)
     {
-        var source = new Source(resolver, document, crossOrigin, requireSameOrigin);
+        var source = new Source(resolver, document, crossOrigin, requireSameOrigin, referrerPolicy);
         var failed = new MediaContent(null, false);
         limit = Math.Min(limit, remaining);
         Answer? answer = await SendAsync(source, url, ranges ? (0, RangeStream.SegmentSize - 1) : null, null, token).ConfigureAwait(false);
@@ -47,7 +47,7 @@ internal static class MediaFetch
                     }
                 }
 
-                return new MediaContent(null, answer.OriginClean, Streamed(source, answer, total, onLoop!));
+                return new MediaContent(null, answer.OriginClean, Streamed(source, url, answer, total, onLoop!));
             }
 
             answer.Response.Dispose();
@@ -85,15 +85,17 @@ internal static class MediaFetch
 
     // Later ranges are asked of the address that answered the first, and must come from its origin, be of the same resource and be the
     // bytes asked for.
-    private static RangeStream Streamed(Source source, Answer first, long total, Action<Action> onLoop)
+    private static RangeStream Streamed(Source source, Uri asked, Answer first, long total, Action<Action> onLoop)
     {
         string origin = WebContext.OriginOf(first.Url);
         string? tag = Header(first.Response, "ETag");
         Uri url = first.Url;
+        // Later ranges go straight to where a redirect led, and are judged as what a redirect led to.
+        bool redirected = url != asked;
 
         async Task<ResourceResponse> Open(long from, long to, CancellationToken token)
         {
-            Answer answer = await SendAsync(source, url, (from, to), origin, token).ConfigureAwait(false)
+            Answer answer = await SendAsync(source, url, (from, to), origin, token, redirected).ConfigureAwait(false)
                 ?? throw new IOException("The range request was refused.");
             if (answer.Response.Status != 206 || Range(answer.Response) is not (long start, _, long length) || start != from || length != total
                 || (tag is not null && Header(answer.Response, "ETag") is { } now && now != tag))
@@ -109,7 +111,8 @@ internal static class MediaFetch
     }
 
     // Null when the request is not allowed. finalOrigin, when set, is the only origin the request may go to.
-    private static async Task<Answer?> SendAsync(Source source, Uri url, (long First, long Last)? range, string? finalOrigin, CancellationToken token)
+    private static async Task<Answer?> SendAsync(Source source, Uri url, (long First, long Last)? range, string? finalOrigin, CancellationToken token,
+        bool redirected = false)
     {
         string? origin = source.Origin;
         bool cors = source.CrossOrigin is not null;
@@ -145,9 +148,9 @@ internal static class MediaFetch
                 Mode = cors ? "cors" : source.RequireSameOrigin ? "same-origin" : "no-cors",
                 Credentials = !cors || credentials ? "include" : "same-origin",
                 Redirect = "manual",
+                Redirected = redirected || redirects > 0,
                 InitiatorOrigin = origin,
-                Referrer = source.Document is not { } document ? null
-                    : sameOrigin ? new Uri(document.GetLeftPart(UriPartial.Query)) : new Uri(document.GetLeftPart(UriPartial.Authority) + "/"),
+                Referrer = Fetch.Referrers.Determine(source.Document, url, source.ReferrerPolicy),
                 Headers = headers,
             };
             ResourceResponse response = await source.Resolver.FetchAsync(request, token).ConfigureAwait(false);

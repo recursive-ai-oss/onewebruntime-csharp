@@ -20,6 +20,8 @@ public sealed record FetchedText(Uri Url, string MimeEssence, string Text)
 
     // A style sheet's encoding: what the sheets it imports fall back to.
     internal string? Encoding { get; init; }
+
+    internal IReadOnlyList<KeyValuePair<string, string>> Headers { get; init; } = [];
 }
 
 /// <summary>Fetching script-like resources through <see cref="IResourceResolver"/> with the checks scripts and modules share.</summary>
@@ -114,13 +116,13 @@ public static class ScriptFetcher
         if (styleSheet)
         {
             Html.DocumentDecoding.Result sheet = Html.DocumentDecoding.DecodeStyleSheet(buffer.GetBuffer().AsMemory(0, length), Html.DocumentDecoding.ContentTypeOf(response.Headers), fallbackEncoding);
-            return new FetchedText(response.FinalUrl ?? request.Url, MimeEssence(response.Headers), sheet.Text) { Opaque = response.Opaque, Encoding = sheet.Encoding };
+            return new FetchedText(response.FinalUrl ?? request.Url, MimeEssence(response.Headers), sheet.Text) { Opaque = response.Opaque, Encoding = sheet.Encoding, Headers = response.Headers };
         }
 
         string text = fallbackEncoding is null
             ? new UTF8Encoding(false, false).GetString(bytes)
             : Html.DocumentDecoding.DecodeText(buffer.GetBuffer().AsMemory(0, length), response.Headers, fallbackEncoding);
-        return new FetchedText(response.FinalUrl ?? request.Url, essence, text) { Opaque = response.Opaque };
+        return new FetchedText(response.FinalUrl ?? request.Url, essence, text) { Opaque = response.Opaque, Headers = response.Headers };
     }
 
     // Fetch "should response to request be blocked due to its MIME type?": a tracking pixel named by a script element is not run.

@@ -26,11 +26,8 @@ public sealed partial class ScriptingContext
     /// <param name="loopContext">The synchronization context of the thread the environment is created on and runs on.</param>
     internal ScriptingContext(WebHost host, IResourceResolver resolver, Uri scriptUrl, Exposure kind, string name, SynchronizationContext loopContext)
     {
-        // A data: worker has an opaque origin of its own, not the one of the document whose resolver it was given.
-        if (scriptUrl.Scheme == "data" && resolver is Fetch.CorsResolver shared)
-        {
-            resolver = new Fetch.CorsResolver(shared.Inner, () => "null");
-        }
+        // A worker's own loads are judged by its own origin and policies.
+        resolver = new Fetch.PolicyResolver(resolver, () => Environment!.Origin, () => scriptUrl, () => ReferrerPolicy, () => ProhibitsMixedContent, () => Csp, () => UpgradesInsecureRequests);
 
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(resolver);
@@ -62,7 +59,7 @@ public sealed partial class ScriptingContext
         Loop.GlobalTarget = GlobalEventTarget;
         Modules = new WebModuleLoader(new Files.BlobUrlResolver(Environment.BlobUrls, resolver), Loop, scriptUrl);
         Agent = new ScriptAgent(Loop.MicrotaskQueue);
-        _scriptHost = new WebScriptHost(host, Loop, Modules);
+        _scriptHost = new WebScriptHost(host, Loop, Modules) { Worker = this };
         WebRealm? created = null;
         Engine = new ScriptEngine(new ScriptEngineOptions { Host = _scriptHost, ThrowOnUnhandledRejection = false, Limits = host.ScriptLimits ?? RealmLimits.ForApplicationScript(), CreateGlobal = r => CreateWorkerGlobal(r, host, kind, out created) });
         Realm = created!;
@@ -153,6 +150,7 @@ public sealed partial class ScriptingContext
         groups.Add(global::RecursiveAI.OneWebRuntime.Html.HtmlBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Timing.TimingBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Geometry.GeometryBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Csp.CspBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Fonts.FontsBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Permissions.PermissionsBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Media.MediaBindings.Group);

@@ -12,7 +12,7 @@ namespace RecursiveAI.OneWebRuntime.Host;
 /// fetch"). <c>fetch()</c> and XMLHttpRequest follow redirects above this, one call per hop; for the other subresources the hops are followed here, because a
 /// resolver that follows them would carry one URL's cookies to the next and hide what the hops set.
 /// </summary>
-internal sealed class CookieResolver(IResourceResolver inner, CookieJar jar, CookieHandling handling, IClock clock, Func<Uri?> topLevelUrl) : IResourceResolver
+internal sealed class CookieResolver(IResourceResolver inner, CookieJar jar, CookieHandling handling, IClock clock, Func<Uri?> topLevelUrl, Func<Uri, bool, string?>? refuses = null, Func<Uri, Uri>? upgrade = null) : IResourceResolver
 {
     private const int MaxRedirects = 20;
 
@@ -38,6 +38,11 @@ internal sealed class CookieResolver(IResourceResolver inner, CookieJar jar, Coo
         ResourceRequest hop = follow ? request.Copy(redirect: "manual") : request;
         for (int redirects = 0; ; redirects++)
         {
+            if (refuses?.Invoke(hop.Url, redirects > 0) is { } refusal)
+            {
+                throw new ResourceResolverException(refusal + ": " + hop.Url.GetLeftPart(UriPartial.Path) + " may not be requested.");
+            }
+
             ResourceResponse response = await inner.FetchAsync(jar.AttachCookies(hop, clock.UtcNow), cancellationToken).ConfigureAwait(false);
             jar.StoreCookies(hop, response, clock.UtcNow);
             if (!follow)
@@ -58,12 +63,13 @@ internal sealed class CookieResolver(IResourceResolver inner, CookieJar jar, Coo
                 throw new ResourceResolverException("The redirect from " + hop.Url + " cannot be followed.");
             }
 
-            hop = Redirected(hop, target, response.Status);
+            target = upgrade?.Invoke(target) ?? target;
+            hop = Redirected(hop, target, response.Status, Fetch.Referrers.Header(Header(response, "Referrer-Policy")));
         }
     }
 
     // Fetch "HTTP-redirect fetch": the method rewrite of 301, 302 and 303, and no Authorization header across origins.
-    private static ResourceRequest Redirected(ResourceRequest r, Uri target, int status)
+    private static ResourceRequest Redirected(ResourceRequest r, Uri target, int status, string? policy)
     {
         bool toGet = (status is 301 or 302 && r.Method == "POST") || (status == 303 && r.Method is not ("GET" or "HEAD"));
         if (!toGet && r.BodyStream is not null)
@@ -83,7 +89,8 @@ internal sealed class CookieResolver(IResourceResolver inner, CookieJar jar, Coo
             }
         }
 
-        return r.Copy(url: target, headers: headers, method: toGet ? "GET" : null, dropBody: toGet);
+        return r.Copy(url: target, headers: headers, method: toGet ? "GET" : null, dropBody: toGet,
+            referrer: Fetch.Referrers.Determine(r.Referrer, target, policy ?? r.ReferrerPolicy), setReferrer: true);
     }
 
     private static string? Header(ResourceResponse response, string name)

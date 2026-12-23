@@ -17,7 +17,7 @@ namespace RecursiveAI.OneWebRuntime.Html;
 /// </summary>
 /// <remarks>
 /// Only a document shown by a <see cref="global::RecursiveAI.OneWebRuntime.Navigation.Navigable"/> follows links: a document on its own leaves them to its host, which may have its own
-/// idea of what a click on a link does. A <c>target</c> goes to the window of that name or to a new one. <c>referrerpolicy</c> is not consulted.
+/// idea of what a click on a link does. A <c>target</c> goes to the window of that name or to a new one. 
 /// </remarks>
 internal sealed class HyperlinkActivation(DomHost owner) : ActivationBehavior
 {
@@ -62,13 +62,14 @@ internal sealed class HyperlinkActivation(DomHost owner) : ActivationBehavior
         Navigable? chosen = navigable.ChooseTarget(scripting, target, address, noOpener, noReferrer, out bool created);
         if (chosen == navigable)
         {
-            scripting.SessionHistory.Navigate(url, replace: false, download, noReferrer);
+            scripting.SessionHistory.Navigate(url, replace: false, download, noReferrer, Fetch.Referrers.Token(link.GetAttribute("referrerpolicy")));
         }
         else if (chosen is not null && !(created && address is null))
         {
             var request = new NavigationRequest(SessionHistory.AsUri(url), NavigationKind.Push)
             {
                 Referrer = noReferrer ? null : scripting.DocumentUrl,
+                ReferrerPolicy = Fetch.Referrers.Token(link.GetAttribute("referrerpolicy")),
             };
             chosen.NavigateFrom(scripting, request);
         }

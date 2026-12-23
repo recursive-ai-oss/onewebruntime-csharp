@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -171,8 +172,10 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
     }
 
     // HTML "create a potential-CORS request": without crossorigin a style sheet is a no-cors request with credentials.
-    private ResourceRequest SheetRequest(string url, string? crossOrigin, string integrity) => new(new Uri(url), ResourceKind.Style)
+    private ResourceRequest SheetRequest(string url, string? crossOrigin, string integrity, string? referrerPolicy = null, string? nonce = null) => new(new Uri(url), ResourceKind.Style)
     {
+        Nonce = nonce,
+        ReferrerPolicy = referrerPolicy,
         Integrity = integrity,
         Mode = crossOrigin is null ? "no-cors" : "cors",
         Credentials = crossOrigin is null || crossOrigin.Equals("use-credentials", StringComparison.OrdinalIgnoreCase) ? "include" : "same-origin",
@@ -181,9 +184,6 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
 
     // The encoding a fetched sheet was read in, for a renderer that reads the same address's bytes itself.
     internal string? SheetEncoding(string url) => _sheetEncodings.GetValueOrDefault(url);
-
-    private Task<FetchedText> FetchSheetAsync(ResourceRequest request, string environment) =>
-        ScriptFetcher.FetchTextAsync(_host.Seams.Resolver, request, environment, CancellationToken.None, styleSheet: true).AsTask();
 
     private string? ResolveUrl(string href, string? baseUrl = null)
     {
@@ -353,7 +353,9 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
                 Release(e);
                 e.Text = text;
                 e.Media = media;
-                e.Sheet = CSSStyleSheet.CreateOwned(this, owner, text, media, null, n.GetAttribute("title"));
+                // A policy that refuses the element leaves it with an empty sheet.
+                bool allowed = _host.Scripting?.Csp.AllowsInline(Csp.InlineKind.Style, text, CspNonce.Of(_host, n), n) ?? true;
+                e.Sheet = CSSStyleSheet.CreateOwned(this, owner, allowed ? text : string.Empty, media, null, n.GetAttribute("title"));
                 created = true;
             }
         }
@@ -549,8 +551,8 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         e.Loading = true;
         e.Url = url;
         string integrity = link.GetAttribute("integrity") ?? string.Empty;
-        var request = SheetRequest(url, link.GetAttribute("crossorigin"), integrity);
-        Task<FetchedText> fetch = FetchSheetAsync(request, _host.DocumentObject.EncodingName);
+        var request = SheetRequest(url, link.GetAttribute("crossorigin"), integrity, LinkReferrerPolicy(link), CspNonce.Of(_host, link));
+        Task<FetchedText> fetch = Fetched(request, _host.DocumentObject.EncodingName);
         fetch.ContinueWith(
             (task, _) => loop.QueueTask(TaskSource.Networking, () => LinkFetched(link, url, task)),
             null,
@@ -558,6 +560,11 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
             TaskContinuationOptions.ExecuteSynchronously,
             TaskScheduler.Default);
     }
+
+    private static string? LinkReferrerPolicy(MutableNode link) =>
+        (link.GetAttribute("rel") ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains("noreferrer", StringComparer.OrdinalIgnoreCase)
+            ? "no-referrer"
+            : Fetch.Referrers.Token(link.GetAttribute("referrerpolicy"));
 
     private readonly HashSet<(ulong Link, string Url)> _preloads = [];
 
@@ -585,10 +592,13 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         var request = new ResourceRequest(new Uri(url), wanted)
         {
             Integrity = link.GetAttribute("integrity") ?? string.Empty,
+            ReferrerPolicy = LinkReferrerPolicy(link),
+            Nonce = CspNonce.Of(_host, link),
+            ParserInserted = true,
             Mode = crossOrigin is null && wanted != ResourceKind.Font ? "no-cors" : "cors",
             Credentials = crossOrigin is null && wanted != ResourceKind.Font || string.Equals(crossOrigin, "use-credentials", StringComparison.OrdinalIgnoreCase) ? "include" : "same-origin",
         };
-        ScriptFetcher.FetchTextAsync(_host.Seams.Resolver, request, CancellationToken.None).AsTask().ContinueWith(
+        Fetched(request).ContinueWith(
             (task, _) => loop.QueueTask(TaskSource.Networking, () =>
             {
                 if (!link.IsStale)
@@ -626,6 +636,10 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
 
     /// <summary>Raised on the event loop after a linked style sheet finished loading or failed (the point where it stops blocking scripts).</summary>
     internal event Action? ScriptBlockingChanged;
+
+    private Task<FetchedText> Fetched(ResourceRequest request, string? environment = null) => _host.Scripting?.PolicyRefuses(request) == true
+        ? Task.FromException<FetchedText>(new ResourceResolverException("Content Security Policy does not allow the style sheet."))
+        : ScriptFetcher.FetchTextAsync(_host.Seams.Resolver, request, environment, CancellationToken.None, styleSheet: environment is not null).AsTask();
 
     private void LinkFetched(MutableNode link, string url, Task<FetchedText> task)
     {
@@ -758,7 +772,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
                 {
                     _importWaiters[url] = waiters = [];
                     var request = SheetRequest(url, null, string.Empty);
-                    Task<FetchedText> fetch = FetchSheetAsync(request, _sheetEncodings.GetValueOrDefault(sheet.HrefCore ?? string.Empty) ?? _host.DocumentObject.EncodingName);
+                    Task<FetchedText> fetch = Fetched(request, _sheetEncodings.GetValueOrDefault(sheet.HrefCore ?? string.Empty) ?? _host.DocumentObject.EncodingName);
                     fetch.ContinueWith(
                         (task, _) => loop.QueueTask(TaskSource.Networking, () => ImportFetched(url, task)),
                         null,

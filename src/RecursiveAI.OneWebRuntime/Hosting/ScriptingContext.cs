@@ -57,7 +57,7 @@ public sealed partial class ScriptingContext
         ArgumentNullException.ThrowIfNull(documentUrl);
         // Everything this document loads goes through the host's resolver by way of the cookie store (cookies are sent and stored per request).
         HostAsGiven = host;
-        host = host.WithResolver(new Fetch.CorsResolver(new CookieResolver(host.Resolver, host.Cookies, host.CookieHandling, host.Clock, () => CookieSiteUrl(_documentUrl!)), () => OriginString));
+        host = host.WithResolver(new Fetch.PolicyResolver(new CookieResolver(host.Resolver, host.Cookies, host.CookieHandling, host.Clock, () => CookieSiteUrl(_documentUrl!)), () => OriginString, () => _documentUrl!, () => ReferrerPolicy, () => ProhibitsMixedContent, () => Csp, () => UpgradesInsecureRequests));
         _host = host;
         _documentUrl = documentUrl;
         if ((Sandbox & Navigation.SandboxFlags.Origin) != 0)
@@ -68,6 +68,7 @@ public sealed partial class ScriptingContext
         {
             _inheritedOrigin = creator.OriginString;
             _inheritedKey = creator.StorageKey;
+            InheritPolicy(creator);
         }
         SynchronizationContext context = host.SynchronizationContext
             ?? SynchronizationContext.Current
@@ -199,6 +200,7 @@ public sealed partial class ScriptingContext
             groups.Add(global::RecursiveAI.OneWebRuntime.Animations.AnimationsBindings.Group);
         }
 
+        groups.Add(global::RecursiveAI.OneWebRuntime.Csp.CspBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Fonts.FontsBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Cssom.CssomBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Observers.ObserversBindings.Group);

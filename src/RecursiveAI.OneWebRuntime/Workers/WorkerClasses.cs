@@ -135,6 +135,12 @@ internal static class WorkerLaunch
             o.Type == WorkerType.Module,
             credentials,
             parent.DocumentUrl,
-            origin == "null" ? null : origin);
+            origin == "null" ? null : origin)
+        {
+            ParentSecure = parent.ProhibitsMixedContent,
+            ParentUpgrades = parent.UpgradesInsecureRequests,
+            ParentPolicy = url.Scheme is "data" or "blob" ? parent.PolicyCopy() : null,
+            Refused = url.Scheme is "data" or "blob" && !parent.Csp.AllowsUrl(Csp.Destinations.Worker, url),
+        };
     }
 }

@@ -162,6 +162,11 @@ public sealed partial class Navigable
         var document = MutableDocument.Parse("<html><head></head><body></body></html>");
         var about = new Uri("about:blank");
         var context = new ScriptingContext(_host, about, document, (Sandbox & SandboxFlags.Origin) != 0 ? null : parent, agent, this);
+        if ((Sandbox & SandboxFlags.Origin) != 0)
+        {
+            context.InheritPolicy(parent);
+        }
+
         context.FallbackBaseUrl = parent.DocumentObject!.BaseUrl;
         _active = context;
         _proxies[context.Agent] = (context.Realm.Js, context.WindowProxyObject!);
@@ -239,9 +244,34 @@ public sealed partial class Navigable
         Navigate(_active, request);
     }
 
+    // Whether the response lets itself be framed here: its policies' frame-ancestors, and where no enforced policy has that directive,
+    // X-Frame-Options.
+    private bool MayBeFramed(ResourceResponse response, Uri url, Uri? referrer)
+    {
+        IReadOnlyList<KeyValuePair<string, string>> headers = response.Headers;
+        var origins = new List<string>();
+        for (Navigable? n = Parent; n is not null; n = n.Parent)
+        {
+            origins.Add(n._active.OriginString);
+        }
+
+        Csp.CspList policies = PoliciesOf(headers, url);
+        // The document these policies came with may never exist, so its reports go from here.
+        ScriptingContext parent = _active;
+        var source = new Csp.CspReportSource(
+            url, WebContext.OriginOf(url), referrer is null ? string.Empty : Csp.CspReports.Strip(referrer), response.Status, Csp.CspReports.Endpoints(headers, url));
+        var resolver = new CookieResolver(_host.Resolver, _host.Cookies, _host.CookieHandling, _host.Clock, () => Parent?._active.CookieSiteUrl(url) ?? url);
+        policies.Violated = violation =>
+        {
+            parent.Console.Warn((violation.Policy.ReportOnly ? "Report only: " : string.Empty) + "Content Security Policy does not let " + violation.Blocked + " be framed here.");
+            Csp.CspReports.Send(resolver, violation, source, secure: url.Scheme == "https", upgrade: policies.Enforces("upgrade-insecure-requests"));
+        };
+        return policies.AllowsAncestors(origins, url) && (policies.Enforces("frame-ancestors") || FrameOptionsAllow(headers, url));
+    }
+
     // HTML "check a navigation response's adherence to X-Frame-Options": DENY, and SAMEORIGIN unless every page around the frame has
     // the response's origin. Values that contradict each other refuse; unknown ones alone say nothing.
-    private bool MayBeFramed(IReadOnlyList<KeyValuePair<string, string>> headers, Uri url)
+    private bool FrameOptionsAllow(IReadOnlyList<KeyValuePair<string, string>> headers, Uri url)
     {
         var values = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (KeyValuePair<string, string> header in headers)

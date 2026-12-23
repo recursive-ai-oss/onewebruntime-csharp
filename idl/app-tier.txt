@@ -9,6 +9,8 @@ cssom.idl
 cssom-view.idl
 geometry.idl
 fetch.idl
+referrer-policy.idl
+CSP.idl
 xhr.idl
 url.idl
 encoding.idl

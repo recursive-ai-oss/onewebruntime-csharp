@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using RecursiveAI.OneEcma;
 using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneHtml.Parsing;
+using RecursiveAI.OneWebRuntime.Csp;
 using RecursiveAI.OneWebRuntime.Fetch;
 using RecursiveAI.OneWebRuntime.Host;
 using RecursiveAI.OneWebRuntime.Hosting;
@@ -531,6 +532,12 @@ public sealed partial class Navigable
         UrlRecord? record = UrlParser.Parse(pending.Request.Url.AbsoluteUri, null);
         string text = record?.Serialize() ?? pending.Request.Url.AbsoluteUri;
         string source = PercentEncoding.Utf8DecodeWithoutBom(PercentEncoding.Decode(text["javascript:".Length..]));
+        if (!active.Csp.AllowsInline(Csp.InlineKind.ScriptNavigation, text))
+        {
+            Finish(pending, NavigationOutcome.NoDocument, active.DocumentUrl);
+            return;
+        }
+
         if (!active.TryEvaluateClassic(source, active.DocumentUrl.AbsoluteUri, out JsValue result) || !result.IsString || !IsLive(pending))
         {
             // An exception is reported; a result that is not a string leaves the document as it is.
@@ -540,7 +547,8 @@ public sealed partial class Navigable
 
         // The string is the new document's markup, served as text/html at the document's own URL, replacing the active entry.
         string html = active.Realm.Js.ToDisplayString(result);
-        var response = new Response(System.Text.Encoding.UTF8.GetBytes(html), "text/html", active.DocumentUrl) { ContentType = "text/html; charset=utf-8" };
+        // The new document keeps the policies of the one the URL ran in.
+        var response = new Response(System.Text.Encoding.UTF8.GetBytes(html), "text/html", active.DocumentUrl) { ContentType = "text/html; charset=utf-8", Headers = active.PolicyHeaders() };
         Commit(pending, response, NavigationKind.Replace, active);
     }
 
@@ -557,11 +565,17 @@ public sealed partial class Navigable
         /// <summary>The <c>Refresh</c> header.</summary>
         internal string? Refresh { get; init; }
 
+        /// <summary>The response headers, for the document's policies.</summary>
+        internal IReadOnlyList<KeyValuePair<string, string>> Headers { get; init; } = [];
+
         /// <summary>The referrer that was sent, which <c>document.referrer</c> reports.</summary>
         internal Uri? Referrer { get; init; }
 
         /// <summary>Set when the response is not a document to show (and <see cref="Unshown"/> is null).</summary>
         internal NavigationOutcome? Outcome { get; init; }
+
+        /// <summary>A navigation that was refused and shows an empty document of an opaque origin.</summary>
+        internal bool ErrorDocument { get; init; }
 
         /// <summary>A response the engine does not show, unread: the host is offered it.</summary>
         internal ResourceResponse? Unshown { get; init; }
@@ -636,7 +650,35 @@ public sealed partial class Navigable
 
     private async Task<Response?> FetchAsync(Pending pending, CancellationToken token)
     {
-        Uri url = pending.Request.Url;
+        NavigationRequest navigation = pending.Request;
+        Uri url = navigation.Url;
+        // upgrade-insecure-requests: what a page sends from or into a frame, its forms, and its top-level navigations to its own host.
+        bool upgrade = Parent?._active.UpgradesInsecureRequests == true
+            || (pending.Source is { UpgradesInsecureRequests: true } asking
+                && (Parent is not null || navigation.FormPolicy is not null || asking.DocumentUrl.Host == url.Host));
+        if (upgrade)
+        {
+            url = PolicyResolver.UpgradeInsecure(url);
+        }
+
+        // frame-src of the page the frame is in, for every address on the way; form-action of the page whose form this is, for redirects
+        // (the first address was checked when the form was submitted).
+        CspList? framing = Parent?._active.Csp;
+        CspList? form = navigation.FormPolicy;
+        Uri? judged = null;
+        string? Refusal(Uri to, bool redirected)
+        {
+            judged = to;
+            bool framed = framing?.AllowsUrl(Destinations.Frame, to, redirected: redirected, requested: url) ?? true;
+            bool sent = !redirected || (form?.AllowsUrl(Destinations.FormAction, to, redirected: true, requested: url) ?? true);
+            return framed && sent ? null : "Content Security Policy";
+        }
+
+        if (url.Scheme != "about" && Refusal(url, redirected: false) is not null)
+        {
+            return Refused(url);
+        }
+
         switch (url.Scheme)
         {
             case "about":
@@ -667,9 +709,9 @@ public sealed partial class Navigable
         }
 
         // The fragment is not part of what is requested (Fetch "fetch" step: the request URL's fragment is not sent).
-        NavigationRequest navigation = pending.Request;
         Uri requested = url.Fragment.Length > 0 ? new UriBuilder(url) { Fragment = string.Empty }.Uri : url;
-        Uri? referrer = ReferrerFor(navigation.Referrer, requested);
+        string? policy = navigation.ReferrerPolicy ?? pending.Source?.ReferrerPolicy;
+        Uri? referrer = Referrers.Determine(navigation.Referrer, requested, policy);
         var request = new ResourceRequest(requested, ResourceKind.Document)
         {
             Mode = "navigate",
@@ -679,13 +721,39 @@ public sealed partial class Navigable
             Body = navigation.Body,
             Headers = NavigationHeaders(navigation, pending.Source),
             Referrer = referrer,
+            ReferrerPolicy = policy,
             Credentials = "include",
             IsFrame = Parent is not null,
         };
         // Through the cookie store, as a document's own requests go; a top-level navigation is first-party to where it goes, a frame's
         // to the page it is in.
-        var cookies = new CookieResolver(_host.Resolver, _host.Cookies, _host.CookieHandling, _host.Clock, () => Parent?._active.CookieSiteUrl(requested) ?? requested);
-        ResourceResponse response = await cookies.FetchAsync(request, token).ConfigureAwait(false);
+        // Mixed Content: a frame of a secure page never sends an insecure request, the first or a redirected one.
+        bool secureFrame = Parent?.ActiveContext.ProhibitsMixedContent == true;
+        if (secureFrame && !Referrers.IsTrustworthy(requested))
+        {
+            _active.Console.Warn("A frame was left empty: a secure page may not frame " + requested.GetLeftPart(UriPartial.Path) + ".");
+            return Refused(requested);
+        }
+
+        bool refused = false;
+        var cookies = new CookieResolver(_host.Resolver, _host.Cookies, _host.CookieHandling, _host.Clock, () => Parent?._active.CookieSiteUrl(requested) ?? requested, (to, redirected) =>
+            {
+                string? refusal = secureFrame && !Referrers.IsTrustworthy(to) ? "Mixed content" : redirected ? Refusal(to, true) : null;
+                refused |= refusal is not null;
+                return refusal;
+            },
+            upgrade ? PolicyResolver.UpgradeInsecure : null);
+        ResourceResponse response;
+        try
+        {
+            response = await cookies.FetchAsync(request, token).ConfigureAwait(false);
+        }
+        catch (ResourceResolverException e) when (refused && Parent is not null)
+        {
+            _active.Console.Warn("A frame was left empty. " + e.Message);
+            return Refused(requested);
+        }
+
         bool handedOn = false;
         try
         {
@@ -717,11 +785,24 @@ public sealed partial class Navigable
 
             // A redirect keeps the fragment of the URL it started from (URL Standard / Fetch "HTTP-redirect fetch").
             Uri final = response.FinalUrl ?? requested;
-            // A page that may not be framed here shows nothing, as a network error does.
-            if (Parent is not null && !attachment && !MayBeFramed(response.Headers, final))
+            // A frame inside a secure page does not show an insecure one, wherever the redirects led.
+            if (!attachment && Parent is { } around && around.ActiveContext.ProhibitsMixedContent && !Referrers.IsTrustworthy(final))
             {
-                _active.Console.Warn("A frame was left empty: X-Frame-Options of " + final.GetLeftPart(UriPartial.Path) + " refuses it.");
-                return new Response([], type, requested, response.Status) { Outcome = NavigationOutcome.Failed };
+                _active.Console.Warn("A frame was left empty: a secure page may not frame " + final.GetLeftPart(UriPartial.Path) + ".");
+                return Refused(requested, response.Status);
+            }
+
+            // A resolver that followed redirects itself: the address it arrived at.
+            if (response.FinalUrl is { } arrived && arrived.GetLeftPart(UriPartial.Query) != judged?.GetLeftPart(UriPartial.Query) && Refusal(arrived, redirected: true) is not null)
+            {
+                return Refused(requested, response.Status);
+            }
+
+            // A page that may not be framed here shows nothing, as a network error does.
+            if (Parent is not null && !attachment && !MayBeFramed(response, final, referrer))
+            {
+                _active.Console.Warn("A frame was left empty: " + final.GetLeftPart(UriPartial.Path) + " may not be framed here.");
+                return Refused(requested, response.Status);
             }
 
             bool redirected = final != requested;
@@ -742,7 +823,8 @@ public sealed partial class Navigable
 
             // After a redirect the last request was a GET (or cannot be told from one), so a reload asks for the final URL.
             NavigationRequest? resource = !redirected && navigation.Method != "GET" ? navigation : null;
-            return new Response(buffer.ToArray(), type, final, response.Status) { ContentType = contentType, Refresh = refresh, Resource = resource, Referrer = referrer };
+            Uri? shownReferrer = redirected ? Referrers.Determine(referrer, final, policy) : referrer;
+            return new Response(buffer.ToArray(), type, final, response.Status) { ContentType = contentType, Refresh = refresh, Resource = resource, Referrer = shownReferrer, Headers = response.Headers };
         }
         finally
         {
@@ -752,6 +834,11 @@ public sealed partial class Navigable
             }
         }
     }
+
+    // A frame that may not show what it was sent to gets an error document (HTML "navigation errors"): empty, of an opaque origin, and the
+    // element still fires load. A top-level window stays where it is.
+    private Response Refused(Uri url, int status = 200) =>
+        new([], "text/html", url, status) { Outcome = Parent is null ? NavigationOutcome.Failed : null, ErrorDocument = Parent is not null };
 
     // Content-Type for a body, and the Origin a request that is not a GET or HEAD names (Fetch "append a request Origin header").
     private static List<KeyValuePair<string, string>> NavigationHeaders(NavigationRequest navigation, ScriptingContext? source)
@@ -764,10 +851,27 @@ public sealed partial class Navigable
 
         if (source is not null && navigation.Method is not ("GET" or "HEAD"))
         {
-            headers.Add(new("Origin", navigation.NoReferrer ? "null" : source.OriginString));
+            bool hidden = navigation.NoReferrer || Referrers.HidesOrigin(source.OriginString, navigation.Url, navigation.ReferrerPolicy ?? source.ReferrerPolicy);
+            headers.Add(new("Origin", hidden ? "null" : source.OriginString));
         }
 
         return headers;
+    }
+
+    // The Content Security Policies a response carries, before there is a document to hold them.
+    private static CspList PoliciesOf(IReadOnlyList<KeyValuePair<string, string>> headers, Uri url)
+    {
+        var policies = new CspList();
+        foreach (KeyValuePair<string, string> header in headers)
+        {
+            bool enforced = header.Key.Equals("Content-Security-Policy", StringComparison.OrdinalIgnoreCase);
+            if (enforced || header.Key.Equals("Content-Security-Policy-Report-Only", StringComparison.OrdinalIgnoreCase))
+            {
+                policies.Add(header.Value, !enforced, url);
+            }
+        }
+
+        return policies;
     }
 
     // The types a document can show (HTML "loading a document"): markup, XML, text (with JSON and script) and images.
@@ -779,24 +883,6 @@ public sealed partial class Navigable
     private static bool IsText(string type) =>
         type is "text/plain" or "text/css" or "text/javascript" or "application/javascript" or "application/json" or "text/vtt"
         || type.EndsWith("+json", StringComparison.Ordinal);
-
-    // Referrer Policy's default, strict-origin-when-cross-origin, for the request of a navigation.
-    private static Uri? ReferrerFor(Uri? referrer, Uri target)
-    {
-        if (referrer is null || referrer.Scheme is not ("http" or "https") || (referrer.Scheme == "https" && target.Scheme == "http"))
-        {
-            return null;
-        }
-
-        var clean = new UriBuilder(referrer) { Fragment = string.Empty, UserName = string.Empty, Password = string.Empty };
-        if (DocumentStorage.OriginOf(referrer) != DocumentStorage.OriginOf(target))
-        {
-            clean.Path = "/";
-            clean.Query = string.Empty;
-        }
-
-        return clean.Uri;
-    }
 
     private static string EssenceOf(string contentType)
     {
@@ -835,7 +921,8 @@ public sealed partial class Navigable
         }
 
         // A frame's sandbox gives its documents an origin of their own, whatever their URL.
-        bool opaque = (Sandbox & SandboxFlags.Origin) != 0;
+        CspList arriving = PoliciesOf(response.Headers, response.Url);
+        bool opaque = response.ErrorDocument || ((Sandbox | arriving.Sandbox) & SandboxFlags.Origin) != 0;
         bool inherits = !opaque && response.Url.Scheme == "about";
         ScriptAgent? agent = opaque ? null : inherits ? creator?.Agent : AgentFor(WebContext.OriginOf(response.Url));
         // A frame that keeps loading documents of an origin whose engine stays would fill it: realms are not released before the engine.
@@ -872,7 +959,22 @@ public sealed partial class Navigable
             Name = string.Empty;
         }
 
+        if (response.ErrorDocument)
+        {
+            context.MakeOpaque();
+        }
+
+        context.ResponseStatus = response.Url.Scheme is "http" or "https" ? response.Status : 0;
         context.DocumentObject!.ReferrerOverride = response.Referrer?.AbsoluteUri ?? string.Empty;
+        // A data: or blob: document, and an about: one of another origin, keeps the policies of whoever made it.
+        ScriptingContext? policies = response.Url.AbsoluteUri == "about:srcdoc" ? Parent?._active
+            : response.Url.Scheme is "about" or "data" or "blob" ? pending.Source : null;
+        if (!inherits && !response.ErrorDocument && policies is not null)
+        {
+            context.InheritPolicy(policies);
+        }
+
+        context.ApplyResponseHeaders(response.Headers);
         context.DocumentObject.EncodingName = response.MimeType.StartsWith("image/", StringComparison.Ordinal) && !IsXml(response.MimeType) ? "UTF-8" : decoded.Encoding;
         DocumentCreated?.Invoke(context);
         if (response.Refresh is { } refresh)
@@ -934,6 +1036,7 @@ public sealed partial class Navigable
         pending.Source = null;
         pending.Initiator = null;
         _loading = pending;
+        bool failed = response.ErrorDocument;
         // This task belongs to the old document's loop: what the host and the init scripts run is the new document's.
         using IDisposable scope = context.MakeCurrent();
         DocumentActivated?.Invoke(context);
@@ -958,7 +1061,7 @@ public sealed partial class Navigable
             var shown = new PageTransitionEvent("pageshow", new PageTransitionEventInit { Persisted = false });
             context.WindowObject.DispatchEventReportingErrors(shown, context.Loop);
             DocumentLoaded?.Invoke(context);
-            pending.Done.TrySetResult(new NavigationResult(NavigationOutcome.Completed, context.DocumentUrl, response.Status));
+            pending.Done.TrySetResult(new NavigationResult(failed ? NavigationOutcome.Failed : NavigationOutcome.Completed, context.DocumentUrl, response.Status));
         };
         RunInitScripts(context);
 

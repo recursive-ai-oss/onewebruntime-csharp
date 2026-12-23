@@ -165,6 +165,7 @@ internal static class FetchEngine
                         request.Headers.Delete("authorization");
                     }
 
+                    request.ReferrerPolicy = Referrers.Header(response.Headers.Get("referrer-policy")) ?? request.ReferrerPolicy;
                     if (current.SerializeOrigin() != request.Origin && target.SerializeOrigin() != current.SerializeOrigin())
                     {
                         request.RedirectTainted = true;
@@ -278,6 +279,12 @@ internal static class FetchEngine
     private static async Task<FetchResponseData> SchemeFetchAsync(WebContext context, FetchRequestData request, FetchController controller)
     {
         UrlRecord url = request.Url;
+        if (url.Scheme is not ("http" or "https") && (context.Loop as Hosting.HtmlEventLoop)?.Owner is Hosting.ScriptingContext document
+            && Uri.TryCreate(url.Serialize(), UriKind.Absolute, out Uri? local) && !document.Csp.AllowsUrl(RecursiveAI.OneWebRuntime.Csp.Destinations.Connect, local))
+        {
+            return FetchResponseData.NetworkError("Content Security Policy does not allow the " + url.Scheme + ": URL.");
+        }
+
         switch (url.Scheme)
         {
             case "about":
@@ -454,7 +461,9 @@ internal static class FetchEngine
         string origin = request.SerializedOrigin;
         if (request.Tainting == "cors" || request.Method is not ("GET" or "HEAD"))
         {
-            headers.Add(new KeyValuePair<string, string>("Origin", origin));
+            // Without CORS the referrer policy can hide who sent the request.
+            bool hidden = request.Tainting != "cors" && Referrers.HidesOrigin(origin, uri, EffectivePolicy(context, request));
+            headers.Add(new KeyValuePair<string, string>("Origin", hidden ? "null" : origin));
         }
 
         Stream? bodyStream = null;
@@ -487,6 +496,7 @@ internal static class FetchEngine
             Keepalive = request.Keepalive,
             Referrer = ComputeReferrer(context, request),
             Integrity = "",
+            Redirected = request.RedirectCount > 0,
         };
 
         ResourceResponse resolved;
@@ -589,31 +599,19 @@ internal static class FetchEngine
     /// </summary>
     internal static Uri? ComputeReferrer(WebContext context, FetchRequestData request)
     {
-        if (request.Referrer == "no-referrer")
+        Uri? source = request.Referrer switch
         {
-            return null;
-        }
-
-        UrlRecord? source = request.Referrer == "client"
-            ? (context.BaseUrl is null ? null : UrlParser.Parse(context.BaseUrl.AbsoluteUri, null))
-            : UrlParser.Parse(request.Referrer, null);
-        if (source is null || source.Scheme is not ("http" or "https"))
-        {
-            return null;
-        }
-
-        if (source.Scheme == "https" && request.Url.Scheme == "http")
-        {
-            return null;
-        }
-
-        source = source.Clone();
-        source.Username = "";
-        source.Password = "";
-        source.Fragment = null;
-        string text = source.SerializeOrigin() == request.Url.SerializeOrigin() ? source.Serialize() : source.SerializeOrigin() + "/";
-        return Uri.TryCreate(text, UriKind.Absolute, out Uri? result) ? result : null;
+            "no-referrer" => null,
+            "client" => context.BaseUrl,
+            string other => Uri.TryCreate(other, UriKind.Absolute, out Uri? parsed) ? parsed : null,
+        };
+        return Uri.TryCreate(request.Url.Serialize(excludeFragment: true), UriKind.Absolute, out Uri? target)
+            ? Referrers.Determine(source, target, EffectivePolicy(context, request))
+            : null;
     }
+
+    private static string EffectivePolicy(WebContext context, FetchRequestData request) =>
+        request.ReferrerPolicy.Length > 0 ? request.ReferrerPolicy : context.ReferrerPolicy;
 }
 
 /// <summary>The Fetch "data: URL processor" (§3.? and the URL Standard's data: URL processing).</summary>

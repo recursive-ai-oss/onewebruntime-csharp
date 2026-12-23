@@ -25,9 +25,10 @@ internal static class DeferredRequestInitJs
         var m9 = Conv.Member(a, v, "priority");
         var m10 = Conv.Member(a, v, "redirect");
         var m11 = Conv.Member(a, v, "referrer");
-        var m12 = Conv.Member(a, v, "signal");
-        var m13 = Conv.Member(a, v, "window");
-        var m14 = Conv.Member(a, v, "activateAfter");
+        var m12 = Conv.Member(a, v, "referrerPolicy");
+        var m13 = Conv.Member(a, v, "signal");
+        var m14 = Conv.Member(a, v, "window");
+        var m15 = Conv.Member(a, v, "activateAfter");
         return new DeferredRequestInit
         {
             Body = m0.IsUndefined ? default(object?) : (m0.IsNullish ? default(object?) : (object?)Conv.WideUnion(a.Sub("body"), m0)),
@@ -42,9 +43,10 @@ internal static class DeferredRequestInitJs
             Priority = m9.IsUndefined ? default(RequestPriority?) : (RequestPriority?)Conv.Enum<RequestPriority>(a.Sub("priority"), m9, RequestPriorityExtensions.TryParse, "RequestPriority"),
             Redirect = m10.IsUndefined ? default(RequestRedirect?) : (RequestRedirect?)Conv.Enum<RequestRedirect>(a.Sub("redirect"), m10, RequestRedirectExtensions.TryParse, "RequestRedirect"),
             Referrer = m11.IsUndefined ? default(string?) : (string?)Conv.UsvString(a.Sub("referrer"), m11),
-            Signal = m12.IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Dom.AbortSignal?) : (m12.IsNullish ? default(global::RecursiveAI.OneWebRuntime.Dom.AbortSignal?) : (global::RecursiveAI.OneWebRuntime.Dom.AbortSignal?)Conv.Interface<global::RecursiveAI.OneWebRuntime.Dom.AbortSignal>(a.Sub("signal"), m12, global::RecursiveAI.OneWebRuntime.Dom.AbortSignalJs.Brand)),
-            Window = m13.IsUndefined ? default(object?) : Conv.Any(a.Sub("window"), m13),
-            ActivateAfter = m14.IsUndefined ? default(double?) : (double?)Conv.Double(a.Sub("activateAfter"), m14),
+            ReferrerPolicy = m12.IsUndefined ? default(global::RecursiveAI.OneWebRuntime.ReferrerPolicy.ReferrerPolicy?) : (global::RecursiveAI.OneWebRuntime.ReferrerPolicy.ReferrerPolicy?)Conv.Enum<global::RecursiveAI.OneWebRuntime.ReferrerPolicy.ReferrerPolicy>(a.Sub("referrerPolicy"), m12, global::RecursiveAI.OneWebRuntime.ReferrerPolicy.ReferrerPolicyExtensions.TryParse, "ReferrerPolicy"),
+            Signal = m13.IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Dom.AbortSignal?) : (m13.IsNullish ? default(global::RecursiveAI.OneWebRuntime.Dom.AbortSignal?) : (global::RecursiveAI.OneWebRuntime.Dom.AbortSignal?)Conv.Interface<global::RecursiveAI.OneWebRuntime.Dom.AbortSignal>(a.Sub("signal"), m13, global::RecursiveAI.OneWebRuntime.Dom.AbortSignalJs.Brand)),
+            Window = m14.IsUndefined ? default(object?) : Conv.Any(a.Sub("window"), m14),
+            ActivateAfter = m15.IsUndefined ? default(double?) : (double?)Conv.Double(a.Sub("activateAfter"), m15),
         };
     }
 
@@ -103,21 +105,25 @@ internal static class DeferredRequestInitJs
         {
             realm.Js.DefineData(obj, "referrer", Out.Str(m11));
         }
-        if (value.Signal is { } m12)
+        if (value.ReferrerPolicy is { } m12)
         {
-            realm.Js.DefineData(obj, "signal", Out.Platform(realm, m12));
+            realm.Js.DefineData(obj, "referrerPolicy", Out.Str(global::RecursiveAI.OneWebRuntime.ReferrerPolicy.ReferrerPolicyExtensions.ToIdlString(m12)));
+        }
+        if (value.Signal is { } m13)
+        {
+            realm.Js.DefineData(obj, "signal", Out.Platform(realm, m13));
         }
         else
         {
             realm.Js.DefineData(obj, "signal", JsValue.Null);
         }
-        if (value.Window is { } m13)
+        if (value.Window is { } m14)
         {
-            realm.Js.DefineData(obj, "window", Out.Any(realm, m13));
+            realm.Js.DefineData(obj, "window", Out.Any(realm, m14));
         }
-        if (value.ActivateAfter is { } m14)
+        if (value.ActivateAfter is { } m15)
         {
-            realm.Js.DefineData(obj, "activateAfter", Out.Number(m14));
+            realm.Js.DefineData(obj, "activateAfter", Out.Number(m15));
         }
         return JsValue.FromObject(obj);
     }

@@ -216,8 +216,15 @@ public static class EventHandlerAdapter
                 return null;
             }
             var scripting = owner.Scripting;
+            if (!scripting.Csp.AllowsInline(RecursiveAI.OneWebRuntime.Csp.InlineKind.ScriptAttribute, raw.Source, element: raw.Element.MNode))
+            {
+                return null;
+            }
+
             try
             {
+                // Compiling an attribute is not the page building code from a string.
+                using var compiling = scripting.EvaluatingForHost();
                 JsValue function = EventHandlerCompiler.Compile(
                     scripting.Realm, scripting.Modules.DocumentUrl.AbsoluteUri, raw.Type, kind == EventHandlerKind.Error && ReferenceEquals(raw.Target, owner), raw.Source, raw.Element);
                 Callback = JsCallbacks.ToFunction(scripting.Realm.Js, function, "EventTarget.on" + raw.Type, string.Empty, "value", JsCallbackConversion.TreatNonObjectAsNull);

@@ -30,6 +30,7 @@ internal static class RequestJs
         Binder.Attribute(realm, iface, "headers", self => Out.Platform(realm, ((Request)self.Target).Headers), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "destination", self => Out.Str(RequestDestinationExtensions.ToIdlString(((Request)self.Target).Destination)), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "referrer", self => Out.Str(((Request)self.Target).Referrer), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "referrerPolicy", self => Out.Str(global::RecursiveAI.OneWebRuntime.ReferrerPolicy.ReferrerPolicyExtensions.ToIdlString(((Request)self.Target).ReferrerPolicy)), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "mode", self => Out.Str(RequestModeExtensions.ToIdlString(((Request)self.Target).Mode)), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "credentials", self => Out.Str(RequestCredentialsExtensions.ToIdlString(((Request)self.Target).Credentials)), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "cache", self => Out.Str(RequestCacheExtensions.ToIdlString(((Request)self.Target).Cache)), null, JsExtendedAttributes.None);

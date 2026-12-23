@@ -79,6 +79,13 @@ public sealed class ModuleFetchOptions
 
     /// <summary>The <c>crossorigin</c> state: <c>anonymous</c> or <c>use-credentials</c>, or empty for no-cors. A module is always a CORS request; <c>use-credentials</c> sends credentials to other origins.</summary>
     public string CrossOrigin { get; init; } = "";
+
+    // The script element's referrerpolicy.
+    internal string? ReferrerPolicy { get; init; }
+
+    internal string? Nonce { get; init; }
+
+    internal bool ParserInserted { get; init; }
 }
 
 /// <summary>

@@ -19,7 +19,18 @@ namespace RecursiveAI.OneWebRuntime.Workers;
 /// <param name="Credentials">The <c>credentials</c> option: <c>omit</c>, <c>same-origin</c> or <c>include</c>.</param>
 /// <param name="ParentBase">The URL of the environment that made the worker: the fetch's referrer.</param>
 /// <param name="ParentOrigin">The serialized origin of that environment, or null when it is opaque.</param>
-internal sealed record WorkerSpec(Uri Url, Exposure Kind, string Name, bool IsModule, string Credentials, Uri ParentBase, string? ParentOrigin);
+internal sealed record WorkerSpec(Uri Url, Exposure Kind, string Name, bool IsModule, string Credentials, Uri ParentBase, string? ParentOrigin)
+{
+    internal bool ParentSecure { get; init; }
+
+    // The creator's policies, for a data: or blob: worker.
+    internal Csp.CspList? ParentPolicy { get; init; }
+
+    internal bool ParentUpgrades { get; init; }
+
+    // worker-src refused it: the worker gets an error event.
+    internal bool Refused { get; init; }
+}
 
 /// <summary>The body of a <c>blob:</c> worker script, read from the creating environment's blob URL store when the worker was constructed; <c>Bytes</c> is null when the URL named no blob.</summary>
 /// <param name="Url">The blob URL.</param>
@@ -75,6 +86,7 @@ internal sealed class WorkerAgent : IDisposable
 
     private readonly WebHost _host;
     private readonly WorkerSpec _spec;
+    private readonly IResourceResolver _contextResolver;
     private readonly IResourceResolver _resolver;
     private readonly Thread _thread;
     private readonly WorkerSynchronizationContext _sync = new();
@@ -123,6 +135,9 @@ internal sealed class WorkerAgent : IDisposable
     {
         _host = host;
         _resolver = preloaded is null ? host.Resolver : new PreloadedResolver(host.Resolver, preloaded);
+        // The worker's own loads are judged by its own policies, not by those of the document that made it.
+        IResourceResolver unwrapped = host.Resolver is Fetch.PolicyResolver shared ? shared.Inner : host.Resolver;
+        _contextResolver = preloaded is null ? unwrapped : new PreloadedResolver(unwrapped, preloaded);
         _spec = spec;
         _insideState = insideState;
         _thread = new Thread(Main) { IsBackground = true, Name = "OneWebRuntime worker " + spec.Name };
@@ -383,11 +398,12 @@ internal sealed class WorkerAgent : IDisposable
                 return;
             }
 
-            context = new ScriptingContext(_host, _resolver, _spec.Url, _spec.Kind, _spec.Name, _sync)
+            context = new ScriptingContext(_host, _contextResolver, _spec.Url, _spec.Kind, _spec.Name, _sync)
             {
                 WorkerIsModule = _spec.IsModule,
                 StopToken = _stop.Token,
             };
+            context.InheritWorkerPolicy(_spec.ParentSecure, _spec.ParentUpgrades, _spec.ParentPolicy);
             if (context.WorkerGlobal is DedicatedWorkerGlobalScope dedicated)
             {
                 dedicated.Agent = this;
@@ -479,7 +495,7 @@ internal sealed class WorkerAgent : IDisposable
             return;
         }
 
-        if (_spec.IsModule)
+        if (_spec.IsModule && !_spec.Refused)
         {
             context.Modules.SetEntryOptions(_spec.Url, new ModuleFetchOptions { CrossOrigin = _spec.Credentials == "include" ? "use-credentials" : "anonymous" });
             RunWorker(context, null);
@@ -493,7 +509,9 @@ internal sealed class WorkerAgent : IDisposable
             Credentials = _spec.Credentials,
             InitiatorOrigin = _spec.ParentOrigin,
         };
-        Task<FetchedText> fetch = ScriptFetcher.FetchTextAsync(_resolver, request, _stop.Token).AsTask();
+        Task<FetchedText> fetch = _spec.Refused
+            ? Task.FromException<FetchedText>(new ResourceResolverException("Content Security Policy does not allow the worker."))
+            : ScriptFetcher.FetchTextAsync(_resolver, request, _stop.Token).AsTask();
         _ = fetch.ContinueWith(
             static (task, state) =>
             {
@@ -530,6 +548,11 @@ internal sealed class WorkerAgent : IDisposable
         }
 
         FetchedText text = fetch.Result;
+        if (_spec.Url.Scheme is "http" or "https")
+        {
+            context.ResponseStatus = 200;
+            context.ApplyResponseHeaders(text.Headers);
+        }
         context.SetWorkerUrl(text.Url);
         RunWorker(context, text.Text);
     }

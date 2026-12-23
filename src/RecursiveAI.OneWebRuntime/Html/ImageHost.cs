@@ -591,13 +591,17 @@ internal sealed class ImageHost : MutationHooks
         string? cors = e.Node.GetAttribute("crossorigin");
         var resource = new ResourceRequest(new Uri(request.Key, UriKind.Absolute), ResourceKind.Image)
         {
+            ReferrerPolicy = Fetch.Referrers.Token(e.Node.GetAttribute("referrerpolicy")),
+            FromImageSet = e.Node.HasAttribute("srcset") || e.Node.Parent is { IsNull: false, LocalName: "picture" },
             Mode = cors is null ? "no-cors" : "cors",
             Credentials = cors is null || string.Equals(cors, "use-credentials", StringComparison.OrdinalIgnoreCase) ? "include" : "same-origin",
             InitiatorOrigin = _host.DocumentUrl is { } du ? WebContext.OriginOf(du) : null,
         };
         loop.BeginExternal();
         request.ExternalHeld = 1;
-        Task<(Uri Final, byte[]? Bytes, bool Opaque)> fetch = FetchAsync(_host.Seams.Resolver, resource, token);
+        Task<(Uri Final, byte[]? Bytes, bool Opaque)> fetch = _host.Scripting?.PolicyRefuses(resource) == true
+            ? Task.FromResult<(Uri, byte[]?, bool)>((resource.Url, null, false))
+            : FetchAsync(_host.Seams.Resolver, resource, token);
         fetch.ContinueWith(
             (t, _) =>
             {

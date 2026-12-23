@@ -53,6 +53,9 @@ internal sealed class FetchRequestData
     /// <summary>The referrer: <c>no-referrer</c>, <c>client</c> or a URL.</summary>
     internal string Referrer { get; set; } = "client";
 
+    // Empty for the document's.
+    internal string ReferrerPolicy { get; set; } = string.Empty;
+
     /// <summary>The integrity metadata.</summary>
     internal string Integrity { get; set; } = "";
 
@@ -86,6 +89,7 @@ internal sealed class FetchRequestData
         Cache = Cache,
         Redirect = Redirect,
         Referrer = Referrer,
+            ReferrerPolicy = ReferrerPolicy,
         Integrity = Integrity,
         Keepalive = Keepalive,
         Duplex = Duplex,

@@ -48,11 +48,17 @@ public sealed record NavigationRequest(Uri Url, NavigationKind Kind)
     /// <summary>The frame that navigates; null for the top level.</summary>
     public global::RecursiveAI.OneWebRuntime.Navigation.Navigable? Frame { get; init; }
 
+    // A form submission: the submitting document's policies, whose form-action governs where redirects may lead.
+    internal global::RecursiveAI.OneWebRuntime.Csp.CspList? FormPolicy { get; init; }
+
     // The markup of an about:srcdoc document.
     internal string? SourceDocument { get; init; }
 
     // A form with rel=noreferrer: the request's Origin header is "null".
     internal bool NoReferrer { get; init; }
+
+    // A link's referrerpolicy; null for the asking document's policy.
+    internal string? ReferrerPolicy { get; init; }
 }
 
 /// <summary>

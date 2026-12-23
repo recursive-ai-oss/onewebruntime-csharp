@@ -155,6 +155,14 @@ public partial class HTMLElement
         }
     }
 
+    internal void HideNonce()
+    {
+        string nonce = Nonce;
+        SetAttribute("nonce", string.Empty);
+        _nonce = nonce;
+        _nonceAttribute = string.Empty;
+    }
+
     /// <summary>Implements <c>contentEditable</c>: <c>true</c>, <c>false</c>, <c>plaintext-only</c> or <c>inherit</c>.</summary>
     protected virtual partial string ContentEditableCore
     {

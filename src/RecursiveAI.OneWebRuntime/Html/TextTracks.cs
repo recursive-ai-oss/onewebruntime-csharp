@@ -665,7 +665,7 @@ namespace RecursiveAI.OneWebRuntime.Html
         // A potential-CORS request that stays on the document's origin unless the media element has crossorigin.
         private async Task<byte[]?> FetchAsync(Uri? url, string? crossOrigin, CancellationToken token)
         {
-            if (url is null)
+            if (url is null || (url.Scheme is "blob" or "data" && _host.Scripting?.PolicyRefuses(new ResourceRequest(url, ResourceKind.Media)) == true))
             {
                 return null;
             }
@@ -683,7 +683,7 @@ namespace RecursiveAI.OneWebRuntime.Html
             else
             {
                 bytes = (await MediaFetch.ContentAsync(
-                    _host.Seams.Resolver, url, _host.DocumentUrl, crossOrigin, MaxFileBytes, MaxFileBytes, ranges: false, onLoop: null, token,
+                    _host.Seams.Resolver, url, _host.DocumentUrl, crossOrigin, MaxFileBytes, MaxFileBytes, ranges: false, onLoop: null, _host.Scripting?.ReferrerPolicy, token,
                     requireSameOrigin: crossOrigin is null).ConfigureAwait(false)).Bytes;
             }
 

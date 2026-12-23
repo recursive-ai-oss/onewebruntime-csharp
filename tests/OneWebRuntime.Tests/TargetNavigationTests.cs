@@ -13,7 +13,7 @@ namespace RecursiveAI.OneWebRuntime.Tests;
 /// <summary>Form submission the engine performs, link and form targets, and the windows they open and close.</summary>
 public sealed class TargetNavigationTests
 {
-    private sealed class Rig : IWindowHost, IScriptDialogHandler
+    internal sealed class Rig : IWindowHost, IScriptDialogHandler
     {
         private readonly ManualSynchronizationContext _sync = new();
 
@@ -498,7 +498,7 @@ public sealed class TargetNavigationTests
         Rig r = new Rig();
         r.Resolver.Add(url, "<p>x</p>", "text/html").Headers(url, new KeyValuePair<string, string>("X-Frame-Options", header));
         r.Start("<iframe src=" + url + " onload='window.loaded = true'></iframe>");
-        Assert.Equal(shown ? url : "about:blank", r.Main.Children[0].ActiveContext.DocumentUrl.AbsoluteUri);
+        Assert.Equal(shown ? "x" : string.Empty, r.Eval("document.body.textContent", r.Main.Children[0]));
         Assert.Equal("true", r.Eval("String(window.loaded)"));
     }
 
@@ -613,5 +613,16 @@ public sealed class TargetNavigationTests
         Assert.Equal("?%E6%97%A5", r.Last.Url.Query);
         r.Script("location.href = '/go?\u65e5'");
         Assert.Equal("https://app.test/go?%93%FA", r.Last.Url.AbsoluteUri);
+    }
+
+    [Fact]
+    public void Policy_directives_hold_for_addresses_in_the_document_encoding()
+    {
+        Rig r = new Rig().Page("/to?q=%93%FA", "<p>got</p>").Start(
+            "<meta charset=shift_jis><meta http-equiv=content-security-policy content=\"upgrade-insecure-requests; form-action https://app.test; base-uri https://app.test\">"
+            + "<base href='https://app.test/b/?&#x65e5;'><a id=a href=''></a><form id=f action='http://app.test/to'><input name=q></form>");
+        Assert.Equal("https://app.test/b/?%93%FA", r.Eval("a.href"));
+        r.Script("f.q.value = '\\u65e5'; f.requestSubmit()");
+        Assert.Equal("https://app.test/to?q=%93%FA", r.Last.Url.AbsoluteUri);
     }
 }

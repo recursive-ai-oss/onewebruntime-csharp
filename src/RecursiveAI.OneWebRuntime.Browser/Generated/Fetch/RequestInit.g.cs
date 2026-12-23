@@ -16,6 +16,8 @@ public partial class RequestInit : global::RecursiveAI.OneWebRuntime.IJsDictiona
     public object? Body { get; init; }
     /// <summary>The dictionary member <c>referrer</c>.</summary>
     public string? Referrer { get; init; }
+    /// <summary>The dictionary member <c>referrerPolicy</c>.</summary>
+    public global::RecursiveAI.OneWebRuntime.ReferrerPolicy.ReferrerPolicy? ReferrerPolicy { get; init; }
     /// <summary>The dictionary member <c>mode</c>.</summary>
     public RequestMode? Mode { get; init; }
     /// <summary>The dictionary member <c>credentials</c>.</summary>
@@ -43,6 +45,7 @@ public partial class RequestInit : global::RecursiveAI.OneWebRuntime.IJsDictiona
         bag.Set("headers", global::RecursiveAI.OneWebRuntime.Js.Arg(Headers));
         bag.Set("body", global::RecursiveAI.OneWebRuntime.Js.Arg(Body));
         bag.Set("referrer", global::RecursiveAI.OneWebRuntime.Js.Arg(Referrer));
+        bag.Set("referrerPolicy", global::RecursiveAI.OneWebRuntime.Js.Arg(ReferrerPolicy is { } __vReferrerPolicy ? global::RecursiveAI.OneWebRuntime.ReferrerPolicy.ReferrerPolicyExtensions.ToIdlString(__vReferrerPolicy) : null));
         bag.Set("mode", global::RecursiveAI.OneWebRuntime.Js.Arg(Mode is { } __vMode ? RequestModeExtensions.ToIdlString(__vMode) : null));
         bag.Set("credentials", global::RecursiveAI.OneWebRuntime.Js.Arg(Credentials is { } __vCredentials ? RequestCredentialsExtensions.ToIdlString(__vCredentials) : null));
         bag.Set("cache", global::RecursiveAI.OneWebRuntime.Js.Arg(Cache is { } __vCache ? RequestCacheExtensions.ToIdlString(__vCache) : null));

@@ -32,6 +32,8 @@ internal sealed class TestResolver : IResourceResolver
 
     private readonly Dictionary<string, KeyValuePair<string, string>> _headers = [];
 
+    public Dictionary<string, KeyValuePair<string, string>> ExtraHeaders { get; } = [];
+
     public TestResolver Headers(string url, KeyValuePair<string, string> header)
     {
         _headers[url] = header;
@@ -72,6 +74,10 @@ internal sealed class TestResolver : IResourceResolver
         if (_headers.TryGetValue(key, out KeyValuePair<string, string> extra))
         {
             headers.Add(extra);
+        }
+        if (ExtraHeaders.TryGetValue(key, out KeyValuePair<string, string> more))
+        {
+            headers.Add(more);
         }
         return new ResourceResponse(file.Status, new MemoryStream(System.Text.Encoding.UTF8.GetBytes(file.Body))) { Headers = headers, FinalUrl = request.Url };
     }

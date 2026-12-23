@@ -163,6 +163,11 @@ public partial class Request
             }
         }
 
+        if (init.ReferrerPolicy is { } policy)
+        {
+            request.ReferrerPolicy = Referrers.Token(RecursiveAI.OneWebRuntime.ReferrerPolicy.ReferrerPolicyExtensions.ToIdlString(policy)) ?? string.Empty;
+        }
+
         // Steps 21-26: mode, credentials, cache, redirect, integrity, keepalive.
         if (init.Mode is { } mode)
         {
@@ -312,6 +317,10 @@ public partial class Request
     public virtual partial RequestDestination Destination => _data.Destination;
 
     /// <summary><c>""</c> for no referrer, <c>about:client</c> for the document's URL, else the URL (<c>referrer</c>).</summary>
+    public virtual partial RecursiveAI.OneWebRuntime.ReferrerPolicy.ReferrerPolicy ReferrerPolicy =>
+        RecursiveAI.OneWebRuntime.ReferrerPolicy.ReferrerPolicyExtensions.TryParse(_data.ReferrerPolicy, out var named) ? named : RecursiveAI.OneWebRuntime.ReferrerPolicy.ReferrerPolicy.Empty;
+
+    /// <inheritdoc />
     public virtual partial string Referrer => _data.Referrer switch { "no-referrer" => "", "client" => "about:client", var url => url };
 
     /// <summary>The mode (<c>mode</c>).</summary>

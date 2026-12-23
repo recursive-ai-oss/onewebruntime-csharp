@@ -669,6 +669,12 @@ internal sealed class MediaHost : MutationHooks, IDisposable
         }
 
         WebContext? environment = _host.Scripting?.Environment;
+        if (url.Scheme is "blob" or "data" && _host.Scripting?.PolicyRefuses(new ResourceRequest(url, ResourceKind.Media)) == true)
+        {
+            Later(failed);
+            return;
+        }
+
         if (url.Scheme == "blob" && environment is not null)
         {
             string address = url.AbsoluteUri;
@@ -733,7 +739,7 @@ internal sealed class MediaHost : MutationHooks, IDisposable
         bool ranges = !whole && url.Scheme is "http" or "https" && state.Player!.CanStream;
         Task<MediaContent> fetch = MediaFetch.ContentAsync(
             _host.Seams.Resolver, url, _host.DocumentUrl, state.Element.GetAttribute("crossorigin"),
-            MaxResourceBytes, Math.Max(0, MaxDocumentBytes - _bytes), ranges, action => loop.QueueTask(TaskSource.Networking, action), cancel.Token);
+            MaxResourceBytes, Math.Max(0, MaxDocumentBytes - _bytes), ranges, action => loop.QueueTask(TaskSource.Networking, action), _host.Scripting?.ReferrerPolicy, cancel.Token);
         Then(
             fetch,
             t =>
