@@ -41,4 +41,26 @@ public class SiteErrorTests
     [Fact]
     public void AnErrorMatchedByPlaceExcusesNoSecondOne() =>
         Assert.Equal(1, New([(Message, Script, 9)], (Message, Script, 9), (Message, Script, 3)));
+
+    [Fact]
+    public void AnErrorOnlyChromesSecondLoadRaisesIsNotNew()
+    {
+        Assert.Equal(0, NewWithSecond([], [(Message, Script, 9)], (Message, Script, 9)));
+        Assert.Equal(1, NewWithSecond([], [(Message, Script, 9)], (Message, "https://example.test/other.js", 9)));
+    }
+
+    [Fact]
+    public void AnErrorBothLoadsRaiseOnceAccountsForOneOfOurs() =>
+        Assert.Equal(1, NewWithSecond([(Message, Script, 9)], [(Message, Script, 9)], (Message, Script, 2), (Message, Script, 3)));
+
+    private static int NewWithSecond((string Text, string Source, int Line)[] first, (string Text, string Source, int Line)[] second,
+        params (string Text, string Source, int Line)[] ours) =>
+        SitesReport.NewErrors(Result(first, 1), Result(ours, 2), Result(second, 1)).Count();
+
+    private static SiteResult Result((string Text, string Source, int Line)[] errors, int column)
+    {
+        SiteResult result = new();
+        result.Errors.AddRange(errors.Select(e => SiteResult.Error(e.Text, e.Source, e.Line, column)));
+        return result;
+    }
 }

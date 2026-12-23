@@ -28,13 +28,19 @@ internal static partial class SitesReport
         StringBuilder tsv = new("page\tstatus\tnewErrors\ttext\tpresent\tgeometry\tpixels\tnoiseText\tnoiseGeometry\n");
         Dictionary<string, List<string>> errors = new(StringComparer.Ordinal), styles = new(StringComparer.Ordinal), statuses = new(StringComparer.Ordinal);
         int matches = 0, noiseMatches = 0, noiseRun = 0;
+        List<string> excused = [];
         foreach (string id in ids)
         {
             string dir = Path.Combine(output, id);
             SiteResult chrome = SiteResult.Load(Path.Combine(dir, "chrome.json"));
             SiteResult again = SiteResult.Load(Path.Combine(dir, "chrome2.json"));
             SiteResult ours = SiteResult.Load(Path.Combine(dir, "owr.json"));
-            SiteDiff diff = Compare(chrome, ours, Path.Combine(dir, "chrome.png"), Path.Combine(dir, "owr.png"));
+            SiteDiff diff = Compare(chrome, ours, Path.Combine(dir, "chrome.png"), Path.Combine(dir, "owr.png"), again);
+            int second = NewErrors(chrome, ours).Count() - diff.NewErrors;
+            if (second > 0)
+            {
+                excused.Add(string.Create(CultureInfo.InvariantCulture, $"{id} {second}"));
+            }
             SiteDiff? noise = again.Facts is null ? null : Compare(chrome, again, Path.Combine(dir, "chrome.png"), Path.Combine(dir, "chrome2.png"));
             if (ours.Status != "ok")
             {
@@ -49,7 +55,7 @@ internal static partial class SitesReport
                 noiseRun++;
                 noiseMatches += noise.Matches ? 1 : 0;
             }
-            foreach (string message in NewErrors(chrome, ours).Select(e => Normalize(e["message"]!.GetValue<string>())).Distinct(StringComparer.Ordinal))
+            foreach (string message in NewErrors(chrome, ours, again).Select(e => Normalize(e["message"]!.GetValue<string>())).Distinct(StringComparer.Ordinal))
             {
                 Add(errors, message, id);
             }
@@ -62,6 +68,7 @@ internal static partial class SitesReport
             tsv.AppendLine(CultureInfo.InvariantCulture, $"{id}\t{ours.Status}\t{diff.NewErrors}\t{diff.Text:F3}\t{diff.Present:F3}\t{diff.Geometry:F3}\t{diff.Pixels:F3}\t{noise?.Text:F3}\t{noise?.Geometry:F3}");
         }
         md.AppendLine(CultureInfo.InvariantCulture, $"\n{ids.Count} pages; {matches} match (ok, no new error, text >= 98%, geometry >= 95%); Chrome matches itself on {noiseMatches} of {noiseRun}.\n");
+        md.AppendLine(CultureInfo.InvariantCulture, $"Errors excused only by Chrome's second load (page and count): {(excused.Count == 0 ? "none" : string.Join(", ", excused))}.\n");
         Rank(md, "Loads that did not finish", statuses);
         Rank(md, "Uncaught errors Chrome does not have", errors);
         Rank(md, "Computed values that differ (3 or more elements)", styles);
@@ -104,8 +111,17 @@ internal static partial class SitesReport
     private static partial Regex Numbers();
 
     // Errors of ours that none of Chrome's accounts for.
-    internal static IEnumerable<JsonNode> NewErrors(SiteResult chrome, SiteResult ours)
+    internal static IEnumerable<JsonNode> NewErrors(SiteResult chrome, SiteResult ours, SiteResult? second = null)
     {
+        if (second is not null)
+        {
+            // A page may raise an error on one load and not the next. What the second load adds to the first counts once for each time it is
+            // raised more often there, so an error both loads raise once accounts for one of ours.
+            SiteResult either = new();
+            either.Errors.AddRange(chrome.Errors);
+            either.Errors.AddRange(NewErrors(chrome, second));
+            chrome = either;
+        }
         HashSet<string> theirs = [.. chrome.Errors.Select(Place)];
         HashSet<string> theirTexts = [.. chrome.Errors.Select(Text)];
         // A rejection reported to us without a script position can only be told apart by its text.
@@ -148,9 +164,9 @@ internal static partial class SitesReport
         }
     }
 
-    public static SiteDiff Compare(SiteResult reference, SiteResult other, string referencePng, string otherPng)
+    public static SiteDiff Compare(SiteResult reference, SiteResult other, string referencePng, string otherPng, SiteResult? again = null)
     {
-        int newErrors = NewErrors(reference, other).Count();
+        int newErrors = NewErrors(reference, other, again).Count();
         if (reference.Facts is null || other.Facts is null)
         {
             return new SiteDiff(0, 0, 0, 0, 1, newErrors, new Dictionary<string, int>(), other.Status == "ok" ? "no facts" : other.Status, "", "");
