@@ -231,6 +231,13 @@ internal sealed class SessionHistory
         PublishUrl();
     }
 
+    // HTML §8.4.2 document open, "URL and history update steps": the active entry takes another URL and keeps its state.
+    internal void ReplaceUrl(UrlRecord url)
+    {
+        _history.Replace(_owner, _index, new SessionHistoryEntry(url, Active.State, Active.ScrollRestoration, _context.DocumentId));
+        PublishUrl();
+    }
+
     /// <summary>"Can have its URL rewritten" (§7.2.2.1).</summary>
     private bool CanHaveUrlRewritten(UrlRecord target)
     {

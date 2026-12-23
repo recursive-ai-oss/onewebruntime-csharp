@@ -30,6 +30,26 @@ internal sealed class ScriptAgent
     /// <summary>The document whose realm <paramref name="realm"/> is; null for a realm that is not a document's main one.</summary>
     internal ScriptingContext? DocumentOf(JsRealm realm) => _documents.TryGetValue(realm, out ScriptingContext? document) ? document : null;
 
+    /// <summary>
+    /// The document whose realm a promise comes from, found through its constructor, when that is not <paramref name="first"/>, the
+    /// document the engine was made for; else null.
+    /// </summary>
+    internal ScriptingContext? DocumentOfPromise(JsRealm asking, JsObject promise, ScriptingContext? first)
+    {
+        JsObject? prototype = asking.GetPrototypeOf(promise);
+        for (int depth = 0; prototype is not null && depth < 8; depth++, prototype = asking.GetPrototypeOf(prototype))
+        {
+            JsValue constructor = asking.Get(prototype, "constructor");
+            if (constructor.AsObject is { } function && JsRealm.IsCallable(constructor) && asking.RealmOf(function) is { } realm
+                && DocumentOf(realm) is { } document)
+            {
+                return ReferenceEquals(document, first) ? null : document;
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>A document of this agent that has not been discarded, if there is one.</summary>
     internal ScriptingContext? AnyLiveDocument()
     {

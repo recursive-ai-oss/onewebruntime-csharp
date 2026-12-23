@@ -753,8 +753,11 @@ public sealed class HtmlEventLoop : IEventLoop
 
     // ---- unhandled rejections (HTML §8.1.7.3) ----
 
-    private sealed class RejectionRecord(JsObject promise, JsValue reason, Func<string> describe)
+    private sealed class RejectionRecord(JsObject promise, JsValue reason, Func<string> describe, ScriptingContext? document)
     {
+        /// <summary>The document the promise belongs to, when it is not the one this loop was made for.</summary>
+        public ScriptingContext? Document { get; } = document;
+
         public JsObject Promise { get; } = promise;
 
         public JsValue Reason { get; } = reason;
@@ -770,13 +773,16 @@ public sealed class HtmlEventLoop : IEventLoop
     /// <param name="handled">False when it was rejected with no handler, true when a handler was added later.</param>
     /// <param name="reason">The rejection reason; only read when <paramref name="handled"/> is false.</param>
     /// <param name="describe">Text for the console, evaluated only when the rejection is reported.</param>
-    public void TrackRejection(JsObject promise, bool handled, JsValue reason, Func<string> describe)
+    public void TrackRejection(JsObject promise, bool handled, JsValue reason, Func<string> describe) => TrackRejection(promise, handled, reason, describe, null);
+
+    // The documents of one engine share a microtask queue, and so this loop's list; each rejection is told to its own document.
+    internal void TrackRejection(JsObject promise, bool handled, JsValue reason, Func<string> describe, ScriptingContext? document)
     {
         ArgumentNullException.ThrowIfNull(promise);
         ArgumentNullException.ThrowIfNull(describe);
         if (!handled)
         {
-            _aboutToNotify.Add(new RejectionRecord(promise, reason, describe));
+            _aboutToNotify.Add(new RejectionRecord(promise, reason, describe, document));
             return;
         }
         for (int i = 0; i < _aboutToNotify.Count; i++)
@@ -790,7 +796,14 @@ public sealed class HtmlEventLoop : IEventLoop
         if (_outstanding.TryGetValue(promise, out RejectionRecord? record))
         {
             _outstanding.Remove(promise);
-            QueueTask(TaskSource.DomManipulation, () => GlobalTarget?.DispatchEvent(new PromiseRejectionEvent("rejectionhandled", record.Promise, record.Reason)));
+            QueueTask(TaskSource.DomManipulation, () =>
+            {
+                if (record.Document is not { IsDiscarded: true })
+                {
+                    using IDisposable? scope = record.Document?.MakeCurrent();
+                    (record.Document?.Loop ?? this).GlobalTarget?.DispatchEvent(new PromiseRejectionEvent("rejectionhandled", record.Promise, record.Reason));
+                }
+            });
         }
     }
 
@@ -806,17 +819,25 @@ public sealed class HtmlEventLoop : IEventLoop
         {
             foreach (RejectionRecord r in list)
             {
+                // HTML "notify about rejected promises" queues a task on the document's loop, which a removed frame no longer runs.
+                if (r.Document is { IsDiscarded: true })
+                {
+                    continue;
+                }
+
+                HtmlEventLoop loop = r.Document?.Loop ?? this;
+                using IDisposable? scope = r.Document?.MakeCurrent();
                 bool notHandled = true;
                 if (HiddenFromPage?.Invoke(JsValue.FromObject(r.Promise)) != true)
                 {
-                    notHandled = GlobalTarget?.DispatchEvent(new PromiseRejectionEvent("unhandledrejection", r.Promise, r.Reason)) ?? true;
+                    notHandled = loop.GlobalTarget?.DispatchEvent(new PromiseRejectionEvent("unhandledrejection", r.Promise, r.Reason)) ?? true;
                     _outstanding.AddOrUpdate(r.Promise, r);
                 }
 
                 if (notHandled)
                 {
                     string text = "Uncaught (in promise) " + r.Describe();
-                    Console.Write(new ConsoleMessage(ConsoleLevel.Error, text, [text]));
+                    loop.Console.Write(new ConsoleMessage(ConsoleLevel.Error, text, [text]));
                 }
             }
         });
