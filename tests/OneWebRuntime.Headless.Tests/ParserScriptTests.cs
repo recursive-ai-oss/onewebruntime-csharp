@@ -101,6 +101,18 @@ public sealed class ParserScriptTests
     }
 
     [Fact]
+    public void A_fetched_async_script_runs_after_the_work_already_waiting_and_still_before_load()
+    {
+        // The answer is here at once, but a browser asks for such a script with a low priority: what the page had started is done first.
+        var files = new MapResolver().Add("/a.js", "console.log('async')", "text/javascript");
+        files.Add("/index.html", "<script>addEventListener('load', () => console.log('load'))</script><script async src=a.js></script>" +
+            "<script>const c = new MessageChannel(); c.port1.onmessage = e => { console.log(e.data); if (e.data < 3) c.port2.postMessage(e.data + 1); }; c.port2.postMessage(1);</script>");
+        using HeadlessPage page = HeadlessPage.Load(new System.Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = files });
+        page.RunUntilIdle();
+        Assert.Equal("1,2,3,async,load", Log(page));
+    }
+
+    [Fact]
     public void Defer_async_and_load_events_follow_the_spec_order()
     {
         var files = new MapResolver()

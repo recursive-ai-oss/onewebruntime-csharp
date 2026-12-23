@@ -22,7 +22,7 @@ namespace RecursiveAI.OneWebRuntime.Oracle.Sites;
 /// </summary>
 internal static class EngineSide
 {
-    public static void Run(string directory, string output)
+    public static void Run(string directory, string output, string? userAgent = null)
     {
         Recording recording = Recording.Load(directory);
         SiteResult result = new() { Status = "ok" };
@@ -71,7 +71,7 @@ internal static class EngineSide
                     AnyPointer = RecursiveAI.OneHtml.Css.PointerCapability.None,
                     AnyHover = RecursiveAI.OneHtml.Css.HoverCapability.None,
                 },
-                InitScripts = [HeadlessChromeScreen, PageScripts.SiteEnvironment],
+                InitScripts = userAgent is null ? [HeadlessChromeScreen, PageScripts.SiteEnvironment] : [HeadlessChromeScreen, PageScripts.SiteEnvironment, NavigatorAgent(userAgent)],
             });
             Enter("settle");
             RunResult run = page.RunUntilIdle(ChromeSide.SettleMilliseconds);
@@ -127,6 +127,15 @@ internal static class EngineSide
     {
         System.Console.Out.WriteLine("stage " + name);
         System.Console.Out.Flush();
+    }
+
+    // A string given for the run is what page script reads, as Chrome reports it under the same option (HTML 8.9.1.1).
+    private static string NavigatorAgent(string userAgent)
+    {
+        string agent = JsonValue.Create(userAgent)!.ToJsonString();
+        string version = JsonValue.Create(userAgent.StartsWith("Mozilla/", StringComparison.Ordinal) ? userAgent[8..] : userAgent)!.ToJsonString();
+        return "for (const [name, value] of [['userAgent', " + agent + "], ['appVersion', " + version + "]]) "
+            + "Object.defineProperty(Navigator.prototype, name, { get: () => value, configurable: true, enumerable: true });";
     }
 
     // Headless Chrome, which recorded the page and gives the result we compare with, reports an 800 by 600 screen whatever viewport it is

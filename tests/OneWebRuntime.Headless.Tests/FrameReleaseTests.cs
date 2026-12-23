@@ -8,7 +8,14 @@ using Xunit;
 
 namespace RecursiveAI.OneWebRuntime.Headless.Tests;
 
+// Reads the memory of the whole process, so nothing runs beside it.
+[CollectionDefinition(nameof(FrameReleaseTests), DisableParallelization = true)]
+#pragma warning disable CA1711 // xunit names these so.
+public sealed class FrameReleaseCollection;
+#pragma warning restore CA1711
+
 /// <summary>A removed frame that was laid out, painted and focused gives its memory back.</summary>
+[Collection(nameof(FrameReleaseTests))]
 public sealed class FrameReleaseTests
 {
     private sealed class Server : IResourceResolver
