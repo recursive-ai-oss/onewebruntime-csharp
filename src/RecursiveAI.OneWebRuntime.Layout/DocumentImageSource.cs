@@ -66,6 +66,10 @@ internal sealed class DocumentImageSource(IImageSource images, IResourceResolver
 
     public bool TryGetCanvas(Node element, out ImageInfo image) => images.TryGetCanvas(element, out image);
 
+    public bool AdvanceAnimatedImages(double nowMs, bool paused, out double nextMs) => images.AdvanceAnimatedImages(nowMs, paused, out nextMs);
+
+    public void NoteImageVisibility(ReadOnlySpan<int> drawn, ReadOnlySpan<int> inView) => images.NoteImageVisibility(drawn, inView);
+
     public bool TryGetNaturalSize(ReplacedKind kind, ReadOnlySpan<char> source, out double width, out double height)
     {
         width = height = 0;

@@ -141,6 +141,12 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
     // An SVG picture with only a viewBox has a ratio and no size; the store's own answer is the interface's default otherwise.
     bool IImageSource.TryGetImageRatio(string address, out double ratio) => ((IImageSource)_images).TryGetImageRatio(address, out ratio);
 
+    // Animated pictures move with the page's clock. A frame's view (FrameView) does not pass these on: one store has one clock, the
+    // top page's.
+    bool IImageSource.AdvanceAnimatedImages(double nowMs, bool paused, out double nextMs) => ((IImageSource)_images).AdvanceAnimatedImages(nowMs, paused, out nextMs);
+
+    void IImageSource.NoteImageVisibility(ReadOnlySpan<int> drawn, ReadOnlySpan<int> inView) => ((IImageSource)_images).NoteImageVisibility(drawn, inView);
+
     /// <inheritdoc/>
     public bool TryGetCanvas(Node element, out ImageInfo image) => TryGetCanvas(element, _page, _unmapped, out image);
 

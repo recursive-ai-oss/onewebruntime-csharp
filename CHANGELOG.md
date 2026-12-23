@@ -74,6 +74,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- With OneRender layout, animated GIF and WebP images move with the page’s clock; they stayed on their first frame.
 - With OneRender layout, a background or other style image that is an SVG picture with only a `viewBox` is fitted into its box instead of being drawn at a stand-in size.
 - A `Location` or `History` object kept across a navigation no longer reads the new document's address or state across origins.
 - A document that only listens for `storage` receives it; `beforeunload` reaches the documents of frames; cross-origin windows and locations give accessor descriptors; with scripting off, `<noscript>` in a new window or frame is read as markup.

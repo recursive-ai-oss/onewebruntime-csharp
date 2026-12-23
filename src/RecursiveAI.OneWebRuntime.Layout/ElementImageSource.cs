@@ -74,6 +74,10 @@ internal sealed class ElementImageSource(IImageSource inner, ImageStore store, O
 
     public bool TryGetCanvas(OneHtml.Node element, out ImageInfo image) => inner.TryGetCanvas(element, out image);
 
+    public bool AdvanceAnimatedImages(double nowMs, bool paused, out double nextMs) => inner.AdvanceAnimatedImages(nowMs, paused, out nextMs);
+
+    public void NoteImageVisibility(ReadOnlySpan<int> drawn, ReadOnlySpan<int> inView) => inner.NoteImageVisibility(drawn, inView);
+
     public bool TryGetImage(string address, out ImageInfo image) => TryGetImage(address, false, out image);
 
     public bool TryGetImage(string address, bool storedOrientation, out ImageInfo image)

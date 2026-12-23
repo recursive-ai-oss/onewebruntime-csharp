@@ -82,6 +82,34 @@ public sealed class ImageTests
         Assert.Equal(255, At(30, 30));
     }
 
+    // Two 1 x 1 frames, red then green, 100 ms each, looping.
+    private static readonly byte[] BlinkingGif =
+    [
+        .. "GIF89a"u8, 1, 0, 1, 0, 0x80, 0, 0, 255, 0, 0, 0, 255, 0,
+        0x21, 0xFF, 11, .. "NETSCAPE2.0"u8, 3, 1, 0, 0, 0,
+        0x21, 0xF9, 4, 0, 10, 0, 0, 0, 0x2C, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 2, 0x44, 0x01, 0,
+        0x21, 0xF9, 4, 0, 10, 0, 0, 0, 0x2C, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 2, 0x4C, 0x01, 0,
+        0x3B,
+    ];
+
+    [Fact]
+    public void An_animated_image_moves_with_the_page_clock()
+    {
+        const string html = "<body style='margin:0'><img src=g.gif width=10 height=10>";
+        using HeadlessPage page = Open(Files().AddBytes("/g.gif", BlinkingGif, "image/gif"), html);
+        var seen = new System.Collections.Generic.HashSet<(byte, byte)>();
+        for (int i = 0; i < 6; i++)
+        {
+            page.AdvanceTime(70);
+            RgbaImage shown = page.Capture();
+            int at = ((5 * shown.Width) + 5) * 4;
+            seen.Add((shown.Pixels[at], shown.Pixels[at + 1]));
+        }
+
+        Assert.Contains(((byte)255, (byte)0), seen);
+        Assert.Contains(((byte)0, (byte)255), seen);
+    }
+
     [Fact]
     public void A_loaded_image_fires_load_before_the_window_load_and_reports_its_size()
     {
