@@ -306,7 +306,7 @@ public sealed class ScriptElements : MutationHooks
         }
 
         // CSP: an inline script needs the policy's leave before anything is made of it.
-        if (!st.HasSrc && !_context.Csp.AllowsInline(Csp.InlineKind.Script, source, st.Nonce, el))
+        if (!st.HasSrc && !_context.Csp.AllowsInline(Csp.InlineKind.Script, source, st.Nonce, el, st.InsertedByParser))
         {
             return;
         }

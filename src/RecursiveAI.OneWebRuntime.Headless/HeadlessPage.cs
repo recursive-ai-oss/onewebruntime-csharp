@@ -396,6 +396,27 @@ public sealed class HeadlessPage : IDisposable
     }
 
     // Style sheets and images are read while the renderer builds and paints its page, synchronous steps; the answer comes from the resolver.
+    // The nonce of the link element that asks for this sheet: a policy may allow it by that alone.
+    private string? LinkNonce(Uri sheet)
+    {
+        if (Script.Csp.IsEmpty || Script.Dom is not { } dom || !Uri.TryCreate(Script.DocumentObject!.BaseUrl, UriKind.Absolute, out Uri? baseUrl))
+        {
+            return null;
+        }
+
+        var root = Script.Document!.Root;
+        for (var n = root; !n.IsNull; n = Dom.DomHost.NextInTree(n, root))
+        {
+            if (n.Kind == NodeKind.Element && n.LocalName == "link" && n.GetAttribute("href") is { } href
+                && Uri.TryCreate(baseUrl, href, out Uri? target) && target == sheet && Html.CspNonce.Of(dom, n) is { } nonce)
+            {
+                return nonce;
+            }
+        }
+
+        return null;
+    }
+
     private byte[]? LoadSync(string url, ResourceKind kind)
     {
         if (!Uri.TryCreate(new Uri(Url, url).AbsoluteUri, UriKind.Absolute, out Uri? abs))
@@ -416,7 +437,7 @@ public sealed class HeadlessPage : IDisposable
         }
 
         // The document itself asks for its pictures and sheets too, and reports them; fonts only the renderer asks for.
-        if (!Script.Csp.AllowsUrl(directives, abs, report: kind == ResourceKind.Font))
+        if (!Script.Csp.AllowsUrl(directives, abs, kind == ResourceKind.Style ? LinkNonce(abs) : null, report: kind == ResourceKind.Font))
         {
             return null;
         }

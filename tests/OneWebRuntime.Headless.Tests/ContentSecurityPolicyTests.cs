@@ -179,4 +179,23 @@ public sealed class ContentSecurityPolicyTests
         page.RunUntil(() => Log(page).Split('|').Length == 2);
         Assert.Equal(["blob refused", "refused"], Log(page).Split('|').Order(StringComparer.Ordinal));
     }
+
+    [Fact]
+    public void Strict_dynamic_passes_trust_to_elements_and_workers_a_script_makes()
+    {
+        const string html = "<script>console.log('parser')</script><script nonce=n>const s = document.createElement('script'); " +
+            "s.textContent = \"console.log('made')\"; document.head.append(s); " +
+            "try { new Worker('/w.js'); console.log('worker') } catch (e) { console.log(e.name) }</script>";
+        using HeadlessPage page = Load(new Server(), html, "script-src 'nonce-n' 'strict-dynamic'");
+        Assert.Equal("made|worker", Log(page));
+    }
+
+    [Fact]
+    public void A_sheet_allowed_by_its_nonce_is_painted()
+    {
+        var server = new Server().On(App + "s.css", "p { width: 7px; display: block }", "text/css");
+        using HeadlessPage page = Load(server, "<link rel=stylesheet href=s.css nonce=n><p id=p>p</p><script nonce=n>console.log(p.offsetWidth)</script>",
+            "default-src 'nonce-n'");
+        Assert.Equal("7", Log(page));
+    }
 }
