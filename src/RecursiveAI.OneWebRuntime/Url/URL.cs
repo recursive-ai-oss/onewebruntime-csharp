@@ -82,6 +82,9 @@ public partial class URL
     public static partial string CreateObjectURL(Union<Files.Blob, Media.MediaSource> obj) =>
         obj.Index == 1 ? WebContext.Current.BlobUrls.Create(obj.As1()) : WebContext.Current.BlobUrls.Create(obj.As2());
 
+    /// <summary>Creates a <c>blob:</c> URL for a blob, as <see cref="CreateObjectURL(Union{Files.Blob, Media.MediaSource})"/> does.</summary>
+    public static string CreateObjectURL(Files.Blob obj) => WebContext.Current.BlobUrls.Create(obj);
+
     /// <summary>Revokes a blob URL (File API §8.3 <c>revokeObjectURL</c>); an unknown URL is ignored.</summary>
     public static partial void RevokeObjectURL(string url) => WebContext.Current.BlobUrls.Revoke(url);
 }

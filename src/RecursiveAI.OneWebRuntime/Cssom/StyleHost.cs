@@ -1,5 +1,6 @@
 using System.Linq;
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -20,8 +21,8 @@ namespace RecursiveAI.OneWebRuntime.Cssom;
 
 /// <summary>
 /// The style behaviour of one document: the CSSOM sheets of its <c>style</c> and <c>link</c> elements, the adopted sheets of its roots,
-/// the cascade (OneHtml's <see cref="DocumentStyles"/> over the latest committed snapshot), <c>getComputedStyle</c> and the media
-/// environment <c>matchMedia</c> reads.
+/// the styles <c>getComputedStyle</c> reads (the renderer's when the document's layout hands them out, else OneHtml's
+/// <see cref="DocumentStyles"/> over the latest committed snapshot) and the media environment <c>matchMedia</c> reads.
 /// </summary>
 /// <remarks>
 /// <para><b>Sheets follow the tree lazily.</b> Mutation hooks only note that style or link elements changed; the next read of
@@ -78,14 +79,11 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
     private int _stylesRegistrations;
     // Links inserted or repointed whose load has not been started yet.
     private readonly List<MutableNode> _unstarted = [];
-    // HTML §15.3.8 keeps a hidden row, row group or column as a collapsed table part; browsers compute display: none for it instead, and
-    // leave one the author gives another display (or hidden=until-found) visible. The layout applies the same rules.
-    private static readonly Stylesheet HiddenTableParts = Stylesheet.Parse(
-        "colgroup[hidden], col[hidden], thead[hidden], tbody[hidden], tfoot[hidden], tr[hidden] { visibility: inherit } "
-        + ":is(colgroup, col, thead, tbody, tfoot, tr)[hidden]:not([hidden=until-found i]) { display: none }");
-
+    // The styles computed here, for a document whose layout hands out none.
     private WorkingSnapshot? _snapshot;
     private DocumentStyles? _styles;
+    // The styles the last computed style was read from, whoever computed them.
+    private DocumentStyles? _read;
     private MediaFeatures _stylesMedia = MediaFeatures.Default;
     private FormStateOverrides _stylesForm = FormStateOverrides.Empty;
     private bool _mediaStepRegistered;
@@ -597,6 +595,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
             throw new RecursiveAI.OneWebRuntime.Dom.DomException("The property is already registered.", "InvalidModificationError");
         }
 
+        (_host.CreatedLayout as IStyleLayout)?.SetRegisteredProperties(new List<RegisteredProperty>(Registrations.Values));
         _host.Loop?.NoteWork();
     }
 
@@ -1026,6 +1025,200 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
 
     // ---- the cascade ----
 
+    /// <summary>How many times this host has styled the document itself, in whole or in part.</summary>
+    internal int OwnStylePasses { get; private set; }
+
+    // Set by the first read that asks for this host's own styles: they are then kept, so that later ones only restyle what changed.
+    private bool _keepsOwnStyles;
+
+    // The styles to read element from: those of the layout that renders the document, else (or with own) this host's own.
+    private bool TryCurrentStyles(MutableNode element, bool own, [NotNullWhen(true)] out DocumentStyles? styles, out OneHtmlNode node)
+    {
+        // Sheets as script left them, and links held back before the renderer would fetch them itself.
+        StartPendingLinks();
+        Sync();
+        _keepsOwnStyles |= own;
+        if (!own && StyleLayout() is { } layout && layout.TryGetStyles(element, out styles, out node))
+        {
+            if (!_keepsOwnStyles)
+            {
+                _styles = null;
+                _snapshot = null;
+            }
+
+            return true;
+        }
+
+        DocumentStyles current = CurrentStyles(out WorkingSnapshot snapshot);
+        bool contained = snapshot.Contains(element);
+        styles = contained ? current : null;
+        node = contained ? snapshot.ToNode(element) : default;
+        return contained;
+    }
+
+    private IStyleLayout? StyleLayout()
+    {
+        try
+        {
+            return _host.Layout as IStyleLayout;
+        }
+        catch (InvalidOperationException)
+        {
+            // The host has not made its page yet.
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// True when the renderer must be asked about <paramref name="name"/> of <paramref name="element"/>, because the kept styles hold
+    /// no animated values: the element or one it inherits from declares an animation, or a transition that reaches the property
+    /// (the renderer starts it when it lays out), or script animates it.
+    /// </summary>
+    internal bool MayBeAnimated(IStyleLayout layout, MutableNode element, string? pseudo, ComputedStyle style, string name)
+    {
+        if (_read is null)
+        {
+            return true;
+        }
+
+        if (!string.IsNullOrEmpty(pseudo) && Reaches(Motion(style), name))
+        {
+            return true;
+        }
+
+        WorkingSnapshot snapshot = _host.Snapshot();
+        if (!ReferenceEquals(snapshot.Document, _read.Document))
+        {
+            return true;
+        }
+
+        Forget(_read);
+        // Script can animate an element with no change to the styles: what was learnt before that does not hold.
+        if (_scriptAnimations != layout.ScriptAnimatedCount)
+        {
+            _scriptAnimations = layout.ScriptAnimatedCount;
+            _motion.Clear();
+        }
+
+        return Reaches(InheritedMotion(layout, element, snapshot), name);
+    }
+
+    // What was learnt of each element from one set of styles: every read asks, so the answers are kept.
+    private DocumentStyles? _known;
+    private int _scriptAnimations;
+    private readonly Dictionary<ulong, string> _motion = [];
+    private readonly Dictionary<ulong, bool> _hidden = [];
+
+    private void Forget(DocumentStyles styles)
+    {
+        if (!ReferenceEquals(_known, styles))
+        {
+            _known = styles;
+            _motion.Clear();
+            _hidden.Clear();
+        }
+    }
+
+    // The transition-property names of the element and those it inherits from, "*" for an animation, or nothing.
+    private string InheritedMotion(IStyleLayout layout, MutableNode n, WorkingSnapshot snapshot)
+    {
+        while (!n.IsNull && n.Kind != NodeKind.Element)
+        {
+            n = n.Kind == NodeKind.Document ? default : n.Host;
+        }
+
+        if (n.IsNull)
+        {
+            return string.Empty;
+        }
+
+        if (!_motion.TryGetValue(n.Key, out string? motion))
+        {
+            motion = layout.HasScriptAnimation(n) ? "*" : Motion(_known!.GetStyle(snapshot.ToNode(n)));
+            string above = InheritedMotion(layout, n.Parent, snapshot);
+            motion = motion.Length == 0 ? above : above.Length == 0 ? motion : motion + "," + above;
+            _motion[n.Key] = motion;
+        }
+
+        return motion;
+    }
+
+    private static string Motion(ComputedStyle style)
+    {
+        // An animation reaches any property. So does a size query container: what applies below it depends on layout.
+        if (style.GetComputedValue("animation-name") is not ("none" or "") || style.GetComputedValue("container-type") is not ("normal" or ""))
+        {
+            return "*";
+        }
+
+        return HasTime(style.GetComputedValue("transition-duration")) || HasTime(style.GetComputedValue("transition-delay"))
+            ? style.GetComputedValue("transition-property") is var names && names != "none" ? names : string.Empty
+            : string.Empty;
+    }
+
+    // Whether a transition of one of the names can change what the property computes to.
+    private static bool Reaches(string motion, string name)
+    {
+        foreach (System.Range range in motion.AsSpan().Split(','))
+        {
+            string moved = motion[range].Trim();
+            // Custom properties and the font size reach anything that uses them; logical names depend on the writing mode.
+            if (moved.Length > 0 && (moved == name || moved is "*" or "all" or "font" or "font-size"
+                || moved.StartsWith("--", StringComparison.Ordinal)
+                || moved.Contains("-inline", StringComparison.Ordinal) || moved.Contains("-block", StringComparison.Ordinal)
+                // currentcolor is in shadows and the like too.
+                || (moved == "color" && (name.EndsWith("color", StringComparison.Ordinal) || name.EndsWith("shadow", StringComparison.Ordinal) || name is "fill" or "stroke"))
+                || (PropertyTable.TryGet(moved, out PropertyInfo? info) && info.IsShorthand && Array.IndexOf(info.Longhands, name) >= 0)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>True when the element or one around it is <c>display: none</c>, as far as the tree (not its slots) says.</summary>
+    internal bool IsInHiddenTree(MutableNode element)
+    {
+        if (_read is null)
+        {
+            return false;
+        }
+
+        WorkingSnapshot snapshot = _host.Snapshot();
+        if (!ReferenceEquals(snapshot.Document, _read.Document))
+        {
+            return false;
+        }
+
+        Forget(_read);
+        return Hidden(element, snapshot);
+    }
+
+    private bool Hidden(MutableNode n, WorkingSnapshot snapshot)
+    {
+        while (!n.IsNull && n.Kind != NodeKind.Element)
+        {
+            n = n.Kind == NodeKind.Document ? default : n.Host;
+        }
+
+        if (n.IsNull)
+        {
+            return false;
+        }
+
+        if (!_hidden.TryGetValue(n.Key, out bool hidden))
+        {
+            hidden = _known!.GetStyle(snapshot.ToNode(n)).GetComputedValue("display") == "none" || Hidden(n.Parent, snapshot);
+            _hidden[n.Key] = hidden;
+        }
+
+        return hidden;
+    }
+
+    // A list of times that are not all zero.
+    private static bool HasTime(string times) => times.AsSpan().IndexOfAnyInRange('1', '9') >= 0;
+
     private DocumentStyles CurrentStyles(out WorkingSnapshot snapshot)
     {
         Sync();
@@ -1062,6 +1255,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
             {
                 DocumentChanges changes = _host.Document.ChangesSince(_snapshot);
                 _styles = _styles.Restyle(changes, _snapshot, snapshot).Styles;
+                OwnStylePasses++;
                 _snapshot = snapshot;
                 if (!form.Equals(_stylesForm))
                 {
@@ -1080,12 +1274,12 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         StyleSourceOptions options = _host.Document.CreateStyleSourceOptions(snapshot, new StyleSourceOptions
         {
             BaseUrl = _host.DocumentUrl?.AbsoluteUri,
-            UserSheets = [HiddenTableParts],
             Resolver = url => _linkText.TryGetValue(url, out string? t) ? new StylesheetResource(t) : null,
         });
         context = context.WithFormState(form);
         _stylesForm = form;
         _styles = DocumentStyles.Create(snapshot.Document, context, options);
+        OwnStylePasses++;
         _snapshot = snapshot;
         _stylesRegistrations = Registrations.Count;
         _stylesMedia = media;
@@ -1125,7 +1319,10 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
     }
 
     /// <summary>The computed style of an element (or its pseudo-element) in the latest committed state, or null when it is not in the document or has no such pseudo-element.</summary>
-    public ComputedStyle? GetComputedStyle(Element element, string? pseudo)
+    /// <param name="element">The element.</param>
+    /// <param name="pseudo">The pseudo-element, or null.</param>
+    /// <param name="own">Read the cascade's own styles even where a layout keeps some: the renderer's drop values that are out of range until computed.</param>
+    public ComputedStyle? GetComputedStyle(Element element, string? pseudo, bool own = false)
     {
         MutableNode m = element.MNode;
         if (m.IsStale || !m.IsConnected)
@@ -1133,14 +1330,12 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
             return null;
         }
 
-        StartPendingLinks();
-        DocumentStyles styles = CurrentStyles(out WorkingSnapshot snap);
-        if (!snap.Contains(m))
+        if (!TryCurrentStyles(m, own, out DocumentStyles? styles, out OneHtmlNode node))
         {
             return null;
         }
 
-        OneHtmlNode node = snap.ToNode(m);
+        _read = styles;
         if (string.IsNullOrEmpty(pseudo))
         {
             return styles.GetStyle(node);

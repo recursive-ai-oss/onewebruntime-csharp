@@ -3,7 +3,10 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using ElementNamespace = RecursiveAI.OneHtml.ElementNamespace;
+using NodeKind = RecursiveAI.OneHtml.NodeKind;
 using RecursiveAI.OneHtml.Css;
+using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneWebRuntime.Dom;
 using RecursiveAI.OneWebRuntime.Host;
 
@@ -65,14 +68,17 @@ internal sealed partial class StyleHost
             string name = info.Name;
 
             // An animation or transition that drives the property decides its value (Web Animations 1 §4.4.18 / CSS Transitions: computed values include the animated ones).
+            bool unsettled = false;
             if (!computedOnly && element.MNode.IsConnected && host._host.Services.Provider is IAnimationLayout animated
+                // A value that takes a layout anyway is asked for as it stands: finding out whether it may be animated would cost more.
+                && (unsettled = animated is not IStyleLayout kept || (IsUsedSize(name) && NeedsBox(name, style.GetComputedValue(name))) || host.MayBeAnimated(kept, element.MNode, pseudo, style, name))
                 && animated.GetAnimatedValue(element.MNode, pseudo, name) is { } driven)
             {
                 return driven;
             }
 
             // The renderer knows the used sizes, its own style sheet's defaults and the serialization of what it computes.
-            string value = FromRenderer(name) ?? style.GetComputedValue(name);
+            string value = FromRenderer(name, unsettled) ?? style.GetComputedValue(name);
             if (value.Length == 0)
             {
                 value = Used(name) ?? string.Empty;
@@ -92,15 +98,18 @@ internal sealed partial class StyleHost
             value = Canonical(info, value);
             value = computedOnly ? value : Spelled(name, value);
 
-            return name is "min-width" or "min-height" && !computedOnly && style.GetComputedValue(name) == "auto" ? MinimumAuto(value) : value;
+            return name is "min-width" or "min-height" && !computedOnly && style.GetComputedValue(name) == "auto" ? MinimumAuto() : value;
         }
 
         // The forms Chrome reports where they differ from the value as written or computed (observed).
         private string Spelled(string name, string value) => name switch
         {
+            // CSSOM "serialize a string": double quotes, however the sheet wrote it.
+            "content" or "quotes" when value.Contains('\'') => DoubleQuoteStrings(value),
             "-webkit-line-clamp" when value == "auto" => "none",
             "color-interpolation" or "color-interpolation-filters" => value.ToLowerInvariant(),
             "caret-color" when value == "auto" => Get("color"),
+            _ when value == "currentcolor" && name != "color" && name.EndsWith("-color", StringComparison.Ordinal) => Get("color"),
             "justify-items" when value == "legacy" => "normal",
             // Chrome's initial value.
             "text-autospace" when value == "normal" => "no-autospace",
@@ -128,27 +137,79 @@ internal sealed partial class StyleHost
             _ => value == "-0px" ? "0px" : value,
         };
 
+        private static string DoubleQuoteStrings(string value)
+        {
+            var result = new StringBuilder(value.Length);
+            var text = new StringBuilder();
+            for (int i = 0; i < value.Length;)
+            {
+                char quote = value[i];
+                if (quote is not ('"' or '\''))
+                {
+                    result.Append(quote);
+                    i++;
+                    continue;
+                }
+
+                int end = i + 1;
+                while (end < value.Length && value[end] != quote)
+                {
+                    end += value[end] == '\\' ? 2 : 1;
+                }
+
+                end = Math.Min(end, value.Length);
+                text.Clear();
+                for (int k = i + 1; k < end; k++)
+                {
+                    if (value[k] != '\\' || k + 1 >= end)
+                    {
+                        text.Append(value[k]);
+                        continue;
+                    }
+
+                    // CSS Syntax §4.3.7 "consume an escaped code point".
+                    int hex = ++k;
+                    while (hex < end && hex - k < 6 && char.IsAsciiHexDigit(value[hex]))
+                    {
+                        hex++;
+                    }
+
+                    if (hex == k)
+                    {
+                        text.Append(value[k]);
+                        continue;
+                    }
+
+                    int code = int.Parse(value.AsSpan(k, hex - k), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+                    text.Append(Rune.TryCreate(code, out Rune rune) && code != 0 ? rune.ToString() : "\uFFFD");
+                    k = hex < end && value[hex] == ' ' ? hex : hex - 1;
+                }
+
+                result.Append(CssSerializer.SerializeString(text.ToString()));
+                i = end + 1;
+            }
+
+            return result.ToString();
+        }
+
         // CSSOM "serialize a font-family": a name that is more than one word is written as a string.
         private static string QuoteFamilies(string value) => string.Join(", ", CssStrings.SplitTopLevel(value, ',').Select(family =>
             family.Contains(' ') && family[0] is not ('"' or '\'') && !family.Contains('(') ? "\"" + family + "\"" : family));
 
         // CSS Sizing 4 §5: an automatic minimum size resolves to 0px where no box is generated, and stays auto on a box with an aspect ratio.
-        private string MinimumAuto(string value)
+        private string MinimumAuto()
         {
             if (host._host.Layout is null)
             {
-                return value;
+                return "auto";
             }
 
-            for (Element? e = element; e is not null; e = e.ParentElement)
+            if (IsWithoutBox())
             {
-                if (host.GetComputedStyle(e, null)?.GetComputedValue("display") == "none")
-                {
-                    return "0px";
-                }
+                return "0px";
             }
 
-            return style.GetComputedValue("aspect-ratio") is "auto" or "" ? value : "auto";
+            return style.GetComputedValue("aspect-ratio") is not ("auto" or "") || IsFlexOrGridItem() ? "auto" : "0px";
         }
 
         private static bool IsBorderWidthOrStyle(string name) => name.StartsWith("border-", StringComparison.Ordinal)
@@ -159,12 +220,15 @@ internal sealed partial class StyleHost
 
         // The properties whose resolved value is the used one (CSSOM §9), and those the renderer serializes as browsers do or computes from
         // its own default style sheet. Every other property is the cascade's computed value, which needs no layout.
-        private string? FromRenderer(string name)
+        // The properties CSSOM §9 resolves to a used size or position where the element has a box.
+        private static bool IsUsedSize(string name) => name is "width" or "height" or "margin-top" or "margin-right" or "margin-bottom"
+            or "margin-left" or "padding-top" or "padding-right" or "padding-bottom" or "padding-left" or "top" or "right" or "bottom" or "left"
+            or "transform-origin" or "perspective-origin" or "grid-template-columns" or "grid-template-rows";
+
+        private string? FromRenderer(string name, bool unsettled)
         {
             string computed = style.GetComputedValue(name);
-            bool layout = name is "width" or "height" or "margin-top" or "margin-right" or "margin-bottom" or "margin-left" or "padding-top"
-                or "padding-right" or "padding-bottom" or "padding-left" or "top" or "right" or "bottom" or "left" or "transform" or "transform-origin"
-                or "perspective-origin" or "grid-template-columns" or "grid-template-rows" or "min-width" or "min-height" or "line-height";
+            bool layout = IsUsedSize(name) || name is "transform" or "min-width" or "min-height" or "line-height";
 
             // Of an image list or a cursor the renderer adds only the absolute form of its addresses.
             if (name is "background-image" or "mask-image" or "list-style-image" or "cursor" && !computed.Contains("url(", StringComparison.Ordinal))
@@ -181,6 +245,19 @@ internal sealed partial class StyleHost
                     || IsBorderWidthOrStyle(name));
             // A math function the cascade could not work out: the renderer, which knows the font and the box sizes, does.
             bool math = Array.Exists(s_math, f => computed.Contains(f, StringComparison.Ordinal));
+            // Asking the renderer lays the page out. Where it keeps the styles just read, most of what it would say is already in them.
+            // An animation changes what other properties compute to (var(), inheritance).
+            if (!math && !unsettled && !layout && other && !RendererAdds(name, computed))
+            {
+                return null;
+            }
+
+            // (The renderer also works out what the cascade left in a math function.)
+            if (!math && !unsettled && layout && KeepsStyles && !NeedsBox(name, computed))
+            {
+                return name == "line-height" ? UsedLineHeight(computed) : null;
+            }
+
             if (!layout && !other && !math)
             {
                 return null;
@@ -198,6 +275,117 @@ internal sealed partial class StyleHost
                     || (name == "font-family" && used == "serif" && computed != "serif")
                     || (math && used == "none"));
             return worse ? null : used;
+        }
+
+        private bool KeepsStyles => host._host.Seams.ResolvedStyles is null && host._host.CreatedLayout is IStyleLayout;
+
+        // True when the renderer's answer may differ from the styles it keeps: it applies some attributes itself, makes addresses
+        // absolute, blockifies, and writes some values as browsers do.
+        private bool RendererAdds(string name, string computed)
+        {
+            if (!KeepsStyles || computed.Contains("url(", StringComparison.Ordinal))
+            {
+                return true;
+            }
+
+            return name switch
+            {
+                "display" => element.LocalName == "noscript"
+                    || ((computed.StartsWith("inline", StringComparison.Ordinal) || computed.StartsWith("table-", StringComparison.Ordinal))
+                        && (IsOutOfFlow() || style.GetComputedValue("float") != "none" || IsFlexOrGridItem())),
+                "float" => computed != "none" && IsOutOfFlow(),
+                "filter" or "backdrop-filter" or "counter-increment" or "counter-reset" or "counter-set" => computed != "none",
+                "text-wrap-mode" or "white-space-collapse" => element.LocalName is "input" or "textarea" or "select",
+                "color" or "fill" or "stroke" => IsOtherColor(computed),
+                // The border attribute of a table or an image is the renderer's to apply.
+                _ when IsBorderWidthOrStyle(name) => element.LocalName is "img" or "table" or "tr" or "td" or "th" or "thead" or "tbody" or "tfoot" or "col" or "colgroup",
+                // The renderer paints controls with border colors of its own.
+                _ => name.EndsWith("-color", StringComparison.Ordinal) && (IsOtherColor(computed)
+                    || (name.StartsWith("border-", StringComparison.Ordinal) && element.LocalName is "input" or "textarea" or "select" or "button")),
+            };
+
+            static bool IsOtherColor(string value) => !value.StartsWith("rgb", StringComparison.Ordinal) && value is not ("currentcolor" or "auto" or "none");
+        }
+
+        // CSSOM §9 "resolved value": these are the used value only for an element that has the box the property applies to, and
+        // otherwise, or when the two are the same, the computed value, which takes no layout.
+        private bool NeedsBox(string name, string computed)
+        {
+            // min-width and min-height are not used values at all (see MinimumAuto); line-height needs no box.
+            if (name is "line-height" or "min-width" or "min-height" || IsWithoutBox())
+            {
+                return false;
+            }
+
+            return name switch
+            {
+                "transform" => computed != "none",
+                "top" or "right" or "bottom" or "left" => style.GetComputedValue("position") != "static",
+                "width" or "height" => !IsInlineBox(),
+                "grid-template-columns" or "grid-template-rows" => style.GetComputedValue("display").EndsWith("grid", StringComparison.Ordinal),
+                // An absolute length is the used one, tables aside.
+                _ when name.StartsWith("margin-", StringComparison.Ordinal) || name.StartsWith("padding-", StringComparison.Ordinal) =>
+                    !IsPixels(computed) || style.GetComputedValue("display").Contains("table", StringComparison.Ordinal),
+                _ => true,
+            };
+
+            static bool IsPixels(string value) => value.EndsWith("px", StringComparison.Ordinal)
+                && double.TryParse(value.AsSpan(0, value.Length - 2), NumberStyles.Float, CultureInfo.InvariantCulture, out _);
+        }
+
+        private bool IsWithoutBox() => style.GetComputedValue("display") is "none" or "contents"
+            || (pseudo is "::before" or "::after" or ":before" or ":after" && style.GetComputedValue("content") is "none" or "normal")
+            || host.IsInHiddenTree(element.MNode);
+
+        // A box width and height do not apply to.
+        private bool IsInlineBox() => style.GetComputedValue("display") == "inline" && !IsOutOfFlow() && style.GetComputedValue("float") == "none"
+            && element.MNode.Namespace == ElementNamespace.Html
+            && (pseudo is not (null or "") || element.LocalName is not ("img" or "video" or "canvas" or "iframe" or "embed" or "object" or "input" or "textarea" or "select" or "button" or "audio"))
+            && !IsFlexOrGridItem();
+
+        private string? UsedLineHeight(string computed)
+        {
+            bool percent = computed.EndsWith('%');
+            if (!double.TryParse(computed.AsSpan(0, computed.Length - (percent ? 1 : 0)), NumberStyles.Float, CultureInfo.InvariantCulture, out double factor))
+            {
+                return null;
+            }
+
+            string size = style.GetComputedValue("font-size");
+            return size.EndsWith("px", StringComparison.Ordinal) && double.TryParse(size.AsSpan(0, size.Length - 2), NumberStyles.Float, CultureInfo.InvariantCulture, out double pixels)
+                ? (pixels * (percent ? factor / 100 : factor)).ToString("0.####", CultureInfo.InvariantCulture) + "px"
+                : null;
+        }
+
+        private bool IsOutOfFlow() => style.GetComputedValue("position") is "absolute" or "fixed";
+
+        private bool IsFlexOrGridItem()
+        {
+            MutableNode n = pseudo is null or "" ? element.MNode.Parent : element.MNode;
+            while (!n.IsNull)
+            {
+                if (n.Kind != NodeKind.Element)
+                {
+                    n = n.Host;
+                    continue;
+                }
+
+                // Slotted into a tree this walk does not follow.
+                if (pseudo is null or "" && n == element.MNode.Parent && !n.ShadowRoot.IsNull)
+                {
+                    return true;
+                }
+
+                string display = host._host.Wrap(n) is Element parent ? host.GetComputedStyle(parent, null)?.GetComputedValue("display") ?? "" : "";
+                if (display != "contents")
+                {
+                    return display.EndsWith("flex", StringComparison.Ordinal) || display.EndsWith("grid", StringComparison.Ordinal);
+                }
+
+                n = n.Parent;
+            }
+
+            return false;
         }
 
         // The renderer knows the used sizes, its own style sheet's defaults and the serialization of what it computes.
@@ -714,7 +902,7 @@ internal sealed partial class StyleHost
     }
 
     private double RootFontSize() =>
-        _snapshot is not null && !_snapshot.Document.DocumentElement.IsNull && _styles is not null
-            ? _styles.GetStyle(_snapshot.Document.DocumentElement).FontSizePx
+        _read is not null && !_read.Document.DocumentElement.IsNull
+            ? _read.GetStyle(_read.Document.DocumentElement).FontSizePx
             : 16;
 }

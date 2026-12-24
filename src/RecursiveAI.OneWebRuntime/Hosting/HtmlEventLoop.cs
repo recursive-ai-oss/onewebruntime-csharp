@@ -377,7 +377,33 @@ public sealed class HtmlEventLoop : IEventLoop
     }
 
     /// <inheritdoc />
-    public void RenderingOpportunity(double timestamp) => QueueTask(TaskSource.Rendering, () => UpdateTheRendering(timestamp));
+    public void RenderingOpportunity(double timestamp)
+    {
+        // Each of those who asked the host for a frame reports the same opportunity. It is one update of the rendering (HTML 8.1.7.3), so the
+        // animation frame callbacks run once per frame.
+        lock (_gate)
+        {
+            if (_queuedRendering == timestamp)
+            {
+                return;
+            }
+
+            _queuedRendering = timestamp;
+        }
+
+        QueueTask(TaskSource.Rendering, () =>
+        {
+            lock (_gate)
+            {
+                if (_queuedRendering == timestamp)
+                {
+                    _queuedRendering = double.NaN;
+                }
+            }
+
+            UpdateTheRendering(timestamp);
+        });
+    }
 
     /// <inheritdoc />
     public async Task RunUntilIdleAsync(CancellationToken cancellationToken = default)
@@ -389,6 +415,9 @@ public sealed class HtmlEventLoop : IEventLoop
             await done.Task.ConfigureAwait(false);
         }
     }
+
+    // The time of the rendering opportunity whose task waits in the queue; NaN when none does.
+    private double _queuedRendering = double.NaN;
 
     private int _external;
 

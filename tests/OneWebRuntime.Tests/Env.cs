@@ -98,7 +98,7 @@ internal sealed class Env
 {
     public const string PageUrl = "https://app.test/index.html";
 
-    public Env(MutableDocument? document = null, IResourceResolver? resolver = null, TimeSpan scriptTimeout = default, PreparedScriptCache? scripts = null)
+    public Env(MutableDocument? document = null, IResourceResolver? resolver = null, TimeSpan scriptTimeout = default, ILayoutProviderFactory? layout = null, PreparedScriptCache? scripts = null)
     {
         Clock = new ManualClock(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
         Host = new ManualSynchronizationContext();
@@ -112,6 +112,7 @@ internal sealed class Env
             SynchronizationContext = Host,
             Resolver = resolver ?? Resolver,
             ScriptTimeout = scriptTimeout,
+            Layout = layout,
             PreparedScripts = scripts ?? new PreparedScriptCache(),
         };
         Document = document;

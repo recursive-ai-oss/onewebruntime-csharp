@@ -189,7 +189,8 @@ internal sealed class ComputedBacking(StyleHost host, Element element, string? p
 
     private static RecursiveAI.OneWebRuntime.Dom.DomException ReadOnly() => new("The computed style declaration is read-only.", "NoModificationAllowedError");
 
-    private ComputedStyle? Style => host.GetComputedStyle(element, pseudo);
+    // Computed values (computedStyleMap) come from the cascade's own styles: see GetComputedStyle.
+    private ComputedStyle? Style => host.GetComputedStyle(element, pseudo, own: computedOnly);
 
     public override uint Length => Style is null ? 0u : (uint)s_longhands.Length;
 

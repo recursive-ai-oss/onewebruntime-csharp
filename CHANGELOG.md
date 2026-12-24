@@ -4,9 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Performance
+
+- A page with animation frame callbacks and something else that asks for frames, such as a running CSS animation, ran the rendering update and its callbacks more often at every frame, hundreds of times per frame after ten seconds. They run once per frame.
+
 ### Added
 
 - The Fullscreen API: `requestFullscreen`, `exitFullscreen`, `fullscreenElement`, `fullscreenEnabled`, the events, the top layer, `allowfullscreen` and the `fullscreen` permissions policy, nested frames and the video controls' button. A host gives the screen through [`WebHost.Fullscreen`](docs/embedding.md#full-screen) and takes it back with `Navigable.ExitFullscreen`. `:fullscreen` does not match yet.
+- In the browser package, `WebGroups` gains groups; the values of 1.0 are unchanged, and `WebGroups.All` (with its 1.0 value) registers every group, also for code compiled against 1.0.
 - With OneRender layout, the built-in controls of `<video controls>` and `<audio controls>` work: play and pause, the timeline, mute and volume, speed, a click on the picture and the keyboard.
 - With OneRender layout, showing WebVTT cues are drawn over the video.
 - `preservesPitch` reaches the player: `IMediaPlayer.PreservesPitch`, with a default for players that always keep the pitch.
@@ -20,10 +25,12 @@ All notable changes to this project are documented here. The format follows [Kee
 - `Navigable.SameDocumentNavigated` says what changed the address (`SameDocumentNavigationKind`: fragment, history update or traversal).
 - A frame sent to another address by its `src` adds a history entry once its document has completely loaded, and `Navigable.HistoryUrls` gives the top-level window's address for every entry, a frame's too.
 - `document.open` in a window with a navigation under way, one that ended in 204 included, stops the document loading its images; a document reopened before it completed fires one `load`.
+- With OneRender layout, `getComputedStyle` reads the page's own styles, so a document is styled once, and most reads after an edit no longer lay the page out. Computed styles now include hover, active and focus, and `content` strings are written with double quotes.
+- `OneRenderLayoutProvider.FlushStyles` gives a host the current styles of a document.
 - The `Origin` interface; `window.locationbar` and the other bars report a popup; `HTMLInputElement.CancelFileSelection()` for a host that closes its file picker; `IWindowHost.MaxOpenWindows`.
 - Named access on the window finds `embed`, `form`, `img` and `object` elements by name, with a collection for several.
 - External and module scripts are parsed off the event loop's thread as they arrive and the parses are kept for later loads: [`WebHost.PreparedScripts`](docs/scripts-and-modules.md#parsing-ahead).
-- [What a host says about the device and the page](docs/embedding.md#settings-a-host-changes-while-a-page-is-open), changeable while the page is open: `NavigatorInfo` is settable and gains `MaxTouchPoints` and `Locale` (the default locale of `Intl`, else `Language`); `WebHost.Settings` sets the screen, its orientation, `devicePixelRatio` and whether the page's scripts run; `ScriptingContext.HostSettingsChanged` fires the events.
+- [What a host says about the device and the page](docs/embedding.md#settings-a-host-changes-while-a-page-is-open), changeable while the page is open: `NavigatorInfo.Update` changes its values and it gains `MaxTouchPoints` and `Locale` (the default locale of `Intl`, else `Language`); `WebHost.Settings` sets the screen, its orientation, `devicePixelRatio` and whether the page's scripts run; `ScriptingContext.HostSettingsChanged` fires the events.
 - `navigator.geolocation`, answered from `WebHost.Geolocation` under the `geolocation` permission.
 - With OneRender layout, `MediaFeatures.Type` set to `Print` lays the page out as printed, while it is open too, and frames follow the page's media features.
 - [A host can ask about a document's policies](docs/networking.md#loads-a-host-makes-itself): `ScriptingContext.CheckLoad` judges a load the host makes itself (Content Security Policy, Mixed Content, Upgrade Insecure Requests, Referrer Policy), with `AllowsBaseUrl` and `DecodeStyleSheet`. `ILayoutProviderFactory.Create` is called with `ScriptingContext.Current` set to the document being laid out.
