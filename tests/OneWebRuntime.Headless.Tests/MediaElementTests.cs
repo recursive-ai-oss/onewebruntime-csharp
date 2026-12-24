@@ -13,7 +13,7 @@ namespace RecursiveAI.OneWebRuntime.Headless.Tests;
 public sealed partial class MediaElementTests
 {
     // Reads "media" as playable and anything else as not; events arrive on Update, as the seam asks.
-    private sealed class Player : IMediaPlayer
+    internal sealed class Player : IMediaPlayer
     {
         private readonly Queue<string> _events = new();
 
@@ -175,7 +175,7 @@ public sealed partial class MediaElementTests
         }
     }
 
-    private sealed class Playback : IMediaPlayback
+    internal sealed class Playback : IMediaPlayback
     {
         public List<Player> Players { get; } = [];
         public bool Streams { get; init; }
@@ -338,5 +338,23 @@ public sealed partial class MediaElementTests
     {
         using HeadlessPage page = Open("window.v = document.createElement('video'); v.src = 'a.webm'; v.muted = true; v.play().catch(e => log.push(e.name));", null);
         Assert.Equal("NotSupportedError|3||false", Eval(page, "[log.join(), v.networkState, v.canPlayType('video/webm'), MediaSource.isTypeSupported('video/webm')].join('|')"));
+    }
+
+    [Fact]
+    public void A_hosts_own_picture_shows_in_a_video_that_cannot_be_played_until_the_host_takes_it_away()
+    {
+        using HeadlessPage page = Open("document.body.innerHTML = \"<video style='position:absolute;left:0;top:0;width:100px;height:100px' src='/a.webm'></video>\";", playback: null);
+        void Show(MediaFrame? picture) => page.RunOnLoop(() =>
+        {
+            var video = Hosting.ScriptingContext.MutableNodeOf((Dom.Node)page.Script.DocumentObject!.QuerySelector("video")!);
+            page.Layout.ShowVideoPicture(video, picture);
+            return true;
+        });
+        Show(new Solid(1, green: true));
+        page.RunUntilIdle(100);
+        Assert.Equal((0, 255, 0), Pixel(page, 50, 50));
+        Show(null);
+        page.RunUntilIdle(100);
+        Assert.Equal((255, 255, 255), Pixel(page, 50, 50));
     }
 }
