@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Performance
+
+- A page with animation frame callbacks and something else that asks for frames, such as a running CSS animation, ran the rendering update and its callbacks more often at every frame, hundreds of times per frame after ten seconds. They run once per frame.
+
 ### Added
 
 - In the browser package, `WebGroups` gains groups; the values of 1.0 are unchanged, and `WebGroups.All` (with its 1.0 value) registers every group, also for code compiled against 1.0.
