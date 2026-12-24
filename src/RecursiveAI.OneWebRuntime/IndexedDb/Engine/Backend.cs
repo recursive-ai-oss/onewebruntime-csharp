@@ -22,7 +22,7 @@ internal sealed class IdbBackend : IDisposable
     private readonly Func<IIdbPersistence?> _openPersistence;
     private readonly Dictionary<string, DatabaseState> _databases = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ConnectionQueue> _queues = new(StringComparer.Ordinal);
-    private readonly List<(DatabaseState Db, Func<bool> Ready, Action Then)> _waits = [];
+    private readonly List<(DatabaseState Db, Func<bool> Ready, Action Then, IdbClient? Opener, Action? Abandon)> _waits = [];
     private IIdbPersistence? _persistence;
     private bool _loaded;
     private long _sequence;
@@ -176,14 +176,14 @@ internal sealed class IdbBackend : IDisposable
         return q;
     }
 
-    private void WaitUntil(DatabaseState db, Func<bool> ready, Action then)
+    private void WaitUntil(DatabaseState db, Func<bool> ready, Action then, IdbClient? opener = null, Action? abandon = null)
     {
         if (ready())
         {
             then();
             return;
         }
-        _waits.Add((db, ready, then));
+        _waits.Add((db, ready, then, opener, abandon));
     }
 
     internal void ConnectionClosed(DatabaseState db) => PumpWaits(db);
@@ -198,6 +198,37 @@ internal sealed class IdbBackend : IDisposable
                 _waits.RemoveAt(i);
                 i--;
                 w.Then();
+            }
+        }
+    }
+
+    /// <summary>
+    /// The context of <paramref name="client"/> was destroyed (HTML "unloading document cleanup steps"): its connections are closed and
+    /// its transactions ended, so that the storage key's other contexts go on and the backend keeps nothing of it.
+    /// </summary>
+    internal void Disconnect(IdbClient client)
+    {
+        client.Disconnected = true;
+        foreach (var db in new List<DatabaseState>(_databases.Values))
+        {
+            foreach (var connection in db.Connections.FindAll(c => c.Client == client))
+            {
+                connection.Close();
+                foreach (var tx in connection.Transactions.ToArray())
+                {
+                    tx.Drop();
+                }
+                var answer = connection.VersionChangeAnswer;
+                connection.VersionChangeAnswer = null;
+                answer?.Invoke();
+            }
+        }
+        // An open of its own still waiting for others to close gives up its place in the queue.
+        foreach (var wait in _waits.FindAll(w => w.Opener == client))
+        {
+            if (_waits.Remove(wait))
+            {
+                wait.Abandon?.Invoke();
             }
         }
     }
@@ -230,6 +261,11 @@ internal sealed class IdbBackend : IDisposable
 
     private void RunOpen(OpenRequest request, string name, long? requestedVersion, Action done)
     {
+        if (request.Client.Disconnected)
+        {
+            done();
+            return;
+        }
         DatabaseState? db;
         try
         {
@@ -283,7 +319,7 @@ internal sealed class IdbBackend : IDisposable
                 request.Client.QueueDatabaseTask(() =>
                     request.Fire(new IdbEvent("blocked", false, false) { IsVersionChange = true, OldVersion = oldVersion, NewVersion = version }));
             }
-            WaitUntil(db, () => others.TrueForAll(c => c.Closed), () => Upgrade(request, connection, version, created, done));
+            WaitUntil(db, () => others.TrueForAll(c => c.Closed), () => Upgrade(request, connection, version, created, done), request.Client, () => Abandon(connection, created, done));
         }
         if (remaining == 0)
         {
@@ -293,18 +329,41 @@ internal sealed class IdbBackend : IDisposable
         foreach (var c in toNotify)
         {
             var target = c;
-            target.Client.QueueDatabaseTask(() =>
+            target.VersionChangeAnswer = () =>
             {
-                if (!target.ClosePending)
-                {
-                    target.Fire(new IdbEvent("versionchange", false, false) { IsVersionChange = true, OldVersion = oldVersion, NewVersion = version });
-                }
                 if (--remaining == 0)
                 {
                     AfterEvents();
                 }
+            };
+            target.Client.QueueDatabaseTask(() =>
+            {
+                if (target.VersionChangeAnswer is not { } answer)
+                {
+                    return;
+                }
+                if (!target.ClosePending)
+                {
+                    target.Fire(new IdbEvent("versionchange", false, false) { IsVersionChange = true, OldVersion = oldVersion, NewVersion = version });
+                }
+                // The handler may have destroyed its own context, which answered already.
+                if (target.VersionChangeAnswer == answer)
+                {
+                    target.VersionChangeAnswer = null;
+                    answer();
+                }
             });
         }
+    }
+
+    // The opener was destroyed while its upgrade waited: a database made for it goes again.
+    private void Abandon(IdbConnection connection, bool created, Action done)
+    {
+        if (created && connection.Db.Connections.Count == 0)
+        {
+            _databases.Remove(connection.Db.Name);
+        }
+        done();
     }
 
     private static void FinishOpen(OpenRequest request, IdbConnection connection, Action done)
@@ -322,6 +381,11 @@ internal sealed class IdbBackend : IDisposable
     // IndexedDB §5.7 "upgrade a database".
     private void Upgrade(OpenRequest request, IdbConnection connection, long version, bool created, Action done)
     {
+        if (request.Client.Disconnected)
+        {
+            Abandon(connection, created, done);
+            return;
+        }
         var db = connection.Db;
         var tx = new Transaction(connection, TransactionMode.VersionChange, "default", null, request);
         RegisterTransaction(tx);
@@ -440,15 +504,28 @@ internal sealed class IdbBackend : IDisposable
         foreach (var c in toNotify)
         {
             var target = c;
+            target.VersionChangeAnswer = () =>
+            {
+                if (--remaining == 0)
+                {
+                    AfterEvents();
+                }
+            };
             target.Client.QueueDatabaseTask(() =>
             {
+                if (target.VersionChangeAnswer is not { } answer)
+                {
+                    return;
+                }
                 if (!target.ClosePending)
                 {
                     target.Fire(new IdbEvent("versionchange", false, false) { IsVersionChange = true, OldVersion = version, NewVersion = null });
                 }
-                if (--remaining == 0)
+                // The handler may have destroyed its own context, which answered already.
+                if (target.VersionChangeAnswer == answer)
                 {
-                    AfterEvents();
+                    target.VersionChangeAnswer = null;
+                    answer();
                 }
             });
         }

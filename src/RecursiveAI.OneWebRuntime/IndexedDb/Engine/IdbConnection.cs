@@ -105,6 +105,9 @@ internal sealed class IdbConnection : IdbTarget
     /// <summary>All transactions of the connection finished after a close.</summary>
     public bool Closed { get; private set; }
 
+    /// <summary>Counts this connection as told of a version change, while one is on its way to it.</summary>
+    internal Action? VersionChangeAnswer { get; set; }
+
     /// <summary>Transactions that are not finished.</summary>
     internal List<Transaction> Transactions { get; } = [];
 

@@ -460,6 +460,7 @@ internal sealed class WorkerAgent : IDisposable
 
     private void Cleanup(ScriptingContext? context)
     {
+        context?.ReleaseStorage();
         RemoveFromRegistry();
         lock (_gate)
         {

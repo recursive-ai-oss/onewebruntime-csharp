@@ -104,6 +104,8 @@ internal sealed class DocumentStorage
         _session_?.Area.Flush();
         _local?.Detach();
         _session_?.Detach();
+        // The backend is the profile's: a connection left in it would keep this document and everything it holds.
+        _idb?.Backend.Disconnect(_idb.Client);
     }
 
     private Storage MakeStorage(StorageKind kind, string partition)
