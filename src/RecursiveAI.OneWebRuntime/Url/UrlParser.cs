@@ -91,6 +91,8 @@ internal static class UrlParser
         bool atSignSeen = false;
         bool insideBrackets = false;
         bool passwordTokenSeen = false;
+        StringBuilder user = new();
+        StringBuilder pass = new();
         int pointer = 0;
 
         while (true)
@@ -337,8 +339,6 @@ internal static class UrlParser
                         }
 
                         atSignSeen = true;
-                        StringBuilder user = new(url.Username);
-                        StringBuilder pass = new(url.Password);
                         string b = buffer.ToString();
                         for (int i = 0; i < b.Length; i++)
                         {
@@ -358,8 +358,6 @@ internal static class UrlParser
                             PercentEncoding.EncodeCodePoint(passwordTokenSeen ? pass : user, cp, PercentEncodeSet.UserInfo);
                         }
 
-                        url.Username = user.ToString();
-                        url.Password = pass.ToString();
                         buffer.Clear();
                     }
                     else if (c is -1 or '/' or '?' or '#' || (url.IsSpecial && c == '\\'))
@@ -368,6 +366,10 @@ internal static class UrlParser
                         {
                             return null;
                         }
+
+                        // Stored once: an authority can hold any number of @.
+                        url.Username = user.ToString();
+                        url.Password = pass.ToString();
 
                         pointer -= CodePointCount(buffer) + 1;
                         buffer.Clear();
@@ -693,27 +695,31 @@ internal static class UrlParser
                     break;
 
                 case UrlParserState.OpaquePath:
-                    if (c == '?')
+                    // Gathered in the buffer and stored once: a data: URL can be megabytes long.
+                    if (c is '?' or '#' or -1)
                     {
-                        url.Query = "";
-                        state = UrlParserState.Query;
-                    }
-                    else if (c == '#')
-                    {
-                        url.Fragment = "";
-                        state = UrlParserState.Fragment;
+                        url.OpaquePath += buffer.ToString();
+                        buffer.Clear();
+                        if (c == '?')
+                        {
+                            url.Query = "";
+                            state = UrlParserState.Query;
+                        }
+                        else if (c == '#')
+                        {
+                            url.Fragment = "";
+                            state = UrlParserState.Fragment;
+                        }
                     }
                     else if (c == ' ')
                     {
                         // A space before a query or fragment is encoded so that it survives trimming on reparse.
                         int next = pointer + 1 < cps.Length ? cps[pointer + 1] : -1;
-                        url.OpaquePath += next is '?' or '#' ? "%20" : " ";
+                        buffer.Append(next is '?' or '#' ? "%20" : " ");
                     }
-                    else if (c != -1)
+                    else
                     {
-                        StringBuilder sb = new(url.OpaquePath);
-                        PercentEncoding.EncodeCodePoint(sb, c, PercentEncodeSet.C0Control);
-                        url.OpaquePath = sb.ToString();
+                        PercentEncoding.EncodeCodePoint(buffer, c, PercentEncodeSet.C0Control);
                     }
 
                     break;
@@ -742,9 +748,12 @@ internal static class UrlParser
                 case UrlParserState.Fragment:
                     if (c != -1)
                     {
-                        StringBuilder sb = new(url.Fragment);
-                        PercentEncoding.EncodeCodePoint(sb, c, PercentEncodeSet.Fragment);
-                        url.Fragment = sb.ToString();
+                        PercentEncoding.EncodeCodePoint(buffer, c, PercentEncodeSet.Fragment);
+                    }
+                    else
+                    {
+                        url.Fragment += buffer.ToString();
+                        buffer.Clear();
                     }
 
                     break;

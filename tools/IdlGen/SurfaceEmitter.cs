@@ -882,7 +882,9 @@ internal sealed partial class SurfaceEmitter
             c.Body.Append('\n');
             return;
         }
-        string? name = Claim(c, Naming.MemberName(a.Name), false, "", "attribute");
+        // Override: BeforeUnloadEvent.returnValue is a string where Event.returnValue is a boolean; the member hides the inherited one.
+        bool hides = c.Type == "BeforeUnloadEvent" && a.Name == "returnValue";
+        string? name = hides ? Naming.MemberName(a.Name) : Claim(c, Naming.MemberName(a.Name), false, "", "attribute");
         if (name is null)
         {
             return;
@@ -927,7 +929,8 @@ internal sealed partial class SurfaceEmitter
         }
         else
         {
-            c.Body.Append("    ").Append(Mod(c, a.IsStatic)).Append(type).Append(' ').Append(name).Append(' ').Append(accessors).Append('\n');
+            string modifiers = hides ? "public new virtual partial " : Mod(c, a.IsStatic);
+            c.Body.Append("    ").Append(modifiers).Append(type).Append(' ').Append(name).Append(' ').Append(accessors).Append('\n');
             if (!Implemented(c, name, "-"))
             {
                 string? reflected = _browser ? null : Reflection.Accessors(c.Type, a, type);
@@ -937,7 +940,7 @@ internal sealed partial class SurfaceEmitter
                 }
                 else
                 {
-                    c.Body.Append("    ").Append(Mod(c, a.IsStatic)).Append(type).Append(' ').Append(name).Append(AccessorBody(c, a, type, name, a.IsReadonly)).Append('\n');
+                    c.Body.Append("    ").Append(modifiers).Append(type).Append(' ').Append(name).Append(AccessorBody(c, a, type, name, a.IsReadonly)).Append('\n');
                 }
             }
             c.Body.Append('\n');

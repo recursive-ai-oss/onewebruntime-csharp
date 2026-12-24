@@ -29,6 +29,38 @@ public sealed class LateStyleSheetHeadlessTests
     }
 
     [Fact]
+    public void Every_link_to_a_sheet_gets_its_event_once()
+    {
+        var files = new Counting(new MapResolver()
+            .Add("/index.html", "<!doctype html><p>x</p>")
+            .Add("/a.css", "p { width: 100px }", "text/css"));
+        using HeadlessPage page = HeadlessPage.Load(new System.Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = files });
+        page.RunUntilIdle();
+        string Eval(string script) => page.RunOnLoop(() => page.Script.Engine.ToDisplayString(page.Script.Engine.Evaluate(script)));
+        void Add(string name, string href) => Eval(
+            "var " + name + " = document.createElement('link'); " + name + ".rel = 'stylesheet'; " + name + ".href = '" + href + "';" +
+            name + ".onload = () => { log.push('" + name + " load'); " + name + ".rel = 'stylesheet'; };" +
+            name + ".onerror = () => log.push('" + name + " error'); document.head.append(" + name + ")");
+
+        Eval("var log = []");
+        Add("a", "a.css");
+        Add("gone", "gone.css");
+        page.RunUntilIdle();
+        Add("b", "a.css");
+        // Removed after the link has asked and before its event.
+        Eval("var removed = document.createElement('link'); removed.rel = 'stylesheet'; removed.href = 'a.css'; removed.onload = () => log.push('removed load');" +
+            "document.head.append(removed); Promise.resolve().then(() => removed.remove())");
+        Add("again", "gone.css");
+        page.RunUntilIdle();
+
+        Assert.Equal("a load,again error,b load,gone error", Eval("log.sort().join()"));
+        Eval("b.remove(); document.head.append(b)");
+        page.RunUntilIdle();
+        Assert.Equal("2", Eval("String(log.filter(l => l === 'b load').length)"));
+        Assert.Equal(1, files.Asked.Count(p => p == "/a.css"));
+    }
+
+    [Fact]
     public void A_late_sheet_and_its_import_are_fetched_once_and_laid_out()
     {
         var files = new Counting(new MapResolver()

@@ -12,6 +12,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - The Fullscreen API: `requestFullscreen`, `exitFullscreen`, `fullscreenElement`, `fullscreenEnabled`, the events, the top layer, `allowfullscreen` and the `fullscreen` permissions policy, nested frames and the video controls' button. A host gives the screen through [`WebHost.Fullscreen`](docs/embedding.md#full-screen) and takes it back with `Navigable.ExitFullscreen`. `:fullscreen` does not match yet.
 - In the browser package, `WebGroups` gains groups; the values of 1.0 are unchanged, and `WebGroups.All` (with its 1.0 value) registers every group, also for code compiled against 1.0.
+- `BeforeUnloadEvent.ReturnValue`, the string `returnValue` of HTML: empty until set, and a `beforeunload` listener that sets it asks to stay. A page reading it no longer sees `Event`'s boolean.
 - With OneRender layout, the built-in controls of `<video controls>` and `<audio controls>` work: play and pause, the timeline, mute and volume, speed, a click on the picture and the keyboard.
 - With OneRender layout, showing WebVTT cues are drawn over the video.
 - `preservesPitch` reaches the player: `IMediaPlayer.PreservesPitch`, with a default for players that always keep the pitch.
@@ -105,6 +106,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - With OneRender layout on a real clock, input and frames count from the same origin, so a playing video's controls no longer hide under the pointer and `document.timeline.currentTime` agrees with `performance.now()`.
 - Closing a window or removing an `<iframe>` no longer throws `NullReferenceException` when a frame nested in it never got its first document (the engine was stopped, or the host closed the window as it heard of the frame).
 - With OneRender layout, `-apple-system` and `BlinkMacSystemFont` no longer stand for a system font, as in browsers on systems other than Apple's.
+- A URL with a long opaque path or fragment (a `data:` URL of several megabytes) or with many `@` in its authority is parsed in linear time.
+- A `link` to a style sheet that another link has already loaded fires `load`.
 - A page whose renderer retries from messages it posts to itself until a script has run no longer spends a thousand turns before each fetched `async` or added script: such a script now waits for at most 64 tasks.
 - `element.style` has the at-rule descriptor attributes browsers give it (`fontDisplay`, `syntax`, `symbols` and the like), so a test for them finds them.
 - Scripts run in an order closer to browsers' when the host answers at once: a parser-blocking script no longer waits behind scripts that do not block the parser, and in `HeadlessPage` deferred scripts and `DOMContentLoaded` no longer wait for every added or `async` script.

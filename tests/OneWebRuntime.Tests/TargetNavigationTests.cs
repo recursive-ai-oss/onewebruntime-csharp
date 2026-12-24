@@ -395,6 +395,22 @@ public sealed class TargetNavigationTests
     }
 
     [Fact]
+    public void Beforeunload_return_value_is_a_string_and_setting_it_asks_to_stay()
+    {
+        Rig r = new Rig().Page("/n", "<p>n</p>").Start("<script>var seen = []; addEventListener('beforeunload', e => { seen.push(typeof e.returnValue, e.returnValue);" +
+            " if (window.stay) e.returnValue = 'stay'; });</script>");
+        r.Activate();
+        r.Script("window.stay = true; location.href = '/n'");
+        Assert.Equal(ScriptDialogKind.BeforeUnload, Assert.Single(r.Dialogs).Kind);
+        Assert.Equal("string,", r.Eval("String(seen)"));
+
+        // A listener that only reads it, as analytics code does, does not hold the page.
+        r.Script("window.stay = false; location.href = '/n'");
+        Assert.Single(r.Dialogs);
+        Assert.Equal("https://app.test/n", r.Main.ActiveContext.DocumentUrl.AbsoluteUri);
+    }
+
+    [Fact]
     public void Window_open_asks_the_host_for_a_window_with_its_features_and_needs_a_gesture()
     {
         Rig r = new Rig().Page("/n", "<p>n</p>").Start("<p>a</p>");

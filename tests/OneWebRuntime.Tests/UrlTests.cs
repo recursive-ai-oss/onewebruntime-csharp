@@ -284,6 +284,22 @@ public sealed class UrlTests
         return sb.ToString();
     }
 
+    // Megabytes in one state of the parser: a pass that copies what it has for each code point would not end in time.
+    [Fact]
+    public void Long_urls_are_parsed_in_linear_time()
+    {
+        string body = new('a', 4_000_000);
+        UrlRecord opaque = UrlParser.Parse("data:text/plain," + body + " ?q#" + body, null)!;
+        Assert.Equal("text/plain," + body + "%20", opaque.OpaquePath);
+        Assert.Equal(body, opaque.Fragment);
+
+        UrlRecord credentials = UrlParser.Parse("http://u:p" + new string('@', 200_000) + "host/#" + body, null)!;
+        Assert.Equal("host", credentials.Host);
+        Assert.Equal("u", credentials.Username);
+        Assert.StartsWith("p%40%40", credentials.Password);
+        Assert.Equal(body, credentials.Fragment);
+    }
+
     private static void Report(string name, int total, List<string> failures)
     {
         string path = Environment.GetEnvironmentVariable("ONEWEBRUNTIME_WPT_REPORT") ?? "";

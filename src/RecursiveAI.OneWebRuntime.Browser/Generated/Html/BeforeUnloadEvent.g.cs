@@ -18,6 +18,10 @@ public partial class BeforeUnloadEvent : global::RecursiveAI.OneWebRuntime.Dom.E
     {
     }
 
+    /// <summary>The IDL attribute <c>returnValue</c>.</summary>
+    public new virtual partial string ReturnValue { get; set; }
+    public new virtual partial string ReturnValue { get => global::RecursiveAI.OneWebRuntime.Js.ToStr(global::RecursiveAI.OneWebRuntime.Js.Get(this, "returnValue")); set => global::RecursiveAI.OneWebRuntime.Js.Set(this, "returnValue", global::RecursiveAI.OneWebRuntime.Js.Arg(value)); }
+
     /// <summary>Makes the object for a page object of this interface; the runtime attaches the page object.</summary>
     internal static global::RecursiveAI.OneWebRuntime.PlatformObject OwrCreateBeforeUnloadEvent() => new BeforeUnloadEvent();
 }

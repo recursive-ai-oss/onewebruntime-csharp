@@ -271,6 +271,10 @@ public static class EventHandlerAdapter
                 if (!result.IsNull && !result.IsUndefined)
                 {
                     @event.PreventDefault();
+                    if (result.IsString && @event is Html.BeforeUnloadEvent { ReturnValue.Length: 0 } unload)
+                    {
+                        unload.ReturnValue = result.AsString;
+                    }
                 }
             }
             else if (result.IsBoolean && !result.AsBoolean)
