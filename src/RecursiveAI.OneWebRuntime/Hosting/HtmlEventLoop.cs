@@ -30,6 +30,10 @@ public sealed class HtmlEventLoop : IEventLoop
     // One queue after those of the task sources, for work a browser gives a low priority.
     private const int LowPriority = SourceCount;
 
+    // The queue of network answers that wait for the document to load (QueueBehindLoadTask), and the tasks taken past it.
+    private const int BehindLoad = SourceCount + 1;
+    private int _behindPassedOver;
+
     // A page that always has a task waiting must not hold low priority work back for long. Startup chains (a few messages, database
     // reads) are short; a scheduler that posts itself a message until a script has run (a suspended render retrying) is not, and
     // each of its turns costs a whole pass.
@@ -41,7 +45,7 @@ public sealed class HtmlEventLoop : IEventLoop
     private readonly LoopContext _context;
     private readonly MicrotaskQueue _microtasks;
     private readonly object _gate = new();
-    private readonly Queue<(long Sequence, Action Steps, int Nesting)>[] _queues = new Queue<(long, Action, int)>[SourceCount + 1];
+    private readonly Queue<(long Sequence, Action Steps, int Nesting)>[] _queues = new Queue<(long, Action, int)>[SourceCount + 2];
     private readonly List<ICommitParticipant> _participants = [];
     private readonly List<IRenderingStep> _steps = [];
     private readonly List<RejectionRecord> _aboutToNotify = [];
@@ -315,6 +319,25 @@ public sealed class HtmlEventLoop : IEventLoop
             }
 
             _queues[LowPriority].Enqueue((_sequence++, steps, 0));
+        }
+        PostTurn();
+    }
+
+    /// <summary>
+    /// Queues the delivery of a network answer to a document that is still loading: it waits for the tasks queued before and after it,
+    /// DOMContentLoaded and load among them. Unlike a low-priority task it is let through by a count of tasks only, never by elapsed time, so
+    /// that how fast the host loads a page does not decide which comes first.
+    /// </summary>
+    internal void QueueBehindLoadTask(Action steps)
+    {
+        lock (_gate)
+        {
+            if (_discarded)
+            {
+                return;
+            }
+
+            _queues[BehindLoad].Enqueue((_sequence++, steps, 0));
         }
         PostTurn();
     }
@@ -612,7 +635,7 @@ public sealed class HtmlEventLoop : IEventLoop
             long bestSeq = long.MaxValue;
             for (int i = 0; i < _queues.Length; i++)
             {
-                if (i == (int)TaskSource.Idle || i == LowPriority || _queues[i].Count == 0)
+                if (i == (int)TaskSource.Idle || i == LowPriority || i == BehindLoad || _queues[i].Count == 0)
                 {
                     continue;
                 }
@@ -628,6 +651,11 @@ public sealed class HtmlEventLoop : IEventLoop
                 best = LowPriority;
                 _passedOver = 0;
                 _lowSince = System.Environment.TickCount64;
+            }
+            if (_queues[BehindLoad].Count > 0 && (best < 0 || ++_behindPassedOver >= LowPriorityPatience))
+            {
+                best = BehindLoad;
+                _behindPassedOver = 0;
             }
             if (best < 0 && _queues[(int)TaskSource.Idle].Count > 0)
             {

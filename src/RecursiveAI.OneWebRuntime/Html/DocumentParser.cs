@@ -358,7 +358,6 @@ public sealed class DocumentParser
             return;
         }
         // HTML "the end": interactive, deferred scripts, DOMContentLoaded, then complete and load.
-        MutableDocument doc = _context.Document!;
         Dom.Document document = _context.DocumentObject!;
         // A document reopened while it still waited to complete ends with the newer parser: one load event.
         int end = ++_ends;
@@ -366,62 +365,75 @@ public sealed class DocumentParser
         {
             document.UpdateReadiness(DocumentReadyState.Interactive);
             _scripts.DocumentFinishedParsing();
-            _scripts.WhenDeferredScriptsRan(() => _context.Loop.QueueTask(TaskSource.DomManipulation, () =>
+            CompleteAfterDeferredScripts(end);
+        });
+    }
+
+    /// <summary>
+    /// The rest of HTML "the end" for a host that made the document interactive and started the deferred scripts itself:
+    /// DOMContentLoaded once those have run, then the load event, each in a task of its own.
+    /// </summary>
+    internal void CompleteAfterDeferredScripts() => CompleteAfterDeferredScripts(++_ends);
+
+    private void CompleteAfterDeferredScripts(int end)
+    {
+        MutableDocument doc = _context.Document!;
+        Dom.Document document = _context.DocumentObject!;
+        _scripts.WhenDeferredScriptsRan(() => _context.Loop.QueueTask(TaskSource.DomManipulation, () =>
+        {
+            EventDispatcher.Dispatch(new EventTargetRef(doc.Root), new DomEvent("DOMContentLoaded", bubbles: true), doc.EventHooks);
+            _context.ContentLoadedDispatched?.Invoke();
+            _context.Loop.QueueTask(TaskSource.DomManipulation, () =>
             {
-                EventDispatcher.Dispatch(new EventTargetRef(doc.Root), new DomEvent("DOMContentLoaded", bubbles: true), doc.EventHooks);
-                _context.ContentLoadedDispatched?.Invoke();
-                _context.Loop.QueueTask(TaskSource.DomManipulation, () =>
+                // HTML "the end": the document waits for everything that delays the load event (an image still loading) before it completes.
+                void Complete()
                 {
-                    // HTML "the end": the document waits for everything that delays the load event (an image still loading) before it completes.
-                    void Complete()
+                    if (end != _ends)
                     {
-                        if (end != _ends)
-                        {
-                            return;
-                        }
-
-                        document.UpdateReadiness(DocumentReadyState.Complete);
-                        _context.GlobalEventTarget.DispatchEvent(new DomEvent("load"));
-                        _context.LoadEventDispatched?.Invoke();
-                        _context.Refresh?.Loaded();
+                        return;
                     }
 
-                    // Frames that are loading delay the load event too.
-                    void AfterImages()
-                    {
-                        if (_context.Navigable is { HasLoadingFrames: true } navigable && ReferenceEquals(navigable.ActiveContext, _context))
-                        {
-                            navigable.WhenFramesLoaded(() => _context.Loop.QueueTask(TaskSource.DomManipulation, Complete));
-                        }
-                        else
-                        {
-                            Complete();
-                        }
-                    }
+                    document.UpdateReadiness(DocumentReadyState.Complete);
+                    _context.GlobalEventTarget.DispatchEvent(new DomEvent("load"));
+                    _context.LoadEventDispatched?.Invoke();
+                    _context.Refresh?.Loaded();
+                }
 
-                    void AfterScripts()
+                // Frames that are loading delay the load event too.
+                void AfterImages()
+                {
+                    if (_context.Navigable is { HasLoadingFrames: true } navigable && ReferenceEquals(navigable.ActiveContext, _context))
                     {
-                        if (_context.Dom?.Images is { Delays: > 0 } images)
-                        {
-                            images.WhenNoDelays(() => _context.Loop.QueueTask(TaskSource.DomManipulation, AfterImages));
-                        }
-                        else
-                        {
-                            AfterImages();
-                        }
-                    }
-
-                    if (_scripts.HasAsapScripts)
-                    {
-                        _scripts.WhenNoAsapScripts(() => _context.Loop.QueueTask(TaskSource.DomManipulation, AfterScripts));
+                        navigable.WhenFramesLoaded(() => _context.Loop.QueueTask(TaskSource.DomManipulation, Complete));
                     }
                     else
                     {
-                        AfterScripts();
+                        Complete();
                     }
-                });
-            }));
-        });
+                }
+
+                void AfterScripts()
+                {
+                    if (_context.Dom?.Images is { Delays: > 0 } images)
+                    {
+                        images.WhenNoDelays(() => _context.Loop.QueueTask(TaskSource.DomManipulation, AfterImages));
+                    }
+                    else
+                    {
+                        AfterImages();
+                    }
+                }
+
+                if (_scripts.HasAsapScripts)
+                {
+                    _scripts.WhenNoAsapScripts(() => _context.Loop.QueueTask(TaskSource.DomManipulation, AfterScripts));
+                }
+                else
+                {
+                    AfterScripts();
+                }
+            });
+        }));
     }
 
     // ---- document.open / write / close (HTML §8.4) ----

@@ -192,11 +192,20 @@ internal sealed class WebContext
     /// </summary>
     internal LoopSwitch SwitchToLoopAsync(TaskSource source = TaskSource.Networking) => new(this, source);
 
+    private Hosting.HtmlEventLoop? LoadingLoop =>
+        Loop is Hosting.HtmlEventLoop { Owner: Hosting.ScriptingContext { DocumentObject.ReadyState: not Html.DocumentReadyState.Complete } } loop ? loop : null;
+
+    /// <summary>
+    /// While the document is loading, continues only once the other tasks already waiting have run, DOMContentLoaded and load among them: an
+    /// answer from the network does not overtake those in a browser, however fast the host is. Does not wait in a loaded document.
+    /// </summary>
+    internal LoopSwitch BehindDocumentLoadAsync() => new(this, TaskSource.Networking, behindLoad: true);
+
     /// <summary>The awaitable returned by <see cref="SwitchToLoopAsync"/>.</summary>
-    internal readonly struct LoopSwitch(WebContext context, TaskSource source) : System.Runtime.CompilerServices.ICriticalNotifyCompletion
+    internal readonly struct LoopSwitch(WebContext context, TaskSource source, bool behindLoad = false) : System.Runtime.CompilerServices.ICriticalNotifyCompletion
     {
         /// <summary>Awaiter protocol: always false, the continuation is a queued task.</summary>
-        public bool IsCompleted => false;
+        public bool IsCompleted => behindLoad && context.LoadingLoop is null;
 
         /// <summary>Awaiter protocol.</summary>
         public LoopSwitch GetAwaiter() => this;
@@ -213,13 +222,21 @@ internal sealed class WebContext
         public void OnCompleted(Action continuation)
         {
             WebContext c = context;
-            c.QueueTask(source, () =>
+            Action steps = () =>
             {
                 using (Enter(c))
                 {
                     continuation();
                 }
-            });
+            };
+            if (behindLoad && c.LoadingLoop is { } loading)
+            {
+                loading.QueueBehindLoadTask(steps);
+            }
+            else
+            {
+                c.QueueTask(source, steps);
+            }
         }
 
         /// <inheritdoc />

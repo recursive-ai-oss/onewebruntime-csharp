@@ -20,7 +20,7 @@ RgbaImage pixels = page.Capture();                              // OneRender.Ima
 
 | Member | What |
 |---|---|
-| `HeadlessPage.Load(url, options, ct)` | Fetches the document, parses it, runs its scripts and returns after `load` was dispatched. |
+| `HeadlessPage.Load(url, options, ct)` | Fetches the document, parses it, runs its scripts and returns after `load` was dispatched. If something that delays `load` never arrives, it returns without it, after a short real-time wait. |
 | `RunUntilIdle(maxVirtualMs)` | Runs until nothing is left to do. Returns `RunResult(Reason, Steps, ElapsedMilliseconds)`. |
 | `RunUntil(condition, maxVirtualMs)` | The same, returning as soon as the condition holds (checked after every step). |
 | `RunUntilReftestReady(maxVirtualMs)` | Runs until the root element has no `reftest-wait` class, then one more rendering update. |

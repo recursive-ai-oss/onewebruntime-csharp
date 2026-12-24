@@ -112,6 +112,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- `DOMContentLoaded` and `load` are tasks of their own in a headless page too, and a top-level `await` in a module no longer delays them; the answer to `fetch()` made while a document loads comes after the tasks already waiting, as with a network that takes time.
 - With OneRender layout on a real clock, input and frames count from the same origin, so a playing video's controls no longer hide under the pointer and `document.timeline.currentTime` agrees with `performance.now()`.
 - Closing a window or removing an `<iframe>` no longer throws `NullReferenceException` when a frame nested in it never got its first document (the engine was stopped, or the host closed the window as it heard of the frame).
 - In a OneApp window that shows components, canvases drawn by script are visible again; they were blank with OneApp 1.8.
