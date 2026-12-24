@@ -43,7 +43,7 @@ The element goes to the top layer and fills the viewport; the host resizes the v
 
 ## Printing
 
-`window.print()` calls `WebHost.Print` with the environment of the window that asked; without it, the call does nothing. The engine fires `beforeprint` at that window and its frames, calls the host on the page's event-loop thread and fires `afterprint` when it returns, so the host takes its copy before returning. A sandboxed document without `allow-modals` cannot print, and `print()` from inside those events is ignored.
+`window.print()` calls `WebHost.Print` with the environment of the window that asked; without it, the call does nothing. The engine fires `beforeprint` at that window and its frames, calls the host on the page's event-loop thread and fires `afterprint` when it returns, so the host takes its copy before returning. A sandboxed document without `allow-modals` cannot print, and `print()` from inside those events is ignored. For a print the user asks for (Ctrl+P), `ScriptingContext.Print(print)` fires the same events around the host's own copy.
 
 ## Settings a host changes while a page is open
 

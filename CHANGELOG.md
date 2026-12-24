@@ -75,6 +75,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Headless: `HeadlessOptions.Cookies`, `HeadlessPage.Cookies` and the `test_driver` cookie commands.
 - [Script dialogs](docs/dialogs.md): `WebHost.Dialogs` (and `HeadlessOptions.Dialogs`) receives `alert`, `confirm` and `prompt` and returns the answers; `ScriptingContext.TerminateScript()` ends a page from any thread, also while a dialog waits.
 - `ScriptingContext.DropStrings`: a host drops text and links on a page, which reads them in its `drop` listener.
+- `ScriptingContext.Print(Action)`: a print the host starts fires `beforeprint` and `afterprint` itself, once each.
 - `WebHost.Print` (and `HeadlessOptions.Print`): `window.print()` calls the host, between `beforeprint` and `afterprint` of the window and its frames.
 - `OneRenderLayoutProvider.ShowVideoPicture`: a host shows its own picture, such as the reason it cannot be played, in a `video` element.
 - `ResourceRequest.Destination` and `ResourceRequest.IsUserActivated`, for a resolver that sends `Sec-Fetch-Dest` and `Sec-Fetch-User`.
