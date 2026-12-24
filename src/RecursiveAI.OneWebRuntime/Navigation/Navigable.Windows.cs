@@ -192,6 +192,11 @@ public sealed partial class Navigable
         }
 
         bool activated = source.Dom?.Activation.TryConsume() ?? false;
+        if (activated)
+        {
+            // HTML "consume user activation": of every document of the window.
+            Html.Fullscreen.ConsumeActivation(top);
+        }
         if (!activated && !windows.AllowsPopups)
         {
             return null;

@@ -61,7 +61,7 @@ public sealed class FullscreenTests
     private static string Log(HeadlessPage page) => Eval(page, "log.splice(0).join()");
 
     private const string State =
-        "(b => [document.fullscreenElement === b, b.matches(':modal'), b.getBoundingClientRect().width, b.getBoundingClientRect().height, document.adoptedStyleSheets.length].join())(document.getElementById('box'))";
+        "(b => [document.fullscreenElement === b, b.matches(':popover-open'), b.getBoundingClientRect().width, b.getBoundingClientRect().height, document.adoptedStyleSheets.length].join())(document.getElementById('box'))";
 
     [Fact]
     public void An_element_fills_the_viewport_after_a_click_and_goes_back()
@@ -206,5 +206,16 @@ public sealed class FullscreenTests
         Eval(page, "document.querySelector('iframe').remove()");
         Assert.False(page.Navigable.IsFullscreen);
         Assert.Equal("exit", screen.Told[^1]);
+    }
+
+    [Fact]
+    public void Nothing_is_left_over_the_page_after_the_element_shown_is_removed()
+    {
+        using HeadlessPage page = Open(new MapResolver(), Box + "<button id=b style='display:block' onclick=\"log.push('clicked')\">b</button>", new Screen());
+        Act(page, "var el = document.getElementById('box'); go()");
+        Eval(page, "el.remove(); log.length = 0");
+        page.Interact(input => input.ClickAt(11, 10));
+        page.RunUntilIdle(100);
+        Assert.EndsWith("clicked", Log(page), StringComparison.Ordinal);
     }
 }

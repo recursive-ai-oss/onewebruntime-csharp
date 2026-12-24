@@ -15,16 +15,29 @@ namespace RecursiveAI.OneWebRuntime.Html
     /// <summary>The Fullscreen API standard's algorithms over the documents of one window. Everything here runs on the event loop.</summary>
     internal static class Fullscreen
     {
-        // The rendering rules of the standard (§5), on :modal because selectors have no :fullscreen: the only modal elements that are not
-        // dialogs are the ones shown full screen. In a cascade layer, so that the important declarations win over a page's and the others
-        // give way to it, as a user agent sheet's do.
+        // The element is put in the top layer with the renderer's popover state, or its modal state when it has a popover attribute.
+        // Its modal state is not used otherwise: an element removed while it has it leaves the renderer blocking the whole page.
+        private const string Shown = ":is(:popover-open:not([popover]), [popover]:modal:not(dialog))";
+
+        // The rendering rules of the standard (§5), on those states because selectors have no :fullscreen. In a cascade layer, so that the
+        // important declarations win over a page's and the others give way to it, as a user agent sheet's do.
         internal static readonly ConstructedStyleSheet Sheet = ConstructedStyleSheet.Create(
-            "@layer -owr-fullscreen {"
-            + " :modal:not(dialog):not(:root) { position: fixed !important; inset: 0 !important; margin: 0 !important; box-sizing: border-box !important;"
-            + " min-width: 0 !important; max-width: none !important; min-height: 0 !important; max-height: none !important; width: 100% !important;"
-            + " height: 100% !important; transform: none !important; object-fit: contain; }"
-            + " iframe:modal { border: none !important; padding: 0 !important; }"
-            + " :modal:not(dialog):not(:root)::backdrop { background: black; } }");
+            "@layer -owr-fullscreen { " + Shown + " { position: fixed !important; inset: 0 !important; margin: 0 !important;"
+            + " box-sizing: border-box !important; min-width: 0 !important; max-width: none !important; min-height: 0 !important;"
+            + " max-height: none !important; width: 100% !important; height: 100% !important; transform: none !important; object-fit: contain; }"
+            + " iframe" + Shown + " { border: none !important; padding: 0 !important; }"
+            + " [popover]:modal:not(dialog) { display: block; }"
+            + " " + Shown + "::backdrop { background: black; } }");
+
+        // Settled when the engine settles it, not a task later: a document that has gone meanwhile would never be told.
+        internal static TaskCompletionSource Promise() => new(ImmediatePromiseState.Instance);
+
+        internal static Task Rejected(string message)
+        {
+            TaskCompletionSource failed = Promise();
+            failed.SetException(WebErrors.TypeError(message));
+            return failed.Task;
+        }
 
         internal static bool Supported(ScriptingContext context) => context.Host.Fullscreen is not null && context.Navigable is not null;
 
@@ -63,7 +76,7 @@ namespace RecursiveAI.OneWebRuntime.Html
         }
 
         // HTML "consume user activation": in every document of the window.
-        private static void ConsumeActivation(Navigable top)
+        internal static void ConsumeActivation(Navigable top)
         {
             foreach (Dom.Document document in DocumentsOf(top))
             {
@@ -86,7 +99,7 @@ namespace RecursiveAI.OneWebRuntime.Html
             Dom.Document document = element.NodeDocument;
             if (!IsFullyActive(document))
             {
-                return Task.FromException(WebErrors.TypeError("The document is not fully active."));
+                return Rejected("The document is not fully active.");
             }
 
             ScriptingContext context = document.Ctx.Scripting!;
@@ -99,8 +112,9 @@ namespace RecursiveAI.OneWebRuntime.Html
             }
 
             int exits = window.FullscreenExitsAsked;
-            var done = new TaskCompletionSource();
-            document.QueueElementTask(() => Enter(element, document, navigationUI, error, exits, done));
+            TaskCompletionSource done = Promise();
+            // On the window's own queue: a frame removed meanwhile still has its promise rejected.
+            QueueFor(document).QueueElementTask(() => Enter(element, document, navigationUI, error, exits, done));
             return done.Task;
         }
 
@@ -117,6 +131,9 @@ namespace RecursiveAI.OneWebRuntime.Html
             _ = Request(video, FullscreenNavigationUI.Auto, fromControl: true).ContinueWith(
                 static t => _ = t.Exception, System.Threading.CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
         }
+
+        internal static Dom.Document QueueFor(Dom.Document document) =>
+            document.Ctx.Scripting?.Navigable?.Top.ActiveContext.DocumentObject ?? document;
 
         private static void Enter(Dom.Element element, Dom.Document pending, FullscreenNavigationUI navigationUI, bool error, int exits, TaskCompletionSource done)
         {
@@ -200,8 +217,8 @@ namespace RecursiveAI.OneWebRuntime.Html
             }
         }
 
-        // Steps 4 to 15 of "exit fullscreen", for a document that has a fullscreen element.
-        internal static void Exit(Dom.Document document)
+        // "Exit fullscreen", for a document that has a fullscreen element: the steps that run at once.
+        internal static (Dom.Document Document, bool Resize) BeginExit(Dom.Document document)
         {
             List<Dom.Document> documents = DocumentsToUnfullscreen(document);
             Navigable? window = document.Ctx.Scripting?.Navigable?.Top;
@@ -218,6 +235,19 @@ namespace RecursiveAI.OneWebRuntime.Html
                 document.Unfullscreen(gone);
             }
 
+            return (document, resize);
+        }
+
+        internal static void Exit(Dom.Document document)
+        {
+            (Dom.Document from, bool resize) = BeginExit(document);
+            FinishExit(from, resize);
+        }
+
+        // The steps that run after: whatever is still shown of the documents that leave.
+        internal static void FinishExit(Dom.Document document, bool resize)
+        {
+            Navigable? window = document.Ctx.Scripting?.Navigable?.Top;
             if (document.TopFullscreenElement is not null)
             {
                 List<Dom.Document> exiting = DocumentsToUnfullscreen(document);
@@ -328,7 +358,15 @@ namespace RecursiveAI.OneWebRuntime.Html
 
                 if (ReferenceEquals(document.TopFullscreenElement, element))
                 {
-                    Exit(document);
+                    // Told although an element that only moved is connected again by now.
+                    if (element.IsConnected)
+                    {
+                        document.AppendFullscreenEvent("fullscreenchange", element);
+                    }
+
+                    (Dom.Document from, bool resize) = BeginExit(document);
+                    document.Unfullscreen(element);
+                    QueueFor(from).QueueElementTask(() => FinishExit(from, resize));
                 }
 
                 document.Unfullscreen(element);
@@ -383,7 +421,8 @@ namespace RecursiveAI.OneWebRuntime.Dom
         internal Element? TopFullscreenElement => FullscreenElements.Count == 0 ? null : FullscreenElements[^1];
 
         /// <summary>Implements <c>fullscreenEnabled</c>.</summary>
-        public virtual partial bool FullscreenEnabled => Ctx.Scripting is { FullscreenAllowed: true } context && Html.Fullscreen.Supported(context);
+        public virtual partial bool FullscreenEnabled =>
+            Ctx.Scripting is { FullscreenAllowed: true } context && Html.Fullscreen.Supported(context) && Html.Fullscreen.IsFullyActive(this);
 
         /// <summary>Implements <c>fullscreen</c>.</summary>
         public virtual partial bool Fullscreen => TopFullscreenElement is not null;
@@ -396,16 +435,14 @@ namespace RecursiveAI.OneWebRuntime.Dom
         {
             if (!Html.Fullscreen.IsFullyActive(this) || TopFullscreenElement is null)
             {
-                return Task.FromException(WebErrors.TypeError("Nothing of this document is shown full screen."));
+                return Html.Fullscreen.Rejected("Nothing of this document is shown full screen.");
             }
 
-            var done = new TaskCompletionSource();
-            QueueElementTask(() =>
+            TaskCompletionSource done = Html.Fullscreen.Promise();
+            (Document from, bool resize) = Html.Fullscreen.BeginExit(this);
+            Html.Fullscreen.QueueFor(this).QueueElementTask(() =>
             {
-                if (TopFullscreenElement is not null)
-                {
-                    Html.Fullscreen.Exit(this);
-                }
+                Html.Fullscreen.FinishExit(from, resize);
 
                 done.TrySetResult();
             });
@@ -435,7 +472,7 @@ namespace RecursiveAI.OneWebRuntime.Dom
         {
             var popover = element as HTMLElement;
             HTMLElement.HideAllPopoversUntil(this, popover?.TopmostPopoverAncestor(null), onlyHints: false, focusPrevious: false, fireEvents: true);
-            FullscreenElements.Remove(element);
+            bool again = FullscreenElements.Remove(element);
             FullscreenElements.Add(element);
             TopLayer.Remove(element);
             TopLayer.Add(element);
@@ -443,13 +480,20 @@ namespace RecursiveAI.OneWebRuntime.Dom
             if (node != Doc.DocumentElement)
             {
                 Adopt(RootOf(node), true);
-                Doc.SetFormState(node, FormStateKind.Modal, false);
-                Ctx.TopLayerChanged();
-                Doc.SetFormState(node, FormStateKind.Modal, true);
+                if (again)
+                {
+                    // The renderer puts an element on top when it first hears of it.
+                    Doc.SetFormState(node, StateOf(element), false);
+                    Ctx.TopLayerChanged();
+                }
+
+                Doc.SetFormState(node, StateOf(element), true);
             }
 
             Ctx.TopLayerChanged();
         }
+
+        private static FormStateKind StateOf(Element element) => element.HasAttribute("popover") ? FormStateKind.Modal : FormStateKind.PopoverOpen;
 
         internal void Unfullscreen(Element element)
         {
@@ -463,6 +507,7 @@ namespace RecursiveAI.OneWebRuntime.Dom
             MutableNode node = element.MNode;
             if (node != Doc.DocumentElement)
             {
+                Doc.SetFormState(node, FormStateKind.PopoverOpen, false);
                 Doc.SetFormState(node, FormStateKind.Modal, false);
             }
 

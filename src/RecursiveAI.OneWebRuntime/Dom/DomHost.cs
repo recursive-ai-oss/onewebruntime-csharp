@@ -117,6 +117,19 @@ internal sealed partial class DomHost : IDisposable
     private Html.DragDropController? _dragDrop;
 
     /// <summary>The window's user activation (HTML §6.4.3), set by activation triggering input and read by the APIs that need a user gesture.</summary>
+    // HTML "activation notification": the user acted on this document.
+    internal void ActivationNotification()
+    {
+        if (Scripting is { } scripting)
+        {
+            scripting.NotifyUserActivation();
+        }
+        else
+        {
+            Activation.Activate();
+        }
+    }
+
     internal Html.UserActivationState Activation => _activation ??= new Html.UserActivationState(() => Seams.Clock.MonotonicMilliseconds);
 
     /// <summary>The drag-and-drop processing model of the document (HTML §6.11), driven by trusted mouse events and by the host's file drops.</summary>
