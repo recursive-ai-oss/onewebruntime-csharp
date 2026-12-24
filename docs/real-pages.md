@@ -29,7 +29,8 @@ with an error status, a bot challenge or a wall gets a `refused.txt` and is left
 
 Both sides get a 1280 by 800 viewport, the same seeded `Math.random` and `crypto` values, a clock that starts at the time of the recording
 and is virtual (10 seconds of page time), and no network. A request is matched by method, address and body, then with long digit runs in the
-query ignored; anything else fails as a network error and is counted.
+query ignored; anything else fails as a network error and is counted. Chrome reports a binary request body as text that cannot be read back;
+such a request is matched without its body.
 
 Our side's clock moves only when nothing is left to do, workers and frames included. Chrome's virtual time waits for fetches but not for
 computation, so the harness also gives it the 10 seconds in ten slices and starts each one when the browser has stopped using the processor
@@ -48,6 +49,9 @@ Each run writes, per page, `chrome.json`, `chrome2.json` (the same load again, t
 - every element's box (tolerance max(1 px, 0.5%)) and main computed values, keyed by its path, open shadow roots included;
 - the share of differing viewport pixels;
 - requests the recording could not answer.
+
+A page for which Chrome's first load gave nothing to compare with (it did not draw a frame in time) is reported as `no-chrome`, with no
+figures (`nan` in `report.tsv`), and never matches.
 
 `report.md` ranks errors and differing computed values by the number of pages affected, and names for each page the topmost element of
 another width and the first element of another height whose children agree, which is usually where a layout difference starts.

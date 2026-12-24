@@ -74,6 +74,17 @@ internal static class PackagedFonts
 
     private sealed class Aliases : IFontFamilyAliases
     {
-        public bool TryResolve(System.ReadOnlySpan<char> name, [NotNullWhen(true)] out string? family) => DefaultFonts.TryResolveFamily(name, out family);
+        public bool TryResolve(System.ReadOnlySpan<char> name, [NotNullWhen(true)] out string? family)
+        {
+            // These name the system UI font in Apple's browsers only. To pages elsewhere they are families that are not installed, and a
+            // list of them with no generic family ends in the default serif (CSS Fonts 4 section 5.1).
+            if (System.MemoryExtensions.Equals(name, "-apple-system", System.StringComparison.OrdinalIgnoreCase) || System.MemoryExtensions.Equals(name, "BlinkMacSystemFont", System.StringComparison.OrdinalIgnoreCase))
+            {
+                family = null;
+                return false;
+            }
+
+            return DefaultFonts.TryResolveFamily(name, out family);
+        }
     }
 }
