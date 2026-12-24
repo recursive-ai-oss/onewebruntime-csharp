@@ -1028,22 +1028,30 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
     /// <summary>How many times this host has styled the document itself, in whole or in part.</summary>
     internal int OwnStylePasses { get; private set; }
 
-    // The styles to read element from: those of the layout that renders the document, else this host's own.
-    private bool TryCurrentStyles(MutableNode element, [NotNullWhen(true)] out DocumentStyles? styles, out OneHtmlNode node)
+    // Set by the first read that asks for this host's own styles: they are then kept, so that later ones only restyle what changed.
+    private bool _keepsOwnStyles;
+
+    // The styles to read element from: those of the layout that renders the document, else (or with own) this host's own.
+    private bool TryCurrentStyles(MutableNode element, bool own, [NotNullWhen(true)] out DocumentStyles? styles, out OneHtmlNode node)
     {
         // Sheets as script left them, and links held back before the renderer would fetch them itself.
         StartPendingLinks();
         Sync();
-        if (StyleLayout() is { } layout && layout.TryGetStyles(element, out styles, out node))
+        _keepsOwnStyles |= own;
+        if (!own && StyleLayout() is { } layout && layout.TryGetStyles(element, out styles, out node))
         {
-            _styles = null;
-            _snapshot = null;
+            if (!_keepsOwnStyles)
+            {
+                _styles = null;
+                _snapshot = null;
+            }
+
             return true;
         }
 
-        DocumentStyles own = CurrentStyles(out WorkingSnapshot snapshot);
+        DocumentStyles current = CurrentStyles(out WorkingSnapshot snapshot);
         bool contained = snapshot.Contains(element);
-        styles = contained ? own : null;
+        styles = contained ? current : null;
         node = contained ? snapshot.ToNode(element) : default;
         return contained;
     }
@@ -1311,7 +1319,10 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
     }
 
     /// <summary>The computed style of an element (or its pseudo-element) in the latest committed state, or null when it is not in the document or has no such pseudo-element.</summary>
-    public ComputedStyle? GetComputedStyle(Element element, string? pseudo)
+    /// <param name="element">The element.</param>
+    /// <param name="pseudo">The pseudo-element, or null.</param>
+    /// <param name="own">Read the cascade's own styles even where a layout keeps some: the renderer's drop values that are out of range until computed.</param>
+    public ComputedStyle? GetComputedStyle(Element element, string? pseudo, bool own = false)
     {
         MutableNode m = element.MNode;
         if (m.IsStale || !m.IsConnected)
@@ -1319,7 +1330,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
             return null;
         }
 
-        if (!TryCurrentStyles(m, out DocumentStyles? styles, out OneHtmlNode node))
+        if (!TryCurrentStyles(m, own, out DocumentStyles? styles, out OneHtmlNode node))
         {
             return null;
         }

@@ -145,4 +145,19 @@ public sealed class StyleLayoutTests
             getComputedStyle(a).color + '|' + getComputedStyle(document.getElementById('s')).color
             """));
     }
+
+    [Fact]
+    public void Computed_typed_values_keep_numbers_that_are_out_of_range_until_computed()
+    {
+        (Env env, _) = Open("<!doctype html><p id=p>x</p>", withLayout: true);
+        Assert.Equal("1|3|1", Run(env, """
+            const p = document.getElementById('p'), out = [];
+            for (const n of [-3.14, 3.14, 0]) {
+              p.attributeStyleMap.set('column-count', CSS.number(n));
+              getComputedStyle(p).color;
+              out.push(String(p.computedStyleMap().get('column-count')));
+            }
+            out.join('|')
+            """));
+    }
 }
