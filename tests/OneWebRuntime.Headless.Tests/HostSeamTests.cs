@@ -42,6 +42,20 @@ public sealed class HostSeamTests
         Assert.Equal("", Log(page));
     }
 
+    [Fact]
+    public void A_print_the_host_starts_fires_the_events_once_although_the_page_calls_print_in_them()
+    {
+        var files = new MapResolver().Add("/index.html", "<script>var log = []; onbeforeprint = () => { log.push('beforeprint'); print(); }; onafterprint = () => log.push('afterprint');</script>");
+        using HeadlessPage page = HeadlessPage.Load(new Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = files, Print = _ => Assert.Fail("print() was not ignored") });
+        page.RunUntilIdle();
+        page.RunOnLoop(() =>
+        {
+            page.Script.Print(() => page.Script.Engine.Evaluate("log.push('copy')"));
+            return true;
+        });
+        Assert.Equal("beforeprint,copy,afterprint", Log(page));
+    }
+
     private sealed class Recording(MapResolver files) : IResourceResolver
     {
         private readonly List<string> _seen = [];

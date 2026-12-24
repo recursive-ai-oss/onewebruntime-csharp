@@ -244,4 +244,20 @@ public sealed class FullscreenTests
         seen.Add(Try("d.exitFullscreen().then(...heard('live'))"));
         Assert.Equal("sync | resolved done | later done | enter TypeError | exit TypeError | pending TypeError | live TypeError", string.Join(" | ", seen));
     }
+
+    [Fact]
+    public void The_page_behind_has_no_scrollbars_and_keeps_its_style_attribute()
+    {
+        using HeadlessPage page = Open(new MapResolver(), Box + "<div style='height:2000px'></div>", new Screen());
+        const string Root = "[getComputedStyle(document.documentElement).overflowY, document.documentElement.getAttribute('style'), document.adoptedStyleSheets.length].join()";
+        Act(page, "go()");
+        Assert.Equal("hidden,,0", Eval(page, Root));
+        Eval(page, "document.adoptedStyleSheets = []");
+        Assert.Equal("hidden,,0", Eval(page, Root));
+        Eval(page, "document.exitFullscreen()");
+        Assert.Equal("visible,,0", Eval(page, Root));
+        // The root element itself scrolls as before.
+        Act(page, "document.documentElement.requestFullscreen()");
+        Assert.Equal("visible,,0", Eval(page, Root));
+    }
 }

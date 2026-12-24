@@ -28,11 +28,48 @@ public sealed partial class ScriptingContext
     /// <summary>Above zero while the document's <c>beforeunload</c>, <c>pagehide</c> or <c>unload</c> listeners run: no dialogs then (HTML "cannot show simple dialogs").</summary>
     internal int DialogsBlocked { get; set; }
 
-        // HTML "window print steps" and "printing steps".
+        private bool _printing;
+
+    // HTML "window print steps": what print() in script does.
     internal void Print()
     {
-        if (_host.Print is not { } print || Navigable is { Top.Printing: true } || _printing || _terminated.IsCancellationRequested || DialogsBlocked > 0 || (Sandbox & Navigation.SandboxFlags.Modals) != 0
+        if (_host.Print is not { } print || _terminated.IsCancellationRequested || DialogsBlocked > 0 || (Sandbox & Navigation.SandboxFlags.Modals) != 0
             || (Navigable is { } shown && (shown.IsDetached || !ReferenceEquals(shown.ActiveContext, this))))
+        {
+            return;
+        }
+
+        Print(() =>
+        {
+            SynchronizationContext? previous = SynchronizationContext.Current;
+            SynchronizationContext.SetSynchronizationContext(null);
+            Loop.SuspendWatchdog(true);
+            try
+            {
+                print(this);
+            }
+            catch (Exception e) when (e is not OutOfMemoryException)
+            {
+                Console.Error(["The print handler failed: " + e.Message]);
+            }
+            finally
+            {
+                Loop.SuspendWatchdog(false);
+                SynchronizationContext.SetSynchronizationContext(previous);
+            }
+        });
+    }
+
+    /// <summary>
+    /// The user asked to print (HTML "printing steps"): <c>beforeprint</c> at this window and its frames, then <paramref name="print"/>, which takes the host's
+    /// copy, then <c>afterprint</c>. A <c>print()</c> from those events is ignored, and so is this call while a print of the window is under way.
+    /// Call it on the page's event-loop thread.
+    /// </summary>
+    /// <param name="print">The host's printing.</param>
+    public void Print(Action print)
+    {
+        ArgumentNullException.ThrowIfNull(print);
+        if (_printing || Navigable is { Top.Printing: true })
         {
             return;
         }
@@ -53,24 +90,14 @@ public sealed partial class ScriptingContext
             }
 
             FirePrintEvent(windows, "beforeprint");
-            SynchronizationContext? previous = SynchronizationContext.Current;
-            SynchronizationContext.SetSynchronizationContext(null);
-            Loop.SuspendWatchdog(true);
             try
             {
-                print(this);
-            }
-            catch (Exception e) when (e is not OutOfMemoryException)
-            {
-                Console.Error(["The print handler failed: " + e.Message]);
+                print();
             }
             finally
             {
-                Loop.SuspendWatchdog(false);
-                SynchronizationContext.SetSynchronizationContext(previous);
+                FirePrintEvent(windows, "afterprint");
             }
-
-            FirePrintEvent(windows, "afterprint");
         }
         finally
         {
@@ -79,8 +106,6 @@ public sealed partial class ScriptingContext
     }
 
     // One print at a time for a window and its frames.
-    private bool _printing;
-
     private void SetPrinting(bool value)
     {
         _printing = value;

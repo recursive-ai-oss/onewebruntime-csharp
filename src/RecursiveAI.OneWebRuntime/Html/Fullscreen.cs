@@ -29,6 +29,14 @@ namespace RecursiveAI.OneWebRuntime.Html
             + " [popover]:modal:not(dialog) { display: block; }"
             + " " + Shown + "::backdrop { background: black; } }");
 
+        // While an element is shown, the document behind it has no scrollbars; the page's own style attribute is left alone. Not for the root
+        // element, which is the page itself.
+        internal static readonly ConstructedStyleSheet NoScrollbars = ConstructedStyleSheet.Create(
+            "@layer -owr-fullscreen { :root { overflow: hidden !important; } }");
+
+        // The sheets the engine adopts are not among those the page adopted.
+        internal static bool IsEngineSheet(ConstructedStyleSheet sheet) => ReferenceEquals(sheet, Sheet) || ReferenceEquals(sheet, NoScrollbars);
+
         // Settled when the engine settles it, not a task later: a document that has gone meanwhile would never be told.
         internal static TaskCompletionSource Promise() => new(ImmediatePromiseState.Instance);
 
@@ -490,6 +498,8 @@ namespace RecursiveAI.OneWebRuntime.Dom
                 Doc.SetFormState(node, StateOf(element), true);
             }
 
+            UpdateScrollbars();
+
             Ctx.TopLayerChanged();
         }
 
@@ -526,6 +536,8 @@ namespace RecursiveAI.OneWebRuntime.Dom
                 }
             }
 
+            UpdateScrollbars();
+
             Ctx.TopLayerChanged();
         }
 
@@ -545,6 +557,29 @@ namespace RecursiveAI.OneWebRuntime.Dom
             return shadow.IsNull ? Doc.Root : shadow;
         }
 
+        private void UpdateScrollbars() =>
+            SetEngineSheet(Doc.Root, Html.Fullscreen.NoScrollbars, TopFullscreenElement is { } shown && shown.MNode != Doc.DocumentElement);
+
+        private void SetEngineSheet(MutableNode root, ConstructedStyleSheet sheet, bool on)
+        {
+            if (root.IsStale)
+            {
+                return;
+            }
+
+            var sheets = new List<ConstructedStyleSheet>(root.AdoptedStyleSheets);
+            if (sheets.Remove(sheet) || on)
+            {
+                if (on)
+                {
+                    sheets.Add(sheet);
+                }
+
+                root.AdoptedStyleSheets = sheets;
+                Ctx.Loop?.NoteWork();
+            }
+        }
+
         // Puts the rendering rules after the root's own sheets, or takes them away. The page's adoptedStyleSheets does not list them.
         private void Adopt(MutableNode root, bool adopt)
         {
@@ -557,20 +592,7 @@ namespace RecursiveAI.OneWebRuntime.Dom
                 _fullscreenRoots.Remove(root);
             }
 
-            if (root.IsStale)
-            {
-                return;
-            }
-
-            var sheets = new List<ConstructedStyleSheet>(root.AdoptedStyleSheets);
-            sheets.Remove(Html.Fullscreen.Sheet);
-            if (adopt)
-            {
-                sheets.Add(Html.Fullscreen.Sheet);
-            }
-
-            root.AdoptedStyleSheets = sheets;
-            Ctx.Loop?.NoteWork();
+            SetEngineSheet(root, Html.Fullscreen.Sheet, adopt);
         }
 
         internal void AppendFullscreenEvent(string type, Element element)

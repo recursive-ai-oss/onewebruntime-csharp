@@ -102,7 +102,9 @@ public sealed partial class MediaElementTests
             }
         }
 
-        public void Open(IMediaSourceBackend source) => throw new NotSupportedException();
+        public IMediaSourceBackend? Attached { get; private set; }
+
+        public void Open(IMediaSourceBackend source) => Attached = source;
 
         public void Close()
         {
@@ -175,6 +177,23 @@ public sealed partial class MediaElementTests
         }
     }
 
+    private sealed class Source : IMediaSourceBackend
+    {
+        public event Action<string>? Event { add { } remove { } }
+        public event Action<bool, string>? ListEvent { add { } remove { } }
+        public event Action? TaskQueued { add { } remove { } }
+        public string ReadyState => "closed";
+        public double Duration { get; set; }
+        public IReadOnlyList<ISourceBufferBackend> SourceBuffers => [];
+        public IReadOnlyList<ISourceBufferBackend> ActiveSourceBuffers => [];
+        public ISourceBufferBackend AddSourceBuffer(string type) => throw new NotSupportedException();
+        public void RemoveSourceBuffer(ISourceBufferBackend buffer) { }
+        public void EndOfStream(string? error) { }
+        public void SetLiveSeekableRange(double start, double end) { }
+        public void ClearLiveSeekableRange() { }
+        public void Dispose() { }
+    }
+
     internal sealed class Playback : IMediaPlayback
     {
         public List<Player> Players { get; } = [];
@@ -187,7 +206,7 @@ public sealed partial class MediaElementTests
             return player;
         }
 
-        public IMediaSourceBackend CreateMediaSource() => throw new NotSupportedException();
+        public IMediaSourceBackend CreateMediaSource() => new Source();
         public string CanPlayType(string type) => type.StartsWith("video/webm", StringComparison.Ordinal) ? "maybe" : "";
         public bool IsTypeSupported(string type) => false;
         public MediaDecodingSupport DecodingInfo(MediaDecodingQuery query) => default;
@@ -356,5 +375,14 @@ public sealed partial class MediaElementTests
         Show(null);
         page.RunUntilIdle(100);
         Assert.Equal((255, 255, 255), Pixel(page, 50, 50));
+    }
+
+    [Fact]
+    public void A_MediaSource_is_attached_to_the_player_although_preload_is_none()
+    {
+        var playback = new Playback();
+        using HeadlessPage page = Open("window.v = document.createElement('video'); v.preload = 'none'; document.body.append(v); v.src = URL.createObjectURL(new MediaSource());", playback);
+        page.RunUntilIdle(100);
+        Assert.NotNull(Assert.Single(playback.Players).Attached);
     }
 }

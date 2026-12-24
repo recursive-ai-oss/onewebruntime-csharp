@@ -36,6 +36,7 @@ The Fullscreen API works where the host gives it a screen: set `WebHost.Fullscre
 
 - The engine checks what the standard asks before the host is asked: transient user activation (`ScriptingContext.NotifyUserActivation`), the permissions policy (`Permissions-Policy: fullscreen=...`, a frame's `allow` and `allowfullscreen`; a same-origin frame is allowed without them) and the element.
 - `Enter(FullscreenRequest)` gives the window the screen or returns false. `Exit(window)` says the page left by itself.
+- While an element other than the root is shown, the root of its document (and of the documents around it) has `overflow: hidden`, without a change to the page's `style` attribute.
 - `Navigable.ExitFullscreen()` takes the screen back from any thread, whatever the page is doing. The host calls it for Escape (the engine does not read that key) and should show which origin took the screen. `Navigable.IsFullscreen` says whether the window is shown full screen.
 - The full-screen button of the built-in video controls works through `PageInput`.
 
@@ -43,7 +44,7 @@ The element goes to the top layer and fills the viewport; the host resizes the v
 
 ## Printing
 
-`window.print()` calls `WebHost.Print` with the environment of the window that asked; without it, the call does nothing. The engine fires `beforeprint` at that window and its frames, calls the host on the page's event-loop thread and fires `afterprint` when it returns, so the host takes its copy before returning. A sandboxed document without `allow-modals` cannot print, and `print()` from inside those events is ignored.
+`window.print()` calls `WebHost.Print` with the environment of the window that asked; without it, the call does nothing. The engine fires `beforeprint` at that window and its frames, calls the host on the page's event-loop thread and fires `afterprint` when it returns, so the host takes its copy before returning. A sandboxed document without `allow-modals` cannot print, and `print()` from inside those events is ignored. For a print the user asks for (Ctrl+P), `ScriptingContext.Print(print)` fires the same events around the host's own copy.
 
 ## Settings a host changes while a page is open
 
