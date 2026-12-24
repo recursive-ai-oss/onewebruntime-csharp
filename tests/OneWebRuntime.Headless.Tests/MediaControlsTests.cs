@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using OneRender.Interaction;
+using RecursiveAI.OneWebRuntime.Host;
 using Xunit;
 
 namespace RecursiveAI.OneWebRuntime.Headless.Tests;
@@ -32,6 +33,40 @@ public sealed partial class MediaElementTests
     {
         var bounds = Control(page, kind).Bounds;
         Click(page, bounds.X + (bounds.Width / 2), bounds.Y + (bounds.Height / 2));
+    }
+
+    [Fact]
+    public void Controls_of_a_playing_video_stay_under_the_pointer_long_after_the_clock_started()
+    {
+        // A clock that has run for an hour, as a real one has: input and frames still count from the same origin.
+        var clock = new ManualClock(DateTimeOffset.UnixEpoch);
+        clock.Advance(TimeSpan.FromHours(1));
+        var files = new MapResolver()
+            .Add("/index.html", "<body><script>window.log = []; function watch(v) { return v; }" + Controlled + "</script>")
+            .Add("/a.webm", "media");
+        using HeadlessPage page = HeadlessPage.Load(new Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = files, Playback = new Playback(), Clock = clock });
+        page.RunUntilIdle();
+        Assert.Equal("true", Eval(page, "String(Math.abs(document.timeline.currentTime - performance.now()) < 100)"));
+        Click(page, 200, 100);
+        page.RunUntilIdle(5000);
+
+        var mute = Control(page, MediaControlKind.Mute).Bounds;
+        page.Interact(input => input.MoveTo(mute.X + (mute.Width / 2), mute.Y + (mute.Height / 2)));
+        page.RunUntilIdle(500);
+        Press(page, MediaControlKind.Mute);
+        Assert.Equal("true false", Eval(page, "v.muted + ' ' + v.paused"));
+    }
+
+    [Fact]
+    public void The_full_screen_button_is_the_engines_own_whatever_the_page_cancels()
+    {
+        using HeadlessPage page = Open(Controlled + "for (const t of ['click', 'mousedown', 'mouseup', 'pointerdown', 'pointerup']) addEventListener(t, e => { e.preventDefault(); e.stopImmediatePropagation(); }, true);", new Playback());
+        page.RunUntilIdle(100);
+        Press(page, MediaControlKind.Fullscreen);
+        Assert.True(page.Navigable.IsFullscreen);
+        Assert.Equal("true 800 600", Eval(page, "const r = v.getBoundingClientRect(); [document.fullscreenElement === v, r.width, r.height].join(' ')"));
+        Press(page, MediaControlKind.Fullscreen);
+        Assert.False(page.Navigable.IsFullscreen);
     }
 
     [Fact]

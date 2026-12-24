@@ -67,6 +67,28 @@ public partial class Document : Node
     public virtual partial Element? ScrollingElement { get; }
     public virtual partial Element? ScrollingElement => global::RecursiveAI.OneWebRuntime.Js.ToObject<Element>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "scrollingElement"));
 
+    /// <summary>The IDL attribute <c>fullscreenEnabled</c> (read-only).</summary>
+    public virtual partial bool FullscreenEnabled { get; }
+    public virtual partial bool FullscreenEnabled => global::RecursiveAI.OneWebRuntime.Js.ToBool(global::RecursiveAI.OneWebRuntime.Js.Get(this, "fullscreenEnabled"));
+
+    /// <summary>The IDL attribute <c>fullscreen</c> (read-only).</summary>
+    public virtual partial bool Fullscreen { get; }
+    public virtual partial bool Fullscreen => global::RecursiveAI.OneWebRuntime.Js.ToBool(global::RecursiveAI.OneWebRuntime.Js.Get(this, "fullscreen"));
+
+    /// <summary>Raised for the <c>fullscreenchange</c> event (the IDL attribute <c>onfullscreenchange</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<Event>? FullscreenChange
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "fullscreenchange", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "fullscreenchange", value);
+    }
+
+    /// <summary>Raised for the <c>fullscreenerror</c> event (the IDL attribute <c>onfullscreenerror</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<Event>? FullscreenError
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "fullscreenerror", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "fullscreenerror", value);
+    }
+
     /// <summary>The IDL attribute <c>location</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.Location? Location { get; }
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.Location? Location => global::RecursiveAI.OneWebRuntime.Js.ToObject<global::RecursiveAI.OneWebRuntime.Html.Location>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "location"));
@@ -293,6 +315,10 @@ public partial class Document : Node
     /// <summary>The IDL attribute <c>adoptedStyleSheets</c>.</summary>
     public virtual partial System.Collections.Generic.IList<global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheet> AdoptedStyleSheets { get; set; }
     public virtual partial System.Collections.Generic.IList<global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheet> AdoptedStyleSheets { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.AdoptedStyleSheets"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Document.AdoptedStyleSheets"); }
+
+    /// <summary>The IDL attribute <c>fullscreenElement</c> (read-only).</summary>
+    public virtual partial Element? FullscreenElement { get; }
+    public virtual partial Element? FullscreenElement => global::RecursiveAI.OneWebRuntime.Js.ToObject<Element>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "fullscreenElement"));
 
     /// <summary>The IDL attribute <c>activeElement</c> (read-only).</summary>
     public virtual partial Element? ActiveElement { get; }
@@ -1113,6 +1139,10 @@ public partial class Document : Node
     /// <summary>The IDL operation <c>caretPositionFromPoint</c>.</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.CaretPosition? CaretPositionFromPoint(double x, double y, global::RecursiveAI.OneWebRuntime.Cssom.CaretPositionFromPointOptions? options);
     public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.CaretPosition? CaretPositionFromPoint(double x, double y, global::RecursiveAI.OneWebRuntime.Cssom.CaretPositionFromPointOptions? options) => global::RecursiveAI.OneWebRuntime.Js.ToObject<global::RecursiveAI.OneWebRuntime.Cssom.CaretPosition>(global::RecursiveAI.OneWebRuntime.Js.Invoke(this, "caretPositionFromPoint", new object?[] { global::RecursiveAI.OneWebRuntime.Js.Arg(x), global::RecursiveAI.OneWebRuntime.Js.Arg(y), global::RecursiveAI.OneWebRuntime.Js.Arg(options) }));
+
+    /// <summary>The IDL operation <c>exitFullscreen</c>.</summary>
+    public virtual partial System.Threading.Tasks.Task ExitFullscreen();
+    public virtual partial System.Threading.Tasks.Task ExitFullscreen() => global::RecursiveAI.OneWebRuntime.Js.InvokeVoidAsync(this, "exitFullscreen", global::System.Array.Empty<object?>());
 
     /// <summary>The IDL operation <c>parseHTMLUnsafe</c> (static).</summary>
     public static partial Document ParseHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.ParseHTMLUnsafeOptions? options);

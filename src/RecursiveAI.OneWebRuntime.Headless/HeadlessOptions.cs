@@ -114,6 +114,9 @@ public sealed class HeadlessOptions
     /// <summary>The media player behind <c>video</c>, <c>audio</c> and Media Source Extensions (<see cref="WebHost.Playback"/>). Default: none, so no format can be played.</summary>
     public IMediaPlayback? Playback { get; init; }
 
+    /// <summary>The screen for the Fullscreen API. Default: every request the standard allows is granted.</summary>
+    public RecursiveAI.OneWebRuntime.Host.IFullscreenHost? Fullscreen { get; init; }
+
     private Action<HeadlessPage>? _beforeScripts;
 
     // A copy with another BeforeScripts: every other setting is the caller's.
@@ -122,5 +125,17 @@ public sealed class HeadlessOptions
         var copy = (HeadlessOptions)MemberwiseClone();
         copy._beforeScripts = beforeScripts;
         return copy;
+    }
+}
+
+// A headless page has no screen to protect.
+internal sealed class GrantsFullscreen : RecursiveAI.OneWebRuntime.Host.IFullscreenHost
+{
+    internal static GrantsFullscreen Instance { get; } = new();
+
+    public bool Enter(RecursiveAI.OneWebRuntime.Host.FullscreenRequest request) => true;
+
+    public void Exit(RecursiveAI.OneWebRuntime.Navigation.Navigable window)
+    {
     }
 }

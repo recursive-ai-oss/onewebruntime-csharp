@@ -44,6 +44,8 @@ internal static class ElementJs
         Binder.Attribute(realm, iface, "clientWidth", self => Out.Number(((Element)self.Target).ClientWidth), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "clientHeight", self => Out.Number(((Element)self.Target).ClientHeight), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "currentCSSZoom", self => Out.Number(((Element)self.Target).CurrentCSSZoom), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "onfullscreenchange", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "fullscreenchange"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "fullscreenchange", value));
+        Binder.Attribute(realm, iface, "onfullscreenerror", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "fullscreenerror"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "fullscreenerror", value));
         Binder.Attribute(realm, iface, "innerHTML", self => Out.Str(((Element)self.Target).InnerHTML), (self, value) => ((Element)self.Target).InnerHTML = Conv.NullToEmptyString(new Arg(realm, "Element.InnerHTML", "InnerHTML { set; }", "innerHTML"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "outerHTML", self => Out.Str(((Element)self.Target).OuterHTML), (self, value) => ((Element)self.Target).OuterHTML = Conv.NullToEmptyString(new Arg(realm, "Element.OuterHTML", "OuterHTML { set; }", "outerHTML"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "children", self => Out.Platform(realm, ((Element)self.Target).Children), null, JsExtendedAttributes.None);
@@ -138,6 +140,7 @@ internal static class ElementJs
         Binder.Operation(realm, iface, "scroll", 0, (self, args) => Op_scroll(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, promise: true);
         Binder.Operation(realm, iface, "scrollTo", 0, (self, args) => Op_scrollTo(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, promise: true);
         Binder.Operation(realm, iface, "scrollBy", 0, (self, args) => Op_scrollBy(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, promise: true);
+        Binder.Operation(realm, iface, "requestFullscreen", 0, (self, args) => Op_requestFullscreen(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, promise: true);
         Binder.Operation(realm, iface, "setHTMLUnsafe", 1, (self, args) => Op_setHTMLUnsafe(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "appendHTMLUnsafe", 1, (self, args) => Op_appendHTMLUnsafe(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "prependHTMLUnsafe", 1, (self, args) => Op_prependHTMLUnsafe(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
@@ -802,6 +805,27 @@ internal static class ElementJs
             }
             default:
                 throw Binder.TooFew("Element.ScrollBy", "ScrollBy(global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptions? options)", 0, n);
+        }
+    }
+
+    private static JsValue Op_requestFullscreen(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (Element)self!.Target;
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        switch (n)
+        {
+            case 0:
+            {
+            return Out.Promise(realm, target.RequestFullscreen());
+            }
+            case 1:
+            {
+            var a0 = new Arg(realm, "Element.RequestFullscreen", "RequestFullscreen(global::RecursiveAI.OneWebRuntime.Html.FullscreenOptions? options)", "options");
+            return Out.Promise(realm, target.RequestFullscreen((args[0].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Html.FullscreenOptions?) : global::RecursiveAI.OneWebRuntime.Html.FullscreenOptionsJs.FromJs(a0, args[0]))));
+            }
+            default:
+                throw Binder.TooFew("Element.RequestFullscreen", "RequestFullscreen(global::RecursiveAI.OneWebRuntime.Html.FullscreenOptions? options)", 0, n);
         }
     }
 

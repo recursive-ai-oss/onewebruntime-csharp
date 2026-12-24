@@ -83,6 +83,10 @@ public partial class ShadowRoot : DocumentFragment
     public virtual partial System.Collections.Generic.IList<global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheet> AdoptedStyleSheets { get; set; }
     public virtual partial System.Collections.Generic.IList<global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheet> AdoptedStyleSheets { get => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ShadowRoot.AdoptedStyleSheets"); set => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("ShadowRoot.AdoptedStyleSheets"); }
 
+    /// <summary>The IDL attribute <c>fullscreenElement</c> (read-only).</summary>
+    public virtual partial Element? FullscreenElement { get; }
+    public virtual partial Element? FullscreenElement => global::RecursiveAI.OneWebRuntime.Js.ToObject<Element>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "fullscreenElement"));
+
     /// <summary>The IDL attribute <c>activeElement</c> (read-only).</summary>
     public virtual partial Element? ActiveElement { get; }
     public virtual partial Element? ActiveElement => global::RecursiveAI.OneWebRuntime.Js.ToObject<Element>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "activeElement"));

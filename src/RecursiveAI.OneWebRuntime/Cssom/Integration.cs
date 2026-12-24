@@ -56,7 +56,9 @@ namespace RecursiveAI.OneWebRuntime.Cssom
                 return;
             }
 
-            IReadOnlyList<ConstructedStyleSheet> current = _root.AdoptedStyleSheets;
+            // The sheet of the fullscreen rendering rules is the engine's, not one the page adopted.
+            var current = new List<ConstructedStyleSheet>(_root.AdoptedStyleSheets);
+            current.Remove(Html.Fullscreen.Sheet);
             bool same = current.Count == _pushed.Length;
             for (int i = 0; same && i < _pushed.Length; i++)
             {
@@ -94,7 +96,13 @@ namespace RecursiveAI.OneWebRuntime.Cssom
             }
 
             _pushed = sheets;
-            _root.AdoptedStyleSheets = sheets;
+            bool fullscreen = false;
+            foreach (ConstructedStyleSheet sheet in _root.AdoptedStyleSheets)
+            {
+                fullscreen |= ReferenceEquals(sheet, Html.Fullscreen.Sheet);
+            }
+
+            _root.AdoptedStyleSheets = fullscreen ? [.. sheets, Html.Fullscreen.Sheet] : sheets;
             _host.DomHost.Loop?.NoteWork();
         }
 

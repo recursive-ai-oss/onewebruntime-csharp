@@ -123,6 +123,20 @@ public partial class Element : Node
     public virtual partial double CurrentCSSZoom { get; }
     public virtual partial double CurrentCSSZoom => (double)global::RecursiveAI.OneWebRuntime.Js.ToDouble(global::RecursiveAI.OneWebRuntime.Js.Get(this, "currentCSSZoom"));
 
+    /// <summary>Raised for the <c>fullscreenchange</c> event (the IDL attribute <c>onfullscreenchange</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<Event>? FullscreenChange
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "fullscreenchange", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "fullscreenchange", value);
+    }
+
+    /// <summary>Raised for the <c>fullscreenerror</c> event (the IDL attribute <c>onfullscreenerror</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<Event>? FullscreenError
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "fullscreenerror", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "fullscreenerror", value);
+    }
+
     /// <summary>The IDL attribute <c>innerHTML</c>.</summary>
     public string InnerHTML
     {
@@ -920,6 +934,10 @@ public partial class Element : Node
     public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> ScrollBy(double x, double y);
     public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> ScrollBy(double x, double y) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Element.ScrollBy");
 
+    /// <summary>The IDL operation <c>requestFullscreen</c>.</summary>
+    public virtual partial System.Threading.Tasks.Task RequestFullscreen(global::RecursiveAI.OneWebRuntime.Html.FullscreenOptions? options);
+    public virtual partial System.Threading.Tasks.Task RequestFullscreen(global::RecursiveAI.OneWebRuntime.Html.FullscreenOptions? options) => global::RecursiveAI.OneWebRuntime.Js.InvokeVoidAsync(this, "requestFullscreen", new object?[] { global::RecursiveAI.OneWebRuntime.Js.Arg(options) });
+
     /// <summary>The IDL operation <c>setHTML</c>.</summary>
     public void SetHTML(string html, global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions? options) => SetHTMLCore(html, options);
 
@@ -1192,6 +1210,9 @@ public partial class Element : Node
 
     /// <summary>Overload of <c>scrollBy</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult> ScrollBy() => ScrollBy(default(global::RecursiveAI.OneWebRuntime.Cssom.ScrollToOptions?));
+
+    /// <summary>Overload of <c>requestFullscreen</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public System.Threading.Tasks.Task RequestFullscreen() => RequestFullscreen(default(global::RecursiveAI.OneWebRuntime.Html.FullscreenOptions?));
 
     /// <summary>Overload of <c>setHTML</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void SetHTML(string html) => SetHTML(html, default(global::RecursiveAI.OneWebRuntime.Html.SetHTMLOptions?));

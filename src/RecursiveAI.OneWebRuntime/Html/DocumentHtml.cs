@@ -358,7 +358,8 @@ public partial class Document
         for (int i = TopLayer.Count - 1; i >= 0; i--)
         {
             var e = TopLayer[i];
-            bool valid = e.IsConnected && (e is not HTMLDialogElement d || d.IsModal);
+            // A fullscreen element leaves by the removing steps.
+            bool valid = FullscreenElements.Contains(e) || (e.IsConnected && (e is not HTMLDialogElement d || d.IsModal));
             if (!valid)
             {
                 TopLayer.RemoveAt(i);

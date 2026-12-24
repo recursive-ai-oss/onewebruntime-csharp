@@ -42,6 +42,11 @@ public sealed partial class ScriptingContext
 
     internal WebHost Host => _host;
 
+    // Permissions Policy "fullscreen": whether this document may use it, and the allowlist its own headers declare.
+    internal bool FullscreenAllowed { get; set; } = true;
+
+    internal System.Collections.Generic.IReadOnlyList<string>? FullscreenHeader { get; set; }
+
     // The host without this document's cookie resolver, which holds the document: what outlives it keeps this one.
     internal WebHost HostAsGiven { get; private set; } = null!;
 
@@ -49,7 +54,35 @@ public sealed partial class ScriptingContext
     /// Tells the document that the user acted on it (HTML §6.4.3 "activation notification"): a host that feeds input to the page some other way than through
     /// the renderer calls this for the input that triggers activation (a press of a pointer button, a key other than Escape).
     /// </summary>
-    public void NotifyUserActivation() => Dom?.Activation.Activate();
+    public void NotifyUserActivation()
+    {
+        Dom?.Activation.Activate();
+        if (Navigable is not { } navigable || !ReferenceEquals(navigable.ActiveContext, this))
+        {
+            return;
+        }
+
+        // HTML "activation notification": the documents around it too, and those of its frames that are of its origin.
+        for (Navigation.Navigable? parent = navigable.Parent; parent is not null; parent = parent.Parent)
+        {
+            parent.ActiveContext.Dom?.Activation.Activate();
+        }
+
+        ActivateFrames(navigable);
+    }
+
+    private void ActivateFrames(Navigation.Navigable navigable)
+    {
+        foreach (Navigation.Navigable child in navigable.Children)
+        {
+            if (child.ActiveContext is { } frame && OriginAccess.SameOrigin(this, frame))
+            {
+                frame.Dom?.Activation.Activate();
+            }
+
+            ActivateFrames(child);
+        }
+    }
 
     /// <summary>
     /// The user asked to copy (or cut) the selection, as the Ctrl+C or Ctrl+X shortcut does (Clipboard API §6.2): fires <c>copy</c> (<c>cut</c>) at the

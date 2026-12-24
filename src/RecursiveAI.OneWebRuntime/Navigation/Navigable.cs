@@ -1045,6 +1045,7 @@ public sealed partial class Navigable
         }
 
         context.ApplyResponseHeaders(response.Headers);
+        FullscreenPolicy.ApplyContainer(context, this);
         context.DocumentObject.EncodingName = response.MimeType.StartsWith("image/", StringComparison.Ordinal) && !IsXml(response.MimeType) ? "UTF-8" : decoded.Encoding;
         DocumentCreated?.Invoke(context);
         if (response.Refresh is { } refresh)
@@ -1152,6 +1153,7 @@ public sealed partial class Navigable
     // HTML "unload a document" and, for its frames, "destroy": pagehide (persisted false), visibility hidden, unload, then it is discarded.
     private void UnloadDocument(ScriptingContext old)
     {
+        Html.Fullscreen.Unloading(old);
         // A stopped engine runs no handler and takes no event: the document and its frames are discarded without them.
         if (!old.Engine.IsTerminated)
         {

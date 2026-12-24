@@ -19,6 +19,14 @@ internal sealed class MapResolver : IResourceResolver
         return this;
     }
 
+    private readonly Dictionary<string, KeyValuePair<string, string>> _headers = [];
+
+    public MapResolver AddHeader(string path, string name, string value)
+    {
+        _headers[path] = new(name, value);
+        return this;
+    }
+
     private readonly Dictionary<string, (byte[] Body, string Type)> _binary = [];
 
     public MapResolver AddBytes(string path, byte[] body, string type)
@@ -52,7 +60,9 @@ internal sealed class MapResolver : IResourceResolver
         return new ResourceResponse(200, new MemoryStream(System.Text.Encoding.UTF8.GetBytes(file.Body)))
         {
             FinalUrl = request.Url,
-            Headers = [new KeyValuePair<string, string>("Content-Type", file.Type)],
+            Headers = _headers.TryGetValue(path, out var extra)
+                ? [new KeyValuePair<string, string>("Content-Type", file.Type), extra]
+                : [new KeyValuePair<string, string>("Content-Type", file.Type)],
         };
     }
 

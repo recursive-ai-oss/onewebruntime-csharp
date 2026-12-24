@@ -35,7 +35,8 @@ internal static class ShadowRootJs
         Binder.Attribute(realm, iface, "customElementRegistry", self => (((ShadowRoot)self.Target).CustomElementRegistry is { } x2 ? Out.Platform(realm, x2) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "styleSheets", self => Out.Platform(realm, ((ShadowRoot)self.Target).StyleSheets), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "adoptedStyleSheets", self => ObservableArrays.Get(realm, self.Target, "adoptedStyleSheets", "ShadowRoot.AdoptedStyleSheets", "AdoptedStyleSheets[]", () => ((ShadowRoot)self.Target).AdoptedStyleSheets, static (WebRealm r, global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheet x) => Out.Platform(r, x), static (Arg ea, JsValue ev) => Conv.Interface<global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheet>(ea, ev, global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheetJs.Brand)), (self, value) => ((ShadowRoot)self.Target).AdoptedStyleSheets = Conv.Sequence(new Arg(realm, "ShadowRoot.AdoptedStyleSheets", "AdoptedStyleSheets { set; }", "adoptedStyleSheets"), value, static (Arg ea, JsValue ev) => Conv.Interface<global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheet>(ea, ev, global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheetJs.Brand)), JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "activeElement", self => (((ShadowRoot)self.Target).ActiveElement is { } x3 ? Out.Platform(realm, x3) : JsValue.Null), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "fullscreenElement", self => (((ShadowRoot)self.Target).FullscreenElement is { } x3 ? Out.Platform(realm, x3) : JsValue.Null), null, JsExtendedAttributes.LenientSetter);
+        Binder.Attribute(realm, iface, "activeElement", self => (((ShadowRoot)self.Target).ActiveElement is { } x4 ? Out.Platform(realm, x4) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "setHTMLUnsafe", 1, (self, args) => Op_setHTMLUnsafe(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "appendHTMLUnsafe", 1, (self, args) => Op_appendHTMLUnsafe(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "prependHTMLUnsafe", 1, (self, args) => Op_prependHTMLUnsafe(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
@@ -157,7 +158,7 @@ internal static class ShadowRootJs
             {
             var a0 = new Arg(realm, "ShadowRoot.ElementFromPoint", "ElementFromPoint(double x, double y)", "x");
             var a1 = new Arg(realm, "ShadowRoot.ElementFromPoint", "ElementFromPoint(double x, double y)", "y");
-            return (target.ElementFromPoint(Conv.Double(a0, args[0]), Conv.Double(a1, args[1])) is { } x4 ? Out.Platform(realm, x4) : JsValue.Null);
+            return (target.ElementFromPoint(Conv.Double(a0, args[0]), Conv.Double(a1, args[1])) is { } x5 ? Out.Platform(realm, x5) : JsValue.Null);
             }
             default:
                 throw Binder.TooFew("ShadowRoot.ElementFromPoint", "ElementFromPoint(double x, double y)", 2, n);

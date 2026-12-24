@@ -55,6 +55,26 @@ public partial class Document : Node
     /// <summary>The IDL attribute <c>scrollingElement</c> (read-only).</summary>
     public virtual partial Element? ScrollingElement { get; }
 
+    /// <summary>The IDL attribute <c>fullscreenEnabled</c> (read-only).</summary>
+    public virtual partial bool FullscreenEnabled { get; }
+
+    /// <summary>The IDL attribute <c>fullscreen</c> (read-only).</summary>
+    public virtual partial bool Fullscreen { get; }
+
+    /// <summary>Raised for the <c>fullscreenchange</c> event (the IDL attribute <c>onfullscreenchange</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<Event>? FullscreenChange
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "fullscreenchange", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "fullscreenchange", value);
+    }
+
+    /// <summary>Raised for the <c>fullscreenerror</c> event (the IDL attribute <c>onfullscreenerror</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<Event>? FullscreenError
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "fullscreenerror", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "fullscreenerror", value);
+    }
+
     /// <summary>The IDL attribute <c>location</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.Location? Location { get; }
 
@@ -346,6 +366,9 @@ public partial class Document : Node
 
     /// <summary>The IDL attribute <c>adoptedStyleSheets</c>.</summary>
     public virtual partial System.Collections.Generic.IList<global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheet> AdoptedStyleSheets { get; set; }
+
+    /// <summary>The IDL attribute <c>fullscreenElement</c> (read-only).</summary>
+    public virtual partial Element? FullscreenElement { get; }
 
     /// <summary>The IDL attribute <c>activeElement</c> (read-only).</summary>
     public virtual partial Element? ActiveElement { get; }
@@ -1184,6 +1207,9 @@ public partial class Document : Node
 
     /// <summary>The IDL operation <c>caretPositionFromPoint</c>.</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.CaretPosition? CaretPositionFromPoint(double x, double y, global::RecursiveAI.OneWebRuntime.Cssom.CaretPositionFromPointOptions? options);
+
+    /// <summary>The IDL operation <c>exitFullscreen</c>.</summary>
+    public virtual partial System.Threading.Tasks.Task ExitFullscreen();
 
     /// <summary>The IDL operation <c>parseHTMLUnsafe</c> (static).</summary>
     public static partial Document ParseHTMLUnsafe(string html, global::RecursiveAI.OneWebRuntime.Html.ParseHTMLUnsafeOptions? options);

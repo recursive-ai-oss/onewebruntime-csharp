@@ -179,6 +179,43 @@ public sealed partial class OneRenderLayoutProvider : IEmbeddingLayout, IVideoLa
 
     // Brings the frames' layouts up to date, outermost first (HTML "update the rendering" takes documents in that order), so that painting
     // and input find them ready. A frame whose size changed is resized here, never while the renderer asks for its page.
+    // The video whose painted full-screen button is at this point of the viewport, here or in a frame.
+    internal Dom.Element? FullscreenButtonAt(double x, double y)
+    {
+        if (_document is not { Scripting.Navigable: { } navigable } document)
+        {
+            return null;
+        }
+
+        MutableNode hit = ElementFromPoint(x, y, document.Document.Root);
+        if (hit.IsNull)
+        {
+            return null;
+        }
+
+        if (navigable.ChildFor(hit) is { ActiveContext.Dom.Layout: OneRenderLayoutProvider inner } && TryGetBoxMetrics(hit, out BoxMetrics box))
+        {
+            LayoutRect border = GetBoundingClientRect(hit);
+            return inner.FullscreenButtonAt(x - border.X - box.BorderLeft - box.PaddingLeft, y - border.Y - box.BorderTop - box.PaddingTop);
+        }
+
+        if (hit.LocalName != "video")
+        {
+            return null;
+        }
+
+        foreach (MediaControlInfo control in _page.GetMediaControls(_page.NodeOf(hit)))
+        {
+            var b = control.Bounds;
+            if (control.Kind == MediaControlKind.Fullscreen && !control.Disabled && x >= b.X && y >= b.Y && x < b.X + b.Width && y < b.Y + b.Height)
+            {
+                return document.Wrap(hit) as Dom.Element;
+            }
+        }
+
+        return null;
+    }
+
     internal void UpdateFrames()
     {
         if (_updatingFrames || (_frames.Count == 0 && Shown is not { Children.Count: > 0 }))

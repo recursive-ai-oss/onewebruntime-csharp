@@ -101,7 +101,7 @@ internal sealed partial class InputBridge
                 // HTML §6.4.3 activation triggering input event: a keydown of any key but Escape.
                 if (key.Key != "Escape")
                 {
-                    _host.Activation.Activate();
+                    _host.ActivationNotification();
                 }
 
                 _host.DragDrop.KeyDown(key.Key);
@@ -115,12 +115,12 @@ internal sealed partial class InputBridge
         switch (type)
         {
             case "mousedown":
-                _host.Activation.Activate();
+                _host.ActivationNotification();
                 H.EventTargetRef[] path = e.ComposedPath();
                 _host.DragDrop.MouseDown(path.Length > 0 && path[0].IsNode ? _host.Wrap(path[0].Node) as Element : null, mouse.ClientX, mouse.ClientY, mouse.Button);
                 break;
             case "pointerup" when e is H.PointerEvent { PointerType: "touch" }:
-                _host.Activation.Activate();
+                _host.ActivationNotification();
                 break;
             case "mousemove":
                 _host.DragDrop.MouseMove(mouse.ClientX, mouse.ClientY, (int)mouse.Buttons);

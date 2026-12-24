@@ -179,7 +179,9 @@ internal sealed partial class LayoutServices
 
                     if (_provider is ITimeOriginSink sink && _host.Scripting is { } scripting)
                     {
-                        sink.TimeOriginMonotonic = scripting.Environment.TimeOriginMonotonic;
+                        // The renderer has one clock for a window and its frames: milliseconds from the top-level document's time origin.
+                        ScriptingContext clock = scripting.Navigable?.Top.ActiveContext ?? scripting;
+                        sink.TimeOriginMonotonic = clock.Environment.TimeOriginMonotonic;
                     }
 
                     if (_provider is IStyleLayout styled && _host.CreatedStyles?.Registrations is { Count: > 0 } registered)

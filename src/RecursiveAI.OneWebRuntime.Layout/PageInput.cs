@@ -303,7 +303,32 @@ public sealed class PageInput
         });
         _provider.Touched();
         _provider.TouchFrames();
+        if (button == (int)PointerButton.Primary)
+        {
+            FullscreenButton(action, x, y);
+        }
+
         return o;
+    }
+
+    // The video whose full-screen button the pointer went down on.
+    private Element? _fullscreenPressed;
+
+    // A press and release on the built-in full-screen button: the engine's own control, so no page script stands between.
+    private void FullscreenButton(PointerAction action, double x, double y)
+    {
+        if (action == PointerAction.Down)
+        {
+            _fullscreenPressed = _provider.FullscreenButtonAt(x, y);
+        }
+        else if (action == PointerAction.Up && _fullscreenPressed is { } pressed)
+        {
+            _fullscreenPressed = null;
+            if (ReferenceEquals(_provider.FullscreenButtonAt(x, y), pressed))
+            {
+                Html.Fullscreen.ControlPressed(pressed);
+            }
+        }
     }
 
     private static (double X, double Y) Centre(Element element)
