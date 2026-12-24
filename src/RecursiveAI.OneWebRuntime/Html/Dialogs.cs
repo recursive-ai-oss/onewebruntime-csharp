@@ -426,5 +426,10 @@ internal sealed class HtmlHooks(DomHost owner) : MutationHooks
                 }
             }
         }
+
+        if (removed.Kind == NodeKind.Element && owner.DocumentObject.FullscreenElements.Count > 0)
+        {
+            Fullscreen.Removed(owner.DocumentObject, removed);
+        }
     }
 }

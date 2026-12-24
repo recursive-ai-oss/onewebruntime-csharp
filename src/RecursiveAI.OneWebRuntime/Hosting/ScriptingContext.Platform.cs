@@ -42,6 +42,11 @@ public sealed partial class ScriptingContext
 
     internal WebHost Host => _host;
 
+    // Permissions Policy "fullscreen": whether this document may use it, and the allowlist its own headers declare.
+    internal bool FullscreenAllowed { get; set; } = true;
+
+    internal System.Collections.Generic.IReadOnlyList<string>? FullscreenHeader { get; set; }
+
     // The host without this document's cookie resolver, which holds the document: what outlives it keeps this one.
     internal WebHost HostAsGiven { get; private set; } = null!;
 

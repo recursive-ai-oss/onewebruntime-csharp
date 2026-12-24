@@ -94,6 +94,9 @@ public partial class ShadowRoot : DocumentFragment
     /// <summary>The IDL attribute <c>adoptedStyleSheets</c>.</summary>
     public virtual partial System.Collections.Generic.IList<global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheet> AdoptedStyleSheets { get; set; }
 
+    /// <summary>The IDL attribute <c>fullscreenElement</c> (read-only).</summary>
+    public virtual partial Element? FullscreenElement { get; }
+
     /// <summary>The IDL attribute <c>activeElement</c> (read-only).</summary>
     public virtual partial Element? ActiveElement { get; }
 

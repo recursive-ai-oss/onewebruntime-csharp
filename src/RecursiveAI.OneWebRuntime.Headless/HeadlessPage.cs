@@ -119,6 +119,7 @@ public sealed class HeadlessPage : IDisposable
         {
             Canvas = canvasHost,
             Playback = options.Playback,
+            Fullscreen = options.Fullscreen ?? GrantsFullscreen.Instance,
             Resolver = _resolver,
             Clock = Clock,
             Scheduler = Clock,

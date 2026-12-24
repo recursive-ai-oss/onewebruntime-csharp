@@ -30,6 +30,17 @@ Generated metadata a host can read without reflection over names: `JsName(name)`
 
 Several script environments can live in one process (several windows, tests): a typed proxy reaches the environment its target belongs to (an element or window through its document, a proxy or handle through its realm). `JsBridge.Host` is only the fallback for module-level members, which have no target.
 
+## Full screen
+
+The Fullscreen API works where the host gives it a screen: set `WebHost.Fullscreen` to an `IFullscreenHost`. Without one `fullscreenEnabled` is false and every request is refused. `HeadlessPage` grants by default (`HeadlessOptions.Fullscreen`).
+
+- The engine checks what the standard asks before the host is asked: transient user activation (`ScriptingContext.NotifyUserActivation`), the permissions policy (`Permissions-Policy: fullscreen=...`, a frame's `allow` and `allowfullscreen`; a same-origin frame is allowed without them) and the element.
+- `Enter(FullscreenRequest)` gives the window the screen or returns false. `Exit(window)` says the page left by itself.
+- `Navigable.ExitFullscreen()` takes the screen back from any thread, whatever the page is doing. The host calls it for Escape (the engine does not read that key) and should show which origin took the screen. `Navigable.IsFullscreen` says whether the window is shown full screen.
+- The full-screen button of the built-in video controls works through `PageInput`.
+
+The element goes to the top layer and fills the viewport; the host resizes the viewport to the screen. `:modal` and `::backdrop` apply to it. Selectors do not match `:fullscreen` yet: OneHtml treats it as matching nothing, and needs a form state for it, as it has for `:modal`, that OneRender passes through.
+
 ## Settings a host changes while a page is open
 
 `WebHost.Navigator` (User-Agent, languages, `Intl` locale, touch points) and `WebHost.Settings` (screen size and orientation, `devicePixelRatio`, scripting) are one object each for a page, its frames and its workers. Change them on the page's thread, then call `ScriptingContext.HostSettingsChanged` on each document for `languagechange` and the orientation's `change`. Values are read as they are asked for, with two exceptions: an engine keeps the `Intl` locale it first read, and `ScriptingEnabled` is read when a document is made.

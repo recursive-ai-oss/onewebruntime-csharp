@@ -297,6 +297,8 @@ public sealed partial class ScriptingContext
         }
 
         ApplySandbox(_csp?.Sandbox ?? Navigation.SandboxFlags.None);
+        FullscreenHeader = Navigation.FullscreenPolicy.Declared(headers);
+        FullscreenAllowed = FullscreenHeader is null || Navigation.FullscreenPolicy.Matches(FullscreenHeader, OriginString, OriginString);
     }
 
     // The policies as the headers that would set them.

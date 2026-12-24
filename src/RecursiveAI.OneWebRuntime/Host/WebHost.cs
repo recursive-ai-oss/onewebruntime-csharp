@@ -102,6 +102,9 @@ public sealed class WebHost
     /// <summary>The time source. Default <see cref="SystemClock"/>.</summary>
     public IClock Clock { get; init; } = SystemClock.Instance;
 
+    /// <summary>The screen, for the Fullscreen API. Without one <c>fullscreenEnabled</c> is false and every request is refused.</summary>
+    public IFullscreenHost? Fullscreen { get; init; }
+
     /// <summary>The timer and frame source. Default: none; a host must supply one (or a <see cref="ManualClock"/>) before a page can use timers.</summary>
     public IScheduler? Scheduler { get; init; }
 

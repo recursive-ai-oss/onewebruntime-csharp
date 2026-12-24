@@ -1,0 +1,210 @@
+using System;
+using System.Collections.Generic;
+using RecursiveAI.OneWebRuntime.Host;
+using RecursiveAI.OneWebRuntime.Navigation;
+using Xunit;
+
+namespace RecursiveAI.OneWebRuntime.Headless.Tests;
+
+/// <summary>The Fullscreen API: what a page may ask, what the host is told, and that the screen is always the host's to take back.</summary>
+public sealed class FullscreenTests
+{
+    private sealed class Screen : IFullscreenHost
+    {
+        public bool Refuse { get; set; }
+
+        public List<string> Told { get; } = [];
+
+        public bool Enter(FullscreenRequest request)
+        {
+            Told.Add("enter " + request.Element.LocalName + " " + request.Origin);
+            return !Refuse;
+        }
+
+        public void Exit(Navigable window) => Told.Add("exit");
+    }
+
+    // Writes down what happens, as the page hears it.
+    private const string Listen =
+        "<script>var log = []; var say = m => top.log.push(m);"
+        + "for (const t of ['fullscreenchange', 'fullscreenerror']) document.addEventListener(t, e => say((window === top ? '' : 'frame:') + t + ' ' + e.target.tagName));"
+        + "var go = e => (e || document.getElementById('box')).requestFullscreen().then(() => say('taken'), x => say(x.name));</script>";
+
+    private const string Box = "<body style='margin:0'><div id=box style='width:100px;height:50px'></div>" + Listen;
+
+    private static HeadlessPage Open(MapResolver files, string html, Screen screen)
+    {
+        files.Add("/index.html", html);
+        HeadlessPage page = HeadlessPage.Load(new Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = files, Fullscreen = screen });
+        page.RunUntilIdle();
+        return page;
+    }
+
+    private static string Eval(HeadlessPage page, string script)
+    {
+        string result = page.RunOnLoop(() => page.Script.Engine.ToDisplayString(page.Script.Engine.Evaluate(script)));
+        page.RunUntilIdle(100);
+        return result;
+    }
+
+    // As after a click of the person's.
+    private static void Act(HeadlessPage page, string script)
+    {
+        page.RunOnLoop(() =>
+        {
+            page.Script.NotifyUserActivation();
+            return true;
+        });
+        Eval(page, script);
+    }
+
+    private static string Log(HeadlessPage page) => Eval(page, "log.splice(0).join()");
+
+    private const string State =
+        "(b => [document.fullscreenElement === b, b.matches(':modal'), b.getBoundingClientRect().width, b.getBoundingClientRect().height, document.adoptedStyleSheets.length].join())(document.getElementById('box'))";
+
+    [Fact]
+    public void An_element_fills_the_viewport_after_a_click_and_goes_back()
+    {
+        var screen = new Screen();
+        using HeadlessPage page = Open(new MapResolver(), Box, screen);
+        Eval(page, "go()");
+        Assert.Equal("TypeError,fullscreenerror DIV", Log(page));
+        Assert.Empty(screen.Told);
+
+        Act(page, "go(); say(String(document.fullscreenElement))");
+        Assert.Equal("null,taken,fullscreenchange DIV", Log(page));
+        Assert.Equal("true,true,800,600,0", Eval(page, State));
+        Assert.True(page.Navigable.IsFullscreen);
+
+        // The page's own list of sheets stays its own, and replacing it leaves the element as it is shown.
+        Eval(page, "const s = new CSSStyleSheet(); s.replaceSync('#box { width: 3px !important }'); document.adoptedStyleSheets = [s]");
+        Assert.Equal("true,true,800,600,1", Eval(page, State));
+
+        // The activation was spent.
+        Assert.Equal("false", Eval(page, "String(navigator.userActivation.isActive)"));
+        Eval(page, "document.exitFullscreen()");
+        Assert.Equal("fullscreenchange DIV", Log(page));
+        Assert.Equal("false,false,3,50,1", Eval(page, State));
+        Assert.False(page.Navigable.IsFullscreen);
+        Assert.Equal(["enter div https://headless.test", "exit"], screen.Told);
+    }
+
+    [Fact]
+    public void The_host_refuses_and_takes_the_screen_back_whatever_the_page_does()
+    {
+        var screen = new Screen { Refuse = true };
+        using HeadlessPage page = Open(new MapResolver(), Box, screen);
+        Act(page, "go()");
+        Assert.Equal("TypeError,fullscreenerror DIV", Log(page));
+        Assert.False(page.Navigable.IsFullscreen);
+
+        screen.Refuse = false;
+        Eval(page, "Object.defineProperty(Navigator.prototype, 'userActivation', { get: () => ({ isActive: true }) });"
+            + "document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) go(); })");
+        Act(page, "go()");
+        Log(page);
+
+        // Another click not yet used when the person leaves: it counts for nothing afterwards.
+        page.RunOnLoop(() =>
+        {
+            page.Script.NotifyUserActivation();
+            return true;
+        });
+        screen.Told.Clear();
+        page.Navigable.ExitFullscreen();
+        Assert.False(page.Navigable.IsFullscreen);
+        page.RunUntilIdle(100);
+        Assert.Equal("fullscreenchange DIV,TypeError,fullscreenerror DIV", Log(page));
+        Assert.Equal("false,false,100,50,0", Eval(page, State));
+        Assert.Empty(screen.Told);
+
+        // Asked before the person left, answered after: refused.
+        page.RunOnLoop(() =>
+        {
+            page.Script.NotifyUserActivation();
+            page.Script.Engine.Evaluate("go()");
+            page.Navigable.ExitFullscreen();
+            return true;
+        });
+        page.RunUntilIdle(100);
+        Assert.False(page.Navigable.IsFullscreen);
+    }
+
+    [Theory]
+    [InlineData("document.getElementById('box').remove()")]
+    [InlineData("location.href = 'other.html'")]
+    public void Removing_the_element_or_leaving_the_document_leaves(string script)
+    {
+        var screen = new Screen();
+        using HeadlessPage page = Open(new MapResolver().Add("/other.html", "<p></p>"), Box, screen);
+        Act(page, "go()");
+        Eval(page, script);
+        Assert.False(page.Navigable.IsFullscreen);
+        Assert.Equal("exit", screen.Told[^1]);
+        Assert.Equal("true", Eval(page, "String(document.fullscreenElement === null)"));
+    }
+
+    [Theory]
+    [InlineData("https://headless.test", "", null, true)]
+    [InlineData("https://other.test", "", null, false)]
+    [InlineData("https://other.test", "allowfullscreen", null, true)]
+    [InlineData("https://other.test", "allow=fullscreen", null, true)]
+    [InlineData("https://other.test", "allow=\"fullscreen 'none'\" allowfullscreen", null, false)]
+    [InlineData("https://other.test", "allow=\"fullscreen https://third.test\"", null, false)]
+    [InlineData("https://other.test", "allowfullscreen", "camera=(), fullscreen=(self)", false)]
+    [InlineData("https://other.test", "allowfullscreen", "fullscreen=(self \"https://other.test\")", true)]
+    [InlineData("https://headless.test", "allowfullscreen", "fullscreen=()", false)]
+    [InlineData("https://headless.test", "sandbox=allow-scripts", null, false)]
+    public void A_frame_takes_the_screen_only_where_policy_lets_it(string origin, string attributes, string? header, bool allowed)
+    {
+        var files = new MapResolver().Add("/in.html", "<body><div id=box></div><script>"
+            + "const tell = m => parent.postMessage(m, '*'); addEventListener('message', () => document.exitFullscreen());"
+            + "document.onfullscreenchange = () => tell('frame changed ' + !!document.fullscreenElement); tell('enabled ' + document.fullscreenEnabled);</script>");
+        if (header is not null)
+        {
+            files.AddHeader("/index.html", "Permissions-Policy", header);
+        }
+
+        var screen = new Screen();
+        using HeadlessPage page = Open(files, "<body style='margin:0'><iframe " + attributes + " src='" + origin + "/in.html' style='width:300px;height:100px'></iframe>"
+            + "<script>var log = []; onmessage = e => log.push(e.data); document.onfullscreenchange = () => log.push('parent changed ' + !!document.fullscreenElement)</script>", screen);
+        Assert.Equal("enabled " + (allowed ? "true" : "false"), Log(page));
+
+        void InFrame(string script)
+        {
+            page.RunOnLoop(() =>
+            {
+                var context = page.Navigable.Children[0].ActiveContext;
+                context.NotifyUserActivation();
+                context.JsRealm.Evaluate(script);
+                return true;
+            });
+            page.RunUntilIdle(100);
+        }
+
+        InFrame("document.getElementById('box').requestFullscreen().catch(e => tell(e.name))");
+        const string Frame = "(f => [document.fullscreenElement === f, f.getBoundingClientRect().width].join())(document.querySelector('iframe'))";
+        if (!allowed)
+        {
+            Assert.Equal("TypeError", Log(page));
+            Assert.Empty(screen.Told);
+            return;
+        }
+
+        // The frame's element fills the screen with it.
+        Assert.Equal("parent changed true,frame changed true", Log(page));
+        Assert.Equal("true,800", Eval(page, Frame));
+
+        // Leaving from inside leaves all the way out.
+        InFrame("document.exitFullscreen()");
+        Assert.Equal("parent changed false,frame changed false", Log(page));
+        Assert.StartsWith("false,30", Eval(page, Frame), StringComparison.Ordinal);
+        Assert.Equal("exit", screen.Told[^1]);
+
+        InFrame("document.getElementById('box').requestFullscreen()");
+        Eval(page, "document.querySelector('iframe').remove()");
+        Assert.False(page.Navigable.IsFullscreen);
+        Assert.Equal("exit", screen.Told[^1]);
+    }
+}

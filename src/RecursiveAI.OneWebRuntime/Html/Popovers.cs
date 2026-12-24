@@ -56,6 +56,10 @@ public partial class HTMLElement
         {
             return throwExceptions ? throw new DomException("The element is a modal dialog.", "InvalidStateError") : false;
         }
+        if (!expectedToBeShowing && NodeDocument.FullscreenElements.Contains(this))
+        {
+            return throwExceptions ? throw new DomException("The element is shown full screen.", "InvalidStateError") : false;
+        }
         return true;
     }
 

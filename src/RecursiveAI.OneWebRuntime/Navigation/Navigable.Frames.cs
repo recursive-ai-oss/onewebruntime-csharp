@@ -192,6 +192,7 @@ public sealed partial class Navigable
 
         context.FallbackBaseUrl = parent.DocumentObject!.BaseUrl;
         _active = context;
+        FullscreenPolicy.ApplyContainer(context, this);
         _proxies[context.Agent] = (context.Realm.Js, context.WindowProxyObject!, false);
         History.SetInitial(this, new SessionHistoryEntry(UrlParser.Parse("about:blank", null)!, null, ScrollRestoration.Auto, context.DocumentId));
         using IDisposable scope = context.MakeCurrent();

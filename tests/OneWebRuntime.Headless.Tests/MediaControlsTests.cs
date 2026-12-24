@@ -35,6 +35,18 @@ public sealed partial class MediaElementTests
     }
 
     [Fact]
+    public void The_full_screen_button_is_the_engines_own_whatever_the_page_cancels()
+    {
+        using HeadlessPage page = Open(Controlled + "for (const t of ['click', 'mousedown', 'mouseup', 'pointerdown', 'pointerup']) addEventListener(t, e => { e.preventDefault(); e.stopImmediatePropagation(); }, true);", new Playback());
+        page.RunUntilIdle(100);
+        Press(page, MediaControlKind.Fullscreen);
+        Assert.True(page.Navigable.IsFullscreen);
+        Assert.Equal("true 800 600", Eval(page, "const r = v.getBoundingClientRect(); [document.fullscreenElement === v, r.width, r.height].join(' ')"));
+        Press(page, MediaControlKind.Fullscreen);
+        Assert.False(page.Navigable.IsFullscreen);
+    }
+
+    [Fact]
     public void The_built_in_controls_drive_the_element_and_the_page_hears_only_the_elements_events()
     {
         var playback = new Playback();

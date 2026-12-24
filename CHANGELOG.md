@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- The Fullscreen API: `requestFullscreen`, `exitFullscreen`, `fullscreenElement`, `fullscreenEnabled`, the events, the top layer, `allowfullscreen` and the `fullscreen` permissions policy, nested frames and the video controls' button. A host gives the screen through [`WebHost.Fullscreen`](docs/embedding.md#full-screen) and takes it back with `Navigable.ExitFullscreen`. `:fullscreen` does not match yet.
 - With OneRender layout, the built-in controls of `<video controls>` and `<audio controls>` work: play and pause, the timeline, mute and volume, speed, a click on the picture and the keyboard.
 - With OneRender layout, showing WebVTT cues are drawn over the video.
 - `preservesPitch` reaches the player: `IMediaPlayer.PreservesPitch`, with a default for players that always keep the pitch.
