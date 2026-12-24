@@ -36,6 +36,7 @@ The Fullscreen API works where the host gives it a screen: set `WebHost.Fullscre
 
 - The engine checks what the standard asks before the host is asked: transient user activation (`ScriptingContext.NotifyUserActivation`), the permissions policy (`Permissions-Policy: fullscreen=...`, a frame's `allow` and `allowfullscreen`; a same-origin frame is allowed without them) and the element.
 - `Enter(FullscreenRequest)` gives the window the screen or returns false. `Exit(window)` says the page left by itself.
+- While an element other than the root is shown, the root of its document (and of the documents around it) has `overflow: hidden`, without a change to the page's `style` attribute.
 - `Navigable.ExitFullscreen()` takes the screen back from any thread, whatever the page is doing. The host calls it for Escape (the engine does not read that key) and should show which origin took the screen. `Navigable.IsFullscreen` says whether the window is shown full screen.
 - The full-screen button of the built-in video controls works through `PageInput`.
 
