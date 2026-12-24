@@ -119,7 +119,8 @@ public sealed partial class OneRenderLayoutProvider : IAnimationLayout, IFontLay
 
     void IAnimationLayout.Advance(double timestamp)
     {
-        _page.Advance(timestamp);
+        // Frames are told on the origin input is stamped from (PageInput), and document.timeline counts from it too.
+        _page.Advance(Math.Max(0, timestamp - TimeOrigin));
         if (_page.IsAnimating)
         {
             // Another frame is due while an animation runs.
