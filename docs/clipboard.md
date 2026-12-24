@@ -7,6 +7,7 @@ The Clipboard API (`navigator.clipboard`, `ClipboardItem`, the `copy`, `cut` and
 - **`WebHost.Clipboard`** (`IClipboardHost`, null by default): `ReadAsync` returns the items on the clipboard, each a list of `ClipboardRepresentation(MimeType, Data)`; `WriteAsync` replaces them. `InMemoryClipboard` keeps them in memory (tests, headless hosts; its `Text` property reads and writes the first `text/plain`). With no clipboard every call of `navigator.clipboard` rejects with `NotAllowedError`.
 - **`WebHost.Permissions`** (`IPermissionPrompt`): `clipboard-read` and `clipboard-write`. `PermissionStore` is a settable in-memory implementation (`HeadlessPage.PermissionStore`, set by `test_driver.set_permission`).
 - **Host input.** A host that feeds input some way other than the renderer calls `ScriptingContext.NotifyUserActivation()` for activation triggering input, `CopySelection(cut)` and `PasteClipboard()` for the clipboard shortcuts, and `DropFiles(x, y, files)` for files dropped from outside (`HostDroppedFile(Name, MimeType, Data, LastModified)`). Pointer and key input that arrives through the renderer needs none of these.
+- **Dropped text and links.** `ScriptingContext.DropStrings(x, y, items)` (`HostDroppedString(Type, Data)`) sends the drag events for `text/plain`, `text/uri-list` and other string types. It returns true when the page canceled `drop`; otherwise what a drop does by default (put the text in a field, open the link) is the host's.
 
 ## Rules
 
