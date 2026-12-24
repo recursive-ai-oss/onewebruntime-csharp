@@ -49,6 +49,9 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
 
         public bool Failed { get; set; }
 
+        /// <summary>The address this link last asked for, so that it gets one event for it.</summary>
+        public string? Obtained { get; set; }
+
         /// <summary>The disabled content attribute as last seen; the sheet's flag follows it only when the attribute changes.</summary>
         public bool AttributeDisabled { get; set; }
 
@@ -122,6 +125,11 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         if (inserted.IsConnected && inserted.LocalName == "link")
         {
             // HTML "link types" / stylesheet: fetching starts when the element becomes connected.
+            if (_entries.TryGetValue(inserted.Key, out Entry? before))
+            {
+                before.Obtained = null;
+            }
+
             NoteLink(inserted);
         }
     }
@@ -640,17 +648,32 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
             return;
         }
 
-        if (_linkText.ContainsKey(url))
-        {
-            _dirty = true;
-            return;
-        }
-
         ulong key = link.Key;
         if (!_entries.TryGetValue(key, out Entry? e))
         {
             e = new Entry(link) { IsLink = true };
             _entries[key] = e;
+        }
+
+        bool asked = e.Obtained == url;
+        e.Obtained = url;
+        if (_linkText.ContainsKey(url))
+        {
+            e.Loading = false;
+            _dirty = true;
+            if (!asked)
+            {
+                // The text is kept from an earlier link; this one still gets its event, in a task of its own.
+                loop.QueueTask(TaskSource.Networking, () =>
+                {
+                    if (!link.IsStale && link.IsConnected && ResolveUrl(link.GetAttribute("href") ?? string.Empty) == url)
+                    {
+                        Fire(link, "load");
+                    }
+                });
+            }
+
+            return;
         }
 
         if (e.Loading && e.Url == url)
