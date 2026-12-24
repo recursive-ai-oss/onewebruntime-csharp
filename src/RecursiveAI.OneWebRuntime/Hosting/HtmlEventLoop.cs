@@ -35,6 +35,7 @@ public sealed class HtmlEventLoop : IEventLoop
     // each of its turns costs a whole pass.
     private const int LowPriorityPatience = 64;
     private int _passedOver;
+    private long _lowSince;
 
     private readonly SynchronizationContext _host;
     private readonly LoopContext _context;
@@ -306,6 +307,11 @@ public sealed class HtmlEventLoop : IEventLoop
             if (_discarded)
             {
                 return;
+            }
+
+            if (_queues[LowPriority].Count == 0)
+            {
+                _lowSince = System.Environment.TickCount64;
             }
 
             _queues[LowPriority].Enqueue((_sequence++, steps, 0));
@@ -617,10 +623,11 @@ public sealed class HtmlEventLoop : IEventLoop
                     best = i;
                 }
             }
-            if (_queues[LowPriority].Count > 0 && (best < 0 || ++_passedOver >= LowPriorityPatience))
+            if (_queues[LowPriority].Count > 0 && (best < 0 || ++_passedOver >= LowPriorityPatience || System.Environment.TickCount64 - _lowSince >= 250))
             {
                 best = LowPriority;
                 _passedOver = 0;
+                _lowSince = System.Environment.TickCount64;
             }
             if (best < 0 && _queues[(int)TaskSource.Idle].Count > 0)
             {
