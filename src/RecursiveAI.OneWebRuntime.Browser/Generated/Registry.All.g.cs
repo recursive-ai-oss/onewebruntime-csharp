@@ -15,58 +15,59 @@ public enum WebGroups
     Animations = 1,
     /// <summary>The <c>Clipboard</c> group.</summary>
     Clipboard = 2,
-    /// <summary>The <c>CredentialManagement</c> group.</summary>
-    CredentialManagement = 4,
     /// <summary>The <c>Crypto</c> group.</summary>
-    Crypto = 8,
-    /// <summary>The <c>Csp</c> group.</summary>
-    Csp = 16,
+    Crypto = 4,
     /// <summary>The <c>Cssom</c> group.</summary>
-    Cssom = 32,
+    Cssom = 8,
     /// <summary>The <c>Dom</c> group.</summary>
-    Dom = 64,
+    Dom = 16,
     /// <summary>The <c>Encoding</c> group.</summary>
-    Encoding = 128,
+    Encoding = 32,
     /// <summary>The <c>Events</c> group.</summary>
-    Events = 256,
+    Events = 64,
     /// <summary>The <c>Fetch</c> group.</summary>
-    Fetch = 512,
+    Fetch = 128,
     /// <summary>The <c>Files</c> group.</summary>
-    Files = 1024,
+    Files = 256,
     /// <summary>The <c>Fonts</c> group.</summary>
-    Fonts = 2048,
+    Fonts = 512,
     /// <summary>The <c>Geometry</c> group.</summary>
-    Geometry = 4096,
+    Geometry = 1024,
     /// <summary>The <c>Html</c> group.</summary>
-    Html = 8192,
+    Html = 2048,
     /// <summary>The <c>IndexedDb</c> group.</summary>
-    IndexedDb = 16384,
-    /// <summary>The <c>Media</c> group.</summary>
-    Media = 32768,
-    /// <summary>The <c>Notifications</c> group.</summary>
-    Notifications = 65536,
+    IndexedDb = 4096,
     /// <summary>The <c>Observers</c> group.</summary>
-    Observers = 131072,
+    Observers = 8192,
     /// <summary>The <c>Permissions</c> group.</summary>
-    Permissions = 262144,
+    Permissions = 16384,
     /// <summary>The <c>Storage</c> group.</summary>
-    Storage = 524288,
+    Storage = 32768,
     /// <summary>The <c>Streams</c> group.</summary>
-    Streams = 1048576,
+    Streams = 65536,
     /// <summary>The <c>Svg</c> group.</summary>
-    Svg = 2097152,
+    Svg = 131072,
     /// <summary>The <c>Timing</c> group.</summary>
-    Timing = 4194304,
+    Timing = 262144,
     /// <summary>The <c>Url</c> group.</summary>
-    Url = 8388608,
+    Url = 524288,
+    /// <summary>The <c>CredentialManagement</c> group.</summary>
+    CredentialManagement = 1048576,
+    /// <summary>The <c>Csp</c> group.</summary>
+    Csp = 2097152,
+    /// <summary>The <c>Media</c> group.</summary>
+    Media = 4194304,
+    /// <summary>The <c>Notifications</c> group.</summary>
+    Notifications = 8388608,
     /// <summary>The <c>Webauthn</c> group.</summary>
     Webauthn = 16777216,
     /// <summary>The <c>Webvtt</c> group.</summary>
     Webvtt = 33554432,
     /// <summary>The <c>Workers</c> group.</summary>
     Workers = 67108864,
-    /// <summary>Every group.</summary>
-    All = 134217727,
+    /// <summary>Every group, those added after 1.0 too: registering it registers all. Its value stays that of 1.0, whose groups' bits it is, so it
+    /// has no bit of a later group; to leave a group out, name the groups to register instead of removing bits from this.</summary>
+    All = 1048575,
 }
 
 internal static partial class Registry
@@ -74,6 +75,10 @@ internal static partial class Registry
     /// <summary>Registers the page object factories of the given spec groups.</summary>
     internal static void Register(WebGroups groups)
     {
+        if ((groups & WebGroups.All) == WebGroups.All)
+        {
+            groups = (WebGroups)(-1);
+        }
         if ((groups & WebGroups.Animations) != 0)
         {
             RegisterAnimations();
@@ -82,17 +87,9 @@ internal static partial class Registry
         {
             RegisterClipboard();
         }
-        if ((groups & WebGroups.CredentialManagement) != 0)
-        {
-            RegisterCredentialManagement();
-        }
         if ((groups & WebGroups.Crypto) != 0)
         {
             RegisterCrypto();
-        }
-        if ((groups & WebGroups.Csp) != 0)
-        {
-            RegisterCsp();
         }
         if ((groups & WebGroups.Cssom) != 0)
         {
@@ -134,14 +131,6 @@ internal static partial class Registry
         {
             RegisterIndexedDb();
         }
-        if ((groups & WebGroups.Media) != 0)
-        {
-            RegisterMedia();
-        }
-        if ((groups & WebGroups.Notifications) != 0)
-        {
-            RegisterNotifications();
-        }
         if ((groups & WebGroups.Observers) != 0)
         {
             RegisterObservers();
@@ -169,6 +158,22 @@ internal static partial class Registry
         if ((groups & WebGroups.Url) != 0)
         {
             RegisterUrl();
+        }
+        if ((groups & WebGroups.CredentialManagement) != 0)
+        {
+            RegisterCredentialManagement();
+        }
+        if ((groups & WebGroups.Csp) != 0)
+        {
+            RegisterCsp();
+        }
+        if ((groups & WebGroups.Media) != 0)
+        {
+            RegisterMedia();
+        }
+        if ((groups & WebGroups.Notifications) != 0)
+        {
+            RegisterNotifications();
         }
         if ((groups & WebGroups.Webauthn) != 0)
         {

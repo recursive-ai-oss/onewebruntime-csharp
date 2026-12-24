@@ -164,45 +164,75 @@ public sealed class RecordingNavigation : INavigationHost
 /// </summary>
 public sealed class NavigatorInfo
 {
+    // Written only while the object holding it is initialised, so two objects may share one.
+    private Values _values = new();
+
     /// <summary><c>navigator.userAgent</c>. Default: a Mozilla-compatible token naming this engine.</summary>
-    public string UserAgent { get; set; } = "Mozilla/5.0 (compatible; OneWebRuntime)";
+    public string UserAgent { get => _values.UserAgent; init => _values.UserAgent = value; }
 
     /// <summary><c>navigator.appVersion</c>. Default: the user agent without its leading <c>Mozilla/</c>.</summary>
-    public string? AppVersion { get; set; }
+    public string? AppVersion { get => _values.AppVersion; init => _values.AppVersion = value; }
 
     /// <summary><c>navigator.platform</c>. Default: <c>Win32</c>, <c>MacIntel</c> or <c>Linux x86_64</c> by the operating system the process runs on.</summary>
-    public string? Platform { get; set; }
+    public string? Platform { get => _values.Platform; init => _values.Platform = value; }
 
     /// <summary><c>navigator.language</c>. Default <c>en-US</c>.</summary>
-    public string Language { get; set; } = "en-US";
+    public string Language { get => _values.Language; init => _values.Language = value; }
 
     /// <summary><c>navigator.languages</c>. Default: just <see cref="Language"/>.</summary>
-    public IReadOnlyList<string>? Languages { get; set; }
+    public IReadOnlyList<string>? Languages { get => _values.Languages; init => _values.Languages = value; }
 
     /// <summary>The default locale of the script engine's <c>Intl</c>. Default: <see cref="Language"/>.</summary>
-    public string? Locale { get; set; }
+    public string? Locale { get => _values.Locale; init => _values.Locale = value; }
 
     /// <summary><c>navigator.maxTouchPoints</c>. Default 0, a device without a touch screen.</summary>
-    public int MaxTouchPoints { get; set; }
+    public int MaxTouchPoints { get => _values.MaxTouchPoints; init => _values.MaxTouchPoints = value; }
 
     /// <summary><c>navigator.onLine</c> at start. Default true. Change it at run time with <see cref="Hosting.ScriptingContext.SetOnLine"/>.</summary>
-    public bool OnLine { get; set; } = true;
+    public bool OnLine { get => _values.OnLine; init => _values.OnLine = value; }
 
     /// <summary><c>navigator.hardwareConcurrency</c>. Default: the process's processor count; at least 1.</summary>
-    public int HardwareConcurrency { get; set; } = Math.Max(1, Environment.ProcessorCount);
+    public int HardwareConcurrency { get => _values.HardwareConcurrency; init => _values.HardwareConcurrency = value; }
 
     /// <summary><c>navigator.cookieEnabled</c>. Default false; <c>navigator.cookieEnabled</c> is also true whenever the host's cookie jar is enabled, which it is by default, so a host only sets this to report cookies on without a jar.</summary>
-    public bool CookieEnabled { get; set; }
+    public bool CookieEnabled { get => _values.CookieEnabled; init => _values.CookieEnabled = value; }
 
     /// <summary><c>navigator.webdriver</c> (WebDriver §10.2). Default false.</summary>
-    public bool Webdriver { get; set; }
+    public bool Webdriver { get => _values.Webdriver; init => _values.Webdriver = value; }
 
     /// <summary><c>navigator.pdfViewerEnabled</c>. Default false.</summary>
-    public bool PdfViewerEnabled { get; set; }
+    public bool PdfViewerEnabled { get => _values.PdfViewerEnabled; init => _values.PdfViewerEnabled = value; }
+
+    /// <summary>
+    /// Takes every value of <paramref name="values"/>, for the pages, frames and workers that hold this object. Call it on the page's thread, then
+    /// <see cref="Hosting.ScriptingContext.HostSettingsChanged"/> on each document.
+    /// </summary>
+    /// <param name="values">The new values, all of them: one left at its default goes back to the default.</param>
+    public void Update(NavigatorInfo values)
+    {
+        ArgumentNullException.ThrowIfNull(values);
+        _values = values._values;
+    }
 
     internal string EffectivePlatform => Platform ?? (OperatingSystem.IsWindows() ? "Win32" : OperatingSystem.IsMacOS() ? "MacIntel" : "Linux x86_64");
 
     internal string EffectiveAppVersion => AppVersion ?? (UserAgent.StartsWith("Mozilla/", StringComparison.Ordinal) ? UserAgent[8..] : UserAgent);
 
     internal IReadOnlyList<string> EffectiveLanguages => Languages ?? [Language];
+
+    private sealed class Values
+    {
+        public string UserAgent = "Mozilla/5.0 (compatible; OneWebRuntime)";
+        public string? AppVersion;
+        public string? Platform;
+        public string Language = "en-US";
+        public IReadOnlyList<string>? Languages;
+        public string? Locale;
+        public int MaxTouchPoints;
+        public bool OnLine = true;
+        public int HardwareConcurrency = Math.Max(1, Environment.ProcessorCount);
+        public bool CookieEnabled;
+        public bool Webdriver;
+        public bool PdfViewerEnabled;
+    }
 }
