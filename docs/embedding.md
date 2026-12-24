@@ -32,7 +32,7 @@ Several script environments can live in one process (several windows, tests): a 
 
 ## Settings a host changes while a page is open
 
-`WebHost.Navigator` (User-Agent, languages, `Intl` locale, touch points) and `WebHost.Settings` (screen size and orientation, `devicePixelRatio`, scripting) are one object each for a page, its frames and its workers. Change them on the page's thread, then call `ScriptingContext.HostSettingsChanged` on each document for `languagechange` and the orientation's `change`. Values are read as they are asked for, with two exceptions: an engine keeps the `Intl` locale it first read, and `ScriptingEnabled` is read when a document is made.
+`WebHost.Navigator` (User-Agent, languages, `Intl` locale, touch points) and `WebHost.Settings` (screen size and orientation, `devicePixelRatio`, scripting) are one object each for a page, its frames and its workers. Change them on the page's thread (`Navigator.Update` with a new `NavigatorInfo` that has every value; the properties of `Settings` are settable), then call `ScriptingContext.HostSettingsChanged` on each document for `languagechange` and the orientation's `change`. Values are read as they are asked for, with two exceptions: an engine keeps the `Intl` locale it first read, and `ScriptingEnabled` is read when a document is made.
 
 `WebHost.Media` holds the media features. Setting `Type` to `Print` makes OneRender layout build the page again for print (and back): the viewport's scroll position and what script set on controls are kept, hover and inner scroll positions are not.
 

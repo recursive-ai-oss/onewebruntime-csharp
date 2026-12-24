@@ -240,7 +240,7 @@ internal static class ChromeSide
         string id = p["requestId"]!.GetValue<string>();
         JsonNode request = p["request"]!;
         string method = request["method"]!.GetValue<string>();
-        Recorded? answer = recording.Find(method, request["url"]!.GetValue<string>(), request["postData"]?.GetValue<string>());
+        Recorded? answer = recording.Find(method, request["url"]!.GetValue<string>(), PostText(request));
         try
         {
             if (answer is null)
@@ -265,6 +265,22 @@ internal static class ChromeSide
         catch (Exception e) when (e is InvalidOperationException or TimeoutException)
         {
             // The request was cancelled by the page, or the browser is closing.
+        }
+    }
+
+    /// <summary>
+    /// The body of an intercepted request; null when it has none or when it is not text. The protocol writes a binary body as a JSON string
+    /// with unpaired surrogates, which cannot be read back; such a request is matched without it.
+    /// </summary>
+    internal static string? PostText(JsonNode request)
+    {
+        try
+        {
+            return request["postData"]?.GetValue<string>();
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
         }
     }
 

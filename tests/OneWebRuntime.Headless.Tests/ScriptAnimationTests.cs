@@ -275,6 +275,18 @@ Promise.all([
         Assert.NotEqual(0, image.Pixels[right]);
     }
 
+    [Fact]
+    public void Animation_frame_callbacks_run_once_per_frame_while_a_css_animation_runs()
+    {
+        // The animation asks for frames besides the callbacks: both are served by the one update of each frame.
+        using HeadlessPage p = Pages.Open("<!doctype html><style>@keyframes k { to { opacity: 0 } } div { animation: k 1s infinite }</style><div>x</div><script>let n = 0; const times = new Set(); (function frame(t) { n++; times.add(t); requestAnimationFrame(frame); })(0);</script>");
+        p.RunUntilIdle(2000);
+        int calls = int.Parse(p.Script.Realm.Js.Evaluate("String(n)", "t.js").ToString()!, System.Globalization.CultureInfo.InvariantCulture);
+        int frames = int.Parse(p.Script.Realm.Js.Evaluate("String(times.size)", "t.js").ToString()!, System.Globalization.CultureInfo.InvariantCulture);
+        Assert.InRange(frames, 100, 125);
+        Assert.Equal(frames, calls);
+    }
+
     [Theory]
     [InlineData("transform", "scaleX(0.5)")]
     [InlineData("width", "50px")]

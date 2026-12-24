@@ -216,13 +216,18 @@ public sealed class AnimationFrameService : IRenderingStep
             return;
         }
         _frameRequested = true;
-        _ = _scheduler.RequestFrame(timestamp => _loop.RenderingOpportunity(timestamp));
+        _ = _scheduler.RequestFrame(timestamp =>
+        {
+            // Only the frame that was asked for ends the request: an update someone else asked for runs the callbacks too, and asking again
+            // for each would add a pending frame at every such update.
+            _frameRequested = false;
+            _loop.RenderingOpportunity(timestamp);
+        });
     }
 
     /// <inheritdoc />
     public void Run(double timestamp)
     {
-        _frameRequested = false;
         // HTML "run the animation frame callbacks": the list as it was at the start; a callback cancelled meanwhile is skipped.
         var batch = _callbacks.ToArray();
         _callbacks.Clear();

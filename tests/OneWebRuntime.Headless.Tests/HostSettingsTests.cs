@@ -62,9 +62,7 @@ public sealed class HostSettingsTests
 
         page.RunOnLoop(() =>
         {
-            navigator.UserAgent = "Phone";
-            navigator.Language = "fr-FR";
-            navigator.MaxTouchPoints = 5;
+            navigator.Update(new NavigatorInfo { UserAgent = "Phone", Language = "fr-FR", MaxTouchPoints = 5 });
             settings.ScreenWidth = 390;
             settings.ScreenHeight = 844;
             settings.ScreenOrientation = OrientationType.PortraitSecondary;
