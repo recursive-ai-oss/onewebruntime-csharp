@@ -13,9 +13,9 @@
     <PackageVersion Include="RecursiveAI.OneRender" Version="$(OneRenderVersion)" />
     <PackageVersion Include="RecursiveAI.OneRender.Image" Version="$(OneRenderVersion)" />
     <PackageVersion Include="RecursiveAI.OneEcma" Version="$(OneEcmaVersion)" />
-    <PackageVersion Include="RecursiveAI.OneUI" Version="1.6.1" />
-    <PackageVersion Include="RecursiveAI.OneApp" Version="1.8.2" />
-    <PackageVersion Include="RecursiveAI.OneApp.Browser" Version="1.8.2" />
+    <PackageVersion Include="RecursiveAI.OneUI" Version="1.6.2" />
+    <PackageVersion Include="RecursiveAI.OneApp" Version="1.9.0" />
+    <PackageVersion Include="RecursiveAI.OneApp.Browser" Version="1.9.0" />
     <PackageVersion Include="RecursiveAI.OneLite" Version="1.0.1" />
   </ItemGroup>
   <ItemGroup Label="Compile-time only (never reach a consumer)">
