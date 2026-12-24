@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using RecursiveAI.OneWebRuntime.Host;
 using RecursiveAI.OneWebRuntime.Navigation;
 using Xunit;
@@ -217,5 +218,30 @@ public sealed class FullscreenTests
         page.Interact(input => input.ClickAt(11, 10));
         page.RunUntilIdle(100);
         Assert.EndsWith("clicked", Log(page), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Promises_of_a_removed_frames_document_are_heard()
+    {
+        var files = new MapResolver().Add("/in.html", "<div id=box></div>" + Listen).Add("/other.html", "");
+        using HeadlessPage page = Open(files, "<script>var log = []; var frame = () => document.querySelector('iframe'); var heard = n => [() => log.push(n + ' done'), e => log.push(n + ' ' + e.name)];</script>"
+            + "<iframe allowfullscreen src='in.html'></iframe>", new Screen());
+        var seen = new List<string>();
+        string Try(string script)
+        {
+            Eval(page, "var w = frame().contentWindow, d = frame().contentDocument, box = d.getElementById('box')");
+            Act(page, script);
+            string r = Log(page);
+            Eval(page, "frame()?.remove(); document.body.insertAdjacentHTML('beforeend', '<iframe allowfullscreen src=in.html></iframe>')");
+            return r;
+        }
+        seen.Add(Try("log.push('sync')"));
+        seen.Add(Try("frame().remove(); w.Promise.resolve().then(...heard('resolved'))"));
+        seen.Add(Try("var p = new w.Promise(r => w.r = r); p.then(...heard('later')); var r = w.r; frame().remove(); r()"));
+        seen.Add(Try("frame().remove(); box.requestFullscreen().then(...heard('enter'))"));
+        seen.Add(Try("frame().remove(); d.exitFullscreen().then(...heard('exit'))"));
+        seen.Add(Try("box.requestFullscreen().then(...heard('pending')); frame().remove()"));
+        seen.Add(Try("d.exitFullscreen().then(...heard('live'))"));
+        Assert.Equal("sync | resolved done | later done | enter TypeError | exit TypeError | pending TypeError | live TypeError", string.Join(" | ", seen));
     }
 }

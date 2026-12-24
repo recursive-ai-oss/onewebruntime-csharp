@@ -193,6 +193,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - `noscript` content is no longer drawn in a document OneWebRuntime lays out itself, an empty modal dialog no longer leaves focus on the inert page behind it, and popovers and modal dialogs stack in the order they were opened, and closing a modal dialog is applied before focus moves on.
 
 ## [1.0.1] - 2026-12-08
+- A promise of a removed frame's document, such as a refused `requestFullscreen()`, reaches the reactions a live document registers through the frame's `then`.
 
 ### Fixed
 
