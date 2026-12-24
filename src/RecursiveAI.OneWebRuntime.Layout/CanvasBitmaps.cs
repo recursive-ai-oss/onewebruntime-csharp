@@ -28,8 +28,9 @@ namespace RecursiveAI.OneWebRuntime.Layout;
 /// </remarks>
 public sealed class CanvasBitmaps : IImageSource, IImageResolver
 {
-    // Handles of canvases start here, far from the small indexes the image store hands out for pictures.
-    private const int FirstHandle = 0x4000_0000;
+    // Handles of canvases start here, far from the small indexes the image store hands out for pictures, and below 0x4000_0000: OneApp
+    // wraps a window's image source and takes the handles from there up as those of its own canvases.
+    private const int FirstHandle = 0x2000_0000;
 
     private readonly ImageStore _images;
     private readonly Dictionary<MutableNode, Entry> _byNode = [];

@@ -77,6 +77,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Changed
 
 - User activation is notified and consumed as HTML has it: acting on a document also activates the documents around it and its same-origin frames, and opening a window spends it in all of them.
+- The OneApp packages require OneApp 1.9.0. With OneApp 1.8.2, a Windows program could load `vulkan-1.dll` from its own folder.
 - An image element that shows no image, such as an `img` without a source, no longer makes the renderer lay the page out again.
 - An image starts to load without a layout being made for it, so the parser no longer waits there for style sheets; lazy images are placed at the first rendering update after those have loaded. A host's `ILayoutProviderFactory` can answer the new `TrySyncMedia` to choose among `srcset` sources without a layout (`OneRenderLayoutFactory` does).
 - A linked or imported style sheet that arrives restyles what it changes instead of building every style again, and the headless renderer no longer fetches such a sheet a second time.
@@ -100,6 +101,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - With OneRender layout on a real clock, input and frames count from the same origin, so a playing video's controls no longer hide under the pointer and `document.timeline.currentTime` agrees with `performance.now()`.
 - Closing a window or removing an `<iframe>` no longer throws `NullReferenceException` when a frame nested in it never got its first document (the engine was stopped, or the host closed the window as it heard of the frame).
+- In a OneApp window that shows components, canvases drawn by script are visible again; they were blank with OneApp 1.8.
 - With OneRender layout, `-apple-system` and `BlinkMacSystemFont` no longer stand for a system font, as in browsers on systems other than Apple's.
 - A page whose renderer retries from messages it posts to itself until a script has run no longer spends a thousand turns before each fetched `async` or added script: such a script now waits for at most 64 tasks.
 - `element.style` has the at-rule descriptor attributes browsers give it (`fontDisplay`, `syntax`, `symbols` and the like), so a test for them finds them.
