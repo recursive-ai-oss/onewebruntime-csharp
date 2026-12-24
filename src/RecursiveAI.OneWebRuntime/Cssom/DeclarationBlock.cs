@@ -64,6 +64,11 @@ internal sealed class DeclarationBlock
 {
     private readonly List<Declaration> _items = [];
 
+    // Every name an entry of a long block has or sets (names since removed may stay), so that adding a property the block does not
+    // hold looks at no other. A theme sheet declares thousands of custom properties in one rule.
+    private HashSet<string>? _names;
+    private const int IndexedCount = 16;
+
     public int Version { get; private set; }
 
     /// <summary>True for the block of an at-rule with descriptors (<c>@font-face</c>, <c>@page</c>, <c>@property</c>): names are not checked against the property table and values are kept as written.</summary>
@@ -186,6 +191,7 @@ internal sealed class DeclarationBlock
     public void ReplaceWith(DeclarationBlock other)
     {
         _items.Clear();
+        _names = null;
         _items.AddRange(other._items);
         Version++;
     }
@@ -278,6 +284,15 @@ internal sealed class DeclarationBlock
     // Puts a declaration at the end after removing every longhand it sets (a later declaration of a property wins and moves to the end).
     public void Put(Declaration decl)
     {
+        if (IsNew(decl))
+        {
+            _items.Add(decl);
+            Index(decl);
+            Version++;
+            return;
+        }
+
+        Index(decl);
         if (decl.Expanded is null && decl.PendingLonghands is null && TryReplaceInPlace(decl))
         {
             Version++;
@@ -328,6 +343,51 @@ internal sealed class DeclarationBlock
 
         _items.Add(decl);
         Version++;
+    }
+
+    // True when the block is long and no entry has or sets any of the declaration's names.
+    private bool IsNew(Declaration decl)
+    {
+        if (_items.Count < IndexedCount)
+        {
+            return false;
+        }
+
+        if (_names is null)
+        {
+            _names = new HashSet<string>(StringComparer.Ordinal);
+            foreach (Declaration d in _items)
+            {
+                Index(d);
+            }
+        }
+
+        if (_names.Contains(decl.Name))
+        {
+            return false;
+        }
+
+        foreach (string n in decl.LonghandNames())
+        {
+            if (_names.Contains(n))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private void Index(Declaration decl)
+    {
+        if (_names is not null)
+        {
+            _names.Add(decl.Name);
+            foreach (string n in decl.LonghandNames())
+            {
+                _names.Add(n);
+            }
+        }
     }
 
     // CSSOM "set a CSS declaration": a property already in the block keeps its place; a longhand held by a shorthand entry splits the entry first.
