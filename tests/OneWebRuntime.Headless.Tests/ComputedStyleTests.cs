@@ -60,6 +60,21 @@ public sealed class ComputedStyleTests
     }
 
     [Fact]
+    public void Apple_system_font_names_are_not_installed_families()
+    {
+        string log = Run("""
+            <span style="font-family:-apple-system,BlinkMacSystemFont">The quick brown fox</span>
+            <span style="font-family:serif">The quick brown fox</span>
+            <span style="font-family:sans-serif">The quick brown fox</span>
+            <script>
+            const [a, b, c] = [...document.querySelectorAll('span')].map(e => e.getBoundingClientRect().width);
+            console.log(a === b, a !== c);
+            </script>
+            """);
+        Assert.Equal("true true", log);
+    }
+
+    [Fact]
     public void Longhands_are_resolved_and_serialized()
     {
         string log = Run("""

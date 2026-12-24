@@ -35,6 +35,16 @@ internal static partial class SitesReport
             SiteResult chrome = SiteResult.Load(Path.Combine(dir, "chrome.json"));
             SiteResult again = SiteResult.Load(Path.Combine(dir, "chrome2.json"));
             SiteResult ours = SiteResult.Load(Path.Combine(dir, "owr.json"));
+            if (chrome.Facts is null)
+            {
+                // Without Chrome's answer there is nothing to compare with: the page does not match, and no figure says anything about ours.
+                string why = Normalize(chrome.Detail.Split('\n')[0]);
+                Add(statuses, "no-chrome: " + chrome.Status + " " + why, id);
+                md.AppendLine(CultureInfo.InvariantCulture, $"| {id} | no-chrome (ours {ours.Status}) | {ours.Milliseconds} | - | {chrome.Missing.Count}/{ours.Missing.Count} | - | - | - | - | - | - | | | {Cell(chrome.Status + " " + why)} |");
+                // "nan" parses as a number that meets no threshold.
+                tsv.AppendLine(CultureInfo.InvariantCulture, $"{id}\tno-chrome\t-\tnan\tnan\tnan\tnan\t\t");
+                continue;
+            }
             SiteDiff diff = Compare(chrome, ours, Path.Combine(dir, "chrome.png"), Path.Combine(dir, "owr.png"), again);
             int second = NewErrors(chrome, ours).Count() - diff.NewErrors;
             if (second > 0)
