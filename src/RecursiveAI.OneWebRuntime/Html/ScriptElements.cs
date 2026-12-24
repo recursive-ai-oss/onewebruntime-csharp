@@ -675,12 +675,17 @@ public sealed class ScriptElements : MutationHooks
         // inserts, even while the parser waits for that script, is not.
         int depth = ParserDepth;
         ParserDepth = 0;
+        var input = st.HasSrc ? KeepDocument() : null;
         try
         {
             _context.RunClassicScript(text, name, parse?.Value);
         }
         finally
         {
+            if (input is not null)
+            {
+                input.IgnoreDestructiveWritesCounter--;
+            }
             ParserDepth = depth;
             ScriptNestingLevel--;
             CurrentScript = previous;
@@ -726,6 +731,7 @@ public sealed class ScriptElements : MutationHooks
         MutableNode previous = CurrentScript;
         CurrentScript = default;
         ScriptNestingLevel++;
+        var input = KeepDocument();
         try
         {
             JsValue promise = _context.StartModule(st.ModuleId!);
@@ -759,9 +765,25 @@ public sealed class ScriptElements : MutationHooks
         }
         finally
         {
+            if (input is not null)
+            {
+                input.IgnoreDestructiveWritesCounter--;
+            }
             ScriptNestingLevel--;
             CurrentScript = previous;
         }
+    }
+
+    // HTML "execute the script element": while a script from a file or a module runs, a write with no insertion point does nothing, so one
+    // that arrives late (an async script's document.write) does not open the document again and erase the page.
+    private OneHtml.Parsing.DocumentInput? KeepDocument()
+    {
+        var input = _context.Parser?.Input;
+        if (input is not null)
+        {
+            input.IgnoreDestructiveWritesCounter++;
+        }
+        return input;
     }
 
     // ---- ordering ----

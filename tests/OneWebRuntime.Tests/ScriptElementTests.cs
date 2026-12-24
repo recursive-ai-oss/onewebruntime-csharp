@@ -63,6 +63,22 @@ public sealed class ScriptElementTests
         }
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("async")]
+    [InlineData("defer")]
+    public void A_write_from_a_script_file_that_runs_without_the_parser_leaves_the_document(string? attribute)
+    {
+        var p = new Page();
+        p.Env.Resolver.Add(Root + "w.js", "document.write('<p>gone</p>'); log('ran')", "text/javascript");
+
+        p.Body.AppendChild(p.Make(src: "w.js", attributes: attribute is null ? [] : [attribute]));
+        p.Env.RunUntil(() => p.Log.Count == 1);
+
+        Assert.Equal(["ran"], p.Log);
+        Assert.Equal(p.Body, p.Doc.DocumentElement.LastChild);
+    }
+
     // Fetch "should response to request be blocked due to its MIME type?" and "... due to nosniff?".
     [Theory]
     [InlineData("image/gif", false, "s:error")]
