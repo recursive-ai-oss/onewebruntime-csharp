@@ -85,6 +85,51 @@ public sealed class NavigationHeadlessTests
         Assert.Equal("https://headless.test/b.html", Eval(page, "location.href"));
     }
 
+    // IndexedDB's databases outlive the document: a connection it never closed must go with it, finished transactions or not.
+    [Theory]
+    [InlineData("window.ready = 1")]
+    [InlineData("o.onsuccess = () => window.ready = 1")]
+    [InlineData("o.onsuccess = () => { window.ready = 1; const s = o.result.transaction('s', 'readwrite').objectStore('s'); (function spin() { s.put(1, 1).onsuccess = spin; })(); }")]
+    [InlineData("o.onupgradeneeded = () => { window.ready = 1; const s = o.transaction.objectStore('s'); (function spin() { s.put(1, 1).onsuccess = spin; })(); }")]
+    public void A_document_left_with_a_database_open_is_freed_and_blocks_no_one(string script)
+    {
+        var files = new MapResolver()
+            .Add("/index.html", script == "window.ready = 1" ? "<script>window.ready = 1</script>" : "<script>const o = indexedDB.open('d'); o.addEventListener('upgradeneeded', () => { if (!o.result.objectStoreNames.contains('s')) o.result.createObjectStore('s'); }); " + script + "</script>")
+            .Add("/b.html", "<script>const o = indexedDB.open('d', 5); o.onsuccess = () => window.opened = o.result.version;</script>");
+        files.Add("/start.html", Second);
+        using HeadlessPage page = HeadlessPage.Load(new System.Uri(Pages.Root, "start.html"), new HeadlessOptions { Resolver = files, StepBudget = 50 });
+        _ = page.Navigable.NavigateAsync(new System.Uri(Pages.Root, "index.html"));
+        for (int round = 0; Eval(page, "window.ready") != "1" && round < 200; round++)
+        {
+            page.RunUntilIdle(10);
+        }
+
+        System.WeakReference old = Leave(page);
+        for (int round = 0; Eval(page, "window.opened") != "5" && round < 200; round++)
+        {
+            page.RunUntilIdle(10);
+        }
+
+        Assert.Equal("5", Eval(page, "window.opened"));
+        System.GC.Collect();
+        System.GC.WaitForPendingFinalizers();
+        System.GC.Collect();
+        Assert.False(old.IsAlive);
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static System.WeakReference Leave(HeadlessPage page)
+    {
+        var context = page.Navigable.ActiveContext;
+        _ = page.Navigable.NavigateAsync(new System.Uri(Pages.Root, "b.html"));
+        for (int round = 0; page.Url.AbsolutePath != "/b.html" && round < 1_000; round++)
+        {
+            page.RunUntilIdle(10);
+        }
+
+        return new System.WeakReference(context);
+    }
+
     // Everything here makes a host-wide object hold something of the document.
     private const string Busy = "<!doctype html><style>@media (min-width:1px){p{color:red}}</style><p>p</p><img src=x.png loading=lazy><canvas></canvas><script>"
         + "matchMedia('(min-width:1px)').onchange = () => 1; localStorage.a = 1; addEventListener('storage', () => 1); new BroadcastChannel('c').onmessage = () => 1;"

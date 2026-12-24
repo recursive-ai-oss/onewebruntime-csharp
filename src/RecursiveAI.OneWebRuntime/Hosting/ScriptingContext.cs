@@ -262,6 +262,9 @@ public sealed partial class ScriptingContext
     /// <summary>The storage of the document (storage key, Web Storage, IndexedDB, <c>navigator.storage</c>), made on first use.</summary>
     internal DocumentStorage DocumentStorage => _documentStorage ??= new DocumentStorage(this, _host, _documentUrl, _inheritedOrigin);
 
+    /// <summary>Lets go of what the context holds in storage that outlives it.</summary>
+    internal void ReleaseStorage() => _documentStorage?.Release();
+
     // HTML "fetch a single module script" for type css: the module's default export is one constructed style sheet made from the text.
     private JsValue MakeCssModule(JsRealm realm, string text, Uri url)
     {

@@ -446,6 +446,31 @@ internal sealed class Transaction : IdbTarget
         });
     }
 
+    /// <summary>
+    /// Ends the transaction of a destroyed context at once: the tasks that would have ended it never run. What was already written
+    /// stays written; anything else is rolled back.
+    /// </summary>
+    internal void Drop()
+    {
+        if (State == TransactionState.Finished && !Connection.Transactions.Contains(this))
+        {
+            return;
+        }
+        if (_finalizing)
+        {
+            State = TransactionState.Finished;
+        }
+        else
+        {
+            Abort(new DomError("AbortError", "The document was destroyed."));
+        }
+        if (IsUpgrade)
+        {
+            Db.UpgradeTransaction = null;
+        }
+        Finish();
+    }
+
     private void Finish()
     {
         Connection.TransactionFinished(this);

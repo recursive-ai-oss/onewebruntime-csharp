@@ -88,6 +88,9 @@ internal sealed class IdbClient
     /// <summary>The value model.</summary>
     public IIdbValueModel Values { get; }
 
+    /// <summary>True once the context was destroyed: its loop takes no more tasks, and nothing is opened for it any more.</summary>
+    internal bool Disconnected { get; set; }
+
     /// <summary>Queues a task on the database access task source.</summary>
     public void QueueDatabaseTask(Action steps) => Loop.QueueTask(TaskSource.DatabaseAccess, steps);
 
