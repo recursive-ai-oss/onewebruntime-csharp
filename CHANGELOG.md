@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Fixed
 
 - `document.write` from an async or deferred script file, or a module, that runs when the parser has no insertion point is ignored. It used to open the document again, which erased the page.
+- A fetched `async` script on a page whose tasks take long waits about a quarter of a second at most for them, not 64 tasks each, so it no longer holds the load event back for minutes.
 
 ### Performance
 
