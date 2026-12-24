@@ -74,6 +74,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Headless: `HeadlessOptions.Cookies`, `HeadlessPage.Cookies` and the `test_driver` cookie commands.
 - [Script dialogs](docs/dialogs.md): `WebHost.Dialogs` (and `HeadlessOptions.Dialogs`) receives `alert`, `confirm` and `prompt` and returns the answers; `ScriptingContext.TerminateScript()` ends a page from any thread, also while a dialog waits.
 - `ScriptingContext.DropStrings`: a host drops text and links on a page, which reads them in its `drop` listener.
+- `WebHost.Print` (and `HeadlessOptions.Print`): `window.print()` calls the host, between `beforeprint` and `afterprint` of the window and its frames.
 
 ### Changed
 

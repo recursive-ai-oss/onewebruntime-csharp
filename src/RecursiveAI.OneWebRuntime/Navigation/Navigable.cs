@@ -41,6 +41,9 @@ public sealed partial class Navigable
     private long _navigationIds;
     private Pending? _loading;
     private bool _unloading;
+
+    // window.print() is running for this top-level window or a frame of it.
+    internal bool Printing { get; set; }
     private ScriptingContext? _stopped;
 
     // One session storage per top-level traversable: its frames share it.

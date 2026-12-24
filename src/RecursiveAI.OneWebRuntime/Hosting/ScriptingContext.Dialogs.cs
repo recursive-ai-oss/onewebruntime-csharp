@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using RecursiveAI.OneWebRuntime.ConsoleApi;
@@ -26,6 +27,80 @@ public sealed partial class ScriptingContext
 
     /// <summary>Above zero while the document's <c>beforeunload</c>, <c>pagehide</c> or <c>unload</c> listeners run: no dialogs then (HTML "cannot show simple dialogs").</summary>
     internal int DialogsBlocked { get; set; }
+
+        // HTML "window print steps" and "printing steps".
+    internal void Print()
+    {
+        if (_host.Print is not { } print || Navigable is { Top.Printing: true } || _printing || _terminated.IsCancellationRequested || DialogsBlocked > 0 || (Sandbox & Navigation.SandboxFlags.Modals) != 0
+            || (Navigable is { } shown && (shown.IsDetached || !ReferenceEquals(shown.ActiveContext, this))))
+        {
+            return;
+        }
+
+        SetPrinting(true);
+        try
+        {
+            var windows = new List<ScriptingContext> { this };
+            for (int i = 0; i < windows.Count; i++)
+            {
+                if (windows[i].Navigable is { } navigable)
+                {
+                    foreach (Navigation.Navigable child in navigable.Children)
+                    {
+                        windows.Add(child.ActiveContext);
+                    }
+                }
+            }
+
+            FirePrintEvent(windows, "beforeprint");
+            SynchronizationContext? previous = SynchronizationContext.Current;
+            SynchronizationContext.SetSynchronizationContext(null);
+            Loop.SuspendWatchdog(true);
+            try
+            {
+                print(this);
+            }
+            catch (Exception e) when (e is not OutOfMemoryException)
+            {
+                Console.Error(["The print handler failed: " + e.Message]);
+            }
+            finally
+            {
+                Loop.SuspendWatchdog(false);
+                SynchronizationContext.SetSynchronizationContext(previous);
+            }
+
+            FirePrintEvent(windows, "afterprint");
+        }
+        finally
+        {
+            SetPrinting(false);
+        }
+    }
+
+    // One print at a time for a window and its frames.
+    private bool _printing;
+
+    private void SetPrinting(bool value)
+    {
+        _printing = value;
+        if (Navigable is { } navigable)
+        {
+            navigable.Top.Printing = value;
+        }
+    }
+
+    private static void FirePrintEvent(List<ScriptingContext> windows, string type)
+    {
+        foreach (ScriptingContext window in windows)
+        {
+            if (!window.IsDiscarded)
+            {
+                using IDisposable scope = window.MakeCurrent();
+                Html.Fire.Dispatch(window.GlobalObject, new Dom.Event(type));
+            }
+        }
+    }
 
     internal ScriptDialogAnswer ShowDialog(ScriptDialogKind kind, string message, string defaultValue)
     {

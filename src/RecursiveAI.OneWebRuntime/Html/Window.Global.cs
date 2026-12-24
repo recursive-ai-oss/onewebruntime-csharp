@@ -197,9 +197,7 @@ public partial class Window
     }
 
     /// <summary>Implements <c>print()</c>.</summary>
-    public virtual partial void Print()
-    {
-    }
+    public virtual partial void Print() => Scripting.Print();
 
     /// <summary>Implements <c>captureEvents()</c> (obsolete: does nothing).</summary>
     public virtual partial void CaptureEvents()
