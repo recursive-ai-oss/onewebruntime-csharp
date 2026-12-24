@@ -56,11 +56,13 @@ jobs:
       - name: Test
         run: dotnet test --solution OneWebRuntime.slnx -c Release --no-build --max-parallel-test-modules 1
       - name: Native AOT toolchain (Linux)
-        if: runner.os == 'Linux'
+        if: ${{ !cancelled() && (runner.os == 'Linux') }}
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang zlib1g-dev
       - name: Publish AOT smoke app (warnings are errors)
+        if: ${{ !cancelled() }}
         run: dotnet publish tests/AotSmoke -c Release -r ${{ matrix.rid }} -o ${{ runner.temp }}/smoke -warnaserror
       - name: Run AOT smoke app
+        if: ${{ !cancelled() }}
         shell: bash
         run: '"$RUNNER_TEMP/smoke/AotSmoke"'
 
