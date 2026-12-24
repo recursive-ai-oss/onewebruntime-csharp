@@ -219,7 +219,7 @@ public sealed partial class Navigable
         ScriptingContext parent = Parent!._active;
         if (_element.GetAttribute("srcdoc") is { } srcdoc)
         {
-            NavigateFrame(parent, new NavigationRequest(new Uri("about:srcdoc"), NavigationKind.Replace) { SourceDocument = srcdoc });
+            NavigateFrame(parent, new NavigationRequest(new Uri("about:srcdoc"), NavigationKind.Replace) { SourceDocument = srcdoc, FromElement = true });
             return;
         }
 
@@ -238,7 +238,7 @@ public sealed partial class Navigable
             }
             else
             {
-                NavigateFrame(parent, new NavigationRequest(new Uri("about:blank"), NavigationKind.Replace));
+                NavigateFrame(parent, new NavigationRequest(new Uri("about:blank"), NavigationKind.Replace) { FromElement = true });
             }
 
             return;
@@ -256,7 +256,7 @@ public sealed partial class Navigable
 
         if (same < 2)
         {
-            NavigateFrame(parent, new NavigationRequest(url, NavigationKind.Replace) { Referrer = parent.DocumentUrl });
+            NavigateFrame(parent, new NavigationRequest(url, NavigationKind.Replace) { Referrer = parent.DocumentUrl, FromElement = true });
         }
     }
 

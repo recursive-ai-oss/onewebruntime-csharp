@@ -18,7 +18,7 @@ internal static class MediaFetch
 {
     private const int MaxRedirects = 20;
 
-    private sealed record Source(IResourceResolver Resolver, Uri? Document, string? CrossOrigin, bool RequireSameOrigin, string? ReferrerPolicy)
+    private sealed record Source(IResourceResolver Resolver, Uri? Document, string? CrossOrigin, bool RequireSameOrigin, string? ReferrerPolicy, string Destination)
     {
         public string? Origin => Document is null ? null : WebContext.OriginOf(Document);
     }
@@ -29,9 +29,9 @@ internal static class MediaFetch
     // ranges. limit bounds a whole resource, remaining what the document may still hold.
     public static async Task<MediaContent> ContentAsync(
         IResourceResolver resolver, Uri url, Uri? document, string? crossOrigin, long limit, long remaining, bool ranges,
-        Action<Action>? onLoop, string? referrerPolicy, CancellationToken token, bool requireSameOrigin = false)
+        Action<Action>? onLoop, string? referrerPolicy, CancellationToken token, bool requireSameOrigin = false, string destination = "video")
     {
-        var source = new Source(resolver, document, crossOrigin, requireSameOrigin, referrerPolicy);
+        var source = new Source(resolver, document, crossOrigin, requireSameOrigin, referrerPolicy, destination);
         var failed = new MediaContent(null, false);
         limit = Math.Min(limit, remaining);
         Answer? answer = await SendAsync(source, url, ranges ? (0, RangeStream.SegmentSize - 1) : null, null, token).ConfigureAwait(false);
@@ -145,6 +145,7 @@ internal static class MediaFetch
 
             var request = new ResourceRequest(url, ResourceKind.Media)
             {
+                Destination = source.Destination,
                 Mode = cors ? "cors" : source.RequireSameOrigin ? "same-origin" : "no-cors",
                 Credentials = !cors || credentials ? "include" : "same-origin",
                 Redirect = "manual",

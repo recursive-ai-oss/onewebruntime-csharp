@@ -81,6 +81,36 @@ public sealed class ResourceRequest
     /// <summary>True for the document of a frame, which is not a top-level navigation whatever its <see cref="Kind"/>.</summary>
     public bool IsFrame { get; init; }
 
+    /// <summary>
+    /// The Fetch request destination: <c>document</c>, <c>iframe</c>, <c>frame</c>, <c>script</c>, <c>style</c>, <c>image</c>, <c>font</c>, <c>audio</c>,
+    /// <c>video</c>, <c>track</c>, <c>worker</c>, <c>sharedworker</c>, <c>report</c> and so on, or the empty string (<c>fetch()</c>, <c>XMLHttpRequest</c>,
+    /// WebSockets), which <c>Sec-Fetch-Dest</c> writes as <c>empty</c>. Unless set, it follows from <see cref="Kind"/>.
+    /// </summary>
+    public string Destination
+    {
+        get => _destination ?? Kind switch
+        {
+            ResourceKind.Document => IsFrame ? "iframe" : "document",
+            ResourceKind.Script => "script",
+            ResourceKind.Style => "style",
+            ResourceKind.Image => "image",
+            ResourceKind.Font => "font",
+            ResourceKind.Worker => "worker",
+            ResourceKind.Media => "video",
+            _ => "",
+        };
+        init => _destination = value;
+    }
+
+    private readonly string? _destination;
+
+    /// <summary>
+    /// True for a navigation the user's act started (Fetch "user-activation", which <c>Sec-Fetch-User</c> reports): a followed link, a submitted form or a
+    /// script's navigation while its document had transient activation, and a navigation the host itself started other than a history traversal.
+    /// Redirects keep it.
+    /// </summary>
+    public bool IsUserActivated { get; init; }
+
     /// <summary>The Fetch request mode: <c>cors</c>, <c>no-cors</c>, <c>same-origin</c> or <c>navigate</c>.</summary>
     public string Mode { get; init; } = "cors";
 
@@ -147,6 +177,8 @@ public sealed class ResourceRequest
             Redirected = redirected ?? Redirected,
             Directives = Directives,
             Integrity = Integrity,
+            Destination = _destination!,
+            IsUserActivated = IsUserActivated,
         };
 }
 

@@ -180,6 +180,7 @@ public partial class WorkerGlobalScope
     {
         var request = new ResourceRequest(uri, ResourceKind.Worker)
         {
+            Destination = "script",
             Directives = Csp.Destinations.ScriptElement,
             Referrer = scripting.DocumentUrl,
             // HTML "fetch a classic worker-imported script": a script request, so another origin's script loads.

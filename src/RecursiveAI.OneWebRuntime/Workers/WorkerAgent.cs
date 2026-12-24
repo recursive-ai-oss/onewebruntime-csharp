@@ -508,6 +508,7 @@ internal sealed class WorkerAgent : IDisposable
 
         var request = new ResourceRequest(_spec.Url, ResourceKind.Worker)
         {
+            Destination = _spec.Kind == Exposure.SharedWorker ? "sharedworker" : "worker",
             Referrer = _spec.ParentBase,
             Mode = "same-origin",
             Credentials = _spec.Credentials,

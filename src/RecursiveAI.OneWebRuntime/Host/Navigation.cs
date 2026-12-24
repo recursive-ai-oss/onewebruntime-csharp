@@ -57,6 +57,11 @@ public sealed record NavigationRequest(Uri Url, NavigationKind Kind)
     // A form with rel=noreferrer: the request's Origin header is "null".
     internal bool NoReferrer { get; init; }
 
+    // A frame loading what its element names, which no act of the user's starts; and window.open, which has used up the activation that started it.
+    internal bool FromElement { get; init; }
+
+    internal bool Activated { get; init; }
+
     // A link's referrerpolicy; null for the asking document's policy.
     internal string? ReferrerPolicy { get; init; }
 }

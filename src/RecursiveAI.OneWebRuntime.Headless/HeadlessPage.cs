@@ -264,7 +264,7 @@ public sealed class HeadlessPage : IDisposable
         ManualClock clock = options.Clock ?? new ManualClock(new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero));
         var jar = options.Cookies ?? new RecursiveAI.OneWebRuntime.Cookies.CookieJar();
         var resolver = new CookieResolver(options.Resolver, jar, CookieHandling.Engine, clock, () => url);
-        var request = new ResourceRequest(url, ResourceKind.Document) { Mode = "navigate", Credentials = "include" };
+        var request = new ResourceRequest(url, ResourceKind.Document) { Mode = "navigate", Credentials = "include", IsUserActivated = true };
         using ResourceResponse response = resolver.FetchAsync(request, cancellationToken).AsTask().GetAwaiter().GetResult();
         if (response.Status >= 400)
         {

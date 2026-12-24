@@ -76,6 +76,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - `ScriptingContext.DropStrings`: a host drops text and links on a page, which reads them in its `drop` listener.
 - `WebHost.Print` (and `HeadlessOptions.Print`): `window.print()` calls the host, between `beforeprint` and `afterprint` of the window and its frames.
 - `OneRenderLayoutProvider.ShowVideoPicture`: a host shows its own picture, such as the reason it cannot be played, in a `video` element.
+- `ResourceRequest.Destination` and `ResourceRequest.IsUserActivated`, for a resolver that sends `Sec-Fetch-Dest` and `Sec-Fetch-User`.
 
 ### Changed
 

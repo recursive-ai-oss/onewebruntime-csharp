@@ -155,6 +155,8 @@ public partial class Window
             address = null;
         }
 
+        // Asked before a new window consumes it.
+        bool activated = source.HasUserActivation;
         WindowFeatures parsed = WindowFeatures.Parse(features);
         Uri? destination = address is null ? null : SessionHistory.AsUri(address);
         Navigable? chosen = opener.ChooseTarget(source, target.Length == 0 ? "_blank" : target, destination, parsed.NoOpener, parsed.NoReferrer, out _, parsed);
@@ -165,7 +167,7 @@ public partial class Window
 
         if (destination is not null)
         {
-            var request = new NavigationRequest(destination, NavigationKind.Push) { Referrer = parsed.NoReferrer ? null : source.DocumentUrl };
+            var request = new NavigationRequest(destination, NavigationKind.Push) { Referrer = parsed.NoReferrer ? null : source.DocumentUrl, Activated = activated };
             if (chosen == opener)
             {
                 chosen.Navigate(source, request);
