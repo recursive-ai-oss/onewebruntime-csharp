@@ -34,7 +34,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - `PageInput.PressKey`, `KeyDown` and `KeyUp` take a physical key's `code`, and `IFrameLayoutFactory` is public.
 - The content of an `iframe` is painted and takes pointer, wheel and keyboard input, frames in frames and other origins included, and a frame with focus is the embedding document's `activeElement`.
 - Media is read by byte ranges for a player that can stream: `IMediaPlayer.CanStream` and `PrepareAsync`, a bounded cache, seeking without downloading what lies between, and `buffered`, `progress` and `suspend` following the requests.
-- Moves to OneRender 1.11.0, OneHtml 1.12.0 and OneEcma 1.4.0.
+- Moves to OneRender 1.12.0, OneHtml 1.13.0 and OneEcma 1.4.0.
 - `Notification`, as in a browser whose user blocks notifications: `permission` is `denied` and a constructed notification gets `error`.
 - `navigator.serviceWorker`. No service worker runs: `register()` and `ready` stay pending, `controller` is null and there are no registrations. There is no `caches`.
 - Credential Management and Web Authentication as a browser with no authenticator: `navigator.credentials` and `PublicKeyCredential` exist, and a request for a public key credential is refused with `NotAllowedError`.
@@ -93,6 +93,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - With OneRender layout on a real clock, input and frames count from the same origin, so a playing video's controls no longer hide under the pointer and `document.timeline.currentTime` agrees with `performance.now()`.
 - Closing a window or removing an `<iframe>` no longer throws `NullReferenceException` when a frame nested in it never got its first document (the engine was stopped, or the host closed the window as it heard of the frame).
 - A page whose renderer retries from messages it posts to itself until a script has run no longer spends a thousand turns before each fetched `async` or added script: such a script now waits for at most 64 tasks.
+- `element.style` has the at-rule descriptor attributes browsers give it (`fontDisplay`, `syntax`, `symbols` and the like), so a test for them finds them.
 - Scripts run in an order closer to browsers' when the host answers at once: a parser-blocking script no longer waits behind scripts that do not block the parser, and in `HeadlessPage` deferred scripts and `DOMContentLoaded` no longer wait for every added or `async` script.
 - `script.async` is false for a script the HTML parser made, as in browsers; it was true for every one without the attribute.
 - Finding which document a rejected promise belongs to no longer runs page script: a `constructor` getter or a proxy on the prototype chain is not called, and nothing it would throw reaches the engine.

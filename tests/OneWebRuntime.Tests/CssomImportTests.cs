@@ -151,6 +151,8 @@ public sealed class CssomImportTests
         Assert.Equal("float", p);
         Assert.False(CssPropertyNames.TryGetProperty("notAProperty", out _));
         Assert.Equal("webkitMaskImage", CssPropertyNames.ToCamelCase("-webkit-mask-image"));
+        Assert.True(CssPropertyNames.TryGetProperty("fontDisplay", out p));
+        Assert.Equal("font-display", p);
         foreach (string attribute in new[] { "webkitLineClamp", "WebkitLineClamp", "-webkit-line-clamp" })
         {
             Assert.True(CssPropertyNames.TryGetProperty(attribute, out p));
@@ -166,6 +168,10 @@ public sealed class CssomImportTests
         Assert.Equal("red", v);
         Assert.Equal("background-color: red;", style.CssText);
         Assert.False(style.TrySetPropertyAttribute("nope", "x"));
+        Assert.True(style.TrySetPropertyAttribute("fontDisplay", "swap"));
+        Assert.True(style.TryGetPropertyAttribute("fontDisplay", out v));
+        Assert.Equal(string.Empty, v);
+        Assert.Equal("background-color: red;", style.CssText);
     }
 
     // Workaround coverage: OneHtml has no per-element sheet override, so the CSSOM carries these through the element.
