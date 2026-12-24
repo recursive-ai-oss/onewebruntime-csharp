@@ -777,8 +777,9 @@ internal sealed class MediaHost : MutationHooks, IDisposable
             return;
         }
 
-        // preload=none: the resource is chosen, and fetched only when something plays it.
-        if (string.Equals(state.Element.GetAttribute("preload"), "none", StringComparison.OrdinalIgnoreCase)
+        // preload=none: the resource is chosen, and fetched only when something plays it. A blob: URL is local (a MediaSource or a
+        // Blob), and HTML holds only a remote resource back; a MediaSource left unopened would never be filled.
+        if (url.Scheme != "blob" && string.Equals(state.Element.GetAttribute("preload"), "none", StringComparison.OrdinalIgnoreCase)
             && !state.Element.HasAttribute("autoplay") && !state.PlayRequested)
         {
             state.Resume = () => FetchAndOpen(state, generation, url, failed);
