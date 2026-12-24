@@ -17,4 +17,7 @@ public partial class BeforeUnloadEvent : global::RecursiveAI.OneWebRuntime.Dom.E
     protected BeforeUnloadEvent()
     {
     }
+
+    /// <summary>The IDL attribute <c>returnValue</c>.</summary>
+    public new virtual partial string ReturnValue { get; set; }
 }

@@ -524,7 +524,7 @@ public sealed partial class Navigable
             document.DialogsBlocked--;
         }
 
-        if (e.DefaultPrevented)
+        if (e.DefaultPrevented || e.ReturnValue.Length > 0)
         {
             canceler ??= document;
         }

@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- `BeforeUnloadEvent.ReturnValue`, the string `returnValue` of HTML: empty until set, and a `beforeunload` listener that sets it asks to stay. A page reading it no longer sees `Event`'s boolean.
 - With OneRender layout, the built-in controls of `<video controls>` and `<audio controls>` work: play and pause, the timeline, mute and volume, speed, a click on the picture and the keyboard.
 - With OneRender layout, showing WebVTT cues are drawn over the video.
 - `preservesPitch` reaches the player: `IMediaPlayer.PreservesPitch`, with a default for players that always keep the pitch.

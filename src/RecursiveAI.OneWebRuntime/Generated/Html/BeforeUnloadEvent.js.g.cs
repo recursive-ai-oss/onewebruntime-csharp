@@ -23,6 +23,7 @@ internal static class BeforeUnloadEventJs
             Parent = parent,
         });
         created = iface;
+        Binder.Attribute(realm, iface, "returnValue", self => Out.Str(((BeforeUnloadEvent)self.Target).ReturnValue), (self, value) => ((BeforeUnloadEvent)self.Target).ReturnValue = Conv.DomString(new Arg(realm, "BeforeUnloadEvent.ReturnValue", "ReturnValue { set; }", "returnValue"), value), JsExtendedAttributes.None);
         return iface;
     }
 }

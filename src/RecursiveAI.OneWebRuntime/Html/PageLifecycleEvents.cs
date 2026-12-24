@@ -22,7 +22,7 @@ public partial class PageTransitionEvent
 }
 
 /// <summary><c>BeforeUnloadEvent</c> (HTML §7.4.? "prompt to unload a document"): the cancelable event fired at a window before its document is replaced.</summary>
-/// <remarks>Script cancels it with <c>preventDefault()</c> or by returning a value from an <c>onbeforeunload</c> handler. The legacy string <c>returnValue</c> is not implemented.</remarks>
+/// <remarks>Script cancels it with <c>preventDefault()</c> or by returning a value from an <c>onbeforeunload</c> handler, or by setting <c>returnValue</c> to a string that is not empty.</remarks>
 public partial class BeforeUnloadEvent
 {
     /// <summary>Makes the trusted <c>beforeunload</c> event the engine fires; the interface has no constructor of its own in script.</summary>
@@ -32,5 +32,14 @@ public partial class BeforeUnloadEvent
         e.Inner = new DomEvent("beforeunload", false, true, false);
         e.Inner.HostData = e;
         return e.Trust();
+    }
+
+    private string _returnValue = string.Empty;
+
+    /// <summary>The string <c>returnValue</c>, which takes the place of the boolean one of <see cref="Dom.Event"/>.</summary>
+    public new virtual partial string ReturnValue
+    {
+        get => _returnValue;
+        set => _returnValue = value;
     }
 }
